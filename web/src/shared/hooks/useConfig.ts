@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchJson } from "../api.ts";
-import { API_PATHS, HEALTH_REFRESH_INTERVAL_MS } from "../constants.ts";
+import { fetchJson } from "@localconsole/core/shared";
+import { ROUTES } from "@server/constants.ts";
+import { HEALTH_REFRESH_INTERVAL_MS } from "../constants.ts";
 
 const configQueryKey = ["config"];
 
@@ -13,7 +14,7 @@ interface ConsoleConfig {
 export const useConfig = () =>
   useQuery({
     queryKey: configQueryKey,
-    queryFn: () => fetchJson<ConsoleConfig>(API_PATHS.config),
+    queryFn: () => fetchJson<ConsoleConfig>(ROUTES.config),
     staleTime: Infinity,
     // Server chưa chạy: thử lại theo nhịp kiểm tra Floci để trang tự hiện khi server lên
     refetchInterval: (query) =>

@@ -4,12 +4,11 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE } from "@shared/constants.ts";
-import { formatDate } from "@shared/format.ts";
-import { INSTANCE_STATES } from "../constants.ts";
-import { instanceId, stateOf } from "../instances.ts";
-import { InstanceStatus } from "./InstanceStatus.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
+import { StatusBadge } from "@shared/components/StatusBadge.tsx";
+import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import { INSTANCE_STATES, instanceId, stateOf } from "@localconsole/core/ec2";
+import { INSTANCE_STATE_STYLES } from "../constants.ts";
 import { OsIcon } from "./OsIcon.tsx";
 
 interface Props {
@@ -34,8 +33,11 @@ export function DetailsTab({ instance, image }: Props) {
         <KeyValuePairs
           columns={3}
           items={[
-            { label: "Instance ID", value: <CopyButton variant='inline' text={id} label={id} /> },
-            { label: "State", value: <InstanceStatus instance={instance} /> },
+            { label: "Instance ID", value: copyable(id) },
+            {
+              label: "State",
+              value: <StatusBadge status={stateOf(instance)} styles={INSTANCE_STATE_STYLES} />,
+            },
             { label: "Instance type", value: instance.InstanceType ?? NOT_AVAILABLE },
             {
               label: "AMI",

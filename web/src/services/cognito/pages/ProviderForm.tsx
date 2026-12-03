@@ -4,33 +4,36 @@ import Alert from "@cloudscape-design/components/alert";
 import AttributeEditor from "@cloudscape-design/components/attribute-editor";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import Input from "@cloudscape-design/components/input";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import { FormInput, FormSelect, FormTiles } from "@shared/components/form/FormFields.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { HOST_FROM_CONTAINER, isLocalUrl } from "../../sns/constants.ts";
-import { HOSTED_UI_PATHS, LOCKED_ATTRIBUTES, PROVIDER_TYPES } from "../constants.ts";
-import { isCognitoMissing } from "../hooks/useCognito.ts";
-import { useUserPool } from "../hooks/usePools.ts";
-import { useCreateProvider, useProvider, useUpdateProvider } from "../hooks/useProviders.ts";
-import { POOL_TABS, cognitoRoutes, poolCrumbs } from "../routes.ts";
+import { HOST_FROM_CONTAINER, isLocalUrl } from "@localconsole/core/sns";
 import {
+  HOSTED_UI_PATHS,
+  LOCKED_ATTRIBUTES,
+  PROVIDER_TYPES,
   providerEditSchema,
   providerFormOf,
   providerSchema,
   toProviderFields,
   type ProviderForm as ProviderFormValues,
-} from "../schemas.ts";
+  isCognitoMissing,
+  POOL_TABS,
+  cognitoRoutes,
+} from "@localconsole/core/cognito";
+import { useUserPool } from "../hooks/usePools.ts";
+import { useCreateProvider, useProvider, useUpdateProvider } from "../hooks/useProviders.ts";
+import { poolCrumbs } from "../routes.ts";
 
 const TYPE_ITEMS = [
   { value: PROVIDER_TYPES.OIDC, label: "OIDC" },
@@ -88,7 +91,7 @@ function MappingField({
   attributes: string[];
 }) {
   const rows = useFieldArray({ control, name: "mapping" });
-  const options = attributes.map((value) => ({ value, label: value }));
+  const options = attributes.map((value) => ({ value }));
 
   return (
     <AttributeEditor
@@ -131,7 +134,6 @@ function ProviderFormView({
   initial: ProviderFormValues;
   editing: boolean;
 }) {
-  const follow = useFollow();
   const navigate = useNavigate();
   const { flociPublicUrl } = useLoadedConfig();
   const create = useCreateProvider(poolId);
@@ -172,100 +174,79 @@ function ProviderFormView({
   });
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title={editing ? "Edit identity provider" : "Create identity provider"}
+      cancelHref={backHref}
+      actionText={editing ? "Save identity provider" : "Create identity provider"}
+      loading={create.isPending || update.isPending}
+      onSubmit={submit}
     >
-      <Form
-        header={
-          <Header variant='h1'>
-            {editing ? "Edit identity provider" : "Create identity provider"}
-          </Header>
-        }
-        actions={
-          <ResponsiveActions footer>
-            <Button variant='link' href={backHref} onFollow={follow}>
-              Cancel
-            </Button>
-            <Button
-              variant='primary'
-              formAction='submit'
-              loading={create.isPending || update.isPending}
-            >
-              {editing ? "Save identity provider" : "Create identity provider"}
-            </Button>
-          </ResponsiveActions>
-        }
-      >
-        <SpaceBetween size='l'>
-          <Container header={<Header variant='h2'>General</Header>}>
+      <SpaceBetween size='l'>
+        <Container header={<Header variant='h2'>General</Header>}>
+          <SpaceBetween size='l'>
+            <FormTiles
+              control={form.control}
+              name='type'
+              label='Type'
+              items={TYPE_ITEMS.map((item) => ({ ...item, disabled: editing }))}
+            />
+            {type === PROVIDER_TYPES.OIDC && (
+              <SpaceBetween size='m'>
+                {editing ? (
+                  <FormField label='Name'>
+                    <Input value={initial.name} disabled />
+                  </FormField>
+                ) : (
+                  <FormInput control={form.control} name='name' label='Name' autoFocus />
+                )}
+              </SpaceBetween>
+            )}
+            <FormInput control={form.control} name='clientId' label='Client ID' />
+            <FormInput control={form.control} name='clientSecret' label='Client secret' />
+            <FormInput
+              control={form.control}
+              name='scopes'
+              label='Scopes'
+              description='Separated by spaces.'
+            />
+          </SpaceBetween>
+        </Container>
+        {type === PROVIDER_TYPES.OIDC ? (
+          <Container
+            header={
+              <Header
+                variant='h2'
+                description={`Floci calls the token, userinfo and JWKS URLs from inside its container. For an IdP on your machine use http://${HOST_FROM_CONTAINER}:<port>; the authorize URL opens in your browser, so localhost works there.`}
+              >
+                OIDC endpoints
+              </Header>
+            }
+          >
             <SpaceBetween size='l'>
-              <FormTiles
-                control={form.control}
-                name='type'
-                label='Type'
-                items={TYPE_ITEMS.map((item) => ({ ...item, disabled: editing }))}
-              />
-              {type === PROVIDER_TYPES.OIDC && (
-                <SpaceBetween size='m'>
-                  {editing ? (
-                    <FormField label='Name'>
-                      <Input value={initial.name} disabled />
-                    </FormField>
-                  ) : (
-                    <FormInput control={form.control} name='name' label='Name' autoFocus />
-                  )}
-                </SpaceBetween>
-              )}
-              <FormInput control={form.control} name='clientId' label='Client ID' />
-              <FormInput control={form.control} name='clientSecret' label='Client secret' />
-              <FormInput
-                control={form.control}
-                name='scopes'
-                label='Scopes'
-                description='Separated by spaces.'
-              />
+              {OIDC_URL_FIELDS.map((field) => (
+                <OidcUrlField key={field.name} control={form.control} field={field} />
+              ))}
             </SpaceBetween>
           </Container>
-          {type === PROVIDER_TYPES.OIDC ? (
-            <Container
-              header={
-                <Header
-                  variant='h2'
-                  description={`Floci calls the token, userinfo and JWKS URLs from inside its container. For an IdP on your machine use http://${HOST_FROM_CONTAINER}:<port>; the authorize URL opens in your browser, so localhost works there.`}
-                >
-                  OIDC endpoints
-                </Header>
-              }
-            >
-              <SpaceBetween size='l'>
-                {OIDC_URL_FIELDS.map((field) => (
-                  <OidcUrlField key={field.name} control={form.control} field={field} />
-                ))}
-              </SpaceBetween>
-            </Container>
-          ) : (
-            <Container
-              header={
-                <Header
-                  variant='h2'
-                  description='Register this redirect URI in your Google OAuth client:'
-                >
-                  Redirect URI
-                </Header>
-              }
-            >
-              <CopyButton variant='inline' text={redirectUri} label={redirectUri} />
-            </Container>
-          )}
-          <Container header={<Header variant='h2'>Attribute mapping</Header>}>
-            <MappingField control={form.control} attributes={attributeOptions} />
+        ) : (
+          <Container
+            header={
+              <Header
+                variant='h2'
+                description='Register this redirect URI in your Google OAuth client:'
+              >
+                Redirect URI
+              </Header>
+            }
+          >
+            {copyable(redirectUri)}
           </Container>
-        </SpaceBetween>
-      </Form>
-    </form>
+        )}
+        <Container header={<Header variant='h2'>Attribute mapping</Header>}>
+          <MappingField control={form.control} attributes={attributeOptions} />
+        </Container>
+      </SpaceBetween>
+    </FormPage>
   );
 }
 

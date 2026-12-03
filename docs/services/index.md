@@ -1,0 +1,72 @@
+---
+description: "Local Console has a page for 24 services, grouped like the AWS Console. Each page shows what Floci holds and lets you change it with the same forms and rules as AWS. Where Floci behaves differently from AWS, the page tells you."
+---
+
+# Services
+
+Local Console has a page for 24 services, grouped like the AWS Console. Each page shows what Floci holds and lets you change it with the same forms and rules as AWS. Where Floci behaves differently from AWS, the page tells you.
+
+![Console Home](/images/home.png)
+
+## Across the console
+
+- 🔗 **Wired like AWS.** S3 notifications → Lambda / SQS / SNS, queue and stream triggers for Lambda, SNS fan-out. Queues, topics and functions list what sends to them. References to deleted resources show as "(not found)" instead of failing silently.
+- 📚 **Stack links.** Resource pages say which CloudFormation stack made them.
+- 📜 **Logs everywhere.** Service pages that write logs link to CloudWatch Logs, and back.
+- 🧩 **Code samples.** Resource pages have a Connect card with Node.js (AWS SDK v3) and Python (boto3) code, the resource's name, URL or ARN filled in.
+- 🔍 **Search** services from the top bar (press `/`).
+- 🌗 **Light and dark mode** (follows your system); works on phones and tablets.
+
+## Compute
+
+|     | Service                | What you can do                                                              |
+| --- | ---------------------- | ---------------------------------------------------------------------------- |
+| λ   | [AWS Lambda](./lambda) | Create functions, edit code in the browser, test events, logs, triggers      |
+| 🖥️  | [Amazon EC2](./ec2)    | Instances as real containers: launch with user data, stop, start, reboot     |
+| 📦  | [Amazon ECS](./ecs)    | Clusters, task definitions, services, Fargate tasks with exit codes and logs |
+
+## Storage & databases
+
+|     | Service                             | What you can do                                                                |
+| --- | ----------------------------------- | ------------------------------------------------------------------------------ |
+| 🪣  | [Amazon S3](./s3)                   | Buckets and objects: upload, preview, versions, pre-signed URLs, notifications |
+| 🗄️  | [Amazon DynamoDB](./dynamodb)       | Tables and indexes, scan and query, edit items as JSON, TTL, streams           |
+| 🐘  | [Amazon RDS](./rds)                 | Real PostgreSQL and MySQL databases you can connect to from your machine       |
+| 🍃  | [Amazon DocumentDB](./docdb)        | Real MongoDB clusters, connection strings, open them in Compass                |
+| ⚡  | [Amazon ElastiCache](./elasticache) | Valkey / Redis OSS clusters: endpoints, browse and edit keys                   |
+
+## Networking & content delivery
+
+|     | Service                            | What you can do                                                                |
+| --- | ---------------------------------- | ------------------------------------------------------------------------------ |
+| 🌐  | [Amazon CloudFront](./cloudfront)  | Distributions in front of S3 at a local URL, origins, behaviors, invalidations |
+| 🚪  | [Amazon API Gateway](./apigateway) | REST, HTTP and WebSocket APIs: routes, integrations, authorizers, test calls   |
+
+## Messaging & integration
+
+|     | Service                                  | What you can do                                                |
+| --- | ---------------------------------------- | -------------------------------------------------------------- |
+| 📬  | [Amazon SQS](./sqs)                      | Peek, send and poll messages, dead-letter queues and redrive   |
+| 📣  | [Amazon SNS](./sns)                      | Topics, subscriptions with filter policies, publish, SMS inbox |
+| 🌊  | [Amazon Kinesis Data Streams](./kinesis) | Read records by shard, put test records, Lambda triggers       |
+| 📅  | [Amazon EventBridge](./eventbridge)      | Buses, rules with a pattern tester, Scheduler                  |
+| 🕸️  | [AWS AppSync](./appsync)                 | GraphQL schema, data sources, resolvers, run queries           |
+| 🔀  | [AWS Step Functions](./stepfunctions)    | Start executions, follow every step, see why a step failed     |
+| 🐇  | [Amazon MQ](./mq)                        | RabbitMQ brokers: queues, exchanges, publish and peek messages |
+| ✉️  | [Amazon SES](./ses)                      | Mailbox of every email your app sent, identities, templates    |
+
+## Security & identity
+
+|     | Service                                 | What you can do                                                 |
+| --- | --------------------------------------- | --------------------------------------------------------------- |
+| 🔐  | [Amazon Cognito](./cognito)             | User pools, users, groups, app clients, test sign-in, hosted UI |
+| 🔑  | [AWS Secrets Manager](./secretsmanager) | Secrets, values, rotation with a Lambda function                |
+| 🗝️  | [AWS KMS](./kms)                        | Keys and aliases, try encrypt / decrypt, sign / verify, HMAC    |
+
+## Management
+
+|     | Service                                      | What you can do                                           |
+| --- | -------------------------------------------- | --------------------------------------------------------- |
+| 📚  | [AWS CloudFormation](./cloudformation)       | Stacks from CDK or SAM: events, resources, outputs, stubs |
+| 📜  | [Amazon CloudWatch Logs](./logs)             | Log groups of every service, search, subscription filters |
+| 🧾  | [AWS Systems Manager Parameter Store](./ssm) | String, StringList and SecureString parameters            |

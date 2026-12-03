@@ -15,14 +15,18 @@ import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/For
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { pluralize } from "@shared/format.ts";
-import { reformatJson } from "@shared/json.ts";
+import { pluralize, reformatJson, wholeNumberIn } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useRunOnMount } from "@shared/hooks/useRunOnMount.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { DEFAULT_EXCHANGE_LABEL, PAYLOAD_EDITOR_HEIGHT_PX } from "../constants.ts";
+import { DEFAULT_EXCHANGE_LABEL } from "../constants.ts";
 import { useCreateQueue, useExchanges, usePeek, usePublish } from "../hooks/useRabbit.ts";
-import { createQueueSchema, peekSchema, publishSchema } from "../schemas.ts";
+import { createQueueSchema, publishSchema } from "@localconsole/core/mq";
+import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
+import { z } from "zod";
+
+// Số message peek theo giới hạn trong contract của API RabbitMQ (server)
+const peekSchema = z.object({ count: wholeNumberIn(PEEK_COUNT) });
 
 export const exchangeLabel = (name: string) => name || DEFAULT_EXCHANGE_LABEL;
 
@@ -124,7 +128,7 @@ export function PublishModal({
         control={form.control}
         name='payload'
         label='Payload'
-        height={PAYLOAD_EDITOR_HEIGHT_PX}
+        height={SHORT_EDITOR_HEIGHT_PX}
       />
     </FormModal>
   );

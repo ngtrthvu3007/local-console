@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { Distribution } from "@aws-sdk/client-cloudfront";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
@@ -11,11 +10,11 @@ import { CodeSamples } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import Table from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE } from "@shared/constants.ts";
-import { formatDate } from "@shared/format.ts";
+import { TwoLineCell } from "@shared/components/ResponsiveTable.tsx";
+import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { distributionSample } from "../codeSamples.ts";
-import { errorResponsesOf, isSpa, localUrl } from "../distributions.ts";
+import { errorResponsesOf, isSpa, localUrl } from "@localconsole/core/cloudfront";
 import { SettingsModal } from "./SettingsModal.tsx";
 
 const DETAILS_COLUMNS = 2;
@@ -48,12 +47,10 @@ export function GeneralTab({
             {
               label: "Domain name",
               value: (
-                <div>
-                  {copyable(domain)}
-                  <Box variant='small' display='block' color='text-body-secondary'>
-                    AWS name. On Floci, use the local URL.
-                  </Box>
-                </div>
+                <TwoLineCell
+                  primary={copyable(domain)}
+                  secondary='AWS name. On Floci, use the local URL.'
+                />
               ),
             },
             { label: "Last modified", value: formatDate(distribution.LastModifiedTime) },

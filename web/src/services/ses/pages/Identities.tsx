@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import Alert from "@cloudscape-design/components/alert";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Header from "@cloudscape-design/components/header";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { VerificationStatus, type IdentityInfo } from "@aws-sdk/client-sesv2";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { CodeSamples } from "@shared/components/CodeSamples.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE, TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -23,10 +23,11 @@ import { AddEmailModal } from "../components/AddEmailModal.tsx";
 import { DeleteIdentitiesModal } from "../components/DeleteIdentitiesModal.tsx";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { identitySample, senderOf } from "../codeSamples.ts";
-import { IDENTITY_TYPE_LABELS, VERIFICATION_STATUS } from "../constants.ts";
+import { IDENTITY_TYPE_LABELS, sesRoutes } from "@localconsole/core/ses";
+import { VERIFICATION_STATUS } from "../constants.ts";
 import { SetConfigurationSetModal } from "../components/SetConfigurationSetModal.tsx";
 import { useIdentities, useIdentityConfigurationSets } from "../hooks/useIdentities.ts";
-import { sesBaseCrumbs, sesRoutes } from "../routes.ts";
+import { sesBaseCrumbs } from "../routes.ts";
 
 const NAME_FIELD = "IdentityName";
 
@@ -39,15 +40,9 @@ const crumbs = [...sesBaseCrumbs, { text: "Identities", href: sesRoutes.identiti
 const typeLabel = (identity: IdentityInfo) =>
   identity.IdentityType ? IDENTITY_TYPE_LABELS[identity.IdentityType] : NOT_AVAILABLE;
 
-function StatusCell({ identity }: { identity: IdentityInfo }) {
-  const status = identity.VerificationStatus && VERIFICATION_STATUS[identity.VerificationStatus];
-
-  return status ? (
-    <StatusIndicator type={status.type}>{status.label}</StatusIndicator>
-  ) : (
-    <>{NOT_AVAILABLE}</>
-  );
-}
+const statusBadge = (identity: IdentityInfo) => (
+  <StatusBadge status={identity.VerificationStatus} styles={VERIFICATION_STATUS} />
+);
 
 export function Identities() {
   const { region } = useLoadedConfig();
@@ -132,7 +127,7 @@ export function Identities() {
   const statusColumn: TableProps.ColumnDefinition<IdentityInfo> = {
     id: "status",
     header: "Status",
-    cell: (identity) => <StatusCell identity={identity} />,
+    cell: statusBadge,
   };
 
   // Khung hẹp không có cột riêng: configuration set nằm ở dòng phụ, sau loại identity
@@ -160,12 +155,14 @@ export function Identities() {
     {
       ...nameColumn,
       cell: (identity) => (
-        <div>
-          {nameButton(identity)} <StatusCell identity={identity} />
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[typeLabel(identity), configurationSetText(identity)].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={
+            <>
+              {nameButton(identity)} {statusBadge(identity)}
+            </>
+          }
+          secondary={[typeLabel(identity), configurationSetText(identity)]}
+        />
       ),
     },
   ];

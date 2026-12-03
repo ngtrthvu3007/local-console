@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useWatch } from "react-hook-form";
 import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
@@ -6,8 +7,7 @@ import type { SegmentedControlProps } from "@cloudscape-design/components/segmen
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { FormSegmentedControl, FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { MILLISECONDS_PER_SECOND } from "@shared/constants.ts";
-import { formatDate } from "@shared/format.ts";
+import { MILLISECONDS_PER_SECOND, formatDate } from "@localconsole/core/shared";
 import { notifyError } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
@@ -15,11 +15,12 @@ import {
   PRESIGN_EXPIRY_OPTIONS,
   PRESIGN_METHOD_LABELS,
   PRESIGN_METHODS,
-} from "../constants.ts";
-import { fileNameOf, s3Uri } from "../helpers.ts";
-import { useS3 } from "../hooks/useS3.ts";
-import { presign } from "../presign.ts";
-import { presignSchema } from "../schemas.ts";
+  fileNameOf,
+  s3Uri,
+  presignSchema,
+  type PresignOptions,
+} from "@localconsole/core/s3";
+import { useS3Service } from "../hooks/useS3Service.ts";
 
 const METHOD_OPTIONS: SegmentedControlProps.Option[] = PRESIGN_METHODS.map((method) => ({
   id: method,
@@ -38,39 +39,27 @@ interface Props {
   onDismiss: () => void;
 }
 
-interface SignedUrl {
-  url: string;
-  expiresAt: Date;
-}
-
 // Chỉ mount khi mở
 export function PresignModal({ bucket, objectKey, onDismiss }: Props) {
-  const { signer } = useS3();
-  const [signed, setSigned] = useState<SignedUrl>();
-  const [creating, setCreating] = useState(false);
+  const s3 = useS3Service();
   const form = useZodForm(presignSchema, INITIAL_VALUES);
   const [method, expiresIn] = useWatch({ control: form.control, name: ["method", "expiresIn"] });
 
-  // Đổi lựa chọn thì URL cũ không còn đúng
-  useEffect(() => setSigned(undefined), [method, expiresIn]);
-
-  const submit = form.handleSubmit(async (values) => {
-    setCreating(true);
-    const seconds = Number(values.expiresIn);
-    try {
-      const url = await presign(signer, {
-        bucket,
-        key: objectKey,
-        method: values.method,
-        expiresIn: seconds,
-      });
-      setSigned({ url, expiresAt: new Date(Date.now() + seconds * MILLISECONDS_PER_SECOND) });
-    } catch (error) {
-      notifyError(error, "Couldn't create the URL");
-    } finally {
-      setCreating(false);
-    }
+  const presign = useMutation({
+    mutationFn: async (options: Pick<PresignOptions, "method" | "expiresIn">) => {
+      const url = await s3.presign({ bucket, key: objectKey, ...options });
+      return { url, expiresAt: new Date(Date.now() + options.expiresIn * MILLISECONDS_PER_SECOND) };
+    },
+    onError: (error) => notifyError(error, "Couldn't create the URL"),
   });
+  const { data: signed, reset } = presign;
+
+  // Đổi lựa chọn thì URL cũ không còn đúng
+  useEffect(() => reset(), [reset, method, expiresIn]);
+
+  const submit = form.handleSubmit((values) =>
+    presign.mutate({ method: values.method, expiresIn: Number(values.expiresIn) }),
+  );
 
   return (
     <FormModal
@@ -78,7 +67,7 @@ export function PresignModal({ bucket, objectKey, onDismiss }: Props) {
       header='Share with a pre-signed URL'
       actionText='Create URL'
       cancelText='Close'
-      loading={creating}
+      loading={presign.isPending}
       // URL đã khớp lựa chọn hiện tại thì không cần tạo lại; đổi lựa chọn để tạo URL mới
       disabled={Boolean(signed)}
       onSubmit={submit}

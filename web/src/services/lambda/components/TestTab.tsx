@@ -1,5 +1,5 @@
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
@@ -13,24 +13,23 @@ import RadioGroup from "@cloudscape-design/components/radio-group";
 import SegmentedControl from "@cloudscape-design/components/segmented-control";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { NOT_AVAILABLE, PHONE_MAX_WIDTH_PX } from "@shared/constants.ts";
+import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
+import { NOT_AVAILABLE, jsonError, prettyJson } from "@localconsole/core/shared";
+import { PHONE_MAX_WIDTH_PX } from "@shared/constants.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { notifyError, notifySuccess } from "@shared/hooks/useNotify.ts";
-import { jsonError, prettyJson } from "@shared/json.ts";
 import {
   DEFAULT_EVENT_TEMPLATE,
   INVOCATION_TYPES,
   eventTemplates,
   type EventTemplateName,
   type InvocationType,
-} from "../constants.ts";
-import { useInvoke, type InvokeResult } from "../hooks/useInvoke.ts";
+  testEventNameSchema,
+  type InvokeResult,
+} from "@localconsole/core/lambda";
+import { useInvoke } from "../hooks/useInvoke.ts";
 import { useTestEvents } from "../hooks/useTestEvents.ts";
-import { testEventNameSchema } from "../schemas.ts";
-
-const CodeEditor = lazy(() => import("@shared/components/CodeEditor.tsx"));
 
 const EVENT_MODES = { create: "create", saved: "saved" } as const;
 type EventMode = (typeof EVENT_MODES)[keyof typeof EVENT_MODES];
@@ -161,8 +160,8 @@ export function TestTab({ functionName, logGroup, hasUndeployedChanges, onOpenMo
     { value: EVENT_MODES.saved, label: "Edit saved event", disabled: !savedNames.length },
   ];
 
-  const savedOptions = savedNames.map((name) => ({ value: name, label: name }));
-  const templateOptions = Object.keys(templates).map((name) => ({ value: name, label: name }));
+  const savedOptions = savedNames.map((name) => ({ value: name }));
+  const templateOptions = Object.keys(templates).map((name) => ({ value: name }));
 
   const eventPicker =
     savedName !== undefined ? (
@@ -253,9 +252,7 @@ export function TestTab({ functionName, logGroup, hasUndeployedChanges, onOpenMo
             />
           </FormField>
           <FormField label='Event JSON' stretch errorText={syntaxError}>
-            <Suspense fallback={<Spinner />}>
-              <CodeEditor value={eventJson} onChange={setEventJson} height={EDITOR_HEIGHT_PX} />
-            </Suspense>
+            <LazyCodeEditor value={eventJson} onChange={setEventJson} height={EDITOR_HEIGHT_PX} />
           </FormField>
           {/* Sửa JSON xong bấm Test luôn, không phải cuộn lên */}
           {narrow && <ResponsiveActions toolbar>{actionButtons}</ResponsiveActions>}

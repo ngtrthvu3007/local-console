@@ -4,17 +4,26 @@ import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { usePutSecretValue } from "../hooks/useSecrets.ts";
-import { keyValueSchema, plaintextSchema } from "../schemas.ts";
-import { textOfKeyValue, type KeyValue } from "../secretValue.ts";
+import {
+  keyValueSchema,
+  plaintextSchema,
+  textOfKeyValue,
+  type KeyValue,
+} from "@localconsole/core/secretsmanager";
 import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
 
-interface ModalProps {
+interface Props {
   name: string;
+  plaintext: string;
+  entries?: KeyValue[]; // có thì sửa dạng key/value, không thì sửa plaintext
   onDismiss: () => void;
 }
 
-const useSave = (name: string, onDismiss: () => void) => {
+// Chỉ mount khi mở. Plaintext lưu nguyên văn, không format lại: app có thể đọc đúng từng ký tự
+export function EditSecretValueModal({ name, plaintext, entries, onDismiss }: Props) {
   const put = usePutSecretValue(name);
+  const keyValueForm = useZodForm(keyValueSchema, { entries: entries ?? [] });
+  const plaintextForm = useZodForm(plaintextSchema, { plaintext });
 
   const save = (value: string) =>
     put.mutate(
@@ -26,63 +35,39 @@ const useSave = (name: string, onDismiss: () => void) => {
       }),
     );
 
-  return { save, saving: put.isPending };
-};
-
-// Chỉ mount khi mở
-export function EditKeyValueModal({
-  name,
-  entries,
-  onDismiss,
-}: ModalProps & { entries: KeyValue[] }) {
-  const { save, saving } = useSave(name, onDismiss);
-  const form = useZodForm(keyValueSchema, { entries });
-  const submit = form.handleSubmit((values) => save(textOfKeyValue(values.entries)));
+  const submit = entries
+    ? keyValueForm.handleSubmit((values) => save(textOfKeyValue(values.entries)))
+    : plaintextForm.handleSubmit((values) => save(values.plaintext));
 
   return (
     <FormModal
       size='large'
       header='Edit secret value'
       actionText='Save'
-      loading={saving}
+      loading={put.isPending}
       onSubmit={submit}
       onDismiss={onDismiss}
     >
-      <Controller
-        control={form.control}
-        name='entries'
-        render={({ field, formState }) => (
-          <KeyValueEditor
-            items={field.value}
-            onChange={field.onChange}
-            keyError={(index) => formState.errors.entries?.[index]?.key?.message}
-          />
-        )}
-      />
-    </FormModal>
-  );
-}
-
-// Lưu nguyên văn, không format lại: app có thể đọc đúng từng ký tự
-export function EditPlaintextModal({
-  name,
-  plaintext,
-  onDismiss,
-}: ModalProps & { plaintext: string }) {
-  const { save, saving } = useSave(name, onDismiss);
-  const form = useZodForm(plaintextSchema, { plaintext });
-  const submit = form.handleSubmit((values) => save(values.plaintext));
-
-  return (
-    <FormModal
-      size='large'
-      header='Edit secret value'
-      actionText='Save'
-      loading={saving}
-      onSubmit={submit}
-      onDismiss={onDismiss}
-    >
-      <FormValueEditor control={form.control} name='plaintext' label='Plaintext' language='text' />
+      {entries ? (
+        <Controller
+          control={keyValueForm.control}
+          name='entries'
+          render={({ field, formState }) => (
+            <KeyValueEditor
+              items={field.value}
+              onChange={field.onChange}
+              keyError={(index) => formState.errors.entries?.[index]?.key?.message}
+            />
+          )}
+        />
+      ) : (
+        <FormValueEditor
+          control={plaintextForm.control}
+          name='plaintext'
+          label='Plaintext'
+          language='text'
+        />
+      )}
     </FormModal>
   );
 }

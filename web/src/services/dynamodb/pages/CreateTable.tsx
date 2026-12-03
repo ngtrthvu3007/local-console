@@ -1,24 +1,29 @@
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useWatch, useFieldArray } from "react-hook-form";
 import { useNavigate } from "react-router";
 import AttributeEditor from "@cloudscape-design/components/attribute-editor";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FormRadioGroup, FormInput } from "@shared/components/form/FormFields.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { KeyFields } from "../components/KeyFields.tsx";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
-import { defaultKeyLabel } from "../../kms/keys.ts";
-import { DYNAMODB_KEY_SERVICE, TABLE_ENCRYPTION, TABLE_NAME_LENGTH } from "../constants.ts";
-import { useCreateTable, type IndexKeys, type KeyAttribute } from "../hooks/useTables.ts";
-import { dynamodbBaseCrumbs, dynamodbRoutes } from "../routes.ts";
-import { createTableSchema, type CreateTableForm } from "../schemas.ts";
+import { defaultKeyLabel } from "@localconsole/core/kms";
+import {
+  DYNAMODB_KEY_SERVICE,
+  TABLE_ENCRYPTION,
+  TABLE_NAME_LENGTH,
+  type IndexKeys,
+  type KeyAttribute,
+  createTableSchema,
+  type CreateTableForm,
+  dynamodbRoutes,
+} from "@localconsole/core/dynamodb";
+import { useCreateTable } from "../hooks/useTables.ts";
+import { dynamodbBaseCrumbs } from "../routes.ts";
 
 const NAME_CONSTRAINT = `${TABLE_NAME_LENGTH.min}–${TABLE_NAME_LENGTH.max} characters: letters, numbers, underscores, hyphens and dots.`;
 const EMPTY_KEY = { name: "", type: "S" as const };
@@ -62,7 +67,6 @@ export function CreateTable() {
     ...dynamodbBaseCrumbs,
     { text: "Create table", href: dynamodbRoutes.createTable },
   ]);
-  const follow = useFollow();
   const navigate = useNavigate();
   const createTable = useCreateTable();
   const form = useZodForm(createTableSchema, INITIAL_VALUES);
@@ -89,17 +93,6 @@ export function CreateTable() {
         then: () => navigate(dynamodbRoutes.table(values.name)),
       }),
     ),
-  );
-
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={dynamodbRoutes.tables} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={createTable.isPending}>
-        Create table
-      </Button>
-    </ResponsiveActions>
   );
 
   const tableDetails = (
@@ -210,19 +203,18 @@ export function CreateTable() {
   );
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title='Create table'
+      cancelHref={dynamodbRoutes.tables}
+      actionText='Create table'
+      loading={createTable.isPending}
+      onSubmit={submit}
     >
-      <Form header={<Header variant='h1'>Create table</Header>} actions={actions}>
-        <SpaceBetween size='l'>
-          {tableDetails}
-          {globalIndexes}
-          {encryptionSection}
-        </SpaceBetween>
-      </Form>
-    </form>
+      <SpaceBetween size='l'>
+        {tableDetails}
+        {globalIndexes}
+        {encryptionSection}
+      </SpaceBetween>
+    </FormPage>
   );
 }

@@ -3,7 +3,7 @@ import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { errorMessage } from "../hooks/useNotify.ts";
+import { errorMessage } from "@localconsole/core/shared";
 
 export function EmptyState({
   title,
@@ -36,6 +36,11 @@ export interface FailableQuery {
 // Nội dung khi bảng trống: lỗi tải (kèm Retry) hoặc trạng thái rỗng
 export const emptyOrError = (query: FailableQuery, empty: ReactNode) =>
   query.isError ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : empty;
+
+// Lọc không ra dòng nào. Nhận callback vì actions của useCollection chưa có lúc truyền option
+export const noMatchState = (onClear: () => void) => (
+  <EmptyState title='No matches' action={<Button onClick={onClear}>Clear filter</Button>} />
+);
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (

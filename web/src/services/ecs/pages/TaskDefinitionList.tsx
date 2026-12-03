@@ -9,14 +9,15 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { REVISION_STATUS_STYLES, STATUS } from "../constants.ts";
-import { useFamilies, type FamilyStatus } from "../hooks/useTaskDefinitions.ts";
-import { ecsRoutes, ecsTaskDefinitionCrumbs } from "../routes.ts";
+import { STATUS, type FamilyStatus, ecsRoutes } from "@localconsole/core/ecs";
+import { REVISION_STATUS_STYLES } from "../constants.ts";
+import { useFamilies } from "../hooks/useTaskDefinitions.ts";
+import { ecsTaskDefinitionCrumbs } from "../routes.ts";
 
 interface FamilyRow {
   family: string;
@@ -54,12 +55,7 @@ export function TaskDefinitionList() {
             action={status === STATUS.active ? createButton : undefined}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: "family" } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },

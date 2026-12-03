@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { Instance } from "@aws-sdk/client-ec2";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -10,21 +9,22 @@ import Select from "@cloudscape-design/components/select";
 import Grid, { type GridProps } from "@cloudscape-design/components/grid";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE, TABLE_PAGE_SIZE } from "@shared/constants.ts";
-import { formatDate } from "@shared/format.ts";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { StatusBadge } from "@shared/components/StatusBadge.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import { InstanceStatus } from "../components/InstanceStatus.tsx";
 import { useInstanceStateActions } from "../components/InstanceStateActions.tsx";
-import { STATE_FILTER_ALL, STATE_FILTER_OPTIONS } from "../constants.ts";
+import { STATE_FILTER_ALL, instanceId, instanceName, stateOf } from "@localconsole/core/ec2";
+import { INSTANCE_STATE_STYLES, STATE_FILTER_OPTIONS } from "../constants.ts";
 import { useInstances } from "../hooks/useInstances.ts";
-import { instanceId, instanceName, stateOf } from "../instances.ts";
-import { ec2BaseCrumbs, ec2Routes } from "../routes.ts";
+import { ec2Routes } from "@localconsole/core/ec2";
+import { ec2BaseCrumbs } from "../routes.ts";
 
 const ID_FIELD = "InstanceId";
 const LAUNCH_TIME_FIELD = "LaunchTime";
@@ -66,21 +66,10 @@ export function InstanceList() {
             action={launchButton}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={
-              <Button
-                onClick={() => {
-                  actions.setFiltering("");
-                  setState(STATE_FILTER_ALL);
-                }}
-              >
-                Clear filter
-              </Button>
-            }
-          />
-        ),
+        noMatch: noMatchState(() => {
+          actions.setFiltering("");
+          setState(STATE_FILTER_ALL);
+        }),
         // Lọc state ở đây chứ không lọc trước: useCollection chỉ hiện "No matches" khi danh sách gốc có item
         filteringFunction: (instance, text) =>
           (state === STATE_FILTER_ALL || stateOf(instance) === state) &&
@@ -113,7 +102,7 @@ export function InstanceList() {
   const stateColumn: TableProps.ColumnDefinition<Instance> = {
     id: "state",
     header: "State",
-    cell: (instance) => <InstanceStatus instance={instance} />,
+    cell: (instance) => <StatusBadge status={stateOf(instance)} styles={INSTANCE_STATE_STYLES} />,
   };
 
   const wideColumns: TableProps.ColumnDefinition<Instance>[] = [
@@ -134,14 +123,10 @@ export function InstanceList() {
     {
       ...nameColumn,
       cell: (instance) => (
-        <div>
-          {nameCell(instance)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[instanceId(instance), instance.InstanceType, formatDate(instance.LaunchTime)]
-              .filter(Boolean)
-              .join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameCell(instance)}
+          secondary={[instanceId(instance), instance.InstanceType, formatDate(instance.LaunchTime)]}
+        />
       ),
     },
     stateColumn,

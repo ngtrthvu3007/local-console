@@ -1,28 +1,28 @@
-import { Controller, useFieldArray } from "react-hook-form";
+import { Controller } from "react-hook-form";
 import Alert from "@cloudscape-design/components/alert";
-import AttributeEditor from "@cloudscape-design/components/attribute-editor";
 import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
-import Input from "@cloudscape-design/components/input";
-import {
-  CONFIRM_DELETE,
-  CONFIRM_PERMANENT_DELETE,
-  ConfirmModal,
-} from "@shared/components/ConfirmModal.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
+import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { CONFIRM_PERMANENT_DELETE } from "@shared/components/ConfirmModal.tsx";
 import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
 import { TagsModal } from "@shared/components/TagsModal.tsx";
-import { pluralize } from "@shared/format.ts";
+import { pluralize } from "@localconsole/core/shared";
 import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
+  type ObjectRow,
   asFolderKey,
   bucketOptions,
   fileNameOf,
   s3Uri,
   withoutTrailingDelimiter,
-} from "../helpers.ts";
+  createFolderSchema,
+  metadataSchema,
+  renameSchema,
+  transferSchema,
+} from "@localconsole/core/s3";
 import { useBuckets } from "../hooks/useBuckets.ts";
 import {
   useEditMetadata,
@@ -30,13 +30,7 @@ import {
   useObjectTags,
   usePutObjectTags,
 } from "../hooks/useObject.ts";
-import {
-  useCreateFolder,
-  useDeleteObjects,
-  useTransfer,
-  type ObjectRow,
-} from "../hooks/useObjects.ts";
-import { createFolderSchema, metadataSchema, renameSchema, transferSchema } from "../schemas.ts";
+import { useCreateFolder, useDeleteObjects, useTransfer } from "../hooks/useObjects.ts";
 
 // Các modal ở đây chỉ mount khi mở, nên không nhận `visible`
 interface ModalProps {
@@ -93,48 +87,34 @@ export function DeleteObjectsModal({
   // Xóa version cụ thể, hoặc bucket không có versioning, thì không khôi phục được
   const permanent = rows.some((row) => row.versionId) || !versioned;
 
-  const submit = () =>
-    deleteRows.mutate(
-      rows,
-      notifyBulkOutcome({
-        success: (result) => `Deleted ${pluralize(result.count, "object")}`,
-        errorHeader: "Couldn't delete",
-        then: onDone,
-      }),
-    );
-
-  const consequence = permanent ? (
-    <Alert type='warning'>This can't be undone.</Alert>
-  ) : (
-    <Alert>
-      Versioning is on: S3 adds a delete marker, and you can restore the objects from "Show
-      versions".
-    </Alert>
-  );
-
   return (
-    <ConfirmModal
-      visible
+    <BulkActionModal
+      mutation={deleteRows}
+      items={rows}
+      lines={rows.map((row) => (
+        <>
+          {row.key}
+          {row.versionId && <Box variant='small'> version {row.versionId}</Box>}
+        </>
+      ))}
+      noun='object'
       header={`Delete ${pluralize(rows.length, "item")}?`}
-      confirmText={permanent ? CONFIRM_PERMANENT_DELETE : CONFIRM_DELETE}
-      actionText='Delete'
-      loading={deleteRows.isPending}
-      onConfirm={submit}
+      confirmText={permanent ? CONFIRM_PERMANENT_DELETE : undefined}
       onDismiss={onDismiss}
+      onDone={onDone}
     >
-      <DeletePreview
-        lines={rows.map((row) => (
-          <>
-            {row.key}
-            {row.versionId && <Box variant='small'> version {row.versionId}</Box>}
-          </>
-        ))}
-      />
       {rows.some((row) => row.isFolder) && (
         <Alert>Folders are deleted together with everything inside them.</Alert>
       )}
-      {consequence}
-    </ConfirmModal>
+      {permanent ? (
+        <Alert type='warning'>This can't be undone.</Alert>
+      ) : (
+        <Alert>
+          Versioning is on: S3 adds a delete marker, and you can restore the objects from "Show
+          versions".
+        </Alert>
+      )}
+    </BulkActionModal>
   );
 }
 
@@ -244,8 +224,6 @@ export function RenameModal({
   );
 }
 
-const EMPTY_METADATA_ENTRY = { key: "", value: "" };
-
 type MetadataModalProps = ModalProps & { objectKey: string };
 
 // Chờ đọc xong metadata hiện tại rồi mới mở form, để giá trị ban đầu đúng
@@ -273,7 +251,6 @@ function MetadataForm({
     contentType: currentContentType,
     entries: Object.entries(currentMetadata).map(([key, value]) => ({ key, value })),
   });
-  const entries = useFieldArray({ control: form.control, name: "entries" });
 
   const submit = form.handleSubmit(({ contentType, entries: values }) => {
     // S3 lưu key metadata dạng chữ thường
@@ -289,23 +266,6 @@ function MetadataForm({
       }),
     );
   });
-
-  const entryInput = (part: "key" | "value") => (_entry: unknown, index: number) => (
-    <Controller
-      control={form.control}
-      name={`entries.${index}.${part}`}
-      render={({ field }) => (
-        <Input value={field.value} onChange={({ detail }) => field.onChange(detail.value)} />
-      )}
-    />
-  );
-
-  const entryError = (part: "key" | "value") => (_entry: unknown, index: number) =>
-    form.formState.errors.entries?.[index]?.[part]?.message;
-  const definition = [
-    { label: "Key", control: entryInput("key"), errorText: entryError("key") },
-    { label: "Value", control: entryInput("value"), errorText: entryError("value") },
-  ];
 
   return (
     <FormModal
@@ -326,14 +286,18 @@ function MetadataForm({
         label='User-defined metadata'
         description='Stored as x-amz-meta-<key>. Keys are lowercased.'
       >
-        <AttributeEditor
-          items={entries.fields}
-          definition={definition}
-          addButtonText='Add metadata'
-          removeButtonText='Remove'
-          empty='No user-defined metadata.'
-          onAddButtonClick={() => entries.append(EMPTY_METADATA_ENTRY)}
-          onRemoveButtonClick={({ detail }) => entries.remove(detail.itemIndex)}
+        <Controller
+          control={form.control}
+          name='entries'
+          render={({ field, formState }) => (
+            <KeyValueEditor
+              items={field.value}
+              onChange={field.onChange}
+              keyError={(index) => formState.errors.entries?.[index]?.key?.message}
+              valueError={(index) => formState.errors.entries?.[index]?.value?.message}
+              itemLabel='metadata key'
+            />
+          )}
         />
       </FormField>
     </FormModal>

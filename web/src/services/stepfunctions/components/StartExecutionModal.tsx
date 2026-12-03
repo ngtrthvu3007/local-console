@@ -6,12 +6,12 @@ import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_EXECUTION_INPUT,
-  EDITOR_HEIGHT_PX,
   EXECUTION_NAME_MAX_LENGTH,
-} from "../constants.ts";
+  startExecutionSchema,
+  stepfunctionsRoutes,
+} from "@localconsole/core/stepfunctions";
+import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 import { useStartExecution } from "../hooks/useExecutions.ts";
-import { stepfunctionsRoutes } from "../routes.ts";
-import { startExecutionSchema } from "../schemas.ts";
 
 interface Props {
   machineArn: string;
@@ -53,7 +53,7 @@ export function StartExecutionModal({ machineArn, onDismiss }: Props) {
         control={form.control}
         name='input'
         label='Input'
-        height={EDITOR_HEIGHT_PX}
+        height={SHORT_EDITOR_HEIGHT_PX}
       />
     </FormModal>
   );

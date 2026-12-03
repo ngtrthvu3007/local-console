@@ -9,17 +9,16 @@ import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { formatBytes, formatDate } from "@shared/format.ts";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { formatBytes, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteFunctionsModal } from "../components/FunctionModals.tsx";
-import { MEGABYTE_UNIT } from "../constants.ts";
-import { logGroupOf } from "../helpers.ts";
+import { MEGABYTE_UNIT, logGroupOf, lambdaRoutes } from "@localconsole/core/lambda";
 import { useFunctions } from "../hooks/useFunctions.ts";
-import { lambdaBaseCrumbs, lambdaRoutes } from "../routes.ts";
+import { lambdaBaseCrumbs } from "../routes.ts";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 
 const FUNCTION_NAME_FIELD = "FunctionName";
@@ -51,12 +50,7 @@ export function FunctionList() {
     useCollection<FunctionConfiguration>(functions.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: FUNCTION_NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },

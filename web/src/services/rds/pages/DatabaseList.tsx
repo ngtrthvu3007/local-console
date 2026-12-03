@@ -1,15 +1,15 @@
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { DBInstance } from "@aws-sdk/client-rds";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE, TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -17,9 +17,9 @@ import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useDatabaseActions } from "../components/DatabaseActions.tsx";
 import { DatabaseStatus } from "../components/DatabaseStatus.tsx";
-import { engineText } from "../databases.ts";
+import { engineText, rdsRoutes } from "@localconsole/core/rds";
 import { useDatabases } from "../hooks/useDatabases.ts";
-import { rdsBaseCrumbs, rdsRoutes } from "../routes.ts";
+import { rdsBaseCrumbs } from "../routes.ts";
 
 const ID_FIELD = "DBInstanceIdentifier";
 
@@ -49,12 +49,7 @@ export function DatabaseList() {
             action={createButton}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
         fields: [ID_FIELD],
       },
       sorting: { defaultState: { sortingColumn: { sortingField: ID_FIELD } } },
@@ -98,14 +93,10 @@ export function DatabaseList() {
     {
       ...idColumn,
       cell: (database) => (
-        <div>
-          {idLink(database)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[engineText(database), database.DBInstanceClass]
-              .filter(Boolean)
-              .join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={idLink(database)}
+          secondary={[engineText(database), database.DBInstanceClass]}
+        />
       ),
     },
     statusColumn,

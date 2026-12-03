@@ -5,11 +5,32 @@ import FormField from "@cloudscape-design/components/form-field";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import CloudscapeTable, { type TableProps } from "@cloudscape-design/components/table";
+import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "../constants.ts";
 import { useIsCompact } from "../hooks/useIsCompact.ts";
 import "./ResponsiveTable.css";
 
 export type { TableProps } from "@cloudscape-design/components/table";
+
+type Detail = string | false | null | undefined;
+
+// Ô hai tầng: tầng 2 chữ nhỏ màu xám. Mảng thì bỏ phần trống rồi nối bằng DETAIL_SEPARATOR
+export function TwoLineCell({
+  primary,
+  secondary,
+}: {
+  primary: ReactNode;
+  secondary: ReactNode | Detail[];
+}) {
+  return (
+    <div>
+      {primary}
+      <Box variant='small' display='block' color='text-body-secondary'>
+        {Array.isArray(secondary) ? secondary.filter(Boolean).join(DETAIL_SEPARATOR) : secondary}
+      </Box>
+    </div>
+  );
+}
 
 function headerText(header: ReactNode): string {
   if (typeof header === "string" || typeof header === "number") return String(header);

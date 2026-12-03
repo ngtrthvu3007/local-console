@@ -1,5 +1,6 @@
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState, type ReactNode } from "react";
+import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
@@ -7,33 +8,42 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { DETAIL_SEPARATOR, ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
+import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
+import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { ITEMS_PAGE_SIZE, RESULT_SEPARATOR } from "../constants.ts";
-import { cellText, isNestedValue, itemId, type Item } from "../itemJson.ts";
-import { useExportTable, useItemPages, type SearchRequest } from "../hooks/useItems.ts";
-import { keyAttributesOf, keySchemaOf, type IndexKeys } from "../hooks/useTables.ts";
-import { resultSummary, searchSummary } from "../searchSummary.ts";
-import type { ItemSearchForm } from "../schemas.ts";
-import { DeleteItemsModal } from "./DeleteItemsModal.tsx";
+import {
+  ITEMS_PAGE_SIZE,
+  RESULT_SEPARATOR,
+  cellText,
+  isNestedValue,
+  itemId,
+  type Item,
+  keyAttributesOf,
+  keyLabel,
+  keySchemaOf,
+  type IndexKeys,
+  resultSummary,
+  searchSummary,
+  type ItemSearchForm,
+} from "@localconsole/core/dynamodb";
+import {
+  useDeleteItems,
+  useExportTable,
+  useItemPages,
+  type SearchRequest,
+} from "../hooks/useItems.ts";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { ImportModal } from "./ImportModal.tsx";
 import { ItemEditorModal, type ItemEditorMode } from "./ItemEditorModal.tsx";
 import { EMPTY_SEARCH, SearchForm, toItemSearch } from "./SearchForm.tsx";
 
-const MODALS = {
-  edit: "edit",
-  duplicate: "duplicate",
-  create: "create",
-  delete: "delete",
-  import: "import",
-} as const;
-type ModalId = (typeof MODALS)[keyof typeof MODALS];
+type ModalId = "edit" | "duplicate" | "create" | "delete" | "import";
 // Trên điện thoại tầng 2 của mỗi dòng chỉ hiện vài attribute đầu; muốn xem đủ thì mở item
 const COMPACT_PREVIEW_ATTRIBUTES = 3;
 
@@ -77,6 +87,7 @@ export function ItemsTab({ table }: Props) {
   const request: SearchRequest = { search, keys: searchKeys, runId };
   const pages = useItemPages(tableName, request);
   const exportTable = useExportTable(tableName);
+  const deleteItems = useDeleteItems(tableName, tableKeys);
   const loadedPages = pages.data?.pages ?? [];
   const items = loadedPages.flatMap((page) => page.items);
   const summary = searchSummary(tableName, search, searchKeys);
@@ -107,7 +118,7 @@ export function ItemsTab({ table }: Props) {
 
   const openItem = (item: Item) => (event: { preventDefault(): void }) => {
     event.preventDefault();
-    setModal({ id: MODALS.edit, item });
+    setModal({ id: "edit", item });
   };
 
   // ---------- Cột ----------
@@ -145,21 +156,18 @@ export function ItemsTab({ table }: Props) {
       header: keyNamesOf(tableKeys).join(DETAIL_SEPARATOR),
       isRowHeader: true,
       cell: (item) => (
-        <div>
-          {keyLink(
+        <TwoLineCell
+          primary={keyLink(
             item,
             keyNamesOf(tableKeys)
               .map((name) => cellText(item[name]))
               .join(DETAIL_SEPARATOR),
           )}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {otherNames
-              .filter((name) => item[name])
-              .slice(0, COMPACT_PREVIEW_ATTRIBUTES)
-              .map((name) => `${name} ${cellText(item[name])}`)
-              .join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+          secondary={otherNames
+            .filter((name) => item[name])
+            .slice(0, COMPACT_PREVIEW_ATTRIBUTES)
+            .map((name) => `${name} ${cellText(item[name])}`)}
+        />
       ),
     },
   ];
@@ -168,21 +176,21 @@ export function ItemsTab({ table }: Props) {
 
   const barActions: BarAction[] = [
     refreshAction(pages),
-    { id: MODALS.import, text: "Import", onClick: () => setModal({ id: MODALS.import }) },
+    { id: "import", text: "Import", onClick: () => setModal({ id: "import" }) },
     { id: "export", text: "Export", loading: exportTable.isPending, onClick: exportAll },
     // Create item đứng cuối như nút chính, nhưng kiểu thường vì nút chính của tab là Run ở form tìm
     {
-      id: MODALS.create,
+      id: "create",
       text: "Create item",
       primary: true,
       quiet: true,
-      onClick: () => setModal({ id: MODALS.create }),
+      onClick: () => setModal({ id: "create" }),
     },
   ];
   const menuItems: ButtonDropdownProps.Item[] = [
-    { id: MODALS.edit, text: "Edit", disabled: !single },
-    { id: MODALS.duplicate, text: "Duplicate", disabled: !single },
-    { id: MODALS.delete, text: "Delete", disabled: !selected.length },
+    { id: "edit", text: "Edit", disabled: !single },
+    { id: "duplicate", text: "Duplicate", disabled: !single },
+    { id: "delete", text: "Delete", disabled: !selected.length },
   ];
   const onMenuItemClick = (id: string) => setModal({ id: id as ModalId, item: single });
 
@@ -231,8 +239,8 @@ export function ItemsTab({ table }: Props) {
       title='This table is empty.'
       action={
         <SpaceBetween direction='horizontal' size='xs'>
-          <Button onClick={() => setModal({ id: MODALS.create })}>Create item</Button>
-          <Button onClick={() => setModal({ id: MODALS.import })}>Import</Button>
+          <Button onClick={() => setModal({ id: "create" })}>Create item</Button>
+          <Button onClick={() => setModal({ id: "import" })}>Import</Button>
         </SpaceBetween>
       }
     />
@@ -288,9 +296,7 @@ export function ItemsTab({ table }: Props) {
         />
       </SpaceBetween>
 
-      {(modal?.id === MODALS.create ||
-        modal?.id === MODALS.edit ||
-        modal?.id === MODALS.duplicate) && (
+      {(modal?.id === "create" || modal?.id === "edit" || modal?.id === "duplicate") && (
         <ItemEditorModal
           table={table}
           mode={modal.id as ItemEditorMode}
@@ -298,18 +304,22 @@ export function ItemsTab({ table }: Props) {
           onDismiss={closeModal}
         />
       )}
-      {modal?.id === MODALS.delete && (
-        <DeleteItemsModal
-          table={table}
+      {modal?.id === "delete" && (
+        <BulkActionModal
+          mutation={deleteItems}
           items={selected}
+          lines={selected.map((item) => keyLabel(item, tableKeys))}
+          noun='item'
           onDismiss={closeModal}
           onDone={() => {
             closeModal();
             setSelected([]);
           }}
-        />
+        >
+          <Alert type='warning'>This can&apos;t be undone.</Alert>
+        </BulkActionModal>
       )}
-      {modal?.id === MODALS.import && <ImportModal table={table} onDismiss={closeModal} />}
+      {modal?.id === "import" && <ImportModal table={table} onDismiss={closeModal} />}
     </div>
   );
 }

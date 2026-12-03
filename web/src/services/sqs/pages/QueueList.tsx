@@ -1,26 +1,25 @@
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, TABLE_PAGE_SIZE } from "@shared/constants.ts";
-import { formatDate } from "@shared/format.ts";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { formatDate } from "@localconsole/core/shared";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteQueuesModal } from "../components/DeleteQueuesModal.tsx";
 import { useQueues } from "../hooks/useQueues.ts";
-import { queueTypeLabel, type Queue } from "../queues.ts";
-import { sqsBaseCrumbs, sqsRoutes } from "../routes.ts";
+import { queueTypeLabel, type Queue, sqsRoutes } from "@localconsole/core/sqs";
+import { sqsBaseCrumbs } from "../routes.ts";
 
 const QUEUE_NAME_FIELD = "name";
 
@@ -51,12 +50,7 @@ export function QueueList() {
     useCollection<Queue>(queues.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: QUEUE_NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -104,14 +98,10 @@ export function QueueList() {
     {
       ...nameColumn,
       cell: (queue) => (
-        <div>
-          {nameLink(queue)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[queueTypeLabel(queue), `${queue.inFlight.toLocaleString()} in flight`].join(
-              DETAIL_SEPARATOR,
-            )}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameLink(queue)}
+          secondary={[queueTypeLabel(queue), `${queue.inFlight.toLocaleString()} in flight`]}
+        />
       ),
     },
     availableColumn,

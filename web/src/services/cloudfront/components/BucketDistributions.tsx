@@ -5,10 +5,9 @@ import Link from "@cloudscape-design/components/link";
 import Table from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { useFollow } from "@shared/hooks/useFollow.ts";
-import { distributionsServing } from "../distributions.ts";
+import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
+import { distributionsServing, cloudfrontRoutes } from "@localconsole/core/cloudfront";
 import { useDistributions } from "../hooks/useDistributions.ts";
-import { cloudfrontRoutes } from "../routes.ts";
-import { DistributionStatus } from "./DistributionStatus.tsx";
 import { LocalUrlLink } from "./LocalUrlLink.tsx";
 
 // Khối ở tab Properties của bucket: distribution nào phục vụ bucket này (spec 3.7)
@@ -57,7 +56,7 @@ export function BucketDistributions({ bucket }: { bucket: string }) {
         {
           id: "status",
           header: "Status",
-          cell: (summary) => <DistributionStatus enabled={summary.Enabled} />,
+          cell: (summary) => <EnabledStatus enabled={summary.Enabled} />,
         },
       ]}
       empty={emptyOrError(distributions, <EmptyState title='No distributions serve this bucket' />)}

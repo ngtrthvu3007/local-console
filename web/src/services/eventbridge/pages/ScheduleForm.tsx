@@ -2,9 +2,7 @@ import { useEffect } from "react";
 import { useWatch } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import Box from "@cloudscape-design/components/box";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
@@ -14,37 +12,42 @@ import {
   FormSelect,
   FormTiles,
 } from "@shared/components/form/FormFields.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { isNotFoundError } from "@shared/aws.ts";
 import { ECS_TARGET_NAMES, EcsTargetFields, ecsTargetOf } from "../components/EcsTargetFields.tsx";
 import { TargetResource } from "../components/TargetResource.tsx";
 import {
   AFTER_COMPLETION,
   DEFAULT_FLEXIBLE_MINUTES,
   DEFAULT_SCHEDULE_GROUP,
-  EDITOR_HEIGHT_PX,
   FLEXIBLE_MODES,
   RATE_UNITS,
   SCHEDULE_KINDS,
   NAME_MAX_LENGTH,
   nameConstraint,
   SCHEDULE_STATES,
-} from "../constants.ts";
+  buildExpression,
+  parseExpression,
+  scheduleSchema,
+  type ScheduleForm as ScheduleFormValues,
+  buildTarget,
+  editableTargetKind,
+  toUpdateInput,
+  type Schedule,
+  TARGET_KINDS,
+  SEARCH_PARAMS,
+  eventbridgeRoutes,
+} from "@localconsole/core/eventbridge";
 import { useSaveSchedule, useSchedule, useScheduleGroups } from "../hooks/useSchedules.ts";
 import { TARGET_KIND_OPTIONS, useTargetOptions } from "../hooks/useTargets.ts";
-import { SEARCH_PARAMS, eventbridgeRoutes, schedulesCrumbs } from "../routes.ts";
-import { buildExpression, parseExpression } from "../scheduleExpression.ts";
-import { scheduleSchema, type ScheduleForm as ScheduleFormValues } from "../schemas.ts";
-import { buildTarget, editableTargetKind, toUpdateInput, type Schedule } from "../schedules.ts";
-import { TARGET_KINDS } from "../targets.ts";
-import { taskDefinitionRefOf } from "../../ecs/arns.ts";
+import { schedulesCrumbs } from "../routes.ts";
+import { taskDefinitionRefOf } from "@localconsole/core/ecs";
+import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
 const CRON_DESCRIPTION = "Example: 0 9 ? * MON-FRI * runs at 9:00 on weekdays.";
 // Floci chạy ngay schedule `at` có giờ đã qua (AWS thì từ chối), và xóa nó luôn nếu bật Delete after completion
@@ -72,7 +75,7 @@ const FLEXIBLE_ITEMS = [
   { value: FLEXIBLE_MODES.flexible, label: "Flexible", description: FLEXIBLE_DESCRIPTION },
 ];
 
-const RATE_UNIT_OPTIONS = RATE_UNITS.map((unit) => ({ value: unit, label: unit }));
+const RATE_UNIT_OPTIONS = RATE_UNITS.map((unit) => ({ value: unit }));
 
 function initialValues(group: string, existing?: Schedule): ScheduleFormValues {
   const timing = parseExpression(existing?.ScheduleExpression ?? "");
@@ -117,7 +120,6 @@ interface FormProps {
 }
 
 function ScheduleFormView({ group, existing }: FormProps) {
-  const follow = useFollow();
   const navigate = useNavigate();
   const groups = useScheduleGroups();
   const { optionsByKind, emptyText, fifoArns } = useTargetOptions();
@@ -195,26 +197,11 @@ function ScheduleFormView({ group, existing }: FormProps) {
     );
   });
 
-  const groupOptions = (groups.data ?? [DEFAULT_SCHEDULE_GROUP]).map((name) => ({
-    value: name,
-    label: name,
-  }));
+  const groupOptions = (groups.data ?? [DEFAULT_SCHEDULE_GROUP]).map((name) => ({ value: name }));
 
   const timezoneOptions = timezones(existing?.ScheduleExpressionTimezone).map((name) => ({
     value: name,
-    label: name,
   }));
-
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={cancelHref} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={save.isPending}>
-        {existing ? "Save" : "Create schedule"}
-      </Button>
-    </ResponsiveActions>
-  );
 
   const detailsContainer = (
     <Container header={<Header variant='h2'>Schedule details</Header>}>
@@ -356,7 +343,7 @@ function ScheduleFormView({ group, existing }: FormProps) {
               control={form.control}
               name='input'
               label='Input - optional'
-              height={EDITOR_HEIGHT_PX}
+              height={SHORT_EDITOR_HEIGHT_PX}
             />
             <Box color='text-body-secondary'>{INPUT_DESCRIPTION}</Box>
           </SpaceBetween>
@@ -366,25 +353,19 @@ function ScheduleFormView({ group, existing }: FormProps) {
   );
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title={existing ? `Edit ${existing.Name}` : "Create schedule"}
+      cancelHref={cancelHref}
+      actionText={existing ? "Save" : "Create schedule"}
+      loading={save.isPending}
+      onSubmit={submit}
     >
-      <Form
-        header={
-          <Header variant='h1'>{existing ? `Edit ${existing.Name}` : "Create schedule"}</Header>
-        }
-        actions={actions}
-      >
-        <SpaceBetween size='l'>
-          {detailsContainer}
-          {scheduleContainer}
-          {targetContainer}
-        </SpaceBetween>
-      </Form>
-    </form>
+      <SpaceBetween size='l'>
+        {detailsContainer}
+        {scheduleContainer}
+        {targetContainer}
+      </SpaceBetween>
+    </FormPage>
   );
 }
 
@@ -407,7 +388,6 @@ export function ScheduleForm() {
 
   const state = pageState(existing, {
     ready: Boolean(existing.data),
-    notFound: existing.isError && isNotFoundError(existing.error),
     title: `Schedule ${name} not found`,
     backHref: eventbridgeRoutes.schedules(group),
     backText: "View schedules",

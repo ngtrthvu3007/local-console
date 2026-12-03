@@ -14,8 +14,6 @@ export function DeleteClustersModal({ names, onDismiss, onDone }: Props) {
       items={names}
       lines={names}
       noun='cluster'
-      verb='Delete'
-      done='Deleted'
       onDismiss={onDismiss}
       onDone={onDone}
     >

@@ -1,33 +1,45 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DeleteRestApiCommand } from "@aws-sdk/client-api-gateway";
-import { DeleteApiCommand } from "@aws-sdk/client-apigatewayv2";
-import { listApis } from "../apis.ts";
-import { API_VERSIONS, type ApiVersion } from "../routes.ts";
-import { useApiGateway } from "./useApiGateway.ts";
+import { useQuery } from "@tanstack/react-query";
+import type { ApiSettings, ApiVersion } from "@localconsole/core/apigateway";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { LAMBDA_QUERY_ROOT } from "../../lambda/hooks/useFunctions.ts";
+import { useApiGatewayService } from "./useApiGatewayService.ts";
 
 // Mọi query của API Gateway nằm dưới key gốc này
-export const APIGATEWAY_QUERY_ROOT = "apigateway";
+const APIGATEWAY_QUERY_ROOT = "apigateway";
 const apisQueryKey = [APIGATEWAY_QUERY_ROOT, "apis"];
 const anyApiQueryKey = [APIGATEWAY_QUERY_ROOT, "api"];
 export const apiQueryKey = (version: ApiVersion, apiId: string, part?: string) =>
   part ? [...anyApiQueryKey, version, apiId, part] : [...anyApiQueryKey, version, apiId];
 
+// Thao tác có thể thêm quyền gọi Lambda: làm mới cả Lambda (tab Triggers đọc policy)
+export const lambdaQueryKey = [LAMBDA_QUERY_ROOT];
+
 export function useApis() {
-  const { v1, v2 } = useApiGateway();
-  return useQuery({ queryKey: apisQueryKey, queryFn: () => listApis(v1, v2) });
+  const apigateway = useApiGatewayService();
+
+  return useQuery({ queryKey: apisQueryKey, queryFn: apigateway.listApis });
+}
+
+export function useCreateApi() {
+  const apigateway = useApiGatewayService();
+
+  return useInvalidatingMutation(apigateway.createApi, apisQueryKey, lambdaQueryKey);
+}
+
+export function useUpdateApi(version: ApiVersion, apiId: string) {
+  const apigateway = useApiGatewayService();
+
+  return useInvalidatingMutation(
+    (values: ApiSettings) => apigateway.updateApi({ version, apiId }, values),
+    apisQueryKey,
+    apiQueryKey(version, apiId),
+  );
 }
 
 export function useDeleteApi() {
-  const { v1, v2 } = useApiGateway();
-  const queryClient = useQueryClient();
+  const apigateway = useApiGatewayService();
 
-  return useMutation({
-    mutationFn: ({ version, apiId }: { version: ApiVersion; apiId: string }) =>
-      version === API_VERSIONS.rest
-        ? v1.send(new DeleteRestApiCommand({ restApiId: apiId }))
-        : v2.send(new DeleteApiCommand({ ApiId: apiId })),
-    // Chỉ làm mới danh sách: refetch chi tiết API đã xóa trả 404, trang thành not found và gỡ modal
-    // trước khi kịp điều hướng (removeQueries cũng vậy: trang render lại là query được tạo và gọi lại)
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: apisQueryKey }),
-  });
+  // Chỉ làm mới danh sách: refetch chi tiết API đã xóa trả 404, trang thành not found và gỡ modal
+  // trước khi kịp điều hướng (removeQueries cũng vậy: trang render lại là query được tạo và gọi lại)
+  return useInvalidatingMutation(apigateway.deleteApi, apisQueryKey);
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
@@ -10,23 +10,32 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE, TABLE_PAGE_SIZE } from "@shared/constants.ts";
-import { formatDate } from "@shared/format.ts";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteEmailsModal } from "../components/DeleteEmailsModal.tsx";
 import { EmailPanel } from "../components/EmailPanel.tsx";
-import { ADDRESS_SEPARATOR, NO_SUBJECT } from "../constants.ts";
+import {
+  ADDRESS_SEPARATOR,
+  NO_SUBJECT,
+  matchesSearch,
+  recipientsOf,
+  sentAt,
+  type Email,
+  SEARCH_PARAMS,
+  sesRoutes,
+} from "@localconsole/core/ses";
 import { useEmailContent, useMailbox, useMimeFields } from "../hooks/useMailbox.ts";
-import { matchesSearch, recipientsOf, sentAt, type Email } from "../mailbox.ts";
-import { SEARCH_PARAMS, sesBaseCrumbs, sesRoutes } from "../routes.ts";
+import { sesBaseCrumbs } from "../routes.ts";
 
 const ID_FIELD = "Id";
 const ATTACHMENT_ICON = "📎";
@@ -68,16 +77,15 @@ export function Mailbox() {
   useBreadcrumbs(crumbs);
   const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const opened = useOpenParam(SEARCH_PARAMS.email);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const mailbox = useMailbox(autoRefresh);
   const emails = useMimeFields(mailbox.data);
   // Giữ bản sao các mail cần xóa, không giữ cờ: Auto refresh hay đóng mail khi modal mở thì modal vẫn đúng danh sách người dùng đã thấy
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   // Id trên URL không còn trong danh sách (đã xóa) thì không có mail để mở, panel đóng
-  const openId = searchParams.get(SEARCH_PARAMS.email);
-  const openEmail = emails?.find((email) => email.Id === openId);
+  const openEmail = emails?.find((email) => email.Id === opened.openId);
   const openContent = useEmailContent(openEmail);
 
   const emptyState = emptyOrError(
@@ -93,21 +101,10 @@ export function Mailbox() {
       filtering: {
         defaultFilteringText: searchParams.get(SEARCH_PARAMS.search) ?? "",
         empty: emptyState,
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={
-              <Button
-                onClick={() => {
-                  actions.setFiltering("");
-                  deleteParam(SEARCH_PARAMS.search);
-                }}
-              >
-                Clear filter
-              </Button>
-            }
-          />
-        ),
+        noMatch: noMatchState(() => {
+          actions.setFiltering("");
+          deleteParam(SEARCH_PARAMS.search);
+        }),
         filteringFunction: matchesSearch,
       },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -115,16 +112,6 @@ export function Mailbox() {
     });
 
   const selected = collectionProps.selectedItems ?? [];
-
-  const emailHref = (id: string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set(SEARCH_PARAMS.email, id);
-    return `?${next}`;
-  };
-
-  const selectEmail = (email: Email) =>
-    // Đổi mail khi panel đang mở thì thay entry, để Back luôn đóng panel
-    navigate(emailHref(email.Id), { replace: Boolean(openId) });
 
   const deleteParam = (name: string) =>
     setSearchParams(
@@ -136,12 +123,10 @@ export function Mailbox() {
       { replace: true },
     );
 
-  const closeEmail = () => deleteParam(SEARCH_PARAMS.email);
-
   const finishDelete = (deleted: readonly Email[]) => {
     setDeleteTarget(null);
     actions.setSelectedItems([]);
-    if (deleted.some((email) => email.Id === openId)) closeEmail();
+    if (deleted.some((email) => email.Id === opened.openId)) opened.close();
   };
 
   const panelHeader = (email: Email) =>
@@ -160,7 +145,7 @@ export function Mailbox() {
       ? {
           header: panelHeader(openEmail),
           description: panelDescription(openEmail),
-          onClose: closeEmail,
+          onClose: opened.close,
           body: (
             <SpaceBetween size='m'>
               <ResponsiveActions>
@@ -177,14 +162,14 @@ export function Mailbox() {
 
   const subjectLink = (email: Email) => (
     <Link
-      href={emailHref(email.Id)}
+      href={opened.href(email.Id)}
       onFollow={(event) => {
         event.preventDefault();
-        selectEmail(email);
+        opened.open(email.Id);
       }}
     >
       {/* Mail đang mở in đậm: Table của Cloudscape không có kiểu dòng "đang mở" riêng */}
-      {email.Id === openId ? (
+      {email.Id === opened.openId ? (
         <strong>
           <SubjectCell email={email} />
         </strong>
@@ -224,14 +209,16 @@ export function Mailbox() {
     {
       ...subjectColumn,
       cell: (email) => (
-        <div>
-          {subjectLink(email)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            <Recipients email={email} />
-            {DETAIL_SEPARATOR}
-            {formatDate(sentAt(email))}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={subjectLink(email)}
+          secondary={
+            <>
+              <Recipients email={email} />
+              {DETAIL_SEPARATOR}
+              {formatDate(sentAt(email))}
+            </>
+          }
+        />
       ),
     },
   ];

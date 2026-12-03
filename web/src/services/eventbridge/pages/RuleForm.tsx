@@ -3,9 +3,7 @@ import { useWatch } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
@@ -15,29 +13,32 @@ import {
   FormSelect,
   FormTiles,
 } from "@shared/components/form/FormFields.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { isNotFoundError } from "@shared/aws.ts";
+import { isNotFoundError } from "@localconsole/core/shared";
 import { TestPatternSection } from "../components/TestPatternSection.tsx";
 import {
   DEFAULT_BUS_NAME,
   DEFAULT_EVENT_PATTERN,
-  EDITOR_HEIGHT_PX,
   NAME_MAX_LENGTH,
   nameConstraint,
   RULE_TYPES,
   SCHEDULE_PLACEHOLDER,
-} from "../constants.ts";
+  ruleType,
+  type Rule,
+  ruleSchema,
+  type RuleForm as RuleFormValues,
+  SEARCH_PARAMS,
+  eventbridgeRoutes,
+} from "@localconsole/core/eventbridge";
 import { useBuses } from "../hooks/useBuses.ts";
 import { usePutRule, useRule } from "../hooks/useRules.ts";
-import { ruleType, type Rule } from "../rules.ts";
-import { SEARCH_PARAMS, eventbridgeRoutes, rulesCrumbs } from "../routes.ts";
-import { ruleSchema, type RuleForm as RuleFormValues } from "../schemas.ts";
+import { rulesCrumbs } from "../routes.ts";
+import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
 const SCHEDULE_DESCRIPTION =
   "For new schedules, EventBridge Scheduler offers time zones and one-time runs.";
@@ -63,7 +64,6 @@ interface FormProps {
 }
 
 function RuleFormView({ bus, existing }: FormProps) {
-  const follow = useFollow();
   const navigate = useNavigate();
   const buses = useBuses();
   const putRule = usePutRule(existing);
@@ -113,84 +113,71 @@ function RuleFormView({ bus, existing }: FormProps) {
       disabled: selectedBus !== DEFAULT_BUS_NAME,
     },
   ];
-  const busOptions = (buses.data ?? []).map(({ name }) => ({ value: name, label: name }));
-  const heading = existing ? `Edit ${existing.name}` : "Create rule";
-
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={cancelHref} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={putRule.isPending}>
-        {existing ? "Save" : "Create rule"}
-      </Button>
-    </ResponsiveActions>
-  );
+  const busOptions = (buses.data ?? []).map(({ name }) => ({ value: name }));
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title={existing ? `Edit ${existing.name}` : "Create rule"}
+      cancelHref={cancelHref}
+      actionText={existing ? "Save" : "Create rule"}
+      loading={putRule.isPending}
+      onSubmit={submit}
     >
-      <Form header={<Header variant='h1'>{heading}</Header>} actions={actions}>
-        <Container header={<Header variant='h2'>Rule details</Header>}>
-          <SpaceBetween size='l'>
-            {existing ? (
-              <SpaceBetween size='l'>
-                <FormField label='Event bus'>
-                  <Box>{existing.bus}</Box>
-                </FormField>
-                <FormField label='Name'>
-                  <Box>{existing.name}</Box>
-                </FormField>
-              </SpaceBetween>
-            ) : (
-              <SpaceBetween size='l'>
-                <FormSelect
-                  control={form.control}
-                  name='bus'
-                  label='Event bus'
-                  options={busOptions}
-                />
-                <FormInput
-                  control={form.control}
-                  name='name'
-                  label='Name'
-                  constraintText={nameConstraint(NAME_MAX_LENGTH)}
-                  placeholder='order-created'
-                  autoFocus
-                />
-              </SpaceBetween>
-            )}
-            <FormInput control={form.control} name='description' label='Description - optional' />
-            <FormTiles control={form.control} name='type' label='Rule type' items={typeItems} />
-            {type === "pattern" ? (
-              <SpaceBetween size='s'>
-                <FormValueEditor
-                  control={form.control}
-                  name='eventPattern'
-                  label='Event pattern'
-                  height={EDITOR_HEIGHT_PX}
-                />
-                <Alert type='info'>{PATTERN_LIMITS}</Alert>
-                <TestPatternSection pattern={eventPattern} />
-              </SpaceBetween>
-            ) : (
+      <Container header={<Header variant='h2'>Rule details</Header>}>
+        <SpaceBetween size='l'>
+          {existing ? (
+            <SpaceBetween size='l'>
+              <FormField label='Event bus'>
+                <Box>{existing.bus}</Box>
+              </FormField>
+              <FormField label='Name'>
+                <Box>{existing.name}</Box>
+              </FormField>
+            </SpaceBetween>
+          ) : (
+            <SpaceBetween size='l'>
+              <FormSelect
+                control={form.control}
+                name='bus'
+                label='Event bus'
+                options={busOptions}
+              />
               <FormInput
                 control={form.control}
-                name='scheduleExpression'
-                label='Schedule expression'
-                description={SCHEDULE_DESCRIPTION}
-                placeholder={SCHEDULE_PLACEHOLDER}
+                name='name'
+                label='Name'
+                constraintText={nameConstraint(NAME_MAX_LENGTH)}
+                placeholder='order-created'
+                autoFocus
               />
-            )}
-            <FormCheckbox control={form.control} name='enabled' text='Enabled' />
-          </SpaceBetween>
-        </Container>
-      </Form>
-    </form>
+            </SpaceBetween>
+          )}
+          <FormInput control={form.control} name='description' label='Description - optional' />
+          <FormTiles control={form.control} name='type' label='Rule type' items={typeItems} />
+          {type === "pattern" ? (
+            <SpaceBetween size='s'>
+              <FormValueEditor
+                control={form.control}
+                name='eventPattern'
+                label='Event pattern'
+                height={SHORT_EDITOR_HEIGHT_PX}
+              />
+              <Alert type='info'>{PATTERN_LIMITS}</Alert>
+              <TestPatternSection pattern={eventPattern} />
+            </SpaceBetween>
+          ) : (
+            <FormInput
+              control={form.control}
+              name='scheduleExpression'
+              label='Schedule expression'
+              description={SCHEDULE_DESCRIPTION}
+              placeholder={SCHEDULE_PLACEHOLDER}
+            />
+          )}
+          <FormCheckbox control={form.control} name='enabled' text='Enabled' />
+        </SpaceBetween>
+      </Container>
+    </FormPage>
   );
 }
 

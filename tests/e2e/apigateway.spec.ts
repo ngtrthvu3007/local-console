@@ -7,9 +7,9 @@ import {
 } from "@aws-sdk/client-cloudformation";
 import {
   AddPermissionCommand,
-  CreateFunctionCommand,
   DeleteFunctionCommand,
   LambdaClient,
+  Runtime,
 } from "@aws-sdk/client-lambda";
 import {
   AdminCreateUserCommand,
@@ -22,7 +22,6 @@ import {
   DeleteUserPoolCommand,
   InitiateAuthCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
-import { strToU8, zipSync } from "fflate";
 import {
   APIGatewayClient,
   CreateAuthorizerCommand as CreateAuthorizerCommand1,
@@ -44,14 +43,15 @@ import {
   CreateStageCommand,
   DeleteApiCommand,
 } from "@aws-sdk/client-apigatewayv2";
-import { CFN_API_TYPES } from "../../web/src/services/apigateway/constants.ts";
-import { consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
+import { CFN_API_TYPES } from "../../core/src/services/apigateway/constants.ts";
+import { consoleConfig, createTestFunction, viaConsole, waitFor } from "../it/helpers.ts";
 import type { Page } from "@playwright/test";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
 const restName = uniqueName("rest");
 const httpName = uniqueName("http");
 const wsName = uniqueName("ws");
+const APIGW_FUNCTION = { role: "lc-e2e", runtime: Runtime.nodejs20x, file: "index.js" };
 
 test.describe.configure({ mode: "serial" });
 
@@ -124,7 +124,8 @@ test("deletes an API from its detail page", async ({ page }) => {
   const name = uniqueName("detail-del");
   const id = (await v1.send(new CreateRestApiCommand({ name }))).id!;
   await page.goto(`/apigateway/v1/${id}`);
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  // Nút đầu là Delete của API ở header; tab Resources cũng có Delete của resource
+  await page.getByRole("button", { name: "Delete", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox").fill("delete");
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
@@ -146,17 +147,11 @@ test.describe("detail page", () => {
   test.beforeAll(async () => {
     const config = viaConsole((await consoleConfig()).region);
     lambda = new LambdaClient(config);
-    await lambda.send(
-      new CreateFunctionCommand({
-        FunctionName: fnName,
-        Runtime: "nodejs20.x",
-        Handler: "index.handler",
-        Role: "arn:aws:iam::000000000000:role/lc-e2e",
-        Code: {
-          ZipFile: zipSync({ "index.js": strToU8("exports.handler=async()=>({statusCode:200})") }),
-        },
-      }),
-    );
+    await createTestFunction(lambda, {
+      ...APIGW_FUNCTION,
+      name: fnName,
+      source: "exports.handler=async()=>({statusCode:200})",
+    });
     detailId = (await v1.send(new CreateRestApiCommand({ name: uniqueName("detail") }))).id!;
     const root = (await v1.send(new GetResourcesCommand({ restApiId: detailId }))).items![0].id!;
     const make = async (parentId: string, pathPart: string) =>
@@ -247,6 +242,28 @@ test.describe("unknown API", () => {
   });
 });
 
+test.describe("API deleted while its page is open", () => {
+  test.use({ danglingProbes: true });
+
+  // Xóa ở nơi khác (CDK destroy, SDK) khi trang còn mở: tab đọc tiếp báo lỗi của Floci, trang không trắng;
+  // mở lại trang thì báo not found như API không có
+  test("the next tab shows Floci's error and a reload shows not found", async ({ page }) => {
+    const name = uniqueName("gone");
+    const id = (await v1.send(new CreateRestApiCommand({ name }))).id!;
+    await page.goto(`/apigateway/v1/${id}`);
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+
+    await v1.send(new DeleteRestApiCommand({ restApiId: id }));
+    await page.getByRole("tab", { name: "Stages" }).click();
+
+    await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(`API ${id} not found`)).toBeVisible();
+    await expect(page.getByRole("link", { name: "View APIs" })).toBeVisible();
+  });
+});
+
 test.describe("routes and authorizers tabs", () => {
   const routesHttp = uniqueName("routes-http");
   const routesWs = uniqueName("routes-ws");
@@ -270,17 +287,11 @@ test.describe("routes and authorizers tabs", () => {
       .UserPool!;
     poolId = pool.Id!;
     poolArn = pool.Arn!;
-    await lambda.send(
-      new CreateFunctionCommand({
-        FunctionName: fnName,
-        Runtime: "nodejs20.x",
-        Handler: "index.handler",
-        Role: "arn:aws:iam::000000000000:role/lc-e2e",
-        Code: {
-          ZipFile: zipSync({ "index.js": strToU8("exports.handler=async()=>({})") }),
-        },
-      }),
-    );
+    await createTestFunction(lambda, {
+      ...APIGW_FUNCTION,
+      name: fnName,
+      source: "exports.handler=async()=>({})",
+    });
     issuer = `${flociInternalUrl}/${poolId}`;
     const api = await v2.send(new CreateApiCommand({ Name: routesHttp, ProtocolType: "HTTP" }));
     httpId = api.ApiId!;
@@ -524,15 +535,11 @@ test.describe("Lambda triggers", () => {
   let goneId: string;
 
   const createFn = (name: string) =>
-    lambda.send(
-      new CreateFunctionCommand({
-        FunctionName: name,
-        Runtime: "nodejs20.x",
-        Handler: "index.handler",
-        Role: `arn:aws:iam::${ACCOUNT_ID}:role/lc-e2e`,
-        Code: { ZipFile: zipSync({ "index.js": strToU8("exports.handler=async()=>({})") }) },
-      }),
-    );
+    createTestFunction(lambda, {
+      ...APIGW_FUNCTION,
+      name,
+      source: "exports.handler=async()=>({})",
+    });
   const allow = (functionName: string, apiId: string, methodAndPath: string) =>
     lambda.send(
       new AddPermissionCommand({
@@ -698,17 +705,8 @@ test.describe("testing a REST method", () => {
   const lambdaUri = (name: string) =>
     `arn:aws:apigateway:${region}:lambda:path/2015-03-31/functions/arn:aws:lambda:${region}:000000000000:function:${name}/invocations`;
 
-  const createFunction = async (name: string) => {
-    await lambda.send(
-      new CreateFunctionCommand({
-        FunctionName: name,
-        Runtime: "nodejs20.x",
-        Handler: "index.handler",
-        Role: "arn:aws:iam::000000000000:role/lc-e2e",
-        Code: { ZipFile: zipSync({ "index.js": strToU8(ECHO_HANDLER) }) },
-      }),
-    );
-  };
+  const createFunction = (name: string) =>
+    createTestFunction(lambda, { ...APIGW_FUNCTION, name, source: ECHO_HANDLER });
 
   const createApi = async () => {
     const id = (await v1.send(new CreateRestApiCommand({ name: uniqueName("tm") }))).id!;

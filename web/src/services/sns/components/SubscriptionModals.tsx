@@ -5,7 +5,7 @@ import Box from "@cloudscape-design/components/box";
 import Checkbox from "@cloudscape-design/components/checkbox";
 import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import {
   FormCheckbox,
   FormInput,
@@ -14,16 +14,13 @@ import {
 } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
-import { pluralize } from "@shared/format.ts";
-import { reformatJson } from "@shared/json.ts";
-import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { reformatJson } from "@localconsole/core/shared";
+import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import { useQueues } from "../../sqs/hooks/useQueues.ts";
 import {
   DEFAULT_FILTER_SCOPE,
-  EDITOR_HEIGHT_PX,
   FILTER_SCOPES,
   HOST_FROM_CONTAINER,
   HTTP_PROTOCOLS,
@@ -32,15 +29,19 @@ import {
   RAW_DELIVERY_PROTOCOLS,
   SUBSCRIPTION_ATTRIBUTES,
   type Protocol,
-} from "../constants.ts";
-import {
+  createSubscriptionSchema,
+  filterPolicySchema,
+  protocolLabel,
+  type Subscription,
+  type Topic,
   filterPolicyAttributes,
+} from "@localconsole/core/sns";
+import {
   useCreateSubscription,
   useDeleteSubscriptions,
   useSetSubscriptionAttributes,
 } from "../hooks/useSubscriptions.ts";
-import { createSubscriptionSchema, filterPolicySchema } from "../schemas.ts";
-import { protocolLabel, type Subscription, type Topic } from "../topics.ts";
+import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
 // Các modal chỉ mount khi mở
 
@@ -192,7 +193,7 @@ export function CreateSubscriptionModal({
             control={form.control}
             name='filterPolicy'
             label={FILTER_POLICY_LABEL}
-            height={EDITOR_HEIGHT_PX}
+            height={SHORT_EDITOR_HEIGHT_PX}
           />
         </SpaceBetween>
       </ExpandableSection>
@@ -249,7 +250,7 @@ export function EditFilterModal({
         control={form.control}
         name='filterPolicy'
         label={FILTER_POLICY_LABEL}
-        height={EDITOR_HEIGHT_PX}
+        height={SHORT_EDITOR_HEIGHT_PX}
       />
     </FormModal>
   );
@@ -308,27 +309,14 @@ export function DeleteSubscriptionsModal({
 }) {
   const deleteSubscriptions = useDeleteSubscriptions(topicName);
 
-  const submit = () =>
-    deleteSubscriptions.mutate(
-      subscriptions,
-      notifyBulkOutcome({
-        success: (result) => `Deleted ${pluralize(result.count, "subscription")}`,
-        errorHeader: "Couldn't delete",
-        then: onDone,
-      }),
-    );
-
   return (
-    <ConfirmModal
-      visible
-      header={`Delete ${pluralize(subscriptions.length, "subscription")}?`}
-      confirmText={CONFIRM_DELETE}
-      actionText='Delete'
-      loading={deleteSubscriptions.isPending}
-      onConfirm={submit}
+    <BulkActionModal
+      mutation={deleteSubscriptions}
+      items={subscriptions}
+      lines={subscriptions.map((subscription) => subscription.endpoint)}
+      noun='subscription'
       onDismiss={onDismiss}
-    >
-      <DeletePreview lines={subscriptions.map((subscription) => subscription.endpoint)} />
-    </ConfirmModal>
+      onDone={onDone}
+    />
   );
 }

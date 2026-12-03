@@ -1,27 +1,28 @@
 import { useNavigate, useSearchParams } from "react-router";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useSubmitOnce } from "@shared/hooks/useSubmitOnce.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { bucketOptions } from "../../s3/helpers.ts";
+import { bucketOptions } from "@localconsole/core/s3";
 import { useBuckets } from "../../s3/hooks/useBuckets.ts";
-import { s3Routes } from "../../s3/routes.ts";
+import { s3Routes } from "@localconsole/core/s3";
 import { SPA_DESCRIPTION, SPA_TEXT } from "../components/SettingsModal.tsx";
-import { DEFAULT_ROOT_OBJECT } from "../constants.ts";
-import { newDistributionConfig } from "../distributions.ts";
+import {
+  DEFAULT_ROOT_OBJECT,
+  newDistributionConfig,
+  createDistributionSchema,
+  SEARCH_PARAMS,
+  cloudfrontRoutes,
+} from "@localconsole/core/cloudfront";
 import { useCreateDistribution } from "../hooks/useDistributions.ts";
-import { SEARCH_PARAMS, cloudfrontBaseCrumbs, cloudfrontRoutes } from "../routes.ts";
-import { createDistributionSchema } from "../schemas.ts";
+import { cloudfrontBaseCrumbs } from "../routes.ts";
 
 // Chỉ origin S3: custom origin thêm ở tab Origins sau khi tạo (spec 3.3)
 export function CreateDistribution() {
@@ -55,76 +56,53 @@ export function CreateDistribution() {
     ),
   );
 
-  const submitOnce = useSubmitOnce(submit);
-
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={cloudfrontRoutes.distributions} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={create.isPending}>
-        Create distribution
-      </Button>
-    </ResponsiveActions>
-  );
-
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submitOnce();
-      }}
+    <FormPage
+      title='Create distribution'
+      description='Floci serves it at once at a local URL; there is no deploy wait.'
+      cancelHref={cloudfrontRoutes.distributions}
+      actionText='Create distribution'
+      loading={create.isPending}
+      onSubmit={submit}
     >
-      <Form
-        header={
-          <Header
-            variant='h1'
-            description='Floci serves it at once at a local URL; there is no deploy wait.'
-          >
-            Create distribution
-          </Header>
-        }
-        actions={actions}
-      >
-        <SpaceBetween size='l'>
-          <Container header={<Header variant='h2'>Origin</Header>}>
-            <FormSelect
+      <SpaceBetween size='l'>
+        <Container header={<Header variant='h2'>Origin</Header>}>
+          <FormSelect
+            control={form.control}
+            name='bucket'
+            label='Bucket'
+            placeholder='Choose a bucket'
+            options={bucketOptions(buckets.data)}
+            description={
+              noBuckets && (
+                <>
+                  No buckets yet.{" "}
+                  <Link href={s3Routes.createBucket} onFollow={follow}>
+                    Create bucket
+                  </Link>
+                </>
+              )
+            }
+          />
+        </Container>
+        <Container header={<Header variant='h2'>Settings</Header>}>
+          <SpaceBetween size='l'>
+            <FormInput
               control={form.control}
-              name='bucket'
-              label='Bucket'
-              placeholder='Choose a bucket'
-              options={bucketOptions(buckets.data)}
-              description={
-                noBuckets && (
-                  <>
-                    No buckets yet.{" "}
-                    <Link href={s3Routes.createBucket} onFollow={follow}>
-                      Create bucket
-                    </Link>
-                  </>
-                )
-              }
+              name='defaultRootObject'
+              label='Default root object'
+              placeholder={DEFAULT_ROOT_OBJECT}
             />
-          </Container>
-          <Container header={<Header variant='h2'>Settings</Header>}>
-            <SpaceBetween size='l'>
-              <FormInput
-                control={form.control}
-                name='defaultRootObject'
-                label='Default root object'
-                placeholder={DEFAULT_ROOT_OBJECT}
-              />
-              <FormCheckbox
-                control={form.control}
-                name='spa'
-                text={SPA_TEXT}
-                description={SPA_DESCRIPTION}
-              />
-              <FormInput control={form.control} name='description' label='Description - optional' />
-            </SpaceBetween>
-          </Container>
-        </SpaceBetween>
-      </Form>
-    </form>
+            <FormCheckbox
+              control={form.control}
+              name='spa'
+              text={SPA_TEXT}
+              description={SPA_DESCRIPTION}
+            />
+            <FormInput control={form.control} name='description' label='Description - optional' />
+          </SpaceBetween>
+        </Container>
+      </SpaceBetween>
+    </FormPage>
   );
 }

@@ -9,13 +9,13 @@ import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE } from "@shared/constants.ts";
+import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import Link from "@cloudscape-design/components/link";
-import { dynamodbRoutes } from "../../dynamodb/routes.ts";
-import { s3Routes } from "../../s3/routes.ts";
+import { dynamodbRoutes } from "@localconsole/core/dynamodb";
+import { s3Routes } from "@localconsole/core/s3";
 import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { TopicLink } from "../../sns/components/TopicLink.tsx";
 import { StreamLink } from "../../kinesis/components/StreamLink.tsx";
@@ -25,22 +25,19 @@ import {
   TRIGGER_SOURCES,
   VIEW_ONLY_SOURCES,
   type TriggerRowSource,
-} from "../constants.ts";
+  type TriggerFormOutput,
+  type TriggerRow,
+} from "@localconsole/core/lambda";
 import {
   useAddTrigger,
   useDeleteTrigger,
   useEditTrigger,
   useSetTriggerEnabled,
   useTriggers,
-  type TriggerRow,
 } from "../hooks/useTriggers.ts";
-import type { TriggerFormOutput } from "../schemas.ts";
 import { OtherSenders } from "../../integrations/components/OtherSenders.tsx";
 import { AddTriggerModal } from "./AddTriggerModal.tsx";
 import { EditTriggerModal } from "./EditTriggerModal.tsx";
-
-const MODALS = { add: "add", edit: "edit", delete: "delete" } as const;
-type ModalId = (typeof MODALS)[keyof typeof MODALS];
 
 function StateCell({ row }: { row: TriggerRow }) {
   const state = row.mapping?.State;
@@ -140,7 +137,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
   const editTrigger = useEditTrigger(functionName);
   const setEnabled = useSetTriggerEnabled(functionName);
   const [selected, setSelected] = useState<TriggerRow[]>([]);
-  const [openModal, setOpenModal] = useState<ModalId | null>(null);
+  const [openModal, setOpenModal] = useState<"add" | "edit" | "delete" | null>(null);
   const rows = triggers.data ?? [];
   const single = selected[0];
   // Bật/tắt được mọi trigger dạng event source mapping (SQS, DynamoDB)
@@ -217,10 +214,10 @@ export function TriggersTab({ functionName, functionArn }: Props) {
       text: "Edit",
       // Chỉ trigger dạng event source mapping (SQS, DynamoDB, Kinesis) có tùy chọn để sửa
       disabled: !single?.mapping || !EDITABLE_SOURCES.includes(single.source),
-      onClick: () => setOpenModal(MODALS.edit),
+      onClick: () => setOpenModal("edit"),
     },
-    { id: "delete", text: "Delete", disabled: !single, onClick: () => setOpenModal(MODALS.delete) },
-    { id: "add", text: "Add trigger", primary: true, onClick: () => setOpenModal(MODALS.add) },
+    { id: "delete", text: "Delete", disabled: !single, onClick: () => setOpenModal("delete") },
+    { id: "add", text: "Add trigger", primary: true, onClick: () => setOpenModal("add") },
   ];
 
   const header = (
@@ -283,7 +280,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
         />
         <OtherSenders arn={functionArn} kinds={FUNCTION_SENDER_KINDS} />
       </SpaceBetween>
-      {openModal === MODALS.add && (
+      {openModal === "add" && (
         <AddTriggerModal
           linkedSourceArns={(triggers.data ?? []).flatMap(
             (row) => row.mapping?.EventSourceArn ?? [],
@@ -293,7 +290,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
           onDismiss={closeModal}
         />
       )}
-      {openModal === MODALS.edit && single && (
+      {openModal === "edit" && single && (
         <EditTriggerModal
           row={single}
           saving={editTrigger.isPending}
@@ -303,7 +300,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
       )}
       {single && (
         <ConfirmModal
-          visible={openModal === MODALS.delete}
+          visible={openModal === "delete"}
           header='Delete trigger?'
           actionText='Delete'
           loading={deleteTrigger.isPending}

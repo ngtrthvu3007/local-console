@@ -1,9 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useWatch } from "react-hook-form";
 import { useNavigate } from "react-router";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
@@ -12,11 +10,9 @@ import {
   FormSelect,
   FormTiles,
 } from "@shared/components/form/FormFields.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useSubmitOnce } from "@shared/hooks/useSubmitOnce.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   KEY_TYPES,
@@ -25,11 +21,14 @@ import {
   SYMMETRIC_SPEC,
   type KeyType,
   type KeyUsage,
-} from "../constants.ts";
+  kmsRoutes,
+  createKeySchema,
+  specsFor,
+  type CreateKeyForm,
+} from "@localconsole/core/kms";
 import { useAllAliases } from "../hooks/useAliases.ts";
 import { useCreateKey } from "../hooks/useKeys.ts";
-import { kmsBaseCrumbs, kmsRoutes } from "../routes.ts";
-import { createKeySchema, specsFor, type CreateKeyForm } from "../schemas.ts";
+import { kmsBaseCrumbs } from "../routes.ts";
 
 const TYPE_ITEMS = Object.entries(KEY_TYPES).map(([value, { label, description }]) => ({
   value,
@@ -60,7 +59,6 @@ const INITIAL_VALUES: CreateKeyForm = {
 
 export function CreateKey() {
   useBreadcrumbs([...kmsBaseCrumbs, { text: "Create key", href: kmsRoutes.createKey }]);
-  const follow = useFollow();
   const navigate = useNavigate();
   const createKey = useCreateKey();
   // Alias của mọi key để chặn trùng
@@ -99,55 +97,41 @@ export function CreateKey() {
     ),
   );
 
-  const submitOnce = useSubmitOnce(submit);
-
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={kmsRoutes.keys} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={createKey.isPending}>
-        Create key
-      </Button>
-    </ResponsiveActions>
-  );
-
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submitOnce();
-      }}
+    <FormPage
+      title='Create key'
+      cancelHref={kmsRoutes.keys}
+      actionText='Create key'
+      loading={createKey.isPending}
+      onSubmit={submit}
     >
-      <Form header={<Header variant='h1'>Create key</Header>} actions={actions}>
-        <Container header={<Header variant='h2'>Key configuration</Header>}>
-          <SpaceBetween size='l'>
-            <FormTiles control={form.control} name='type' label='Key type' items={TYPE_ITEMS} />
-            {type === "asymmetric" && (
-              <FormRadioGroup
-                control={form.control}
-                name='usage'
-                label='Key usage'
-                items={ASYMMETRIC_USAGE_ITEMS}
-              />
-            )}
-            <FormSelect
+      <Container header={<Header variant='h2'>Key configuration</Header>}>
+        <SpaceBetween size='l'>
+          <FormTiles control={form.control} name='type' label='Key type' items={TYPE_ITEMS} />
+          {type === "asymmetric" && (
+            <FormRadioGroup
               control={form.control}
-              name='spec'
-              label='Key spec'
-              options={specs.map((value) => ({ value, label: value }))}
+              name='usage'
+              label='Key usage'
+              items={ASYMMETRIC_USAGE_ITEMS}
             />
-            <FormInput
-              control={form.control}
-              name='alias'
-              label='Alias - optional'
-              placeholder='alias/orders'
-              constraintText='alias/ is added when missing.'
-            />
-            <FormInput control={form.control} name='description' label='Description - optional' />
-          </SpaceBetween>
-        </Container>
-      </Form>
-    </form>
+          )}
+          <FormSelect
+            control={form.control}
+            name='spec'
+            label='Key spec'
+            options={specs.map((value) => ({ value }))}
+          />
+          <FormInput
+            control={form.control}
+            name='alias'
+            label='Alias - optional'
+            placeholder='alias/orders'
+            constraintText='alias/ is added when missing.'
+          />
+          <FormInput control={form.control} name='description' label='Description - optional' />
+        </SpaceBetween>
+      </Container>
+    </FormPage>
   );
 }

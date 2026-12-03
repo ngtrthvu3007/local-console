@@ -12,35 +12,31 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { FormInput } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { DETAIL_SEPARATOR } from "@shared/constants.ts";
-import { formatDuration } from "@shared/format.ts";
+import { DETAIL_SEPARATOR, formatDuration, lastArnPart } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { lastArnPart } from "@shared/arn.ts";
 import { BusLink } from "../../eventbridge/components/BusLink.tsx";
-import { DEFAULT_BUS_NAME } from "../../eventbridge/constants.ts";
-import { eventbridgeRoutes } from "../../eventbridge/routes.ts";
-import { busNameOfArn } from "../../eventbridge/targets.ts";
+import { DEFAULT_BUS_NAME, busNameOfArn, eventbridgeRoutes } from "@localconsole/core/eventbridge";
 import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { TopicLink } from "../../sns/components/TopicLink.tsx";
 import {
   destinationKindOf,
   fromInvokeConfig,
   type AsyncInvocationValues,
-} from "../asyncInvocation.ts";
+} from "../asyncInvocationForm.ts";
 import {
   ASYNC_EVENT_AGE_SECONDS,
   ASYNC_RETRY_ATTEMPTS,
   DESTINATION_KINDS,
   type DestinationKind,
-} from "../constants.ts";
+  asyncInvocationSchema,
+} from "@localconsole/core/lambda";
 import {
   useAsyncInvocation,
   usePutAsyncInvocation,
   useRemoveAsyncInvocation,
 } from "../hooks/useAsyncInvocation.ts";
-import { asyncInvocationSchema } from "../schemas.ts";
 import { DestinationFields } from "./DestinationFields.tsx";
 import { FunctionLink } from "./FunctionLink.tsx";
 
@@ -153,13 +149,10 @@ function AsyncInvocationModal({ name, initial, onDismiss }: ModalProps) {
   );
 }
 
-const MODALS = { edit: "edit", remove: "remove" } as const;
-type ModalId = (typeof MODALS)[keyof typeof MODALS];
-
 export function AsyncInvocationBlock({ name }: { name: string }) {
   const config = useAsyncInvocation(name);
   const remove = useRemoveAsyncInvocation(name);
-  const [openModal, setOpenModal] = useState<ModalId | null>(null);
+  const [openModal, setOpenModal] = useState<"edit" | "remove" | null>(null);
   const closeModal = () => setOpenModal(null);
   const current = config.data ?? undefined;
   const values = fromInvokeConfig(current);
@@ -169,10 +162,10 @@ export function AsyncInvocationBlock({ name }: { name: string }) {
       variant='h2'
       actions={
         <SpaceBetween size='xs' direction='horizontal'>
-          <Button disabled={!current} onClick={() => setOpenModal(MODALS.remove)}>
+          <Button disabled={!current} onClick={() => setOpenModal("remove")}>
             Remove
           </Button>
-          <Button disabled={config.isLoading} onClick={() => setOpenModal(MODALS.edit)}>
+          <Button disabled={config.isLoading} onClick={() => setOpenModal("edit")}>
             Edit
           </Button>
         </SpaceBetween>
@@ -208,11 +201,11 @@ export function AsyncInvocationBlock({ name }: { name: string }) {
           <Box color='text-body-secondary'>{HINT}</Box>
         </SpaceBetween>
       </Container>
-      {openModal === MODALS.edit && (
+      {openModal === "edit" && (
         <AsyncInvocationModal name={name} initial={values} onDismiss={closeModal} />
       )}
       <ConfirmModal
-        visible={openModal === MODALS.remove}
+        visible={openModal === "remove"}
         header='Remove asynchronous invocation settings?'
         actionText='Remove'
         loading={remove.isPending}

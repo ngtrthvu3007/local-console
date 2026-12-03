@@ -9,17 +9,17 @@ import KeyValuePairs, {
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type {
   GlobalSecondaryIndexDescription,
   LocalSecondaryIndexDescription,
   TableDescription,
 } from "@aws-sdk/client-dynamodb";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, ITEM_LIST_WIDTH_PX, NOT_AVAILABLE } from "@shared/constants.ts";
-import { formatDate } from "@shared/format.ts";
+import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StreamTriggersTable } from "../../lambda/components/StreamTriggers.tsx";
 import { useStreamTriggers } from "../../lambda/hooks/useTriggers.ts";
@@ -29,17 +29,17 @@ import {
   STREAM_VIEW_TYPES,
   TTL_STATUS_ENABLED,
   type StreamViewTypeId,
-} from "../constants.ts";
+  keyAttributesOf,
+  keySchemaOf,
+} from "@localconsole/core/dynamodb";
 import { useTimeToLive } from "../hooks/useTableSettings.ts";
-import { keyAttributesOf, keySchemaOf } from "../hooks/useTables.ts";
 import { tableSample } from "../codeSamples.ts";
 import { KeyLink } from "../../kms/components/KeyLink.tsx";
 import { KeyLabel, keyText } from "./KeyLabel.tsx";
 import { StreamModal, TimeToLiveModal } from "./SettingsModals.tsx";
 
 const GENERAL_COLUMNS = 4;
-const MODALS = { ttl: "ttl", stream: "stream" } as const;
-type ModalId = (typeof MODALS)[keyof typeof MODALS];
+type ModalId = "ttl" | "stream";
 
 interface IndexRow {
   name: string;
@@ -76,7 +76,7 @@ export function SettingsTab({ table }: { table: TableDescription }) {
     { label: "Created", value: formatDate(table.CreationDateTime) },
     {
       label: "ARN",
-      value: <CopyButton variant='inline' text={table.TableArn} label={table.TableArn} />,
+      value: copyable(table.TableArn),
     },
     { label: "Encryption", value: <TableEncryptionValue table={table} /> },
   ];
@@ -105,18 +105,14 @@ export function SettingsTab({ table }: { table: TableDescription }) {
           header: "Index",
           isRowHeader: true,
           cell: (row) => (
-            <div>
-              {row.name} · {row.type}
-              <Box variant='small' display='block' color='text-body-secondary'>
-                {[
-                  keyText(indexKeys(row).partitionKey),
-                  indexKeys(row).sortKey && keyText(indexKeys(row).sortKey!),
-                  projectionText(row),
-                ]
-                  .filter(Boolean)
-                  .join(DETAIL_SEPARATOR)}
-              </Box>
-            </div>
+            <TwoLineCell
+              primary={`${row.name} · ${row.type}`}
+              secondary={[
+                keyText(indexKeys(row).partitionKey),
+                indexKeys(row).sortKey && keyText(indexKeys(row).sortKey!),
+                projectionText(row),
+              ]}
+            />
           ),
         },
       ]
@@ -163,7 +159,7 @@ export function SettingsTab({ table }: { table: TableDescription }) {
         On ·{" "}
         {STREAM_VIEW_TYPES[stream?.StreamViewType as StreamViewTypeId] ?? stream?.StreamViewType}
       </StatusIndicator>
-      <CopyButton variant='inline' text={table.LatestStreamArn} label={table.LatestStreamArn} />
+      {copyable(table.LatestStreamArn)}
     </SpaceBetween>
   ) : (
     <Box color='text-body-secondary'>
@@ -172,7 +168,7 @@ export function SettingsTab({ table }: { table: TableDescription }) {
   );
 
   const editButton = (id: ModalId) => (
-    <Button onClick={() => setModal(id)} disabled={id === MODALS.ttl && !timeToLive.data}>
+    <Button onClick={() => setModal(id)} disabled={id === "ttl" && !timeToLive.data}>
       Edit
     </Button>
   );
@@ -201,7 +197,7 @@ export function SettingsTab({ table }: { table: TableDescription }) {
           <Container
             fitHeight
             header={
-              <Header variant='h2' actions={editButton(MODALS.ttl)}>
+              <Header variant='h2' actions={editButton("ttl")}>
                 Time to Live (TTL)
               </Header>
             }
@@ -211,7 +207,7 @@ export function SettingsTab({ table }: { table: TableDescription }) {
           <Container
             fitHeight
             header={
-              <Header variant='h2' actions={editButton(MODALS.stream)}>
+              <Header variant='h2' actions={editButton("stream")}>
                 Stream
               </Header>
             }
@@ -232,10 +228,10 @@ export function SettingsTab({ table }: { table: TableDescription }) {
         )}
       </SpaceBetween>
 
-      {modal === MODALS.ttl && timeToLive.data && (
+      {modal === "ttl" && timeToLive.data && (
         <TimeToLiveModal table={tableName} current={timeToLive.data} onDismiss={closeModal} />
       )}
-      {modal === MODALS.stream && (
+      {modal === "stream" && (
         <StreamModal
           table={tableName}
           current={stream}

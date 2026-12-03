@@ -1,14 +1,13 @@
 import { useState } from "react";
 import type { UserPoolType } from "@aws-sdk/client-cognito-identity-provider";
 import Alert from "@cloudscape-design/components/alert";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { NOT_AVAILABLE } from "@shared/constants.ts";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { FunctionLink } from "../../lambda/components/FunctionLink.tsx";
-import { poolTriggerRows } from "../triggers.ts";
+import { poolTriggerRows } from "@localconsole/core/cognito";
 import { EditTriggersModal } from "./EditTriggersModal.tsx";
 
 type TriggerRow = ReturnType<typeof poolTriggerRows>[number];
@@ -24,16 +23,7 @@ const COLUMNS: TableProps.ColumnDefinition<TriggerRow>[] = [
     header: "Trigger",
     isRowHeader: true,
     cell: (row) =>
-      row.editable ? (
-        row.label
-      ) : (
-        <div>
-          {row.label}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {CUSTOM_SENDER_HINT}
-          </Box>
-        </div>
-      ),
+      row.editable ? row.label : <TwoLineCell primary={row.label} secondary={CUSTOM_SENDER_HINT} />,
   },
   {
     id: "function",

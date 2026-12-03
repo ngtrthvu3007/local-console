@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { Service } from "@aws-sdk/client-ecs";
-import Box from "@cloudscape-design/components/box";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -15,7 +14,7 @@ import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { SERVICE_STATUS_STYLES } from "../constants.ts";
 import { useServices } from "../hooks/useServices.ts";
-import { ecsRoutes } from "../routes.ts";
+import { ecsRoutes } from "@localconsole/core/ecs";
 import { DeleteServicesModal } from "./DeleteServicesModal.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { TaskDefinitionLink } from "./TaskDefinitionLink.tsx";
@@ -103,12 +102,10 @@ export function ServicesTab({ cluster, enabled }: Props) {
     {
       ...nameColumn,
       cell: (service) => (
-        <div>
-          {nameLink(service)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {`${service.runningCount ?? 0}/${service.desiredCount ?? 0} running`}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameLink(service)}
+          secondary={`${service.runningCount ?? 0}/${service.desiredCount ?? 0} running`}
+        />
       ),
     },
     statusColumn,

@@ -13,13 +13,16 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useBuses } from "../../eventbridge/hooks/useBuses.ts";
-import { DEFAULT_BUS_NAME } from "../../eventbridge/constants.ts";
-import { eventbridgeRoutes } from "../../eventbridge/routes.ts";
+import { DEFAULT_BUS_NAME, eventbridgeRoutes } from "@localconsole/core/eventbridge";
 import { useTopics } from "../../sns/hooks/useTopics.ts";
-import { snsRoutes } from "../../sns/routes.ts";
-import { DESTINATION_KIND_LABELS, EVENT_TYPE_LABELS } from "../constants.ts";
+import { snsRoutes } from "@localconsole/core/sns";
+import {
+  ADD_DESTINATION_DEFAULTS,
+  DESTINATION_KIND_LABELS,
+  EVENT_TYPE_LABELS,
+  addDestinationSchema,
+} from "@localconsole/core/ses";
 import { useAddDestination } from "../hooks/useConfigurationSets.ts";
-import { addDestinationSchema } from "../schemas.ts";
 
 const EVENT_TYPE_OPTIONS = Object.entries(EVENT_TYPE_LABELS).map(([value, label]) => ({
   value,
@@ -42,11 +45,10 @@ export function AddDestinationModal({ set, onDismiss }: Props) {
   const topics = useTopics();
   const buses = useBuses();
   const form = useZodForm(addDestinationSchema, {
+    ...ADD_DESTINATION_DEFAULTS,
     name: "",
     eventTypes: [],
-    kind: "sns",
     arn: "",
-    enabled: true,
   });
   const kind = useWatch({ control: form.control, name: "kind" });
   // Đổi loại đích thì bỏ resource đã chọn: ARN của loại kia không dùng được

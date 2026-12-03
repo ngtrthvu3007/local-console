@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import Container from "@cloudscape-design/components/container";
@@ -10,19 +9,22 @@ import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, ITEM_LIST_WIDTH_PX, NOT_AVAILABLE } from "@shared/constants.ts";
-import { formatDate, truncate } from "@shared/format.ts";
-import { reformatJson } from "@shared/json.ts";
+import { NOT_AVAILABLE, formatDate, truncate, reformatJson } from "@localconsole/core/shared";
+import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { DEFAULT_ITERATOR_TYPE, ITERATOR_TYPES } from "../constants.ts";
+import {
+  DEFAULT_ITERATOR_TYPE,
+  ITERATOR_TYPES,
+  recordText,
+  dataViewerSchema,
+  type DataViewerForm,
+} from "@localconsole/core/kinesis";
 import { useRecords, type KinesisRecord } from "../hooks/useRecords.ts";
 import { useShards } from "../hooks/useStreams.ts";
-import { recordText } from "../recordData.ts";
-import { dataViewerSchema, type DataViewerForm } from "../schemas.ts";
 
 const DATA_PREVIEW_LENGTH = 120;
 const POSITION_OPTIONS = Object.entries(ITERATOR_TYPES).map(([value, label]) => ({
@@ -136,30 +138,20 @@ export function DataViewerTab({ stream }: { stream: string }) {
       header: "Sequence number",
       isRowHeader: true,
       cell: (record) => (
-        <div>
-          {sequenceLink(record)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[arrivalText(record), record.PartitionKey, dataPreview(record)].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={sequenceLink(record)}
+          secondary={[arrivalText(record), record.PartitionKey, dataPreview(record)]}
+        />
       ),
     },
   ];
 
-  const shardOptions = (shards.data ?? []).map((shard) => ({
-    value: shard.ShardId ?? "",
-    label: shard.ShardId ?? "",
-  }));
+  const shardOptions = (shards.data ?? []).map((shard) => ({ value: shard.ShardId ?? "" }));
 
   return (
     <div ref={ref}>
       <SpaceBetween size='l'>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
+        <form onSubmit={submit}>
           <Container>
             <SpaceBetween size='m'>
               <ColumnLayout columns={compact ? 1 : 3}>

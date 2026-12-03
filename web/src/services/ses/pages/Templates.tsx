@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -8,17 +7,19 @@ import type { EmailTemplateMetadata } from "@aws-sdk/client-sesv2";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE, TABLE_PAGE_SIZE } from "@shared/constants.ts";
-import { formatDate } from "@shared/format.ts";
+import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteTemplatesModal } from "../components/DeleteTemplatesModal.tsx";
 import { TemplatePanel } from "../components/TemplatePanel.tsx";
 import { useTemplate, useTemplates } from "../hooks/useTemplates.ts";
-import { SEARCH_PARAMS, sesBaseCrumbs, sesRoutes } from "../routes.ts";
+import { SEARCH_PARAMS, sesRoutes } from "@localconsole/core/ses";
+import { sesBaseCrumbs } from "../routes.ts";
 
 const NAME_FIELD = "TemplateName";
 const crumbs = [...sesBaseCrumbs, { text: "Templates", href: sesRoutes.templates }];
@@ -27,15 +28,13 @@ export function Templates() {
   useBreadcrumbs(crumbs);
   const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const templates = useTemplates();
   // Giữ chính các template cần xóa, không giữ cờ, để modal không kẹt khi panel đóng
   const [deleting, setDeleting] = useState<readonly EmailTemplateMetadata[] | null>(null);
   // Tên trên URL không còn trong danh sách thì không có template để mở, panel đóng
-  const openParam = searchParams.get(SEARCH_PARAMS.template);
+  const opened = useOpenParam(SEARCH_PARAMS.template);
   const openName = templates.data?.find(
-    (template) => template.TemplateName === openParam,
+    (template) => template.TemplateName === opened.openId,
   )?.TemplateName;
   const openContent = useTemplate(openName);
 
@@ -58,27 +57,10 @@ export function Templates() {
   );
 
   const selected = collectionProps.selectedItems ?? [];
-  const templateHref = (name: string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set(SEARCH_PARAMS.template, name);
-    return `?${next}`;
-  };
-  const selectTemplate = (name: string) =>
-    // Đổi template khi panel đang mở thì thay entry, để Back luôn đóng panel
-    navigate(templateHref(name), { replace: Boolean(openName) });
-  const closeTemplate = () =>
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete(SEARCH_PARAMS.template);
-        return next;
-      },
-      { replace: true },
-    );
   const finishDelete = (names: string[]) => {
     setDeleting(null);
     actions.setSelectedItems([]);
-    if (openName && names.includes(openName)) closeTemplate();
+    if (openName && names.includes(openName)) opened.close();
   };
 
   // Mô tả của SplitPanel nằm trong <p> nên chỉ dùng chữ
@@ -87,7 +69,7 @@ export function Templates() {
       ? {
           header: openName,
           description: openContent.data?.Subject ?? NOT_AVAILABLE,
-          onClose: closeTemplate,
+          onClose: opened.close,
           body: <TemplatePanel key={openName} name={openName} />,
         }
       : null,
@@ -101,10 +83,10 @@ export function Templates() {
     cell: ({ TemplateName: name }) =>
       name ? (
         <Link
-          href={templateHref(name)}
+          href={opened.href(name)}
           onFollow={(event) => {
             event.preventDefault();
-            selectTemplate(name);
+            opened.open(name);
           }}
         >
           {/* Template đang mở in đậm: Table của Cloudscape không có kiểu dòng "đang mở" riêng */}

@@ -4,13 +4,12 @@ import Box from "@cloudscape-design/components/box";
 import { FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { hostedUiUrl } from "../auth.ts";
-import { COGNITO_PROVIDER, HOSTED_UI_PATHS } from "../constants.ts";
+import { hostedUiUrl, COGNITO_PROVIDER, HOSTED_UI_PATHS } from "@localconsole/core/cognito";
 
 const NEW_TAB_TARGET = "_blank";
 const NEW_TAB_FEATURES = "noopener";
 
-const toOption = (value: string) => ({ value, label: value });
+const toOption = (value: string) => ({ value });
 
 // Chỉ mount khi mở; ClientDetail đã khóa nút khi thiếu domain / callback / code flow
 export function OpenHostedUiModal({

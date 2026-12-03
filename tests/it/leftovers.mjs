@@ -2,7 +2,7 @@
 //   node it/leftovers.mjs            liệt kê
 //   node it/leftovers.mjs --delete   xoá (chỉ resource có tiền tố của test)
 import { execFileSync } from "node:child_process";
-import { amazonMq, elastiCache } from "./helpers.ts";
+import { AWS_PROXY_URL, consoleConfig, deleteMail, mailbox, viaConsole } from "./helpers.ts";
 import {
   AppSyncClient,
   paginateListGraphqlApis,
@@ -123,18 +123,21 @@ import {
   DeregisterTaskDefinitionCommand,
   DeleteTaskDefinitionsCommand,
 } from "@aws-sdk/client-ecs";
+import {
+  ElastiCacheClient,
+  DescribeReplicationGroupsCommand,
+  DescribeCacheClustersCommand,
+  DeleteReplicationGroupCommand,
+  DeleteCacheClusterCommand,
+} from "@aws-sdk/client-elasticache";
+import { MqClient, ListBrokersCommand, DeleteBrokerCommand } from "@aws-sdk/client-mq";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 
-const consoleUrl = process.env.LOCAL_CONSOLE_URL ?? "http://localhost:3701";
-const { region } = await (await fetch(`${consoleUrl}/api/config`)).json();
-const config = {
-  region,
-  endpoint: `${consoleUrl}/aws`,
-  credentials: { accessKeyId: "test", secretAccessKey: "test" },
-};
+const config = viaConsole((await consoleConfig()).region);
 // IT dùng lc-it-, e2e dùng lc-e2e-
 const PREFIXES = ["lc-it-", "lc-e2e-"];
-const mine = (names) => names.filter((name) => PREFIXES.some((prefix) => name?.startsWith(prefix)));
+const isMine = (name) => PREFIXES.some((prefix) => name?.startsWith(prefix));
+const mine = (names) => names.filter(isMine);
 // DeleteParameters, DeleteTaskDefinitions nhận tối đa 10 tên một lần
 const BATCH = 10;
 const chunks = (items) =>
@@ -163,6 +166,8 @@ const ec2 = new EC2Client(config);
 const kms = new KMSClient(config);
 const cloudfront = new CloudFrontClient(config);
 const appsync = new AppSyncClient(config);
+const elastiCache = new ElastiCacheClient(config);
+const mq = new MqClient(config);
 
 const buckets = mine(
   ((await s3.send(new ListBucketsCommand({}))).Buckets ?? []).map((bucket) => bucket.Name),
@@ -191,22 +196,15 @@ const templates = mine(
   ),
 );
 // Hộp thư không có tên: lọc theo Source hoặc người nhận (thư Cognito gửi từ From mặc định), xóa theo id
-const mailbox = (await (await fetch(`${consoleUrl}/aws/_aws/ses`)).json()).messages ?? [];
-const emails = mailbox
-  .filter((mail) =>
-    PREFIXES.some(
-      (prefix) =>
-        mail.Source?.startsWith(prefix) ||
-        mail.Destination?.ToAddresses?.some((to) => to.startsWith(prefix)),
-    ),
-  )
+const emails = (await mailbox())
+  .filter((mail) => isMine(mail.Source) || mail.Destination?.ToAddresses?.some(isMine))
   .map((mail) => mail.Id)
   .filter(Boolean);
 
 // Tên topic là phần cuối của ARN
 const topics = ((await sns.send(new ListTopicsCommand({}))).Topics ?? [])
   .map((topic) => topic.TopicArn)
-  .filter((arn) => mine([arn?.split(":").pop()]).length);
+  .filter((arn) => isMine(arn?.split(":").pop()));
 
 // Floci không trả NextToken cho ListUserPools: một trang tối đa là đủ
 const LIST_POOLS_PAGE_SIZE = 60;
@@ -214,7 +212,7 @@ const pools = (
   (await cognito.send(new ListUserPoolsCommand({ MaxResults: LIST_POOLS_PAGE_SIZE }))).UserPools ??
   []
 )
-  .filter((pool) => mine([pool.Name]).length)
+  .filter((pool) => isMine(pool.Name))
   .map((pool) => pool.Id);
 
 // Rule của test trên bus default (bus của test thì xóa luôn cả bus)
@@ -240,7 +238,7 @@ const scheduleGroups = mine(
 );
 
 const stateMachines = ((await sfn.send(new ListStateMachinesCommand({}))).stateMachines ?? [])
-  .filter((machine) => mine([machine.name]).length)
+  .filter((machine) => isMine(machine.name))
   .map((machine) => machine.stateMachineArn);
 
 // Stack đã xóa xong (DELETE_COMPLETE) vẫn nằm trong list một lúc nên bỏ qua
@@ -264,7 +262,7 @@ for await (const page of paginateDescribeParameters({ client: ssm }, {})) {
   parameters.push(
     ...(page.Parameters ?? [])
       .map((parameter) => parameter.Name)
-      .filter((name) => mine([name?.replace(/^\//, "")]).length),
+      .filter((name) => isMine(name?.replace(/^\//, ""))),
   );
 }
 // Volume Docker của DB đã xóa vẫn còn (Floci hybrid): xóa tay bằng docker volume rm nếu cần
@@ -279,10 +277,10 @@ const API_LIST_LIMIT = 500;
 const restApis = (
   (await apigateway.send(new GetRestApisCommand({ limit: API_LIST_LIMIT }))).items ?? []
 )
-  .filter((api) => mine([api.name]).length)
+  .filter((api) => isMine(api.name))
   .map((api) => api.id);
 const httpApis = ((await apigatewayV2.send(new GetApisCommand({}))).Items ?? [])
-  .filter((api) => mine([api.Name]).length)
+  .filter((api) => isMine(api.Name))
   .map((api) => api.ApiId);
 // Cluster DocumentDB: instance của nó đã nằm trong `databases` (cùng API RDS), xóa cluster sau
 const docdbClusters = [];
@@ -310,41 +308,31 @@ for await (const page of paginateDescribeInstances({ client: ec2 }, {})) {
   for (const { Instances = [] } of page.Reservations ?? []) {
     for (const instance of Instances) {
       const name = instance.Tags?.find((tag) => tag.Key === "Name")?.Value;
-      if (mine([name]).length && instance.State?.Name !== "terminated")
+      if (isMine(name) && instance.State?.Name !== "terminated")
         instances.push(instance.InstanceId);
     }
   }
 }
-// ElastiCache, MQ không có SDK trong tests: gọi thẳng API như IT (helpers.ts).
 // Replication group xóa cả node của nó; cluster một node (CreateCacheCluster) thì không thuộc group nào
-const tagValues = (xml, tag) =>
-  [...xml.matchAll(new RegExp(`<${tag}>([^<]*)</${tag}>`, "g"))].map((m) => m[1]);
 const replicationGroups = mine(
-  tagValues(
-    (await elastiCache(region, "DescribeReplicationGroups", {})).text,
-    "ReplicationGroupId",
+  ((await elastiCache.send(new DescribeReplicationGroupsCommand({}))).ReplicationGroups ?? []).map(
+    (group) => group.ReplicationGroupId,
   ),
 );
 const cacheClusters = mine(
-  (
-    (await elastiCache(region, "DescribeCacheClusters", {})).text.match(
-      /<CacheCluster>[\s\S]*?<\/CacheCluster>/g,
-    ) ?? []
-  )
-    .filter((cluster) => !cluster.includes("<ReplicationGroupId>"))
-    .flatMap((cluster) => tagValues(cluster, "CacheClusterId")),
+  ((await elastiCache.send(new DescribeCacheClustersCommand({}))).CacheClusters ?? [])
+    .filter((cluster) => !cluster.ReplicationGroupId)
+    .map((cluster) => cluster.CacheClusterId),
 );
 // Broker xóa theo id, lọc theo tên
-const brokers = ((await amazonMq(region, "GET", "/v1/brokers")).body?.brokerSummaries ?? [])
-  .filter((broker) => mine([broker.brokerName]).length)
-  .map((broker) => broker.brokerId);
+const brokers = ((await mq.send(new ListBrokersCommand({}))).BrokerSummaries ?? [])
+  .filter((broker) => isMine(broker.BrokerName))
+  .map((broker) => broker.BrokerId);
 // KMS: alias của test, và key mô tả / alias có tiền tố test chưa lên lịch xóa (Floci không xóa key ngay)
 const kmsAliases = [];
 for await (const page of paginateListAliases({ client: kms }, {})) {
   kmsAliases.push(
-    ...(page.Aliases ?? []).filter(
-      (alias) => mine([alias.AliasName?.replace(/^alias\//, "")]).length,
-    ),
+    ...(page.Aliases ?? []).filter((alias) => isMine(alias.AliasName?.replace(/^alias\//, ""))),
   );
 }
 const aliasTargets = new Set(kmsAliases.map((alias) => alias.TargetKeyId));
@@ -352,7 +340,7 @@ const kmsKeys = [];
 for await (const page of paginateListKeys({ client: kms }, {})) {
   for (const { KeyId } of page.Keys ?? []) {
     const { KeyMetadata } = await kms.send(new DescribeKeyCommand({ KeyId }));
-    const ours = aliasTargets.has(KeyId) || mine([KeyMetadata?.Description]).length;
+    const ours = aliasTargets.has(KeyId) || isMine(KeyMetadata?.Description);
     if (ours && KeyMetadata?.KeyState !== "PendingDeletion") kmsKeys.push(KeyId);
   }
 }
@@ -386,7 +374,7 @@ for (const status of ["ACTIVE", "INACTIVE"]) {
 const graphqlApis = [];
 for await (const page of paginateListGraphqlApis({ client: appsync }, {})) {
   for (const api of page.graphqlApis ?? []) {
-    if (mine([api.name]).length) graphqlApis.push(api.apiId);
+    if (isMine(api.name)) graphqlApis.push(api.apiId);
   }
 }
 // Distribution không có tên: nhận ra qua origin S3 là bucket của test (<bucket>.s3[.<region>].amazonaws.com)
@@ -394,13 +382,12 @@ const distributions = [];
 for await (const page of paginateListDistributions({ client: cloudfront }, {})) {
   for (const summary of page.DistributionList?.Items ?? []) {
     const domains = (summary.Origins?.Items ?? []).map((origin) => origin.DomainName ?? "");
-    if (mine(domains.map((domain) => domain.split(".s3.")[0])).length)
-      distributions.push(summary.Id);
+    if (domains.some((domain) => isMine(domain.split(".s3.")[0]))) distributions.push(summary.Id);
   }
 }
 // SMS chỉ liệt kê, không xóa: Floci không xóa được từng tin, DELETE /_aws/sns xóa cả hộp thư của mọi region
 const SMS_TEST_PHONE_PREFIX = "+8490000";
-const smsInbox = (await (await fetch(`${consoleUrl}/aws/_aws/sns`)).json()).messages ?? [];
+const smsInbox = (await (await fetch(`${AWS_PROXY_URL}/_aws/sns`)).json()).messages ?? [];
 const texts = smsInbox
   .filter((sms) => sms.PhoneNumber?.startsWith(SMS_TEST_PHONE_PREFIX))
   .map((sms) => sms.Id)
@@ -568,17 +555,16 @@ if (process.argv.includes("--delete")) {
   for (const batch of chunks(taskDefinitions.map((definition) => definition.arn)))
     await ecs.send(new DeleteTaskDefinitionsCommand({ taskDefinitions: batch }));
   for (const id of replicationGroups)
-    await elastiCache(region, "DeleteReplicationGroup", { ReplicationGroupId: id });
+    await elastiCache.send(new DeleteReplicationGroupCommand({ ReplicationGroupId: id }));
   for (const id of cacheClusters)
-    await elastiCache(region, "DeleteCacheCluster", { CacheClusterId: id });
-  for (const id of brokers) await amazonMq(region, "DELETE", `/v1/brokers/${id}`);
+    await elastiCache.send(new DeleteCacheClusterCommand({ CacheClusterId: id }));
+  for (const id of brokers) await mq.send(new DeleteBrokerCommand({ BrokerId: id }));
   for (const name of identities)
     await ses.send(new DeleteEmailIdentityCommand({ EmailIdentity: name }));
   for (const name of configurationSets)
     await ses.send(new DeleteConfigurationSetCommand({ ConfigurationSetName: name }));
   for (const name of templates)
     await ses.send(new DeleteEmailTemplateCommand({ TemplateName: name }));
-  for (const id of emails)
-    await fetch(`${consoleUrl}/aws/_aws/ses?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+  for (const id of emails) await deleteMail(id);
   console.log("deleted");
 }

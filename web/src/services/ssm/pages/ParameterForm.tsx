@@ -2,26 +2,31 @@ import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router";
 import Box from "@cloudscape-design/components/box";
-import Button from "@cloudscape-design/components/button";
 import Checkbox from "@cloudscape-design/components/checkbox";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FormInput, FormTextarea, FormTiles } from "@shared/components/form/FormFields.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
-import { awsManagedAlias, defaultKeyLabel } from "../../kms/keys.ts";
-import { PARAMETER_TYPES, SECURE_STRING, SSM_KEY_SERVICE } from "../constants.ts";
-import { isParameterMissing, useParameter, usePutParameter } from "../hooks/useParameters.ts";
-import { SEARCH_PARAMS, parameterCrumbs, ssmBaseCrumbs, ssmRoutes } from "../routes.ts";
-import { parameterSchema, type ParameterForm as ParameterValues } from "../schemas.ts";
+import { awsManagedAlias, defaultKeyLabel } from "@localconsole/core/kms";
+import {
+  PARAMETER_TYPES,
+  SECURE_STRING,
+  SSM_KEY_SERVICE,
+  parameterSchema,
+  type ParameterForm as ParameterValues,
+  isParameterMissing,
+  SEARCH_PARAMS,
+  ssmRoutes,
+} from "@localconsole/core/ssm";
+import { useParameter, usePutParameter } from "../hooks/useParameters.ts";
+import { parameterCrumbs, ssmBaseCrumbs } from "../routes.ts";
 import "./ParameterForm.css";
 
 const MASKED_CLASS = "ssm-masked-value";
@@ -45,15 +50,12 @@ const NEW_PARAMETER: ParameterValues = {
 
 // Sửa thì tên bị khóa, hiện dạng chữ
 function ParameterFormView({ initial, editing }: { initial: ParameterValues; editing: boolean }) {
-  const follow = useFollow();
   const navigate = useNavigate();
   const put = usePutParameter(editing);
   const form = useZodForm(parameterSchema(editing), initial);
   const type = useWatch({ control: form.control, name: "type" });
   const secure = type === SECURE_STRING;
   const [shown, setShown] = useState(false);
-  const action = editing ? "Save changes" : "Create parameter";
-  const cancelHref = editing ? ssmRoutes.parameter(initial.name) : ssmRoutes.parameters;
 
   const submit = form.handleSubmit((values) =>
     put.mutate(
@@ -66,80 +68,58 @@ function ParameterFormView({ initial, editing }: { initial: ParameterValues; edi
     ),
   );
 
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={cancelHref} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={put.isPending}>
-        {action}
-      </Button>
-    </ResponsiveActions>
-  );
-
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title={editing ? `Edit ${initial.name}` : "Create parameter"}
+      cancelHref={editing ? ssmRoutes.parameter(initial.name) : ssmRoutes.parameters}
+      actionText={editing ? "Save changes" : "Create parameter"}
+      loading={put.isPending}
+      onSubmit={submit}
     >
-      <Form
-        header={
-          <Header variant='h1'>{editing ? `Edit ${initial.name}` : "Create parameter"}</Header>
-        }
-        actions={actions}
-      >
-        <Container header={<Header variant='h2'>Parameter details</Header>}>
-          <SpaceBetween size='l'>
-            {editing ? (
-              <FormField label='Name'>
-                <Box>{initial.name}</Box>
-              </FormField>
-            ) : (
-              <FormInput
-                control={form.control}
-                name='name'
-                label='Name'
-                constraintText={NAME_CONSTRAINT}
-                placeholder='/app/dev/db-host'
-                autoFocus
-              />
-            )}
+      <Container header={<Header variant='h2'>Parameter details</Header>}>
+        <SpaceBetween size='l'>
+          {editing ? (
+            <FormField label='Name'>
+              <Box>{initial.name}</Box>
+            </FormField>
+          ) : (
             <FormInput
               control={form.control}
-              name='description'
-              label='Description'
-              constraintText='Optional.'
+              name='name'
+              label='Name'
+              constraintText={NAME_CONSTRAINT}
+              placeholder='/app/dev/db-host'
+              autoFocus
             />
-            <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
-            <SpaceBetween size='xs'>
-              <div className={secure && !shown ? MASKED_CLASS : undefined}>
-                <FormTextarea
-                  control={form.control}
-                  name='value'
-                  label='Value'
-                  spellcheck={false}
-                />
-              </div>
-              {secure && (
-                <Checkbox checked={shown} onChange={({ detail }) => setShown(detail.checked)}>
-                  Show value
-                </Checkbox>
-              )}
-            </SpaceBetween>
+          )}
+          <FormInput
+            control={form.control}
+            name='description'
+            label='Description'
+            constraintText='Optional.'
+          />
+          <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
+          <SpaceBetween size='xs'>
+            <div className={secure && !shown ? MASKED_CLASS : undefined}>
+              <FormTextarea control={form.control} name='value' label='Value' spellcheck={false} />
+            </div>
             {secure && (
-              <FormKeySelect
-                control={form.control}
-                name='keyId'
-                label='Encryption key'
-                defaultLabel={defaultKeyLabel(SSM_KEY_SERVICE)}
-              />
+              <Checkbox checked={shown} onChange={({ detail }) => setShown(detail.checked)}>
+                Show value
+              </Checkbox>
             )}
           </SpaceBetween>
-        </Container>
-      </Form>
-    </form>
+          {secure && (
+            <FormKeySelect
+              control={form.control}
+              name='keyId'
+              label='Encryption key'
+              defaultLabel={defaultKeyLabel(SSM_KEY_SERVICE)}
+            />
+          )}
+        </SpaceBetween>
+      </Container>
+    </FormPage>
   );
 }
 

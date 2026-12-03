@@ -4,32 +4,32 @@ import { useNavigate } from "react-router";
 import Alert from "@cloudscape-design/components/alert";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { errorMessage, notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useSubmitOnce } from "@shared/hooks/useSubmitOnce.ts";
+import { errorMessage } from "@localconsole/core/shared";
+import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_AMI_ARCHITECTURE,
   DEFAULT_AMI_DESCRIPTION,
   DEFAULT_INSTANCE_TYPE,
   INSTANCE_TYPES,
-  USER_DATA_EDITOR_HEIGHT_PX,
-} from "../constants.ts";
+  amiWarning,
+  launchInstanceSchema,
+  type LaunchInstanceForm,
+} from "@localconsole/core/ec2";
 import { OsIcon } from "../components/OsIcon.tsx";
-import { amiWarning } from "../images.ts";
 import { useImages } from "../hooks/useImages.ts";
 import { useLaunchInstance } from "../hooks/useInstances.ts";
-import { ec2BaseCrumbs, ec2Routes } from "../routes.ts";
-import { launchInstanceSchema, type LaunchInstanceForm } from "../schemas.ts";
+import { ec2Routes } from "@localconsole/core/ec2";
+import { ec2BaseCrumbs } from "../routes.ts";
+import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
-const INSTANCE_TYPE_OPTIONS = INSTANCE_TYPES.map((type) => ({ value: type, label: type }));
+const INSTANCE_TYPE_OPTIONS = INSTANCE_TYPES.map((type) => ({ value: type }));
 
 const INITIAL_VALUES: LaunchInstanceForm = {
   name: "",
@@ -40,7 +40,6 @@ const INITIAL_VALUES: LaunchInstanceForm = {
 
 export function LaunchInstance() {
   useBreadcrumbs([...ec2BaseCrumbs, { text: "Launch instance", href: ec2Routes.launchInstance }]);
-  const follow = useFollow();
   const navigate = useNavigate();
   const images = useImages();
   const launch = useLaunchInstance();
@@ -79,81 +78,59 @@ export function LaunchInstance() {
       // Lỗi đã báo bằng notifyOutcome; chỉ cần giữ promise để biết khi nào gửi xong
       .catch(() => undefined),
   );
-  const submitOnce = useSubmitOnce(submit);
-
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={ec2Routes.instances} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={launch.isPending}>
-        Launch instance
-      </Button>
-    </ResponsiveActions>
-  );
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submitOnce();
-      }}
+    <FormPage
+      title='Launch an instance'
+      description='Floci starts the instance as a container. The first time can take a minute while it pulls the image.'
+      cancelHref={ec2Routes.instances}
+      actionText='Launch instance'
+      loading={launch.isPending}
+      onSubmit={submit}
     >
-      <Form
-        header={
-          <Header
-            variant='h1'
-            description='Floci starts the instance as a container. The first time can take a minute while it pulls the image.'
-          >
-            Launch an instance
-          </Header>
-        }
-        actions={actions}
-      >
-        <Container header={<Header variant='h2'>Instance</Header>}>
-          <SpaceBetween size='l'>
-            <FormInput
-              control={form.control}
-              name='name'
-              label='Name'
-              constraintText='Optional. Saved as the Name tag.'
-              placeholder='web-1'
-            />
-            {images.isError && (
-              <Alert
-                type='error'
-                header="Couldn't load the AMI list"
-                action={<Button onClick={() => images.refetch()}>Retry</Button>}
-              >
-                {errorMessage(images.error)}
-              </Alert>
-            )}
-            <FormSelect
-              control={form.control}
-              name='imageId'
-              label='AMI'
-              options={imageOptions}
-              placeholder='Choose an AMI'
-            />
-            {warning && <Alert type='warning'>{warning}</Alert>}
-            <FormSelect
-              control={form.control}
-              name='instanceType'
-              label='Instance type'
-              description="Floci doesn't change the container's resources by type."
-              options={INSTANCE_TYPE_OPTIONS}
-            />
-            <FormValueEditor
-              control={form.control}
-              name='userData'
-              label='User data'
-              description='Optional. User data needs internet access: Floci installs SSH in the container before running it. To reach an RDS database, use its endpoint from the RDS page.'
-              height={USER_DATA_EDITOR_HEIGHT_PX}
-              language='text'
-            />
-          </SpaceBetween>
-        </Container>
-      </Form>
-    </form>
+      <Container header={<Header variant='h2'>Instance</Header>}>
+        <SpaceBetween size='l'>
+          <FormInput
+            control={form.control}
+            name='name'
+            label='Name'
+            constraintText='Optional. Saved as the Name tag.'
+            placeholder='web-1'
+          />
+          {images.isError && (
+            <Alert
+              type='error'
+              header="Couldn't load the AMI list"
+              action={<Button onClick={() => images.refetch()}>Retry</Button>}
+            >
+              {errorMessage(images.error)}
+            </Alert>
+          )}
+          <FormSelect
+            control={form.control}
+            name='imageId'
+            label='AMI'
+            options={imageOptions}
+            placeholder='Choose an AMI'
+          />
+          {warning && <Alert type='warning'>{warning}</Alert>}
+          <FormSelect
+            control={form.control}
+            name='instanceType'
+            label='Instance type'
+            description="Floci doesn't change the container's resources by type."
+            options={INSTANCE_TYPE_OPTIONS}
+          />
+          <FormValueEditor
+            control={form.control}
+            name='userData'
+            label='User data'
+            description='Optional. User data needs internet access: Floci installs SSH in the container before running it. To reach an RDS database, use its endpoint from the RDS page.'
+            height={SHORT_EDITOR_HEIGHT_PX}
+            language='text'
+          />
+        </SpaceBetween>
+      </Container>
+    </FormPage>
   );
 }

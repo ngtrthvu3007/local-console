@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchJson } from "@shared/api.ts";
-import { runEach } from "@shared/hooks/useNotify.ts";
+import { useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { fetchJson, runEach } from "@localconsole/core/shared";
 import {
   RABBIT_ERROR_CODES,
   type CreateQueueInput,
@@ -10,7 +10,9 @@ import {
   type PublishResult,
   type Queue,
 } from "@server/routes/rabbitmq/contract.ts";
-import { QUEUE_REFRESH_INTERVAL_MS, RABBIT_API_PATH } from "../constants.ts";
+import { QUEUE_REFRESH_INTERVAL_MS } from "@localconsole/core/mq";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { RABBIT_API_PATH } from "../constants.ts";
 
 // Mọi dữ liệu RabbitMQ của một broker nằm dưới key này: ghi xong thì làm mới cả nhóm
 const rabbitQueryKey = (broker: string) => ["mq", "rabbit", broker];
@@ -29,8 +31,17 @@ function send<T>(url: string, authorization: string, method = "GET", body?: unkn
   });
 }
 
-export const isUnauthorized = (error: unknown) =>
+const isUnauthorized = (error: unknown) =>
   (error as { code?: string } | null)?.code === RABBIT_ERROR_CODES.unauthorized;
+
+// Sai user/pass: báo để quay lại form đăng nhập
+export function useOnUnauthorized(error: unknown, onUnauthorized: () => void) {
+  const unauthorized = isUnauthorized(error);
+
+  useEffect(() => {
+    if (unauthorized) onUnauthorized();
+  }, [unauthorized, onUnauthorized]);
+}
 
 // Query key có cả user/pass: đăng nhập lại không đọc nhầm lỗi 401 cũ trong cache
 // (chỉ nằm trong bộ nhớ, không lưu đi đâu)
@@ -51,45 +62,39 @@ export function useExchanges(broker: string, authorization: string) {
   });
 }
 
-// Ghi xong thì làm mới mọi dữ liệu RabbitMQ của broker
-function useRabbitMutation<TInput, TResult>(
-  broker: string,
-  request: (input: TInput) => Promise<TResult>,
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: request,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: rabbitQueryKey(broker) }),
-  });
-}
-
 export const useCreateQueue = (broker: string, authorization: string) =>
-  useRabbitMutation(broker, ({ name, ...input }: CreateQueueInput & { name: string }) =>
-    send(rabbitUrl(broker, `queues/${segment(name)}`), authorization, "PUT", input),
+  useInvalidatingMutation(
+    ({ name, ...input }: CreateQueueInput & { name: string }) =>
+      send(rabbitUrl(broker, `queues/${segment(name)}`), authorization, "PUT", input),
+    rabbitQueryKey(broker),
   );
 
 export const useDeleteQueues = (broker: string, authorization: string) =>
-  useRabbitMutation(broker, (names: string[]) =>
-    runEach(
-      names,
-      (name) => name,
-      (name) => send(rabbitUrl(broker, `queues/${segment(name)}`), authorization, "DELETE"),
-    ),
+  useInvalidatingMutation(
+    (names: string[]) =>
+      runEach(names, String, (name) =>
+        send(rabbitUrl(broker, `queues/${segment(name)}`), authorization, "DELETE"),
+      ),
+    rabbitQueryKey(broker),
   );
 
 export const usePurgeQueue = (broker: string, authorization: string) =>
-  useRabbitMutation(broker, (name: string) =>
-    send(rabbitUrl(broker, `queues/${segment(name)}/messages`), authorization, "DELETE"),
+  useInvalidatingMutation(
+    (name: string) =>
+      send(rabbitUrl(broker, `queues/${segment(name)}/messages`), authorization, "DELETE"),
+    rabbitQueryKey(broker),
   );
 
 export const usePublish = (broker: string, authorization: string) =>
-  useRabbitMutation(broker, ({ exchange, ...input }: PublishInput & { exchange: string }) =>
-    send<PublishResult>(
-      rabbitUrl(broker, `exchanges/${segment(exchange)}/publish`),
-      authorization,
-      "POST",
-      input,
-    ),
+  useInvalidatingMutation(
+    ({ exchange, ...input }: PublishInput & { exchange: string }) =>
+      send<PublishResult>(
+        rabbitUrl(broker, `exchanges/${segment(exchange)}/publish`),
+        authorization,
+        "POST",
+        input,
+      ),
+    rabbitQueryKey(broker),
   );
 
 // Xem trước cũng là thao tác ghi (message bị đánh dấu redelivered) nên chạy khi bấm, không cache

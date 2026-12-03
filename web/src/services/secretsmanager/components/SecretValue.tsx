@@ -9,10 +9,15 @@ import { BreakableText } from "@shared/components/BreakableText.tsx";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
-import { SECRET_TYPES, type SecretType } from "../constants.ts";
+import {
+  SECRET_TYPES,
+  type SecretType,
+  keyValueOf,
+  readableText,
+  type KeyValue,
+} from "@localconsole/core/secretsmanager";
 import { useSecretValue } from "../hooks/useSecrets.ts";
-import { keyValueOf, readableText, type KeyValue } from "../secretValue.ts";
-import { EditKeyValueModal, EditPlaintextModal } from "./EditSecretValueModal.tsx";
+import { EditSecretValueModal } from "./EditSecretValueModal.tsx";
 
 // Như bảng biến môi trường của Lambda: khung hẹp thành dòng hai tầng, giá trị dài xuống dòng
 const ENTRY_COLUMNS: TableProps.ColumnDefinition<KeyValue>[] = [
@@ -88,13 +93,14 @@ export function SecretValue({ name }: { name: string }) {
       }
     >
       {body()}
-      {editing &&
-        text !== undefined &&
-        (shownView === "keyValue" && entries ? (
-          <EditKeyValueModal name={name} entries={entries} onDismiss={() => setEditing(false)} />
-        ) : (
-          <EditPlaintextModal name={name} plaintext={text} onDismiss={() => setEditing(false)} />
-        ))}
+      {editing && text !== undefined && (
+        <EditSecretValueModal
+          name={name}
+          plaintext={text}
+          entries={shownView === "keyValue" ? entries : undefined}
+          onDismiss={() => setEditing(false)}
+        />
+      )}
     </Container>
   );
 }

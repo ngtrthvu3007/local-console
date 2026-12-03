@@ -1,27 +1,24 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
-import Box from "@cloudscape-design/components/box";
-import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import type { Bus } from "../buses.ts";
-import { DEFAULT_BUS_NAME } from "../constants.ts";
+import { type Bus, DEFAULT_BUS_NAME, eventbridgeRoutes } from "@localconsole/core/eventbridge";
 import { CreateBusModal } from "../components/CreateBusModal.tsx";
 import { DeleteBusesModal } from "../components/DeleteBusesModal.tsx";
 import { SendEventsModal } from "../components/SendEventsModal.tsx";
 import { useBuses } from "../hooks/useBuses.ts";
-import { busesCrumbs, eventbridgeRoutes } from "../routes.ts";
+import { busesCrumbs } from "../routes.ts";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 
 const NAME_FIELD = "name";
@@ -40,12 +37,7 @@ export function BusList() {
     useCollection<Bus>(buses.data ?? [], {
       filtering: {
         empty: emptyOrError(buses, <EmptyState title='No event buses' />),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -73,20 +65,13 @@ export function BusList() {
   const arnColumn: TableProps.ColumnDefinition<Bus> = {
     id: "arn",
     header: "ARN",
-    cell: (bus) => <CopyButton variant='inline' text={bus.arn} label={bus.arn} />,
+    cell: (bus) => copyable(bus.arn),
   };
   // Khung hẹp: ARN là dòng xám dưới tên
   const compactColumns: TableProps.ColumnDefinition<Bus>[] = [
     {
       ...nameColumn,
-      cell: (bus) => (
-        <div>
-          {nameLink(bus)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {bus.arn}
-          </Box>
-        </div>
-      ),
+      cell: (bus) => <TwoLineCell primary={nameLink(bus)} secondary={bus.arn} />,
     },
   ];
 

@@ -1,10 +1,8 @@
 import AttributeEditor from "@cloudscape-design/components/attribute-editor";
 import Input from "@cloudscape-design/components/input";
-// Một cặp key / value (giá trị secret dạng JSON, encryption context của KMS)
-export interface KeyValue {
-  key: string;
-  value: string;
-}
+import type { KeyValue } from "@localconsole/core/shared";
+
+export type { KeyValue };
 
 const EMPTY_ROW: KeyValue = { key: "", value: "" };
 
@@ -12,11 +10,14 @@ interface Props {
   items: readonly KeyValue[];
   onChange: (items: KeyValue[]) => void;
   keyError: (index: number) => string | undefined;
+  valueError?: (index: number) => string | undefined;
   itemLabel?: string; // tên một dòng trên nút thêm và khi trống, vd: "environment variable"
 }
 
 // Không gắn với form cụ thể: nơi dùng bọc bằng Controller của field mảng (Secrets Manager, KMS)
-export function KeyValueEditor({ items, onChange, keyError, itemLabel = "row" }: Props) {
+export function KeyValueEditor(props: Props) {
+  const { items, onChange, keyError, valueError, itemLabel = "row" } = props;
+
   const update = (index: number, part: keyof KeyValue, value: string) =>
     onChange(items.map((item, at) => (at === index ? { ...item, [part]: value } : item)));
 
@@ -29,7 +30,11 @@ export function KeyValueEditor({ items, onChange, keyError, itemLabel = "row" }:
       items={items}
       definition={[
         { label: "Key", control: cell("key"), errorText: (_item, index) => keyError(index) },
-        { label: "Value", control: cell("value") },
+        {
+          label: "Value",
+          control: cell("value"),
+          errorText: (_item, index) => valueError?.(index),
+        },
       ]}
       addButtonText={`Add ${itemLabel}`}
       removeButtonText='Remove'

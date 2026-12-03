@@ -1,28 +1,26 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import Alert from "@cloudscape-design/components/alert";
-import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { errorMessage } from "@shared/hooks/useNotify.ts";
-import { formatDate } from "@shared/format.ts";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { errorMessage, formatDate } from "@localconsole/core/shared";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import type { ApiRow } from "../apis.ts";
+import { type ApiRow, apigatewayRoutes } from "@localconsole/core/apigateway";
 import { DeleteApiModal } from "../components/DeleteApiModal.tsx";
 import { useApis } from "../hooks/useApis.ts";
-import { apigatewayBaseCrumbs, apigatewayRoutes } from "../routes.ts";
+import { apigatewayBaseCrumbs } from "../routes.ts";
 
 const NAME_FIELD = "name";
-const PAGE_SIZE = 50;
 // REST và HTTP có thể trùng id nên khóa chọn gồm cả version
 const rowKey = (api: ApiRow) => `${api.version}/${api.id}`;
 
@@ -43,15 +41,10 @@ export function ApiList() {
     useCollection<ApiRow>(apis.data?.rows ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
-      pagination: { pageSize: PAGE_SIZE },
+      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: rowKey },
     });
 
@@ -94,6 +87,7 @@ export function ApiList() {
   const barActions: BarAction[] = [
     refreshAction(apis),
     { id: "delete", text: "Delete", disabled: !selected, onClick: () => setDeleting(true) },
+    { id: "create", text: "Create API", primary: true, href: apigatewayRoutes.create },
   ];
 
   const header = (

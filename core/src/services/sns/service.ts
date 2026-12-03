@@ -1,0 +1,39 @@
+import type { SNSClient } from "@aws-sdk/client-sns";
+import { bindClient } from "#shared/utils/bindClient.ts";
+import { clearSms, listSms, publishSms } from "./operations/sms.ts";
+import {
+  createSubscription,
+  deleteSubscriptions,
+  listSubscriptions,
+  listSubscriptionsOfEndpoint,
+  setSubscriptionAttributes,
+  unsubscribe,
+} from "./operations/subscriptions.ts";
+import { createTopic, deleteTopics, getTopic, listTopics, publish } from "./operations/topics.ts";
+import { topicArn } from "./topics.ts";
+
+interface SnsDeps {
+  flociUrl: string;
+  region: string; // ARN topic ghép từ region + account của Floci
+}
+
+export const createSnsService = (sns: SNSClient, deps: SnsDeps) => ({
+  ...bindClient(sns, {
+    listTopics,
+    createTopic,
+    deleteTopics,
+    publish,
+    listSubscriptions,
+    listSubscriptionsOfEndpoint,
+    createSubscription,
+    setSubscriptionAttributes,
+    deleteSubscriptions,
+    unsubscribe,
+    publishSms,
+  }),
+  getTopic: (name: string) => getTopic(sns, topicArn(deps.region, name)),
+  listSms: () => listSms(deps.flociUrl, deps.region),
+  clearSms: () => clearSms(deps.flociUrl),
+});
+
+export type SnsService = ReturnType<typeof createSnsService>;

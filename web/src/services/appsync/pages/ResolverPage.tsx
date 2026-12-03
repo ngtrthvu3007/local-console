@@ -3,9 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import type { DataSource, FunctionConfiguration, Resolver } from "@aws-sdk/client-appsync";
 import AttributeEditor from "@cloudscape-design/components/attribute-editor";
 import ButtonDropdown from "@cloudscape-design/components/button-dropdown";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import Select from "@cloudscape-design/components/select";
@@ -14,28 +12,32 @@ import { Controller } from "react-hook-form";
 import { LeaveModal } from "@shared/components/LeaveModal.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { FormRadioGroup, FormSelect, FormTiles } from "@shared/components/form/FormFields.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useSubmitOnce } from "@shared/hooks/useSubmitOnce.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { dataSourceOptions, formOfResolver, moveAt } from "../apis.ts";
-import { CodeSection, useCodeTemplate } from "../components/CodeSection.tsx";
 import {
+  dataSourceOptions,
+  formOfResolver,
+  moveAt,
   DATA_SOURCE_TYPES,
   LAMBDA_INVOKE_NOTE,
   RESOLVER_KINDS,
   RUNTIME_LABELS,
   RUNTIMES,
-} from "../constants.ts";
+  PIPELINE_TEMPLATE,
+  templateFor,
+  resolverSchema,
+  type ResolverForm,
+  API_TABS,
+  appsyncRoutes,
+} from "@localconsole/core/appsync";
+import { CodeSection, useCodeTemplate } from "../components/CodeSection.tsx";
 import { useDataSources } from "../hooks/useDataSources.ts";
 import { useApiFunctions } from "../hooks/useFunctions.ts";
 import { useResolvers, useSaveResolver } from "../hooks/useResolvers.ts";
-import { PIPELINE_TEMPLATE, templateFor } from "../resolverTemplates.ts";
-import { API_TABS, apiCrumbs, appsyncRoutes } from "../routes.ts";
-import { resolverSchema, type ResolverForm } from "../schemas.ts";
+import { apiCrumbs } from "../routes.ts";
 
 const KIND_ITEMS = [
   { value: RESOLVER_KINDS.unit, label: "Unit", description: "One data source." },
@@ -65,7 +67,6 @@ function ResolverEditor({
   dataSources,
   functions,
 }: EditorProps) {
-  const follow = useFollow();
   const navigate = useNavigate();
   const save = useSaveResolver(apiId);
   const backHref = appsyncRoutes.api(apiId, API_TABS.schema);
@@ -110,32 +111,21 @@ function ResolverEditor({
       }),
     ),
   );
-  const submitOnce = useSubmitOnce(submit);
   // Code chưa lưu: rời trang (Cancel, breadcrumb, đóng tab) thì hỏi lại; lưu xong đi thẳng
   const leaveBlocker = useLeaveGuard(form.formState.isDirty);
   const functionOptions = functions.flatMap(({ functionId, name }) =>
     functionId ? [{ value: functionId, label: name ?? functionId }] : [],
   );
 
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={backHref} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={save.isPending}>
-        Save
-      </Button>
-    </ResponsiveActions>
-  );
-
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submitOnce();
-      }}
-    >
-      <Form header={<Header variant='h1'>Resolver {label}</Header>} actions={actions}>
+    <>
+      <FormPage
+        title={`Resolver ${label}`}
+        cancelHref={backHref}
+        actionText='Save'
+        loading={save.isPending}
+        onSubmit={submit}
+      >
         <SpaceBetween size='l'>
           <Container header={<Header variant='h2'>Configuration</Header>}>
             <SpaceBetween size='l'>
@@ -238,11 +228,11 @@ function ResolverEditor({
           </Container>
           <CodeSection control={form.control} runtime={runtime} names={CODE_NAMES} />
         </SpaceBetween>
-      </Form>
+      </FormPage>
       <LeaveModal blocker={leaveBlocker}>
         Your resolver changes aren&apos;t saved and will be lost.
       </LeaveModal>
-    </form>
+    </>
   );
 }
 

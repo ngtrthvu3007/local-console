@@ -1,46 +1,24 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CreateInvalidationCommand,
-  paginateListInvalidations,
-  type InvalidationSummary,
-} from "@aws-sdk/client-cloudfront";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { CLOUDFRONT_QUERY_ROOT } from "./useDistributions.ts";
-import { useCloudFront } from "./useCloudFront.ts";
+import { useCloudFrontService } from "./useCloudFrontService.ts";
 
 const invalidationsQueryKey = (id: string) => [CLOUDFRONT_QUERY_ROOT, "invalidations", id];
 
 export function useInvalidations(id: string) {
-  const client = useCloudFront();
+  const cloudfront = useCloudFrontService();
 
   return useQuery({
     queryKey: invalidationsQueryKey(id),
-    queryFn: async () => {
-      const invalidations: InvalidationSummary[] = [];
-      for await (const page of paginateListInvalidations({ client }, { DistributionId: id })) {
-        invalidations.push(...(page.InvalidationList?.Items ?? []));
-      }
-      return invalidations;
-    },
+    queryFn: () => cloudfront.listInvalidations(id),
   });
 }
 
 export function useCreateInvalidation(id: string) {
-  const client = useCloudFront();
-  const queryClient = useQueryClient();
+  const cloudfront = useCloudFrontService();
 
-  return useMutation({
-    mutationFn: async (paths: string[]) => {
-      const { Invalidation } = await client.send(
-        new CreateInvalidationCommand({
-          DistributionId: id,
-          InvalidationBatch: {
-            CallerReference: crypto.randomUUID(),
-            Paths: { Quantity: paths.length, Items: paths },
-          },
-        }),
-      );
-      return Invalidation?.Id ?? "";
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: invalidationsQueryKey(id) }),
-  });
+  return useInvalidatingMutation(
+    (paths: string[]) => cloudfront.createInvalidation(id, paths),
+    invalidationsQueryKey(id),
+  );
 }

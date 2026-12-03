@@ -1,14 +1,13 @@
 import { useCollection } from "@cloudscape-design/collection-hooks";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -16,10 +15,15 @@ import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useKeyActions } from "../components/KeyActions.tsx";
 import { KeyStatus } from "../components/KeyStatus.tsx";
-import { KEY_MANAGERS, type KeyManager } from "../constants.ts";
+import {
+  KEY_MANAGERS,
+  type KeyManager,
+  keyTypeLabel,
+  keyUsageLabel,
+  kmsRoutes,
+} from "@localconsole/core/kms";
 import { useKeys, type KeyRow } from "../hooks/useKeys.ts";
-import { keyTypeLabel, keyUsageLabel } from "../keys.ts";
-import { kmsBaseCrumbs, kmsRoutes } from "../routes.ts";
+import { kmsBaseCrumbs } from "../routes.ts";
 
 const keyIdOfRow = (row: KeyRow) => row.meta.KeyId ?? "";
 
@@ -70,12 +74,7 @@ function KeyList({ manager }: { manager: KeyManager }) {
             action={customer ? createButton : undefined}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: matchesText,
       },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -114,14 +113,10 @@ function KeyList({ manager }: { manager: KeyManager }) {
       header: "Key",
       isRowHeader: true,
       cell: (row) => (
-        <div>
-          {nameCell(row)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[keyIdOfRow(row), keyTypeLabel(row.meta), keyUsageLabel(row.meta.KeyUsage)].join(
-              DETAIL_SEPARATOR,
-            )}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameCell(row)}
+          secondary={[keyIdOfRow(row), keyTypeLabel(row.meta), keyUsageLabel(row.meta.KeyUsage)]}
+        />
       ),
     },
     statusColumn,

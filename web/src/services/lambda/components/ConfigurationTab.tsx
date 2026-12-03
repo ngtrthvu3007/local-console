@@ -16,8 +16,7 @@ import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { KeyValueEditor, type KeyValue } from "@shared/components/KeyValueEditor.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { LIST_SEPARATOR, NOT_AVAILABLE } from "@shared/constants.ts";
-import { formatBytes } from "@shared/format.ts";
+import { LIST_SEPARATOR, NOT_AVAILABLE, formatBytes } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
@@ -28,14 +27,15 @@ import {
   MEMORY_LIMITS_MB,
   RUNTIME_OPTIONS,
   TIMEOUT_LIMITS_SECONDS,
-} from "../constants.ts";
+  environmentSchema,
+  generalConfigurationSchema,
+} from "@localconsole/core/lambda";
 import { useUpdateConfiguration } from "../hooks/useFunctions.ts";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
 import { KeyLink } from "../../kms/components/KeyLink.tsx";
-import { defaultKeyLabel } from "../../kms/keys.ts";
+import { defaultKeyLabel } from "@localconsole/core/kms";
 import { functionSample } from "../codeSamples.ts";
 import { AsyncInvocationBlock } from "./AsyncInvocationBlock.tsx";
-import { environmentSchema, generalConfigurationSchema } from "../schemas.ts";
 
 const GENERAL_COLUMNS = 4;
 const BYTES_PER_MEGABYTE = 1024 * 1024;
@@ -71,7 +71,7 @@ function GeneralConfigurationModal({ configuration, onDismiss }: ModalProps) {
   const currentRuntime = configuration.Runtime;
   const runtimeOptions =
     currentRuntime && !RUNTIME_OPTIONS.some((option) => option.value === currentRuntime)
-      ? [{ value: currentRuntime, label: currentRuntime }, ...RUNTIME_OPTIONS]
+      ? [{ value: currentRuntime }, ...RUNTIME_OPTIONS]
       : RUNTIME_OPTIONS;
 
   const submit = form.handleSubmit((values) =>
@@ -195,11 +195,8 @@ function EnvironmentModal({ configuration, onDismiss }: ModalProps) {
   );
 }
 
-const MODALS = { general: "general", environment: "environment" } as const;
-type ModalId = (typeof MODALS)[keyof typeof MODALS];
-
 export function ConfigurationTab({ configuration }: { configuration: FunctionConfiguration }) {
-  const [openModal, setOpenModal] = useState<ModalId | null>(null);
+  const [openModal, setOpenModal] = useState<"general" | "environment" | null>(null);
   const closeModal = () => setOpenModal(null);
   const variables = variablesOf(configuration);
   const ephemeralStorage = configuration.EphemeralStorage?.Size;
@@ -231,10 +228,7 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
   ];
 
   const generalHeader = (
-    <Header
-      variant='h2'
-      actions={<Button onClick={() => setOpenModal(MODALS.general)}>Edit</Button>}
-    >
+    <Header variant='h2' actions={<Button onClick={() => setOpenModal("general")}>Edit</Button>}>
       General configuration
     </Header>
   );
@@ -242,7 +236,7 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
   const environmentHeader = (
     <Header
       counter={`(${variables.length})`}
-      actions={<Button onClick={() => setOpenModal(MODALS.environment)}>Edit</Button>}
+      actions={<Button onClick={() => setOpenModal("environment")}>Edit</Button>}
     >
       Environment variables
     </Header>
@@ -266,10 +260,10 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
         header={environmentHeader}
       />
       {configuration.FunctionName && <AsyncInvocationBlock name={configuration.FunctionName} />}
-      {openModal === MODALS.general && (
+      {openModal === "general" && (
         <GeneralConfigurationModal configuration={configuration} onDismiss={closeModal} />
       )}
-      {openModal === MODALS.environment && (
+      {openModal === "environment" && (
         <EnvironmentModal configuration={configuration} onDismiss={closeModal} />
       )}
     </SpaceBetween>

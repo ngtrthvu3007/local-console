@@ -2,24 +2,20 @@ import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { ProviderDescription, UserPoolType } from "@aws-sdk/client-cognito-identity-provider";
 import Alert from "@cloudscape-design/components/alert";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE } from "@shared/constants.ts";
-import { formatDate, pluralize } from "@shared/format.ts";
+import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useDeleteProviders, useProviders } from "../hooks/useProviders.ts";
-import { cognitoRoutes } from "../routes.ts";
+import { cognitoRoutes } from "@localconsole/core/cognito";
 import { DomainBlock } from "./DomainBlock.tsx";
 
 const NAME_FIELD = "ProviderName";
@@ -79,12 +75,10 @@ export function ProvidersTab({ pool, poolId }: { pool: UserPoolType; poolId: str
     {
       ...wideColumns[0],
       cell: (provider) => (
-        <SpaceBetween size='xxs'>
-          {nameLink(provider)}
-          <Box variant='small' color='text-body-secondary'>
-            {provider.ProviderType ?? NOT_AVAILABLE} · {formatDate(provider.CreationDate)}
-          </Box>
-        </SpaceBetween>
+        <TwoLineCell
+          primary={nameLink(provider)}
+          secondary={[provider.ProviderType ?? NOT_AVAILABLE, formatDate(provider.CreationDate)]}
+        />
       ),
     },
   ];
@@ -129,32 +123,21 @@ export function ProvidersTab({ pool, poolId }: { pool: UserPoolType; poolId: str
         />
       </SpaceBetween>
       {deleting && (
-        <ConfirmModal
-          visible
-          header={`Delete ${pluralize(selectedNames.length, "identity provider")}?`}
-          confirmText={CONFIRM_DELETE}
-          actionText='Delete'
-          loading={deleteProviders.isPending}
+        <BulkActionModal
+          mutation={deleteProviders}
+          items={selectedNames}
+          lines={selectedNames}
+          noun='identity provider'
           onDismiss={() => setDeleting(false)}
-          onConfirm={() =>
-            deleteProviders.mutate(
-              selectedNames,
-              notifyBulkOutcome({
-                success: (result) => `Deleted ${pluralize(result.count, "identity provider")}`,
-                errorHeader: "Couldn't delete",
-                then: () => {
-                  setDeleting(false);
-                  actions.setSelectedItems([]);
-                },
-              }),
-            )
-          }
+          onDone={() => {
+            setDeleting(false);
+            actions.setSelectedItems([]);
+          }}
         >
-          <DeletePreview lines={selectedNames} />
           <Alert type='warning'>
             Floci keeps these names in app clients. Remove them on each client's Edit page.
           </Alert>
-        </ConfirmModal>
+        </BulkActionModal>
       )}
     </div>
   );

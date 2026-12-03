@@ -1,12 +1,9 @@
 import { useState } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Checkbox from "@cloudscape-design/components/checkbox";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
+import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import { ReferencedWarning } from "@shared/components/ReferencedWarning.tsx";
-import { LIST_SEPARATOR } from "@shared/constants.ts";
-import { pluralize } from "@shared/format.ts";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
+import { LIST_SEPARATOR } from "@localconsole/core/shared";
 import { useReferencedNames } from "../../s3/hooks/useReferencedNames.ts";
 import {
   useCognitoTriggerUses,
@@ -34,27 +31,19 @@ export function DeleteFunctionsModal({ functions, onDismiss, onDone }: Props) {
   const logGroupLabel =
     functions.length === 1 ? `log group ${functions[0].logGroup}` : "their log groups";
 
-  const submit = () =>
-    deleteFunctions.mutate(
-      { functions, deleteLogGroups, deleteTriggers: deleteTriggers && withTriggers.length > 0 },
-      notifyBulkOutcome({
-        success: (result) => `Deleted ${pluralize(result.count, "function")}`,
-        errorHeader: "Couldn't delete",
-        then: onDone,
-      }),
-    );
-
   return (
-    <ConfirmModal
-      visible
-      header={`Delete ${pluralize(functions.length, "function")}?`}
-      confirmText={CONFIRM_DELETE}
-      actionText='Delete'
-      loading={deleteFunctions.isPending}
-      onConfirm={submit}
+    <BulkActionModal
+      mutation={deleteFunctions}
+      items={{
+        functions,
+        deleteLogGroups,
+        deleteTriggers: deleteTriggers && withTriggers.length > 0,
+      }}
+      lines={functions.map((item) => item.name)}
+      noun='function'
       onDismiss={onDismiss}
+      onDone={onDone}
     >
-      <DeletePreview lines={functions.map((item) => item.name)} />
       <Checkbox
         checked={deleteLogGroups}
         onChange={({ detail }) => setDeleteLogGroups(detail.checked)}
@@ -93,6 +82,6 @@ export function DeleteFunctionsModal({ functions, onDismiss, onDone }: Props) {
         </Alert>
       )}
       <Alert type='warning'>This can't be undone.</Alert>
-    </ConfirmModal>
+    </BulkActionModal>
   );
 }

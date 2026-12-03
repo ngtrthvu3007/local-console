@@ -1,6 +1,6 @@
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
@@ -8,25 +8,25 @@ import type { ButtonDropdownProps } from "@cloudscape-design/components/button-d
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
 import type { Queue } from "@server/routes/rabbitmq/contract.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
+import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import {
-  DETAIL_SEPARATOR,
-  ITEM_LIST_WIDTH_PX,
-  NOT_AVAILABLE,
-  TABLE_PAGE_SIZE,
-} from "@shared/constants.ts";
-import { pluralize } from "@shared/format.ts";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { ITEM_LIST_WIDTH_PX, TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { isUnauthorized, useDeleteQueues, usePurgeQueue, useQueues } from "../hooks/useRabbit.ts";
+import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import {
+  useDeleteQueues,
+  useOnUnauthorized,
+  usePurgeQueue,
+  useQueues,
+} from "../hooks/useRabbit.ts";
 import { CreateQueueModal, PeekModal, PublishModal } from "./QueueModals.tsx";
 
 const NAME_FIELD = "name";
@@ -56,10 +56,7 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
   const purge = usePurgeQueue(broker, authorization);
   const modalProps = { broker, authorization, onDismiss: closeModal };
 
-  const unauthorized = isUnauthorized(queues.error);
-  useEffect(() => {
-    if (unauthorized) onUnauthorized();
-  }, [unauthorized, onUnauthorized]);
+  useOnUnauthorized(queues.error, onUnauthorized);
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
     useCollection<Queue>(queues.data ?? [], {
@@ -72,12 +69,7 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
             action={<Button onClick={() => setModal({ id: "create" })}>Create queue</Button>}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -119,12 +111,7 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
       sortingField: NAME_FIELD,
       isRowHeader: true,
       cell: (queue) => (
-        <div>
-          {nameLink(queue)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[queue.type, durableText(queue)].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell primary={nameLink(queue)} secondary={[queue.type, durableText(queue)]} />
       ),
     },
     messagesColumn,
@@ -177,18 +164,6 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
   );
 
   const selectedNames = selected.map((queue) => queue.name);
-  const confirmDelete = () =>
-    deleteQueues.mutate(
-      selectedNames,
-      notifyBulkOutcome({
-        success: (result) => `Deleted ${pluralize(result.count, "queue")}`,
-        errorHeader: "Couldn't delete",
-        then: () => {
-          actions.setSelectedItems([]);
-          closeModal();
-        },
-      }),
-    );
   const confirmPurge = (queue: string) =>
     purge.mutate(
       queue,
@@ -237,17 +212,19 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
       >
         <Box>Every message in this queue is deleted. This can't be undone.</Box>
       </ConfirmModal>
-      <ConfirmModal
-        visible={modal?.id === "delete"}
-        header={`Delete ${pluralize(selected.length, "queue")}?`}
-        confirmText={CONFIRM_DELETE}
-        actionText='Delete'
-        loading={deleteQueues.isPending}
-        onConfirm={confirmDelete}
-        onDismiss={closeModal}
-      >
-        <DeletePreview lines={selectedNames} />
-      </ConfirmModal>
+      {modal?.id === "delete" && (
+        <BulkActionModal
+          mutation={deleteQueues}
+          items={selectedNames}
+          lines={selectedNames}
+          noun='queue'
+          onDismiss={closeModal}
+          onDone={() => {
+            actions.setSelectedItems([]);
+            closeModal();
+          }}
+        />
+      )}
     </div>
   );
 }

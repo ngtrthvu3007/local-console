@@ -15,8 +15,6 @@ export function DeleteServicesModal({ cluster, names, onDismiss, onDone }: Props
       items={names}
       lines={names}
       noun='service'
-      verb='Delete'
-      done='Deleted'
       onDismiss={onDismiss}
       onDone={onDone}
     >

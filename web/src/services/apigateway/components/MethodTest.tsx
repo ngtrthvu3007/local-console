@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
@@ -8,12 +8,12 @@ import Input from "@cloudscape-design/components/input";
 import Link from "@cloudscape-design/components/link";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
 import Textarea from "@cloudscape-design/components/textarea";
 import type { Method } from "@aws-sdk/client-api-gateway";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
+import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { useFollow } from "@shared/hooks/useFollow.ts";
-import { FUNCTION_TABS, lambdaRoutes } from "../../lambda/routes.ts";
+import { FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
 import {
   ANY_METHOD,
   EMPTY_BODY_TEXT,
@@ -21,15 +21,18 @@ import {
   METHOD_ORDER,
   MONITOR_SUFFIX,
   NO_STAGE_HINT,
-} from "../constants.ts";
+  describeIntegration,
+  buildTestPath,
+  parseHeaderLines,
+  pathParamsOf,
+  testInvokeUrl,
+  sendsBody,
+  type MethodTestResult,
+  API_VERSIONS,
+} from "@localconsole/core/apigateway";
 import { useStages } from "../hooks/useApiDetail.ts";
 import { useMethodTest } from "../hooks/useMethodTest.ts";
-import { describeIntegration } from "../integration.ts";
-import { buildTestPath, parseHeaderLines, pathParamsOf, testInvokeUrl } from "../invokeUrl.ts";
-import { sendsBody, type MethodTestResult } from "../methodTest.ts";
-import { API_VERSIONS } from "../routes.ts";
-
-const CodeEditor = lazy(() => import("@shared/components/CodeEditor.tsx"));
+import { ROUTES } from "@server/constants.ts";
 
 const EDITOR_HEIGHT_PX = 160;
 const HEADERS_ROWS = 3;
@@ -103,7 +106,7 @@ export function MethodTest({ apiId, path, method }: Props) {
     if ("error" in parsed) return setHeadersError(parsed.error);
     setHeadersError(undefined);
     test.mutate({
-      url: testInvokeUrl(apiId, stage, buildTestPath(path, paramValues), query),
+      url: testInvokeUrl(ROUTES.awsProxy, apiId, stage, buildTestPath(path, paramValues), query),
       method: httpMethod,
       headers: parsed.headers,
       body: sendsBody(httpMethod) && body ? body : undefined,
@@ -165,9 +168,7 @@ export function MethodTest({ apiId, path, method }: Props) {
       </FormField>
       {sendsBody(httpMethod) && (
         <FormField label='Body' stretch>
-          <Suspense fallback={<Spinner />}>
-            <CodeEditor value={body} onChange={setBody} height={EDITOR_HEIGHT_PX} />
-          </Suspense>
+          <LazyCodeEditor value={body} onChange={setBody} height={EDITOR_HEIGHT_PX} />
         </FormField>
       )}
       {stages.isError && (

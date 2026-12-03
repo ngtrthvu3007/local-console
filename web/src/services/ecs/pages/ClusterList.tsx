@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -8,10 +7,10 @@ import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, TABLE_PAGE_SIZE } from "@shared/constants.ts";
-import { pluralize } from "@shared/format.ts";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { pluralize } from "@localconsole/core/shared";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -19,8 +18,9 @@ import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { CreateClusterModal } from "../components/CreateClusterModal.tsx";
 import { DeleteClustersModal } from "../components/DeleteClustersModal.tsx";
-import { useClusters, type ClusterRow } from "../hooks/useClusters.ts";
-import { ecsClusterCrumbs, ecsRoutes } from "../routes.ts";
+import { type ClusterRow, ecsRoutes } from "@localconsole/core/ecs";
+import { useClusters } from "../hooks/useClusters.ts";
+import { ecsClusterCrumbs } from "../routes.ts";
 
 const NAME_FIELD = "name";
 
@@ -45,12 +45,7 @@ export function ClusterList() {
             action={createButton}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -97,15 +92,13 @@ export function ClusterList() {
     {
       ...nameColumn,
       cell: (cluster) => (
-        <div>
-          {nameLink(cluster)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[
-              pluralize(cluster.activeServices, "service"),
-              pluralize(cluster.runningTasks, "running task"),
-            ].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameLink(cluster)}
+          secondary={[
+            pluralize(cluster.activeServices, "service"),
+            pluralize(cluster.runningTasks, "running task"),
+          ]}
+        />
       ),
     },
   ];
