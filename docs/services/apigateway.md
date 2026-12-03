@@ -3,7 +3,7 @@ title: "Amazon API Gateway"
 description: "Local Amazon API Gateway console for Floci. Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP backends on Floci, and call them from your machine or from containers in the compose."
 ---
 
-# 🚪 Amazon API Gateway
+# ![](/icons/services/apigateway.svg) Amazon API Gateway
 
 Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP backends on Floci, and call them from your machine or from containers in the compose.
 

@@ -269,7 +269,7 @@ describe("appsync", () => {
   });
 
   it("takes a Cognito token only as Bearer, and IAM signed for Floci's host through the proxy", async () => {
-    const region = (await consoleConfig()).region;
+    const { region, flociInternalUrl } = await consoleConfig();
     const cognito = new CognitoIdentityProviderClient(viaConsole(region));
     const pool =
       (await cognito.send(new CreateUserPoolCommand({ PoolName: uniqueName("appsync") }))).UserPool
@@ -320,7 +320,7 @@ describe("appsync", () => {
         data: { hello: "hi" },
       });
 
-      // Ký theo host / path của uris.GRAPHQL rồi gửi qua proxy: Floci nhận chữ ký
+      const signingUrl = new URL(graphqlUri.pathname, flociInternalUrl);
       const signer = new SignatureV4({
         service: "appsync",
         region,
@@ -329,11 +329,11 @@ describe("appsync", () => {
       });
       const signed = await signer.sign({
         method: "POST",
-        protocol: graphqlUri.protocol,
-        hostname: graphqlUri.hostname,
-        port: Number(graphqlUri.port),
-        path: graphqlUri.pathname,
-        headers: { host: graphqlUri.host, "content-type": "application/json" },
+        protocol: signingUrl.protocol,
+        hostname: signingUrl.hostname,
+        port: Number(signingUrl.port),
+        path: signingUrl.pathname,
+        headers: { host: signingUrl.host, "content-type": "application/json" },
         body,
       });
       const { host: _host, ...headers } = signed.headers;

@@ -7,7 +7,10 @@ description: "Local Console runs as a Docker container next to Floci. Your app t
 Local Console runs as a Docker container next to [Floci](https://github.com/floci-io/floci). Your app talks to Floci with the normal AWS SDK; you open the console in a browser to see and change what is inside.
 
 ```text
-your app ──AWS SDK──► Floci :4566 ◄── Local Console :3701 ◄── browser / MCP client
+your app ───── AWS SDK ─────► Floci :4566
+                                  ▲
+                                  │
+browser / MCP client ──► Local Console :3701
 ```
 
 Everything the console shows comes from Floci, so your app and the console always see the same data.
@@ -97,6 +100,17 @@ docker run -d --name local-console --network local-aws \
   -e AWS_ENDPOINT_URL=http://localhost.floci.io:4566 -e AWS_REGION=ap-southeast-1 \
   ghcr.io/ngtrthvu3007/local-console:latest
 ```
+
+## Run as Floci's web console
+
+Already running Floci your own way? Local Console follows the [Floci console contract](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md), so Floci can start it for you in place of its built-in UI. Set one variable on Floci and keep the rest of your setup:
+
+```yaml
+environment:
+  FLOCI_SERVICES_UI_IMAGE: ghcr.io/ngtrthvu3007/local-console:latest
+```
+
+Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on port `4500` and redirects you there. The ports, region and data volume follow your Floci settings, so services that need extra ports (ElastiCache, RDS, Amazon MQ) work only if your Floci publishes them.
 
 ## Open the console
 

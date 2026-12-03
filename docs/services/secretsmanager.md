@@ -3,7 +3,7 @@ title: "AWS Secrets Manager"
 description: "Local AWS Secrets Manager console for Floci. Store the credentials and settings your app reads at run time, and try out secret rotation with a Lambda function, all inside Floci."
 ---
 
-# 🔑 AWS Secrets Manager
+# ![](/icons/services/secretsmanager.svg) AWS Secrets Manager
 
 Store the credentials and settings your app reads at run time, and try out secret rotation with a Lambda function, all inside Floci.
 

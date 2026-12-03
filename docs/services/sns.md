@@ -3,7 +3,7 @@ title: "Amazon SNS"
 description: "Local Amazon SNS console for Floci. Create topics, wire them to queues, functions and HTTP endpoints, and publish test messages; text messages your app sends land in a local SMS inbox."
 ---
 
-# 📣 Amazon SNS
+# ![](/icons/services/sns.svg) Amazon SNS
 
 Create topics, wire them to queues, functions and HTTP endpoints, and publish test messages; text messages your app sends land in a local SMS inbox.
 

@@ -3,7 +3,7 @@ title: "Amazon DocumentDB"
 description: "Local Amazon DocumentDB console for Floci. Create MongoDB-compatible clusters that Floci runs as real MongoDB containers, and get the connection strings for your apps and for MongoDB Compass or mongosh."
 ---
 
-# 🍃 Amazon DocumentDB
+# ![](/icons/services/docdb.svg) Amazon DocumentDB
 
 Create MongoDB-compatible clusters that Floci runs as real MongoDB containers, and get the connection strings for your apps and for MongoDB Compass or mongosh.
 

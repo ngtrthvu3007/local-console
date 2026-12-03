@@ -29,5 +29,7 @@ COPY server/src server/src
 COPY --from=build /app/web/dist web/dist
 USER node
 EXPOSE 3701
-LABEL io.floci.console.health-path=/api/health
+LABEL io.floci.console.contract="1" \
+      io.floci.console.name="Local Console" \
+      io.floci.console.url="https://ngtrthvu3007.github.io/local-console/"
 CMD ["node", "server/src/index.ts"]

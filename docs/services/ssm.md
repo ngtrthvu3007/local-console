@@ -3,7 +3,7 @@ title: "AWS Systems Manager Parameter Store"
 description: "Local SSM Parameter Store console for Floci. Create, edit and read the configuration values your apps load at run time, so local code reads the same parameter names it uses on AWS."
 ---
 
-# 🧾 AWS Systems Manager Parameter Store
+# ![](/icons/services/ssm.svg) AWS Systems Manager Parameter Store
 
 Create, edit and read the configuration values your apps load at run time, so local code reads the same parameter names it uses on AWS.
 

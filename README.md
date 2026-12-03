@@ -1,4 +1,4 @@
-# ☁️ Local Console
+# <img src="docs/public/logo.svg" width="32" height="32" alt=""> Local Console
 
 **The AWS Console for your local AWS.** A web UI and MCP server for [Floci](https://github.com/floci-io/floci), the open-source local AWS cloud emulator. See and change what your app does against it: the emails it sent, the messages in a queue, the items in a table, the logs of the function that just ran.
 
@@ -10,13 +10,13 @@
 
 ![Console Home](docs/public/images/home.png)
 
-| 📧 SES mailbox                             | 🪣 S3 objects                           | λ Lambda code                                     |
-| ------------------------------------------ | --------------------------------------- | ------------------------------------------------- |
-| ![SES mailbox](docs/public/images/ses.png) | ![S3 bucket](docs/public/images/s3.png) | ![Lambda function](docs/public/images/lambda.png) |
+| <img src="docs/public/icons/services/ses.svg" width="20" height="20" alt=""> SES mailbox | <img src="docs/public/icons/services/s3.svg" width="20" height="20" alt=""> S3 objects | <img src="docs/public/icons/services/lambda.svg" width="20" height="20" alt=""> Lambda code |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| ![SES mailbox](docs/public/images/ses.png)                                               | ![S3 bucket](docs/public/images/s3.png)                                                | ![Lambda function](docs/public/images/lambda.png)                                           |
 
 ▶️ [Watch the short demo](https://ngtrthvu3007.github.io/local-console/guide/getting-started#see-it-in-action)
 
-## 💡 Why
+## Why
 
 Floci emulates AWS on your machine, but on its own you only have the AWS CLI to look inside. While coding you want quick answers: _Did sign-up send the email? What is in that queue? Why didn't the upload trigger my function?_ Local Console answers them in a click, with the [Cloudscape](https://cloudscape.design) look of the real AWS Console.
 
@@ -24,40 +24,40 @@ Floci emulates AWS on your machine, but on its own you only have the AWS CLI to 
 - 🧪 Error paths are easy to try: failed messages, dead-letter queues, bounced emails, broken triggers.
 - 🤖 The same actions are available to your coding assistant through MCP.
 
-## ✨ Features
+## Features
 
-|     | Service                                                                                 | What you can do                                                                                      |
-| --- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| 🪣  | [S3](https://ngtrthvu3007.github.io/local-console/services/s3)                          | Buckets, folders, objects: upload, preview, versions, pre-signed URLs, CORS, policy, notifications   |
-| λ   | [Lambda](https://ngtrthvu3007.github.io/local-console/services/lambda)                  | Create functions, edit code in the browser, test events, logs, triggers, async destinations          |
-| 🚪  | [API Gateway](https://ngtrthvu3007.github.io/local-console/services/apigateway)         | REST, HTTP and WebSocket APIs: routes, Lambda / HTTP integrations, authorizers, stages, test calls   |
-| 🖥️  | [EC2](https://ngtrthvu3007.github.io/local-console/services/ec2)                        | Instances as real containers: launch with user data, stop / start / reboot / terminate               |
-| 📦  | [ECS](https://ngtrthvu3007.github.io/local-console/services/ecs)                        | Clusters, task definitions, services, Fargate tasks as real containers with exit codes and logs      |
-| 🗄️  | [DynamoDB](https://ngtrthvu3007.github.io/local-console/services/dynamodb)              | Tables and indexes, scan and query, edit items as JSON, import / export, TTL, streams                |
-| 🐘  | [RDS](https://ngtrthvu3007.github.io/local-console/services/rds)                        | Real PostgreSQL and MySQL databases you can connect to from your machine                             |
-| 🍃  | [DocumentDB](https://ngtrthvu3007.github.io/local-console/services/docdb)               | Real MongoDB clusters, connection strings, a ready command to open them in Compass or mongosh        |
-| 🌐  | [CloudFront](https://ngtrthvu3007.github.io/local-console/services/cloudfront)          | Distributions in front of S3, served at a local URL, extra origins and behaviors, invalidations      |
-| 📬  | [SQS](https://ngtrthvu3007.github.io/local-console/services/sqs)                        | Standard and FIFO queues, peek without consuming, send and poll, dead-letter queues and redrive      |
-| 📣  | [SNS](https://ngtrthvu3007.github.io/local-console/services/sns)                        | Topics, SQS / Lambda / HTTP subscriptions with filter policies, publish, SMS inbox                   |
-| 🌊  | [Kinesis](https://ngtrthvu3007.github.io/local-console/services/kinesis)                | Streams, read records by shard, put test records, Lambda triggers                                    |
-| 📅  | [EventBridge](https://ngtrthvu3007.github.io/local-console/services/eventbridge)        | Buses, send events, rules with a pattern tester, Scheduler (one-time, rate, cron)                    |
-| 🕸️  | [AppSync](https://ngtrthvu3007.github.io/local-console/services/appsync)                | GraphQL APIs: schema, DynamoDB / Lambda data sources, JS or VTL resolvers, run queries               |
-| 🔀  | [Step Functions](https://ngtrthvu3007.github.io/local-console/services/stepfunctions)   | State machines, start executions, follow every step, see why a step failed                           |
-| 📚  | [CloudFormation](https://ngtrthvu3007.github.io/local-console/services/cloudformation)  | Stacks from CDK or SAM: events, resources, outputs, resources Floci stubbed                          |
-| 📜  | [CloudWatch Logs](https://ngtrthvu3007.github.io/local-console/services/logs)           | Log groups of every service, search with filter patterns, auto refresh, subscription filters         |
-| ⚡  | [ElastiCache](https://ngtrthvu3007.github.io/local-console/services/elasticache)        | Valkey / Redis OSS clusters: endpoints, browse and edit keys                                         |
-| 🐇  | [Amazon MQ](https://ngtrthvu3007.github.io/local-console/services/mq)                   | RabbitMQ brokers: queues and exchanges, publish and peek messages                                    |
-| ✉️  | [SES](https://ngtrthvu3007.github.io/local-console/services/ses)                        | Mailbox of every email your app sent, identities, templates, configuration sets                      |
-| 🔐  | [Cognito](https://ngtrthvu3007.github.io/local-console/services/cognito)                | User pools, users, groups, app clients, test sign-in with decoded tokens, Lambda triggers, hosted UI |
-| 🔑  | [Secrets Manager](https://ngtrthvu3007.github.io/local-console/services/secretsmanager) | Plaintext or key / value secrets, rotation with a Lambda function                                    |
-| 🗝️  | [KMS](https://ngtrthvu3007.github.io/local-console/services/kms)                        | Keys and aliases, try encrypt / decrypt, sign / verify, HMAC                                         |
-| 🧾  | [SSM Parameter Store](https://ngtrthvu3007.github.io/local-console/services/ssm)        | String, StringList and SecureString parameters                                                       |
+|                                                                                         | Service                                                                                 | What you can do                                                                                      |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| <img src="docs/public/icons/services/s3.svg" width="20" height="20" alt="">             | [S3](https://ngtrthvu3007.github.io/local-console/services/s3)                          | Buckets, folders, objects: upload, preview, versions, pre-signed URLs, CORS, policy, notifications   |
+| <img src="docs/public/icons/services/lambda.svg" width="20" height="20" alt="">         | [Lambda](https://ngtrthvu3007.github.io/local-console/services/lambda)                  | Create functions, edit code in the browser, test events, logs, triggers, async destinations          |
+| <img src="docs/public/icons/services/apigateway.svg" width="20" height="20" alt="">     | [API Gateway](https://ngtrthvu3007.github.io/local-console/services/apigateway)         | REST, HTTP and WebSocket APIs: routes, Lambda / HTTP integrations, authorizers, stages, test calls   |
+| <img src="docs/public/icons/services/ec2.svg" width="20" height="20" alt="">            | [EC2](https://ngtrthvu3007.github.io/local-console/services/ec2)                        | Instances as real containers: launch with user data, stop / start / reboot / terminate               |
+| <img src="docs/public/icons/services/ecs.svg" width="20" height="20" alt="">            | [ECS](https://ngtrthvu3007.github.io/local-console/services/ecs)                        | Clusters, task definitions, services, Fargate tasks as real containers with exit codes and logs      |
+| <img src="docs/public/icons/services/dynamodb.svg" width="20" height="20" alt="">       | [DynamoDB](https://ngtrthvu3007.github.io/local-console/services/dynamodb)              | Tables and indexes, scan and query, edit items as JSON, import / export, TTL, streams                |
+| <img src="docs/public/icons/services/rds.svg" width="20" height="20" alt="">            | [RDS](https://ngtrthvu3007.github.io/local-console/services/rds)                        | Real PostgreSQL and MySQL databases you can connect to from your machine                             |
+| <img src="docs/public/icons/services/docdb.svg" width="20" height="20" alt="">          | [DocumentDB](https://ngtrthvu3007.github.io/local-console/services/docdb)               | Real MongoDB clusters, connection strings, a ready command to open them in Compass or mongosh        |
+| <img src="docs/public/icons/services/cloudfront.svg" width="20" height="20" alt="">     | [CloudFront](https://ngtrthvu3007.github.io/local-console/services/cloudfront)          | Distributions in front of S3, served at a local URL, extra origins and behaviors, invalidations      |
+| <img src="docs/public/icons/services/sqs.svg" width="20" height="20" alt="">            | [SQS](https://ngtrthvu3007.github.io/local-console/services/sqs)                        | Standard and FIFO queues, peek without consuming, send and poll, dead-letter queues and redrive      |
+| <img src="docs/public/icons/services/sns.svg" width="20" height="20" alt="">            | [SNS](https://ngtrthvu3007.github.io/local-console/services/sns)                        | Topics, SQS / Lambda / HTTP subscriptions with filter policies, publish, SMS inbox                   |
+| <img src="docs/public/icons/services/kinesis.svg" width="20" height="20" alt="">        | [Kinesis](https://ngtrthvu3007.github.io/local-console/services/kinesis)                | Streams, read records by shard, put test records, Lambda triggers                                    |
+| <img src="docs/public/icons/services/eventbridge.svg" width="20" height="20" alt="">    | [EventBridge](https://ngtrthvu3007.github.io/local-console/services/eventbridge)        | Buses, send events, rules with a pattern tester, Scheduler (one-time, rate, cron)                    |
+| <img src="docs/public/icons/services/appsync.svg" width="20" height="20" alt="">        | [AppSync](https://ngtrthvu3007.github.io/local-console/services/appsync)                | GraphQL APIs: schema, DynamoDB / Lambda data sources, JS or VTL resolvers, run queries               |
+| <img src="docs/public/icons/services/stepfunctions.svg" width="20" height="20" alt="">  | [Step Functions](https://ngtrthvu3007.github.io/local-console/services/stepfunctions)   | State machines, start executions, follow every step, see why a step failed                           |
+| <img src="docs/public/icons/services/cloudformation.svg" width="20" height="20" alt=""> | [CloudFormation](https://ngtrthvu3007.github.io/local-console/services/cloudformation)  | Stacks from CDK or SAM: events, resources, outputs, resources Floci stubbed                          |
+| <img src="docs/public/icons/services/logs.svg" width="20" height="20" alt="">           | [CloudWatch Logs](https://ngtrthvu3007.github.io/local-console/services/logs)           | Log groups of every service, search with filter patterns, auto refresh, subscription filters         |
+| <img src="docs/public/icons/services/elasticache.svg" width="20" height="20" alt="">    | [ElastiCache](https://ngtrthvu3007.github.io/local-console/services/elasticache)        | Valkey / Redis OSS clusters: endpoints, browse and edit keys                                         |
+| <img src="docs/public/icons/services/mq.svg" width="20" height="20" alt="">             | [Amazon MQ](https://ngtrthvu3007.github.io/local-console/services/mq)                   | RabbitMQ brokers: queues and exchanges, publish and peek messages                                    |
+| <img src="docs/public/icons/services/ses.svg" width="20" height="20" alt="">            | [SES](https://ngtrthvu3007.github.io/local-console/services/ses)                        | Mailbox of every email your app sent, identities, templates, configuration sets                      |
+| <img src="docs/public/icons/services/cognito.svg" width="20" height="20" alt="">        | [Cognito](https://ngtrthvu3007.github.io/local-console/services/cognito)                | User pools, users, groups, app clients, test sign-in with decoded tokens, Lambda triggers, hosted UI |
+| <img src="docs/public/icons/services/secretsmanager.svg" width="20" height="20" alt=""> | [Secrets Manager](https://ngtrthvu3007.github.io/local-console/services/secretsmanager) | Plaintext or key / value secrets, rotation with a Lambda function                                    |
+| <img src="docs/public/icons/services/kms.svg" width="20" height="20" alt="">            | [KMS](https://ngtrthvu3007.github.io/local-console/services/kms)                        | Keys and aliases, try encrypt / decrypt, sign / verify, HMAC                                         |
+| <img src="docs/public/icons/services/ssm.svg" width="20" height="20" alt="">            | [SSM Parameter Store](https://ngtrthvu3007.github.io/local-console/services/ssm)        | String, StringList and SecureString parameters                                                       |
 
 Across the console: 🔗 resources link to each other like on AWS · 🔍 search services with `/` · 🔌 copy-paste settings and Node.js / Python code to connect your app · 🧹 reset all data in one click · 🌗 light and dark mode.
 
 Full tour: **[Services](https://ngtrthvu3007.github.io/local-console/services/)**.
 
-## 🚀 Quick start
+## Quick start
 
 Requires [Docker](https://docs.docker.com/get-started/get-docker/). Save as `docker-compose.yml`:
 
@@ -100,7 +100,7 @@ docker compose up -d
 
 More: [Getting started](https://ngtrthvu3007.github.io/local-console/guide/getting-started) · [Configuration](https://ngtrthvu3007.github.io/local-console/guide/configuration).
 
-## 🤖 MCP server
+## MCP server
 
 The console is also an MCP server at `http://localhost:3701/mcp` (Streamable HTTP, no token).
 
@@ -125,23 +125,35 @@ Tools cover Floci status, SQS and SES. Add `?read_only=true` to only read.
 
 Details: **[MCP guide](https://ngtrthvu3007.github.io/local-console/guide/mcp)**.
 
-## ⚠️ For local development only
+## For local development only
 
 No authentication, no IAM. The console only answers requests addressed to `localhost`; keep its port on `127.0.0.1`. It shows what Floci supports, see [Known limitations](https://ngtrthvu3007.github.io/local-console/guide/limitations).
 
-## 🔗 Links
+## Roadmap
+
+Where the project is heading, not a commitment:
+
+- 🚧 **In progress:** MCP tools for more services, so your coding assistant can work with the rest of your local AWS.
+- 🔬 **Researching:** local Bedrock calls answered by the AI agent already on your machine, sending a test email from SES, more ECS options.
+- ⏳ **Waiting for emulators:** support for [AWS Emulator](https://docs.aws.amazon.com/emulator/) once it matures, and features that need Floci to emulate more.
+
+Full list and how to suggest ideas: **[ROADMAP.md](ROADMAP.md)**.
+
+## Links
 
 - 📖 [Documentation](https://ngtrthvu3007.github.io/local-console/)
 - 🛠️ [Troubleshooting](https://ngtrthvu3007.github.io/local-console/guide/troubleshooting)
 - 📣 [Announcements](https://ngtrthvu3007.github.io/local-console/announcements): releases and supported Floci versions
-- 🗺️ [Roadmap](https://ngtrthvu3007.github.io/local-console/roadmap): where the project is heading, shaped by your feedback
+- 🗺️ [Roadmap](ROADMAP.md): where the project is heading, shaped by your feedback
 - 🐛 [Issues](https://github.com/ngtrthvu3007/local-console/issues): bug reports and feature requests
 
-## 🤝 Contributing
+## Contributing
 
 **We only accept issues for now — pull requests are not accepted yet.** [Report a bug or suggest a feature](https://github.com/ngtrthvu3007/local-console/issues/new/choose); see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## 📄 License
+Local Console is built with the help of AI coding assistants; every change is reviewed and tested by the maintainers. [CLAUDE.md](CLAUDE.md) describes the project's direction for them.
+
+## License
 
 [MIT](LICENSE) © Local Console contributors
 

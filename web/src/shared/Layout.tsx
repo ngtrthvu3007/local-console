@@ -17,7 +17,6 @@ import {
   LOADING_PLACEHOLDER,
   LOGO_PATH,
   PHONE_MAX_WIDTH_PX,
-  REGION_LABELS,
   SPLIT_PANEL_PHONE_HEIGHT_RATIO,
   SPLIT_PANEL_SIDE_WIDTH_PX,
 } from "./constants.ts";
@@ -59,7 +58,6 @@ const FLOCI_STATUS: Record<
   down: { text: "Floci · Unreachable", icon: "status-negative" },
 };
 
-const regionLabel = (region: string) => REGION_LABELS[region] ?? region;
 const COLOR_MODE_TITLE = "Appearance";
 
 // Chỉ hiện khi tải lần đầu hoặc đang ghi, bỏ qua refetch nền (auto refresh, kiểm tra Floci)
@@ -125,7 +123,7 @@ export function Layout({ children }: { children?: ReactNode }) {
     },
     {
       type: "button",
-      text: config ? regionLabel(config.region) : LOADING_PLACEHOLDER,
+      text: config ? config.region : LOADING_PLACEHOLDER,
       iconName: "globe",
       disableUtilityCollapse: false,
     },

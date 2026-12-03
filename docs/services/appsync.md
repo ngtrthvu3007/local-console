@@ -3,7 +3,7 @@ title: "AWS AppSync"
 description: "Local AWS AppSync console for Floci. Build and try GraphQL APIs locally: edit the schema, attach resolvers to DynamoDB tables or Lambda functions, and run queries with an API key, a Cognito user or IAM, the same way your app calls them."
 ---
 
-# 🕸️ AWS AppSync
+# ![](/icons/services/appsync.svg) AWS AppSync
 
 Build and try GraphQL APIs locally: edit the schema, attach resolvers to DynamoDB tables or Lambda functions, and run queries with an API key, a Cognito user or IAM, the same way your app calls them.
 

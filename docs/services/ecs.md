@@ -3,7 +3,7 @@ title: "Amazon ECS"
 description: "Local Amazon ECS console for Floci. Run containers the way they run on ECS: register task definitions, run one-off tasks or keep services running on Fargate, and read each container's logs, all as Docker containers in Floci."
 ---
 
-# 📦 Amazon ECS
+# ![](/icons/services/ecs.svg) Amazon ECS
 
 Run containers the way they run on ECS: register task definitions, run one-off tasks or keep services running on Fargate, and read each container's logs, all as Docker containers in Floci.
 
