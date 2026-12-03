@@ -63,7 +63,7 @@ async function createIntegration(
 }
 
 // Floci 2.4.0 chỉ trả kết quả function cho client WebSocket khi route có cả
-// RouteResponseSelectionExpression lẫn route response $default (development.md › Traps).
+// RouteResponseSelectionExpression lẫn route response $default.
 // Bật rồi thì không tắt được: xóa cả hai Floci vẫn trả lời, nên console chỉ bật
 const isTwoWay = (apiType: ApiType, values: RouteValues) =>
   apiType === API_TYPES.websocket && values.twoWay;

@@ -8,5 +8,5 @@ export function useEventBridgeService() {
   const events = useAwsClient(EventBridgeClient);
   const scheduler = useAwsClient(SchedulerClient);
 
-  return useMemo(() => createEventBridgeService(events, { scheduler }), [events, scheduler]);
+  return useMemo(() => createEventBridgeService(events, scheduler), [events, scheduler]);
 }

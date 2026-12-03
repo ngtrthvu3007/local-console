@@ -109,7 +109,7 @@ export function DataSourceModal({ apiId, existingNames, dataSource, onDismiss }:
             label='Table'
             placeholder='Choose a table'
             options={(tables.data ?? []).flatMap(({ TableName }) =>
-              TableName ? [{ value: TableName, label: TableName }] : [],
+              TableName ? [{ value: TableName }] : [],
             )}
             description={
               tables.data?.length === 0 && (

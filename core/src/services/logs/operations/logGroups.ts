@@ -42,11 +42,7 @@ export const deleteLogGroup = (logs: CloudWatchLogsClient, name: string) =>
   logs.send(new DeleteLogGroupCommand({ logGroupName: name }));
 
 export const deleteLogGroups = (logs: CloudWatchLogsClient, names: readonly string[]) =>
-  runEach(
-    names,
-    (name) => name,
-    (name) => logs.send(new DeleteLogGroupCommand({ logGroupName: name })),
-  );
+  runEach(names, String, (name) => logs.send(new DeleteLogGroupCommand({ logGroupName: name })));
 
 // undefined = Never expire: AWS bỏ retention bằng DeleteRetentionPolicy
 export async function putRetention(

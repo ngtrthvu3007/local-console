@@ -71,7 +71,7 @@ function GeneralConfigurationModal({ configuration, onDismiss }: ModalProps) {
   const currentRuntime = configuration.Runtime;
   const runtimeOptions =
     currentRuntime && !RUNTIME_OPTIONS.some((option) => option.value === currentRuntime)
-      ? [{ value: currentRuntime, label: currentRuntime }, ...RUNTIME_OPTIONS]
+      ? [{ value: currentRuntime }, ...RUNTIME_OPTIONS]
       : RUNTIME_OPTIONS;
 
   const submit = form.handleSubmit((values) =>
@@ -195,11 +195,8 @@ function EnvironmentModal({ configuration, onDismiss }: ModalProps) {
   );
 }
 
-const MODALS = { general: "general", environment: "environment" } as const;
-type ModalId = (typeof MODALS)[keyof typeof MODALS];
-
 export function ConfigurationTab({ configuration }: { configuration: FunctionConfiguration }) {
-  const [openModal, setOpenModal] = useState<ModalId | null>(null);
+  const [openModal, setOpenModal] = useState<"general" | "environment" | null>(null);
   const closeModal = () => setOpenModal(null);
   const variables = variablesOf(configuration);
   const ephemeralStorage = configuration.EphemeralStorage?.Size;
@@ -231,10 +228,7 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
   ];
 
   const generalHeader = (
-    <Header
-      variant='h2'
-      actions={<Button onClick={() => setOpenModal(MODALS.general)}>Edit</Button>}
-    >
+    <Header variant='h2' actions={<Button onClick={() => setOpenModal("general")}>Edit</Button>}>
       General configuration
     </Header>
   );
@@ -242,7 +236,7 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
   const environmentHeader = (
     <Header
       counter={`(${variables.length})`}
-      actions={<Button onClick={() => setOpenModal(MODALS.environment)}>Edit</Button>}
+      actions={<Button onClick={() => setOpenModal("environment")}>Edit</Button>}
     >
       Environment variables
     </Header>
@@ -266,10 +260,10 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
         header={environmentHeader}
       />
       {configuration.FunctionName && <AsyncInvocationBlock name={configuration.FunctionName} />}
-      {openModal === MODALS.general && (
+      {openModal === "general" && (
         <GeneralConfigurationModal configuration={configuration} onDismiss={closeModal} />
       )}
-      {openModal === MODALS.environment && (
+      {openModal === "environment" && (
         <EnvironmentModal configuration={configuration} onDismiss={closeModal} />
       )}
     </SpaceBetween>

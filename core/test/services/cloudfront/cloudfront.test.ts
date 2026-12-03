@@ -28,7 +28,7 @@ import {
   originSchema,
   settingsSchema,
 } from "#services/cloudfront/schemas.ts";
-import { DISTRIBUTION_TABS, cloudfrontRoutes } from "#services/cloudfront/paths.ts";
+import { cloudfrontRoutes } from "#services/cloudfront/paths.ts";
 import { fixture } from "./fixture.ts";
 
 const REGION = "ap-southeast-1";
@@ -342,13 +342,8 @@ describe("cloudfront", () => {
     );
   });
 
-  it("opens a distribution tab", () => {
-    expect(cloudfrontRoutes.distribution("E2ABC", DISTRIBUTION_TABS.general)).toBe(
-      "/cloudfront/distributions/E2ABC",
-    );
-    expect(cloudfrontRoutes.distribution("E2ABC", DISTRIBUTION_TABS.origins)).toBe(
-      "/cloudfront/distributions/E2ABC?tab=origins",
-    );
+  it("builds distribution links", () => {
+    expect(cloudfrontRoutes.distribution("E2ABC")).toBe("/cloudfront/distributions/E2ABC");
     expect(cloudfrontRoutes.createDistribution("my.site")).toBe(
       "/cloudfront/distributions/create?bucket=my.site",
     );

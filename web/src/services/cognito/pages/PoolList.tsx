@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { UserPoolDescriptionType } from "@aws-sdk/client-cognito-identity-provider";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -46,12 +45,7 @@ export function PoolList() {
     useCollection<UserPoolDescriptionType>(pools.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
         fields: [POOL_NAME_FIELD],
       },
       sorting: { defaultState: { sortingColumn: { sortingField: POOL_NAME_FIELD } } },
@@ -103,14 +97,7 @@ export function PoolList() {
   const compactColumns: TableProps.ColumnDefinition<UserPoolDescriptionType>[] = [
     {
       ...nameColumn,
-      cell: (pool) => (
-        <div>
-          {nameLink(pool)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {pool.Id ?? NOT_AVAILABLE}
-          </Box>
-        </div>
-      ),
+      cell: (pool) => <TwoLineCell primary={nameLink(pool)} secondary={pool.Id ?? NOT_AVAILABLE} />,
     },
   ];
 

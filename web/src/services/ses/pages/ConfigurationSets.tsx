@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -13,6 +12,7 @@ import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { AddDestinationModal } from "../components/AddDestinationModal.tsx";
@@ -39,8 +39,7 @@ export function ConfigurationSets() {
   useBreadcrumbs(crumbs);
   const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const opened = useOpenParam(SEARCH_PARAMS.configurationSet);
   const sets = useConfigurationSets();
   const rows: SetRow[] = (sets.data ?? []).map((name) => ({ name }));
   const destinations = useAllEventDestinations(sets.data ?? []);
@@ -56,8 +55,7 @@ export function ConfigurationSets() {
   for (const [identity, set] of defaults)
     if (set) usedBy.set(set, [...(usedBy.get(set) ?? []), identity]);
 
-  const openParam = searchParams.get(SEARCH_PARAMS.configurationSet);
-  const openName = sets.data?.find((name) => name === openParam);
+  const openName = sets.data?.find((name) => name === opened.openId);
 
   const emptyState = emptyOrError(
     sets,
@@ -75,29 +73,12 @@ export function ConfigurationSets() {
   });
   const selected = collectionProps.selectedItems ?? [];
 
-  const setHref = (name: string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set(SEARCH_PARAMS.configurationSet, name);
-    return `?${next}`;
-  };
-  // Đổi set khi panel đang mở thì thay entry, để Back luôn đóng panel
-  const openSet = (name: string) => navigate(setHref(name), { replace: Boolean(openName) });
-  const closeSet = () =>
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete(SEARCH_PARAMS.configurationSet);
-        return next;
-      },
-      { replace: true },
-    );
-
   useSplitPanel(
     openName
       ? {
           header: openName,
           description: `Events of mail sent with this configuration set. Region: ${region}.`,
-          onClose: closeSet,
+          onClose: opened.close,
           body: (
             <ConfigurationSetPanel
               key={openName}
@@ -130,10 +111,10 @@ export function ConfigurationSets() {
       isRowHeader: true,
       cell: ({ name }) => (
         <Link
-          href={setHref(name)}
+          href={opened.href(name)}
           onFollow={(event) => {
             event.preventDefault();
-            openSet(name);
+            opened.open(name);
           }}
         >
           {name === openName ? <strong>{name}</strong> : name}
@@ -167,7 +148,7 @@ export function ConfigurationSets() {
   const finishDelete = (names: string[]) => {
     setDeleting(null);
     actions.setSelectedItems([]);
-    if (openName && names.includes(openName)) closeSet();
+    if (openName && names.includes(openName)) opened.close();
   };
 
   return (
@@ -196,7 +177,7 @@ export function ConfigurationSets() {
         pagination={<Pagination {...paginationProps} />}
       />
       {creating && (
-        <CreateConfigurationSetModal onDismiss={() => setCreating(false)} onCreated={openSet} />
+        <CreateConfigurationSetModal onDismiss={() => setCreating(false)} onCreated={opened.open} />
       )}
       {openName && destinationModal?.kind === "add" && (
         <AddDestinationModal set={openName} onDismiss={() => setDestinationModal(null)} />

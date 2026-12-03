@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CreateTableInput } from "@localconsole/core/dynamodb";
 import { existsQuery } from "@shared/aws.ts";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useDynamoDbService } from "./useDynamoDbService.ts";
 
 const tablesQueryKey = ["dynamodb", "tables"];
@@ -53,10 +54,6 @@ export function useCreateTable() {
 
 export function useDeleteTables() {
   const dynamodb = useDynamoDbService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: dynamodb.deleteTables,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: tablesQueryKey }),
-  });
+  return useInvalidatingMutation(dynamodb.deleteTables, tablesQueryKey);
 }

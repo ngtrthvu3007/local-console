@@ -11,7 +11,7 @@ type DistributionAction = (typeof ACTIONS)[keyof typeof ACTIONS];
 const isAction = (id: string): id is DistributionAction =>
   Object.values<string>(ACTIONS).includes(id);
 
-export interface ActionTarget {
+interface ActionTarget {
   id: string;
   enabled: boolean;
 }

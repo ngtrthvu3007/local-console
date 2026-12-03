@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { sentAt } from "#shared/floci/inbox.ts";
-import { fromBase64 } from "#shared/utils/encoding.ts";
+import { base64ToUtf8 } from "#shared/utils/encoding.ts";
 import { ADDRESS_SEPARATOR, UNNAMED_ATTACHMENT } from "./constants.ts";
 
 export { sentAt };
@@ -112,7 +112,7 @@ export async function readEmail(email: Email): Promise<EmailContent> {
 }
 
 async function contentFromMime(rawData: string): Promise<EmailContent> {
-  const bytes = fromBase64(rawData);
+  const bytes = Uint8Array.fromBase64(rawData);
   // Chỉ tải postal-mime khi mở mail có RawData
   const { default: PostalMime } = await import("postal-mime");
   const mime = await PostalMime.parse(bytes);
@@ -160,7 +160,7 @@ export function withMimeFields(email: Email, fields: Pick<EmailContent, "subject
 
 export function rawText(rawData: string): string {
   try {
-    return new TextDecoder().decode(fromBase64(rawData));
+    return base64ToUtf8(rawData);
   } catch {
     // base64 sai: tab Raw vẫn hiện nguyên chuỗi (spec 5)
     return rawData;

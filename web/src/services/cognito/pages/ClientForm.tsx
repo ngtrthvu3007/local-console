@@ -2,19 +2,16 @@ import { Controller, useFieldArray, useWatch, type Control } from "react-hook-fo
 import { useNavigate, useParams } from "react-router";
 import AttributeEditor from "@cloudscape-design/components/attribute-editor";
 import Checkbox from "@cloudscape-design/components/checkbox";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import Input from "@cloudscape-design/components/input";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tiles from "@cloudscape-design/components/tiles";
 import { FormInput, FormMultiselect } from "@shared/components/form/FormFields.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
@@ -50,7 +47,7 @@ const SECRET_ITEMS = [
 
 // Giá trị có sẵn của client mà danh sách chuẩn không có (vd scope custom) vẫn phải hiện để Edit không gỡ
 const optionsWith = (standard: readonly string[], current: string[]) =>
-  [...new Set([...standard, ...current])].map((value) => ({ value, label: value }));
+  [...new Set([...standard, ...current])].map((value) => ({ value }));
 
 const EMPTY_URL = { value: "" };
 
@@ -115,7 +112,6 @@ function ClientFormView({
   clientId?: string;
   initial: ClientFormValues;
 }) {
-  const follow = useFollow();
   const navigate = useNavigate();
   const create = useCreateClient(poolId);
   const update = useUpdateClient(poolId, clientId ?? "");
@@ -162,116 +158,103 @@ function ClientFormView({
   const keptFlows = oauthFlows.filter((flow) => !(flow in OAUTH_FLOWS));
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title={editing ? "Edit app client" : "Create app client"}
+      cancelHref={backHref}
+      actionText={editing ? "Save app client" : "Create app client"}
+      loading={pending}
+      onSubmit={submit}
     >
-      <Form
-        header={<Header variant='h1'>{editing ? "Edit app client" : "Create app client"}</Header>}
-        actions={
-          <ResponsiveActions footer>
-            <Button variant='link' href={backHref} onFollow={follow}>
-              Cancel
-            </Button>
-            <Button variant='primary' formAction='submit' loading={pending}>
-              {editing ? "Save app client" : "Create app client"}
-            </Button>
-          </ResponsiveActions>
-        }
-      >
-        <SpaceBetween size='l'>
-          <Container header={<Header variant='h2'>General</Header>}>
-            <SpaceBetween size='l'>
-              <FormInput control={form.control} name='name' label='Name' autoFocus />
-              <Controller
-                control={form.control}
-                name='generateSecret'
-                render={({ field }) => (
-                  <FormField label='Client secret'>
-                    <Tiles
-                      items={SECRET_ITEMS.map((item) => ({ ...item, disabled: editing }))}
-                      value={field.value ? CLIENT_SECRET_MODES.generate : CLIENT_SECRET_MODES.none}
-                      onChange={({ detail }) =>
-                        field.onChange(detail.value === CLIENT_SECRET_MODES.generate)
-                      }
-                    />
-                  </FormField>
-                )}
-              />
-              <FormMultiselect
-                control={form.control}
-                name='authFlows'
-                label='Auth flows'
-                options={optionsWith(AUTH_FLOWS, initial.authFlows)}
-              />
-            </SpaceBetween>
-          </Container>
-          <Container header={<Header variant='h2'>OAuth</Header>}>
-            <SpaceBetween size='l'>
-              <UrlListField
-                control={form.control}
-                name='callbackUrls'
-                label='Callback URLs'
-                description='Required to turn on the authorization code or implicit flow.'
-                addText='Add callback URL'
-                errorText={errors.callbackUrls?.message ?? errors.callbackUrls?.root?.message}
-              />
-              <UrlListField
-                control={form.control}
-                name='logoutUrls'
-                label='Sign-out URLs'
-                addText='Add sign-out URL'
-              />
-              <Controller
-                control={form.control}
-                name='oauthFlows'
-                render={({ field, fieldState }) => (
-                  <FormField
-                    errorText={fieldState.error?.message}
-                    label='OAuth flows'
-                    description={
-                      keptFlows.length ? `Kept as is: ${keptFlows.join(", ")}.` : undefined
+      <SpaceBetween size='l'>
+        <Container header={<Header variant='h2'>General</Header>}>
+          <SpaceBetween size='l'>
+            <FormInput control={form.control} name='name' label='Name' autoFocus />
+            <Controller
+              control={form.control}
+              name='generateSecret'
+              render={({ field }) => (
+                <FormField label='Client secret'>
+                  <Tiles
+                    items={SECRET_ITEMS.map((item) => ({ ...item, disabled: editing }))}
+                    value={field.value ? CLIENT_SECRET_MODES.generate : CLIENT_SECRET_MODES.none}
+                    onChange={({ detail }) =>
+                      field.onChange(detail.value === CLIENT_SECRET_MODES.generate)
                     }
-                  >
-                    <SpaceBetween size='xs'>
-                      {flowItems.map(([flow, text]) => (
-                        <Checkbox
-                          key={flow}
-                          checked={field.value.some((value) => value === flow)}
-                          onChange={({ detail }) =>
-                            field.onChange(
-                              detail.checked
-                                ? [...field.value, flow]
-                                : field.value.filter((value) => value !== flow),
-                            )
-                          }
-                        >
-                          {text}
-                        </Checkbox>
-                      ))}
-                    </SpaceBetween>
-                  </FormField>
-                )}
-              />
-              <FormMultiselect
-                control={form.control}
-                name='scopes'
-                label='OAuth scopes'
-                options={optionsWith(OAUTH_SCOPES, initial.scopes)}
-              />
-              <FormMultiselect
-                control={form.control}
-                name='providers'
-                label='Identity providers'
-                options={optionsWith([COGNITO_PROVIDER, ...providerNames], initial.providers)}
-              />
-            </SpaceBetween>
-          </Container>
-        </SpaceBetween>
-      </Form>
-    </form>
+                  />
+                </FormField>
+              )}
+            />
+            <FormMultiselect
+              control={form.control}
+              name='authFlows'
+              label='Auth flows'
+              options={optionsWith(AUTH_FLOWS, initial.authFlows)}
+            />
+          </SpaceBetween>
+        </Container>
+        <Container header={<Header variant='h2'>OAuth</Header>}>
+          <SpaceBetween size='l'>
+            <UrlListField
+              control={form.control}
+              name='callbackUrls'
+              label='Callback URLs'
+              description='Required to turn on the authorization code or implicit flow.'
+              addText='Add callback URL'
+              errorText={errors.callbackUrls?.message ?? errors.callbackUrls?.root?.message}
+            />
+            <UrlListField
+              control={form.control}
+              name='logoutUrls'
+              label='Sign-out URLs'
+              addText='Add sign-out URL'
+            />
+            <Controller
+              control={form.control}
+              name='oauthFlows'
+              render={({ field, fieldState }) => (
+                <FormField
+                  errorText={fieldState.error?.message}
+                  label='OAuth flows'
+                  description={
+                    keptFlows.length ? `Kept as is: ${keptFlows.join(", ")}.` : undefined
+                  }
+                >
+                  <SpaceBetween size='xs'>
+                    {flowItems.map(([flow, text]) => (
+                      <Checkbox
+                        key={flow}
+                        checked={field.value.some((value) => value === flow)}
+                        onChange={({ detail }) =>
+                          field.onChange(
+                            detail.checked
+                              ? [...field.value, flow]
+                              : field.value.filter((value) => value !== flow),
+                          )
+                        }
+                      >
+                        {text}
+                      </Checkbox>
+                    ))}
+                  </SpaceBetween>
+                </FormField>
+              )}
+            />
+            <FormMultiselect
+              control={form.control}
+              name='scopes'
+              label='OAuth scopes'
+              options={optionsWith(OAUTH_SCOPES, initial.scopes)}
+            />
+            <FormMultiselect
+              control={form.control}
+              name='providers'
+              label='Identity providers'
+              options={optionsWith([COGNITO_PROVIDER, ...providerNames], initial.providers)}
+            />
+          </SpaceBetween>
+        </Container>
+      </SpaceBetween>
+    </FormPage>
   );
 }
 

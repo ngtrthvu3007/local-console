@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
 import Box from "@cloudscape-design/components/box";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -7,6 +6,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
+import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError, type FailableQuery } from "@shared/components/TableStates.tsx";
 import {
@@ -17,14 +17,36 @@ import {
 } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { formatElapsed, type StepRow, SEARCH_PARAMS } from "@localconsole/core/stepfunctions";
 import { COLLAPSE_CHILDREN_LIMIT, STEP_STATUS_STYLES, TRUNCATED_NOTE } from "../constants.ts";
-import { StepStatusIndicator } from "./ExecutionStatus.tsx";
 import { TaskResourceLink } from "./TaskResourceLink.tsx";
 
 const flatten = (rows: StepRow[]): StepRow[] =>
   rows.flatMap((row) => [row, ...flatten(row.children)]);
+
+export function PayloadBlock({
+  title,
+  json,
+  truncated,
+}: {
+  title: string;
+  json?: string;
+  truncated?: boolean;
+}) {
+  return (
+    <SpaceBetween size='s'>
+      <Header variant='h3'>{title}</Header>
+      <CodeSnippet
+        code={json === undefined ? NOT_AVAILABLE : reformatJson(json)}
+        highlight={jsonHighlight}
+        wrap
+      />
+      {truncated && <Box color='text-body-secondary'>{TRUNCATED_NOTE}</Box>}
+    </SpaceBetween>
+  );
+}
 
 // Panel chi tiết của một bước: input, output, lỗi
 function StepDetails({ step }: { step: StepRow }) {
@@ -36,24 +58,8 @@ function StepDetails({ step }: { step: StepRow }) {
           <CodeSnippet code={[step.error, step.cause].filter(Boolean).join("\n")} wrap />
         </SpaceBetween>
       )}
-      <SpaceBetween size='s'>
-        <Header variant='h3'>Input</Header>
-        <CodeSnippet
-          code={step.input === undefined ? NOT_AVAILABLE : reformatJson(step.input)}
-          highlight={jsonHighlight}
-          wrap
-        />
-        {step.inputTruncated && <Box color='text-body-secondary'>{TRUNCATED_NOTE}</Box>}
-      </SpaceBetween>
-      <SpaceBetween size='s'>
-        <Header variant='h3'>Output</Header>
-        <CodeSnippet
-          code={step.output === undefined ? NOT_AVAILABLE : reformatJson(step.output)}
-          highlight={jsonHighlight}
-          wrap
-        />
-        {step.outputTruncated && <Box color='text-body-secondary'>{TRUNCATED_NOTE}</Box>}
-      </SpaceBetween>
+      <PayloadBlock title='Input' json={step.input} truncated={step.inputTruncated} />
+      <PayloadBlock title='Output' json={step.output} truncated={step.outputTruncated} />
     </SpaceBetween>
   );
 }
@@ -65,29 +71,11 @@ interface Props {
 
 export function StepsTable({ steps, query }: Props) {
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { openId, href, open, close } = useOpenParam(SEARCH_PARAMS.step);
   // Chọn tay của người dùng; chưa chọn thì dòng gom quá lớn (Map hàng trăm vòng) gập sẵn
   const [expandedByUser, setExpandedByUser] = useState<Readonly<Record<string, boolean>>>({});
   const all = flatten(steps);
-  const openId = searchParams.get(SEARCH_PARAMS.step) ?? undefined;
   const openStep = all.find((step) => step.openable && step.id === openId);
-
-  // Mở từ trạng thái đóng thì thêm vào lịch sử, đổi bước khi đang mở thì thay: Back luôn đóng panel
-  const stepHref = (id: string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set(SEARCH_PARAMS.step, id);
-    return `?${next}`;
-  };
-  const closeStep = () =>
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete(SEARCH_PARAMS.step);
-        return next;
-      },
-      { replace: true },
-    );
 
   useSplitPanel(
     openStep
@@ -98,7 +86,7 @@ export function StepsTable({ steps, query }: Props) {
             STEP_STATUS_STYLES[openStep.status].label,
             formatElapsed(openStep.durationMs),
           ].join(DETAIL_SEPARATOR),
-          onClose: closeStep,
+          onClose: close,
           body: <StepDetails step={openStep} />,
         }
       : null,
@@ -107,10 +95,10 @@ export function StepsTable({ steps, query }: Props) {
   const nameCell = (step: StepRow) =>
     step.openable ? (
       <Link
-        href={stepHref(step.id)}
+        href={href(step.id)}
         onFollow={(event) => {
           event.preventDefault();
-          navigate(stepHref(step.id), { replace: Boolean(openId) });
+          open(step.id);
         }}
       >
         {step.id === openId ? <strong>{step.name}</strong> : step.name}
@@ -129,7 +117,7 @@ export function StepsTable({ steps, query }: Props) {
     {
       id: "status",
       header: "Status",
-      cell: (step) => <StepStatusIndicator status={step.status} />,
+      cell: (step) => <StatusBadge status={step.status} styles={STEP_STATUS_STYLES} />,
     },
     { id: "started", header: "Started", cell: startedCell },
     { id: "duration", header: "Duration", cell: (step) => formatElapsed(step.durationMs) },
@@ -145,7 +133,7 @@ export function StepsTable({ steps, query }: Props) {
         <div>
           <SpaceBetween size='xs' direction='horizontal'>
             {nameCell(step)}
-            <StepStatusIndicator status={step.status} />
+            <StatusBadge status={step.status} styles={STEP_STATUS_STYLES} />
           </SpaceBetween>
           <Box variant='small' display='block' color='text-body-secondary'>
             {[step.type, formatElapsed(step.durationMs)].join(DETAIL_SEPARATOR)}

@@ -1,7 +1,6 @@
-import { fillPath, withTab } from "#shared/utils/paths.ts";
+import { fillPath, servicePath, withTab } from "#shared/utils/paths.ts";
 
 export const APPSYNC_SERVICE_ID = "appsync";
-const APPSYNC_ROOT = `/${APPSYNC_SERVICE_ID}`;
 
 export const API_TABS = {
   schema: "schema",
@@ -21,7 +20,7 @@ export const APPSYNC_ROUTE_PATTERNS = {
   function: "apis/:apiId/functions/:functionId",
 } as const;
 
-const fullPath = (pattern: string) => `${APPSYNC_ROOT}/${pattern}`;
+const fullPath = servicePath(APPSYNC_SERVICE_ID);
 
 export const appsyncRoutes = {
   apis: fullPath(APPSYNC_ROUTE_PATTERNS.apis),

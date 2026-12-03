@@ -49,7 +49,7 @@ export function TaskLogsTab({ taskId, definition, loading }: Props) {
     );
   }
 
-  const options = targets.map((candidate) => ({ value: candidate.name, label: candidate.name }));
+  const options = targets.map((candidate) => ({ value: candidate.name }));
 
   return (
     <Table

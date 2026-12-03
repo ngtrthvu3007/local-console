@@ -1,14 +1,11 @@
 import { useWatch } from "react-hook-form";
 import { useNavigate } from "react-router";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FormInput, FormTiles } from "@shared/components/form/FormFields.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
@@ -49,7 +46,6 @@ export function CreateStream() {
     ...kinesisBaseCrumbs,
     { text: "Create data stream", href: kinesisRoutes.createStream },
   ]);
-  const follow = useFollow();
   const navigate = useNavigate();
   const createStream = useCreateStream();
   const form = useZodForm(createStreamSchema, INITIAL_VALUES);
@@ -66,53 +62,36 @@ export function CreateStream() {
     ),
   );
 
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={kinesisRoutes.streams} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={createStream.isPending}>
-        Create data stream
-      </Button>
-    </ResponsiveActions>
-  );
-
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title='Create data stream'
+      cancelHref={kinesisRoutes.streams}
+      actionText='Create data stream'
+      loading={createStream.isPending}
+      onSubmit={submit}
     >
-      <Form header={<Header variant='h1'>Create data stream</Header>} actions={actions}>
-        <Container header={<Header variant='h2'>Data stream configuration</Header>}>
-          <SpaceBetween size='l'>
+      <Container header={<Header variant='h2'>Data stream configuration</Header>}>
+        <SpaceBetween size='l'>
+          <FormInput
+            control={form.control}
+            name='name'
+            label='Data stream name'
+            constraintText={NAME_CONSTRAINT}
+            placeholder='clicks'
+            autoFocus
+          />
+          <FormTiles control={form.control} name='mode' label='Capacity mode' items={MODE_ITEMS} />
+          {mode === "PROVISIONED" && (
             <FormInput
               control={form.control}
-              name='name'
-              label='Data stream name'
-              constraintText={NAME_CONSTRAINT}
-              placeholder='clicks'
-              autoFocus
+              name='shards'
+              label='Provisioned shards'
+              constraintText={`At least ${SHARD_COUNT.min}. Each shard keeps records in order by partition key.`}
+              type='number'
             />
-            <FormTiles
-              control={form.control}
-              name='mode'
-              label='Capacity mode'
-              items={MODE_ITEMS}
-            />
-            {mode === "PROVISIONED" && (
-              <FormInput
-                control={form.control}
-                name='shards'
-                label='Provisioned shards'
-                constraintText={`At least ${SHARD_COUNT.min}. Each shard keeps records in order by partition key.`}
-                type='number'
-              />
-            )}
-          </SpaceBetween>
-        </Container>
-      </Form>
-    </form>
+          )}
+        </SpaceBetween>
+      </Container>
+    </FormPage>
   );
 }

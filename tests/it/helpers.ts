@@ -1,4 +1,3 @@
-import { Sha256 } from "@aws-crypto/sha256-js";
 import {
   CreateFunctionCommand,
   type LambdaClient,
@@ -11,7 +10,6 @@ import {
   GetQueueAttributesCommand,
   type SQSClient,
 } from "@aws-sdk/client-sqs";
-import { SignatureV4 } from "@smithy/signature-v4";
 import { strToU8, zipSync } from "fflate";
 
 // Console đang chạy; đổi cổng bằng LOCAL_CONSOLE_URL
@@ -147,62 +145,6 @@ export async function createTestQueue(
     new GetQueueAttributesCommand({ QueueUrl, AttributeNames: ["QueueArn"] }),
   );
   return { url: QueueUrl, arn: Attributes?.QueueArn ?? "" };
-}
-
-// Gọi API AWS không có SDK cài sẵn (ElastiCache, MQ): ký SigV4 rồi gửi qua proxy của console
-export async function signedAwsCall(
-  region: string,
-  service: string,
-  request: { method: string; path: string; headers?: Record<string, string>; body?: string },
-): Promise<Response> {
-  const url = new URL(`${AWS_PROXY_URL}${request.path}`);
-
-  const signer = new SignatureV4({
-    service,
-    region,
-    credentials: TEST_CREDENTIALS,
-    sha256: Sha256,
-  });
-
-  const signed = await signer.sign({
-    method: request.method,
-    protocol: url.protocol,
-    hostname: url.hostname,
-    port: Number(url.port),
-    path: url.pathname,
-    query: Object.fromEntries(url.searchParams),
-    headers: { host: url.host, ...request.headers },
-    body: request.body,
-  });
-
-  return fetch(url, { method: request.method, headers: signed.headers, body: request.body });
-}
-
-// ElastiCache dùng giao thức Query: form-urlencoded, trả XML
-export async function elastiCache(region: string, action: string, params: Record<string, string>) {
-  const body = new URLSearchParams({ Action: action, Version: "2015-02-02", ...params }).toString();
-
-  const response = await signedAwsCall(region, "elasticache", {
-    method: "POST",
-    path: "/",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body,
-  });
-
-  return { status: response.status, text: await response.text() };
-}
-
-// Amazon MQ dùng REST JSON
-export async function amazonMq(region: string, method: string, path: string, payload?: unknown) {
-  const response = await signedAwsCall(region, "mq", {
-    method,
-    path,
-    headers: { "content-type": "application/json" },
-    body: payload === undefined ? undefined : JSON.stringify(payload),
-  });
-
-  const text = await response.text();
-  return { status: response.status, body: text ? JSON.parse(text) : undefined };
 }
 
 // Gọi API riêng của console (/api/...) và đọc JSON

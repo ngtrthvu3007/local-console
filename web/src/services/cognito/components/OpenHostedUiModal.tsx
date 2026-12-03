@@ -9,7 +9,7 @@ import { hostedUiUrl, COGNITO_PROVIDER, HOSTED_UI_PATHS } from "@localconsole/co
 const NEW_TAB_TARGET = "_blank";
 const NEW_TAB_FEATURES = "noopener";
 
-const toOption = (value: string) => ({ value, label: value });
+const toOption = (value: string) => ({ value });
 
 // Chỉ mount khi mở; ClientDetail đã khóa nút khi thiếu domain / callback / code flow
 export function OpenHostedUiModal({

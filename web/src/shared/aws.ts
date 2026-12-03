@@ -1,15 +1,25 @@
 import { useMemo } from "react";
 import { awsClient, existsUnlessMissing, type AwsClientConfig } from "@localconsole/core/shared";
-import { AWS_PROXY_PATH } from "./constants.ts";
+import { ROUTES } from "@server/constants.ts";
 import { useLoadedConfig } from "./hooks/useConfig.ts";
 
 // SDK trong trình duyệt gọi Floci qua proxy của console
-export const proxyEndpoint = () => `${window.location.origin}${AWS_PROXY_PATH}`;
+export const proxyEndpoint = () => `${window.location.origin}${ROUTES.awsProxy}`;
 
 export function useAwsClient<T>(Client: new (config: AwsClientConfig) => T): T {
   const { region } = useLoadedConfig();
 
   return useMemo(() => awsClient(Client, { region, endpoint: proxyEndpoint() }), [Client, region]);
+}
+
+// Service của core chỉ cần một client. create là hàm cấp module nên memo theo client là đủ
+export function useCoreService<T, S>(
+  Client: new (config: AwsClientConfig) => T,
+  create: (client: T) => S,
+): S {
+  const client = useAwsClient(Client);
+
+  return useMemo(() => create(client), [create, client]);
 }
 
 // Query "resource còn không" cho link / cảnh báo tham chiếu giữa các service.

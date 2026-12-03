@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { ProviderForm } from "@localconsole/core/cognito";
 import { COGNITO_QUERY_ROOT, useCognitoService } from "./useCognitoService.ts";
 
@@ -34,12 +35,11 @@ export function useProvider(poolId: string, name: string) {
 
 export function useCreateProvider(poolId: string) {
   const cognito = useCognitoService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (form: ProviderForm) => cognito.createProvider(poolId, form),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: providersQueryKey(poolId) }),
-  });
+  return useInvalidatingMutation(
+    (form: ProviderForm) => cognito.createProvider(poolId, form),
+    providersQueryKey(poolId),
+  );
 }
 
 export function useUpdateProvider(poolId: string) {
@@ -58,10 +58,9 @@ export function useUpdateProvider(poolId: string) {
 
 export function useDeleteProviders(poolId: string) {
   const cognito = useCognitoService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (names: string[]) => cognito.deleteProviders(poolId, names),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: providersQueryKey(poolId) }),
-  });
+  return useInvalidatingMutation(
+    (names: string[]) => cognito.deleteProviders(poolId, names),
+    providersQueryKey(poolId),
+  );
 }

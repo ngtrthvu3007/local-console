@@ -2,15 +2,14 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import Box from "@cloudscape-design/components/box";
-import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { DETAIL_SEPARATOR, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -71,12 +70,7 @@ export function SmsInbox() {
             description='SMS your app sends through SNS shows up here.'
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: matchesSearch,
       },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -101,14 +95,16 @@ export function SmsInbox() {
       header: "Message",
       isRowHeader: true,
       cell: (sms) => (
-        <div>
-          <MessageText sms={sms} />
-          <Box variant='small' display='block' color='text-body-secondary'>
-            <PhoneNumber phoneNumber={sms.PhoneNumber} />
-            {DETAIL_SEPARATOR}
-            {formatDate(sentAt(sms))}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={<MessageText sms={sms} />}
+          secondary={
+            <>
+              <PhoneNumber phoneNumber={sms.PhoneNumber} />
+              {DETAIL_SEPARATOR}
+              {formatDate(sentAt(sms))}
+            </>
+          }
+        />
       ),
     },
   ];

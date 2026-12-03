@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { CLOUDFRONT_QUERY_ROOT } from "./useDistributions.ts";
 import { useCloudFrontService } from "./useCloudFrontService.ts";
 
@@ -15,10 +16,9 @@ export function useInvalidations(id: string) {
 
 export function useCreateInvalidation(id: string) {
   const cloudfront = useCloudFrontService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (paths: string[]) => cloudfront.createInvalidation(id, paths),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: invalidationsQueryKey(id) }),
-  });
+  return useInvalidatingMutation(
+    (paths: string[]) => cloudfront.createInvalidation(id, paths),
+    invalidationsQueryKey(id),
+  );
 }

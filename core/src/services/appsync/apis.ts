@@ -387,12 +387,8 @@ export function queryAlert(status: number, body: string): string | undefined {
   return undefined;
 }
 
-// Đổi chỗ function trong pipeline (thứ tự = thứ tự chạy); ra ngoài danh sách thì giữ nguyên
-export function moveAt<T>(items: readonly T[], index: number, offset: -1 | 1): T[] {
-  const target = index + offset;
-  if (target < 0 || target >= items.length) return [...items];
-  return items.with(index, items[target]).with(target, items[index]);
-}
+// Đổi chỗ function trong pipeline (thứ tự = thứ tự chạy)
+export { moveAt } from "#shared/utils/array.ts";
 
 // Token Cognito trong tab Queries hết hạn (khoảng 1 giờ) hoặc hỏng: phải đăng nhập lại
 export function tokenExpired(idToken: string, nowMs: number): boolean {

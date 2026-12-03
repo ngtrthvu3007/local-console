@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { ECS_QUERY_ROOT, clusterKey, useEcsService } from "./useEcsService.ts";
 
 const clustersQueryKey = [ECS_QUERY_ROOT, "clusters"];
@@ -17,21 +18,13 @@ export function useCluster(name: string) {
 
 export function useCreateCluster() {
   const ecs = useEcsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ecs.createCluster,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [ECS_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(ecs.createCluster, [ECS_QUERY_ROOT]);
 }
 
 export function useDeleteClusters() {
   const ecs = useEcsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ecs.deleteClusters,
-    // Không tải lại query chi tiết: xóa từ trang chi tiết thì trang sẽ thành "not found" trước khi về danh sách
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: clustersQueryKey }),
-  });
+  // Không tải lại query chi tiết: xóa từ trang chi tiết thì trang sẽ thành "not found" trước khi về danh sách
+  return useInvalidatingMutation(ecs.deleteClusters, clustersQueryKey);
 }

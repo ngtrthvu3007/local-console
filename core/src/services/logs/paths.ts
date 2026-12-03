@@ -1,7 +1,6 @@
-import { withQuery } from "#shared/utils/paths.ts";
+import { servicePath, withQuery } from "#shared/utils/paths.ts";
 
 export const LOGS_SERVICE_ID = "logs";
-const LOGS_ROOT = `/${LOGS_SERVICE_ID}`;
 
 export const GROUP_TABS = {
   search: "search",
@@ -18,7 +17,7 @@ export const LOGS_ROUTE_PATTERNS = {
   stream: "groups/stream",
 } as const;
 
-const fullPath = (pattern: string) => `${LOGS_ROOT}/${pattern}`;
+const fullPath = servicePath(LOGS_SERVICE_ID);
 
 export const logsRoutes = {
   groups: fullPath(LOGS_ROUTE_PATTERNS.groups),

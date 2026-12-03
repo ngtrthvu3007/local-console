@@ -1,16 +1,15 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { LogGroup } from "@aws-sdk/client-cloudwatch-logs";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, formatBytes, formatDate } from "@localconsole/core/shared";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { formatBytes, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -45,30 +44,19 @@ export function LogGroupList() {
   });
   const selected = collectionProps.selectedItems ?? [];
 
-  const empty = prefix ? (
-    <EmptyState
-      title='No matches'
-      action={
-        <Button
-          onClick={() => {
-            setFilterText("");
-            setPrefix("");
-          }}
-        >
-          Clear filter
-        </Button>
-      }
-    />
-  ) : (
-    emptyOrError(
-      groups,
-      <EmptyState
-        title='No log groups'
-        description={`Services and apps haven't written logs in ${region} yet.`}
-        action={<Button onClick={() => setModal("create")}>Create log group</Button>}
-      />,
-    )
-  );
+  const empty = prefix
+    ? noMatchState(() => {
+        setFilterText("");
+        setPrefix("");
+      })
+    : emptyOrError(
+        groups,
+        <EmptyState
+          title='No log groups'
+          description={`Services and apps haven't written logs in ${region} yet.`}
+          action={<Button onClick={() => setModal("create")}>Create log group</Button>}
+        />,
+      );
 
   const nameLink = (group: LogGroup) => (
     <Link href={logsRoutes.group(nameOf(group))} onFollow={follow}>
@@ -100,12 +88,10 @@ export function LogGroupList() {
     {
       ...nameColumn,
       cell: (group) => (
-        <div>
-          {nameLink(group)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[retentionText(group), formatBytes(group.storedBytes)].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameLink(group)}
+          secondary={[retentionText(group), formatBytes(group.storedBytes)]}
+        />
       ),
     },
   ];

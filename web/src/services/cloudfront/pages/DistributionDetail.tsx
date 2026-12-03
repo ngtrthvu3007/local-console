@@ -9,8 +9,8 @@ import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
+import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { useDistributionActions } from "../components/DistributionActions.tsx";
-import { DistributionStatus } from "../components/DistributionStatus.tsx";
 import { BehaviorsTab } from "../components/BehaviorsTab.tsx";
 import { GeneralTab } from "../components/GeneralTab.tsx";
 import { InvalidationsTab } from "../components/InvalidationsTab.tsx";
@@ -71,7 +71,7 @@ export function DistributionDetail() {
       variant='h1'
       description={
         <>
-          <DistributionStatus enabled={config?.Enabled} />
+          <EnabledStatus enabled={config?.Enabled} />
           {config?.Comment ? `${DETAIL_SEPARATOR}${config.Comment}` : null}
           <StackLink separated type='AWS::CloudFront::Distribution' physicalId={id} />
         </>

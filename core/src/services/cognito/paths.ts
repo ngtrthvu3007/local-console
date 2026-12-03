@@ -1,7 +1,6 @@
-import { fillPath, withTab } from "#shared/utils/paths.ts";
+import { fillPath, servicePath, withTab } from "#shared/utils/paths.ts";
 
 export const COGNITO_SERVICE_ID = "cognito";
-const COGNITO_ROOT = `/${COGNITO_SERVICE_ID}`;
 
 export const POOL_TABS = {
   users: "users",
@@ -13,8 +12,6 @@ export const POOL_TABS = {
 } as const;
 
 export type PoolTab = (typeof POOL_TABS)[keyof typeof POOL_TABS];
-
-export const SEARCH_PARAMS = { tab: "tab" } as const;
 
 export const COGNITO_ROUTE_PATTERNS = {
   pools: "user-pools",
@@ -28,7 +25,7 @@ export const COGNITO_ROUTE_PATTERNS = {
   editProvider: "user-pools/:poolId/providers/:provider/edit",
 } as const;
 
-const fullPath = (pattern: string) => `${COGNITO_ROOT}/${pattern}`;
+const fullPath = servicePath(COGNITO_SERVICE_ID);
 
 export const cognitoRoutes = {
   pools: fullPath(COGNITO_ROUTE_PATTERNS.pools),

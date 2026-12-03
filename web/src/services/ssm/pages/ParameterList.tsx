@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { ParameterMetadata } from "@aws-sdk/client-ssm";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -9,9 +8,9 @@ import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, formatDate } from "@localconsole/core/shared";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -52,12 +51,7 @@ export function ParameterList() {
             action={createButton}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
         fields: [NAME_FIELD],
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
@@ -97,12 +91,10 @@ export function ParameterList() {
     {
       ...nameColumn,
       cell: (parameter) => (
-        <div>
-          {nameLink(parameter)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[parameter.Type, formatDate(parameter.LastModifiedDate)].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameLink(parameter)}
+          secondary={[parameter.Type, formatDate(parameter.LastModifiedDate)]}
+        />
       ),
     },
   ];

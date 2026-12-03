@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { jsonObjectError } from "#shared/utils/json.ts";
-import { wholeNumberIn } from "#shared/validation/schemas.ts";
+import { jsonObjectText, wholeNumberIn } from "#shared/validation/schemas.ts";
 import {
   DESIRED_COUNT,
   RESOURCE_NAME_PATTERN,
@@ -22,14 +21,8 @@ const taskDefinitionShape = z.looseObject({
   containerDefinitions: z.array(z.looseObject({})).min(1, "Add at least one container definition."),
 });
 
-export const taskDefinitionJsonSchema = z
-  .string()
-  .trim()
+export const taskDefinitionJsonSchema = jsonObjectText
   .min(1, "Enter the task definition JSON.")
-  .superRefine((text, context) => {
-    const message = jsonObjectError(text);
-    if (message) context.addIssue({ code: "custom", message });
-  })
   .transform((text): unknown => JSON.parse(text))
   .pipe(taskDefinitionShape);
 

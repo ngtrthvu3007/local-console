@@ -123,7 +123,7 @@ function AlgorithmField<T extends string>(props: {
     <FormField label='Algorithm'>
       <Select
         selectedOption={{ value, label: value }}
-        options={options.map((option) => ({ value: option, label: option }))}
+        options={options.map((option) => ({ value: option }))}
         onChange={({ detail }) =>
           onChange(options.find((option) => option === detail.selectedOption.value) ?? value)
         }

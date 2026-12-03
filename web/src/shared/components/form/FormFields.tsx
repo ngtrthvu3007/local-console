@@ -38,10 +38,11 @@ interface FieldProps<TValues extends FieldValues> {
 type Field<TValues extends FieldValues> = ControllerRenderProps<TValues, Path<TValues>>;
 
 interface ControlledFieldProps<TValues extends FieldValues> extends FieldProps<TValues> {
+  stretch?: boolean;
   children: (field: Field<TValues>, invalid: boolean) => ReactNode;
 }
 
-function ControlledField<TValues extends FieldValues>(props: ControlledFieldProps<TValues>) {
+export function ControlledField<TValues extends FieldValues>(props: ControlledFieldProps<TValues>) {
   const { control, name, children, ...formFieldProps } = props;
 
   return (

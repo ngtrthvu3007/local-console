@@ -7,6 +7,7 @@ import type {
   LambdaService,
 } from "@localconsole/core/lambda";
 import { existsQuery } from "@shared/aws.ts";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useCognitoService } from "../../cognito/hooks/useCognitoService.ts";
 import { useLambdaService } from "./useLambdaService.ts";
 
@@ -99,12 +100,11 @@ export function useFunctionsWithTriggers(names: readonly string[]) {
 
 export function useDeleteFunctions() {
   const lambda = useLambdaService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: DeleteFunctionsInput) => lambda.deleteFunctions(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: functionsQueryKey }),
-  });
+  return useInvalidatingMutation(
+    (input: DeleteFunctionsInput) => lambda.deleteFunctions(input),
+    functionsQueryKey,
+  );
 }
 
 export function useUpdateConfiguration(name: string) {

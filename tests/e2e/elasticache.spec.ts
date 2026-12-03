@@ -1,4 +1,5 @@
-import { consoleConfig, elastiCache } from "../it/helpers.ts";
+import { DeleteReplicationGroupCommand, ElastiCacheClient } from "@aws-sdk/client-elasticache";
+import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
 // Luồng chính của ElastiCache trên UI: tạo cluster → Available → tạo key → đọc lại → xóa key → xóa cluster.
@@ -10,15 +11,17 @@ const VALUE = "xin chào";
 
 test.describe.configure({ mode: "serial" });
 
-let region: string;
+let elastiCache: ElastiCacheClient;
 
 test.beforeAll(async () => {
-  region = (await consoleConfig()).region;
+  elastiCache = new ElastiCacheClient(viaConsole((await consoleConfig()).region));
 });
 
 // Test fail giữa chừng không để lại container Valkey; cluster đã xóa thì Floci trả lỗi, bỏ qua
 test.afterAll(async () => {
-  await elastiCache(region, "DeleteReplicationGroup", { ReplicationGroupId: cluster });
+  await elastiCache
+    .send(new DeleteReplicationGroupCommand({ ReplicationGroupId: cluster }))
+    .catch(() => undefined);
 });
 
 test("creates a cluster and waits until it is available", async ({ page }) => {

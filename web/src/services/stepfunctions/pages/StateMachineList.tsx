@@ -1,14 +1,12 @@
 import { useCollection } from "@cloudscape-design/collection-hooks";
-import Box from "@cloudscape-design/components/box";
-import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, formatDate } from "@localconsole/core/shared";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -38,12 +36,7 @@ export function StateMachineList() {
             description={`You don't have any state machines in ${region}. Deploy one with CDK or the AWS CLI.`}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -76,14 +69,10 @@ export function StateMachineList() {
     {
       ...nameColumn,
       cell: (machine) => (
-        <div>
-          {nameLink(machine)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[STATE_MACHINE_TYPE_LABELS[machine.type], formatDate(machine.createdAt)].join(
-              DETAIL_SEPARATOR,
-            )}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameLink(machine)}
+          secondary={[STATE_MACHINE_TYPE_LABELS[machine.type], formatDate(machine.createdAt)]}
+        />
       ),
     },
   ];

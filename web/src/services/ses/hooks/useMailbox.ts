@@ -1,16 +1,11 @@
-import {
-  skipToken,
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import {
   MAILBOX_REFRESH_INTERVAL_MS,
   needsMimeFields,
   withMimeFields,
   type Email,
 } from "@localconsole/core/ses";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSesService } from "./useSesService.ts";
 
 const mailboxQueryKey = ["ses", "mailbox"];
@@ -62,10 +57,6 @@ export function useMimeFields(emails: Email[] | undefined): Email[] | undefined 
 
 export function useDeleteEmails() {
   const ses = useSesService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (ids: string[]) => ses.deleteEmails(ids),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: mailboxQueryKey }),
-  });
+  return useInvalidatingMutation((ids: string[]) => ses.deleteEmails(ids), mailboxQueryKey);
 }

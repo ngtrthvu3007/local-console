@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { DescribeExecutionCommandOutput } from "@aws-sdk/client-sfn";
 import Alert from "@cloudscape-design/components/alert";
-import Box from "@cloudscape-design/components/box";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
@@ -10,23 +9,15 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
-import {
-  DETAIL_SEPARATOR,
-  NOT_AVAILABLE,
-  formatDate,
-  reformatJson,
-  lastArnPart,
-} from "@localconsole/core/shared";
+import { DETAIL_SEPARATOR, formatDate, lastArnPart } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { StateMachineLink } from "../components/StateMachineLink.tsx";
-import { StepsTable } from "../components/StepsTable.tsx";
+import { PayloadBlock, StepsTable } from "../components/StepsTable.tsx";
 import {
   RUNNING_STATUS,
   stateMachineOfExecutionArn,
@@ -35,15 +26,9 @@ import {
   SEARCH_PARAMS,
   stepfunctionsRoutes,
 } from "@localconsole/core/stepfunctions";
-import { TRUNCATED_NOTE, EXECUTION_STATUS_STYLES } from "../constants.ts";
+import { EXECUTION_STATUS_STYLES } from "../constants.ts";
 import { useExecution, useExecutionHistory, useStopExecution } from "../hooks/useExecutions.ts";
 import { stateMachineCrumbs } from "../routes.ts";
-
-// DescribeExecution báo payload không có trong kết quả (quá lớn) bằng inputDetails.included = false
-const payloadNote = (included?: boolean) =>
-  included === false ? <Box color='text-body-secondary'>{TRUNCATED_NOTE}</Box> : null;
-
-const jsonOrDash = (text?: string) => (text === undefined ? NOT_AVAILABLE : reformatJson(text));
 
 function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutput }) {
   const arn = execution.executionArn ?? "";
@@ -98,17 +83,18 @@ function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutpu
             </Alert>
           )}
           <Container>
+            {/* DescribeExecution báo payload không có trong kết quả (quá lớn) bằng included = false */}
             <ColumnLayout columns={2}>
-              <SpaceBetween size='s'>
-                <Header variant='h3'>Input</Header>
-                <CodeSnippet code={jsonOrDash(execution.input)} highlight={jsonHighlight} wrap />
-                {payloadNote(execution.inputDetails?.included)}
-              </SpaceBetween>
-              <SpaceBetween size='s'>
-                <Header variant='h3'>Output</Header>
-                <CodeSnippet code={jsonOrDash(execution.output)} highlight={jsonHighlight} wrap />
-                {payloadNote(execution.outputDetails?.included)}
-              </SpaceBetween>
+              <PayloadBlock
+                title='Input'
+                json={execution.input}
+                truncated={execution.inputDetails?.included === false}
+              />
+              <PayloadBlock
+                title='Output'
+                json={execution.output}
+                truncated={execution.outputDetails?.included === false}
+              />
             </ColumnLayout>
           </Container>
           <StepsTable steps={steps} query={history} />

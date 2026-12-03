@@ -5,7 +5,7 @@ import Box from "@cloudscape-design/components/box";
 import Checkbox from "@cloudscape-design/components/checkbox";
 import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import {
   FormCheckbox,
   FormInput,
@@ -14,9 +14,8 @@ import {
 } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
-import { pluralize, reformatJson } from "@localconsole/core/shared";
-import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { reformatJson } from "@localconsole/core/shared";
+import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import { useQueues } from "../../sqs/hooks/useQueues.ts";
@@ -310,27 +309,14 @@ export function DeleteSubscriptionsModal({
 }) {
   const deleteSubscriptions = useDeleteSubscriptions(topicName);
 
-  const submit = () =>
-    deleteSubscriptions.mutate(
-      subscriptions,
-      notifyBulkOutcome({
-        success: (result) => `Deleted ${pluralize(result.count, "subscription")}`,
-        errorHeader: "Couldn't delete",
-        then: onDone,
-      }),
-    );
-
   return (
-    <ConfirmModal
-      visible
-      header={`Delete ${pluralize(subscriptions.length, "subscription")}?`}
-      confirmText={CONFIRM_DELETE}
-      actionText='Delete'
-      loading={deleteSubscriptions.isPending}
-      onConfirm={submit}
+    <BulkActionModal
+      mutation={deleteSubscriptions}
+      items={subscriptions}
+      lines={subscriptions.map((subscription) => subscription.endpoint)}
+      noun='subscription'
       onDismiss={onDismiss}
-    >
-      <DeletePreview lines={subscriptions.map((subscription) => subscription.endpoint)} />
-    </ConfirmModal>
+      onDone={onDone}
+    />
   );
 }

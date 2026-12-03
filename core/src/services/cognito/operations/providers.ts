@@ -68,9 +68,6 @@ export const deleteProviders = (
   poolId: string,
   names: readonly string[],
 ) =>
-  runEach(
-    names,
-    (name) => name,
-    (name) =>
-      cognito.send(new DeleteIdentityProviderCommand({ UserPoolId: poolId, ProviderName: name })),
+  runEach(names, String, (name) =>
+    cognito.send(new DeleteIdentityProviderCommand({ UserPoolId: poolId, ProviderName: name })),
   );

@@ -5,6 +5,7 @@ import type {
   NotificationConfigurationFilter,
 } from "@aws-sdk/client-s3";
 import { FILTER_RULE_NAMES, type NotificationDestination } from "./constants.ts";
+import type { S3Service } from "./service.ts";
 
 // S3 lưu notification thành 3 mảng theo loại đích; UI gộp lại thành một danh sách
 export interface NotificationRule {
@@ -58,6 +59,24 @@ export function toNotificationRules(
     ...(configuration.QueueConfigurations ?? []).map((raw) => fromRaw(raw, "sqs", raw.QueueArn!)),
     ...(configuration.TopicConfigurations ?? []).map((raw) => fromRaw(raw, "sns", raw.TopicArn!)),
   ];
+}
+
+// Local ít bucket nên đọc notification của mọi bucket song song
+export async function listBucketRules(
+  s3: Pick<S3Service, "listBuckets" | "getBucketNotifications">,
+) {
+  const buckets = await s3.listBuckets();
+
+  const perBucket = await Promise.all(
+    buckets.map(async ({ Name: bucket = "" }) =>
+      toNotificationRules(await s3.getBucketNotifications(bucket)).map((rule) => ({
+        bucket,
+        rule,
+      })),
+    ),
+  );
+
+  return perBucket.flat();
 }
 
 // Phải truyền current: ghi đè thiếu sẽ mất EventBridgeConfiguration do CDK / app bật. eventBridge trống = giữ nguyên

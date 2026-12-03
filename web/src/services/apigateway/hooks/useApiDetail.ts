@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import {
   API_VERSIONS,
   type ApiGatewayService,
@@ -11,7 +12,7 @@ import {
   type MethodValues,
   type RouteValues,
 } from "@localconsole/core/apigateway";
-import { apiQueryKey, useRefreshWithLambda } from "./useApis.ts";
+import { apiQueryKey, lambdaQueryKey } from "./useApis.ts";
 import { useApiGatewayService } from "./useApiGatewayService.ts";
 
 export function useApi(version: ApiVersion, apiId: string) {
@@ -67,12 +68,12 @@ function useApiMutation<TVariables, TResult>(
   run: (apigateway: ApiGatewayService, api: ApiRef) => (variables: TVariables) => Promise<TResult>,
 ) {
   const apigateway = useApiGatewayService();
-  const refresh = useRefreshWithLambda();
 
-  return useMutation({
-    mutationFn: run(apigateway, { version, apiId }),
-    onSuccess: () => refresh(apiQueryKey(version, apiId)),
-  });
+  return useInvalidatingMutation(
+    run(apigateway, { version, apiId }),
+    apiQueryKey(version, apiId),
+    lambdaQueryKey,
+  );
 }
 
 export const useCreateStage = (version: ApiVersion, apiId: string) =>

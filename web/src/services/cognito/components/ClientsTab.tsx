@@ -1,23 +1,19 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { UserPoolClientType } from "@aws-sdk/client-cognito-identity-provider";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import SpaceBetween from "@cloudscape-design/components/space-between";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
+import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useClients, useDeleteClients } from "../hooks/useClients.ts";
 import { cognitoRoutes, truncateMiddle } from "@localconsole/core/cognito";
@@ -47,12 +43,7 @@ export function ClientsTab({ poolId }: { poolId: string }) {
             }
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: (client, text) =>
           [client.ClientName, client.ClientId].some((value) =>
             value?.toLowerCase().includes(text.toLowerCase()),
@@ -95,12 +86,14 @@ export function ClientsTab({ poolId }: { poolId: string }) {
     {
       ...wideColumns[0],
       cell: (client) => (
-        <SpaceBetween size='xxs'>
-          {nameLink(client)}
-          <Box variant='small' color='text-body-secondary'>
-            {clientId(client)} · Secret: {secret(client)}
-          </Box>
-        </SpaceBetween>
+        <TwoLineCell
+          primary={nameLink(client)}
+          secondary={
+            <>
+              {clientId(client)} · Secret: {secret(client)}
+            </>
+          }
+        />
       ),
     },
   ];
@@ -150,29 +143,17 @@ export function ClientsTab({ poolId }: { poolId: string }) {
         pagination={<Pagination {...paginationProps} />}
       />
       {deleting && (
-        <ConfirmModal
-          visible
-          header={`Delete ${pluralize(selectedIds.length, "app client")}?`}
-          confirmText={CONFIRM_DELETE}
-          actionText='Delete'
-          loading={deleteClients.isPending}
+        <BulkActionModal
+          mutation={deleteClients}
+          items={selectedIds}
+          lines={selected.map((client) => client.ClientName ?? client.ClientId)}
+          noun='app client'
           onDismiss={() => setDeleting(false)}
-          onConfirm={() =>
-            deleteClients.mutate(
-              selectedIds,
-              notifyBulkOutcome({
-                success: (result) => `Deleted ${pluralize(result.count, "app client")}`,
-                errorHeader: "Couldn't delete",
-                then: () => {
-                  setDeleting(false);
-                  actions.setSelectedItems([]);
-                },
-              }),
-            )
-          }
-        >
-          <DeletePreview lines={selected.map((client) => client.ClientName ?? client.ClientId)} />
-        </ConfirmModal>
+          onDone={() => {
+            setDeleting(false);
+            actions.setSelectedItems([]);
+          }}
+        />
       )}
     </div>
   );

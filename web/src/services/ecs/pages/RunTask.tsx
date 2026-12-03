@@ -2,20 +2,16 @@ import { useEffect } from "react";
 import { Controller, useWatch, type Control } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router";
 import type { ContainerOverride } from "@aws-sdk/client-ecs";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { pluralize } from "@localconsole/core/shared";
 import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { useSubmitOnce } from "@shared/hooks/useSubmitOnce.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   taskDefinitionRefOf,
@@ -101,7 +97,6 @@ function ContainerOverrides({
 
 // ?cluster= và ?taskDefinition=<family:revision> điền sẵn khi mở từ cluster hoặc revision
 export function RunTask() {
-  const follow = useFollow();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const prefilledCluster = searchParams.get(SEARCH_PARAMS.cluster) ?? "";
@@ -167,63 +162,43 @@ export function RunTask() {
       }),
     ),
   );
-  const submitOnce = useSubmitOnce(submit);
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submitOnce();
-      }}
+    <FormPage
+      title='Run task'
+      description='Floci runs each task as Docker containers on Fargate. The first run of an image waits for the pull.'
+      cancelHref={backHref}
+      actionText='Run task'
+      loading={runTask.isPending}
+      onSubmit={submit}
     >
-      <Form
-        header={
-          <Header
-            variant='h1'
-            description='Floci runs each task as Docker containers on Fargate. The first run of an image waits for the pull.'
-          >
-            Run task
-          </Header>
-        }
-        actions={
-          <ResponsiveActions footer>
-            <Button variant='link' href={backHref} onFollow={follow}>
-              Cancel
-            </Button>
-            <Button variant='primary' formAction='submit' loading={runTask.isPending}>
-              Run task
-            </Button>
-          </ResponsiveActions>
-        }
-      >
-        <SpaceBetween size='l'>
-          <Container header={<Header variant='h2'>Task</Header>}>
-            <SpaceBetween size='l'>
-              <FormSelect
-                control={form.control}
-                name='cluster'
-                label='Cluster'
-                placeholder='Choose a cluster'
-                empty='No clusters'
-                options={(clusters.data ?? []).map(({ name }) => ({ value: name, label: name }))}
-              />
-              <TaskDefinitionFields control={form.control} names={DEFINITION_NAMES} />
-              <FormInput
-                control={form.control}
-                name='count'
-                label='Number of tasks'
-                constraintText={`From ${TASK_COUNT.min} to ${TASK_COUNT.max}.`}
-              />
-            </SpaceBetween>
-          </Container>
-          <Container header={<Header variant='h2'>Networking</Header>}>
-            <SpaceBetween size='l'>
-              <NetworkFields control={form.control} names={NETWORK_NAMES} />
-            </SpaceBetween>
-          </Container>
-          <ContainerOverrides control={form.control} />
-        </SpaceBetween>
-      </Form>
-    </form>
+      <SpaceBetween size='l'>
+        <Container header={<Header variant='h2'>Task</Header>}>
+          <SpaceBetween size='l'>
+            <FormSelect
+              control={form.control}
+              name='cluster'
+              label='Cluster'
+              placeholder='Choose a cluster'
+              empty='No clusters'
+              options={(clusters.data ?? []).map(({ name }) => ({ value: name }))}
+            />
+            <TaskDefinitionFields control={form.control} names={DEFINITION_NAMES} />
+            <FormInput
+              control={form.control}
+              name='count'
+              label='Number of tasks'
+              constraintText={`From ${TASK_COUNT.min} to ${TASK_COUNT.max}.`}
+            />
+          </SpaceBetween>
+        </Container>
+        <Container header={<Header variant='h2'>Networking</Header>}>
+          <SpaceBetween size='l'>
+            <NetworkFields control={form.control} names={NETWORK_NAMES} />
+          </SpaceBetween>
+        </Container>
+        <ContainerOverrides control={form.control} />
+      </SpaceBetween>
+    </FormPage>
   );
 }

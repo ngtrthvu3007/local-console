@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import type { UserPoolClientType } from "@aws-sdk/client-cognito-identity-provider";
 import Alert from "@cloudscape-design/components/alert";
@@ -13,9 +13,9 @@ import Input from "@cloudscape-design/components/input";
 import Link from "@cloudscape-design/components/link";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
 import { proxyEndpoint } from "@shared/aws.ts";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
+import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { DETAIL_SEPARATOR, errorMessage, reformatJson } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -42,7 +42,6 @@ import {
 } from "@localconsole/core/appsync";
 import { useApiKeys } from "../hooks/useApiKeys.ts";
 
-const CodeEditor = lazy(() => import("@shared/components/CodeEditor.tsx"));
 const QUERY_EDITOR_HEIGHT_PX = 240;
 const VARIABLES_EDITOR_HEIGHT_PX = 120;
 
@@ -328,8 +327,8 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
               />
             </FormField>
           )}
-          <Suspense fallback={<Spinner />}>
-            <CodeEditor
+          <div>
+            <LazyCodeEditor
               value={query}
               onChange={setQuery}
               language='graphqlschema'
@@ -337,7 +336,7 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
             />
             <ExpandableSection headerText='Variables (JSON)' defaultExpanded={Boolean(variables)}>
               <FormField errorText={parsedVariables.error}>
-                <CodeEditor
+                <LazyCodeEditor
                   value={variables}
                   onChange={setVariables}
                   language='json'
@@ -345,7 +344,7 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
                 />
               </FormField>
             </ExpandableSection>
-          </Suspense>
+          </div>
         </SpaceBetween>
       </Container>
       {alert && <Alert type='warning'>{alert}</Alert>}

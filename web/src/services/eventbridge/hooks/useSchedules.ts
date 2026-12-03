@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SaveScheduleInput, ScheduleRow } from "@localconsole/core/eventbridge";
-import { EVENTBRIDGE_QUERY_ROOT, invalidateExcept, useInvalidateEventBridge } from "./useBuses.ts";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { EVENTBRIDGE_QUERY_KEY, EVENTBRIDGE_QUERY_ROOT, invalidateExcept } from "./useBuses.ts";
 import { useEventBridgeService } from "./useEventBridgeService.ts";
 
 const SCHEDULER_ROOT = [EVENTBRIDGE_QUERY_ROOT, "scheduler"];
@@ -37,37 +38,33 @@ export function useSchedule(group: string, name: string) {
 
 export function useCreateGroup() {
   const eventbridge = useEventBridgeService();
-  const invalidate = useInvalidateEventBridge();
 
-  return useMutation({ mutationFn: eventbridge.createScheduleGroup, onSuccess: invalidate });
+  return useInvalidatingMutation(eventbridge.createScheduleGroup, EVENTBRIDGE_QUERY_KEY);
 }
 
 export function useDeleteGroup() {
   const eventbridge = useEventBridgeService();
-  const invalidate = useInvalidateEventBridge();
 
-  return useMutation({ mutationFn: eventbridge.deleteScheduleGroup, onSuccess: invalidate });
+  return useInvalidatingMutation(eventbridge.deleteScheduleGroup, EVENTBRIDGE_QUERY_KEY);
 }
 
 export function useSaveSchedule(editing: boolean) {
   const eventbridge = useEventBridgeService();
-  const invalidate = useInvalidateEventBridge();
 
-  return useMutation({
-    mutationFn: (input: SaveScheduleInput) => eventbridge.saveSchedule(input, editing),
-    onSuccess: invalidate,
-  });
+  return useInvalidatingMutation(
+    (input: SaveScheduleInput) => eventbridge.saveSchedule(input, editing),
+    EVENTBRIDGE_QUERY_KEY,
+  );
 }
 
 export function useSetSchedulesEnabled() {
   const eventbridge = useEventBridgeService();
-  const invalidate = useInvalidateEventBridge();
 
-  return useMutation({
-    mutationFn: ({ rows, enabled }: { rows: readonly ScheduleRow[]; enabled: boolean }) =>
+  return useInvalidatingMutation(
+    ({ rows, enabled }: { rows: readonly ScheduleRow[]; enabled: boolean }) =>
       eventbridge.setSchedulesEnabled(rows, enabled),
-    onSuccess: invalidate,
-  });
+    EVENTBRIDGE_QUERY_KEY,
+  );
 }
 
 export function useDeleteSchedules() {

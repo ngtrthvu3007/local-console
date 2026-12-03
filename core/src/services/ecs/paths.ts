@@ -1,7 +1,6 @@
-import { fillPath, withQuery, withTab } from "#shared/utils/paths.ts";
+import { fillPath, servicePath, withQuery, withTab } from "#shared/utils/paths.ts";
 
 export const ECS_SERVICE_ID = "ecs";
-const ECS_ROOT = `/${ECS_SERVICE_ID}`;
 
 export const CLUSTER_TABS = { services: "services", tasks: "tasks" } as const;
 export const SERVICE_TABS = {
@@ -31,13 +30,11 @@ export const ECS_ROUTE_PATTERNS = {
   revision: "task-definitions/:family/:revision",
 } as const;
 
-const fullPath = (pattern: string) => `${ECS_ROOT}/${pattern}`;
-
-type Tab<T> = T[keyof T];
+const fullPath = servicePath(ECS_SERVICE_ID);
 
 export const ecsRoutes = {
   clusters: fullPath(ECS_ROUTE_PATTERNS.clusters),
-  cluster: (cluster: string, tab?: Tab<typeof CLUSTER_TABS>) =>
+  cluster: (cluster: string, tab?: (typeof CLUSTER_TABS)[keyof typeof CLUSTER_TABS]) =>
     withTab(
       fillPath(fullPath(ECS_ROUTE_PATTERNS.cluster), { cluster }),
       tab,
@@ -48,35 +45,20 @@ export const ecsRoutes = {
       [SEARCH_PARAMS.cluster]: prefill.cluster,
       [SEARCH_PARAMS.taskDefinition]: prefill.taskDefinition,
     }),
-  task: (cluster: string, taskId: string, tab?: Tab<typeof TASK_TABS>) =>
-    withTab(
-      fillPath(fullPath(ECS_ROUTE_PATTERNS.task), { cluster, taskId }),
-      tab,
-      TASK_TABS.containers,
-    ),
+  task: (cluster: string, taskId: string) =>
+    fillPath(fullPath(ECS_ROUTE_PATTERNS.task), { cluster, taskId }),
   createService: (cluster: string) =>
     fillPath(fullPath(ECS_ROUTE_PATTERNS.createService), { cluster }),
-  service: (cluster: string, service: string, tab?: Tab<typeof SERVICE_TABS>) =>
-    withTab(
-      fillPath(fullPath(ECS_ROUTE_PATTERNS.service), { cluster, service }),
-      tab,
-      SERVICE_TABS.tasks,
-    ),
+  service: (cluster: string, service: string) =>
+    fillPath(fullPath(ECS_ROUTE_PATTERNS.service), { cluster, service }),
   taskDefinitions: fullPath(ECS_ROUTE_PATTERNS.taskDefinitions),
   // from: "<family>:<revision>" để điền sẵn khi tạo revision mới
   createTaskDefinition: (from?: string) =>
     withQuery(fullPath(ECS_ROUTE_PATTERNS.createTaskDefinition), { [SEARCH_PARAMS.from]: from }),
   family: (family: string) => fillPath(fullPath(ECS_ROUTE_PATTERNS.family), { family }),
   // Không có revision (ARN trỏ family) thì về danh sách revision của family
-  revision: (family: string, revision?: number, tab?: Tab<typeof REVISION_TABS>) =>
+  revision: (family: string, revision?: number) =>
     revision === undefined
       ? fillPath(fullPath(ECS_ROUTE_PATTERNS.family), { family })
-      : withTab(
-          fillPath(fullPath(ECS_ROUTE_PATTERNS.revision), {
-            family,
-            revision: String(revision),
-          }),
-          tab,
-          REVISION_TABS.containers,
-        ),
+      : fillPath(fullPath(ECS_ROUTE_PATTERNS.revision), { family, revision: String(revision) }),
 };

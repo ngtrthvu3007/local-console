@@ -3,14 +3,11 @@ import express from "express";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import { ElastiCacheClient } from "@aws-sdk/client-elasticache";
 import { MqClient } from "@aws-sdk/client-mq";
+import { awsClient } from "@localconsole/core/shared";
 import type { Config } from "./config.ts";
-import {
-  AWS_TEST_CREDENTIALS,
-  HTTP_NOT_FOUND,
-  NOT_FOUND_ERROR_CODE,
-  ROUTES,
-  SPA_INDEX_FILE,
-} from "./constants.ts";
+import { HTTP_NOT_FOUND, NOT_FOUND_ERROR_CODE, ROUTES, SPA_INDEX_FILE } from "./constants.ts";
+import { mcpRouter } from "./mcp/index.ts";
+import { createServices } from "./mcp/services.ts";
 import { errorHandler } from "./middleware/error.ts";
 import { localOnly } from "./middleware/localOnly.ts";
 import { healthRouter } from "./routes/health.ts";
@@ -24,7 +21,7 @@ export function createApp(config: Config) {
 
   // Health đứng trước localOnly: Floci gọi health qua tên container, không phải localhost
   app.use(healthRouter(config.AWS_ENDPOINT_URL));
-  app.use([ROUTES.apiPrefix, ROUTES.awsProxy], localOnly);
+  app.use([ROUTES.apiPrefix, ROUTES.awsProxy, ROUTES.mcp], localOnly);
   app.get(ROUTES.config, (_request, response) => {
     response.json({
       region: config.AWS_REGION,
@@ -40,18 +37,19 @@ export function createApp(config: Config) {
   );
 
   // Server chỉ dùng AWS API để tra địa chỉ của cluster Redis và broker RabbitMQ
-  const awsOptions = {
-    region: config.AWS_REGION,
-    endpoint: config.AWS_ENDPOINT_URL,
-    credentials: AWS_TEST_CREDENTIALS,
-  };
+  const awsOptions = { region: config.AWS_REGION, endpoint: config.AWS_ENDPOINT_URL };
   const withRedis = createRedisConnector(
-    new ElastiCacheClient(awsOptions),
+    awsClient(ElastiCacheClient, awsOptions),
     config.AWS_ENDPOINT_URL,
   );
   app.use(ROUTES.redis, redisRouter(withRedis));
-  const callRabbit = createRabbitConnector(new MqClient(awsOptions), config.AWS_ENDPOINT_URL);
+  const callRabbit = createRabbitConnector(
+    awsClient(MqClient, awsOptions),
+    config.AWS_ENDPOINT_URL,
+  );
   app.use(ROUTES.rabbitmq, rabbitRouter(callRabbit));
+  // Sau proxy /aws: express.json của MCP chỉ gắn trên route /mcp
+  app.use(mcpRouter(createServices(config)));
 
   app.use(ROUTES.apiPrefix, (_request, response) => {
     response

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { ExecutionListItem, ExecutionStatus } from "@aws-sdk/client-sfn";
-import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -10,9 +9,9 @@ import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, formatDate } from "@localconsole/core/shared";
+import { formatDate } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX, TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -69,15 +68,15 @@ export function ExecutionsTab({ machineArn }: { machineArn: string }) {
       header: "Name",
       isRowHeader: true,
       cell: (item) => (
-        <div>
-          <SpaceBetween size='xs' direction='horizontal'>
-            {nameLink(item)}
-            <StatusBadge status={item.status} styles={EXECUTION_STATUS_STYLES} />
-          </SpaceBetween>
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[formatDate(item.startDate), elapsedOf(item)].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={
+            <SpaceBetween size='xs' direction='horizontal'>
+              {nameLink(item)}
+              <StatusBadge status={item.status} styles={EXECUTION_STATUS_STYLES} />
+            </SpaceBetween>
+          }
+          secondary={[formatDate(item.startDate), elapsedOf(item)]}
+        />
       ),
     },
   ];

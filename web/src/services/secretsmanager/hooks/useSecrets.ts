@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { NewSecret, RotationInput } from "@localconsole/core/secretsmanager";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSecretsService } from "./useSecretsService.ts";
 
 const SECRETS_QUERY_ROOT = "secretsmanager";
@@ -15,22 +16,17 @@ export function useSecrets() {
 
 export function useCreateSecret() {
   const secrets = useSecretsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: NewSecret) => secrets.createSecret(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: secretsQueryKey }),
-  });
+  return useInvalidatingMutation(
+    (input: NewSecret) => secrets.createSecret(input),
+    secretsQueryKey,
+  );
 }
 
 export function useDeleteSecret() {
   const secrets = useSecretsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: secrets.deleteSecret,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [SECRETS_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(secrets.deleteSecret, [SECRETS_QUERY_ROOT]);
 }
 
 export function useSecret(name: string) {
@@ -55,43 +51,41 @@ export function useSecretValue(name: string, enabled: boolean) {
   });
 }
 
-const useSecretMutation = <TInput>(name: string, send: (input: TInput) => Promise<unknown>) => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: send,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: secretQueryKey(name) }),
-  });
-};
-
 export function usePutSecretValue(name: string) {
   const secrets = useSecretsService();
 
-  return useSecretMutation(name, (value: string) => secrets.putSecretValue(name, value));
+  return useInvalidatingMutation(
+    (value: string) => secrets.putSecretValue(name, value),
+    secretQueryKey(name),
+  );
 }
 
 export function useUpdateDescription(name: string) {
   const secrets = useSecretsService();
 
-  return useSecretMutation(name, (description: string) =>
-    secrets.updateDescription(name, description),
+  return useInvalidatingMutation(
+    (description: string) => secrets.updateDescription(name, description),
+    secretQueryKey(name),
   );
 }
 
 export function useConfigureRotation(name: string) {
   const secrets = useSecretsService();
 
-  return useSecretMutation(name, (input: RotationInput) => secrets.configureRotation(name, input));
+  return useInvalidatingMutation(
+    (input: RotationInput) => secrets.configureRotation(name, input),
+    secretQueryKey(name),
+  );
 }
 
 export function useCancelRotation(name: string) {
   const secrets = useSecretsService();
 
-  return useSecretMutation(name, () => secrets.cancelRotation(name));
+  return useInvalidatingMutation(() => secrets.cancelRotation(name), secretQueryKey(name));
 }
 
 export function useRotateNow(name: string) {
   const secrets = useSecretsService();
 
-  return useSecretMutation(name, () => secrets.rotateNow(name));
+  return useInvalidatingMutation(() => secrets.rotateNow(name), secretQueryKey(name));
 }

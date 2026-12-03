@@ -6,7 +6,7 @@ export const DELETE_WAIT_MAX_POLLS = 30;
 // Lý do Floci ghi cho resource bị stub (chỉ có ở events)
 export const STUB_REASON_MARKER = "was stubbed and nothing was created";
 
-// CDK custom resource Node cần Floci bật TLS (development.md › Traps)
+// CDK custom resource Node cần Floci bật TLS
 export const TLS_ERROR_MARKERS = ["ECONNREFUSED", ":443"] as const;
 
 export const NESTED_STACK_TYPE = "AWS::CloudFormation::Stack";

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
-import { enumOfKeys, lowercaseName } from "#shared/validation/schemas.ts";
+import { enumOfKeys, issueAdder, lowercaseName, nameText } from "#shared/validation/schemas.ts";
 import {
   CREDENTIAL_TYPES,
   DATABASE_NAME_PATTERN,
@@ -18,12 +18,12 @@ export const createDatabaseSchema = z
   .object({
     engine: enumOfKeys(ENGINE_LABELS),
     identifier: lowercaseName("a DB identifier", IDENTIFIER_MAX_LENGTH),
-    username: z
-      .string()
-      .trim()
-      .min(1, "Enter a master username.")
-      .max(USERNAME_MAX_LENGTH, `Must be at most ${USERNAME_MAX_LENGTH} characters.`)
-      .regex(USERNAME_PATTERN, "Start with a letter; use letters, numbers and underscores."),
+    username: nameText(
+      "a master username",
+      USERNAME_MAX_LENGTH,
+      USERNAME_PATTERN,
+      "Start with a letter; use letters, numbers and underscores.",
+    ),
     credentials: enumOfKeys(CREDENTIAL_TYPES),
     password: z.string(),
     confirmPassword: z.string(),
@@ -49,17 +49,10 @@ export const createDatabaseSchema = z
         ? `Must be ${PASSWORD_MIN_LENGTH}–${maxLength} characters.`
         : !PASSWORD_PATTERN.test(form.password) && PASSWORD_RULE;
 
-    if (passwordError) {
-      context.addIssue({ code: "custom", path: ["password"], message: passwordError });
-    }
-
-    if (form.confirmPassword !== form.password) {
-      context.addIssue({
-        code: "custom",
-        path: ["confirmPassword"],
-        message: "Passwords don't match.",
-      });
-    }
+    const addIssue = issueAdder(context);
+    if (passwordError) addIssue("password", passwordError);
+    if (form.confirmPassword !== form.password)
+      addIssue("confirmPassword", "Passwords don't match.");
   });
 
 export type CreateDatabaseForm = z.input<typeof createDatabaseSchema>;

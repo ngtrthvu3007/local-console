@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { byteLength } from "#shared/utils/format.ts";
-import { enumOfKeys } from "#shared/validation/schemas.ts";
+import { enumOfKeys, issueAdder } from "#shared/validation/schemas.ts";
 import {
   ALIAS_PREFIX,
   AWS_ALIAS_PREFIX,
@@ -43,9 +43,8 @@ export const createKeySchema = (existing: readonly string[]) =>
       description: z.string().trim(),
     })
     .superRefine((form, context) => {
-      if (!specsFor(form.type, form.usage).includes(form.spec)) {
-        context.addIssue({ code: "custom", path: ["spec"], message: "Choose a key spec." });
-      }
+      if (!specsFor(form.type, form.usage).includes(form.spec))
+        issueAdder(context)("spec", "Choose a key spec.");
     });
 
 export type CreateKeyForm = z.input<ReturnType<typeof createKeySchema>>;

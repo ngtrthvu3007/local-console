@@ -1,6 +1,6 @@
-import type { StatusIndicatorProps } from "@cloudscape-design/components/status-indicator";
+import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 
-export const USER_STATUSES: Record<string, { label: string; type: StatusIndicatorProps.Type }> = {
+export const USER_STATUSES: StatusStyles = {
   UNCONFIRMED: { label: "Unconfirmed", type: "pending" },
   CONFIRMED: { label: "Confirmed", type: "success" },
   FORCE_CHANGE_PASSWORD: { label: "Force change password", type: "pending" },

@@ -1,15 +1,14 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-  type QueryKey,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useEventBridgeService } from "./useEventBridgeService.ts";
 
 // Mọi query của EventBridge nằm dưới key gốc này
 export const EVENTBRIDGE_QUERY_ROOT = "eventbridge";
 const busesQueryKey = [EVENTBRIDGE_QUERY_ROOT, "buses"];
+
+// Mọi thay đổi của EventBridge kéo theo nhiều nơi (số target ở danh sách rule, khối liên kết ở
+// Lambda / SQS / SNS), nên làm mới cả nhóm
+export const EVENTBRIDGE_QUERY_KEY = [EVENTBRIDGE_QUERY_ROOT];
 
 const startsWith = (key: QueryKey, prefix: QueryKey) =>
   prefix.every((part, index) => key[index] === part);
@@ -27,25 +26,16 @@ export function useBuses() {
   return useQuery({ queryKey: busesQueryKey, queryFn: eventbridge.listBuses });
 }
 
-// Mọi thay đổi của EventBridge kéo theo nhiều nơi (số target ở danh sách rule, khối liên kết ở
-// Lambda / SQS / SNS), nên làm mới cả nhóm
-export function useInvalidateEventBridge() {
-  const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: [EVENTBRIDGE_QUERY_ROOT] });
-}
-
 export function useCreateBus() {
   const eventbridge = useEventBridgeService();
-  const invalidate = useInvalidateEventBridge();
 
-  return useMutation({ mutationFn: eventbridge.createBus, onSuccess: invalidate });
+  return useInvalidatingMutation(eventbridge.createBus, EVENTBRIDGE_QUERY_KEY);
 }
 
 export function useDeleteBuses() {
   const eventbridge = useEventBridgeService();
-  const invalidate = useInvalidateEventBridge();
 
-  return useMutation({ mutationFn: eventbridge.deleteBuses, onSuccess: invalidate });
+  return useInvalidatingMutation(eventbridge.deleteBuses, EVENTBRIDGE_QUERY_KEY);
 }
 
 export function usePutEvent() {

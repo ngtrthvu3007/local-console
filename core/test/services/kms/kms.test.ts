@@ -22,13 +22,11 @@ import {
   scheduleDeletionSchema,
   tryItInputSchema,
 } from "#services/kms/schemas.ts";
-import { KEY_TABS, kmsRoutes } from "#services/kms/paths.ts";
+import { kmsRoutes } from "#services/kms/paths.ts";
 
 describe("kms", () => {
   it("opens a key by alias, alias ARN or key ARN", () => {
     expect(kmsRoutes.key("alias/a/b")).toBe("/kms/keys/detail?key=alias%2Fa%2Fb");
-    expect(kmsRoutes.key("1234", KEY_TABS.tryIt)).toBe("/kms/keys/detail?key=1234&tab=try-it");
-    expect(kmsRoutes.key("1234", KEY_TABS.details)).toBe("/kms/keys/detail?key=1234");
   });
 
   it("labels a key reference", () => {

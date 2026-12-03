@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
-import { amazonMq, consoleConfig } from "../it/helpers.ts";
+import { DeleteBrokerCommand, MqClient } from "@aws-sdk/client-mq";
+import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
 // Luồng chính của Amazon MQ trên UI: tạo broker → đăng nhập → tạo queue → publish → peek → xóa broker.
 // Floci bật một container RabbitMQ thật; console chỉ tới được nó khi chạy trong docker compose
-// (development.md › Traps: MQ không tải được ở dev mode trên macOS / Windows)
+// (MQ không tải được ở dev mode trên macOS / Windows)
 
 const broker = uniqueName("broker");
 const queue = uniqueName("queue");
@@ -14,16 +15,16 @@ const PAYLOAD = '{"order":"xin chào"}';
 
 test.describe.configure({ mode: "serial" });
 
-let region: string;
+let mq: MqClient;
 let brokerId: string | undefined;
 
 test.beforeAll(async () => {
-  region = (await consoleConfig()).region;
+  mq = new MqClient(viaConsole((await consoleConfig()).region));
 });
 
 // Test fail giữa chừng không để lại container RabbitMQ
 test.afterAll(async () => {
-  if (brokerId) await amazonMq(region, "DELETE", `/v1/brokers/${brokerId}`);
+  if (brokerId) await mq.send(new DeleteBrokerCommand({ BrokerId: brokerId }));
 });
 
 // Mật khẩu chỉ giữ trong sessionStorage, mỗi test là context mới: luôn phải đăng nhập

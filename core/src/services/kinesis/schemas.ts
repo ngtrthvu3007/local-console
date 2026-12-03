@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { byteLength } from "#shared/utils/format.ts";
-import { enumOfKeys, isWholeNumberIn } from "#shared/validation/schemas.ts";
+import { enumOfKeys, isWholeNumberIn, issueAdder } from "#shared/validation/schemas.ts";
 import {
   ITERATOR_TYPES,
   PARTITION_KEY_MAX_LENGTH,
@@ -24,13 +24,8 @@ export const createStreamSchema = z
   })
   // On-demand tự chia shard: chỉ Provisioned mới cần số shard
   .superRefine((form, context) => {
-    if (form.mode === "PROVISIONED" && !isWholeNumberIn(form.shards, SHARD_COUNT)) {
-      context.addIssue({
-        code: "custom",
-        path: ["shards"],
-        message: `Enter a whole number of at least ${SHARD_COUNT.min}.`,
-      });
-    }
+    if (form.mode === "PROVISIONED" && !isWholeNumberIn(form.shards, SHARD_COUNT))
+      issueAdder(context)("shards", `Enter a whole number of at least ${SHARD_COUNT.min}.`);
   })
   .transform((form) => ({ ...form, shards: Number(form.shards) }));
 
@@ -59,13 +54,8 @@ export const dataViewerSchema = z
     timestamp: z.string().trim(),
   })
   .superRefine((form, context) => {
-    if (form.position === "AT_TIMESTAMP" && !isDate(form.timestamp)) {
-      context.addIssue({
-        code: "custom",
-        path: ["timestamp"],
-        message: "Enter a date and time, e.g. 2026-11-25 09:00:00.",
-      });
-    }
+    if (form.position === "AT_TIMESTAMP" && !isDate(form.timestamp))
+      issueAdder(context)("timestamp", "Enter a date and time, e.g. 2026-11-25 09:00:00.");
   });
 
 export type DataViewerForm = z.input<typeof dataViewerSchema>;

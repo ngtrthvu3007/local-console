@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DATABASE_ACTIONS, isTransitional, type DatabaseActionInput } from "@localconsole/core/rds";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { DB_REFRESH_INTERVAL_MS } from "../constants.ts";
 import { useRdsService } from "./useRdsService.ts";
 
@@ -33,12 +34,8 @@ export function useDatabase(id: string) {
 
 export function useCreateDatabase() {
   const rds = useRdsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: rds.createDatabase,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: databasesQueryKey }),
-  });
+  return useInvalidatingMutation(rds.createDatabase, databasesQueryKey);
 }
 
 export function useDatabaseAction() {

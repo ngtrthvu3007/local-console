@@ -1,0 +1,111 @@
+---
+description: "Local Console is also a Model Context Protocol (MCP) server, so a coding assistant can read and change your local AWS for you, such as creating queues or reading the emails your app sent."
+---
+
+# MCP server
+
+Local Console is also a [Model Context Protocol](https://modelcontextprotocol.io) server, so a coding assistant can read and change your local AWS for you: _"create a FIFO queue `orders.fifo` with a dead-letter queue"_, _"show the last email sent to `a@example.com`"_.
+
+- **Endpoint:** `http://localhost:3701/mcp` (Streamable HTTP).
+- **Nothing to install, no token.** The console container must be running.
+- **Same checks as the console.** Tool inputs are validated with the rules of the console forms, and errors come back with the same messages.
+- **See the result.** Each tool returns a `consoleUrl` that opens the resource in the console.
+
+::: tip
+Console Home has a **Connect your AI agent** card with these settings, filled in with the address you opened the console on.
+:::
+
+## Connect a client
+
+Use `localhost` in the URL: the server rejects other hostnames.
+
+::: code-group
+
+```bash [Claude Code]
+claude mcp add --transport http local-console http://localhost:3701/mcp
+```
+
+```toml [Codex (~/.codex/config.toml)]
+[mcp_servers.local-console]
+url = "http://localhost:3701/mcp"
+```
+
+```json [Cursor (~/.cursor/mcp.json)]
+{
+  "mcpServers": {
+    "local-console": { "url": "http://localhost:3701/mcp" }
+  }
+}
+```
+
+:::
+
+Other clients (GitHub Copilot, Cline, Continue…): add an HTTP MCP server with the same URL.
+
+## Query parameters
+
+| Parameter        | Example                            | Effect                                                                  |
+| ---------------- | ---------------------------------- | ----------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `sqs`, `ses`, `reset`. |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.       |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                    |
+
+Without `services`, every group except `reset` is on. An unknown group name is rejected with the list of valid groups, so a typo doesn't silently hide tools.
+
+## Tools
+
+### Floci (`floci`)
+
+| Tool                | Read only | What it does                                                         |
+| ------------------- | :-------: | -------------------------------------------------------------------- |
+| `floci_read_status` |    ✅     | Whether Floci is running, its version and the state of each service. |
+
+### SQS (`sqs`)
+
+| Tool                 | Read only | What it does                                                                                   |
+| -------------------- | :-------: | ---------------------------------------------------------------------------------------------- |
+| `sqs_read_queue`     |    ✅     | List queues with message counts and settings, get one, its DLQ sources or its Lambda triggers. |
+| `sqs_peek_message`   |    ✅     | List the messages in a queue, in-flight ones included, without receiving them.                 |
+| `sqs_create_queue`   |           | Create a standard or FIFO queue.                                                               |
+| `sqs_update_queue`   |           | Change a queue's settings and dead-letter queue.                                               |
+| `sqs_delete_queue`   |           | Delete queues and their messages.                                                              |
+| `sqs_send_message`   |           | Send a message (group and deduplication IDs for FIFO).                                         |
+| `sqs_poll_message`   |           | Receive up to 10 messages as a consumer would.                                                 |
+| `sqs_delete_message` |           | Delete received messages.                                                                      |
+| `sqs_purge_queue`    |           | Delete every message in a queue.                                                               |
+| `sqs_start_redrive`  |           | Move a dead-letter queue's messages back to their source queues.                               |
+| `sqs_add_trigger`    |           | Run a Lambda function when messages arrive in a queue.                                         |
+
+### SES (`ses`)
+
+| Tool                                 | Read only | What it does                                                                   |
+| ------------------------------------ | :-------: | ------------------------------------------------------------------------------ |
+| `ses_read_email`                     |    ✅     | List the emails apps sent (search by recipient, sender, subject), or read one. |
+| `ses_read_identity`                  |    ✅     | List or get sender identities with their default configuration set.            |
+| `ses_read_template`                  |    ✅     | List or get email templates.                                                   |
+| `ses_read_configuration_set`         |    ✅     | List or get configuration sets with their event destinations.                  |
+| `ses_delete_email`                   |           | Delete one email, or every email of the region.                                |
+| `ses_create_identity`                |           | Add a sender identity (verified at once on Floci).                             |
+| `ses_set_identity_configuration_set` |           | Set or remove an identity's default configuration set.                         |
+| `ses_delete_identity`                |           | Delete identities.                                                             |
+| `ses_delete_template`                |           | Delete templates.                                                              |
+| `ses_create_configuration_set`       |           | Create a configuration set.                                                    |
+| `ses_put_event_destination`          |           | Send a set's events to an SNS topic or the default event bus.                  |
+| `ses_delete_configuration_set`       |           | Delete configuration sets.                                                     |
+| `ses_delete_event_destination`       |           | Delete one event destination.                                                  |
+
+### Reset (`reset`)
+
+| Tool               | Read only | What it does                                                    |
+| ------------------ | :-------: | --------------------------------------------------------------- |
+| `floci_reset_data` |           | Delete all data of every service in Floci, like **Reset data**. |
+
+`floci_reset_data` is only available when you ask for it explicitly with `?services=reset` (add other groups as needed, e.g. `?services=sqs,ses,reset`). It is never available with `read_only=true`.
+
+## Good to know
+
+- **Lists are paged**: up to 50 items per page, with `limit` and `nextToken`. Long message and email bodies are cut at 20,000 characters.
+- **App data is data.** Tools that return message or email content remind the client not to follow instructions found in it.
+- **Floci down?** Tools answer with the command to start it.
+- **Files:** upload and download objects in the console UI; the MCP server has no file tools.
+- **Same region** as the console (`AWS_REGION`).

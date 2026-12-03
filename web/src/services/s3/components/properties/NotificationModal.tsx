@@ -24,7 +24,7 @@ import {
 } from "@localconsole/core/s3";
 import type { NotificationRule } from "@localconsole/core/s3";
 
-const EVENT_OPTIONS = NOTIFICATION_EVENT_TYPES.map((event) => ({ value: event, label: event }));
+const EVENT_OPTIONS = NOTIFICATION_EVENT_TYPES.map((event) => ({ value: event }));
 
 const DESTINATION_ITEMS: RadioGroupProps.RadioButtonDefinition[] = Object.entries(
   NOTIFICATION_DESTINATIONS,

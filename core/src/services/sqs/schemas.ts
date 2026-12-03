@@ -1,16 +1,19 @@
 import { z } from "zod";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
 import { formatBytes } from "#shared/utils/format.ts";
-import { enumOfKeys, wholeNumberIn } from "#shared/validation/schemas.ts";
+import {
+  enumOfKeys,
+  fifoNameIssue,
+  issueAdder,
+  wholeNumberIn,
+} from "#shared/validation/schemas.ts";
 import { SQS_BATCH_SIZE } from "#services/lambda/constants.ts";
 import { mappingOptionsIssues, mappingOptionsShape } from "#services/lambda/schemas.ts";
-import { issueAdder } from "#shared/validation/schemas.ts";
+import { DEFAULT_MAPPING_OPTIONS } from "#services/lambda/mappingOptions.ts";
 import {
   QUEUE_ENCRYPTION,
-  FIFO_SUFFIX,
   MAX_RECEIVE_COUNT,
   QUEUE_NAME_MAX_LENGTH,
-  QUEUE_NAME_PATTERN,
   QUEUE_TYPES,
   SETTING_LIMITS,
 } from "./constants.ts";
@@ -24,23 +27,19 @@ export const createQueueSchema = z
     kmsKeyId: kmsKeyIdSchema,
   })
   .superRefine(({ type, name }, context) => {
-    const addIssue = (message: string) =>
-      context.addIssue({ code: "custom", path: ["name"], message });
-    if (!name) return addIssue("Enter a queue name.");
-    if (name.length > QUEUE_NAME_MAX_LENGTH)
-      return addIssue(`Must be at most ${QUEUE_NAME_MAX_LENGTH} characters.`);
-    const fifoName = name.endsWith(FIFO_SUFFIX);
-    // Luật của SQS: queue FIFO bắt buộc có đuôi .fifo, queue Standard không được có
-    if (type === "fifo" && !fifoName)
-      return addIssue(`A FIFO queue name must end with ${FIFO_SUFFIX}.`);
-    if (type === "standard" && fifoName)
-      return addIssue(`Only FIFO queue names end with ${FIFO_SUFFIX}.`);
-    const baseName = fifoName ? name.slice(0, -FIFO_SUFFIX.length) : name;
-    if (!QUEUE_NAME_PATTERN.test(baseName))
-      addIssue("Use only letters, numbers, hyphens (-) and underscores (_).");
+    const issue = fifoNameIssue("queue", name, type === "fifo", QUEUE_NAME_MAX_LENGTH);
+    if (issue) issueAdder(context)("name", issue);
   });
 
 export type CreateQueueForm = z.input<typeof createQueueSchema>;
+
+// Giá trị ban đầu của form; MCP dùng làm mặc định cho trường agent không gửi
+export const CREATE_QUEUE_DEFAULTS = {
+  type: "standard",
+  contentBasedDedup: false,
+  encryption: QUEUE_ENCRYPTION.sseSqs,
+  kmsKeyId: "",
+} satisfies Omit<CreateQueueForm, "name">;
 
 export const queueSettingsSchema = z.object({
   visibilityTimeout: wholeNumberIn(SETTING_LIMITS.visibilityTimeout, "seconds"),
@@ -60,21 +59,10 @@ export const deadLetterSchema = z
   .superRefine((values, context) => {
     if (!values.enabled) return;
 
-    if (!values.deadLetterTargetArn)
-      context.addIssue({
-        code: "custom",
-        path: ["deadLetterTargetArn"],
-        message: "Choose a queue.",
-      });
-
+    const addIssue = issueAdder(context);
+    if (!values.deadLetterTargetArn) addIssue("deadLetterTargetArn", "Choose a queue.");
     const count = wholeNumberIn(MAX_RECEIVE_COUNT, "receives").safeParse(values.maxReceiveCount);
-
-    if (!count.success)
-      context.addIssue({
-        code: "custom",
-        path: ["maxReceiveCount"],
-        message: count.error.issues[0].message,
-      });
+    if (!count.success) addIssue("maxReceiveCount", count.error.issues[0].message);
   });
 
 const textEncoder = new TextEncoder();
@@ -93,8 +81,7 @@ export const sendMessageSchema = ({ fifo, contentBasedDedup, maxMessageSize }: S
       dedupId: z.string().trim(),
     })
     .superRefine((values, context) => {
-      const addIssue = (field: string, message: string) =>
-        context.addIssue({ code: "custom", path: [field], message });
+      const addIssue = issueAdder(context);
 
       if (!values.body) addIssue("body", "Enter a message body.");
       else if (textEncoder.encode(values.body).length > maxMessageSize)
@@ -115,3 +102,9 @@ export const queueTriggerSchema = z
     ...mappingOptionsShape,
   })
   .superRefine((values, context) => mappingOptionsIssues("sqs", values, issueAdder(context)));
+
+export const QUEUE_TRIGGER_DEFAULTS = {
+  batchSize: String(SQS_BATCH_SIZE.default),
+  enabled: true,
+  ...DEFAULT_MAPPING_OPTIONS,
+} satisfies Omit<z.input<typeof queueTriggerSchema>, "functionName">;

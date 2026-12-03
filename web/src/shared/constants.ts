@@ -4,14 +4,6 @@ export const APP_NAME = "Local Console";
 export const LOGO_PATH = "/mark.svg";
 export const HOME_PATH = "/";
 
-export const AWS_PROXY_PATH = "/aws";
-
-export const API_PATHS = {
-  health: "/api/health",
-  config: "/api/config",
-} as const;
-
-export const FLOCI_START_COMMAND = "docker compose up -d floci";
 export const FLOCI_RESTART_COMMAND = "docker compose restart floci";
 // Chỉ gặp khi chạy UI bằng npm run dev:web (console trong Docker tự có server)
 export const DEV_SERVER_START_COMMAND = "npm run dev:server";

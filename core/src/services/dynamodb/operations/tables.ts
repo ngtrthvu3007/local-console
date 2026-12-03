@@ -82,8 +82,4 @@ export function createTable(
 }
 
 export const deleteTables = (dynamodb: DynamoDBClient, tables: readonly string[]) =>
-  runEach(
-    tables,
-    (table) => table,
-    (table) => dynamodb.send(new DeleteTableCommand({ TableName: table })),
-  );
+  runEach(tables, String, (table) => dynamodb.send(new DeleteTableCommand({ TableName: table })));

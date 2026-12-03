@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // E2E + UI/responsive chạy vào console đang chạy (docker-compose.yml cạnh file này)
 const baseURL = process.env.LOCAL_CONSOLE_URL ?? "http://localhost:3701";
+// Mobile chạy vào frontend dev (npm run dev:web) với API fixtures trong browser, không cần Floci
+const MOBILE_BASE_URL = process.env.LOCAL_CONSOLE_URL ?? "http://127.0.0.1:5173";
 
 // Mốc lấy từ code của console: 900px gom nút vào dropdown, 688px là điện thoại của Cloudscape
 const VIEWPORTS = {
@@ -44,5 +46,13 @@ export default defineConfig({
       testDir: "ui",
       use: { ...devices["Desktop Chrome"], viewport, isMobile: false },
     })),
+    {
+      name: "mobile",
+      testDir: "mobile",
+      timeout: 60_000,
+      expect: { timeout: 8_000 },
+      outputDir: "results/playwright/mobile",
+      use: { baseURL: MOBILE_BASE_URL },
+    },
   ],
 });

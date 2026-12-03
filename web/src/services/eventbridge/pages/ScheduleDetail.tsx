@@ -12,7 +12,7 @@ import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import {
   DETAIL_SEPARATOR,
   NOT_AVAILABLE,
@@ -134,7 +134,7 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
     { label: "Description", value: schedule.Description ?? NOT_AVAILABLE },
     {
       label: "ARN",
-      value: <CopyButton variant='inline' text={schedule.Arn} label={schedule.Arn} />,
+      value: copyable(schedule.Arn),
     },
   ];
   const targetItems: KeyValuePairsProps.Item[] = [

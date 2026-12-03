@@ -32,10 +32,8 @@ export const createConfigurationSet = (ses: SESv2Client, name: string) =>
   ses.send(new CreateConfigurationSetCommand({ ConfigurationSetName: name }));
 
 export const deleteConfigurationSets = (ses: SESv2Client, names: readonly string[]) =>
-  runEach(
-    names,
-    (name) => name,
-    (name) => ses.send(new DeleteConfigurationSetCommand({ ConfigurationSetName: name })),
+  runEach(names, String, (name) =>
+    ses.send(new DeleteConfigurationSetCommand({ ConfigurationSetName: name })),
   );
 
 const destinationParams = ({ set, name, input }: DestinationChange) => ({

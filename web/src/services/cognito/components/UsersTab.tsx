@@ -8,11 +8,11 @@ import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -41,22 +41,6 @@ const STATUS_OPTIONS = [
 
 const emailOf = (user: UserType) => attributeValue(user.Attributes, EMAIL_ATTRIBUTE);
 
-export const UserStatus = ({ status }: { status?: string }) => {
-  const known = status ? USER_STATUSES[status] : undefined;
-
-  return (
-    <StatusIndicator type={known?.type ?? "info"}>
-      {known?.label ?? status ?? NOT_AVAILABLE}
-    </StatusIndicator>
-  );
-};
-
-export const EnabledStatus = ({ enabled }: { enabled?: boolean }) => (
-  <StatusIndicator type={enabled ? "success" : "stopped"}>
-    {enabled ? "Enabled" : "Disabled"}
-  </StatusIndicator>
-);
-
 export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string }) {
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
@@ -79,21 +63,10 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
     useCollection<UserType>(users.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={
-              <Button
-                onClick={() => {
-                  actions.setFiltering("");
-                  setStatus(ANY_STATUS);
-                }}
-              >
-                Clear filter
-              </Button>
-            }
-          />
-        ),
+        noMatch: noMatchState(() => {
+          actions.setFiltering("");
+          setStatus(ANY_STATUS);
+        }),
         // Lọc status ở đây (không lọc trước): danh sách gốc còn dòng thì Cloudscape mới hiện noMatch thay vì empty
         filteringFunction: (user, text) => {
           const needle = text.toLowerCase();
@@ -139,7 +112,11 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
   const wideColumns: TableProps.ColumnDefinition<UserType>[] = [
     usernameColumn,
     { id: "email", header: "Email", cell: (user) => emailOf(user) ?? NOT_AVAILABLE },
-    { id: "status", header: "Status", cell: (user) => <UserStatus status={user.UserStatus} /> },
+    {
+      id: "status",
+      header: "Status",
+      cell: (user) => <StatusBadge status={user.UserStatus} styles={USER_STATUSES} />,
+    },
     { id: "enabled", header: "Enabled", cell: (user) => <EnabledStatus enabled={user.Enabled} /> },
   ];
 
@@ -151,7 +128,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
         <SpaceBetween size='xxs'>
           <SpaceBetween size='xs' direction='horizontal'>
             {usernameLink(user)}
-            <UserStatus status={user.UserStatus} />
+            <StatusBadge status={user.UserStatus} styles={USER_STATUSES} />
           </SpaceBetween>
           <SpaceBetween size='xs' direction='horizontal'>
             <Box variant='small' color='text-body-secondary'>

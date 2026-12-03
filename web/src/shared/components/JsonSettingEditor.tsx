@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
@@ -7,9 +7,8 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import Spinner from "@cloudscape-design/components/spinner";
 import { jsonError } from "@localconsole/core/shared";
 import { ConfirmModal } from "./ConfirmModal.tsx";
+import { LazyCodeEditor } from "./LazyCodeEditor.tsx";
 import { ErrorState, type FailableQuery } from "./TableStates.tsx";
-
-const CodeEditor = lazy(() => import("./CodeEditor.tsx"));
 
 interface Props {
   title: string;
@@ -53,9 +52,7 @@ export function JsonSettingEditor({
     <ErrorState error={query.error} onRetry={() => query.refetch()} />
   ) : (
     <FormField stretch errorText={error}>
-      <Suspense fallback={<Spinner />}>
-        <CodeEditor value={draft} onChange={setDraft} />
-      </Suspense>
+      <LazyCodeEditor value={draft} onChange={setDraft} />
     </FormField>
   );
 

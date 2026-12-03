@@ -151,7 +151,7 @@ test("an SQS integration shows AWS → sqs, and Test with a JSON content type qu
   expect(await queuedBody(queueUrl)).toBe('{"from":"console"}');
 });
 
-// B4 (tests/REPORT.md mục 16): không có Content-Type thì Floci, như AWS, coi body là application/json
+// Không có Content-Type thì Floci, như AWS, coi body là application/json (trình duyệt tự gửi text/plain thì template không chạy)
 test("Test without a Content-Type header queues the body like AWS does", async ({ page }) => {
   const { apiId, queueUrl } = await sqsIntegration();
 

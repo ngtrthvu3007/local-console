@@ -338,12 +338,7 @@ export function SearchForm({ table, initial, running, onRun, onReset }: Props) {
   );
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-    >
+    <form onSubmit={submit}>
       <Container header={<Header variant='h2'>Scan or query items</Header>}>
         <SpaceBetween size='m'>
           {modeAndTarget}

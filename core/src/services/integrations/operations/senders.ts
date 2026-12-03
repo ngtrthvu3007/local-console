@@ -2,7 +2,7 @@ import { isArnOrQualified } from "#shared/utils/arn.ts";
 import { functionNameOfMapping } from "#services/lambda/helpers.ts";
 import { FUNCTION_TABS, lambdaRoutes } from "#services/lambda/paths.ts";
 import type { LambdaService } from "#services/lambda/service.ts";
-import { toNotificationRules } from "#services/s3/notificationRules.ts";
+import { listBucketRules } from "#services/s3/notificationRules.ts";
 import { s3Routes } from "#services/s3/paths.ts";
 import type { S3Service } from "#services/s3/service.ts";
 import { sesRoutes } from "#services/ses/paths.ts";
@@ -36,23 +36,15 @@ const refersTo = (candidate: string | undefined, arn: string) =>
 
 // S3 notification trỏ tới resource. Function đã có dòng S3 trong bảng Triggers nên không quét
 async function fromS3(s3: SenderServices["s3"], arn: string): Promise<Sender[]> {
-  const buckets = await s3.listBuckets();
-
-  const perBucket = await Promise.all(
-    buckets.map(async ({ Name: bucket = "" }) =>
-      toNotificationRules(await s3.getBucketNotifications(bucket))
-        .filter((rule) => refersTo(rule.arn, arn))
-        .map((rule) => ({
-          id: `s3:${bucket}/${rule.id}`,
-          type: "S3 notification",
-          name: bucket,
-          detail: rule.events.join(", "),
-          href: s3Routes.bucket(bucket),
-        })),
-    ),
-  );
-
-  return perBucket.flat();
+  return (await listBucketRules(s3))
+    .filter(({ rule }) => refersTo(rule.arn, arn))
+    .map(({ bucket, rule }) => ({
+      id: `s3:${bucket}/${rule.id}`,
+      type: "S3 notification",
+      name: bucket,
+      detail: rule.events.join(", "),
+      href: s3Routes.bucket(bucket),
+    }));
 }
 
 // Đích async (On success / On failure) của mọi function, và đích lỗi của trigger (queue / topic)

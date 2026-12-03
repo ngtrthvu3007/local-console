@@ -1,6 +1,7 @@
 import type { APIGatewayClient } from "@aws-sdk/client-api-gateway";
 import type { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
 import type { LambdaClient } from "@aws-sdk/client-lambda";
+import { bindClient } from "#shared/utils/bindClient.ts";
 import { errorMessage } from "#shared/utils/errorMessage.ts";
 import { addPermission } from "#services/lambda/operations/functions.ts";
 import { API_TYPES, type ApiType, type AuthorizerRow } from "./apis.ts";
@@ -69,13 +70,13 @@ export function createApiGatewayService(
       : Promise.resolve([]);
 
   return {
+    ...bindClient(v1, { listResources, createResource, deleteResource, deleteMethod }),
+    ...bindClient(v2, { listRoutes, deleteRoute }),
     listApis: () => listApis(v1, v2),
     getApi: (api: ApiRef) => getApi(v1, v2, api),
     deleteApi: (api: ApiRef) => deleteApi(v1, v2, api),
-    listResources: (apiId: string) => listResources(v1, apiId),
     listAuthorizers: (api: ApiRef) => listAuthorizers(v1, v2, api),
     listStages: (api: ApiRef) => listStages(v1, v2, api),
-    listRoutes: (apiId: string) => listRoutes(v2, apiId),
 
     createApi: async (values: ApiValues) => {
       const api = await createApi(v1, v2, values);
@@ -90,9 +91,6 @@ export function createApiGatewayService(
       createStage(v1, v2, api, name, autoDeploy),
     deleteStage: (api: ApiRef, name: string) => deleteStage(v1, v2, api, name),
 
-    createResource: (apiId: string, parentId: string, pathPart: string) =>
-      createResource(v1, apiId, parentId, pathPart),
-    deleteResource: (apiId: string, resourceId: string) => deleteResource(v1, apiId, resourceId),
     saveMethod: async (
       apiId: string,
       resource: { id: string; path: string },
@@ -112,8 +110,6 @@ export function createApiGatewayService(
           : [];
       return { failures };
     },
-    deleteMethod: (apiId: string, resourceId: string, httpMethod: string) =>
-      deleteMethod(v1, apiId, resourceId, httpMethod),
 
     createRoute: async (
       apiId: string,
@@ -134,7 +130,6 @@ export function createApiGatewayService(
       await updateRoute(v2, apiId, apiType, routeId, values, authorization);
       return { failures: await grantRoute(apiId, values) };
     },
-    deleteRoute: (apiId: string, routeId: string) => deleteRoute(v2, apiId, routeId),
 
     createAuthorizer: async (api: ApiRef, apiType: ApiType, values: AuthorizerValues) => {
       const authorizerId = await createAuthorizer(v1, v2, region, api, apiType, values);

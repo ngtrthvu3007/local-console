@@ -5,18 +5,19 @@ import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
+import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DetailsTab } from "../components/DetailsTab.tsx";
-import { InstanceStatus } from "../components/InstanceStatus.tsx";
 import { useInstanceStateActions } from "../components/InstanceStateActions.tsx";
 import { UserDataTab } from "../components/UserDataTab.tsx";
 import { useImages } from "../hooks/useImages.ts";
 import { useInstance } from "../hooks/useInstances.ts";
-import { instanceName } from "@localconsole/core/ec2";
+import { instanceName, stateOf } from "@localconsole/core/ec2";
 import { INSTANCE_TABS, ec2Routes } from "@localconsole/core/ec2";
+import { INSTANCE_STATE_STYLES } from "../constants.ts";
 import { instanceCrumbs } from "../routes.ts";
 
 export function InstanceDetail() {
@@ -59,7 +60,7 @@ export function InstanceDetail() {
       variant='h1'
       description={
         <>
-          <InstanceStatus instance={instance} />
+          <StatusBadge status={stateOf(instance)} styles={INSTANCE_STATE_STYLES} />
           {DETAIL_SEPARATOR}
           {instance.InstanceType}
           <StackLink separated type='AWS::EC2::Instance' physicalId={id} />

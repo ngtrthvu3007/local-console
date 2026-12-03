@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
 import Modal from "@cloudscape-design/components/modal";
@@ -10,6 +10,7 @@ import { ModalFooter } from "@shared/components/ModalFooter.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { errorMessage, prettyJson } from "@localconsole/core/shared";
 import { notifySuccess } from "@shared/hooks/useNotify.ts";
+import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import {
   ITEM_FORMATS,
   ITEM_FORMAT_LABELS,
@@ -26,8 +27,6 @@ import {
   type IndexKeys,
 } from "@localconsole/core/dynamodb";
 import { useFullItem, usePutItem } from "../hooks/useItems.ts";
-
-const CodeEditor = lazy(() => import("@shared/components/CodeEditor.tsx"));
 
 const EDITOR_HEIGHT_PX = 360;
 const BINARY_KEY_REASON = "Shown as DynamoDB JSON: this table has a binary key, written as base64.";
@@ -188,9 +187,7 @@ function ItemEditor({ table, mode, item, onDismiss }: Props) {
           </Box>
         )}
         <FormField stretch errorText={error}>
-          <Suspense fallback={<Spinner />}>
-            <CodeEditor value={text} onChange={changeText} height={EDITOR_HEIGHT_PX} />
-          </Suspense>
+          <LazyCodeEditor value={text} onChange={changeText} height={EDITOR_HEIGHT_PX} />
         </FormField>
       </SpaceBetween>
     </Modal>

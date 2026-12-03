@@ -7,7 +7,7 @@ import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import { NOT_AVAILABLE, reformatJson } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -34,7 +34,7 @@ export function RuleDetailsTab({ rule }: { rule: Rule }) {
       ),
     },
     { label: "Description", value: rule.description ?? NOT_AVAILABLE },
-    { label: "ARN", value: <CopyButton variant='inline' text={rule.arn} label={rule.arn} /> },
+    { label: "ARN", value: copyable(rule.arn) },
     ...(rule.scheduleExpression
       ? [{ label: "Schedule expression", value: rule.scheduleExpression }]
       : []),

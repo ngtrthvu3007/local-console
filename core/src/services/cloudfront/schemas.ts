@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { enumOfKeys, isWholeNumberIn } from "#shared/validation/schemas.ts";
+import { enumOfKeys, isWholeNumberIn, issueAdder } from "#shared/validation/schemas.ts";
 import {
   DEFAULT_BEHAVIOR_PATH,
   ORIGIN_PROTOCOL_LABELS,
@@ -66,8 +66,7 @@ export const originSchema = (existingIds: readonly string[]) =>
         .refine((id) => !existingIds.includes(id), "Another origin has this ID."),
     })
     .superRefine((values, context) => {
-      const addIssue = (path: string, message: string) =>
-        context.addIssue({ code: "custom", path: [path], message });
+      const addIssue = issueAdder(context);
       if (values.type === ORIGIN_TYPES.s3) {
         if (!values.bucket) addIssue("bucket", "Choose a bucket.");
         return;

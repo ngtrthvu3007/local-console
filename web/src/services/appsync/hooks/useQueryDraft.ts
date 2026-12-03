@@ -8,8 +8,7 @@ const STORAGE_PREFIX = "appsync-query";
 const DEFAULT_DRAFT: QueryDraft = { query: "query {\n  __typename\n}", variables: "" };
 const savedQuerySchema = z.object({ query: z.string(), variables: z.string() });
 
-export const queryStorageKey = (region: string, apiId: string) =>
-  `${STORAGE_PREFIX}:${region}:${apiId}`;
+const queryStorageKey = (region: string, apiId: string) => `${STORAGE_PREFIX}:${region}:${apiId}`;
 
 // Query gần nhất của mỗi API (như test event của Lambda); mất khi xóa dữ liệu trình duyệt cũng không sao
 function readSavedQuery(key: string): QueryDraft {

@@ -1,15 +1,12 @@
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useWatch, useFieldArray } from "react-hook-form";
 import { useNavigate } from "react-router";
 import AttributeEditor from "@cloudscape-design/components/attribute-editor";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FormRadioGroup, FormInput } from "@shared/components/form/FormFields.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { KeyFields } from "../components/KeyFields.tsx";
@@ -70,7 +67,6 @@ export function CreateTable() {
     ...dynamodbBaseCrumbs,
     { text: "Create table", href: dynamodbRoutes.createTable },
   ]);
-  const follow = useFollow();
   const navigate = useNavigate();
   const createTable = useCreateTable();
   const form = useZodForm(createTableSchema, INITIAL_VALUES);
@@ -97,17 +93,6 @@ export function CreateTable() {
         then: () => navigate(dynamodbRoutes.table(values.name)),
       }),
     ),
-  );
-
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={dynamodbRoutes.tables} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={createTable.isPending}>
-        Create table
-      </Button>
-    </ResponsiveActions>
   );
 
   const tableDetails = (
@@ -218,19 +203,18 @@ export function CreateTable() {
   );
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title='Create table'
+      cancelHref={dynamodbRoutes.tables}
+      actionText='Create table'
+      loading={createTable.isPending}
+      onSubmit={submit}
     >
-      <Form header={<Header variant='h1'>Create table</Header>} actions={actions}>
-        <SpaceBetween size='l'>
-          {tableDetails}
-          {globalIndexes}
-          {encryptionSection}
-        </SpaceBetween>
-      </Form>
-    </form>
+      <SpaceBetween size='l'>
+        {tableDetails}
+        {globalIndexes}
+        {encryptionSection}
+      </SpaceBetween>
+    </FormPage>
   );
 }

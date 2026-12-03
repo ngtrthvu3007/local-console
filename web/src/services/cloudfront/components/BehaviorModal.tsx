@@ -73,7 +73,7 @@ export function BehaviorModal({ distributionId, config, behavior, onDismiss }: P
           control={form.control}
           name='originId'
           label='Origin'
-          options={originsOf(config).map(({ Id = "" }) => ({ value: Id, label: Id }))}
+          options={originsOf(config).map(({ Id = "" }) => ({ value: Id }))}
         />
       </SpaceBetween>
     </FormModal>

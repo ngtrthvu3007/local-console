@@ -18,7 +18,6 @@ import { apigatewayRoutes, isApiVersion } from "#services/apigateway/paths.ts";
 describe("apigateway helpers", () => {
   it("builds routes with the version in the path", () => {
     expect(apigatewayRoutes.api("v1", "a1b2c3d4e5")).toBe("/apigateway/v1/a1b2c3d4e5");
-    expect(apigatewayRoutes.api("v2", "k9", "stages")).toBe("/apigateway/v2/k9?tab=stages");
     expect(isApiVersion("v3")).toBe(false);
   });
   it("reads Lambda integrations", () => {

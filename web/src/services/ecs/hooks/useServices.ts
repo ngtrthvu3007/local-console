@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ServiceUpdate, ServiceValues } from "@localconsole/core/ecs";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { clusterKey, useEcsService } from "./useEcsService.ts";
 
 // Dưới key của cluster: chạy / dừng task cũng làm số liệu service đổi
@@ -28,22 +29,20 @@ export function useService(cluster: string, name: string, enabled: boolean) {
 
 export function useCreateService(cluster: string) {
   const ecs = useEcsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (values: ServiceValues) => ecs.createService(cluster, values),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: clusterKey(cluster) }),
-  });
+  return useInvalidatingMutation(
+    (values: ServiceValues) => ecs.createService(cluster, values),
+    clusterKey(cluster),
+  );
 }
 
 export function useUpdateService(cluster: string, service: string) {
   const ecs = useEcsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (update: ServiceUpdate) => ecs.updateService(cluster, service, update),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: clusterKey(cluster) }),
-  });
+  return useInvalidatingMutation(
+    (update: ServiceUpdate) => ecs.updateService(cluster, service, update),
+    clusterKey(cluster),
+  );
 }
 
 export function useDeleteServices(cluster: string) {

@@ -8,7 +8,7 @@ import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -79,7 +79,7 @@ function ParameterView({ name, parameter, description, keyId, query }: ViewProps
                   value: <ParameterValue type={parameter.Type} value={parameter.Value ?? ""} />,
                 },
                 { label: "Description", value: description || NOT_AVAILABLE },
-                { label: "ARN", value: <CopyButton variant='inline' text={arn} label={arn} /> },
+                { label: "ARN", value: copyable(arn) },
                 ...(parameter.Type === SECURE_STRING
                   ? [
                       {

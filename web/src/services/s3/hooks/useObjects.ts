@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { ObjectRow, TransferInput, VersionMarker } from "@localconsole/core/s3";
 import { useS3Service } from "./useS3Service.ts";
 
@@ -60,20 +61,13 @@ export function useCreateFolder(bucket: string) {
 
 export function useDeleteObjects(bucket: string) {
   const s3 = useS3Service();
-  const queryClient = useQueryClient();
+
   // Chỉ làm mới các danh sách: chi tiết của object vừa xóa sẽ 404, trang chi tiết
   // đổi sang "not found" và gỡ modal trước khi kịp chuyển về folder
-  const invalidateLists = () =>
-    Promise.all(
-      Object.values(OBJECT_LISTS).map((list) =>
-        queryClient.invalidateQueries({ queryKey: objectListQueryKey(bucket, list) }),
-      ),
-    );
-
-  return useMutation({
-    mutationFn: (rows: ObjectRow[]) => s3.deleteObjectRows(bucket, rows),
-    onSuccess: invalidateLists,
-  });
+  return useInvalidatingMutation(
+    (rows: ObjectRow[]) => s3.deleteObjectRows(bucket, rows),
+    ...Object.values(OBJECT_LISTS).map((list) => objectListQueryKey(bucket, list)),
+  );
 }
 
 export function useTransfer(bucket: string) {

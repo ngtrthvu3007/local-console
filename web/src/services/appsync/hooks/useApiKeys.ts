@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { NewApiKey } from "@localconsole/core/appsync";
 import { APPSYNC_QUERY_ROOT } from "./useApis.ts";
 import { useAppSyncService } from "./useAppSyncService.ts";
@@ -13,20 +14,18 @@ export function useApiKeys(apiId: string) {
 
 export function useCreateApiKey(apiId: string) {
   const appsync = useAppSyncService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (key: NewApiKey) => appsync.createApiKey(apiId, key),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: apiKeysQueryKey(apiId) }),
-  });
+  return useInvalidatingMutation(
+    (key: NewApiKey) => appsync.createApiKey(apiId, key),
+    apiKeysQueryKey(apiId),
+  );
 }
 
 export function useDeleteApiKey(apiId: string) {
   const appsync = useAppSyncService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (id: string) => appsync.deleteApiKey(apiId, id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: apiKeysQueryKey(apiId) }),
-  });
+  return useInvalidatingMutation(
+    (id: string) => appsync.deleteApiKey(apiId, id),
+    apiKeysQueryKey(apiId),
+  );
 }

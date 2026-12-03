@@ -6,7 +6,7 @@ import KeyValuePairs, {
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { REDIS_ERROR_CODES } from "@server/routes/redis/contract.ts";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { CodeSamples } from "@shared/components/CodeSamples.tsx";
@@ -168,12 +168,14 @@ export function DetailsTab({ cluster }: { cluster: Cluster }) {
           header: "Node",
           isRowHeader: true,
           cell: (node) => (
-            <div>
-              {node.id} <ClusterStatus status={node.status} />
-              <Box variant='small' display='block' color='text-body-secondary'>
-                {roleText(node)}
-              </Box>
-            </div>
+            <TwoLineCell
+              primary={
+                <>
+                  {node.id} <ClusterStatus status={node.status} />
+                </>
+              }
+              secondary={roleText(node)}
+            />
           ),
         },
       ]

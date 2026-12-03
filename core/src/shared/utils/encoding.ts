@@ -1,9 +1,4 @@
-// Binary ↔ base64 (atob / btoa có ở cả trình duyệt lẫn Node)
-export function toBase64(bytes: Uint8Array): string {
-  let text = "";
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return btoa(text);
-}
+export const utf8ToBase64 = (text: string) => new TextEncoder().encode(text).toBase64();
 
-export const fromBase64 = (text: string) =>
-  Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
+export const base64ToUtf8 = (base64: string) =>
+  new TextDecoder().decode(Uint8Array.fromBase64(base64));

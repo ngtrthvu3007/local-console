@@ -13,7 +13,7 @@ import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
 import { TagsTable } from "@shared/components/TagsTable.tsx";
 import {
@@ -130,8 +130,8 @@ export function ObjectDetail() {
         NOT_AVAILABLE
       ),
     },
-    { label: "S3 URI", value: <CopyButton variant='inline' text={uri} label={uri} /> },
-    { label: "Object URL", value: <CopyButton variant='inline' text={url} label={url} /> },
+    { label: "S3 URI", value: copyable(uri) },
+    { label: "Object URL", value: copyable(url) },
   ];
 
   const metadataHeader = (

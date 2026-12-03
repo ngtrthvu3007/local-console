@@ -8,7 +8,6 @@ import {
   type SortKeyOperator,
 } from "./constants.ts";
 import type { IndexKeys } from "./keys.ts";
-import { fromBase64 } from "#shared/utils/encoding.ts";
 
 // Tên và giá trị luôn qua #placeholder / :placeholder để tên trùng từ khóa DynamoDB (status, name…) vẫn chạy
 
@@ -35,15 +34,10 @@ export interface ItemSearch {
   descending: boolean;
 }
 
-const KEY_VALUE_BUILDERS: Record<KeyType, (text: string) => AttributeValue> = {
+const VALUE_BUILDERS: Record<KeyType | FilterValueType, (text: string) => AttributeValue> = {
   S: (text) => ({ S: text }),
   N: (text) => ({ N: text.trim() }),
-  B: (text) => ({ B: fromBase64(text.trim()) }),
-};
-
-const FILTER_VALUE_BUILDERS: Record<FilterValueType, (text: string) => AttributeValue> = {
-  S: (text) => ({ S: text }),
-  N: (text) => ({ N: text.trim() }),
+  B: (text) => ({ B: Uint8Array.fromBase64(text.trim()) }),
   BOOL: (text) => ({ BOOL: text.trim() === "true" }),
 };
 
@@ -72,10 +66,10 @@ export function buildSearchInput(
     const endValue = `:filter${index}end`;
     names[name] = filter.attribute.trim();
     if (!VALUELESS_FILTER_OPERATORS.includes(filter.operator))
-      values[value] = FILTER_VALUE_BUILDERS[filter.type](filter.value);
+      values[value] = VALUE_BUILDERS[filter.type](filter.value);
 
     if (filter.operator === "between") {
-      values[endValue] = FILTER_VALUE_BUILDERS[filter.type](filter.secondValue);
+      values[endValue] = VALUE_BUILDERS[filter.type](filter.secondValue);
     }
 
     return comparison(filter.operator, name, value, endValue);
@@ -90,12 +84,12 @@ export function buildSearchInput(
 
   if (search.mode === "query") {
     names["#key0"] = keys.partitionKey.name;
-    values[":key0"] = KEY_VALUE_BUILDERS[keys.partitionKey.type](search.partitionKeyValue);
+    values[":key0"] = VALUE_BUILDERS[keys.partitionKey.type](search.partitionKeyValue);
     let keyCondition = "#key0 = :key0";
     const sortKey = search.sortKey;
 
     if (keys.sortKey && sortKey?.value.trim()) {
-      const buildValue = KEY_VALUE_BUILDERS[keys.sortKey.type];
+      const buildValue = VALUE_BUILDERS[keys.sortKey.type];
       names["#key1"] = keys.sortKey.name;
       values[":key1"] = buildValue(sortKey.value);
       if (sortKey.operator === "between") values[":key1end"] = buildValue(sortKey.secondValue);

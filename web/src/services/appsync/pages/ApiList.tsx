@@ -1,6 +1,5 @@
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -8,9 +7,10 @@ import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -23,7 +23,6 @@ import { appsyncBaseCrumbs } from "../routes.ts";
 
 const ID_FIELD = "apiId";
 const NAME_FIELD = "name";
-const PAGE_SIZE = 50;
 
 const matchesText = (api: GraphqlApi, text: string) => {
   const query = text.toLowerCase();
@@ -54,16 +53,11 @@ export function ApiList() {
             action={createButton}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: matchesText,
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
-      pagination: { pageSize: PAGE_SIZE },
+      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: ID_FIELD },
     });
 
@@ -108,12 +102,10 @@ export function ApiList() {
     {
       ...nameColumn,
       cell: (api) => (
-        <div>
-          {nameCell(api)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[api.apiId, authLabel(api.authenticationType)].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameCell(api)}
+          secondary={[api.apiId, authLabel(api.authenticationType)]}
+        />
       ),
     },
   ];

@@ -1,5 +1,6 @@
+import { servicePath, withQuery } from "#shared/utils/paths.ts";
+
 export const SSM_SERVICE_ID = "ssm";
-const SSM_ROOT = `/${SSM_SERVICE_ID}`;
 
 // Tên parameter có "/" nên đưa vào query string (như ?key= của S3)
 export const SEARCH_PARAMS = { name: "name" } as const;
@@ -11,9 +12,9 @@ export const SSM_ROUTE_PATTERNS = {
   parameter: "parameters/detail",
 } as const;
 
-const fullPath = (pattern: string) => `${SSM_ROOT}/${pattern}`;
+const fullPath = servicePath(SSM_SERVICE_ID);
 const withName = (pattern: string, name: string) =>
-  `${fullPath(pattern)}?${new URLSearchParams({ [SEARCH_PARAMS.name]: name })}`;
+  withQuery(fullPath(pattern), { [SEARCH_PARAMS.name]: name });
 
 export const ssmRoutes = {
   parameters: fullPath(SSM_ROUTE_PATTERNS.parameters),

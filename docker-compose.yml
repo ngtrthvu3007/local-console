@@ -11,10 +11,10 @@ services:
       # Host trong URL Floci trả về (SQS QueueUrl, endpoint Redis…). localhost.floci.io trỏ về 127.0.0.1
       # qua DNS public nên máy dev dùng được; alias bên dưới cho app trong compose, Lambda dùng DNS của Floci
       FLOCI_HOSTNAME: localhost.floci.io
-      # Bật khi deploy CDK có custom resource Node; URL Floci trả về thành https:// (development.md › Traps)
+      # Bật khi deploy CDK có custom resource Node; URL Floci trả về thành https://
       FLOCI_TLS_ENABLED: ${FLOCI_TLS_ENABLED:-false}
       # Không cho EC2 gắn Floci vào network VPC riêng: restart Floci lúc còn gắn thì Lambda chạy trên
-      # network VPC, không tới được DNS của Floci, mọi lệnh SDK trong Lambda lỗi (development.md › Traps)
+      # network VPC, không tới được DNS của Floci, mọi lệnh SDK trong Lambda lỗi
       FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"
     extra_hosts:
       - "host.docker.internal:host-gateway" # để SNS HTTP subscription tới được app chạy trên máy dev (Linux)
@@ -32,10 +32,7 @@ services:
       - "127.0.0.1:3701:3701"
     environment:
       AWS_ENDPOINT_URL: http://localhost.floci.io:4566 # cùng host với URL Floci trả về; console hiện địa chỉ này cho app trong compose
-      FLOCI_PUBLIC_URL: http://localhost:4566
       AWS_REGION: ${AWS_REGION:-ap-southeast-1} # phải trùng region của app
-    extra_hosts:
-      - "host.docker.internal:host-gateway" # Linux
     depends_on:
       - floci
 

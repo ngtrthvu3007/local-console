@@ -39,7 +39,7 @@ export interface LogEventsInput {
 }
 
 // API trả cũ → mới theo trang nên phải tải hết khoảng thời gian rồi mới đảo được
-// ponytail: tải hết log trong khoảng (local ít log); log quá nhiều thì đọc ngược từng log stream
+// tải hết log trong khoảng (local ít log); log quá nhiều thì đọc ngược từng log stream
 export async function listLogEvents(
   logs: CloudWatchLogsClient,
   { logGroupName, rangeId, filterPattern }: LogEventsInput,

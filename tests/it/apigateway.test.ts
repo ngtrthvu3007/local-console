@@ -56,7 +56,7 @@ import {
   testInvokeUrl,
   webSocketUrl,
 } from "../../core/src/services/apigateway/invokeUrl.ts";
-import { AWS_PROXY_PATH } from "../../web/src/shared/constants.ts";
+import { ROUTES } from "../../server/src/constants.ts";
 import {
   ACCOUNT_ID,
   CONSOLE_URL,
@@ -449,7 +449,7 @@ describe("testing a REST method through _user_request_", () => {
   });`;
 
   const testUrl = (apiId: string, path: string) =>
-    `${CONSOLE_URL}${testInvokeUrl(AWS_PROXY_PATH, apiId, STAGE, path, "")}`;
+    `${CONSOLE_URL}${testInvokeUrl(ROUTES.awsProxy, apiId, STAGE, path, "")}`;
 
   const functionArn = async (name: string) =>
     (await lambda.send(new GetFunctionCommand({ FunctionName: name }))).Configuration!.FunctionArn!;
@@ -601,7 +601,7 @@ describe("testing a REST method through _user_request_", () => {
   it("path param, query, header and body reach the Lambda", async () => {
     const path = buildTestPath("/{id}", { id: PATH_VALUE });
     const response = await fetch(
-      `${CONSOLE_URL}${testInvokeUrl(AWS_PROXY_PATH, echoId, STAGE, path, `q=${QUERY_VALUE}`)}`,
+      `${CONSOLE_URL}${testInvokeUrl(ROUTES.awsProxy, echoId, STAGE, path, `q=${QUERY_VALUE}`)}`,
       { method: "POST", headers: { [HEADER_NAME]: HEADER_VALUE }, body: BODY },
     );
 

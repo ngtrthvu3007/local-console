@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useDocDbService } from "./useDocDbService.ts";
 
 // Query duy nhất của DocumentDB: cluster kèm instance của chúng
@@ -19,20 +20,12 @@ export function useCluster(id: string) {
 
 export function useCreateCluster() {
   const docdb = useDocDbService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: docdb.createCluster,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: clustersKey }),
-  });
+  return useInvalidatingMutation(docdb.createCluster, clustersKey);
 }
 
 export function useDeleteClusters() {
   const docdb = useDocDbService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: docdb.deleteClusters,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: clustersKey }),
-  });
+  return useInvalidatingMutation(docdb.deleteClusters, clustersKey);
 }

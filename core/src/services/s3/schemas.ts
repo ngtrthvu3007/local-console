@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
-import { enumOfKeys, optionalWholeNumber } from "#shared/validation/schemas.ts";
+import { enumOfKeys, issueAdder, optionalWholeNumber } from "#shared/validation/schemas.ts";
 import {
   ENCRYPTION_TYPES,
   UPLOAD_ENCRYPTION,
@@ -108,17 +108,12 @@ export const notificationSchema = (existingIds: string[], existingRules: Notific
       arn: z.string().trim(),
     })
     .superRefine(({ destination, arn, events, prefix, suffix }, context) => {
+      const addIssue = issueAdder(context);
       const overlap = overlappingRule(existingRules, { events, prefix, suffix });
-      if (overlap)
-        context.addIssue({ code: "custom", path: ["prefix"], message: overlapMessage(overlap) });
+      if (overlap) addIssue("prefix", overlapMessage(overlap));
       const target = NOTIFICATION_DESTINATIONS[destination];
-      if (target.arnPattern.test(arn)) return;
-
-      context.addIssue({
-        code: "custom",
-        path: ["arn"],
-        message: `Enter the ARN of a ${target.label.toLowerCase()}.`,
-      });
+      if (!target.arnPattern.test(arn))
+        addIssue("arn", `Enter the ARN of a ${target.label.toLowerCase()}.`);
     });
 
 // Ô số ngày: để trống là không dùng hành động đó
@@ -144,23 +139,12 @@ export const lifecycleSchema = (existingIds: string[]) =>
     })
     .superRefine((rule, context) => {
       const { expireDays, noncurrentDays, abortDays, deleteExpiredMarkers } = rule;
-
-      if (!expireDays && !noncurrentDays && !abortDays && !deleteExpiredMarkers) {
-        context.addIssue({
-          code: "custom",
-          path: ["expireDays"],
-          message: "Set at least one action.",
-        });
-      }
-
+      const addIssue = issueAdder(context);
+      if (!expireDays && !noncurrentDays && !abortDays && !deleteExpiredMarkers)
+        addIssue("expireDays", "Set at least one action.");
       // S3 không cho dùng chung hai hành động này trong một rule
-      if (expireDays && deleteExpiredMarkers) {
-        context.addIssue({
-          code: "custom",
-          path: ["deleteExpiredMarkers"],
-          message: "Can't be combined with expiring current versions.",
-        });
-      }
+      if (expireDays && deleteExpiredMarkers)
+        addIssue("deleteExpiredMarkers", "Can't be combined with expiring current versions.");
     });
 
 export type LifecycleFormOutput = z.output<ReturnType<typeof lifecycleSchema>>;

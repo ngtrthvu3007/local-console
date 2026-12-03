@@ -36,7 +36,7 @@ export function SendEventsModal({ onDismiss }: { onDismiss: () => void }) {
   );
 
   // Event gửi tới bus không có thì Floci vẫn trả Event ID rồi bỏ event, nên chỉ cho chọn bus có thật
-  const busOptions = (buses.data ?? []).map(({ name }) => ({ value: name, label: name }));
+  const busOptions = (buses.data ?? []).map(({ name }) => ({ value: name }));
 
   return (
     <FormModal

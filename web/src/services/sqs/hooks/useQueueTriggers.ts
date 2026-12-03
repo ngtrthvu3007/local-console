@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { AddQueueTriggerInput, Queue } from "@localconsole/core/sqs";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { queueQueryKey } from "./useQueues.ts";
 import { useSqsService } from "./useSqsService.ts";
 
@@ -17,13 +18,11 @@ export function useQueueTriggers(queue: Queue) {
 
 export function useAddQueueTrigger(queue: Queue) {
   const sqs = useSqsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: AddQueueTriggerInput) => sqs.addTrigger(queue, input),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queueQueryKey(queue.name, TRIGGERS) }),
-  });
+  return useInvalidatingMutation(
+    (input: AddQueueTriggerInput) => sqs.addTrigger(queue, input),
+    queueQueryKey(queue.name, TRIGGERS),
+  );
 }
 
 export function useQueueLinks(queues: readonly Queue[]) {

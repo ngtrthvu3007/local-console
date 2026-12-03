@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -8,9 +7,9 @@ import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { pluralize } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -51,12 +50,7 @@ export function TopicList() {
     useCollection<Topic>(topics.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: TOPIC_NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -97,14 +91,10 @@ export function TopicList() {
     {
       ...nameColumn,
       cell: (topic) => (
-        <div>
-          {nameLink(topic)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[topicTypeLabel(topic), pluralize(topic.subscriptions, "subscription")].join(
-              DETAIL_SEPARATOR,
-            )}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameLink(topic)}
+          secondary={[topicTypeLabel(topic), pluralize(topic.subscriptions, "subscription")]}
+        />
       ),
     },
   ];

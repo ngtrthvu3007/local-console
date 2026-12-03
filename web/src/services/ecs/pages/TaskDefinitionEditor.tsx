@@ -1,19 +1,14 @@
 import { useNavigate, useSearchParams } from "react-router";
 import type { RegisterTaskDefinitionCommandInput } from "@aws-sdk/client-ecs";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
-import Header from "@cloudscape-design/components/header";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { LeaveModal } from "@shared/components/LeaveModal.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useSubmitOnce } from "@shared/hooks/useSubmitOnce.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   taskDefinitionRefOf,
@@ -35,7 +30,6 @@ interface EditorProps {
 }
 
 function Editor({ title, initialText, backHref }: EditorProps) {
-  const follow = useFollow();
   const navigate = useNavigate();
   const register = useRegisterTaskDefinition();
   const form = useZodForm(taskDefinitionFormSchema, { json: initialText });
@@ -52,36 +46,18 @@ function Editor({ title, initialText, backHref }: EditorProps) {
       }),
     ),
   );
-  const submitOnce = useSubmitOnce(submit);
   // JSON chưa lưu: rời trang thì hỏi lại; đăng ký xong đi thẳng
   const leaveBlocker = useLeaveGuard(form.formState.isDirty);
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submitOnce();
-      }}
-    >
-      <Form
-        header={
-          <Header
-            variant='h1'
-            description='The input of RegisterTaskDefinition. Saving registers a new revision.'
-          >
-            {title}
-          </Header>
-        }
-        actions={
-          <ResponsiveActions footer>
-            <Button variant='link' href={backHref} onFollow={follow}>
-              Cancel
-            </Button>
-            <Button variant='primary' formAction='submit' loading={register.isPending}>
-              Create
-            </Button>
-          </ResponsiveActions>
-        }
+    <>
+      <FormPage
+        title={title}
+        description='The input of RegisterTaskDefinition. Saving registers a new revision.'
+        cancelHref={backHref}
+        actionText='Create'
+        loading={register.isPending}
+        onSubmit={submit}
       >
         <Container>
           <FormValueEditor
@@ -92,11 +68,11 @@ function Editor({ title, initialText, backHref }: EditorProps) {
             height={EDITOR_HEIGHT_PX}
           />
         </Container>
-      </Form>
+      </FormPage>
       <LeaveModal blocker={leaveBlocker}>
         Your task definition isn&apos;t registered and will be lost.
       </LeaveModal>
-    </form>
+    </>
   );
 }
 

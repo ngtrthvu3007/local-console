@@ -4,7 +4,7 @@ dist/
 *.tsbuildinfo
 .DS_Store
 .env
-.playwright-mcp/
-.taste-skill/
 tests/results/
 *.deb
+docs/.vitepress/cache/
+docs/.vitepress/dist/

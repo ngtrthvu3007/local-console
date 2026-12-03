@@ -1,11 +1,9 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
-import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
-import FormField from "@cloudscape-design/components/form-field";
-import Spinner from "@cloudscape-design/components/spinner";
+import { useState, type ReactNode } from "react";
+import type { Control, FieldValues, Path } from "react-hook-form";
 import type { EditorLanguage } from "./CodeEditor.tsx";
+import { ControlledField } from "./form/FormFields.tsx";
+import { LazyCodeEditor } from "./LazyCodeEditor.tsx";
 
-// Nạp lười vì ace khá nặng
-const CodeEditor = lazy(() => import("./CodeEditor.tsx"));
 const EDITOR_HEIGHT_PX = 360;
 
 // JSON object/array thì tô màu JSON, còn lại là chữ thường (không báo lỗi cú pháp)
@@ -32,14 +30,12 @@ export function ValueEditor({ value, onChange, height = EDITOR_HEIGHT_PX, langua
   const [guessed] = useState(() => editorLanguageOf(value));
 
   return (
-    <Suspense fallback={<Spinner />}>
-      <CodeEditor
-        value={value}
-        onChange={onChange}
-        language={language ?? guessed}
-        height={height}
-      />
-    </Suspense>
+    <LazyCodeEditor
+      value={value}
+      onChange={onChange}
+      language={language ?? guessed}
+      height={height}
+    />
   );
 }
 
@@ -53,27 +49,18 @@ interface FieldProps<TValues extends FieldValues> {
 }
 
 export function FormValueEditor<TValues extends FieldValues>(props: FieldProps<TValues>) {
-  const { control, name, label, height, language, description } = props;
+  const { height, language, ...fieldProps } = props;
 
   return (
-    <Controller
-      control={control}
-      name={name}
-      render={({ field, fieldState }) => (
-        <FormField
-          label={label}
-          description={description}
-          errorText={fieldState.error?.message}
-          stretch
-        >
-          <ValueEditor
-            value={field.value ?? ""}
-            onChange={field.onChange}
-            height={height}
-            language={language}
-          />
-        </FormField>
+    <ControlledField {...fieldProps} stretch>
+      {(field) => (
+        <ValueEditor
+          value={field.value ?? ""}
+          onChange={field.onChange}
+          height={height}
+          language={language}
+        />
       )}
-    />
+    </ControlledField>
   );
 }

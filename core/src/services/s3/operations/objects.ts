@@ -12,7 +12,7 @@ import {
   type ObjectVersion,
   type S3Client,
 } from "@aws-sdk/client-s3";
-import { collectPages } from "#shared/aws/pagination.ts";
+import { chunks, collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
 import { MAX_KEYS_PER_DELETE, MAX_KEYS_PER_PAGE, PATH_DELIMITER } from "#services/s3/constants.ts";
 import { asFolderKey, copySource } from "#services/s3/helpers.ts";
@@ -176,9 +176,7 @@ async function deleteObjects(
 ): Promise<string[]> {
   const failures: string[] = [];
 
-  for (let start = 0; start < objects.length; start += MAX_KEYS_PER_DELETE) {
-    const batch = objects.slice(start, start + MAX_KEYS_PER_DELETE);
-
+  for (const batch of chunks(objects, MAX_KEYS_PER_DELETE)) {
     const result = await s3.send(
       new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: batch, Quiet: true } }),
     );

@@ -3,6 +3,7 @@ import { apiGatewaySourcesOf } from "#services/apigateway/lambdaPermissions.ts";
 import type { CognitoService } from "#services/cognito/service.ts";
 import type { EventBridgeService } from "#services/eventbridge/service.ts";
 import {
+  listBucketRules,
   overlapMessage,
   overlappingRule,
   toNotificationConfiguration,
@@ -59,18 +60,10 @@ async function updateBucketRules(
   );
 }
 
-// Local ít bucket nên đọc notification của mọi bucket song song
-async function listS3Triggers(s3: S3Service, functionArn: string) {
-  const buckets = await s3.listBuckets();
-  const perBucket = await Promise.all(
-    buckets.map(async ({ Name: bucket = "" }) =>
-      toNotificationRules(await s3.getBucketNotifications(bucket))
-        .filter((rule) => targetsFunction(rule, functionArn))
-        .map((rule, index) => s3Row(bucket, rule, index)),
-    ),
-  );
-  return perBucket.flat();
-}
+const listS3Triggers = async (s3: S3Service, functionArn: string) =>
+  (await listBucketRules(s3))
+    .filter(({ rule }) => targetsFunction(rule, functionArn))
+    .map(({ bucket, rule }, index) => s3Row(bucket, rule, index));
 
 // Chỉ gọi danh sách API khi policy có nguồn API Gateway
 async function listApiGatewayTriggers(

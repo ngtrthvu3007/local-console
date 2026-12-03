@@ -1,8 +1,7 @@
 import { MILLISECONDS_PER_SECOND, SECONDS_PER_DAY, SECONDS_PER_HOUR } from "#shared/constants.ts";
 
 export const QUEUE_NAME_MAX_LENGTH = 80;
-export const QUEUE_NAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
-export const FIFO_SUFFIX = ".fifo";
+export { FIFO_SUFFIX } from "#shared/constants.ts";
 
 export const QUEUE_TYPES = { standard: "Standard", fifo: "FIFO" } as const;
 export type QueueType = keyof typeof QUEUE_TYPES;

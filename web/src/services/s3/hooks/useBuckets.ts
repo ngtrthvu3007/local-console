@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { CreateBucketInput, DeleteBucketInput } from "@localconsole/core/s3";
 import { existsUnlessMissing } from "@localconsole/core/shared";
 import { objectsQueryKey } from "./useObjects.ts";
@@ -36,12 +37,11 @@ export function useBucketHasObjects(bucket: string, enabled: boolean) {
 
 export function useCreateBucket() {
   const s3 = useS3Service();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: CreateBucketInput) => s3.createBucket(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: bucketsQueryKey }),
-  });
+  return useInvalidatingMutation(
+    (input: CreateBucketInput) => s3.createBucket(input),
+    bucketsQueryKey,
+  );
 }
 
 export function useEmptyBucket() {
@@ -57,10 +57,9 @@ export function useEmptyBucket() {
 
 export function useDeleteBucket() {
   const s3 = useS3Service();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: DeleteBucketInput) => s3.deleteBucket(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: bucketsQueryKey }),
-  });
+  return useInvalidatingMutation(
+    (input: DeleteBucketInput) => s3.deleteBucket(input),
+    bucketsQueryKey,
+  );
 }

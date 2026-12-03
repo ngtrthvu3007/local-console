@@ -1,15 +1,11 @@
-import type { StatusIndicatorProps } from "@cloudscape-design/components/status-indicator";
+import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 import { MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
 import { INSTANCE_STATES, STATE_FILTER_ALL } from "@localconsole/core/ec2";
 
 // Instance đang đổi trạng thái thì tự tải lại cho tới khi xong
 export const INSTANCE_POLL_INTERVAL_MS = 2 * MILLISECONDS_PER_SECOND;
 
-interface StateStyle {
-  label: string;
-  type: StatusIndicatorProps.Type;
-}
-export const INSTANCE_STATE_STYLES: Record<string, StateStyle> = {
+export const INSTANCE_STATE_STYLES: StatusStyles = {
   pending: { label: "Pending", type: "pending" },
   running: { label: "Running", type: "success" },
   "shutting-down": { label: "Shutting down", type: "in-progress" },

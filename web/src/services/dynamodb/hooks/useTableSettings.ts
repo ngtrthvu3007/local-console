@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type { StreamChange, TimeToLiveChange } from "@localconsole/core/dynamodb";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useDynamoDbService } from "./useDynamoDbService.ts";
 import { tableQueryKey, useInvalidateTable } from "./useTables.ts";
 
@@ -16,12 +17,11 @@ export function useTimeToLive(table: string) {
 
 export function useUpdateTimeToLive(table: string) {
   const dynamodb = useDynamoDbService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (change: TimeToLiveChange) => dynamodb.updateTimeToLive(table, change),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: tableQueryKey(table, TTL) }),
-  });
+  return useInvalidatingMutation(
+    (change: TimeToLiveChange) => dynamodb.updateTimeToLive(table, change),
+    tableQueryKey(table, TTL),
+  );
 }
 
 export function useUpdateStream(table: string) {

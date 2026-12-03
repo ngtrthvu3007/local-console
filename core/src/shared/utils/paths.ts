@@ -8,6 +8,8 @@ export function withQuery(path: string, query: Record<string, string | undefined
   return params.size ? `${path}?${params}` : path;
 }
 
+export const servicePath = (serviceId: string) => (pattern: string) => `/${serviceId}/${pattern}`;
+
 export const withTab = (path: string, tab: string | undefined, defaultTab: string) =>
   withQuery(path, { [TAB_PARAM]: tab === defaultTab ? undefined : tab });
 

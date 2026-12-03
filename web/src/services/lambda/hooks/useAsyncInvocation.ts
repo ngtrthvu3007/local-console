@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { AsyncInvocationInput } from "@localconsole/core/lambda";
 import { functionQueryKey } from "./useFunctions.ts";
 import { useLambdaService } from "./useLambdaService.ts";
@@ -14,24 +15,20 @@ export function useAsyncInvocation(name: string) {
   });
 }
 
-function useRefreshAsync(name: string) {
-  const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: functionQueryKey(name, ASYNC_PART) });
-}
-
 export function usePutAsyncInvocation(name: string) {
   const lambda = useLambdaService();
-  const refresh = useRefreshAsync(name);
 
-  return useMutation({
-    mutationFn: (values: AsyncInvocationInput) => lambda.putAsyncInvocation(name, values),
-    onSuccess: refresh,
-  });
+  return useInvalidatingMutation(
+    (values: AsyncInvocationInput) => lambda.putAsyncInvocation(name, values),
+    functionQueryKey(name, ASYNC_PART),
+  );
 }
 
 export function useRemoveAsyncInvocation(name: string) {
   const lambda = useLambdaService();
-  const refresh = useRefreshAsync(name);
 
-  return useMutation({ mutationFn: () => lambda.removeAsyncInvocation(name), onSuccess: refresh });
+  return useInvalidatingMutation(
+    () => lambda.removeAsyncInvocation(name),
+    functionQueryKey(name, ASYNC_PART),
+  );
 }

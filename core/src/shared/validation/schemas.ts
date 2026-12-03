@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FIFO_SUFFIX } from "#shared/constants.ts";
 import { jsonError, jsonObjectError } from "#shared/utils/json.ts";
 
 interface WholeNumberRange {
@@ -44,20 +45,52 @@ const checkedText = (check: (text: string) => string | undefined) =>
 export const jsonText = checkedText(jsonError);
 export const jsonObjectText = checkedText(jsonObjectError);
 
+export const nameText = (
+  label: string,
+  maxLength: number,
+  pattern: RegExp,
+  patternMessage: string,
+) =>
+  z
+    .string()
+    .trim()
+    .min(1, `Enter ${label}.`)
+    .max(maxLength, `Must be at most ${maxLength} characters.`)
+    .regex(pattern, patternMessage);
+
 const LOWERCASE_NAME = /^[a-z][a-z0-9-]*$/;
 const DOUBLE_HYPHEN = "--";
 const HYPHEN = "-";
 
 // Tên kiểu RDS identifier / ElastiCache cluster: chữ thường, số, "-"; không "--", không kết thúc bằng "-"
 export const lowercaseName = (label: string, maxLength: number) =>
-  z
-    .string()
-    .trim()
-    .min(1, `Enter ${label}.`)
-    .max(maxLength, `Must be at most ${maxLength} characters.`)
-    .regex(LOWERCASE_NAME, "Start with a letter; use lowercase letters, numbers and hyphens.")
+  nameText(
+    label,
+    maxLength,
+    LOWERCASE_NAME,
+    "Start with a letter; use lowercase letters, numbers and hyphens.",
+  )
     .refine((name) => !name.includes(DOUBLE_HYPHEN), "Can't contain two hyphens in a row.")
     .refine((name) => !name.endsWith(HYPHEN), "Can't end with a hyphen.");
+
+// Trùng với một dòng phía trên; dòng xuất hiện đầu tiên không tính là trùng
+export const isDuplicateAt = <T>(values: readonly T[], index: number) =>
+  values.indexOf(values[index]) !== index;
+
+const FIFO_BASE_NAME = /^[a-zA-Z0-9_-]+$/;
+
+// Tên queue SQS / topic SNS: FIFO bắt buộc có đuôi .fifo, Standard không được có
+export function fifoNameIssue(noun: string, name: string, fifo: boolean, maxLength: number) {
+  if (!name) return `Enter a ${noun} name.`;
+  if (name.length > maxLength) return `Must be at most ${maxLength} characters.`;
+  const fifoName = name.endsWith(FIFO_SUFFIX);
+  if (fifo && !fifoName) return `A FIFO ${noun} name must end with ${FIFO_SUFFIX}.`;
+  if (!fifo && fifoName) return `Only FIFO ${noun} names end with ${FIFO_SUFFIX}.`;
+  const baseName = fifoName ? name.slice(0, -FIFO_SUFFIX.length) : name;
+  if (!FIFO_BASE_NAME.test(baseName))
+    return "Use only letters, numbers, hyphens (-) and underscores (_).";
+  return undefined;
+}
 
 export type AddIssue = (path: string | (string | number)[], message: string) => void;
 

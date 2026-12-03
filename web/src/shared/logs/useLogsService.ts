@@ -1,10 +1,5 @@
-import { useMemo } from "react";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { createLogsService } from "@localconsole/core/logs";
-import { useAwsClient } from "../aws.ts";
+import { useCoreService } from "../aws.ts";
 
-export function useLogsService() {
-  const logs = useAwsClient(CloudWatchLogsClient);
-
-  return useMemo(() => createLogsService(logs), [logs]);
-}
+export const useLogsService = () => useCoreService(CloudWatchLogsClient, createLogsService);

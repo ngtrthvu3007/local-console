@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nameText } from "#shared/validation/schemas.ts";
 import {
   BROKER_NAME_MAX_LENGTH,
   BROKER_NAME_PATTERN,
@@ -33,12 +34,12 @@ const passwordSchema = z
   );
 
 export const createBrokerSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Enter a broker name.")
-    .max(BROKER_NAME_MAX_LENGTH, `Must be at most ${BROKER_NAME_MAX_LENGTH} characters.`)
-    .regex(BROKER_NAME_PATTERN, "Use only letters, numbers, hyphens and underscores."),
+  name: nameText(
+    "a broker name",
+    BROKER_NAME_MAX_LENGTH,
+    BROKER_NAME_PATTERN,
+    "Use only letters, numbers, hyphens and underscores.",
+  ),
   username: usernameSchema,
   password: passwordSchema,
 });

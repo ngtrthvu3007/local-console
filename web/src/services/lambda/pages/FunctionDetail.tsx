@@ -13,7 +13,7 @@ import KeyValuePairs, {
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { LeaveModal } from "@shared/components/LeaveModal.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
@@ -60,7 +60,7 @@ export function FunctionDetail() {
   // ARN dài nên nằm một hàng riêng, không bị bẻ thành nhiều dòng trong một cột hẹp
   const arnItem: KeyValuePairsProps.Item = {
     label: "ARN",
-    value: <CopyButton variant='inline' text={arn} label={arn} />,
+    value: copyable(arn),
   };
 
   const overviewItems: KeyValuePairsProps.Item[] = [

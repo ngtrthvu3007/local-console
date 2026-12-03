@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { readTestResponse, type MethodTestResult } from "@localconsole/core/apigateway";
 
-export interface MethodTestRequest {
+interface MethodTestRequest {
   url: string;
   method: string;
   headers: [string, string][];

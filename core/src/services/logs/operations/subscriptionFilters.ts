@@ -42,9 +42,6 @@ export const deleteSubscriptionFilters = (
   group: string,
   names: readonly string[],
 ) =>
-  runEach(
-    names,
-    (name) => name,
-    (name) =>
-      logs.send(new DeleteSubscriptionFilterCommand({ logGroupName: group, filterName: name })),
+  runEach(names, String, (name) =>
+    logs.send(new DeleteSubscriptionFilterCommand({ logGroupName: group, filterName: name })),
   );

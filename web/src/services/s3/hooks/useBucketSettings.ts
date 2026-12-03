@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { CORSRule, LifecycleRule, NotificationConfiguration } from "@aws-sdk/client-s3";
 import {
   VERSIONING_STATUS,
@@ -6,6 +6,7 @@ import {
   type VersioningStatus,
 } from "@localconsole/core/s3";
 import type { KeyValue } from "@localconsole/core/shared";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { bucketQueryKey } from "./useBuckets.ts";
 import { useS3Service } from "./useS3Service.ts";
 
@@ -33,12 +34,7 @@ function useBucketSettingMutation<TInput>(
   setting: Setting,
   write: (input: TInput) => Promise<unknown>,
 ) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: write,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: bucketQueryKey(bucket, setting) }),
-  });
+  return useInvalidatingMutation(write, bucketQueryKey(bucket, setting));
 }
 
 // Duyệt cả bucket nên chỉ chạy khi người dùng bấm (refetch), không tự chạy khi mở tab

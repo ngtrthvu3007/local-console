@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { FamilyStatus } from "@localconsole/core/ecs";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { ECS_QUERY_ROOT, useEcsService } from "./useEcsService.ts";
 
 const taskDefinitionsKey = [ECS_QUERY_ROOT, "taskDefinitions"];
@@ -35,30 +36,18 @@ export function useTaskDefinition(family: string, revision?: number) {
 
 export function useRegisterTaskDefinition() {
   const ecs = useEcsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ecs.registerTaskDefinition,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskDefinitionsKey }),
-  });
+  return useInvalidatingMutation(ecs.registerTaskDefinition, taskDefinitionsKey);
 }
 
 export function useDeregisterRevisions() {
   const ecs = useEcsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ecs.deregisterRevisions,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskDefinitionsKey }),
-  });
+  return useInvalidatingMutation(ecs.deregisterRevisions, taskDefinitionsKey);
 }
 
 export function useDeleteRevisions() {
   const ecs = useEcsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ecs.deleteRevisions,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskDefinitionsKey }),
-  });
+  return useInvalidatingMutation(ecs.deleteRevisions, taskDefinitionsKey);
 }

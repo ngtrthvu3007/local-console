@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useAppSyncService } from "./useAppSyncService.ts";
 
 // Mọi query của AppSync nằm dưới key gốc này
@@ -20,31 +21,19 @@ export function useApi(apiId: string) {
 
 export function useCreateApi() {
   const appsync = useAppSyncService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: appsync.createApi,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [APPSYNC_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(appsync.createApi, [APPSYNC_QUERY_ROOT]);
 }
 
 export function useUpdateApi() {
   const appsync = useAppSyncService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: appsync.updateApi,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [APPSYNC_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(appsync.updateApi, [APPSYNC_QUERY_ROOT]);
 }
 
 // Chỉ làm mới danh sách: tải lại API vừa xóa thì 404, trình duyệt ghi lỗi trước khi trang kịp chuyển
 export function useDeleteApi() {
   const appsync = useAppSyncService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: appsync.deleteApi,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: apisQueryKey }),
-  });
+  return useInvalidatingMutation(appsync.deleteApi, apisQueryKey);
 }

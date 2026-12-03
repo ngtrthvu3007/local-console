@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type { NewStream, StreamRow } from "@localconsole/core/kinesis";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useKinesisService } from "./useKinesisService.ts";
 
 export type { StreamRow };
@@ -37,12 +38,11 @@ export function useShards(name: string) {
 
 export function useCreateStream() {
   const kinesis = useKinesisService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (stream: NewStream) => kinesis.createStream(stream),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [KINESIS_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(
+    (stream: NewStream) => kinesis.createStream(stream),
+    [KINESIS_QUERY_ROOT],
+  );
 }
 
 // Data viewer không tự tải lại sau khi gửi: người dùng bấm Get records
@@ -66,15 +66,11 @@ export function useStreamsWithTriggers(streams: readonly Pick<StreamRow, "name" 
 
 export function useDeleteStreams() {
   const kinesis = useKinesisService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (names: readonly string[]) => kinesis.deleteStreams(names),
-    // Không tải lại chi tiết: stream vừa xóa thành "not found", gỡ modal trước khi kịp về danh sách
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: streamsQueryKey }),
-        queryClient.invalidateQueries({ queryKey: [KINESIS_QUERY_ROOT, WITH_TRIGGERS] }),
-      ]),
-  });
+  // Không tải lại chi tiết: stream vừa xóa thành "not found", gỡ modal trước khi kịp về danh sách
+  return useInvalidatingMutation(
+    (names: readonly string[]) => kinesis.deleteStreams(names),
+    streamsQueryKey,
+    [KINESIS_QUERY_ROOT, WITH_TRIGGERS],
+  );
 }

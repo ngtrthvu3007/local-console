@@ -28,7 +28,7 @@ import {
 import { addPermission } from "../../core/src/services/lambda/operations/functions.ts";
 import { cognitoPoolArn } from "../../core/src/services/apigateway/authorizers.ts";
 import type { AuthorizerValues, RouteValues } from "../../core/src/services/apigateway/schemas.ts";
-import { AWS_PROXY_PATH } from "../../web/src/shared/constants.ts";
+import { ROUTES } from "../../server/src/constants.ts";
 import {
   ACCOUNT_ID,
   CONSOLE_URL,
@@ -81,7 +81,7 @@ async function createApi(type: ApiType, values?: { functionArn?: string; grant?:
 }
 
 const invoke = (apiId: string, stage: string, path: string, init?: RequestInit) =>
-  fetch(`${CONSOLE_URL}${testInvokeUrl(AWS_PROXY_PATH, apiId, stage, path, "")}`, init);
+  fetch(`${CONSOLE_URL}${testInvokeUrl(ROUTES.awsProxy, apiId, stage, path, "")}`, init);
 
 const sourcesOf = async (functionName: string) => {
   const { Policy = "" } = await lambda.send(new GetPolicyCommand({ FunctionName: functionName }));

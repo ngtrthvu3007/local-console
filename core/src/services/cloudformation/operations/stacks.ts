@@ -13,6 +13,7 @@ import {
   type Stack,
 } from "@aws-sdk/client-cloudformation";
 import { collectPages } from "#shared/aws/pagination.ts";
+import { sleep } from "#shared/utils/bulk.ts";
 import {
   DELETE_COMPLETE_STATUS,
   DELETE_FAILED_STATUS,
@@ -124,7 +125,7 @@ export async function deleteStack(cloudformation: CloudFormationClient, name: st
       throw new Error(stack.StackStatusReason ?? `Stack ${name} ${DELETE_FAILED_STATUS}`);
     }
 
-    await new Promise((resolve) => setTimeout(resolve, STACK_POLL_INTERVAL_MS));
+    await sleep(STACK_POLL_INTERVAL_MS);
   }
 
   throw new Error(`Stack ${name} is still deleting`);

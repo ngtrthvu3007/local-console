@@ -1,4 +1,4 @@
-import type { StatusIndicatorProps } from "@cloudscape-design/components/status-indicator";
+import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 import type { StepStatus } from "@localconsole/core/stepfunctions";
 
 // Tải lại khi còn execution RUNNING
@@ -10,12 +10,7 @@ export const TRUNCATED_NOTE =
 export const STATUS_FILTER_ALL = "ALL";
 export const STATE_MACHINE_TYPE_LABELS = { STANDARD: "Standard", EXPRESS: "Express" } as const;
 
-interface StatusStyle {
-  label: string;
-  type: StatusIndicatorProps.Type;
-}
-
-export const EXECUTION_STATUS_STYLES: Record<string, StatusStyle> = {
+export const EXECUTION_STATUS_STYLES: StatusStyles = {
   RUNNING: { label: "Running", type: "in-progress" },
   SUCCEEDED: { label: "Succeeded", type: "success" },
   FAILED: { label: "Failed", type: "error" },
@@ -34,4 +29,4 @@ export const STEP_STATUS_STYLES = {
   failed: EXECUTION_STATUS_STYLES.FAILED,
   aborted: EXECUTION_STATUS_STYLES.ABORTED,
   timedOut: EXECUTION_STATUS_STYLES.TIMED_OUT,
-} as const satisfies Record<StepStatus, StatusStyle>;
+} as const satisfies Record<StepStatus, StatusStyles[string]>;

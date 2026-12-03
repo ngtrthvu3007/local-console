@@ -1,8 +1,7 @@
-import { fillPath } from "#shared/utils/paths.ts";
+import { fillPath, servicePath, withQuery } from "#shared/utils/paths.ts";
 import { DEFAULT_BUS_NAME } from "./constants.ts";
 
 export const EVENTBRIDGE_SERVICE_ID = "eventbridge";
-const EVENTBRIDGE_ROOT = `/${EVENTBRIDGE_SERVICE_ID}`;
 
 export const RULE_TABS = { targets: "targets", details: "details" } as const;
 
@@ -20,30 +19,25 @@ export const EVENTBRIDGE_ROUTE_PATTERNS = {
   editSchedule: "schedules/:group/:name/edit",
 } as const;
 
-const fullPath = (pattern: string) => `${EVENTBRIDGE_ROOT}/${pattern}`;
+const fullPath = servicePath(EVENTBRIDGE_SERVICE_ID);
 
-const withParams = (path: string, params: Record<string, string>) =>
-  Object.keys(params).length ? `${path}?${new URLSearchParams(params)}` : path;
-const busParams = (bus?: string): Record<string, string> =>
-  bus && bus !== DEFAULT_BUS_NAME ? { [SEARCH_PARAMS.bus]: bus } : {};
+const withBus = (pattern: string, bus?: string) =>
+  withQuery(fullPath(pattern), { [SEARCH_PARAMS.bus]: bus === DEFAULT_BUS_NAME ? undefined : bus });
 
 // Group lọc bảng Schedules; "" là mọi group
-const groupParams = (group?: string): Record<string, string> =>
-  group ? { [SEARCH_PARAMS.group]: group } : {};
+const withGroup = (pattern: string, group?: string) =>
+  withQuery(fullPath(pattern), { [SEARCH_PARAMS.group]: group });
 
 export const eventbridgeRoutes = {
   buses: fullPath(EVENTBRIDGE_ROUTE_PATTERNS.buses),
-  rules: (bus?: string) => withParams(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.rules), busParams(bus)),
-  createRule: (bus?: string) =>
-    withParams(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.createRule), busParams(bus)),
+  rules: (bus?: string) => withBus(EVENTBRIDGE_ROUTE_PATTERNS.rules, bus),
+  createRule: (bus?: string) => withBus(EVENTBRIDGE_ROUTE_PATTERNS.createRule, bus),
   rule: (bus: string, rule: string) =>
     fillPath(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.rule), { bus, rule }),
   editRule: (bus: string, rule: string) =>
     fillPath(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.editRule), { bus, rule }),
-  schedules: (group?: string) =>
-    withParams(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.schedules), groupParams(group)),
-  createSchedule: (group?: string) =>
-    withParams(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.createSchedule), groupParams(group)),
+  schedules: (group?: string) => withGroup(EVENTBRIDGE_ROUTE_PATTERNS.schedules, group),
+  createSchedule: (group?: string) => withGroup(EVENTBRIDGE_ROUTE_PATTERNS.createSchedule, group),
   schedule: (group: string, name: string) =>
     fillPath(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.schedule), { group, name }),
   editSchedule: (group: string, name: string) =>

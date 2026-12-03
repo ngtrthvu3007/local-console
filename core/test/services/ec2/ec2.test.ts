@@ -85,8 +85,7 @@ describe("ACTION_ALLOWED", () => {
 });
 
 describe("ec2Routes", () => {
-  it("puts the default tab out of the URL", () => {
+  it("builds the instance link", () => {
     expect(ec2Routes.instance("i-1")).toBe("/ec2/instances/i-1");
-    expect(ec2Routes.instance("i-1", "user-data")).toBe("/ec2/instances/i-1?tab=user-data");
   });
 });

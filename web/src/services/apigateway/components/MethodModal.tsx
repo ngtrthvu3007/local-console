@@ -119,7 +119,7 @@ export function MethodModal({ apiId, resource, existingMethods, method, onDismis
         name='httpMethod'
         label='Method'
         description={`On ${resource.path}`}
-        options={available.map((name) => ({ value: name, label: name }))}
+        options={available.map((name) => ({ value: name }))}
         disabled={Boolean(method)}
       />
       {integration === "other" ? (

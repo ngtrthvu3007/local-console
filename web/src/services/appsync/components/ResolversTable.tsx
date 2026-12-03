@@ -88,7 +88,7 @@ export function ResolversTable({ apiId, rows, loading, compact }: Props) {
 
   const typeOptions = [
     { value: ALL_TYPES, label: "All types" },
-    ...types.map((type) => ({ value: type, label: type })),
+    ...types.map((type) => ({ value: type })),
   ];
 
   return (

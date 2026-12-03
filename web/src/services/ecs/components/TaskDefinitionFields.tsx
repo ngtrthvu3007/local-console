@@ -47,7 +47,7 @@ export function TaskDefinitionFields<TValues extends FieldValues>({
         label='Task definition'
         placeholder='Choose a task definition'
         empty='No active task definitions'
-        options={(families.data ?? []).map((name) => ({ value: name, label: name }))}
+        options={(families.data ?? []).map((name) => ({ value: name }))}
       />
       <FormSelect
         control={control}
