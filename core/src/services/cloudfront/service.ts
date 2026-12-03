@@ -1,4 +1,5 @@
-import type { CloudFrontClient, DistributionConfig } from "@aws-sdk/client-cloudfront";
+import type { CloudFrontClient } from "@aws-sdk/client-cloudfront";
+import { bindClient } from "#shared/utils/bindClient.ts";
 import {
   createDistribution,
   deleteDistribution,
@@ -10,17 +11,14 @@ import { createInvalidation, listInvalidations } from "./operations/invalidation
 import { listPolicyNames } from "./operations/policies.ts";
 
 // CloudFront là dữ liệu toàn cục: Floci trả cùng danh sách dù ký bằng region nào (spec 7 #13)
-export function createCloudFrontService(cloudfront: CloudFrontClient) {
-  return {
-    listDistributions: () => listDistributions(cloudfront),
-    getDistribution: (id: string) => getDistribution(cloudfront, id),
-    createDistribution: (config: DistributionConfig) => createDistribution(cloudfront, config),
-    updateDistribution: (id: string, change: (config: DistributionConfig) => DistributionConfig) =>
-      updateDistribution(cloudfront, id, change),
-    deleteDistribution: (id: string) => deleteDistribution(cloudfront, id),
-    listInvalidations: (id: string) => listInvalidations(cloudfront, id),
-    createInvalidation: (id: string, paths: readonly string[]) =>
-      createInvalidation(cloudfront, id, paths),
-    listPolicyNames: () => listPolicyNames(cloudfront),
-  };
-}
+export const createCloudFrontService = (cloudfront: CloudFrontClient) =>
+  bindClient(cloudfront, {
+    listDistributions,
+    getDistribution,
+    createDistribution,
+    updateDistribution,
+    deleteDistribution,
+    listInvalidations,
+    createInvalidation,
+    listPolicyNames,
+  });

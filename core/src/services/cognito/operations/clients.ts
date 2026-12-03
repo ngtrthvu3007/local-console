@@ -81,9 +81,6 @@ export const deleteClients = (
   poolId: string,
   clientIds: readonly string[],
 ) =>
-  runEach(
-    clientIds,
-    (clientId) => clientId,
-    (clientId) =>
-      cognito.send(new DeleteUserPoolClientCommand({ UserPoolId: poolId, ClientId: clientId })),
+  runEach(clientIds, String, (clientId) =>
+    cognito.send(new DeleteUserPoolClientCommand({ UserPoolId: poolId, ClientId: clientId })),
   );

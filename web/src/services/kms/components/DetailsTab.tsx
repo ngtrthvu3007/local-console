@@ -6,7 +6,7 @@ import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import { FormInput } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { LIST_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
@@ -80,8 +80,8 @@ export function DetailsTab({ row, compact }: { row: KeyRow; compact: boolean }) 
         <KeyValuePairs
           columns={compact ? 1 : DETAILS_COLUMNS}
           items={[
-            { label: "Key ID", value: <CopyButton variant='inline' text={keyId} label={keyId} /> },
-            { label: "ARN", value: <CopyButton variant='inline' text={arn} label={arn} /> },
+            { label: "Key ID", value: copyable(keyId) },
+            { label: "ARN", value: copyable(arn) },
             { label: "Status", value: <KeyStatus meta={meta} /> },
             { label: "Key type", value: keyTypeLabel(meta) },
             { label: "Key usage", value: keyUsageLabel(meta.KeyUsage) },

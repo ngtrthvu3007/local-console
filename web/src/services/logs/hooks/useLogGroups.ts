@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type Query } from "@tanstack/react-query";
 import { LOGS_KEYS, LOGS_QUERY_ROOT } from "@shared/logs/constants.ts";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useLogsService } from "@shared/logs/useLogsService.ts";
 
 export function useLogGroups(prefix: string) {
@@ -21,16 +22,10 @@ export function useLogGroup(name: string) {
   });
 }
 
-const useInvalidateLogs = () => {
-  const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: [LOGS_QUERY_ROOT] });
-};
-
 export function useCreateLogGroup() {
   const logs = useLogsService();
-  const invalidate = useInvalidateLogs();
 
-  return useMutation({ mutationFn: logs.createLogGroup, onSuccess: invalidate });
+  return useInvalidatingMutation(logs.createLogGroup, [LOGS_QUERY_ROOT]);
 }
 
 export function useDeleteLogGroups() {
@@ -55,10 +50,9 @@ export function useDeleteLogGroups() {
 
 export function usePutRetention(name: string) {
   const logs = useLogsService();
-  const invalidate = useInvalidateLogs();
 
-  return useMutation({
-    mutationFn: (days: number | undefined) => logs.putRetention({ name, days }),
-    onSuccess: invalidate,
-  });
+  return useInvalidatingMutation(
+    (days: number | undefined) => logs.putRetention({ name, days }),
+    [LOGS_QUERY_ROOT],
+  );
 }

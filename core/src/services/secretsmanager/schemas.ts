@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
 import type { DescribeSecretResponse, RotationRulesType } from "@aws-sdk/client-secrets-manager";
-import { enumOfKeys, isWholeNumberIn } from "#shared/validation/schemas.ts";
+import {
+  enumOfKeys,
+  isDuplicateAt,
+  isWholeNumberIn,
+  issueAdder,
+} from "#shared/validation/schemas.ts";
 import {
   DEFAULT_ROTATION_DAYS,
   ROTATION_DAYS,
@@ -18,13 +23,16 @@ import {
 const entrySchema = z.object({ key: z.string(), value: z.string() });
 
 const addKeyIssues = (entries: readonly { key: string }[], context: z.RefinementCtx) => {
-  const seenKeys = new Set<string>();
+  const keys = entries.map(({ key }) => key);
 
-  entries.forEach(({ key }, index) => {
-    const message = !key.trim() ? "Enter a key." : seenKeys.has(key) ? "Duplicate key." : undefined;
+  keys.forEach((key, index) => {
+    const message = !key.trim()
+      ? "Enter a key."
+      : isDuplicateAt(keys, index)
+        ? "Duplicate key."
+        : undefined;
 
-    seenKeys.add(key);
-    if (message) context.addIssue({ code: "custom", path: ["entries", index, "key"], message });
+    if (message) issueAdder(context)(["entries", index, "key"], message);
   });
 };
 
@@ -50,7 +58,7 @@ export const createSecretSchema = z
           ? "Use only letters, numbers and / _ + = . @ -"
           : undefined;
 
-    if (nameIssue) context.addIssue({ code: "custom", path: ["name"], message: nameIssue });
+    if (nameIssue) issueAdder(context)("name", nameIssue);
     if (type === "keyValue") addKeyIssues(entries, context);
   });
 
@@ -70,24 +78,12 @@ export const rotationSchema = z
   })
   .superRefine(({ enabled, lambdaArn, scheduleType, days, expression }, context) => {
     if (!enabled) return;
-    if (!lambdaArn)
-      context.addIssue({ code: "custom", path: ["lambdaArn"], message: "Choose a function." });
-
-    if (scheduleType === "days" && !isWholeNumberIn(days, ROTATION_DAYS)) {
-      context.addIssue({
-        code: "custom",
-        path: ["days"],
-        message: `Enter a whole number from ${ROTATION_DAYS.min} to ${ROTATION_DAYS.max}.`,
-      });
-    }
-
-    if (scheduleType === "expression" && !SCHEDULE_EXPRESSION_PATTERN.test(expression)) {
-      context.addIssue({
-        code: "custom",
-        path: ["expression"],
-        message: "Enter a rate(…) or cron(…) expression.",
-      });
-    }
+    const addIssue = issueAdder(context);
+    if (!lambdaArn) addIssue("lambdaArn", "Choose a function.");
+    if (scheduleType === "days" && !isWholeNumberIn(days, ROTATION_DAYS))
+      addIssue("days", `Enter a whole number from ${ROTATION_DAYS.min} to ${ROTATION_DAYS.max}.`);
+    if (scheduleType === "expression" && !SCHEDULE_EXPRESSION_PATTERN.test(expression))
+      addIssue("expression", "Enter a rate(…) or cron(…) expression.");
   })
   .transform((values) => ({
     ...values,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { enumOfKeys, wholeNumberIn } from "#shared/validation/schemas.ts";
+import { enumOfKeys, issueAdder, wholeNumberIn } from "#shared/validation/schemas.ts";
 import {
   API_KEY_DAYS,
   API_NAME_MAX_LENGTH,
@@ -60,10 +60,11 @@ export const dataSourceSchema = (existingNames: readonly string[]) =>
       description: z.string().trim(),
     })
     .superRefine((values, context) => {
+      const addIssue = issueAdder(context);
       if (values.type === DATA_SOURCE_TYPES.dynamodb && !values.tableName)
-        context.addIssue({ code: "custom", path: ["tableName"], message: "Choose a table." });
+        addIssue("tableName", "Choose a table.");
       if (values.type === DATA_SOURCE_TYPES.lambda && !values.functionArn)
-        context.addIssue({ code: "custom", path: ["functionArn"], message: "Choose a function." });
+        addIssue("functionArn", "Choose a function.");
     });
 export type DataSourceForm = z.input<ReturnType<typeof dataSourceSchema>>;
 
@@ -77,10 +78,10 @@ const codeShape = {
 
 type CodeValues = { runtime: string; code: string; request: string };
 const checkCode = (values: CodeValues, context: z.RefinementCtx) => {
-  if (values.runtime === RUNTIMES.js && !values.code.trim())
-    context.addIssue({ code: "custom", path: ["code"], message: "Enter the code." });
+  const addIssue = issueAdder(context);
+  if (values.runtime === RUNTIMES.js && !values.code.trim()) addIssue("code", "Enter the code.");
   if (values.runtime === RUNTIMES.vtl && !values.request.trim())
-    context.addIssue({ code: "custom", path: ["request"], message: "Enter the request template." });
+    addIssue("request", "Enter the request template.");
 };
 
 export const resolverSchema = z
@@ -92,14 +93,11 @@ export const resolverSchema = z
   })
   .superRefine((values, context) => {
     checkCode(values, context);
+    const addIssue = issueAdder(context);
     if (values.kind === RESOLVER_KINDS.unit && !values.dataSourceName)
-      context.addIssue({
-        code: "custom",
-        path: ["dataSourceName"],
-        message: "Choose a data source.",
-      });
+      addIssue("dataSourceName", "Choose a data source.");
     if (values.kind === RESOLVER_KINDS.pipeline && !values.functionIds.some(Boolean))
-      context.addIssue({ code: "custom", path: ["functionIds"], message: "Add a function." });
+      addIssue("functionIds", "Add a function.");
   });
 export type ResolverForm = z.input<typeof resolverSchema>;
 

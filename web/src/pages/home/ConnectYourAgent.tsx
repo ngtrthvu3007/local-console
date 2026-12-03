@@ -1,7 +1,8 @@
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { MCP_PATH, MCP_SERVER_NAME } from "@shared/constants.ts";
+import { ROUTES } from "@server/constants.ts";
+import { MCP_SERVER_NAME } from "@server/mcp/constants.ts";
 import { TabCodeBlock } from "./ConnectYourApp.tsx";
 
 const COPY_COMMAND_LABEL = "Copy command";
@@ -10,7 +11,7 @@ const JSON_INDENT = 2;
 
 export function ConnectYourAgent() {
   // Theo origin trang đang mở: user đổi cổng console vẫn chép đúng URL
-  const url = `${window.location.origin}${MCP_PATH}`;
+  const url = `${window.location.origin}${ROUTES.mcp}`;
 
   const tabs: TabsProps.Tab[] = [
     {

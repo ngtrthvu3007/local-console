@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { KeyActionInput, KeyManager, KeyRow, NewKey } from "@localconsole/core/kms";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useKmsService } from "./useKmsService.ts";
 
 export type { KeyRow };
@@ -32,12 +33,8 @@ export function useKeyExists(key: string) {
 
 export function useKeyAction() {
   const kms = useKmsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: KeyActionInput) => kms.keyAction(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [KMS_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation((input: KeyActionInput) => kms.keyAction(input), [KMS_QUERY_ROOT]);
 }
 
 export function useKeyPolicy(keyId: string) {
@@ -51,22 +48,14 @@ export function useKeyPolicy(keyId: string) {
 
 export function useUpdateDescription() {
   const kms = useKmsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: kms.updateDescription,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [KMS_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(kms.updateDescription, [KMS_QUERY_ROOT]);
 }
 
 export function useCreateKey() {
   const kms = useKmsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: NewKey) => kms.createKey(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [KMS_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation((input: NewKey) => kms.createKey(input), [KMS_QUERY_ROOT]);
 }
 
 export function useKeyOptions() {

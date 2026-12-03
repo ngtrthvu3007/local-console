@@ -1,5 +1,6 @@
+import { CreateBrokerCommand, DeleteBrokerCommand, MqClient } from "@aws-sdk/client-mq";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { amazonMq, consoleApi, consoleConfig, uniqueName, waitFor } from "./helpers.ts";
+import { consoleApi, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
 // Broker RabbitMQ thật do Floci bật; console gọi API quản lý của nó qua /api/mq
 const USERNAME = "lcit";
@@ -8,23 +9,24 @@ const auth = {
   authorization: `Basic ${Buffer.from(`${USERNAME}:${PASSWORD}`).toString("base64")}`,
 };
 const queue = uniqueName("queue");
-let region: string;
-let brokerId: string;
+let mq: MqClient;
+let brokerId: string | undefined;
 
 beforeAll(async () => {
-  region = (await consoleConfig()).region;
-  const created = await amazonMq(region, "POST", "/v1/brokers", {
-    brokerName: uniqueName("broker"),
-    engineType: "RABBITMQ",
-    engineVersion: "3.13",
-    hostInstanceType: "mq.t3.micro",
-    deploymentMode: "SINGLE_INSTANCE",
-    publiclyAccessible: false,
-    autoMinorVersionUpgrade: true,
-    users: [{ username: USERNAME, password: PASSWORD }],
-  });
-  expect(created.status, JSON.stringify(created.body)).toBe(200);
-  brokerId = created.body.brokerId;
+  mq = new MqClient(viaConsole((await consoleConfig()).region));
+  const created = await mq.send(
+    new CreateBrokerCommand({
+      BrokerName: uniqueName("broker"),
+      EngineType: "RABBITMQ",
+      EngineVersion: "3.13",
+      HostInstanceType: "mq.t3.micro",
+      DeploymentMode: "SINGLE_INSTANCE",
+      PubliclyAccessible: false,
+      AutoMinorVersionUpgrade: true,
+      Users: [{ Username: USERNAME, Password: PASSWORD }],
+    }),
+  );
+  brokerId = created.BrokerId;
   // Console trả 409 BrokerNotReady cho tới khi broker RUNNING và API quản lý trả lời
   await waitFor("RabbitMQ broker to answer through the console", async () => {
     const queues = await consoleApi("GET", `/api/mq/${brokerId}/queues`, { headers: auth });
@@ -33,7 +35,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (brokerId) await amazonMq(region, "DELETE", `/v1/brokers/${brokerId}`);
+  if (brokerId) await mq.send(new DeleteBrokerCommand({ BrokerId: brokerId }));
 });
 
 describe("RabbitMQ through /api/mq", () => {

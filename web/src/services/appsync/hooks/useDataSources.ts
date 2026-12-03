@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { SaveDataSourceInput } from "@localconsole/core/appsync";
 import { APPSYNC_QUERY_ROOT } from "./useApis.ts";
 import { useAppSyncService } from "./useAppSyncService.ts";
@@ -16,20 +17,18 @@ export function useDataSources(apiId: string) {
 
 export function useSaveDataSource(apiId: string) {
   const appsync = useAppSyncService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: SaveDataSourceInput) => appsync.saveDataSource(apiId, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: dataSourcesQueryKey(apiId) }),
-  });
+  return useInvalidatingMutation(
+    (input: SaveDataSourceInput) => appsync.saveDataSource(apiId, input),
+    dataSourcesQueryKey(apiId),
+  );
 }
 
 export function useDeleteDataSource(apiId: string) {
   const appsync = useAppSyncService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (name: string) => appsync.deleteDataSource(apiId, name),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: dataSourcesQueryKey(apiId) }),
-  });
+  return useInvalidatingMutation(
+    (name: string) => appsync.deleteDataSource(apiId, name),
+    dataSourcesQueryKey(apiId),
+  );
 }

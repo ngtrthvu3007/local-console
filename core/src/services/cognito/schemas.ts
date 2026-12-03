@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isWholeNumberIn } from "#shared/validation/schemas.ts";
+import { isWholeNumberIn, issueAdder } from "#shared/validation/schemas.ts";
 import {
   DeliveryMediumType,
   ExplicitAuthFlowsType,
@@ -78,8 +78,7 @@ export const createUserSchema = (signInWithEmail: boolean) =>
       inviteSms: z.boolean(),
     })
     .superRefine((form, context) => {
-      const fail = (path: string, message: string) =>
-        context.addIssue({ code: "custom", path: [path], message });
+      const fail = issueAdder(context);
       if (!signInWithEmail && !form.username) fail("username", USER_FORM_ERRORS.username);
       if ((signInWithEmail || form.inviteEmail) && !form.email)
         fail("email", USER_FORM_ERRORS.email);
@@ -200,37 +199,15 @@ export const clientSchema = z
   })
   .superRefine((form, context) => {
     // Floci từ chối URL khi tắt OAuth, AWS từ chối trộn client_credentials với code / implicit
+    const addIssue = issueAdder(context);
     if (!form.oauthFlows.length && (form.callbackUrls.length || form.logoutUrls.length))
-      context.addIssue({
-        code: "custom",
-        path: ["callbackUrls"],
-        message: CLIENT_FORM_ERRORS.urlsNeedFlow,
-      });
-
+      addIssue("callbackUrls", CLIENT_FORM_ERRORS.urlsNeedFlow);
     const needsCallback = form.oauthFlows.some((flow) => FLOWS_NEEDING_CALLBACK.includes(flow));
-
     if (needsCallback && form.oauthFlows.includes(OAuthFlowType.client_credentials))
-      context.addIssue({
-        code: "custom",
-        path: ["oauthFlows"],
-        message: CLIENT_FORM_ERRORS.clientCredentialsMix,
-      });
-
+      addIssue("oauthFlows", CLIENT_FORM_ERRORS.clientCredentialsMix);
     if (!needsCallback) return;
-
-    if (!form.callbackUrls.length)
-      context.addIssue({
-        code: "custom",
-        path: ["callbackUrls"],
-        message: CLIENT_FORM_ERRORS.callbackRequired,
-      });
-
-    if (!form.scopes.length)
-      context.addIssue({
-        code: "custom",
-        path: ["scopes"],
-        message: CLIENT_FORM_ERRORS.scopeRequired,
-      });
+    if (!form.callbackUrls.length) addIssue("callbackUrls", CLIENT_FORM_ERRORS.callbackRequired);
+    if (!form.scopes.length) addIssue("scopes", CLIENT_FORM_ERRORS.scopeRequired);
   });
 
 export type ClientForm = z.input<typeof clientSchema>;
@@ -355,13 +332,12 @@ export const providerEditSchema = z
 
     for (const field of OIDC_URL_FIELDS)
       if (!z.url().safeParse(form[field]).success)
-        context.addIssue({ code: "custom", path: [field], message: PROVIDER_FORM_ERRORS.url });
+        issueAdder(context)(field, PROVIDER_FORM_ERRORS.url);
   });
 
 export const providerSchema = providerEditSchema.superRefine((form, context) => {
   if (form.type !== PROVIDER_TYPES.OIDC) return;
-  if (!OIDC_NAME_PATTERN.test(form.name))
-    context.addIssue({ code: "custom", path: ["name"], message: PROVIDER_FORM_ERRORS.name });
+  if (!OIDC_NAME_PATTERN.test(form.name)) issueAdder(context)("name", PROVIDER_FORM_ERRORS.name);
 });
 
 export type ProviderForm = z.input<typeof providerSchema>;

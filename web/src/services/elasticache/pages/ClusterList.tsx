@@ -1,19 +1,18 @@
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -51,15 +50,7 @@ function ClusterName({
 
 // Copy endpoint ngay trong ô: việc dev làm nhiều nhất ở màn này
 const EndpointCell = ({ cluster }: { cluster: Cluster }) =>
-  cluster.endpoint ? (
-    <CopyButton
-      variant='inline'
-      text={addressText(cluster.endpoint)}
-      label={addressText(cluster.endpoint)}
-    />
-  ) : (
-    <>{NOT_AVAILABLE}</>
-  );
+  copyable(cluster.endpoint && addressText(cluster.endpoint));
 
 export function ClusterList() {
   useBreadcrumbs(elasticacheBaseCrumbs);
@@ -88,12 +79,7 @@ export function ClusterList() {
     useCollection<Cluster>(clusters.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: ID_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -133,17 +119,17 @@ export function ClusterList() {
     {
       ...nameColumn,
       cell: (cluster) => (
-        <div>
-          <ClusterName cluster={cluster} follow={follow} />
-          <Box variant='small' display='block' color='text-body-secondary'>
+        <TwoLineCell
+          primary={<ClusterName cluster={cluster} follow={follow} />}
+          secondary={
             <SpaceBetween direction='horizontal' size='xxs' alignItems='center'>
               {cluster.endpoint && <EndpointCell cluster={cluster} />}
               {/* SpaceBetween cần key từ con: chữ trần phải bọc thẻ */}
               {cluster.endpoint && <span>{DETAIL_SEPARATOR}</span>}
               <span>{pluralize(cluster.nodes.length, "node")}</span>
             </SpaceBetween>
-          </Box>
-        </div>
+          }
+        />
       ),
     },
     engineColumn,

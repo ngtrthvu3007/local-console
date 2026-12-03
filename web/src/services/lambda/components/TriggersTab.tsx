@@ -39,9 +39,6 @@ import { OtherSenders } from "../../integrations/components/OtherSenders.tsx";
 import { AddTriggerModal } from "./AddTriggerModal.tsx";
 import { EditTriggerModal } from "./EditTriggerModal.tsx";
 
-const MODALS = { add: "add", edit: "edit", delete: "delete" } as const;
-type ModalId = (typeof MODALS)[keyof typeof MODALS];
-
 function StateCell({ row }: { row: TriggerRow }) {
   const state = row.mapping?.State;
   if (!state) return <>{NOT_AVAILABLE}</>;
@@ -140,7 +137,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
   const editTrigger = useEditTrigger(functionName);
   const setEnabled = useSetTriggerEnabled(functionName);
   const [selected, setSelected] = useState<TriggerRow[]>([]);
-  const [openModal, setOpenModal] = useState<ModalId | null>(null);
+  const [openModal, setOpenModal] = useState<"add" | "edit" | "delete" | null>(null);
   const rows = triggers.data ?? [];
   const single = selected[0];
   // Bật/tắt được mọi trigger dạng event source mapping (SQS, DynamoDB)
@@ -217,10 +214,10 @@ export function TriggersTab({ functionName, functionArn }: Props) {
       text: "Edit",
       // Chỉ trigger dạng event source mapping (SQS, DynamoDB, Kinesis) có tùy chọn để sửa
       disabled: !single?.mapping || !EDITABLE_SOURCES.includes(single.source),
-      onClick: () => setOpenModal(MODALS.edit),
+      onClick: () => setOpenModal("edit"),
     },
-    { id: "delete", text: "Delete", disabled: !single, onClick: () => setOpenModal(MODALS.delete) },
-    { id: "add", text: "Add trigger", primary: true, onClick: () => setOpenModal(MODALS.add) },
+    { id: "delete", text: "Delete", disabled: !single, onClick: () => setOpenModal("delete") },
+    { id: "add", text: "Add trigger", primary: true, onClick: () => setOpenModal("add") },
   ];
 
   const header = (
@@ -283,7 +280,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
         />
         <OtherSenders arn={functionArn} kinds={FUNCTION_SENDER_KINDS} />
       </SpaceBetween>
-      {openModal === MODALS.add && (
+      {openModal === "add" && (
         <AddTriggerModal
           linkedSourceArns={(triggers.data ?? []).flatMap(
             (row) => row.mapping?.EventSourceArn ?? [],
@@ -293,7 +290,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
           onDismiss={closeModal}
         />
       )}
-      {openModal === MODALS.edit && single && (
+      {openModal === "edit" && single && (
         <EditTriggerModal
           row={single}
           saving={editTrigger.isPending}
@@ -303,7 +300,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
       )}
       {single && (
         <ConfirmModal
-          visible={openModal === MODALS.delete}
+          visible={openModal === "delete"}
           header='Delete trigger?'
           actionText='Delete'
           loading={deleteTrigger.isPending}

@@ -1,8 +1,6 @@
 import { useWatch } from "react-hook-form";
 import { useNavigate } from "react-router";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
@@ -11,9 +9,8 @@ import {
   FormInput,
   FormTiles,
 } from "@shared/components/form/FormFields.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
@@ -55,7 +52,6 @@ const INITIAL_VALUES: CreateTopicForm = {
 
 export function CreateTopic() {
   useBreadcrumbs([...snsBaseCrumbs, { text: "Create topic", href: snsRoutes.createTopic }]);
-  const follow = useFollow();
   const navigate = useNavigate();
   const createTopic = useCreateTopic();
   const form = useZodForm(createTopicSchema, INITIAL_VALUES);
@@ -73,64 +69,52 @@ export function CreateTopic() {
     ),
   );
 
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={snsRoutes.topics} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={createTopic.isPending}>
-        Create topic
-      </Button>
-    </ResponsiveActions>
-  );
-
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title='Create topic'
+      cancelHref={snsRoutes.topics}
+      actionText='Create topic'
+      loading={createTopic.isPending}
+      onSubmit={submit}
     >
-      <Form header={<Header variant='h1'>Create topic</Header>} actions={actions}>
-        <Container header={<Header variant='h2'>Details</Header>}>
-          <SpaceBetween size='l'>
-            <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
-            <FormInput
+      <Container header={<Header variant='h2'>Details</Header>}>
+        <SpaceBetween size='l'>
+          <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
+          <FormInput
+            control={form.control}
+            name='name'
+            label='Name'
+            constraintText={NAME_CONSTRAINT}
+            placeholder={type === "fifo" ? `order-events${FIFO_SUFFIX}` : "order-events"}
+            autoFocus
+          />
+          {type === "fifo" && (
+            <FormCheckbox
               control={form.control}
-              name='name'
-              label='Name'
-              constraintText={NAME_CONSTRAINT}
-              placeholder={type === "fifo" ? `order-events${FIFO_SUFFIX}` : "order-events"}
-              autoFocus
+              name='contentBasedDedup'
+              text='Content-based deduplication'
+              description='Use a hash of the body as the deduplication ID, so publishers can leave it out.'
             />
-            {type === "fifo" && (
-              <FormCheckbox
-                control={form.control}
-                name='contentBasedDedup'
-                text='Content-based deduplication'
-                description='Use a hash of the body as the deduplication ID, so publishers can leave it out.'
-              />
-            )}
-          </SpaceBetween>
-        </Container>
-        <Container header={<Header variant='h2'>Encryption</Header>}>
-          <SpaceBetween size='l'>
-            <FormToggle
+          )}
+        </SpaceBetween>
+      </Container>
+      <Container header={<Header variant='h2'>Encryption</Header>}>
+        <SpaceBetween size='l'>
+          <FormToggle
+            control={form.control}
+            name='encrypted'
+            text='Encrypt messages with a KMS key'
+          />
+          {encrypted && (
+            <FormKeySelect
               control={form.control}
-              name='encrypted'
-              text='Encrypt messages with a KMS key'
+              name='kmsKeyId'
+              label='Encryption key'
+              defaultLabel={defaultKeyLabel(SNS_KEY_SERVICE)}
             />
-            {encrypted && (
-              <FormKeySelect
-                control={form.control}
-                name='kmsKeyId'
-                label='Encryption key'
-                defaultLabel={defaultKeyLabel(SNS_KEY_SERVICE)}
-              />
-            )}
-          </SpaceBetween>
-        </Container>
-      </Form>
-    </form>
+          )}
+        </SpaceBetween>
+      </Container>
+    </FormPage>
   );
 }

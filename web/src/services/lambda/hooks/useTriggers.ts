@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type {
   AddTriggerInput,
   MappingOptions,
   StreamTriggerInput,
   TriggerRow,
 } from "@localconsole/core/lambda";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { SNS_QUERY_ROOT } from "../../sns/hooks/useTopics.ts";
 import { functionQueryKey, LAMBDA_QUERY_ROOT } from "./useFunctions.ts";
 import { useLambdaService } from "./useLambdaService.ts";
@@ -25,17 +26,8 @@ function useTriggerMutation<TInput>(
   functionName: string,
   run: (input: TInput) => Promise<unknown>,
 ) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: run,
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: triggersQueryKey(functionName) }),
-        // Xóa trigger SNS là xóa subscription, nên danh sách bên SNS cũng đổi
-        queryClient.invalidateQueries({ queryKey: [SNS_QUERY_ROOT] }),
-      ]),
-  });
+  // Xóa trigger SNS là xóa subscription, nên danh sách bên SNS cũng đổi
+  return useInvalidatingMutation(run, triggersQueryKey(functionName), [SNS_QUERY_ROOT]);
 }
 
 // Trigger của một stream (DynamoDB Stream, Kinesis), xem từ trang của nguồn
@@ -57,13 +49,12 @@ export function useStreamTriggers(streamArn?: string) {
 
 export function useAddStreamTrigger(streamArn: string) {
   const lambda = useLambdaService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: Omit<StreamTriggerInput, "streamArn">) =>
+  return useInvalidatingMutation(
+    (input: Omit<StreamTriggerInput, "streamArn">) =>
       lambda.createStreamTrigger({ ...input, streamArn }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: streamTriggersQueryKey(streamArn) }),
-  });
+    streamTriggersQueryKey(streamArn),
+  );
 }
 
 export function useAddTrigger(functionName: string, functionArn: string) {

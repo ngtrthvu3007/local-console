@@ -1,9 +1,6 @@
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useWatch } from "react-hook-form";
 import { useNavigate } from "react-router";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
@@ -12,8 +9,8 @@ import {
   FormRadioGroup,
   FormTiles,
 } from "@shared/components/form/FormFields.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
@@ -56,7 +53,6 @@ const ENCRYPTION_ITEMS = [
 
 export function CreateQueue() {
   useBreadcrumbs([...sqsBaseCrumbs, { text: "Create queue", href: sqsRoutes.createQueue }]);
-  const follow = useFollow();
   const navigate = useNavigate();
   const createQueue = useCreateQueue();
   const form = useZodForm(createQueueSchema, INITIAL_VALUES);
@@ -74,66 +70,54 @@ export function CreateQueue() {
     ),
   );
 
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={sqsRoutes.queues} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={createQueue.isPending}>
-        Create queue
-      </Button>
-    </ResponsiveActions>
-  );
-
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title='Create queue'
+      cancelHref={sqsRoutes.queues}
+      actionText='Create queue'
+      loading={createQueue.isPending}
+      onSubmit={submit}
     >
-      <Form header={<Header variant='h1'>Create queue</Header>} actions={actions}>
-        <Container
-          header={
-            <Header variant='h2' description='Default SQS settings. Change them later in Settings.'>
-              Details
-            </Header>
-          }
-        >
-          <SpaceBetween size='l'>
-            <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
-            <FormInput
+      <Container
+        header={
+          <Header variant='h2' description='Default SQS settings. Change them later in Settings.'>
+            Details
+          </Header>
+        }
+      >
+        <SpaceBetween size='l'>
+          <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
+          <FormInput
+            control={form.control}
+            name='name'
+            label='Name'
+            constraintText={NAME_CONSTRAINT}
+            placeholder={type === "fifo" ? `orders${FIFO_SUFFIX}` : "orders"}
+            autoFocus
+          />
+          {type === "fifo" && (
+            <FormCheckbox
               control={form.control}
-              name='name'
-              label='Name'
-              constraintText={NAME_CONSTRAINT}
-              placeholder={type === "fifo" ? `orders${FIFO_SUFFIX}` : "orders"}
-              autoFocus
+              name='contentBasedDedup'
+              text='Content-based deduplication'
+              description='Use a hash of the body as the deduplication ID, so senders can leave it out.'
             />
-            {type === "fifo" && (
-              <FormCheckbox
-                control={form.control}
-                name='contentBasedDedup'
-                text='Content-based deduplication'
-                description='Use a hash of the body as the deduplication ID, so senders can leave it out.'
-              />
-            )}
-          </SpaceBetween>
-        </Container>
-        <Container header={<Header variant='h2'>Encryption</Header>}>
-          <SpaceBetween size='l'>
-            <FormRadioGroup control={form.control} name='encryption' items={ENCRYPTION_ITEMS} />
-            {encryption === QUEUE_ENCRYPTION.sseKms && (
-              <FormKeySelect
-                control={form.control}
-                name='kmsKeyId'
-                label='Encryption key'
-                defaultLabel={defaultKeyLabel(SQS_KEY_SERVICE)}
-              />
-            )}
-          </SpaceBetween>
-        </Container>
-      </Form>
-    </form>
+          )}
+        </SpaceBetween>
+      </Container>
+      <Container header={<Header variant='h2'>Encryption</Header>}>
+        <SpaceBetween size='l'>
+          <FormRadioGroup control={form.control} name='encryption' items={ENCRYPTION_ITEMS} />
+          {encryption === QUEUE_ENCRYPTION.sseKms && (
+            <FormKeySelect
+              control={form.control}
+              name='kmsKeyId'
+              label='Encryption key'
+              defaultLabel={defaultKeyLabel(SQS_KEY_SERVICE)}
+            />
+          )}
+        </SpaceBetween>
+      </Container>
+    </FormPage>
   );
 }

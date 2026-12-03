@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
-import { issueAdder } from "#shared/validation/schemas.ts";
-import { enumOfKeys } from "#shared/validation/schemas.ts";
+import { enumOfKeys, isDuplicateAt, issueAdder } from "#shared/validation/schemas.ts";
 import { formatBytes } from "#shared/utils/format.ts";
 import {
   TABLE_ENCRYPTION,
@@ -84,17 +83,15 @@ export const createTableSchema = z
     checkType(values.partitionKey, ["partitionKey", "type"]);
     checkType(values.sortKey, ["sortKey", "type"]);
 
-    const indexNames = new Set<string>();
+    const indexNames = values.indexes.map((index) => index.name);
 
     values.indexes.forEach((index, position) => {
       const nameResult = resourceName("index").safeParse(index.name);
 
       if (!nameResult.success)
         addIssue(["indexes", position, "name"], nameResult.error.issues[0].message);
-      else if (indexNames.has(index.name))
+      else if (isDuplicateAt(indexNames, position))
         addIssue(["indexes", position, "name"], "Duplicate index name.");
-
-      indexNames.add(index.name);
 
       if (!index.partitionKey.name) {
         addIssue(["indexes", position, "partitionKey", "name"], "Enter a partition key name.");

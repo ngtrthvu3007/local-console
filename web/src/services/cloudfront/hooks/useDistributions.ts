@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { DistributionConfig } from "@aws-sdk/client-cloudfront";
 import { useCloudFrontService } from "./useCloudFrontService.ts";
 
@@ -23,33 +24,24 @@ export function useDistribution(id: string) {
 
 export function useUpdateDistribution(id: string) {
   const cloudfront = useCloudFrontService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (change: (config: DistributionConfig) => DistributionConfig) =>
+  return useInvalidatingMutation(
+    (change: (config: DistributionConfig) => DistributionConfig) =>
       cloudfront.updateDistribution(id, change),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [CLOUDFRONT_QUERY_ROOT] }),
-  });
+    [CLOUDFRONT_QUERY_ROOT],
+  );
 }
 
 export function useDeleteDistribution() {
   const cloudfront = useCloudFrontService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: cloudfront.deleteDistribution,
-    // Chỉ làm mới danh sách: tải lại chi tiết của distribution vừa xóa thì Floci trả 404, trình duyệt ghi
-    // console.error trước khi trang chi tiết kịp chuyển về danh sách
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: distributionsQueryKey }),
-  });
+  // Chỉ làm mới danh sách: tải lại chi tiết của distribution vừa xóa thì Floci trả 404, trình duyệt ghi
+  // console.error trước khi trang chi tiết kịp chuyển về danh sách
+  return useInvalidatingMutation(cloudfront.deleteDistribution, distributionsQueryKey);
 }
 
 export function useCreateDistribution() {
   const cloudfront = useCloudFrontService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: cloudfront.createDistribution,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [CLOUDFRONT_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(cloudfront.createDistribution, [CLOUDFRONT_QUERY_ROOT]);
 }

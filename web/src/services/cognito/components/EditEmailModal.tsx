@@ -43,7 +43,7 @@ export function EditEmailModal({ pool, poolId, onDismiss }: Props) {
 
   // Identity hiện tại luôn là option (kể cả đã bị xoá) để select không trống
   const options = [...new Set([...(initial.identity ? [initial.identity] : []), ...names])].map(
-    (value) => ({ value, label: value }),
+    (value) => ({ value }),
   );
 
   const submit = form.handleSubmit((values) =>

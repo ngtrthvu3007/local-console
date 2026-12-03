@@ -4,7 +4,6 @@ import {
   type InitiateAuthResponse,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { MILLISECONDS_PER_SECOND } from "#shared/constants.ts";
-import { fromBase64, toBase64 } from "#shared/utils/encoding.ts";
 import {
   CHALLENGE_USERNAME_PARAMETER,
   CODE_FLOW,
@@ -28,9 +27,9 @@ type JwtPayload = Record<string, unknown> & {
   "cognito:groups"?: string[];
 };
 
-// base64url → UTF-8: claim có dấu (tên tiếng Việt) cần TextDecoder
+// Claim có dấu (tên tiếng Việt) cần TextDecoder
 const decodeJwtPart = (part: string) =>
-  JSON.parse(new TextDecoder().decode(fromBase64(part.replaceAll("-", "+").replaceAll("_", "/"))));
+  JSON.parse(new TextDecoder().decode(Uint8Array.fromBase64(part, { alphabet: "base64url" })));
 
 // Chỉ đọc claim để hiện token; chữ ký do service nhận token kiểm
 export function decodeJwt(token: string): { header: Record<string, unknown>; payload: JwtPayload } {
@@ -62,7 +61,7 @@ export async function secretHash(
     encoder.encode(username + clientId),
   );
 
-  return toBase64(new Uint8Array(signature));
+  return new Uint8Array(signature).toBase64();
 }
 
 // exp của JWT tính bằng giây

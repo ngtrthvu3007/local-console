@@ -23,12 +23,7 @@ export function SignIn({ brokerName, error, username = "", onSignIn }: Props) {
   );
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-    >
+    <form onSubmit={submit}>
       <Container
         header={
           <Header

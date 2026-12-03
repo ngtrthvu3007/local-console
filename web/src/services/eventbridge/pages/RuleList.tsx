@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useCollection } from "@cloudscape-design/collection-hooks";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
@@ -12,9 +11,9 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { pluralize } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -22,7 +21,7 @@ import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { BusSenders } from "../components/BusSenders.tsx";
-import { EnabledState } from "../components/EnabledState.tsx";
+import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { DeleteRulesModal } from "../components/DeleteRulesModal.tsx";
 import {
   DEFAULT_BUS_NAME,
@@ -83,12 +82,7 @@ export function RuleList() {
             />
           ),
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -130,7 +124,7 @@ export function RuleList() {
   const wideColumns: TableProps.ColumnDefinition<RuleRow>[] = [
     nameColumn,
     { id: "type", header: "Type", cell: (rule) => RULE_TYPES[ruleType(rule)] },
-    { id: "state", header: "State", cell: (rule) => <EnabledState enabled={rule.enabled} /> },
+    { id: "state", header: "State", cell: (rule) => <EnabledStatus enabled={rule.enabled} /> },
     {
       id: "targets",
       header: <FigureHeader>Targets</FigureHeader>,
@@ -143,15 +137,15 @@ export function RuleList() {
     {
       ...nameColumn,
       cell: (rule) => (
-        <div>
-          <SpaceBetween size='xs' direction='horizontal'>
-            {nameLink(rule)}
-            <EnabledState enabled={rule.enabled} />
-          </SpaceBetween>
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[RULE_TYPES[ruleType(rule)], pluralize(rule.targets, "target")].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={
+            <SpaceBetween size='xs' direction='horizontal'>
+              {nameLink(rule)}
+              <EnabledStatus enabled={rule.enabled} />
+            </SpaceBetween>
+          }
+          secondary={[RULE_TYPES[ruleType(rule)], pluralize(rule.targets, "target")]}
+        />
       ),
     },
   ];
@@ -181,10 +175,7 @@ export function RuleList() {
     },
   ];
 
-  const busOptions = (buses.data ?? [{ name: bus }]).map(({ name }) => ({
-    value: name,
-    label: name,
-  }));
+  const busOptions = (buses.data ?? [{ name: bus }]).map(({ name }) => ({ value: name }));
 
   const header = (
     <Header

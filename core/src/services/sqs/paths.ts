@@ -1,7 +1,6 @@
-import { fillPath, withTab } from "#shared/utils/paths.ts";
+import { fillPath, servicePath, withTab } from "#shared/utils/paths.ts";
 
 export const SQS_SERVICE_ID = "sqs";
-const SQS_ROOT = `/${SQS_SERVICE_ID}`;
 
 export const QUEUE_TABS = {
   messages: "messages",
@@ -18,7 +17,7 @@ export const SQS_ROUTE_PATTERNS = {
   queue: "queues/:queue",
 } as const;
 
-const fullPath = (pattern: string) => `${SQS_ROOT}/${pattern}`;
+const fullPath = servicePath(SQS_SERVICE_ID);
 
 export const sqsRoutes = {
   queues: fullPath(SQS_ROUTE_PATTERNS.queues),

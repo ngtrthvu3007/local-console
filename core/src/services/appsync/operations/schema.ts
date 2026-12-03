@@ -5,6 +5,7 @@ import {
   type AppSyncClient,
 } from "@aws-sdk/client-appsync";
 import { orEmptyWhenNotFound } from "#shared/aws/errors.ts";
+import { sleep } from "#shared/utils/bulk.ts";
 import { schemaErrors, sdlOfIntrospection } from "#services/appsync/apis.ts";
 import { SCHEMA_POLL, SCHEMA_STATUS, SCHEMA_TIMEOUT } from "#services/appsync/constants.ts";
 
@@ -12,7 +13,6 @@ import { SCHEMA_POLL, SCHEMA_STATUS, SCHEMA_TIMEOUT } from "#services/appsync/co
 const SCHEMA_FORMAT = "SDL";
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // SDL đã lưu; null = API chưa có schema (Floci trả 404, spec 7 #17)
 export const getSchema = (appsync: AppSyncClient, apiId: string) =>

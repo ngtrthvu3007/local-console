@@ -59,8 +59,4 @@ export async function createCluster(ecs: ECSClient, name: string) {
 
 // Còn service / task thì Floci từ chối như AWS; lỗi gốc hiện theo từng cluster
 export const deleteClusters = (ecs: ECSClient, names: readonly string[]) =>
-  runEach(
-    names,
-    (name) => name,
-    (name) => ecs.send(new DeleteClusterCommand({ cluster: name })),
-  );
+  runEach(names, String, (name) => ecs.send(new DeleteClusterCommand({ cluster: name })));

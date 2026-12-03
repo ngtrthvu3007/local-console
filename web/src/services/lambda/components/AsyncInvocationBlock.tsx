@@ -149,13 +149,10 @@ function AsyncInvocationModal({ name, initial, onDismiss }: ModalProps) {
   );
 }
 
-const MODALS = { edit: "edit", remove: "remove" } as const;
-type ModalId = (typeof MODALS)[keyof typeof MODALS];
-
 export function AsyncInvocationBlock({ name }: { name: string }) {
   const config = useAsyncInvocation(name);
   const remove = useRemoveAsyncInvocation(name);
-  const [openModal, setOpenModal] = useState<ModalId | null>(null);
+  const [openModal, setOpenModal] = useState<"edit" | "remove" | null>(null);
   const closeModal = () => setOpenModal(null);
   const current = config.data ?? undefined;
   const values = fromInvokeConfig(current);
@@ -165,10 +162,10 @@ export function AsyncInvocationBlock({ name }: { name: string }) {
       variant='h2'
       actions={
         <SpaceBetween size='xs' direction='horizontal'>
-          <Button disabled={!current} onClick={() => setOpenModal(MODALS.remove)}>
+          <Button disabled={!current} onClick={() => setOpenModal("remove")}>
             Remove
           </Button>
-          <Button disabled={config.isLoading} onClick={() => setOpenModal(MODALS.edit)}>
+          <Button disabled={config.isLoading} onClick={() => setOpenModal("edit")}>
             Edit
           </Button>
         </SpaceBetween>
@@ -204,11 +201,11 @@ export function AsyncInvocationBlock({ name }: { name: string }) {
           <Box color='text-body-secondary'>{HINT}</Box>
         </SpaceBetween>
       </Container>
-      {openModal === MODALS.edit && (
+      {openModal === "edit" && (
         <AsyncInvocationModal name={name} initial={values} onDismiss={closeModal} />
       )}
       <ConfirmModal
-        visible={openModal === MODALS.remove}
+        visible={openModal === "remove"}
         header='Remove asynchronous invocation settings?'
         actionText='Remove'
         loading={remove.isPending}

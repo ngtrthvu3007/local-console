@@ -1,11 +1,8 @@
-import type { StatusIndicatorProps } from "@cloudscape-design/components/status-indicator";
+import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { FORWARD_CONTAINER_PREFIX } from "@localconsole/core/docdb";
 
-export const CLUSTER_STATUS_STYLES: Record<
-  string,
-  { label: string; type: StatusIndicatorProps.Type }
-> = {
+export const CLUSTER_STATUS_STYLES: StatusStyles = {
   available: { label: "Available", type: "success" },
   creating: { label: "Creating", type: "in-progress" },
   modifying: { label: "Modifying", type: "in-progress" },

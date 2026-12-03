@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RunTaskCommandInput } from "@aws-sdk/client-ecs";
 import { STATUS, type TaskFilter } from "@localconsole/core/ecs";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { clusterKey, useEcsService } from "./useEcsService.ts";
 
 // Task đang chạy thì tự hỏi lại: trạng thái đổi trong vài giây (pull image, chạy, dừng)
@@ -43,11 +44,10 @@ export function useRunTask() {
 
 export function useStopTasks(cluster: string) {
   const ecs = useEcsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (arns: readonly string[]) => ecs.stopTasks(cluster, arns),
-    // Cả danh sách task lẫn số đếm trên header cluster
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: clusterKey(cluster) }),
-  });
+  // Cả danh sách task lẫn số đếm trên header cluster
+  return useInvalidatingMutation(
+    (arns: readonly string[]) => ecs.stopTasks(cluster, arns),
+    clusterKey(cluster),
+  );
 }

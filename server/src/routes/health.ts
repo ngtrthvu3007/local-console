@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { FLOCI_HEALTH_PATH, HEALTH_TIMEOUT_MS, ROUTES } from "../constants.ts";
+import { FLOCI_ENDPOINTS } from "@localconsole/core/shared";
+import { HEALTH_TIMEOUT_MS, ROUTES } from "../constants.ts";
 
 const NO_RESPONSE = "No response";
 
@@ -13,7 +14,7 @@ export function healthRouter(endpoint: string): Router {
   const router = Router();
   router.get(ROUTES.health, async (_request, response) => {
     try {
-      const flociResponse = await fetch(new URL(FLOCI_HEALTH_PATH, endpoint), {
+      const flociResponse = await fetch(new URL(FLOCI_ENDPOINTS.health, endpoint), {
         signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
       });
       if (!flociResponse.ok) throw new Error(`Floci responded with HTTP ${flociResponse.status}`);

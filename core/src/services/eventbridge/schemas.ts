@@ -4,6 +4,7 @@ import {
   enumOfKeys,
   issueAdder,
   jsonObjectText,
+  nameText,
   wholeNumberIn,
   type AddIssue,
 } from "#shared/validation/schemas.ts";
@@ -24,15 +25,12 @@ import { ADDABLE_TARGET_KINDS } from "./targets.ts";
 
 // Tên bus, rule, schedule và schedule group chung một luật; chỉ khác nhãn và độ dài tối đa
 const nameSchema = (label: string, maxLength: number) =>
-  z
-    .string()
-    .trim()
-    .min(1, `Enter ${label} name.`)
-    .max(maxLength, `Must be at most ${maxLength} characters.`)
-    .regex(
-      NAME_PATTERN,
-      "Use only letters, numbers, periods (.), hyphens (-) and underscores (_).",
-    );
+  nameText(
+    `${label} name`,
+    maxLength,
+    NAME_PATTERN,
+    "Use only letters, numbers, periods (.), hyphens (-) and underscores (_).",
+  );
 
 export const createBusSchema = z.object({
   name: nameSchema("an event bus", BUS_NAME_MAX_LENGTH).refine(

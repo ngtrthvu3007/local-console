@@ -46,7 +46,7 @@ export function SetConfigurationSetModal({ identity, current, onDismiss }: Props
         name='configurationSet'
         label='Default configuration set'
         description='Mail sent from this identity without a configuration set uses this one.'
-        options={[NONE, ...(sets.data ?? []).map((name) => ({ value: name, label: name }))]}
+        options={[NONE, ...(sets.data ?? []).map((name) => ({ value: name }))]}
       />
     </FormModal>
   );

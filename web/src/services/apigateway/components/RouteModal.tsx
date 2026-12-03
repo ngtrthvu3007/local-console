@@ -38,7 +38,7 @@ import { LambdaFunctionFields } from "./LambdaFunctionFields.tsx";
 import { INTEGRATION_ITEMS, authorizationOptions, authorizationValue } from "./MethodModal.tsx";
 
 const ROOT_PATH = "/";
-const METHOD_OPTIONS = METHOD_ORDER.map((name) => ({ value: name, label: name }));
+const METHOD_OPTIONS = METHOD_ORDER.map((name) => ({ value: name }));
 const WEBSOCKET_KEYS = [CONNECT_ROUTE, DISCONNECT_ROUTE, DEFAULT_KEY].map((value) => ({ value }));
 // $connect / $disconnect không gửi gì về client nên không có two-way
 const ONE_WAY_KEYS = [CONNECT_ROUTE, DISCONNECT_ROUTE];

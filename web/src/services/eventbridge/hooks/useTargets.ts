@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import {
   ADDABLE_TARGET_KINDS,
   TARGET_KINDS,
@@ -10,7 +11,7 @@ import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import { useTopics } from "../../sns/hooks/useTopics.ts";
 import { useQueues } from "../../sqs/hooks/useQueues.ts";
 import { useStateMachines } from "../../stepfunctions/hooks/useStateMachines.ts";
-import { EVENTBRIDGE_QUERY_ROOT, useBuses, useInvalidateEventBridge } from "./useBuses.ts";
+import { EVENTBRIDGE_QUERY_KEY, EVENTBRIDGE_QUERY_ROOT, useBuses } from "./useBuses.ts";
 import { useEventBridgeService } from "./useEventBridgeService.ts";
 
 const targetsQueryKey = (bus: string, rule: string) => [
@@ -32,22 +33,20 @@ export function useTargets(bus: string, rule: string) {
 
 export function useAddTarget(bus: string, rule: string) {
   const eventbridge = useEventBridgeService();
-  const invalidate = useInvalidateEventBridge();
 
-  return useMutation({
-    mutationFn: (input: AddTargetInput) => eventbridge.addTarget(bus, rule, input),
-    onSuccess: invalidate,
-  });
+  return useInvalidatingMutation(
+    (input: AddTargetInput) => eventbridge.addTarget(bus, rule, input),
+    EVENTBRIDGE_QUERY_KEY,
+  );
 }
 
 export function useRemoveTargets(bus: string, rule: string) {
   const eventbridge = useEventBridgeService();
-  const invalidate = useInvalidateEventBridge();
 
-  return useMutation({
-    mutationFn: (ids: string[]) => eventbridge.removeTargets(bus, rule, ids),
-    onSuccess: invalidate,
-  });
+  return useInvalidatingMutation(
+    (ids: string[]) => eventbridge.removeTargets(bus, rule, ids),
+    EVENTBRIDGE_QUERY_KEY,
+  );
 }
 
 // Ô chọn target dùng chung cho rule và schedule

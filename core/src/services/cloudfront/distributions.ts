@@ -6,6 +6,7 @@ import type {
   DistributionSummary,
   Origin,
 } from "@aws-sdk/client-cloudfront";
+import { moveAt } from "#shared/utils/array.ts";
 import {
   DEFAULT_BEHAVIOR_LABEL,
   DEFAULT_BEHAVIOR_PATH,
@@ -272,11 +273,7 @@ export function moveBehavior(
   const behaviors = extraBehaviorsOf(config);
   const index = behaviors.findIndex((behavior) => behavior.PathPattern === path);
   if (index < 0) throw missing("Behavior", path);
-
-  const target = index + offset;
-  if (target < 0 || target >= behaviors.length) return config;
-  const moved = behaviors.with(index, behaviors[target]).with(target, behaviors[index]);
-  return { ...config, CacheBehaviors: listOf(moved) };
+  return { ...config, CacheBehaviors: listOf(moveAt(behaviors, index, offset)) };
 }
 
 export const withEnabled = (config: DistributionConfig, enabled: boolean): DistributionConfig => ({

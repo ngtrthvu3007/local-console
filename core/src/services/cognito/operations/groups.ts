@@ -85,10 +85,8 @@ export const deleteGroups = (
   poolId: string,
   groups: readonly string[],
 ) =>
-  runEach(
-    groups,
-    (group) => group,
-    (group) => cognito.send(new DeleteGroupCommand({ UserPoolId: poolId, GroupName: group })),
+  runEach(groups, String, (group) =>
+    cognito.send(new DeleteGroupCommand({ UserPoolId: poolId, GroupName: group })),
   );
 
 export const setMembership = (

@@ -37,6 +37,11 @@ export interface FailableQuery {
 export const emptyOrError = (query: FailableQuery, empty: ReactNode) =>
   query.isError ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : empty;
 
+// Lọc không ra dòng nào. Nhận callback vì actions của useCollection chưa có lúc truyền option
+export const noMatchState = (onClear: () => void) => (
+  <EmptyState title='No matches' action={<Button onClick={onClear}>Clear filter</Button>} />
+);
+
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <Box textAlign='center' padding={{ vertical: "s" }}>

@@ -74,7 +74,7 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import { apiGatewaySourcesOf } from "../../core/src/services/apigateway/lambdaPermissions.ts";
 import { testInvokeUrl, webSocketUrl } from "../../core/src/services/apigateway/invokeUrl.ts";
-import { AWS_PROXY_PATH } from "../../web/src/shared/constants.ts";
+import { ROUTES } from "../../server/src/constants.ts";
 import {
   ACCOUNT_ID,
   CONSOLE_URL,
@@ -87,8 +87,7 @@ import {
 } from "./helpers.ts";
 
 // API Gateway nối sang service khác. Gọi qua proxy /aws của console (đường tab Test dùng) rồi kiểm dữ
-// liệu ở service đích. Dạng URI / template theo khảo sát Floci 2.4.0:
-// docs/superpowers/researchs/2026-11-19-floci-survey/apigateway.md
+// liệu ở service đích. Dạng URI / template theo Floci 2.4.0.
 
 const STAGE = "test";
 const WS_WAIT_MS = 5000;
@@ -171,7 +170,7 @@ async function restApiWith(
 type AuthorizerOf = (restApiId: string) => Promise<string>;
 
 const call = (apiId: string, path: string, body: string, headers: Record<string, string> = {}) =>
-  fetch(`${CONSOLE_URL}${testInvokeUrl(AWS_PROXY_PATH, apiId, STAGE, path, "")}`, {
+  fetch(`${CONSOLE_URL}${testInvokeUrl(ROUTES.awsProxy, apiId, STAGE, path, "")}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body,

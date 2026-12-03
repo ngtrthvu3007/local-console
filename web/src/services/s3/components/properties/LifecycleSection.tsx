@@ -1,8 +1,8 @@
 import Box from "@cloudscape-design/components/box";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import type { TableProps } from "@cloudscape-design/components/table";
 import type { LifecycleRule } from "@aws-sdk/client-s3";
+import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import {
@@ -34,11 +34,7 @@ const COLUMNS: TableProps.ColumnDefinition<LifecycleRule>[] = [
   {
     id: "status",
     header: "Status",
-    cell: (rule) => (
-      <StatusIndicator type={rule.Status === LIFECYCLE_STATUS.enabled ? "success" : "stopped"}>
-        {rule.Status}
-      </StatusIndicator>
-    ),
+    cell: (rule) => <EnabledStatus enabled={rule.Status === LIFECYCLE_STATUS.enabled} />,
   },
   { id: "scope", header: "Scope", cell: lifecycleScope },
   { id: "actions", header: "Actions", cell: (rule) => <ActionsCell rule={rule} /> },

@@ -14,8 +14,6 @@ export const getTemplate = async (ses: SESv2Client, name: string) =>
   (await ses.send(new GetEmailTemplateCommand({ TemplateName: name }))).TemplateContent ?? {};
 
 export const deleteTemplates = (ses: SESv2Client, names: readonly string[]) =>
-  runEach(
-    names,
-    (name) => name,
-    (name) => ses.send(new DeleteEmailTemplateCommand({ TemplateName: name })),
+  runEach(names, String, (name) =>
+    ses.send(new DeleteEmailTemplateCommand({ TemplateName: name })),
   );

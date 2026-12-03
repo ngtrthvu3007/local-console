@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { ResolverField, SaveResolverInput } from "@localconsole/core/appsync";
 import { APPSYNC_QUERY_ROOT } from "./useApis.ts";
 import { useAppSyncService } from "./useAppSyncService.ts";
 
-export const resolversQueryKey = (apiId: string) => [APPSYNC_QUERY_ROOT, "resolvers", apiId];
+const resolversQueryKey = (apiId: string) => [APPSYNC_QUERY_ROOT, "resolvers", apiId];
 
 export function useResolvers(apiId: string, typeNames: readonly string[]) {
   const appsync = useAppSyncService();
@@ -17,20 +18,18 @@ export function useResolvers(apiId: string, typeNames: readonly string[]) {
 
 export function useDeleteResolver(apiId: string) {
   const appsync = useAppSyncService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (field: ResolverField) => appsync.deleteResolver(apiId, field),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: resolversQueryKey(apiId) }),
-  });
+  return useInvalidatingMutation(
+    (field: ResolverField) => appsync.deleteResolver(apiId, field),
+    resolversQueryKey(apiId),
+  );
 }
 
 export function useSaveResolver(apiId: string) {
   const appsync = useAppSyncService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: SaveResolverInput) => appsync.saveResolver(apiId, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: resolversQueryKey(apiId) }),
-  });
+  return useInvalidatingMutation(
+    (input: SaveResolverInput) => appsync.saveResolver(apiId, input),
+    resolversQueryKey(apiId),
+  );
 }

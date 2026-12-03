@@ -2,7 +2,7 @@ import { useState } from "react";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
@@ -58,7 +58,7 @@ export function StagesTab({ version, apiId, apiType }: Props) {
           {urlsOf(s.name).map(([label, url]) => (
             <div key={label}>
               <div>{label}</div>
-              <CopyButton variant='inline' text={url} label={url} />
+              {copyable(url)}
             </div>
           ))}
         </SpaceBetween>

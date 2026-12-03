@@ -9,6 +9,7 @@ import {
   AUTO_REFRESH_INTERVAL_MS,
 } from "@localconsole/core/sqs";
 import { existsQuery } from "@shared/aws.ts";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSqsService } from "./useSqsService.ts";
 
 const SQS_QUERY_ROOT = "sqs";
@@ -79,12 +80,11 @@ export function useCreateQueue() {
 
 export function useDeleteQueues() {
   const sqs = useSqsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (queues: readonly Queue[]) => sqs.deleteQueues(queues),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queuesQueryKey }),
-  });
+  return useInvalidatingMutation(
+    (queues: readonly Queue[]) => sqs.deleteQueues(queues),
+    queuesQueryKey,
+  );
 }
 
 export function useUpdateSettings(queue: Queue) {
@@ -99,11 +99,10 @@ export function useUpdateSettings(queue: Queue) {
 
 export function useUpdateRedrivePolicy(queue: Queue) {
   const sqs = useSqsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (policy?: RedrivePolicy) => sqs.updateRedrivePolicy(queue, policy),
-    // Khối "DLQ of" của queue đích cũng đổi, nên làm mới mọi query của SQS
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [SQS_QUERY_ROOT] }),
-  });
+  // Khối "DLQ of" của queue đích cũng đổi, nên làm mới mọi query của SQS
+  return useInvalidatingMutation(
+    (policy?: RedrivePolicy) => sqs.updateRedrivePolicy(queue, policy),
+    [SQS_QUERY_ROOT],
+  );
 }

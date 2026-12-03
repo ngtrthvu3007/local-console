@@ -1,4 +1,5 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { LOGS_KEYS, LOGS_QUERY_ROOT, LOG_REFRESH_INTERVAL_MS } from "@shared/logs/constants.ts";
 import { useLogsService } from "@shared/logs/useLogsService.ts";
 
@@ -48,11 +49,9 @@ export function useStreamEvents(
 
 export function useSendTestEvent(group: string) {
   const logs = useLogsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: { stream: string; message: string }) =>
-      logs.sendTestEvent({ ...input, group }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [LOGS_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(
+    (input: { stream: string; message: string }) => logs.sendTestEvent({ ...input, group }),
+    [LOGS_QUERY_ROOT],
+  );
 }

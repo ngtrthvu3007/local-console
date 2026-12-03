@@ -15,10 +15,10 @@ import {
   MCP_SERVER_VERSION,
   QUERY_TRUE,
 } from "./constants.ts";
-import { McpQueryError, selectTools, TOOL_GROUPS, type ToolFilter } from "./registry.ts";
+import { McpQueryError, selectTools, type ToolFilter } from "./registry.ts";
 import type { Services } from "./services.ts";
 
-export function parseMcpQuery(query: Request["query"]): ToolFilter {
+function parseMcpQuery(query: Request["query"]): ToolFilter {
   const services = query[MCP_QUERY.services];
 
   return {
@@ -44,7 +44,7 @@ export function mcpRouter(services: Services): Router {
     async (request, response) => {
       let tools;
       try {
-        tools = selectTools(TOOL_GROUPS, parseMcpQuery(request.query));
+        tools = selectTools(parseMcpQuery(request.query));
       } catch (error) {
         if (!(error instanceof McpQueryError)) throw error;
         // Factory của SDK ném lỗi thì client chỉ nhận "Internal server error": kiểm trước để giữ câu báo

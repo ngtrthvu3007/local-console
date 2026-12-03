@@ -2,18 +2,14 @@ import { useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import FormField from "@cloudscape-design/components/form-field";
-import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FormInput } from "@shared/components/form/FormFields.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { errorMessage } from "@localconsole/core/shared";
 import { notifyInfo } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
@@ -42,7 +38,6 @@ interface ViewProps {
 }
 
 function StackTemplateFormView({ stack, template, lockReason }: ViewProps) {
-  const follow = useFollow();
   const navigate = useNavigate();
   const editing = stack !== undefined;
   // Rời trang khi đang deploy: hook báo kết quả bằng flash thay cho trang
@@ -70,64 +65,40 @@ function StackTemplateFormView({ stack, template, lockReason }: ViewProps) {
     }),
   );
 
-  const actions = (
-    <ResponsiveActions footer>
-      <Button
-        variant='link'
-        href={editing ? cloudformationRoutes.stack(stack) : cloudformationRoutes.stacks}
-        onFollow={follow}
-      >
-        Cancel
-      </Button>
-      <Button
-        variant='primary'
-        formAction='submit'
-        loading={deploy.isPending}
-        disabled={Boolean(lockReason)}
-        disabledReason={lockReason}
-      >
-        Deploy
-      </Button>
-    </ResponsiveActions>
-  );
-
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FormPage
+      title={editing ? `Edit ${stack}` : "Create stack"}
+      cancelHref={editing ? cloudformationRoutes.stack(stack) : cloudformationRoutes.stacks}
+      actionText='Deploy'
+      loading={deploy.isPending}
+      disabledReason={lockReason}
+      onSubmit={submit}
     >
-      <Form
-        header={<Header variant='h1'>{editing ? `Edit ${stack}` : "Create stack"}</Header>}
-        actions={actions}
-      >
-        <Container>
-          <SpaceBetween size='l'>
-            {lockReason && lockReason !== LOADING_EDIT_LOCK_REASON && (
-              <Alert type='warning'>{lockReason}</Alert>
-            )}
+      <Container>
+        <SpaceBetween size='l'>
+          {lockReason && lockReason !== LOADING_EDIT_LOCK_REASON && (
+            <Alert type='warning'>{lockReason}</Alert>
+          )}
 
-            {editing ? (
-              <FormField label='Stack name'>
-                <Box>{stack}</Box>
-              </FormField>
-            ) : (
-              <FormInput control={form.control} name='name' label='Stack name' autoFocus />
-            )}
+          {editing ? (
+            <FormField label='Stack name'>
+              <Box>{stack}</Box>
+            </FormField>
+          ) : (
+            <FormInput control={form.control} name='name' label='Stack name' autoFocus />
+          )}
 
-            <FormValueEditor
-              control={form.control}
-              name='template'
-              label='Template (YAML)'
-              language='yaml'
-              height={TEMPLATE_EDITOR_HEIGHT_PX}
-              description={editing ? EDIT_TEMPLATE_NOTE : undefined}
-            />
-          </SpaceBetween>
-        </Container>
-      </Form>
-    </form>
+          <FormValueEditor
+            control={form.control}
+            name='template'
+            label='Template (YAML)'
+            language='yaml'
+            height={TEMPLATE_EDITOR_HEIGHT_PX}
+            description={editing ? EDIT_TEMPLATE_NOTE : undefined}
+          />
+        </SpaceBetween>
+      </Container>
+    </FormPage>
   );
 }
 

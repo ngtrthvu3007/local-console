@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useWatch } from "react-hook-form";
 import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
@@ -17,6 +18,7 @@ import {
   fileNameOf,
   s3Uri,
   presignSchema,
+  type PresignOptions,
 } from "@localconsole/core/s3";
 import { useS3Service } from "../hooks/useS3Service.ts";
 
@@ -37,39 +39,27 @@ interface Props {
   onDismiss: () => void;
 }
 
-interface SignedUrl {
-  url: string;
-  expiresAt: Date;
-}
-
 // Chỉ mount khi mở
 export function PresignModal({ bucket, objectKey, onDismiss }: Props) {
   const s3 = useS3Service();
-  const [signed, setSigned] = useState<SignedUrl>();
-  const [creating, setCreating] = useState(false);
   const form = useZodForm(presignSchema, INITIAL_VALUES);
   const [method, expiresIn] = useWatch({ control: form.control, name: ["method", "expiresIn"] });
 
-  // Đổi lựa chọn thì URL cũ không còn đúng
-  useEffect(() => setSigned(undefined), [method, expiresIn]);
-
-  const submit = form.handleSubmit(async (values) => {
-    setCreating(true);
-    const seconds = Number(values.expiresIn);
-    try {
-      const url = await s3.presign({
-        bucket,
-        key: objectKey,
-        method: values.method,
-        expiresIn: seconds,
-      });
-      setSigned({ url, expiresAt: new Date(Date.now() + seconds * MILLISECONDS_PER_SECOND) });
-    } catch (error) {
-      notifyError(error, "Couldn't create the URL");
-    } finally {
-      setCreating(false);
-    }
+  const presign = useMutation({
+    mutationFn: async (options: Pick<PresignOptions, "method" | "expiresIn">) => {
+      const url = await s3.presign({ bucket, key: objectKey, ...options });
+      return { url, expiresAt: new Date(Date.now() + options.expiresIn * MILLISECONDS_PER_SECOND) };
+    },
+    onError: (error) => notifyError(error, "Couldn't create the URL"),
   });
+  const { data: signed, reset } = presign;
+
+  // Đổi lựa chọn thì URL cũ không còn đúng
+  useEffect(() => reset(), [reset, method, expiresIn]);
+
+  const submit = form.handleSubmit((values) =>
+    presign.mutate({ method: values.method, expiresIn: Number(values.expiresIn) }),
+  );
 
   return (
     <FormModal
@@ -77,7 +67,7 @@ export function PresignModal({ bucket, objectKey, onDismiss }: Props) {
       header='Share with a pre-signed URL'
       actionText='Create URL'
       cancelText='Close'
-      loading={creating}
+      loading={presign.isPending}
       // URL đã khớp lựa chọn hiện tại thì không cần tạo lại; đổi lựa chọn để tạo URL mới
       disabled={Boolean(signed)}
       onSubmit={submit}

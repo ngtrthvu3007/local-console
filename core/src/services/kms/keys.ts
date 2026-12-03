@@ -1,7 +1,6 @@
 import type { AliasListEntry, KeyListEntry, KeyMetadata } from "@aws-sdk/client-kms";
 import type { KeyValue } from "#shared/types/keyValue.ts";
 import { NOT_AVAILABLE } from "#shared/constants.ts";
-import { fromBase64 } from "#shared/utils/encoding.ts";
 import {
   ALIAS_PREFIX,
   AWS_ALIAS_PREFIX,
@@ -52,7 +51,7 @@ export function derToPem(base64Der: string): string {
 // Ciphertext / chữ ký dán vào thường có xuống dòng, khoảng trắng
 export function parseBase64(text: string): Uint8Array {
   try {
-    return fromBase64(text.replace(WHITESPACE, ""));
+    return Uint8Array.fromBase64(text.replace(WHITESPACE, ""));
   } catch {
     throw new Error("Not valid base64.");
   }

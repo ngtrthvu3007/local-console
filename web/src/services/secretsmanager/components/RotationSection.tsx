@@ -5,8 +5,8 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
-import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { ActionBar } from "@shared/components/ActionBar.tsx";
+import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -86,11 +86,7 @@ export function RotationSection({ name, secret }: Props) {
           items={[
             {
               label: "Status",
-              value: secret.RotationEnabled ? (
-                <StatusIndicator>Enabled</StatusIndicator>
-              ) : (
-                <StatusIndicator type='stopped'>Disabled</StatusIndicator>
-              ),
+              value: <EnabledStatus enabled={secret.RotationEnabled} />,
             },
             {
               label: "Rotation function",

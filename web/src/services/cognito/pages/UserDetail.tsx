@@ -15,9 +15,10 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import Toggle from "@cloudscape-design/components/toggle";
 import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -29,7 +30,6 @@ import { AddMembersModal } from "../components/AddMembersModal.tsx";
 import { AttributeModal } from "../components/AttributeModal.tsx";
 import { SetPasswordModal } from "../components/SetPasswordModal.tsx";
 import { UserActionModal } from "../components/UserActionModal.tsx";
-import { EnabledStatus, UserStatus } from "../components/UsersTab.tsx";
 import {
   EMAIL_ATTRIBUTE,
   EMAIL_VERIFIED_ATTRIBUTE,
@@ -49,14 +49,7 @@ import { useUserPool } from "../hooks/usePools.ts";
 import { useDeleteUserAttribute, useUpdateUserAttributes, useUser } from "../hooks/useUsers.ts";
 import { mailboxHref, poolCrumbs, smsHref } from "../routes.ts";
 
-const MODALS = {
-  setPassword: "setPassword",
-  add: "add",
-  edit: "edit",
-  deleteAttribute: "deleteAttribute",
-} as const;
-
-type ModalId = (typeof MODALS)[keyof typeof MODALS];
+type ModalId = "setPassword" | "add" | "edit" | "deleteAttribute";
 const IDENTITY_SEPARATOR = " · ";
 const GENERAL_COLUMNS = 3;
 
@@ -83,14 +76,6 @@ function identityLines(value: string): string[] {
 
   return [value];
 }
-
-const MENU_ACTIONS: Record<string, UserAction> = {
-  confirm: "confirm",
-  enable: "enable",
-  disable: "disable",
-  resetPassword: "resetPassword",
-  signOut: "signOut",
-};
 
 function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: string }) {
   const navigate = useNavigate();
@@ -167,15 +152,9 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
   ].join(DETAIL_SEPARATOR);
 
   const generalItems: KeyValuePairsProps.Item[] = [
-    { label: "Username", value: <CopyButton variant='inline' text={username} label={username} /> },
-    {
-      label: "sub",
-      value: (() => {
-        const sub = attributeValue(attributes, SUB_ATTRIBUTE);
-        return sub ? <CopyButton variant='inline' text={sub} label={sub} /> : NOT_AVAILABLE;
-      })(),
-    },
-    { label: "Status", value: <UserStatus status={user.UserStatus} /> },
+    { label: "Username", value: copyable(username) },
+    { label: "sub", value: copyable(attributeValue(attributes, SUB_ATTRIBUTE)) },
+    { label: "Status", value: <StatusBadge status={user.UserStatus} styles={USER_STATUSES} /> },
     { label: "Enabled", value: <EnabledStatus enabled={user.Enabled} /> },
     { label: "Created", value: formatDate(user.UserCreateDate) },
     { label: "Modified", value: formatDate(user.UserLastModifiedDate) },
@@ -252,7 +231,7 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
               disabled={readOnly}
               onClick={() => {
                 setTarget(row);
-                setModal(MODALS.edit);
+                setModal("edit");
               }}
             >
               Edit
@@ -262,7 +241,7 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
               disabled={readOnly || required.has(row.name)}
               onClick={() => {
                 setTarget(row);
-                setModal(MODALS.deleteAttribute);
+                setModal("deleteAttribute");
               }}
             >
               Delete
@@ -279,7 +258,7 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
       id: "setPassword",
       text: "Set password",
       primary: true,
-      onClick: () => setModal(MODALS.setPassword),
+      onClick: () => setModal("setPassword"),
     },
   ];
 
@@ -302,10 +281,7 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
                 compact={compact}
                 actions={barActions}
                 menuItems={menuItems}
-                onMenuItemClick={(id) => {
-                  const next = MENU_ACTIONS[id];
-                  if (next) setAction(next);
-                }}
+                onMenuItemClick={(id) => setAction(id as UserAction)}
               />
             }
           >
@@ -327,7 +303,7 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
               <Header
                 variant='h2'
                 counter={`(${rows.length})`}
-                actions={<Button onClick={() => setModal(MODALS.add)}>Add attribute</Button>}
+                actions={<Button onClick={() => setModal("add")}>Add attribute</Button>}
               >
                 Attributes
               </Header>
@@ -402,7 +378,7 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
           onDismiss={() => setAddingToGroup(false)}
         />
       )}
-      {modal === MODALS.setPassword && (
+      {modal === "setPassword" && (
         <SetPasswordModal
           poolId={poolId}
           username={username}
@@ -410,7 +386,7 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
           onDismiss={closeModal}
         />
       )}
-      {modal === MODALS.add && (
+      {modal === "add" && (
         <AttributeModal
           poolId={poolId}
           username={username}
@@ -418,7 +394,7 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
           onDismiss={closeModal}
         />
       )}
-      {modal === MODALS.edit && target && (
+      {modal === "edit" && target && (
         <AttributeModal
           poolId={poolId}
           username={username}
@@ -427,7 +403,7 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
           onDismiss={closeModal}
         />
       )}
-      {modal === MODALS.deleteAttribute && target && (
+      {modal === "deleteAttribute" && target && (
         <ConfirmModal
           visible
           header='Delete attribute'

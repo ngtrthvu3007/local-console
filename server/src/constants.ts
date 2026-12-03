@@ -23,10 +23,6 @@ export const ROUTES = {
   spaFallback: "/{*path}",
 } as const;
 
-// Floci nhận credential bất kỳ
-export const AWS_TEST_CREDENTIALS = { accessKeyId: "test", secretAccessKey: "test" } as const;
-
-export const FLOCI_HEALTH_PATH = "/_floci/health";
 export const SPA_INDEX_FILE = "index.html";
 
 export const HTTP_CREATED = 201;

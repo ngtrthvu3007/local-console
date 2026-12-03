@@ -38,7 +38,7 @@ import {
 import { MappingOptionsFields } from "./MappingOptionsFields.tsx";
 
 const SOURCE_ITEMS = Object.entries(TRIGGER_SOURCES).map(([value, label]) => ({ value, label }));
-const EVENT_OPTIONS = S3_TRIGGER_EVENTS.map((event) => ({ value: event, label: event }));
+const EVENT_OPTIONS = S3_TRIGGER_EVENTS.map((event) => ({ value: event }));
 // Batch size mặc định khác nhau theo nguồn: SQS tối đa 10, stream 100
 const DEFAULT_BATCH_SIZES: Partial<Record<TriggerSource, number>> = {
   sqs: SQS_BATCH_SIZE.default,

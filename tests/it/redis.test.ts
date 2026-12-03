@@ -1,20 +1,26 @@
+import {
+  CreateCacheClusterCommand,
+  DeleteCacheClusterCommand,
+  ElastiCacheClient,
+} from "@aws-sdk/client-elasticache";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { consoleApi, consoleConfig, elastiCache, uniqueName, waitFor } from "./helpers.ts";
+import { consoleApi, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
 // Cluster thật do Floci bật (container Redis/Valkey); console nói chuyện với nó qua /api/redis
 const cluster = uniqueName("redis");
 const api = `/api/redis/${cluster}`;
-let region: string;
+let elastiCache: ElastiCacheClient;
 
 beforeAll(async () => {
-  region = (await consoleConfig()).region;
-  const created = await elastiCache(region, "CreateCacheCluster", {
-    CacheClusterId: cluster,
-    Engine: "redis",
-    CacheNodeType: "cache.t3.micro",
-    NumCacheNodes: "1",
-  });
-  expect(created.status, created.text).toBe(200);
+  elastiCache = new ElastiCacheClient(viaConsole((await consoleConfig()).region));
+  await elastiCache.send(
+    new CreateCacheClusterCommand({
+      CacheClusterId: cluster,
+      Engine: "redis",
+      CacheNodeType: "cache.t3.micro",
+      NumCacheNodes: 1,
+    }),
+  );
   // Console trả 409 ClusterNotReady cho tới khi cluster có endpoint và Redis nhận lệnh
   await waitFor("Redis cluster to answer through the console", async () => {
     const info = await consoleApi("GET", `${api}/info`);
@@ -23,7 +29,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await elastiCache(region, "DeleteCacheCluster", { CacheClusterId: cluster });
+  await elastiCache.send(new DeleteCacheClusterCommand({ CacheClusterId: cluster }));
 });
 
 describe("Redis through /api/redis", () => {

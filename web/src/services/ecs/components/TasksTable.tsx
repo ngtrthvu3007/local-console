@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { Task } from "@aws-sdk/client-ecs";
-import Box from "@cloudscape-design/components/box";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SegmentedControl from "@cloudscape-design/components/segmented-control";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -104,12 +103,10 @@ export function TasksTable({ cluster, serviceName, enabled }: Props) {
     {
       ...idColumn,
       cell: (task) => (
-        <div>
-          {idLink(task)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[formatDate(task.startedAt), task.startedBy ?? NOT_AVAILABLE].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={idLink(task)}
+          secondary={[formatDate(task.startedAt), task.startedBy ?? NOT_AVAILABLE]}
+        />
       ),
     },
     statusColumn,

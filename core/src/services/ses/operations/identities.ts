@@ -17,10 +17,8 @@ export async function createIdentity(ses: SESv2Client, email: string) {
 }
 
 export const deleteIdentities = (ses: SESv2Client, names: readonly string[]) =>
-  runEach(
-    names,
-    (name) => name,
-    (name) => ses.send(new DeleteEmailIdentityCommand({ EmailIdentity: name })),
+  runEach(names, String, (name) =>
+    ses.send(new DeleteEmailIdentityCommand({ EmailIdentity: name })),
   );
 
 // "" = chưa có set mặc định (react-query không nhận kết quả undefined)

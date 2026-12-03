@@ -12,7 +12,6 @@ import {
   type MacAlgorithmSpec,
   type SigningAlgorithmSpec,
 } from "@aws-sdk/client-kms";
-import { toBase64 } from "#shared/utils/encoding.ts";
 import type { KeyValue } from "#shared/types/keyValue.ts";
 import { contextOf, derToPem, parseBase64 } from "#services/kms/keys.ts";
 
@@ -21,7 +20,7 @@ const INVALID_MAC_ERROR = "KMSInvalidMacException";
 const DATA_KEY_SPEC = "AES_256";
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
-const bytesOrEmpty = (bytes?: Uint8Array) => toBase64(bytes ?? new Uint8Array());
+const bytesOrEmpty = (bytes?: Uint8Array) => (bytes ?? new Uint8Array()).toBase64();
 
 const falseWhen = (errorName: string) => (error: unknown) => {
   if ((error as { name?: string } | undefined)?.name === errorName) return false;

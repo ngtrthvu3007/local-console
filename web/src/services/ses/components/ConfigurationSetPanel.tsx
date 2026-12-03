@@ -3,10 +3,10 @@ import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import type { EventDestination } from "@aws-sdk/client-sesv2";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
+import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
 import { DETAIL_SEPARATOR, errorMessage, lastArnPart } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
@@ -52,11 +52,7 @@ const COLUMNS: TableProps.ColumnDefinition<EventDestination>[] = [
   {
     id: "state",
     header: "State",
-    cell: (item) => (
-      <StatusIndicator type={item.Enabled ? "success" : "stopped"}>
-        {item.Enabled ? "Enabled" : "Disabled"}
-      </StatusIndicator>
-    ),
+    cell: (item) => <EnabledStatus enabled={item.Enabled} />,
   },
 ];
 

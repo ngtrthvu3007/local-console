@@ -13,7 +13,8 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -22,7 +23,6 @@ import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { AddMembersModal } from "../components/AddMembersModal.tsx";
-import { EnabledStatus, UserStatus } from "../components/UsersTab.tsx";
 import {
   EMAIL_ATTRIBUTE,
   attributeValue,
@@ -31,7 +31,7 @@ import {
   POOL_TABS,
   cognitoRoutes,
 } from "@localconsole/core/cognito";
-import { GROUP_GENERAL_COLUMNS, GROUP_MEMBERS_DESCRIPTION } from "../constants.ts";
+import { GROUP_GENERAL_COLUMNS, GROUP_MEMBERS_DESCRIPTION, USER_STATUSES } from "../constants.ts";
 import { useGroup, useGroupMembers, useSetMembership } from "../hooks/useGroups.ts";
 import { useUserPool } from "../hooks/usePools.ts";
 import { useUsers } from "../hooks/useUsers.ts";
@@ -53,12 +53,7 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
     useCollection<UserType>(members.data ?? [], {
       filtering: {
         empty: emptyOrError(members, <EmptyState title='No users' />),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: (user, text) =>
           [user.Username, attributeValue(user.Attributes, EMAIL_ATTRIBUTE)].some((value) =>
             value?.toLowerCase().includes(text.toLowerCase()),
@@ -106,7 +101,11 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
       header: "Email",
       cell: (user) => attributeValue(user.Attributes, EMAIL_ATTRIBUTE) ?? NOT_AVAILABLE,
     },
-    { id: "status", header: "Status", cell: (user) => <UserStatus status={user.UserStatus} /> },
+    {
+      id: "status",
+      header: "Status",
+      cell: (user) => <StatusBadge status={user.UserStatus} styles={USER_STATUSES} />,
+    },
     { id: "enabled", header: "Enabled", cell: (user) => <EnabledStatus enabled={user.Enabled} /> },
   ];
 

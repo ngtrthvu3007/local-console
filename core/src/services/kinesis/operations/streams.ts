@@ -92,7 +92,7 @@ export const putRecord = (
 export const deleteStreams = (kinesis: KinesisClient, names: readonly string[]) =>
   runEach(
     names,
-    (name) => name,
+    String,
     // Stream còn consumer (enhanced fan-out) thì AWS từ chối xóa nếu không bật cờ này
     (name) =>
       kinesis.send(new DeleteStreamCommand({ StreamName: name, EnforceConsumerDeletion: true })),

@@ -1,11 +1,6 @@
-import type { StatusIndicatorProps } from "@cloudscape-design/components/status-indicator";
+import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 
-interface StatusStyle {
-  label: string;
-  type: StatusIndicatorProps.Type;
-}
-
-export const STREAM_STATUS_STYLES: Record<string, StatusStyle> = {
+export const STREAM_STATUS_STYLES: StatusStyles = {
   CREATING: { label: "Creating", type: "in-progress" },
   ACTIVE: { label: "Active", type: "success" },
   UPDATING: { label: "Updating", type: "in-progress" },

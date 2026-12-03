@@ -19,7 +19,7 @@ import {
 import { usePublish } from "../hooks/useTopics.ts";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
-const TYPE_OPTIONS = ATTRIBUTE_DATA_TYPES.map((type) => ({ value: type, label: type }));
+const TYPE_OPTIONS = ATTRIBUTE_DATA_TYPES.map((type) => ({ value: type }));
 
 // Khung hẹp: name một hàng, type + value + nút xóa hàng dưới để ô type không bị cắt chữ
 const ATTRIBUTE_ROW_COLUMNS = [

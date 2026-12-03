@@ -3,8 +3,6 @@ import { z } from "zod";
 import { HTTP_CREATED } from "../../constants.ts";
 import {
   createKey,
-  deleteKeys,
-  flushDatabase,
   listKeys,
   readKey,
   serverInfo,
@@ -60,7 +58,7 @@ export function redisRouter(withRedis: WithRedis): Router {
   router.post("/:cluster/keys/delete", async (request, response) => {
     const { cluster } = clusterParams.parse(request.params);
     const { names } = deleteKeysSchema.parse(request.body);
-    const deleted = await withRedis(cluster, (redis) => deleteKeys(redis, names));
+    const deleted = await withRedis(cluster, (redis) => redis.del(...names));
     response.json({ deleted });
   });
 
@@ -88,7 +86,7 @@ export function redisRouter(withRedis: WithRedis): Router {
 
   router.post("/:cluster/flush", async (request, response) => {
     const { cluster } = clusterParams.parse(request.params);
-    await withRedis(cluster, flushDatabase);
+    await withRedis(cluster, (redis) => redis.flushdb());
     response.json({ flushed: true });
   });
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { enumOfKeys } from "#shared/validation/schemas.ts";
+import { enumOfKeys, nameText } from "#shared/validation/schemas.ts";
 import {
   CONFIGURATION_SET_NAME_MAX_LENGTH,
   CONFIGURATION_SET_NAME_PATTERN,
@@ -15,18 +15,12 @@ export type AddEmailForm = z.infer<typeof addEmailSchema>;
 
 // Tên configuration set và tên event destination chung một luật
 const nameSchema = (label: string) =>
-  z
-    .string()
-    .trim()
-    .min(1, `Enter a ${label} name.`)
-    .max(
-      CONFIGURATION_SET_NAME_MAX_LENGTH,
-      `Must be at most ${CONFIGURATION_SET_NAME_MAX_LENGTH} characters.`,
-    )
-    .regex(
-      CONFIGURATION_SET_NAME_PATTERN,
-      "Use only letters, numbers, hyphens (-) and underscores (_).",
-    );
+  nameText(
+    `a ${label} name`,
+    CONFIGURATION_SET_NAME_MAX_LENGTH,
+    CONFIGURATION_SET_NAME_PATTERN,
+    "Use only letters, numbers, hyphens (-) and underscores (_).",
+  );
 
 export const createConfigurationSetSchema = z.object({ name: nameSchema("configuration set") });
 

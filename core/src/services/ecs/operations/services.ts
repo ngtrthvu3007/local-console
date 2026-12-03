@@ -72,8 +72,6 @@ export const updateService = (
 // force: xóa cả khi còn task (như checkbox force delete của AWS). Floci 2.4.0 không dừng task của
 // service đã xóa (AWS thì dừng): không tự dừng thay, modal nhắc dừng ở tab Tasks
 export const deleteServices = (ecs: ECSClient, cluster: string, names: readonly string[]) =>
-  runEach(
-    names,
-    (name) => name,
-    (name) => ecs.send(new DeleteServiceCommand({ cluster, service: name, force: true })),
+  runEach(names, String, (name) =>
+    ecs.send(new DeleteServiceCommand({ cluster, service: name, force: true })),
   );

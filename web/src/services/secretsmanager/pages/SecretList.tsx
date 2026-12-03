@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { SecretListEntry } from "@aws-sdk/client-secrets-manager";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -9,9 +8,9 @@ import Pagination from "@cloudscape-design/components/pagination";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -52,12 +51,7 @@ export function SecretList() {
             action={createButton}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
         fields: [NAME_FIELD],
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
@@ -96,14 +90,10 @@ export function SecretList() {
     {
       ...nameColumn,
       cell: (secret) => (
-        <div>
-          {nameLink(secret)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[secret.Description, formatDate(secret.LastChangedDate)]
-              .filter(Boolean)
-              .join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={nameLink(secret)}
+          secondary={[secret.Description, formatDate(secret.LastChangedDate)]}
+        />
       ),
     },
     { id: "rotation", header: "Rotation", cell: rotation },

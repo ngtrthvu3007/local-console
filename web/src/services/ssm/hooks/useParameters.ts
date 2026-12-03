@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ParameterInput } from "@localconsole/core/ssm";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSsmService } from "./useSsmService.ts";
 
 const SSM_QUERY_ROOT = "ssm";
@@ -24,20 +25,15 @@ export function useParameter(name: string) {
 
 export function usePutParameter(editing: boolean) {
   const ssm = useSsmService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: ParameterInput) => ssm.putParameter(input, editing),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [SSM_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(
+    (input: ParameterInput) => ssm.putParameter(input, editing),
+    [SSM_QUERY_ROOT],
+  );
 }
 
 export function useDeleteParameters() {
   const ssm = useSsmService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ssm.deleteParameters,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [SSM_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(ssm.deleteParameters, [SSM_QUERY_ROOT]);
 }

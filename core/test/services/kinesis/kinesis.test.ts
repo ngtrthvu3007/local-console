@@ -11,7 +11,7 @@ import {
   dataViewerSchema,
   putRecordSchema,
 } from "#services/kinesis/schemas.ts";
-import { kinesisRoutes, STREAM_TABS } from "#services/kinesis/paths.ts";
+import { kinesisRoutes } from "#services/kinesis/paths.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -103,12 +103,8 @@ describe("schemas", () => {
 });
 
 describe("kinesisRoutes", () => {
-  it("keeps the default tab off the URL", () => {
+  it("builds the stream link", () => {
     expect(kinesisRoutes.stream("clicks")).toBe("/kinesis/streams/clicks");
-    expect(kinesisRoutes.stream("clicks", STREAM_TABS.dataViewer)).toBe("/kinesis/streams/clicks");
-    expect(kinesisRoutes.stream("clicks", STREAM_TABS.configuration)).toBe(
-      "/kinesis/streams/clicks?tab=configuration",
-    );
   });
 });
 

@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { COGNITO_QUERY_ROOT, useCognitoService } from "./useCognitoService.ts";
 
 export function useSignIn() {
@@ -9,11 +10,7 @@ export function useSignIn() {
 
 export function useRespondNewPassword() {
   const cognito = useCognitoService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: cognito.respondNewPassword,
-    // User vừa đổi từ FORCE_CHANGE_PASSWORD sang CONFIRMED: làm mới danh sách / chi tiết user đang mở
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [COGNITO_QUERY_ROOT] }),
-  });
+  // User vừa đổi từ FORCE_CHANGE_PASSWORD sang CONFIRMED: làm mới danh sách / chi tiết user đang mở
+  return useInvalidatingMutation(cognito.respondNewPassword, [COGNITO_QUERY_ROOT]);
 }

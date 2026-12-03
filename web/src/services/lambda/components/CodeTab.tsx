@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from "react";
+import { useMemo } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
@@ -9,6 +9,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import Spinner from "@cloudscape-design/components/spinner";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
+import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { EmptyState, ErrorState } from "@shared/components/TableStates.tsx";
 import { formatBytes } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
@@ -24,8 +25,6 @@ import {
 } from "@localconsole/core/lambda";
 import { useCodePackage } from "../hooks/useFunctionCode.ts";
 import { useDeployCode } from "../hooks/useFunctions.ts";
-
-const CodeEditor = lazy(() => import("@shared/components/CodeEditor.tsx"));
 
 const EDITOR_HEIGHT_PX = 480;
 const MODIFIED_TAG = "Modified";
@@ -99,7 +98,6 @@ export function CodeTab(props: Props) {
 
   const fileOptions = paths.map((filePath) => ({
     value: filePath,
-    label: filePath,
     tags: filePath in edits ? [MODIFIED_TAG] : undefined,
   }));
 
@@ -132,15 +130,13 @@ export function CodeTab(props: Props) {
   ) : (
     <SpaceBetween size='m'>
       {fileBar}
-      <Suspense fallback={<Spinner />}>
-        <CodeEditor
-          key={path}
-          value={edits[path] ?? textFiles[path] ?? ""}
-          onChange={changeFile}
-          language={editorLanguageOf(path)}
-          height={EDITOR_HEIGHT_PX}
-        />
-      </Suspense>
+      <LazyCodeEditor
+        key={path}
+        value={edits[path] ?? textFiles[path] ?? ""}
+        onChange={changeFile}
+        language={editorLanguageOf(path)}
+        height={EDITOR_HEIGHT_PX}
+      />
     </SpaceBetween>
   );
 

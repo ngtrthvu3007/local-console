@@ -1,21 +1,21 @@
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { DistributionSummary } from "@aws-sdk/client-cloudfront";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { useDistributionActions } from "../components/DistributionActions.tsx";
-import { DistributionStatus } from "../components/DistributionStatus.tsx";
 import { LocalUrlLink } from "../components/LocalUrlLink.tsx";
 import { useDistributions } from "../hooks/useDistributions.ts";
 import { cloudfrontRoutes } from "@localconsole/core/cloudfront";
@@ -23,7 +23,6 @@ import { cloudfrontBaseCrumbs } from "../routes.ts";
 
 const ID_FIELD = "Id";
 const MODIFIED_FIELD = "LastModifiedTime";
-const PAGE_SIZE = 50;
 const ORIGIN_SEPARATOR = ", ";
 
 const originDomains = (summary: DistributionSummary) =>
@@ -59,19 +58,14 @@ export function DistributionList() {
             action={createButton}
           />,
         ),
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: matchesText,
       },
       // Distribution vừa sửa nằm trên cùng
       sorting: {
         defaultState: { sortingColumn: { sortingField: MODIFIED_FIELD }, isDescending: true },
       },
-      pagination: { pageSize: PAGE_SIZE },
+      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: ID_FIELD },
     });
 
@@ -94,10 +88,11 @@ export function DistributionList() {
     sortingField: ID_FIELD,
     cell: idCell,
   };
+  // Status của Floci luôn Deployed (spec 7 #1): chỉ hiện bật / tắt
   const statusColumn: TableProps.ColumnDefinition<DistributionSummary> = {
     id: "status",
     header: "Status",
-    cell: (summary) => <DistributionStatus enabled={summary.Enabled} />,
+    cell: (summary) => <EnabledStatus enabled={summary.Enabled} />,
   };
 
   const wideColumns: TableProps.ColumnDefinition<DistributionSummary>[] = [
@@ -131,14 +126,10 @@ export function DistributionList() {
     {
       ...idColumn,
       cell: (summary) => (
-        <div>
-          {idCell(summary)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[summary.Comment, originDomains(summary).join(ORIGIN_SEPARATOR)]
-              .filter(Boolean)
-              .join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={idCell(summary)}
+          secondary={[summary.Comment, originDomains(summary).join(ORIGIN_SEPARATOR)]}
+        />
       ),
     },
     statusColumn,

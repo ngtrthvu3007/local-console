@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { SMS_REFRESH_INTERVAL_MS, type PublishSmsInput } from "@localconsole/core/sns";
 import { SNS_QUERY_ROOT } from "./useTopics.ts";
 import { useSnsService } from "./useSnsService.ts";
@@ -17,20 +18,12 @@ export function useSmsInbox(autoRefresh = false) {
 
 export function useClearSms() {
   const sns = useSnsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: sns.clearSms,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: smsQueryKey }),
-  });
+  return useInvalidatingMutation(sns.clearSms, smsQueryKey);
 }
 
 export function usePublishSms() {
   const sns = useSnsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: PublishSmsInput) => sns.publishSms(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: smsQueryKey }),
-  });
+  return useInvalidatingMutation((input: PublishSmsInput) => sns.publishSms(input), smsQueryKey);
 }

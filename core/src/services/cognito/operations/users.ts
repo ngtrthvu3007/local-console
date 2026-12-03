@@ -76,11 +76,7 @@ export const runUserAction = (
   poolId: string,
   { action, usernames }: UserActionInput,
 ) =>
-  runEach(
-    usernames,
-    (username) => username,
-    (username) => cognito.send(actionCommand(action, poolId, username)),
-  );
+  runEach(usernames, String, (username) => cognito.send(actionCommand(action, poolId, username)));
 
 export const setUserPassword = (
   cognito: CognitoIdentityProviderClient,

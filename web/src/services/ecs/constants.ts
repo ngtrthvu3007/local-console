@@ -1,14 +1,9 @@
-import type { StatusIndicatorProps } from "@cloudscape-design/components/status-indicator";
+import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 import type { RevisionStatus } from "@localconsole/core/ecs";
 
-interface StatusStyle {
-  label: string;
-  type: StatusIndicatorProps.Type;
-}
+const IN_PROGRESS = "in-progress";
 
-const IN_PROGRESS: StatusIndicatorProps.Type = "in-progress";
-
-export const TASK_STATUS_STYLES: Record<string, StatusStyle> = {
+export const TASK_STATUS_STYLES: StatusStyles = {
   PROVISIONING: { label: "Provisioning", type: IN_PROGRESS },
   PENDING: { label: "Pending", type: "pending" },
   ACTIVATING: { label: "Activating", type: IN_PROGRESS },
@@ -19,7 +14,7 @@ export const TASK_STATUS_STYLES: Record<string, StatusStyle> = {
   STOPPED: { label: "Stopped", type: "stopped" },
 };
 
-export const SERVICE_STATUS_STYLES: Record<string, StatusStyle> = {
+export const SERVICE_STATUS_STYLES: StatusStyles = {
   ACTIVE: { label: "Active", type: "success" },
   DRAINING: { label: "Draining", type: IN_PROGRESS },
   INACTIVE: { label: "Inactive", type: "stopped" },
@@ -30,7 +25,7 @@ export const REVISION_STATUS_STYLES = {
   INACTIVE: { label: "Inactive", type: "stopped" },
   // Floci giữ revision ở trạng thái này mãi sau DeleteTaskDefinitions (spec 7 #9)
   DELETE_IN_PROGRESS: { label: "Delete in progress", type: "pending" },
-} satisfies Record<RevisionStatus, StatusStyle>;
+} satisfies Record<RevisionStatus, StatusStyles[string]>;
 
 // Floci không lưu task: restart là mất task chạy lẻ và lịch sử task đã dừng (spec 7 #12)
 export const TASKS_NOT_KEPT = "Floci doesn't keep tasks across restarts.";

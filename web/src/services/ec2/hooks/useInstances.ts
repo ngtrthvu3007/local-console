@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { isTransitional, type InstanceActionInput } from "@localconsole/core/ec2";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { INSTANCE_POLL_INTERVAL_MS } from "../constants.ts";
 import { useEc2Service } from "./useEc2Service.ts";
 
@@ -42,20 +43,15 @@ export function useUserData(id: string) {
 
 export function useLaunchInstance() {
   const ec2 = useEc2Service();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ec2.launchInstance,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: instancesQueryKey }),
-  });
+  return useInvalidatingMutation(ec2.launchInstance, instancesQueryKey);
 }
 
 export function useInstanceAction() {
   const ec2 = useEc2Service();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: InstanceActionInput) => ec2.runInstanceAction(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [EC2_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(
+    (input: InstanceActionInput) => ec2.runInstanceAction(input),
+    [EC2_QUERY_ROOT],
+  );
 }

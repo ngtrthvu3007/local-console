@@ -1,4 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSesService } from "./useSesService.ts";
 
 const identitiesQueryKey = ["ses", "identities"];
@@ -11,12 +12,8 @@ export function useIdentities() {
 
 export function useCreateEmailIdentity() {
   const ses = useSesService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (email: string) => ses.createIdentity(email),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: identitiesQueryKey }),
-  });
+  return useInvalidatingMutation((email: string) => ses.createIdentity(email), identitiesQueryKey);
 }
 
 export function useDeleteIdentities() {

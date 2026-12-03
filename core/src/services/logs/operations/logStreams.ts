@@ -63,7 +63,7 @@ export async function sendTestEvent(
   );
 }
 
-// ponytail: chỉ đọc trang đầu của GetLogEvents (tới 10 000 dòng), đủ cho một task chạy ở local
+// chỉ đọc trang đầu của GetLogEvents (tới 10 000 dòng), đủ cho một task chạy ở local
 export const readStreamFromHead = async (
   logs: CloudWatchLogsClient,
   group: string,

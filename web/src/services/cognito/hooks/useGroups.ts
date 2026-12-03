@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { CreateGroupForm, MembershipChange } from "@localconsole/core/cognito";
 import { COGNITO_QUERY_ROOT, useCognitoService } from "./useCognitoService.ts";
 
@@ -49,40 +50,31 @@ export function useUserGroups(poolId: string, username: string) {
 
 export function useCreateGroup(poolId: string) {
   const cognito = useCognitoService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (form: CreateGroupForm) => cognito.createGroup(poolId, form),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupsQueryKey(poolId) }),
-  });
+  return useInvalidatingMutation(
+    (form: CreateGroupForm) => cognito.createGroup(poolId, form),
+    groupsQueryKey(poolId),
+  );
 }
 
 export function useDeleteGroups(poolId: string) {
   const cognito = useCognitoService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (groups: string[]) => cognito.deleteGroups(poolId, groups),
-    // Không refetch chi tiết group vừa xóa (sẽ 404); khối Groups của user thì phải làm mới kẻo còn hiện group đã xóa
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: groupsQueryKey(poolId) }),
-        queryClient.invalidateQueries({ queryKey: userGroupsKeyPrefix(poolId) }),
-      ]),
-  });
+  // Không refetch chi tiết group vừa xóa (sẽ 404); khối Groups của user thì phải làm mới kẻo còn hiện group đã xóa
+  return useInvalidatingMutation(
+    (groups: string[]) => cognito.deleteGroups(poolId, groups),
+    groupsQueryKey(poolId),
+    userGroupsKeyPrefix(poolId),
+  );
 }
 
 export function useSetMembership(poolId: string) {
   const cognito = useCognitoService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (change: MembershipChange) => cognito.setMembership(poolId, change),
-    // Làm mới cả hai phía: bảng thành viên của group và khối Groups của user
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: membersKeyPrefix(poolId) }),
-        queryClient.invalidateQueries({ queryKey: userGroupsKeyPrefix(poolId) }),
-      ]),
-  });
+  // Làm mới cả hai phía: bảng thành viên của group và khối Groups của user
+  return useInvalidatingMutation(
+    (change: MembershipChange) => cognito.setMembership(poolId, change),
+    membersKeyPrefix(poolId),
+    userGroupsKeyPrefix(poolId),
+  );
 }

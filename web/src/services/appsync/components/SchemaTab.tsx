@@ -1,4 +1,3 @@
-import { lazy, Suspense } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
@@ -7,13 +6,13 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Spinner from "@cloudscape-design/components/spinner";
 import { ErrorState } from "@shared/components/TableStates.tsx";
+import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { resolverRows, STARTER_SCHEMA, SCHEMA_TIMEOUT } from "@localconsole/core/appsync";
 import { useResolvers } from "../hooks/useResolvers.ts";
 import { useSaveSchema, useSchemaTypes } from "../hooks/useSchema.ts";
 import { ResolversTable } from "./ResolversTable.tsx";
 
-const CodeEditor = lazy(() => import("@shared/components/CodeEditor.tsx"));
 const EDITOR_HEIGHT_PX = 420;
 
 interface Props {
@@ -97,14 +96,12 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
             <ErrorState error={schema.error} onRetry={() => void schema.refetch()} />
           )}
           {schema.isSuccess && (
-            <Suspense fallback={<Spinner />}>
-              <CodeEditor
-                value={text}
-                onChange={(value) => onDraftChange(value === schema.data ? undefined : value)}
-                language='graphqlschema'
-                height={EDITOR_HEIGHT_PX}
-              />
-            </Suspense>
+            <LazyCodeEditor
+              value={text}
+              onChange={(value) => onDraftChange(value === schema.data ? undefined : value)}
+              language='graphqlschema'
+              height={EDITOR_HEIGHT_PX}
+            />
           )}
         </SpaceBetween>
       </Container>

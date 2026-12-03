@@ -10,12 +10,12 @@ import {
 } from "../uploadQueue.tsx";
 import type { PickedFile } from "../uploadFiles.ts";
 import { useInvalidateObjects } from "./useObjects.ts";
-import { useS3 } from "./useS3.ts";
+import { useS3Client } from "./useS3Service.ts";
 
 // Trước khi bấm Upload: danh sách nháp của trang. Sau đó: một lượt trong hàng đợi chung,
 // vẫn chạy tiếp khi rời trang.
 export function useUploader(bucket: string, prefix: string) {
-  const { s3 } = useS3();
+  const s3 = useS3Client();
   const invalidateObjects = useInvalidateObjects();
   const [draft, setDraft] = useState<UploadItem[]>([]);
   const [batchId, setBatchId] = useState<number>();

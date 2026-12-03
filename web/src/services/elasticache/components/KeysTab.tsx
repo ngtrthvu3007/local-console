@@ -1,7 +1,6 @@
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
@@ -12,17 +11,18 @@ import Link from "@cloudscape-design/components/link";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { REDIS_ERROR_CODES, type KeySummary } from "@server/routes/redis/contract.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { DeletePreview } from "@shared/components/DeletePreview.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR, pluralize, errorMessage } from "@localconsole/core/shared";
+import { pluralize, errorMessage } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { ALL_KEYS_PATTERN, ALL_TYPES_OPTION, KEY_TYPE_OPTIONS } from "../constants.ts";
 import { isTransitional, type Cluster, SEARCH_PARAMS } from "@localconsole/core/elasticache";
@@ -61,9 +61,12 @@ interface Props {
 export function KeysTab({ cluster, keyCount }: Props) {
   const clusterId = cluster.id;
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const openKey = searchParams.get(SEARCH_PARAMS.key) ?? undefined;
+  const {
+    openId: openKey,
+    href: keyHref,
+    open: selectKey,
+    close: closeKey,
+  } = useOpenParam(SEARCH_PARAMS.key);
   const [draft, setDraft] = useState<KeyFilter>(DEFAULT_FILTER);
   const [filter, setFilter] = useState<KeyFilter>(DEFAULT_FILTER);
   const [runId, setRunId] = useState(0);
@@ -88,26 +91,6 @@ export function KeysTab({ cluster, keyCount }: Props) {
   }, [openKeyGone, refetchKeys]);
 
   // ---------- Panel: key đang mở lưu trên URL ----------
-
-  const keyHref = (name: string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set(SEARCH_PARAMS.key, name);
-    return `?${next}`;
-  };
-
-  // Mở từ trạng thái đóng thì thêm vào lịch sử; đổi key khi đang mở thì thay.
-  // Nhờ vậy nút Back luôn đóng panel và giữ vị trí cuộn của danh sách.
-  const selectKey = (name: string) => navigate(keyHref(name), { replace: Boolean(openKey) });
-
-  const closeKey = () =>
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete(SEARCH_PARAMS.key);
-        return next;
-      },
-      { replace: true },
-    );
 
   // Nút đặt dưới mô tả: panel có thể chỉ rộng ~240px, chung hàng thì tên bị bóp vỡ
   const panelActions = (
@@ -222,12 +205,7 @@ export function KeysTab({ cluster, keyCount }: Props) {
       header: "Key",
       isRowHeader: true,
       cell: (key) => (
-        <div>
-          {keyLink(key)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[typeLabel(key.type), ttlCell(key.ttl)].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell primary={keyLink(key)} secondary={[typeLabel(key.type), ttlCell(key.ttl)]} />
       ),
     },
   ];

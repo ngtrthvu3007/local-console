@@ -57,11 +57,8 @@ export async function createCluster(rds: RDSClient, values: NewCluster) {
   const ids = Array.from({ length: values.instanceCount }, (_, index) =>
     instanceId(values.identifier, index),
   );
-  const result = await runEach(
-    ids,
-    (id) => id,
-    (id) =>
-      addInstance(rds, values.identifier, { identifier: id, instanceClass: values.instanceClass }),
+  const result = await runEach(ids, String, (id) =>
+    addInstance(rds, values.identifier, { identifier: id, instanceClass: values.instanceClass }),
   );
   return { id: values.identifier, ...result };
 }
@@ -84,8 +81,4 @@ export const deleteClusters = (rds: RDSClient, clusters: readonly ClusterRow[]) 
   );
 
 export const deleteInstances = (rds: RDSClient, ids: readonly string[]) =>
-  runEach(
-    ids,
-    (id) => id,
-    (id) => deleteInstance(rds, id),
-  );
+  runEach(ids, String, (id) => deleteInstance(rds, id));

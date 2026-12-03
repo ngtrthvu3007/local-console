@@ -1,9 +1,7 @@
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { DELETE_PREVIEW_COUNT } from "@shared/constants.ts";
+import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import { pluralize } from "@localconsole/core/shared";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import type { UserAction } from "@localconsole/core/cognito";
 import { useUserActions } from "../hooks/useUsers.ts";
 
@@ -65,39 +63,25 @@ export function UserActionModal({ poolId, action, usernames, labelOf, onDismiss,
   const userActions = useUserActions(poolId);
   const copy = ACTION_COPY[action];
   const isDelete = action === "delete";
-  const hiddenCount = usernames.length - DELETE_PREVIEW_COUNT;
-
-  const submit = () =>
-    userActions.mutate(
-      { action, usernames: [...usernames] },
-      notifyBulkOutcome({
-        success: (result) => `${copy.done} ${pluralize(result.count, "user")}`,
-        errorHeader: `Couldn't ${copy.verb.toLowerCase()}`,
-        then: onDone,
-      }),
-    );
 
   return (
-    <ConfirmModal
-      visible
+    <BulkActionModal
+      mutation={userActions}
+      items={{ action, usernames: [...usernames] }}
+      lines={usernames.map((username) => labelOf?.(username) ?? username)}
+      noun='user'
       header={isDelete ? `Delete ${pluralize(usernames.length, "user")}` : copy.header}
-      confirmText={isDelete ? CONFIRM_DELETE : undefined}
-      actionText={copy.verb}
-      loading={userActions.isPending}
-      onConfirm={submit}
+      verb={copy.verb}
+      done={copy.done}
+      confirmText={isDelete ? undefined : false}
       onDismiss={onDismiss}
+      onDone={onDone}
     >
-      <Box>
-        {usernames.slice(0, DELETE_PREVIEW_COUNT).map((username) => (
-          <div key={username}>{labelOf?.(username) ?? username}</div>
-        ))}
-        {hiddenCount > 0 && <Box color='text-body-secondary'>…and {hiddenCount} more</Box>}
-      </Box>
       {isDelete ? (
         <Alert type='warning'>The users and their group memberships are deleted.</Alert>
       ) : (
         <Box color='text-body-secondary'>{copy.description}</Box>
       )}
-    </ConfirmModal>
+    </BulkActionModal>
   );
 }

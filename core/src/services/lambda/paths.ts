@@ -1,8 +1,6 @@
-import { fillPath } from "#shared/utils/paths.ts";
-import { withTab } from "#shared/utils/paths.ts";
+import { fillPath, servicePath, withTab } from "#shared/utils/paths.ts";
 
 export const LAMBDA_SERVICE_ID = "lambda";
-const LAMBDA_ROOT = `/${LAMBDA_SERVICE_ID}`;
 
 export const FUNCTION_TABS = {
   code: "code",
@@ -19,7 +17,7 @@ export const LAMBDA_ROUTE_PATTERNS = {
   function: "functions/:name",
 } as const;
 
-const fullPath = (pattern: string) => `${LAMBDA_ROOT}/${pattern}`;
+const fullPath = servicePath(LAMBDA_SERVICE_ID);
 
 export const lambdaRoutes = {
   functions: fullPath(LAMBDA_ROUTE_PATTERNS.functions),

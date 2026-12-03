@@ -1,7 +1,8 @@
 import { useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ExecutionStatus } from "@aws-sdk/client-sfn";
 import { type StartExecutionInput, RUNNING_STATUS } from "@localconsole/core/stepfunctions";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { EXECUTION_POLL_INTERVAL_MS } from "../constants.ts";
 import { STEPFUNCTIONS_QUERY_ROOT } from "./useStateMachines.ts";
 import { useStepFunctionsService } from "./useStepFunctionsService.ts";
@@ -66,21 +67,15 @@ export function useExecutionHistory(arn: string, running: boolean) {
 
 export function useStartExecution(machineArn: string) {
   const sfn = useStepFunctionsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: StartExecutionInput) => sfn.startExecution(machineArn, input),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: [STEPFUNCTIONS_QUERY_ROOT, "executions"] }),
-  });
+  return useInvalidatingMutation(
+    (input: StartExecutionInput) => sfn.startExecution(machineArn, input),
+    [STEPFUNCTIONS_QUERY_ROOT, "executions"],
+  );
 }
 
 export function useStopExecution(arn: string) {
   const sfn = useStepFunctionsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: () => sfn.stopExecution(arn),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [STEPFUNCTIONS_QUERY_ROOT] }),
-  });
+  return useInvalidatingMutation(() => sfn.stopExecution(arn), [STEPFUNCTIONS_QUERY_ROOT]);
 }

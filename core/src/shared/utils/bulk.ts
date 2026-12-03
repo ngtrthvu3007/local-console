@@ -1,5 +1,7 @@
 import { errorMessage } from "./errorMessage.ts";
 
+export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export async function runEach<T>(
   items: readonly T[],
   nameOf: (item: T) => string,

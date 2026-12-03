@@ -1,20 +1,16 @@
 import { useWatch } from "react-hook-form";
 import { useNavigate, useParams } from "react-router";
 import type { DataSource, FunctionConfiguration } from "@aws-sdk/client-appsync";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { LeaveModal } from "@shared/components/LeaveModal.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { FormInput, FormRadioGroup, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
+import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useSubmitOnce } from "@shared/hooks/useSubmitOnce.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   dataSourceOptions,
@@ -48,7 +44,6 @@ interface EditorProps {
 }
 
 function FunctionEditor({ apiId, fn, functions, dataSources }: EditorProps) {
-  const follow = useFollow();
   const navigate = useNavigate();
   const save = useSaveFunction(apiId);
   const backHref = appsyncRoutes.api(apiId, API_TABS.functions);
@@ -90,31 +85,17 @@ function FunctionEditor({ apiId, fn, functions, dataSources }: EditorProps) {
       }),
     ),
   );
-  const submitOnce = useSubmitOnce(submit);
   // Code chưa lưu: rời trang (Cancel, breadcrumb, đóng tab) thì hỏi lại; lưu xong đi thẳng
   const leaveBlocker = useLeaveGuard(form.formState.isDirty);
 
-  const actions = (
-    <ResponsiveActions footer>
-      <Button variant='link' href={backHref} onFollow={follow}>
-        Cancel
-      </Button>
-      <Button variant='primary' formAction='submit' loading={save.isPending}>
-        Save
-      </Button>
-    </ResponsiveActions>
-  );
-
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submitOnce();
-      }}
-    >
-      <Form
-        header={<Header variant='h1'>{fn ? `Function ${fn.name}` : "Create function"}</Header>}
-        actions={actions}
+    <>
+      <FormPage
+        title={fn ? `Function ${fn.name}` : "Create function"}
+        cancelHref={backHref}
+        actionText='Save'
+        loading={save.isPending}
+        onSubmit={submit}
       >
         <SpaceBetween size='l'>
           <Container header={<Header variant='h2'>Configuration</Header>}>
@@ -140,11 +121,11 @@ function FunctionEditor({ apiId, fn, functions, dataSources }: EditorProps) {
           </Container>
           <CodeSection control={form.control} runtime={runtime} names={CODE_NAMES} />
         </SpaceBetween>
-      </Form>
+      </FormPage>
       <LeaveModal blocker={leaveBlocker}>
         Your function changes aren&apos;t saved and will be lost.
       </LeaveModal>
-    </form>
+    </>
   );
 }
 

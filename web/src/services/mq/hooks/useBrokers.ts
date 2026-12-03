@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   BROKER_REFRESH_INTERVAL_MS,
   BROKER_RUNNING,
@@ -6,6 +6,7 @@ import {
   type BrokerRef,
   type CreateBrokerInput,
 } from "@localconsole/core/mq";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useMqService } from "./useMqService.ts";
 
 export type { BrokerRef };
@@ -43,34 +44,28 @@ export function useBroker(broker: string) {
 
 export function useCreateBroker() {
   const mq = useMqService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: CreateBrokerInput) => mq.createBroker(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: brokersQueryKey }),
-  });
+  return useInvalidatingMutation(
+    (input: CreateBrokerInput) => mq.createBroker(input),
+    brokersQueryKey,
+  );
 }
 
 export function useDeleteBrokers() {
   const mq = useMqService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (brokers: BrokerRef[]) => mq.deleteBrokers(brokers),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: brokersQueryKey }),
-  });
+  return useInvalidatingMutation(
+    (brokers: BrokerRef[]) => mq.deleteBrokers(brokers),
+    brokersQueryKey,
+  );
 }
 
 export function useRebootBroker(broker: string) {
   const mq = useMqService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: () => mq.rebootBroker(broker),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: brokerQueryKey(broker) }),
-        queryClient.invalidateQueries({ queryKey: brokersQueryKey }),
-      ]),
-  });
+  return useInvalidatingMutation(
+    () => mq.rebootBroker(broker),
+    brokerQueryKey(broker),
+    brokersQueryKey,
+  );
 }

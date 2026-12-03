@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
-import Box from "@cloudscape-design/components/box";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
@@ -11,11 +9,11 @@ import { ActionBar, refreshAction, type BarAction } from "@shared/components/Act
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { usePeek } from "../hooks/useMessages.ts";
 import {
@@ -67,39 +65,17 @@ interface Props {
 export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) {
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
   const peek = usePeek(queue, autoRefresh);
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const openId = searchParams.get(SEARCH_PARAMS.message) ?? undefined;
+  const opened = useOpenParam(SEARCH_PARAMS.message);
   const [polling, setPolling] = useState(false);
   const messages = peek.data ?? [];
-  const openMessage = messages.find((message) => message.MessageId === openId);
-
-  // ---------- Panel: message đang mở lưu trên URL, giống key của ElastiCache ----------
-
-  const messageHref = (id: string) => {
-    const next = new URLSearchParams(searchParams);
-    next.set(SEARCH_PARAMS.message, id);
-    return `?${next}`;
-  };
-  // Mở từ trạng thái đóng thì thêm vào lịch sử; đổi message khi đang mở thì thay.
-  // Nhờ vậy nút Back luôn đóng panel
-  const openMessageById = (id: string) => navigate(messageHref(id), { replace: Boolean(openId) });
-  const closeMessage = () =>
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete(SEARCH_PARAMS.message);
-        return next;
-      },
-      { replace: true },
-    );
+  const openMessage = messages.find((message) => message.MessageId === opened.openId);
 
   useSplitPanel(
     openMessage
       ? {
           header: openMessage.MessageId!,
           description: sentText(openMessage),
-          onClose: closeMessage,
+          onClose: opened.close,
           body: <MessageDetails message={openMessage} />,
         }
       : null,
@@ -107,14 +83,14 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
 
   const idLink = (message: Message) => (
     <Link
-      href={messageHref(message.MessageId!)}
+      href={opened.href(message.MessageId!)}
       onFollow={(event) => {
         event.preventDefault();
-        openMessageById(message.MessageId!);
+        opened.open(message.MessageId!);
       }}
     >
       {/* Message đang mở in đậm: Table của Cloudscape không có kiểu dòng "đang mở" riêng */}
-      {message.MessageId === openId ? (
+      {message.MessageId === opened.openId ? (
         <strong>{messageIdPreview(message)}</strong>
       ) : (
         messageIdPreview(message)
@@ -139,12 +115,10 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
       header: "Message ID",
       isRowHeader: true,
       cell: (message) => (
-        <div>
-          {idLink(message)}
-          <Box variant='small' display='block' color='text-body-secondary'>
-            {[sentText(message), bodyPreview(message)].join(DETAIL_SEPARATOR)}
-          </Box>
-        </div>
+        <TwoLineCell
+          primary={idLink(message)}
+          secondary={[sentText(message), bodyPreview(message)]}
+        />
       ),
     },
     receivedColumn,

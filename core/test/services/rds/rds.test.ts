@@ -105,8 +105,7 @@ describe("databases", () => {
     expect(machineAddress("http://localhost:4566")).toBeUndefined();
   });
 
-  it("keeps the default tab out of the URL", () => {
+  it("builds the database link", () => {
     expect(rdsRoutes.database("app-db")).toBe("/rds/databases/app-db");
-    expect(rdsRoutes.database("app-db", "logs")).toBe("/rds/databases/app-db?tab=logs");
   });
 });

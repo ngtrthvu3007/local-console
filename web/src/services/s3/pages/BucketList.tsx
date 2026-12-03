@@ -10,7 +10,7 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import type { Bucket } from "@aws-sdk/client-s3";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -52,12 +52,7 @@ export function BucketList() {
     useCollection<Bucket>(buckets.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: (
-          <EmptyState
-            title='No matches'
-            action={<Button onClick={() => actions.setFiltering("")}>Clear filter</Button>}
-          />
-        ),
+        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: BUCKET_NAME_FIELD } } },
       pagination: { pageSize: BUCKET_LIST_PAGE_SIZE },

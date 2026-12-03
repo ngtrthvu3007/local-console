@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
-import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
@@ -12,6 +11,7 @@ import { copyable } from "@shared/components/CopyButton.tsx";
 import { FormInput } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { TwoLineCell } from "@shared/components/ResponsiveTable.tsx";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
@@ -109,12 +109,10 @@ export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolea
             {
               label: "GraphQL endpoint",
               value: (
-                <div>
-                  {copyable(endpoint)}
-                  <Box variant='small' display='block' color='text-body-secondary'>
-                    Inside the same compose: {graphqlUri}
-                  </Box>
-                </div>
+                <TwoLineCell
+                  primary={copyable(endpoint)}
+                  secondary={`Inside the same compose: ${graphqlUri}`}
+                />
               ),
             },
           ]}

@@ -1,6 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { EventDestination } from "@aws-sdk/client-sesv2";
 import type { DestinationChange, SesService } from "@localconsole/core/ses";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSesService } from "./useSesService.ts";
 
 const SETS_ROOT = "ses-configuration-sets";
@@ -35,12 +36,11 @@ export function useAllEventDestinations(names: readonly string[]) {
 
 export function useCreateConfigurationSet() {
   const ses = useSesService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (name: string) => ses.createConfigurationSet(name),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: configurationSetsQueryKey }),
-  });
+  return useInvalidatingMutation(
+    (name: string) => ses.createConfigurationSet(name),
+    configurationSetsQueryKey,
+  );
 }
 
 export function useDeleteConfigurationSets() {
@@ -77,10 +77,9 @@ export function useUpdateDestination() {
 
 export function useDeleteDestination(set: string) {
   const ses = useSesService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (name: string) => ses.deleteEventDestination(set, name),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: destinationsKey(set) }),
-  });
+  return useInvalidatingMutation(
+    (name: string) => ses.deleteEventDestination(set, name),
+    destinationsKey(set),
+  );
 }

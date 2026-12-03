@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { McpQueryError, selectTools, TOOL_GROUPS } from "../../src/mcp/registry.ts";
+import { McpQueryError, selectTools } from "../../src/mcp/registry.ts";
 
-const namesOf = (options: Parameters<typeof selectTools>[1]) =>
-  selectTools(TOOL_GROUPS, options).map((tool) => tool.name);
+const namesOf = (options: Parameters<typeof selectTools>[0]) =>
+  selectTools(options).map((tool) => tool.name);
 
 describe("selectTools", () => {
   it("has every group except reset by default", () => {

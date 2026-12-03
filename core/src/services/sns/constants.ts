@@ -1,8 +1,7 @@
 import { MILLISECONDS_PER_SECOND } from "#shared/constants.ts";
 
 export const TOPIC_NAME_MAX_LENGTH = 256;
-export const TOPIC_NAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
-export const FIFO_SUFFIX = ".fifo";
+export { FIFO_SUFFIX } from "#shared/constants.ts";
 
 export const TOPIC_TYPES = { standard: "Standard", fifo: "FIFO" } as const;
 export type TopicType = keyof typeof TOPIC_TYPES;

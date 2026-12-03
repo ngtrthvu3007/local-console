@@ -20,7 +20,7 @@ import {
 import { DeleteFunctionCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { testInvokeUrl, webSocketUrl } from "../../core/src/services/apigateway/invokeUrl.ts";
 import { FUNCTION_TABS, lambdaRoutes } from "../../core/src/services/lambda/paths.ts";
-import { AWS_PROXY_PATH } from "../../web/src/shared/constants.ts";
+import { ROUTES } from "../../server/src/constants.ts";
 import {
   ACCOUNT_ID,
   CONSOLE_URL,
@@ -114,7 +114,7 @@ test("creates an HTTP API with a Lambda, calls it, and Lambda › Triggers lists
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByRole("rowheader", { name: "$default", exact: true })).toBeVisible();
   const response = await request.get(
-    `${CONSOLE_URL}${testInvokeUrl(AWS_PROXY_PATH, apiId, "$default", "/x", "")}`,
+    `${CONSOLE_URL}${testInvokeUrl(ROUTES.awsProxy, apiId, "$default", "/x", "")}`,
   );
   expect(await response.text()).toBe("from-console");
 
@@ -322,7 +322,7 @@ test.describe("REST resources and methods", () => {
 });
 
 const invoke = (request: APIRequestContext, apiId: string, path: string) =>
-  request.get(`${CONSOLE_URL}${testInvokeUrl(AWS_PROXY_PATH, apiId, "$default", path, "")}`);
+  request.get(`${CONSOLE_URL}${testInvokeUrl(ROUTES.awsProxy, apiId, "$default", path, "")}`);
 
 const routesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Routes" });
 

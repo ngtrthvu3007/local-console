@@ -392,10 +392,6 @@ export async function setTtl(redis: Redis, name: string, seconds: number | null)
   if (!(await redis.expire(name, seconds))) throw keyNotFound(name);
 }
 
-export const deleteKeys = (redis: Redis, names: string[]) => redis.del(...names);
-
-export const flushDatabase = (redis: Redis) => redis.flushdb();
-
 // ---------- Server ----------
 
 function parseInfo(text: string): Record<string, string> {

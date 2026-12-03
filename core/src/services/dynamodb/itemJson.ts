@@ -2,7 +2,6 @@ import type { AttributeValue } from "@aws-sdk/client-dynamodb";
 import { marshall, NumberValueImpl, unmarshall } from "@aws-sdk/util-dynamodb";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE } from "#shared/constants.ts";
 import { formatBytes, truncate } from "#shared/utils/format.ts";
-import { fromBase64, toBase64 } from "#shared/utils/encoding.ts";
 import { prettyJson } from "#shared/utils/json.ts";
 import {
   ATTRIBUTE_VALUE_TYPES,
@@ -57,8 +56,8 @@ function encodeValue(value: AttributeValue): JsonValue {
   if (value.NULL !== undefined) return { NULL: value.NULL };
   if (value.SS) return { SS: value.SS };
   if (value.NS) return { NS: value.NS };
-  if (value.B) return { B: toBase64(value.B) };
-  if (value.BS) return { BS: value.BS.map(toBase64) };
+  if (value.B) return { B: value.B.toBase64() };
+  if (value.BS) return { BS: value.BS.map((bytes) => bytes.toBase64()) };
   if (value.M) return { M: encodeItem(value.M) };
   return { L: (value.L ?? []).map(encodeValue) };
 }
@@ -115,7 +114,7 @@ const numberText = (path: string, value: unknown) =>
 
 const binaryBytes = (path: string, value: unknown) =>
   typeof value === "string" && BASE64_PATTERN.test(value)
-    ? fromBase64(value)
+    ? Uint8Array.fromBase64(value)
     : fail(path, 'expected base64 text, e.g. {"B": "aGVsbG8="}.');
 
 const textList = (path: string, value: unknown) =>
@@ -222,8 +221,7 @@ export const itemId = (item: Item, keys: IndexKeys) =>
   JSON.stringify(encodeItem(pickKey(item, keys)));
 
 export const keyChanged = (original: Item, next: Item, keys: IndexKeys) =>
-  JSON.stringify(encodeItem(pickKey(original, keys))) !==
-  JSON.stringify(encodeItem(pickKey(next, keys)));
+  itemId(original, keys) !== itemId(next, keys);
 
 // ---------- File import ----------
 

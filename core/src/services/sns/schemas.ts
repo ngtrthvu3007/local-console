@@ -1,9 +1,13 @@
 import { z } from "zod";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
-import { enumOfKeys } from "#shared/validation/schemas.ts";
+import {
+  enumOfKeys,
+  fifoNameIssue,
+  isDuplicateAt,
+  issueAdder,
+} from "#shared/validation/schemas.ts";
 import {
   ATTRIBUTE_DATA_TYPES,
-  FIFO_SUFFIX,
   FILTER_SCOPES,
   HTTP_PROTOCOLS,
   MAX_MESSAGE_ATTRIBUTES,
@@ -12,7 +16,6 @@ import {
   PROTOCOLS,
   SMS_TYPES,
   TOPIC_NAME_MAX_LENGTH,
-  TOPIC_NAME_PATTERN,
   TOPIC_TYPES,
 } from "./constants.ts";
 import { filterPolicyError } from "./filterPolicy.ts";
@@ -26,20 +29,8 @@ export const createTopicSchema = z
     kmsKeyId: kmsKeyIdSchema,
   })
   .superRefine(({ type, name }, context) => {
-    const addIssue = (message: string) =>
-      context.addIssue({ code: "custom", path: ["name"], message });
-    if (!name) return addIssue("Enter a topic name.");
-    if (name.length > TOPIC_NAME_MAX_LENGTH)
-      return addIssue(`Must be at most ${TOPIC_NAME_MAX_LENGTH} characters.`);
-    const fifoName = name.endsWith(FIFO_SUFFIX);
-    // Luật của SNS: topic FIFO bắt buộc có đuôi .fifo, topic Standard không được có
-    if (type === "fifo" && !fifoName)
-      return addIssue(`A FIFO topic name must end with ${FIFO_SUFFIX}.`);
-    if (type === "standard" && fifoName)
-      return addIssue(`Only FIFO topic names end with ${FIFO_SUFFIX}.`);
-    const baseName = fifoName ? name.slice(0, -FIFO_SUFFIX.length) : name;
-    if (!TOPIC_NAME_PATTERN.test(baseName))
-      addIssue("Use only letters, numbers, hyphens (-) and underscores (_).");
+    const issue = fifoNameIssue("topic", name, type === "fifo", TOPIC_NAME_MAX_LENGTH);
+    if (issue) issueAdder(context)("name", issue);
   });
 
 export type CreateTopicForm = z.input<typeof createTopicSchema>;
@@ -48,7 +39,7 @@ export const filterPolicySchema = z
   .object({ filterPolicy: z.string(), filterScope: enumOfKeys(FILTER_SCOPES) })
   .superRefine((values, context) => {
     const error = filterPolicyError(values.filterPolicy);
-    if (error) context.addIssue({ code: "custom", path: ["filterPolicy"], message: error });
+    if (error) issueAdder(context)("filterPolicy", error);
   });
 
 export const createSubscriptionSchema = z
@@ -62,8 +53,7 @@ export const createSubscriptionSchema = z
     filterScope: enumOfKeys(FILTER_SCOPES),
   })
   .superRefine((values, context) => {
-    const addIssue = (field: string, message: string) =>
-      context.addIssue({ code: "custom", path: [field], message });
+    const addIssue = issueAdder(context);
     if (values.protocol === "sqs" && !values.queueArn) addIssue("queueArn", "Choose a queue.");
     if (values.protocol === "lambda" && !values.functionArn)
       addIssue("functionArn", "Choose a function.");
@@ -103,17 +93,14 @@ export const publishSchema = ({ fifo, contentBasedDedup }: PublishTarget) =>
       dedupId: z.string().trim(),
     })
     .superRefine((values, context) => {
-      const addIssue = (path: (string | number)[], message: string) =>
-        context.addIssue({ code: "custom", path, message });
-      if (!values.body.trim()) addIssue(["body"], "Enter a message body.");
-      const names = new Set<string>();
+      const addIssue = issueAdder(context);
+      if (!values.body.trim()) addIssue("body", "Enter a message body.");
+      const names = values.attributes.map((attribute) => attribute.name);
 
       values.attributes.forEach((attribute, index) => {
         if (!attribute.name) addIssue(["attributes", index, "name"], "Enter a name.");
-        else if (names.has(attribute.name))
+        else if (isDuplicateAt(names, index))
           addIssue(["attributes", index, "name"], "Names must be unique.");
-
-        names.add(attribute.name);
 
         if (!attribute.value) addIssue(["attributes", index, "value"], "Enter a value.");
         else if (attribute.type === "Number" && !Number.isFinite(Number(attribute.value)))
@@ -122,9 +109,9 @@ export const publishSchema = ({ fifo, contentBasedDedup }: PublishTarget) =>
 
       if (!fifo) return;
       // Chặn trước khi gửi, SNS trả InvalidParameter
-      if (!values.groupId) addIssue(["groupId"], "Enter a message group ID.");
+      if (!values.groupId) addIssue("groupId", "Enter a message group ID.");
       if (!contentBasedDedup && !values.dedupId)
-        addIssue(["dedupId"], "Enter a deduplication ID, or turn on content-based deduplication.");
+        addIssue("dedupId", "Enter a deduplication ID, or turn on content-based deduplication.");
     });
 
 export type PublishForm = z.input<ReturnType<typeof publishSchema>>;

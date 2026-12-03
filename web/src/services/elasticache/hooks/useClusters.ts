@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { isTransitional } from "@localconsole/core/elasticache";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { CLUSTER_REFRESH_INTERVAL_MS } from "../constants.ts";
 import { useElastiCacheService } from "./useElastiCacheService.ts";
 
@@ -24,20 +25,12 @@ export function useCluster(id: string) {
 
 export function useCreateCluster() {
   const elasticache = useElastiCacheService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: elasticache.createCluster,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: clustersQueryKey }),
-  });
+  return useInvalidatingMutation(elasticache.createCluster, clustersQueryKey);
 }
 
 export function useDeleteClusters() {
   const elasticache = useElastiCacheService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: elasticache.deleteClusters,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: clustersQueryKey }),
-  });
+  return useInvalidatingMutation(elasticache.deleteClusters, clustersQueryKey);
 }

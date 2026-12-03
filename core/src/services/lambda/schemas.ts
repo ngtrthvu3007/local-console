@@ -4,7 +4,9 @@ import { byteLength, formatBytes } from "#shared/utils/format.ts";
 import { jsonObjectError } from "#shared/utils/json.ts";
 import {
   enumOfKeys,
+  isDuplicateAt,
   isWholeNumberIn,
+  nameText,
   wholeNumberIn,
   issueAdder,
   type AddIssue,
@@ -40,12 +42,12 @@ const timeoutSchema = wholeNumberIn(TIMEOUT_LIMITS_SECONDS, "seconds");
 const handlerSchema = z.string().trim().min(1, "Enter a handler.");
 
 export const createFunctionSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Enter a function name.")
-    .max(FUNCTION_NAME_MAX_LENGTH, `Must be at most ${FUNCTION_NAME_MAX_LENGTH} characters.`)
-    .regex(FUNCTION_NAME_PATTERN, "Use only letters, numbers, hyphens (-) and underscores (_)."),
+  name: nameText(
+    "a function name",
+    FUNCTION_NAME_MAX_LENGTH,
+    FUNCTION_NAME_PATTERN,
+    "Use only letters, numbers, hyphens (-) and underscores (_).",
+  ),
   runtime: z.enum(RUNTIMES),
   memory: memorySchema,
   timeout: timeoutSchema,
@@ -68,23 +70,21 @@ export const environmentSchema = z
     kmsKeyArn: kmsKeyArnSchema,
   })
   .superRefine(({ entries }, context) => {
-    const seenKeys = new Set<string>();
+    const addIssue = issueAdder(context);
+    const keys = entries.map(({ key }) => key);
 
-    entries.forEach(({ key }, index) => {
-      const path = ["entries", index, "key"];
-
+    keys.forEach((key, index) => {
       const message = !key
         ? "Enter a key."
         : !ENVIRONMENT_KEY_PATTERN.test(key)
           ? "Start with a letter; use only letters, numbers and underscores."
           : RESERVED_ENVIRONMENT_KEYS.includes(key)
             ? "Reserved by Lambda."
-            : seenKeys.has(key)
+            : isDuplicateAt(keys, index)
               ? "Duplicate key."
               : undefined;
 
-      seenKeys.add(key);
-      if (message) context.addIssue({ code: "custom", path, message });
+      if (message) addIssue(["entries", index, "key"], message);
     });
 
     const totalBytes = entries.reduce(
@@ -92,13 +92,11 @@ export const environmentSchema = z
       0,
     );
 
-    if (totalBytes > ENVIRONMENT_MAX_BYTES) {
-      context.addIssue({
-        code: "custom",
-        path: ["entries"],
-        message: `All variables together must be at most ${formatBytes(ENVIRONMENT_MAX_BYTES)}.`,
-      });
-    }
+    if (totalBytes > ENVIRONMENT_MAX_BYTES)
+      addIssue(
+        "entries",
+        `All variables together must be at most ${formatBytes(ENVIRONMENT_MAX_BYTES)}.`,
+      );
   });
 
 const startingPositionSchema = enumOfKeys(STARTING_POSITIONS);

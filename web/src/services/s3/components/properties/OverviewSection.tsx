@@ -6,7 +6,7 @@ import KeyValuePairs, {
   type KeyValuePairsProps,
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { copyable } from "@shared/components/CopyButton.tsx";
 import {
   DETAIL_SEPARATOR,
   formatBytes,
@@ -86,8 +86,8 @@ export function OverviewSection({ bucket }: { bucket: string }) {
   const items: KeyValuePairsProps.Item[] = [
     { label: "Region", value: region.data ?? LOADING_PLACEHOLDER },
     { label: "Creation date", value: formatDate(created) },
-    { label: "ARN", value: <CopyButton variant='inline' text={arn} label={arn} /> },
-    { label: "S3 URI", value: <CopyButton variant='inline' text={uri} label={uri} /> },
+    { label: "ARN", value: copyable(arn) },
+    { label: "S3 URI", value: copyable(uri) },
     { label: "Total size", value: <TotalSize bucket={bucket} /> },
     { label: "Default encryption", value: <DefaultEncryption bucket={bucket} /> },
   ];

@@ -7,6 +7,7 @@ import {
   type SnsService,
   type Topic,
 } from "@localconsole/core/sns";
+import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { existsQuery } from "@shared/aws.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { lastArnPart } from "@localconsole/core/shared";
@@ -72,13 +73,12 @@ export function useCreateTopic() {
 
 export function useDeleteTopics() {
   const sns = useSnsService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (topics: readonly Topic[]) => sns.deleteTopics(topics),
-    // Xóa topic kéo theo subscription của nó, kể cả khối SNS ở trang queue / function
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [SNS_QUERY_ROOT] }),
-  });
+  // Xóa topic kéo theo subscription của nó, kể cả khối SNS ở trang queue / function
+  return useInvalidatingMutation(
+    (topics: readonly Topic[]) => sns.deleteTopics(topics),
+    [SNS_QUERY_ROOT],
+  );
 }
 
 export function usePublish(topic: Topic) {

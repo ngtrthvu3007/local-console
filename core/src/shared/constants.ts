@@ -19,6 +19,8 @@ export const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
 export const KIBIBYTE = 1024;
 export const MEBIBYTE = 1024 * KIBIBYTE;
 
+export const FIFO_SUFFIX = ".fifo";
+
 export const NOT_AVAILABLE = "—";
 
 export const DETAIL_SEPARATOR = " · ";

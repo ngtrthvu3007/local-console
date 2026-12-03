@@ -1,3 +1,4 @@
+import { nounFor } from "#shared/utils/format.ts";
 import { isWholeNumberIn } from "#shared/validation/schemas.ts";
 import { RATE_UNITS, type RateUnit, type ScheduleKind } from "./constants.ts";
 
@@ -24,14 +25,12 @@ const CRON_PATTERN = /^cron\((.+)\)$/;
 const AT_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 
 const RATE_VALUE = { min: 1 };
-const isPlural = (value: number) => value !== 1;
-
 // AWS đòi số ít khi giá trị là 1: rate(1 hour), rate(5 hours)
 export function buildExpression(timing: ScheduleTiming): string {
   if (timing.kind === "at") return `at(${timing.atTime.trim()})`;
   if (timing.kind === "cron") return `cron(${timing.cron.trim()})`;
   const value = Number(timing.rateValue);
-  return `rate(${value} ${isPlural(value) ? timing.rateUnit : timing.rateUnit.slice(0, -1)})`;
+  return `rate(${value} ${nounFor(value, timing.rateUnit.slice(0, -1), timing.rateUnit)})`;
 }
 
 // Biểu thức đọc từ Scheduler → các ô của form; không đọc được thì để cron cho dev tự sửa
