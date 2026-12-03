@@ -126,6 +126,7 @@ export default defineConfig({
         items: [
           { text: "Roadmap", link: "/roadmap" },
           { text: "Announcements", link: "/announcements" },
+          { text: "Versioning & releases", link: "/versioning" },
           { text: "Contributing", link: "/contributing" },
         ],
       },
