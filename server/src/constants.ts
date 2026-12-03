@@ -2,7 +2,7 @@ export const DEFAULTS = {
   port: 3701,
   flociInternalUrl: "http://floci:4566", // gọi từ trong Docker
   flociPublicUrl: "http://localhost:4566", // gọi từ trình duyệt
-  region: "ap-southeast-1", // region cha của Hanoi Local Zone
+  region: "ap-southeast-1",
 } as const;
 
 export const MIN_PORT = 1;

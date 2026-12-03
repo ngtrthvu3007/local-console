@@ -8,11 +8,6 @@ export const FLOCI_RESTART_COMMAND = "docker compose restart floci";
 // Chỉ gặp khi chạy UI bằng npm run dev:web (console trong Docker tự có server)
 export const DEV_SERVER_START_COMMAND = "npm run dev:server";
 
-// Region hiển thị kèm mã Local Zone
-export const REGION_LABELS: Record<string, string> = {
-  "ap-southeast-1": "ap-southeast-1-han-1a (Ha Noi)",
-};
-
 // Số dòng mỗi trang của bảng danh sách (Cloudscape Pagination)
 export const TABLE_PAGE_SIZE = 50;
 
