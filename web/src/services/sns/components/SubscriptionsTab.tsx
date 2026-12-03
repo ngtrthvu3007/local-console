@@ -94,7 +94,7 @@ const filterColumn: TableProps.ColumnDefinition<Subscription> = {
 };
 
 const WIDE_COLUMNS = [protocolColumn, endpointColumn, statusColumn, rawColumn, filterColumn];
-// Khung hẹp vẫn cần Protocol: queue và function có thể trùng tên
+// Narrow layout still needs Protocol: a queue and a function can share a name
 const COMPACT_COLUMNS = [endpointColumn, protocolColumn, statusColumn];
 
 export function SubscriptionsTab({ topic }: { topic: Topic }) {

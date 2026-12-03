@@ -3,11 +3,10 @@ import { lines } from "@localconsole/core/shared";
 import { literal, type CodeSample } from "@shared/codeSamples.ts";
 import { DEFAULT_DATABASES, URL_SCHEMES, type Engine, type Address } from "@localconsole/core/rds";
 
-// DB không đi qua AWS SDK: app nối thẳng bằng driver. Địa chỉ mặc định là máy dev;
-// trong compose / Lambda thì đặt biến môi trường thành endpoint Floci trả
+// Default address is the dev machine; in compose / Lambda set the env var to the endpoint Floci returns
 const PASSWORD_VARIABLE = "DB_PASSWORD";
 
-// Dạng psql / Prisma / biến DATABASE_URL nhận; không chứa password (không API nào trả)
+// No password: no API returns it
 export function connectionUrl(engine: Engine, database: DBInstance, address: Address) {
   const url = new URL(`${URL_SCHEMES[engine]}://${address.host}:${address.port}`);
   url.username = database.MasterUsername ?? "";

@@ -16,7 +16,6 @@ import { useDeleteObjects } from "../hooks/useObjects.ts";
 import { useS3Service } from "../hooks/useS3Service.ts";
 import { downloadObject } from "../downloadObject.ts";
 
-// Version ID kèm nhãn "Latest" cho bản mới nhất; dùng ở cả bảng Objects
 export function VersionIdLabel({
   versionId,
   isLatest,

@@ -1,16 +1,14 @@
 import { lines } from "@localconsole/core/shared";
 
-// Code mẫu cho app trong thẻ Connect của từng resource: Node.js (AWS SDK v3)
-// và Python (boto3), điền sẵn tên / URL / ARN của resource đó
 export interface CodeSample {
   node: string;
   python: string;
 }
 
-// Chuỗi JSON cũng là chuỗi hợp lệ của JS và Python: điền tên resource an toàn
+// A JSON string is also a valid JS and Python string literal, so resource names are escaped safely
 export const literal = (value: string) => JSON.stringify(value);
 
-// SDK v3 và boto3 tự đọc AWS_ENDPOINT_URL, AWS_REGION từ env nên code mẫu không ghi địa chỉ Floci
+// SDK v3 and boto3 read AWS_ENDPOINT_URL and AWS_REGION from the env, so samples omit the Floci address
 const AWS_ENV_NOTE = [
   "Endpoint, region and credentials come from the environment",
   "(Console Home › Connect your app)",
@@ -19,13 +17,11 @@ const AWS_ENV_NOTE = [
 export const NODE_AWS_NOTE = lines(...AWS_ENV_NOTE.map((note) => `// ${note}`));
 export const PYTHON_AWS_NOTE = lines(...AWS_ENV_NOTE.map((note) => `# ${note}`));
 
-// Nội dung mẫu dùng chung cho các lệnh gửi / ghi
 export const SAMPLE_TEXT = "Hello from my app";
 
 const MESSAGE_GROUP = "default";
 
-// Queue / topic FIFO bắt buộc MessageGroupId; không bật content-based
-// deduplication thì cần thêm MessageDeduplicationId mỗi lần gửi
+// FIFO requires MessageGroupId; without content-based deduplication every send also needs MessageDeduplicationId
 export function fifoFields(fifo: boolean, contentBasedDedup: boolean) {
   const dedup = fifo && !contentBasedDedup;
   const group = literal(MESSAGE_GROUP);

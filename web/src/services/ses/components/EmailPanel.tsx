@@ -24,7 +24,7 @@ export function EmailPanel({ email }: { email: Email }) {
   const content = useEmailContent(email);
 
   if (email.RejectReason) return <Alert type='error'>{email.RejectReason}</Alert>;
-  // readEmail không reject (MIME lỗi thì dùng field) nên chỉ còn trạng thái đang đọc
+  // readEmail never rejects (falls back to fields on bad MIME), so only the loading state remains
   if (!content.data) return <Spinner />;
 
   const { html, text, headers, attachments } = content.data;
@@ -74,7 +74,7 @@ export function EmailPanel({ email }: { email: Email }) {
         <SpaceBetween size='xs'>
           <Box variant='awsui-key-label'>Attachments</Box>
           {attachments.map(({ fileName, mimeType, content: data }, index) => (
-            // Tên file có thể trùng (attachment không tên); danh sách không đổi thứ tự
+            // File names can repeat (unnamed attachments); the list never reorders
             <SpaceBetween
               key={`${index}-${fileName}`}
               direction='horizontal'

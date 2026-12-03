@@ -1,9 +1,7 @@
 import { MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
 
-// Mọi query đọc CloudWatch Logs nằm dưới key gốc này
 export const LOGS_QUERY_ROOT = "logs";
-// Đoạn thứ 2 của key. Quy ước: với mọi loại trừ groups (danh sách theo prefix), đoạn thứ 3 là tên
-// group, để xóa group thì bỏ qua đúng query của group đó (useDeleteLogGroups)
+// Except for groups, segment 3 of the key is the group name; useDeleteLogGroups relies on it
 export const LOGS_KEYS = {
   groups: "groups",
   group: "group",

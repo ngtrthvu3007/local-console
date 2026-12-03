@@ -13,7 +13,6 @@ interface Props {
   visible: boolean;
   header: string;
   children?: ReactNode;
-  // Có giá trị thì phải gõ đúng chuỗi này mới bấm được
   confirmText?: string;
   actionText: string;
   loading?: boolean;
@@ -33,14 +32,13 @@ export function ConfirmModal({
 }: Props) {
   const [typedText, setTypedText] = useState("");
 
-  // Modal đóng bằng bất kỳ cách nào (Cancel, ✕, hoặc trang tự đóng sau khi xác
-  // nhận xong) thì xóa chữ đã gõ: mở lại không được bật sẵn nút xóa / reset
+  // Clear the typed text however the modal closes, so reopening doesn't start with the button enabled
   useEffect(() => {
     if (!visible) setTypedText("");
   }, [visible]);
 
   const confirmed = !confirmText || typedText === confirmText;
-  // Gom chữ vào một Box: SpaceBetween tách chữ trần thành nhiều dòng và cảnh báo thiếu key
+  // Wrap text in one Box: SpaceBetween splits bare text into lines and warns about missing keys
   const body = Children.toArray(children).every(isValidElement) ? children : <Box>{children}</Box>;
 
   return (

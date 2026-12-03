@@ -6,7 +6,7 @@ import {
 } from "@aws-sdk/client-lambda";
 import { toInvokeParams, type AsyncInvocationInput } from "#services/lambda/asyncInvocation.ts";
 
-// Đọc bằng List (không có thì mảng rỗng) vì Get trả 404 khi chưa cấu hình và console.error ồn
+// Read via List (empty when unset) because Get returns 404 when unconfigured and the browser logs console.error
 export async function getAsyncInvocation(lambda: LambdaClient, name: string) {
   const page = await lambda.send(new ListFunctionEventInvokeConfigsCommand({ FunctionName: name }));
   return page.FunctionEventInvokeConfigs?.[0] ?? null;

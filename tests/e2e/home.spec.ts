@@ -55,7 +55,6 @@ test("search opens a service by name, '/' focuses it", async ({ page }) => {
   await page.keyboard.press("/");
   const search = page.getByRole("combobox", { name: "Search services" });
   await expect(search).toBeFocused();
-  // Chỉ khớp tên service, không khớp mô tả: Enter không đi đâu
   await search.fill("queue service");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/$/);
@@ -63,14 +62,13 @@ test("search opens a service by name, '/' focuses it", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
   await expect(search).toHaveValue("");
-  // Gõ tiếp thuộc về trang vừa mở, không rơi lại vào ô search
   await expect(search).not.toBeFocused();
 });
 
 test("'/' typed in a page field stays in the field", async ({ page }) => {
   await page.goto("/sqs/queues");
   const filter = page.getByRole("searchbox").first();
-  // Gõ từng phím (fill không phát keydown) để phím tắt có cơ hội cướp focus
+  // Type key by key (fill doesn't fire keydown) so the shortcut gets a chance to steal focus
   await filter.pressSequentially("a/b");
   await expect(filter).toHaveValue("a/b");
   await expect(filter).toBeFocused();
@@ -88,8 +86,8 @@ test("an unknown page keeps the console layout", async ({ page }) => {
 test("a page asks to start Floci while it is down, and comes back once it answers", async ({
   page,
 }) => {
-  // Giả lập Floci tắt qua /api/health; các request khác vẫn tới Floci thật nên
-  // không có lỗi mạng
+  // Fake Floci being down via /api/health; other requests still reach the real Floci, so there are
+  // no network errors
   await page.route("**/api/health", (route) =>
     route.fulfill({
       json: {
@@ -103,13 +101,12 @@ test("a page asks to start Floci while it is down, and comes back once it answer
   await expect(page.getByRole("heading", { level: 1, name: "Floci isn't running" })).toBeVisible();
   await expect(page.getByText("docker compose up -d floci", { exact: true })).toBeVisible();
 
-  // Home vẫn hiện, tự báo trạng thái Floci
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Console Home" })).toBeVisible();
 
   await page.goto("/sqs/queues");
-  // Trang tải lười: chờ console kịp hỏi /api/health (vẫn giả lập) rồi mới cho
-  // Floci "lên lại"
+  // Pages load lazily: wait for the console to poll /api/health (still faked) before letting
+  // Floci come "back up"
   await expect(page.getByRole("heading", { level: 1, name: "Floci isn't running" })).toBeVisible();
   await page.unroute("**/api/health");
   await page.getByRole("button", { name: "Check again" }).click();
@@ -117,7 +114,7 @@ test("a page asks to start Floci while it is down, and comes back once it answer
 });
 
 test("reset asks to type 'reset', then calls Floci's reset", async ({ page }) => {
-  // Giả lập reset: test không bao giờ xóa dữ liệu Floci thật
+  // Fake the reset: tests must never wipe real Floci data
   const resets: string[] = [];
   await page.route("**/aws/_floci/state/reset", (route) => {
     resets.push(route.request().method());
@@ -135,7 +132,6 @@ test("reset asks to type 'reset', then calls Floci's reset", async ({ page }) =>
   await expect(dialog).toBeHidden();
   expect(resets).toEqual(["POST"]);
 
-  // Mở lại: chữ "reset" lần trước không được giữ, nút Reset phải khóa lại
   await page.getByRole("button", { name: "Reset data" }).click();
   await expect(dialog.getByRole("textbox")).toHaveValue("");
   await expect(confirm).toBeDisabled();
@@ -146,7 +142,7 @@ test("home shows how to connect an AI agent to the MCP server of this console", 
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Connect your AI agent" })).toBeVisible();
-  // Tên tab chỉ có ở card này
+  // This tab name only exists on this card
   const card = page.getByRole("main");
   const origin = new URL(page.url()).origin;
   for (const tab of ["Claude Code", "Codex", "Cursor and others"]) {

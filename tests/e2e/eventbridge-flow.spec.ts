@@ -15,10 +15,6 @@ import { DeleteQueueCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/clie
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
-// Flow qua UI của bốn service: SQS (tạo queue) → S3 (bật EventBridge cho bucket) → EventBridge (rule
-// bắt event aws.s3, target là queue) → upload → SQS (peek thấy event) → xóa queue → rule báo "not found".
-// Resource dọn bằng SDK ở afterAll để test lỗi giữa chừng vẫn sạch.
-
 const bucket = uniqueName("bucket");
 const queue = uniqueName("queue");
 const rule = uniqueName("rule");
@@ -65,12 +61,12 @@ test("S3: turn on Amazon EventBridge for the bucket", async ({ page }) => {
   await page.goto(`/s3/buckets/${bucket}?tab=properties`);
   const toggle = page.getByRole("switch", { name: "Off" });
   await expect(toggle).toBeVisible();
-  // Toggle theo dữ liệu đã lưu (đổi sau khi Floci trả lời) nên dùng click, không dùng check()
+  // The toggle follows saved data (it changes after Floci responds), so use click, not check()
   await toggle.click();
   await expect(flash(page).getByText("Turned on Amazon EventBridge for this bucket")).toBeVisible();
   await expect(page.getByRole("switch", { name: "On" })).toBeChecked();
 
-  // Tải lại: cấu hình nằm ở Floci, không chỉ ở trạng thái trang
+  // Reload: the config lives in Floci, not just in page state
   await page.reload();
   await expect(page.getByRole("switch", { name: "On" })).toBeChecked();
 });
@@ -119,11 +115,9 @@ test("turning EventBridge off warns about the rule, and Cancel keeps it on", asy
   await expect(dialog.getByText(new RegExp(`${rule} \\(bus default\\)`))).toBeVisible();
   await expect(dialog.getByText(/1 rule match events from this bucket/)).toBeVisible();
 
-  // Hủy thì công tắc vẫn bật
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("switch", { name: "On" })).toBeChecked();
 
-  // Đồng ý thì tắt thật (đọc lại từ Floci), rule vẫn còn nhưng không còn nhận event
   await page.getByRole("switch", { name: "On" }).click();
   await dialog.getByRole("button", { name: "Turn off" }).click();
   await expect(
@@ -131,7 +125,6 @@ test("turning EventBridge off warns about the rule, and Cancel keeps it on", asy
   ).toBeVisible();
   await page.reload();
   await expect(page.getByRole("switch", { name: "Off" })).toBeVisible();
-  // Tắt rồi thì không còn gì để cảnh báo: bật lại và tắt tiếp không hỏi nữa
   await page.getByRole("switch", { name: "Off" }).click();
   await expect(page.getByRole("switch", { name: "On" })).toBeChecked();
   await page.getByRole("switch", { name: "On" }).click();

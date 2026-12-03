@@ -206,7 +206,7 @@ describe("readableText", () => {
     );
   });
 
-  // Copy chép đúng chữ đang hiện: format mà đổi giá trị thì app nhận sai
+  // Copy copies the shown text: formatting that changes the value would hand the app a wrong value
   it("keeps the text as stored when formatting would change it", () => {
     for (const text of [
       '{"id":12345678901234567890}',

@@ -14,12 +14,8 @@ import {
 } from "./constants.ts";
 import type { IndexKeys, KeyAttribute } from "./keys.ts";
 
-// Đổi item giữa JSON thường và DynamoDB JSON mà không làm mất số lớn, Set, Binary
-
 export type Item = Record<string, AttributeValue>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
-
-// ---------- Lý do phải dùng DynamoDB JSON ----------
 
 function unsafeReason(value: AttributeValue): string | undefined {
   if (value.SS) return "a String Set";
@@ -36,7 +32,6 @@ function firstUnsafeReason(values: AttributeValue[]): string | undefined {
   return values.map(unsafeReason).find(Boolean);
 }
 
-// Trả câu giải thích khi item chỉ sửa được bằng DynamoDB JSON, ngược lại undefined
 export function needsDynamoJson(item: Item): string | undefined {
   const reason = firstUnsafeReason(Object.values(item));
 
@@ -46,9 +41,6 @@ export function needsDynamoJson(item: Item): string | undefined {
   );
 }
 
-// ---------- Item → chữ trong editor / file ----------
-
-// DynamoDB JSON có thể ghi ra chữ: Binary thành base64
 function encodeValue(value: AttributeValue): JsonValue {
   if (value.S !== undefined) return { S: value.S };
   if (value.N !== undefined) return { N: value.N };
@@ -70,15 +62,12 @@ export const toEditorText = (item: Item, format: ItemFormat) =>
 
 export const exportText = (items: Item[]) => prettyJson(items.map(encodeItem));
 
-// ---------- Chữ → item ----------
-
-// Đếm chữ số có nghĩa: "0.00012300" → 3, "12345678901234567890" → 20
 function significantDigits(source: string): number {
   const mantissa = source.replace(/^-/, "").split(/[eE]/)[0].replace(".", "");
   return mantissa.replace(/^0+/, "").replace(/0+$/, "").length || 1;
 }
 
-// Số vượt độ chính xác của number thì giữ chữ gốc (context.source) để ghi đúng {N: "..."}
+// Numbers beyond number precision keep their source text (context.source) to write an exact {N: "..."}
 function exactNumberReviver(_key: string, value: unknown, context?: { source?: string }) {
   if (typeof value !== "number" || !context?.source) return value;
   const source = context.source;
@@ -122,13 +111,12 @@ const textList = (path: string, value: unknown) =>
     ? (value as string[])
     : fail(path, "expected a list of text values.");
 
-// DynamoDB không nhận Set rỗng
+// DynamoDB rejects empty Sets
 const setList = (path: string, value: unknown) => {
   const entries = textList(path, value);
   return entries.length ? entries : fail(path, "a set can't be empty.");
 };
 
-// Kiểm tra một giá trị DynamoDB JSON: object đúng một khóa kiểu, dữ liệu đúng kiểu
 function decodeValue(path: string, raw: unknown): AttributeValue {
   if (!isPlainObject(raw)) return fail(path, 'expected an object like {"S": "text"}.');
   const types = Object.keys(raw);
@@ -195,7 +183,6 @@ const keyRoles = (keys: IndexKeys) =>
     keys.sortKey && { role: "sort key", attribute: keys.sortKey },
   ].filter((entry) => entry !== undefined);
 
-// Thiếu key hoặc sai kiểu → câu báo lỗi
 export function keyError(item: Item, keys: IndexKeys): string | undefined {
   for (const { role, attribute } of keyRoles(keys)) {
     const value = item[attribute.name];
@@ -205,7 +192,7 @@ export function keyError(item: Item, keys: IndexKeys): string | undefined {
       return `The ${role} "${attribute.name}" must be a ${KEY_TYPES[attribute.type]}.`;
     }
 
-    // DynamoDB không nhận key là chuỗi rỗng hoặc binary rỗng
+    // DynamoDB rejects an empty string or empty binary as a key
     if (value.S === "" || value.B?.length === 0)
       return `The ${role} "${attribute.name}" can't be empty.`;
   }
@@ -216,7 +203,6 @@ export function keyError(item: Item, keys: IndexKeys): string | undefined {
 export const pickKey = (item: Item, keys: IndexKeys): Item =>
   Object.fromEntries(keyRoles(keys).map(({ attribute }) => [attribute.name, item[attribute.name]]));
 
-// Định danh ổn định của item theo key (dùng cho trackBy của bảng)
 export const itemId = (item: Item, keys: IndexKeys) =>
   JSON.stringify(encodeItem(pickKey(item, keys)));
 
@@ -225,7 +211,6 @@ export const keyChanged = (original: Item, next: Item, keys: IndexKeys) =>
 
 // ---------- File import ----------
 
-// Kiểm tra cả file trước khi ghi: item sai hoặc trùng key với item khác trong file thì báo số thứ tự
 export function parseImportText(text: string, format: ItemFormat, keys: IndexKeys): Item[] {
   const raw = parseJson(text, format);
   if (!Array.isArray(raw)) throw new Error("The file must contain a JSON array of items.");
@@ -249,15 +234,12 @@ export function parseImportText(text: string, format: ItemFormat, keys: IndexKey
   });
 }
 
-// "pk = user#1 · sk = order#001": nhận ra item trong modal và trong báo lỗi
 export const keyLabel = (item: Item, keys: IndexKeys) =>
   keyRoles(keys)
     .map(({ attribute }) => `${attribute.name} = ${cellText(item[attribute.name])}`)
     .join(DETAIL_SEPARATOR);
 
-// ---------- Hiển thị trong ô bảng ----------
-
-// JSON thu gọn giữ nguyên chữ của số (không qua kiểu number)
+// Keep numbers as their source text (never via number) to avoid precision loss
 function compactText(value: AttributeValue): string {
   if (value.S !== undefined) return JSON.stringify(value.S);
   if (value.N !== undefined) return value.N;
@@ -289,6 +271,5 @@ export function cellText(value: AttributeValue | undefined): string {
   return truncate(compactText(value), CELL_PREVIEW_MAX_LENGTH);
 }
 
-// Giá trị lồng nhau (Map, List, Set) in màu xám để key và giá trị chính nổi lên
 export const isNestedValue = (value: AttributeValue | undefined) =>
   Boolean(value && (value.M || value.L || value.SS || value.NS || value.BS));

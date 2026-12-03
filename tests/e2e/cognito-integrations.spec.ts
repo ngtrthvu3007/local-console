@@ -15,9 +15,7 @@ import { DeleteFunctionCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { consoleConfig, createTestFunction, deleteMails, viaConsole } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, test, uniqueName } from "./fixtures.ts";
 
-// Cognito nối với Lambda (trigger) và SES (mail mời): đặt trigger trên UI, thấy nó ở trang function,
-// trigger chặn user, mail mời vào SES Mailbox, function bị xóa thì pool báo not found.
-// Các test nối tiếp nhau trên cùng một pool và function
+// The tests build on each other with the same pool and function
 
 const fn = uniqueName("presignup");
 const pool = uniqueName("pool");
@@ -28,7 +26,6 @@ const BLOCKED_EMAIL = "blocked@example.com";
 const BLOCKED_MESSAGE = "Blocked by pre sign-up";
 const TEMPORARY_PASSWORD = "Temp-Passw0rd!";
 
-// Chặn email bắt đầu bằng "blocked", còn lại cho qua
 const HANDLER = `export const handler = async (event) => {
   if ((event.request.userAttributes.email ?? "").startsWith("blocked")) throw new Error("${BLOCKED_MESSAGE}");
   return event;
@@ -62,7 +59,7 @@ test.afterAll(async () => {
   await cognito.send(new DeleteUserPoolCommand({ UserPoolId: poolId })).catch(() => undefined);
   await lambda.send(new DeleteFunctionCommand({ FunctionName: fn })).catch(() => undefined);
 
-  // Mail mời nằm lại trong hộp thư SES của Floci nếu không xóa
+  // Invite mails stay in Floci's SES mailbox unless deleted
   await deleteMails((mail) => mail.Destination?.ToAddresses?.includes(okEmail) ?? false);
 });
 
@@ -89,7 +86,7 @@ test("a Pre sign-up trigger set on the pool shows on the function page and links
 });
 
 test.describe("errors the trigger causes", () => {
-  // Trigger chặn user và function bị xóa đều làm request tới /aws/ trả 400 / 404
+  // A blocking trigger and a deleted function both make /aws/ requests return 400 / 404
   test.use({ danglingProbes: true });
 
   test("the trigger rejects a user in the form; an accepted user's invitation is in the SES mailbox", async ({
@@ -150,14 +147,13 @@ test.describe("errors the trigger causes", () => {
   });
 });
 
-// Spec Cognito 3.11: pool do stack tạo thì link được cả hai chiều với CloudFormation
 test("a user pool made by a stack links to its page, which links back to the stack", async ({
   page,
 }) => {
   const cloudformation = new CloudFormationClient(viaConsole((await consoleConfig()).region));
 
   try {
-    // Floci chạy CreateStack đồng bộ
+    // Floci runs CreateStack synchronously
     await cloudformation.send(
       new CreateStackCommand({
         StackName: stack,

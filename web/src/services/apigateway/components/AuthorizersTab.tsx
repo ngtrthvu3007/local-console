@@ -43,7 +43,7 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
   const follow = useFollow();
   const [selected, setSelected] = useState<AuthorizerRow[]>([]);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  // Lấy lại từ dữ liệu mới: đổi tên xong, dòng đã chọn vẫn là bản cũ
+  // selectedItems keeps the stale row after a refetch (e.g. a rename); read the fresh one
   const current = authorizers.data?.find((row) => row.id === selected[0]?.id);
   const close = () => setDialog(null);
   const { flociPublicUrl, flociInternalUrl } = useLoadedConfig();
@@ -68,7 +68,7 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
     if (a.type === AUTHORIZER_TYPES.jwt && a.issuer) {
       const text = JWT_ISSUER_LABEL + a.issuer;
       return isLocalIssuer(a.issuer, [flociPublicUrl, flociInternalUrl]) ? (
-        // Giữ trigger dạng text (là button) để mở được bằng bàn phím; custom chỉ là span
+        // Default text trigger is a button, so it stays keyboard-accessible; a custom trigger is only a span
         <Popover content={LOCAL_ISSUER_POPOVER} dismissButton={false}>
           <StatusIndicator type='warning'>{text}</StatusIndicator>
         </Popover>
@@ -76,7 +76,6 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
         text
       );
     }
-    // Lambda: authorizerUri là ARN invoke
     return a.target ? <IntegrationValue type={INTEGRATION_TYPES.aws} uri={a.target} /> : null;
   };
 

@@ -1,12 +1,12 @@
-// Đo bundle của web để biết tách code có làm trang tải nặng hơn không
-// Dùng: node bundle/measure.mjs <web/dist> [--save <file.json> | --compare <file.json>]
+// Measures the web bundle to see whether code splitting makes pages heavier
+// Usage: node bundle/measure.mjs <web/dist> [--save <file.json> | --compare <file.json>]
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import path from "node:path";
 
-// Trang đại diện: SQS có trigger nối sang Lambda, Lambda là service bị nhiều nơi dùng
+// Representative pages: SQS has a trigger linking to Lambda, and Lambda is used from many places
 const PAGES = ["QueueList", "QueueDetail", "FunctionList"];
-// Chuỗi chỉ có trong code SDK của từng service: thấy trong lần tải đầu là SDK bị kéo khỏi chunk lazy
+// Strings only found in each service's SDK code: seeing one on first load means the SDK leaked out of its lazy chunk
 const SDK_MARKERS = {
   sqs: "AmazonSQS",
   dynamodb: "DynamoDB_20120810",
@@ -15,7 +15,7 @@ const SDK_MARKERS = {
   kms: "TrentService",
   lambda: "2015-03-31/functions",
 };
-// Ngưỡng tăng cho phép so với mốc (spec core mục 7.2)
+// Allowed growth over the baseline
 const MAX_GROWTH = 0.05;
 const ASSETS_DIR = "assets";
 const INDEX_CHUNK_PREFIX = "index-";
@@ -41,12 +41,11 @@ function sizeOf(names) {
   );
 }
 
-// Lần tải đầu: script và modulepreload trong index.html
 const html = readFileSync(path.join(dist, "index.html"), "utf8");
 const initialFiles = [...html.matchAll(/(?:src|href)="\/assets\/([^"]+\.js)"/g)].map((m) => m[1]);
 const indexChunk = initialFiles.find((name) => name.startsWith(INDEX_CHUNK_PREFIX));
 
-// Một trang = chunk của nó + mọi import tĩnh (đệ quy); import() động không tính
+// A page = its chunk + all static imports (recursive); dynamic import() is not counted
 function pageFiles(page) {
   const start = jsFiles.find((name) => name.startsWith(`${page}-`));
   if (!start) throw new Error(`No chunk for page ${page}`);
@@ -89,7 +88,7 @@ if (mode === "--compare") {
     ["initial load", result.initialLoad, baseline.initialLoad],
     ...PAGES.map((page) => [`page ${page}`, result.pages[page], baseline.pages[page]]),
   ];
-  // So bản gzip: gần với byte thật trình duyệt tải
+  // Compare gzip sizes: close to the bytes the browser actually downloads
   const failures = checks
     .filter(([, now, before]) => now.gzip > before.gzip * (1 + MAX_GROWTH))
     .map(([name, now, before]) => `${name}: gzip ${kb(before.gzip)} → ${kb(now.gzip)}`);

@@ -14,7 +14,7 @@ import {
   type EcsTarget,
 } from "./targets.ts";
 
-// Một dòng của ListSchedules: không có biểu thức, chỉ có đích (spec 7 #11)
+// ListSchedules rows have no expression, only the target
 export interface ScheduleRow {
   name: string;
   group: string;
@@ -31,10 +31,9 @@ export const toScheduleRow = (summary: ScheduleSummary): ScheduleRow => ({
   targetArn: summary.Target?.Arn ?? "",
 });
 
-// Kết quả GetSchedule giữ nguyên để sửa lại không làm mất trường form không có
 export type Schedule = GetScheduleCommandOutput;
 
-// UpdateSchedule ghi đè cả schedule: request = kết quả GetSchedule + phần thay đổi
+// UpdateSchedule overwrites the whole schedule: request = GetSchedule result + changes
 export function toUpdateInput(
   current: Schedule,
   changes: Partial<UpdateScheduleCommandInput> = {},
@@ -56,14 +55,13 @@ export function toUpdateInput(
   };
 }
 
-// Loại đích form biểu diễn được; Kinesis, universal target… thì khóa phần Target khi sửa
 export function editableTargetKind(target?: Target): AddableTargetKind | undefined {
   const kind = targetKindOfArn(target?.Arn ?? "");
   return ADDABLE_TARGET_KINDS.find((allowed) => allowed === kind);
 }
 
-// Form chỉ sửa task definition + mạng: TaskCount, PlatformVersion, launch type, AssignPublicIp…
-// của target cũ (CDK tạo) giữ nguyên; mặc định của form chỉ dùng khi target chưa có
+// The form only edits task definition + network; TaskCount, PlatformVersion, launch type, AssignPublicIp…
+// of an existing (IaC-made) target are kept
 function mergeEcsParameters(ecs: EcsTarget, existing?: Target["EcsParameters"]) {
   const fromForm = ecsParameters(ecs);
   return {
@@ -79,7 +77,7 @@ function mergeEcsParameters(ecs: EcsTarget, existing?: Target["EcsParameters"]) 
   };
 }
 
-// Target mới từ form; tham số lạ của target cũ (retry, DLQ, RoleArn thật) giữ nguyên khi sửa
+// Unknown parameters of the existing target (retry, DLQ, real RoleArn) are kept on edit
 export function buildTarget(
   input: {
     arn: string;

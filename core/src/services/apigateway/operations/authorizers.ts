@@ -29,11 +29,9 @@ import { API_VERSIONS } from "#services/apigateway/paths.ts";
 import type { AuthorizerValues } from "#services/apigateway/schemas.ts";
 import type { ApiRef } from "./apis.ts";
 
-// Loại trong form là chuỗi; mỗi bản API chỉ nhận loại của nó
 const REST_TYPES: readonly AuthorizerType[] = Object.values(AuthorizerType);
 const V2_TYPES: readonly AuthorizerTypeV2[] = Object.values(AuthorizerTypeV2);
 
-// Phần chung của create / update theo từng bản API
 function fieldsOf(region: string, apiType: ApiType, values: AuthorizerValues) {
   const lambda = isLambdaAuthorizer(values.type);
   return {
@@ -71,7 +69,6 @@ export async function createAuthorizer(
     return id;
   }
 
-  // HTTP Lambda authorizer: payload 2.0 với simple response { isAuthorized }
   const simple = apiType === API_TYPES.http && Boolean(authorizerUri);
   const { AuthorizerId = "" } = await v2.send(
     new CreateAuthorizerV2Command({
@@ -88,7 +85,7 @@ export async function createAuthorizer(
   return AuthorizerId;
 }
 
-// Floci 2.4.0 không nhận patch /providerARNs (Unsupported path): pool Cognito khóa khi sửa
+// Floci 2.4.0 rejects patching /providerARNs (Unsupported path), so the Cognito pool is locked on edit
 function restPatch(values: AuthorizerValues, fields: ReturnType<typeof fieldsOf>) {
   const operations: PatchOperation[] = [
     { op: "replace", path: "/name", value: values.name },
@@ -132,7 +129,6 @@ export async function updateAuthorizer(
   );
 }
 
-// Authorizer còn method / route dùng: lỗi của Floci hiện nguyên văn
 export async function deleteAuthorizer(
   v1: APIGatewayClient,
   v2: ApiGatewayV2Client,

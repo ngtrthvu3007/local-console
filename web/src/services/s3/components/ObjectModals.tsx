@@ -32,14 +32,13 @@ import {
 } from "../hooks/useObject.ts";
 import { useCreateFolder, useDeleteObjects, useTransfer } from "../hooks/useObjects.ts";
 
-// Các modal ở đây chỉ mount khi mở, nên không nhận `visible`
 interface ModalProps {
   bucket: string;
   onDismiss: () => void;
 }
 
 interface BulkModalProps extends ModalProps {
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss (vd: đóng modal và bỏ chọn)
+  onDone: () => void;
 }
 
 export function CreateFolderModal({ bucket, prefix, onDismiss }: ModalProps & { prefix: string }) {
@@ -84,7 +83,6 @@ export function DeleteObjectsModal({
   onDone,
 }: BulkModalProps & { rows: ObjectRow[]; versioned: boolean }) {
   const deleteRows = useDeleteObjects(bucket);
-  // Xóa version cụ thể, hoặc bucket không có versioning, thì không khôi phục được
   const permanent = rows.some((row) => row.versionId) || !versioned;
 
   return (
@@ -226,7 +224,7 @@ export function RenameModal({
 
 type MetadataModalProps = ModalProps & { objectKey: string };
 
-// Chờ đọc xong metadata hiện tại rồi mới mở form, để giá trị ban đầu đúng
+// Wait for the current metadata before opening the form so the initial values are right
 export function EditMetadataModal(props: MetadataModalProps) {
   const head = useHeadObject(props.bucket, props.objectKey);
   if (!head.data) return null;
@@ -253,7 +251,7 @@ function MetadataForm({
   });
 
   const submit = form.handleSubmit(({ contentType, entries: values }) => {
-    // S3 lưu key metadata dạng chữ thường
+    // S3 stores metadata keys lowercase
     const metadata = Object.fromEntries(
       values.filter((entry) => entry.key).map((entry) => [entry.key.toLowerCase(), entry.value]),
     );

@@ -8,13 +8,10 @@ import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from "@aws-sdk
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { choose, confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của AppSync trên UI (spec AppSync 3, 8): tạo API → sửa schema → data source DynamoDB →
-// resolver JS → Queries ghi rồi đọc → bật IAM, query lại bằng IAM qua proxy → tạo API key → xóa API
-
 const apiName = uniqueName("appsync");
 const table = uniqueName("appsync");
 const TITLE = "xin chào";
-// IAM là auth phụ: type và field phải có @aws_iam (luật AppSync)
+// IAM is an additional auth mode: type and field need @aws_iam (AppSync rule)
 const SCHEMA = `type Todo @aws_api_key @aws_iam { id: ID! title: String }
 type Query { getTodo(id: ID!): Todo @aws_api_key @aws_iam listTodos: [Todo] }
 type Mutation { addTodo(id: ID!, title: String): Todo }`;
@@ -33,7 +30,6 @@ test.describe.configure({ mode: "serial" });
 let config: ReturnType<typeof viaConsole>;
 let apiPath = "";
 
-// Ace: chọn hết rồi gõ đè
 async function replaceCode(page: Page, text: string, index = 0) {
   await page.locator(".ace_text-input").nth(index).focus();
   await page.keyboard.press("ControlOrMeta+a");
@@ -101,7 +97,6 @@ test("saves an edited schema and lists its fields", async ({ page }) => {
   await expect(page.getByRole("radio", { name: /listTodos/ })).toBeVisible();
 });
 
-// Review 2026-11-25: đổi tab không được làm mất schema chưa lưu; rời trang thì hỏi lại
 test("keeps an unsaved schema across tabs and asks before leaving", async ({ page }) => {
   await page.goto(apiPath);
   await expect(page.getByRole("radio", { name: /listTodos/ })).toBeVisible();
@@ -131,13 +126,11 @@ test("connects a DynamoDB table as a data source", async ({ page }) => {
 
 test("attaches JS resolvers that read and write the table", async ({ page }) => {
   await attachResolver(page, "getTodo");
-  // Mẫu GetItem theo id của data source DynamoDB đầu tiên
   await page.getByRole("button", { name: "Save" }).click();
   await expect(flash(page)).toContainText("Saved resolver Query.getTodo");
 
   await attachResolver(page, "addTodo");
   await replaceCode(page, PUT_ITEM);
-  // Rời trang resolver khi còn code chưa lưu: hỏi lại, ở lại thì code vẫn còn
   await page.getByRole("link", { name: "Cancel" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("button", { name: "Save" }).click();

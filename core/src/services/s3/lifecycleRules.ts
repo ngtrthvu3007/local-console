@@ -24,7 +24,7 @@ export function toLifecycleRule(values: LifecycleFormOutput): LifecycleRule {
   };
 }
 
-// Rule cũ có thể đặt Prefix ở ngoài Filter
+// Older rules may put Prefix outside Filter
 export const lifecycleScope = (rule: LifecycleRule) =>
   rule.Filter?.Prefix || rule.Prefix || WHOLE_BUCKET;
 

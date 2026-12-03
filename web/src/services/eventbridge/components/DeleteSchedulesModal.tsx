@@ -5,10 +5,9 @@ import type { ScheduleRow } from "@localconsole/core/eventbridge";
 interface Props {
   schedules: readonly ScheduleRow[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteSchedulesModal({ schedules, onDismiss, onDone }: Props) {
   const deleteSchedules = useDeleteSchedules();
 

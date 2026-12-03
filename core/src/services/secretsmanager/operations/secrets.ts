@@ -25,12 +25,11 @@ export interface RotationInput {
   scheduleExpression: string;
 }
 
-// Secret đang chờ xóa không có trong list (mặc định của AWS)
+// Secrets pending deletion aren't listed (AWS default)
 export const listSecrets = (secrets: SecretsManagerClient) =>
   collectPages(paginateListSecrets({ client: secrets }, {}), (page) => page.SecretList);
 
-// Tên các secret đang bật rotation bằng function này. ListSecrets của Floci 2.4.0 trả đủ
-// RotationLambdaARN (đã kiểm 2026-11-25) nên không cần DescribeSecret từng cái
+// Floci 2.4.0 ListSecrets returns RotationLambdaARN, so no DescribeSecret per secret is needed
 export const listRotatedSecrets = async (secrets: SecretsManagerClient, functionArn: string) =>
   (await listSecrets(secrets)).flatMap(({ Name, RotationEnabled, RotationLambdaARN }) =>
     Name && RotationEnabled && RotationLambdaARN && isArnOrQualified(RotationLambdaARN, functionArn)
@@ -71,7 +70,7 @@ export const updateDescription = (
   description: string,
 ) => secrets.send(new UpdateSecretCommand({ SecretId: name, Description: description }));
 
-// RotateImmediately false: chỉ lưu cấu hình, không đổi giá trị ngoài ý muốn
+// RotateImmediately false: only save the config, don't change the value unexpectedly
 export const configureRotation = (
   secrets: SecretsManagerClient,
   name: string,
@@ -89,6 +88,6 @@ export const configureRotation = (
 export const cancelRotation = (secrets: SecretsManagerClient, name: string) =>
   secrets.send(new CancelRotateSecretCommand({ SecretId: name }));
 
-// Không tham số: xoay ngay bằng Lambda và lịch đã lưu
+// No params: rotate now with the saved Lambda and schedule
 export const rotateNow = (secrets: SecretsManagerClient, name: string) =>
   secrets.send(new RotateSecretCommand({ SecretId: name }));

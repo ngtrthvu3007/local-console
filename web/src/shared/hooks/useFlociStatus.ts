@@ -7,7 +7,6 @@ import { useFlociService } from "./useFlociService.ts";
 const healthQueryKey = ["health"];
 const flociInfoQueryKey = ["floci-info"];
 
-// Console có gọi được Floci không (đúng kiểu kiểm tra của console contract)
 interface Health {
   status: "ok" | "unavailable";
   endpoint: string;
@@ -31,7 +30,7 @@ export function useFlociStatus() {
     : health.data.status === "ok"
       ? "running"
       : "down";
-  // Floci tắt thì không hiện số liệu cũ trong cache
+  // Don't show stale cached numbers while Floci is down
   const live = state === "running" ? info.data : undefined;
   const serviceStates = live ? Object.values(live.services) : [];
 
@@ -45,7 +44,7 @@ export function useFlociStatus() {
     servicesRunning: serviceStates.filter((serviceState) => serviceState === FLOCI_SERVICE_RUNNING)
       .length,
     servicesTotal: serviceStates.length,
-    // Console server không trả lời /api/health (chỉ gặp khi chạy UI bằng npm run dev:web)
+    // Only happens when the UI runs via npm run dev:web
     serverDown: health.isError,
     checking: health.isFetching,
     refresh: () => queryClient.invalidateQueries(),

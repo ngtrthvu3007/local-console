@@ -50,7 +50,7 @@ import { taskDefinitionRefOf } from "@localconsole/core/ecs";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
 const CRON_DESCRIPTION = "Example: 0 9 ? * MON-FRI * runs at 9:00 on weekdays.";
-// Floci chạy ngay schedule `at` có giờ đã qua (AWS thì từ chối), và xóa nó luôn nếu bật Delete after completion
+// Floci runs an `at` schedule with a past time immediately (AWS rejects it), and deletes it if Delete after completion is on
 const AT_DESCRIPTION =
   "Local time in the time zone below. A time that has passed runs right away in Floci.";
 const INPUT_DESCRIPTION =
@@ -59,7 +59,7 @@ const FLEXIBLE_DESCRIPTION = "Floci always fires on time.";
 const LOCKED_TARGET_NOTE = "This target type can't be edited here.";
 const FALLBACK_TIMEZONE = "UTC";
 
-// Trình duyệt chỉ liệt kê tên chuẩn (Asia/Saigon): thêm giá trị đang có để ô chọn không trống
+// Browsers list only canonical names (Asia/Saigon): add the current value so the select isn't empty
 const timezones = (current?: string) => {
   const names = new Set([FALLBACK_TIMEZONE, ...Intl.supportedValuesOf("timeZone")]);
   if (current) names.add(current);
@@ -116,7 +116,7 @@ function initialValues(group: string, existing?: Schedule): ScheduleFormValues {
 
 interface FormProps {
   group: string;
-  existing?: Schedule; // có thì là sửa: tên và group bị khóa
+  existing?: Schedule;
 }
 
 function ScheduleFormView({ group, existing }: FormProps) {
@@ -133,7 +133,6 @@ function ScheduleFormView({ group, existing }: FormProps) {
     name: ["kind", "flexMode", "targetKind", "targetArn"],
   });
 
-  // Người dùng đổi loại đích thì bỏ resource của loại cũ (lúc mở form giữ nguyên giá trị đang sửa)
   useEffect(() => {
     const subscription = form.watch((_values, { name }) => {
       if (name === "targetKind") form.setValue("targetArn", "");
@@ -150,7 +149,6 @@ function ScheduleFormView({ group, existing }: FormProps) {
     const changes = {
       Description: values.description || undefined,
       ScheduleExpression: buildExpression(values),
-      // Timezone chỉ có nghĩa với at và cron; rate giữ giá trị cũ khi sửa
       ScheduleExpressionTimezone:
         values.kind === "rate" ? existing?.ScheduleExpressionTimezone : values.timezone,
       FlexibleTimeWindow:
@@ -182,7 +180,7 @@ function ScheduleFormView({ group, existing }: FormProps) {
           : undefined,
     };
 
-    // Sửa: gộp với kết quả GetSchedule để giữ StartDate, EndDate, KmsKeyArn…
+    // Edit: merge with GetSchedule to keep StartDate, EndDate, KmsKeyArn…
     const input = existing
       ? toUpdateInput(existing, changes)
       : { Name: values.name, GroupName: values.group, ...changes };
@@ -369,7 +367,6 @@ function ScheduleFormView({ group, existing }: FormProps) {
   );
 }
 
-// /schedules/create?group= hoặc /schedules/:group/:name/edit
 export function ScheduleForm() {
   const { group: groupParam, name = "" } = useParams();
   const [searchParams] = useSearchParams();

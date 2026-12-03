@@ -3,7 +3,6 @@ import { APIGatewayClient } from "@aws-sdk/client-api-gateway";
 import { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
 import { listAuthorizers, listStages } from "#services/apigateway/operations/apiDetail.ts";
 
-// Trang 1 trả token, trang 2 thì không: hàm phải đọc đủ cả hai
 function pagedClients(firstPage: unknown, lastPage: unknown) {
   const v1 = new APIGatewayClient({ region: "us-east-1" });
   const v2 = new ApiGatewayV2Client({ region: "us-east-1" });

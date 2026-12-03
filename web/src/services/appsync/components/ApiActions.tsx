@@ -7,7 +7,6 @@ import { useDeleteApi } from "../hooks/useApis.ts";
 
 const DELETE_ACTION = "delete";
 
-// Menu Actions dùng chung cho danh sách (dòng đang chọn) và trang chi tiết
 export function useApiActions(api: GraphqlApi | undefined, onDeleted?: () => void) {
   const remove = useDeleteApi();
   const [confirming, setConfirming] = useState(false);

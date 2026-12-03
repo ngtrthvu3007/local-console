@@ -18,15 +18,15 @@ import {
   type Queue,
 } from "./contract.ts";
 
-// Không kết nối được thì báo lỗi sau 5 giây, không treo (spec chính, mục 7)
+// Fail after 5 seconds instead of hanging when the broker is unreachable
 const REQUEST_TIMEOUT_MS = 5000;
 const BROKER_RUNNING = "RUNNING";
 const NOT_FOUND_EXCEPTION = "NotFoundException";
-// Amazon MQ dùng vhost mặc định "/"; API quản lý cần mã hóa thành %2F
+// Amazon MQ uses the default vhost "/"; the management API needs it encoded as %2F
 const VHOST = encodeURIComponent("/");
 const QUEUE_COLUMNS = "name,type,durable,messages";
 const EXCHANGE_COLUMNS = "name,type,durable,internal";
-// Xem trước: lấy rồi trả lại queue, message không mất (bị đánh dấu redelivered)
+// Peek: get then requeue, so messages aren't lost (they get marked redelivered)
 const PEEK_ACK_MODE = "ack_requeue_true";
 const PEEK_ENCODING = "auto";
 const PEEK_TRUNCATE_BYTES = 50_000;
@@ -45,7 +45,7 @@ interface RawMessage {
 }
 
 export function createRabbitConnector(mq: MqClient, flociUrl: string) {
-  // Trình duyệt chỉ gửi broker ID; địa chỉ luôn tra từ Floci, không nhận địa chỉ tùy ý
+  // The browser only sends a broker ID; the address is always looked up from Floci, never taken from the client
   async function managementUrl(broker: string): Promise<string> {
     let description;
     try {
@@ -73,7 +73,7 @@ export function createRabbitConnector(mq: MqClient, flociUrl: string) {
     return url.origin;
   }
 
-  // Gọi API quản lý của RabbitMQ bằng user/pass trình duyệt gửi kèm; backend không lưu
+  // Calls the RabbitMQ management API with the user/pass the browser sends; the backend doesn't store them
   return async function callRabbit<T>(
     broker: string,
     authorization: string,
@@ -97,7 +97,7 @@ export function createRabbitConnector(mq: MqClient, flociUrl: string) {
       );
     }
     if (response.ok) {
-      // Tạo/xóa trả 201/204 với body rỗng
+      // Create/delete return 201/204 with an empty body
       const text = await response.text();
       return (text ? JSON.parse(text) : undefined) as T;
     }
@@ -126,7 +126,6 @@ export function createRabbitConnector(mq: MqClient, flociUrl: string) {
 
 export type CallRabbit = ReturnType<typeof createRabbitConnector>;
 
-// Hàm gọi đã gắn broker và user/pass của một request
 export type Rabbit = <T>(path: string, init?: { method?: string; body?: unknown }) => Promise<T>;
 
 const queuePath = (name: string) => `/queues/${VHOST}/${encodeURIComponent(name)}`;
@@ -136,7 +135,7 @@ export async function listQueues(rabbit: Rabbit): Promise<Queue[]> {
   const queues = await rabbit<(Omit<Queue, "messages"> & { messages?: number })[]>(
     `/queues/${VHOST}?columns=${QUEUE_COLUMNS}`,
   );
-  // Queue vừa tạo chưa có thống kê nên RabbitMQ bỏ trường messages
+  // A new queue has no stats yet, so RabbitMQ omits messages
   return queues.map((queue) => ({ ...queue, messages: queue.messages ?? null }));
 }
 
@@ -144,14 +143,14 @@ export async function listExchanges(rabbit: Rabbit): Promise<Exchange[]> {
   const exchanges = await rabbit<(Exchange & { internal: boolean })[]>(
     `/exchanges/${VHOST}?columns=${EXCHANGE_COLUMNS}`,
   );
-  // Exchange nội bộ (amq.rabbitmq.trace) không publish được
+  // Internal exchanges (amq.rabbitmq.trace) can't be published to
   return exchanges
     .filter((exchange) => !exchange.internal)
     .map(({ name, type, durable }) => ({ name, type, durable }));
 }
 
 export async function createQueue(rabbit: Rabbit, name: string, input: CreateQueueInput) {
-  // Tạo trùng với cùng cấu hình thì RabbitMQ không báo lỗi, nên kiểm tra trước
+  // RabbitMQ doesn't error on a duplicate create with the same config, so check first
   const exists = await rabbit(queuePath(name)).then(
     () => true,
     (error: unknown) => {
@@ -205,7 +204,7 @@ export async function peek(rabbit: Rabbit, name: string, count: number): Promise
     routingKey: message.routing_key,
     exchange: message.exchange,
     redelivered: message.redelivered,
-    // Không có property nào thì RabbitMQ trả mảng rỗng thay vì object
+    // With no properties, RabbitMQ returns an empty array instead of an object
     properties: Array.isArray(message.properties) ? {} : message.properties,
   }));
 }

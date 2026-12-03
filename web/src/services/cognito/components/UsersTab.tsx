@@ -67,7 +67,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
           actions.setFiltering("");
           setStatus(ANY_STATUS);
         }),
-        // Lọc status ở đây (không lọc trước): danh sách gốc còn dòng thì Cloudscape mới hiện noMatch thay vì empty
+        // Filter status here, not beforehand: Cloudscape shows noMatch instead of empty only while the source list has rows
         filteringFunction: (user, text) => {
           const needle = text.toLowerCase();
 
@@ -120,7 +120,6 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
     { id: "enabled", header: "Enabled", cell: (user) => <EnabledStatus enabled={user.Enabled} /> },
   ];
 
-  // Khung hẹp: tầng 1 username + status, tầng 2 email + enabled
   const compactColumns: TableProps.ColumnDefinition<UserType>[] = [
     {
       ...usernameColumn,

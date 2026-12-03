@@ -24,7 +24,6 @@ import {
 import { useCreateDistribution } from "../hooks/useDistributions.ts";
 import { cloudfrontBaseCrumbs } from "../routes.ts";
 
-// Chỉ origin S3: custom origin thêm ở tab Origins sau khi tạo (spec 3.3)
 export function CreateDistribution() {
   useBreadcrumbs([
     ...cloudfrontBaseCrumbs,
@@ -37,7 +36,6 @@ export function CreateDistribution() {
   const buckets = useBuckets();
   const create = useCreateDistribution();
   const form = useZodForm(createDistributionSchema, {
-    // Mở từ trang bucket thì bucket điền sẵn
     bucket: searchParams.get(SEARCH_PARAMS.bucket) ?? "",
     defaultRootObject: DEFAULT_ROOT_OBJECT,
     spa: false,

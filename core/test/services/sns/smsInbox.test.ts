@@ -24,7 +24,7 @@ describe("newestInRegion", () => {
   });
 
   it("orders by time, not by the text of 9-digit timestamps", () => {
-    // So chuỗi sẽ xếp ".9Z" sau ".1000…Z", dù tin thứ hai muộn hơn
+    // String comparison would sort ".9Z" after ".1000…Z", even though the second message is later
     const messages = [
       { ...base, Id: "early", Timestamp: "2026-11-19T10:20:01.9Z" },
       { ...base, Id: "late", Timestamp: "2026-11-19T10:20:02.100000000Z" },

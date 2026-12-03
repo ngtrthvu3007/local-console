@@ -5,16 +5,14 @@ export const LOGO_PATH = "/mark.svg";
 export const HOME_PATH = "/";
 
 export const FLOCI_RESTART_COMMAND = "docker compose restart floci";
-// Chỉ gặp khi chạy UI bằng npm run dev:web (console trong Docker tự có server)
 export const DEV_SERVER_START_COMMAND = "npm run dev:server";
 
-// Số dòng mỗi trang của bảng danh sách (Cloudscape Pagination)
 export const TABLE_PAGE_SIZE = 50;
 
 export const HEALTH_REFRESH_INTERVAL_MS = 10 * MILLISECONDS_PER_SECOND;
 export const SUCCESS_MESSAGE_LIFETIME_MS = 5 * MILLISECONDS_PER_SECOND;
 export const FLASHBAR_STACK_THRESHOLD = 3;
-// Phone: mỗi banner cao ~60px nên gộp ngay từ banner thứ 2, nội dung không bị đẩy xuống
+// Phone: each banner is ~60px tall, so stack from the 2nd one to keep content in view
 export const PHONE_FLASHBAR_STACK_THRESHOLD = 1;
 export const QUERY_RETRY_COUNT = 1;
 
@@ -24,18 +22,15 @@ export const COPY_TEXTS = {
   failed: "Couldn't copy",
 } as const;
 
-// Khung hẹp hơn mức này thì gom nút vào dropdown và ẩn cột phụ của bảng
 export const COMPACT_WIDTH_PX = 900;
-// Mốc điện thoại của Cloudscape: dưới mức này panel luôn nằm dưới. CSS viết cứng số này trong @media
+// Cloudscape's phone breakpoint: below it the split panel always docks at the bottom. CSS hardcodes it in @media
 export const PHONE_MAX_WIDTH_PX = 688;
-// Panel bên phải rộng 480px; trên điện thoại cao 2/3 màn hình cho bảng có chỗ
 export const SPLIT_PANEL_SIDE_WIDTH_PX = 480;
 export const SPLIT_PANEL_PHONE_HEIGHT_RATIO = 2 / 3;
-// Icon service: glyph trắng (Tabler) trên ô màu của danh mục; cỡ ô ở
-// --service-icon-size (Layout.css)
+// Icon tile size lives in --service-icon-size (Layout.css)
 export const SERVICE_GLYPH_SIZE_PX = 16;
 
-// Nhóm service trên sidebar (theo thứ tự này) và màu ô icon, như AWS console
+// Key order is the sidebar order
 export const SERVICE_CATEGORIES = {
   compute: { label: "Compute", color: "#ED7100" },
   storage: { label: "Storage", color: "#3F8624" },
@@ -49,15 +44,11 @@ export const SERVICE_CATEGORIES = {
 
 export type ServiceCategory = keyof typeof SERVICE_CATEGORIES;
 
-// Modal xóa hàng loạt chỉ liệt kê vài mục đầu
 export const DELETE_PREVIEW_COUNT = 8;
 
-// Dưới độ rộng này bảng thành danh sách hai tầng (điện thoại), tablet vẫn là
-// bảng nhiều cột. Cùng mốc phone với Cloudscape; ResizeObserver so sánh bằng <
+// Same phone breakpoint as Cloudscape; +1 because ResizeObserver compares with <
 export const ITEM_LIST_WIDTH_PX = PHONE_MAX_WIDTH_PX + 1;
 export const LOADING_PLACEHOLDER = "…";
-// Phím tắt focus ô search service trên thanh trên cùng (như GitHub, MDN)
 export const SEARCH_SHORTCUT_KEY = "/";
 
-// Ô editor ngắn trong form / modal (event, message, input)
 export const SHORT_EDITOR_HEIGHT_PX = 200;

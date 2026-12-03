@@ -18,7 +18,7 @@ interface Props {
 
 export function DetailsTab({ instance, image }: Props) {
   const id = instanceId(instance);
-  // Floci không cho biết instance bị Terminated vì sao; người dùng tự Terminate cũng ra y như vậy
+  // Floci doesn't report why an instance terminated; a user Terminate looks identical
   const terminated = stateOf(instance) === INSTANCE_STATES.terminated;
 
   return (

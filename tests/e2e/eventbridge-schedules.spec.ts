@@ -13,10 +13,6 @@ import {
 import { consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của trang Schedules trên UI: tạo group → tạo schedule rate đẩy vào queue → queue nhận
-// → tắt → sửa lịch → xóa schedule → xóa group. Resource dọn bằng SDK ở afterAll để test lỗi giữa chừng
-// vẫn sạch.
-
 const schedule = uniqueName("sched");
 const group = uniqueName("group");
 const queue = uniqueName("queue");
@@ -64,7 +60,6 @@ test("create a rate schedule to the queue and the queue receives its input", asy
   await page.goto(`/eventbridge/schedules/create?group=${group}`);
   await page.getByPlaceholder("daily-report").fill(schedule);
 
-  // Rate không hợp lệ bị chặn trước khi gửi
   await page.getByRole("textbox", { name: "Rate" }).fill("0");
   await page.getByRole("button", { name: "Create schedule" }).last().click();
   await expect(page.getByText("Enter a whole number, 1 or more.")).toBeVisible();
@@ -104,7 +99,6 @@ test("disable, edit the rate, then delete the schedule and the group", async ({ 
   await page.getByRole("button", { name: "Save" }).click();
   await expect(flash(page).getByText(`Saved schedule ${schedule}`)).toBeVisible();
   await expect(page.getByText("rate(2 hours)").first()).toBeVisible();
-  // Sửa không bật lại schedule đã tắt ở bước trước? Ô Enabled lấy từ State hiện có
   await expect(page.getByText(/Disabled/).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Delete", exact: true }).click();

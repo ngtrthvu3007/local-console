@@ -39,7 +39,6 @@ export const authorizationOptions = (authorizers: readonly AuthorizerRow[] = [])
   })),
 ];
 
-// Giá trị ô Authorization: ID authorizer, không có thì loại xác thực
 export function authorizationValue(authorizerId?: string, authorizationType?: string) {
   if (authorizerId) return authorizerId;
   return authorizationType || AUTH_NONE;
@@ -69,11 +68,10 @@ interface Props {
   apiId: string;
   resource: { id: string; path: string };
   existingMethods: readonly string[];
-  method?: Method; // có thì là sửa
+  method?: Method;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function MethodModal({ apiId, resource, existingMethods, method, onDismiss }: Props) {
   const saveMethod = useSaveMethod(apiId);
   const authorizers = useAuthorizers(API_VERSIONS.rest, apiId);

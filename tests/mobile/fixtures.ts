@@ -4,10 +4,10 @@ export { expect };
 
 export const TOUCH_TARGET_PX = 44;
 
-// Nút nhìn có thể nhỏ hơn 44px; vùng chạm do ::after nới ra. Đo bằng hit-test 4 điểm cách tâm 21.5px.
+// A button can look smaller than 44px; ::after enlarges the touch area. Measure by hit-testing 4 points 21.5px from the center.
 export const hasTouchTarget = async (locator: Locator) => {
   return locator.evaluate((element, size) => {
-    // elementFromPoint trả null ngoài viewport: đưa nút ra giữa màn hình trước khi đo
+    // elementFromPoint returns null outside the viewport: scroll the button to the middle before measuring
     element.scrollIntoView({ block: "center" });
     const box = element.getBoundingClientRect();
     const x = box.left + box.width / 2;
@@ -56,7 +56,7 @@ const queueAttributes = {
   MaximumMessageSize: "1048576",
   ReceiveMessageWaitTimeSeconds: "0",
 };
-// Body dài một dòng, có tên resource để dòng của bảng message tìm được bằng resourceName
+// One-line body containing the resource name, so the message table row can be found by resourceName
 const peekedMessage = {
   MessageId: "0c19aabf-1111-2222-3333-444455556666",
   Body: JSON.stringify({ name: resourceName, note: "unbroken-token".repeat(20) }),
@@ -82,7 +82,7 @@ export const test = base.extend<{ mockConsole: void }>({
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
-      // Chỉ đường proxy của console: vite dev phục vụ module core như /@fs/…/shared/aws/… cũng khớp glob **/aws/**
+      // Only the console's proxy path: vite dev serves core modules as /@fs/…/shared/aws/…, which also match **/aws/**
       await page.route(
         (url) => url.pathname.startsWith("/api/"),
         async (route) => {

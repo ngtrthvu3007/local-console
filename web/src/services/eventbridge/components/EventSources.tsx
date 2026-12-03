@@ -15,7 +15,7 @@ interface Row {
   id: string;
   type: "Rule" | "Schedule";
   name: string;
-  where: string; // bus của rule, group của schedule
+  where: string;
   href: string;
 }
 
@@ -35,11 +35,10 @@ const COLUMNS: TableProps.ColumnDefinition<Row>[] = [
   { id: "where", header: "Bus / group", cell: (row) => row.where },
 ];
 
-// Rỗng hoặc lỗi thì ẩn để trang queue / topic không có khối thừa
 export function EventSources({ targetArn }: { targetArn: string }) {
   const eventbridge = useEventBridgeService();
 
-  // Dưới key gốc của EventBridge: tạo / sửa / xóa rule hay schedule làm mới luôn khối này
+  // Under EventBridge's root key: creating / editing / deleting a rule or schedule refreshes this block too
   const sources = useQuery({
     queryKey: [EVENTBRIDGE_QUERY_ROOT, "sources", targetArn],
     queryFn: () => eventbridge.listEventSources((candidate) => candidate === targetArn),

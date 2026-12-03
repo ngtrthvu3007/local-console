@@ -22,7 +22,7 @@ export interface StreamRow {
   createdAt?: Date;
 }
 
-// ListStreams không có số shard: DescribeStreamSummary từng stream (local ít stream nên gọi song song)
+// ListStreams has no shard count; Floci holds few streams, so describe each in parallel
 export async function listStreams(kinesis: KinesisClient): Promise<StreamRow[]> {
   const summaries = await collectPages(
     paginateListStreams({ client: kinesis }, {}),
@@ -46,7 +46,7 @@ export async function listStreams(kinesis: KinesisClient): Promise<StreamRow[]> 
   );
 }
 
-// null = không có. Floci trả ResourceNotFoundException với mã 400 (spec 7 #9)
+// null = not found. Floci returns ResourceNotFoundException with HTTP 400
 export const getStream = (kinesis: KinesisClient, name: string) =>
   orEmptyWhenNotFound(
     async () =>
@@ -55,7 +55,7 @@ export const getStream = (kinesis: KinesisClient, name: string) =>
     null,
   );
 
-// Trang sau của ListShards chỉ nhận NextToken, gửi kèm StreamName thì AWS báo lỗi
+// Later ListShards pages take only NextToken; AWS errors if StreamName is sent too
 export const listShards = (kinesis: KinesisClient, name: string) =>
   allPages<Shard>(async (nextToken) => {
     const page = await kinesis.send(
@@ -69,7 +69,7 @@ export async function createStream(kinesis: KinesisClient, stream: NewStream) {
     new CreateStreamCommand({
       StreamName: stream.name,
       StreamModeDetails: { StreamMode: stream.mode },
-      // On-demand tự chia shard, gửi ShardCount thì AWS từ chối
+      // On-demand streams split shards themselves; AWS rejects ShardCount for them
       ShardCount: stream.mode === "PROVISIONED" ? stream.shards : undefined,
     }),
   );
@@ -93,7 +93,7 @@ export const deleteStreams = (kinesis: KinesisClient, names: readonly string[]) 
   runEach(
     names,
     String,
-    // Stream còn consumer (enhanced fan-out) thì AWS từ chối xóa nếu không bật cờ này
+    // AWS refuses to delete a stream that still has (enhanced fan-out) consumers unless this flag is set
     (name) =>
       kinesis.send(new DeleteStreamCommand({ StreamName: name, EnforceConsumerDeletion: true })),
   );

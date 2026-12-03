@@ -15,7 +15,7 @@ import {
 const EXTENSION_SEPARATOR = ".";
 const ENCODED_DELIMITER = /%2F/g;
 
-// Encode key cho URL nhưng giữ "/" để đường dẫn dễ đọc
+// Encode the key for URLs but keep "/" so the path stays readable
 const encodeKey = (key: string) =>
   encodeURIComponent(key).replace(ENCODED_DELIMITER, PATH_DELIMITER);
 
@@ -68,6 +68,5 @@ export function previewKind(key: string, contentType = "", size = 0): PreviewKin
     : "text";
 }
 
-// Option cho ô chọn bucket ở form của S3 và service khác (Lambda trigger, CloudFront origin)
 export const bucketOptions = (buckets: readonly Bucket[] = []) =>
   buckets.flatMap(({ Name }) => (Name ? [{ value: Name, label: Name }] : []));

@@ -19,7 +19,7 @@ export async function createStage(
   autoDeploy: boolean,
 ) {
   if (version === API_VERSIONS.rest) {
-    // Stage REST cần một deployment ("Deploy to new stage" của AWS console)
+    // A REST stage needs a deployment
     await v1.send(new CreateDeploymentCommand({ restApiId: apiId, stageName: name }));
     return;
   }

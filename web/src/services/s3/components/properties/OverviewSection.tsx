@@ -61,7 +61,6 @@ function TotalSize({ bucket }: { bucket: string }) {
   );
 }
 
-// "SSE-S3", hoặc "SSE-KMS" kèm link key (trống = aws/s3)
 function DefaultEncryption({ bucket }: { bucket: string }) {
   const encryption = useBucketEncryption(bucket).data;
   if (!encryption) return <>{LOADING_PLACEHOLDER}</>;

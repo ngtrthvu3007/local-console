@@ -24,7 +24,6 @@ import { integrationIdOf, integrationTarget } from "#services/apigateway/routeRo
 import type { RouteValues } from "#services/apigateway/schemas.ts";
 import { getRoutes } from "./apiDetail.ts";
 
-// Authorization chung REST / v2 là chuỗi; v2 chỉ nhận các loại của nó
 const ROUTE_AUTHORIZATION_TYPES: readonly AuthorizationType[] = Object.values(AuthorizationType);
 const routeAuthorization = ({ authorizationType, authorizerId }: Authorization) => ({
   AuthorizationType: ROUTE_AUTHORIZATION_TYPES.find((type) => type === authorizationType),
@@ -33,7 +32,7 @@ const routeAuthorization = ({ authorizationType, authorizerId }: Authorization) 
 
 type Target = Pick<RouteValues, "integration" | "functionArn" | "url">;
 
-// HTTP proxy dùng payload 1.0, Lambda của HTTP API 2.0; WebSocket chỉ có một dạng
+// HTTP proxy uses payload 1.0, HTTP API Lambda uses 2.0; WebSocket has a single format
 function integrationOf(apiType: ApiType, values: Target) {
   if (values.integration === "http") {
     return {
@@ -62,9 +61,9 @@ async function createIntegration(
   return IntegrationId;
 }
 
-// Floci 2.4.0 chỉ trả kết quả function cho client WebSocket khi route có cả
-// RouteResponseSelectionExpression lẫn route response $default.
-// Bật rồi thì không tắt được: xóa cả hai Floci vẫn trả lời, nên console chỉ bật
+// Floci 2.4.0 only returns the function result to WebSocket clients when the route has both
+// RouteResponseSelectionExpression and a $default route response.
+// It can't be turned off again (Floci keeps replying after both are deleted), so only ever enable it
 const isTwoWay = (apiType: ApiType, values: RouteValues) =>
   apiType === API_TYPES.websocket && values.twoWay;
 
@@ -97,7 +96,7 @@ export async function createRoute(
       }),
     )
     .catch(async (error: unknown) => {
-      // Không có route thì integration vừa tạo thành rác không thấy được (spec mục 9); lỗi gốc vẫn báo
+      // Without a route the new integration would be invisible garbage; the original error is still thrown
       await v2
         .send(new DeleteIntegrationCommand({ ApiId: apiId, IntegrationId: integrationId }))
         .catch(() => {});
@@ -106,7 +105,7 @@ export async function createRoute(
   if (twoWay) await addRouteResponse(v2, apiId, route.RouteId ?? "");
 }
 
-// Đích mới cho route: integration chỉ route này dùng thì sửa tại chỗ, dùng chung thì tạo cái mới
+// Edit the integration in place only if no other route uses it; otherwise create a new one
 async function retarget(
   v2: ApiGatewayV2Client,
   apiId: string,
@@ -124,7 +123,7 @@ async function retarget(
   ]);
   const wanted = integrationOf(apiType, values);
   const sameType = current.IntegrationType === wanted.IntegrationType;
-  // IaC hay trỏ Lambda bằng URI invocation; cùng function thì coi như không đổi
+  // IaC often points to Lambda via the invocation URI; the same function counts as unchanged
   const currentUri = functionArnOfUri(current.IntegrationUri) ?? current.IntegrationUri;
   if (sameType && currentUri === wanted.IntegrationUri) return currentTarget;
 
@@ -133,7 +132,7 @@ async function retarget(
   );
   if (shared) return integrationTarget(await createIntegration(v2, apiId, apiType, values));
 
-  // Cùng loại thì giữ payload format IaC đã đặt; đổi loại (Lambda ↔ HTTP proxy) mới cần format mới
+  // Same kind keeps the payload format IaC set; only a kind change (Lambda <-> HTTP proxy) needs a new one
   const { PayloadFormatVersion, ...destination } = wanted;
   await v2.send(
     new UpdateIntegrationCommand({
@@ -155,7 +154,6 @@ export async function updateRoute(
   authorization: Authorization,
 ) {
   const route = await v2.send(new GetRouteCommand({ ApiId: apiId, RouteId: routeId }));
-  // "other": integration console không sửa (do CDK tạo), giữ nguyên
   const target =
     values.integration === "other"
       ? route.Target
@@ -169,7 +167,7 @@ export async function updateRoute(
       RouteKey: values.routeKey,
       Target: target,
       ...routeAuthorization(authorization),
-      // Chỉ đổi AuthorizationType thì Floci giữ AuthorizerId cũ: "" để gỡ
+      // Floci keeps the old AuthorizerId when only AuthorizationType changes; "" clears it
       AuthorizerId: authorization.authorizerId ?? "",
       RouteResponseSelectionExpression: turnOnTwoWay ? DEFAULT_KEY : undefined,
     }),
@@ -177,7 +175,7 @@ export async function updateRoute(
   if (turnOnTwoWay) await addRouteResponse(v2, apiId, routeId);
 }
 
-// Console không có màn hình integration: integration không còn route nào dùng thì xóa theo
+// The console has no integration screen, so delete integrations no route uses anymore
 export async function deleteRoute(v2: ApiGatewayV2Client, apiId: string, routeId: string) {
   const route = await v2.send(new GetRouteCommand({ ApiId: apiId, RouteId: routeId }));
   await v2.send(new DeleteRouteCommand({ ApiId: apiId, RouteId: routeId }));

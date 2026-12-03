@@ -9,8 +9,7 @@ import type { Page } from "@playwright/test";
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Tạo / sửa stack từ template YAML trên console (spec CloudFormation 3.6).
-// Stack nào test tạo ra đều xóa trong afterAll; tên lc-e2e-* để leftovers dọn nếu sót
+// Every stack created here is deleted in afterAll; the lc-e2e-* name lets leftovers clean up any that slip through
 
 const created = uniqueName("tpl");
 const existing = uniqueName("tpl-existing");
@@ -39,9 +38,9 @@ Resources:
 `;
 
 const BAD_YAML = "Resources: [\n  Queue: {";
-// Thời gian worker kiểm cú pháp của Ace cần để báo lỗi / warning
+// Time Ace's syntax worker needs to report errors / warnings
 const WORKER_SETTLE_MS = 2500;
-// Đủ lâu để rời trang trước khi CreateStack trả lời
+// Long enough to leave the page before CreateStack responds
 const DEPLOY_DELAY_MS = 2000;
 
 let cloudformation: CloudFormationClient;
@@ -55,7 +54,7 @@ test.beforeAll(async () => {
   sqs = new SQSClient(config);
   const queueTemplate = JSON.stringify({ Resources: { Queue: { Type: "AWS::SQS::Queue" } } });
 
-  // Floci chạy CreateStack đồng bộ: xong lệnh là stack đã ở trạng thái cuối
+  // Floci runs CreateStack synchronously: once the call returns the stack is in its final state
   await cloudformation.send(
     new CreateStackCommand({ StackName: existing, TemplateBody: queueTemplate }),
   );
@@ -91,7 +90,7 @@ test.afterAll(async () => {
     await cloudformation.send(new DeleteStackCommand({ StackName })).catch(() => undefined);
 });
 
-// Ace tự thụt lề khi gõ Enter: chèn cả khối như dán
+// Ace auto-indents on Enter: insert the whole block as a paste
 async function setTemplate(page: Page, text: string) {
   const editor = page.locator(".ace_text-input");
   await editor.focus();
@@ -106,7 +105,7 @@ const resourceTypes = async (stack: string) =>
       .StackResourceSummaries ?? []
   ).map((resource) => `${resource.ResourceType} ${resource.ResourceStatus}`);
 
-// Hỏi thẳng SQS, không tin trạng thái của CloudFormation: queue phải có thật
+// Ask SQS directly instead of trusting CloudFormation's status: the queue must really exist
 async function queuesExist(stack: string) {
   const { StackResourceSummaries = [] } = await cloudformation.send(
     new ListStackResourcesCommand({ StackName: stack }),
@@ -173,8 +172,8 @@ test("the starter template opens without warnings", async ({ page }) => {
   await page.goto("/cloudformation/stacks/create/template");
   await expect(page.locator(".ace_content")).toContainText("!Ref Queue");
 
-  // Ace không hiểu tag của CloudFormation (!Ref, !Sub…) nên không được báo warning.
-  // Worker kiểm cú pháp chạy bất đồng bộ: chờ một nhịp rồi mới đọc số warning
+  // Ace doesn't understand CloudFormation tags (!Ref, !Sub…), so it must not warn.
+  // The syntax worker runs asynchronously: wait a beat before reading the warning count
   const warnings = page.getByRole("tab", { name: /^Warnings:/ });
   await expect(warnings).toBeVisible();
   await page.waitForTimeout(WORKER_SETTLE_MS);
@@ -185,7 +184,6 @@ test("the editor has no print margin line", async ({ page }) => {
   await page.goto("/cloudformation/stacks/create/template");
   await expect(page.locator(".ace_content")).toContainText("!Ref Queue");
 
-  // Vạch cột 80 của Ace: theme tối vẽ thành một đường sáng cắt ngang chữ
   await expect(page.locator(".ace_print-margin")).toBeHidden();
 });
 
@@ -196,7 +194,7 @@ test("after deleting and creating a stack again, Edit template shows the new tem
     new CreateStackCommand({ StackName: recreated, TemplateBody: TWO_QUEUES }),
   );
 
-  // Đi hết bằng UI, không tải lại trang: template cũ còn trong cache của trang
+  // Stay in the UI without reloading: the old template is still in the page cache
   await page.goto(`/cloudformation/stacks/${recreated}/edit`);
   await expect(page.locator(".ace_content")).toContainText("SecondQueue");
   await page.getByRole("link", { name: "Cancel" }).click();
@@ -217,7 +215,7 @@ test("after deleting and creating a stack again, Edit template shows the new tem
 });
 
 test.describe("errors from Floci", () => {
-  // Floci trả 400 cho update không đổi gì, template sai, tên đã có, stack không tồn tại
+  // Floci returns 400 for no-op updates, invalid templates, taken names and missing stacks
   test.use({ danglingProbes: true });
 
   test("deploying again with no change shows a notice and stays", async ({ page }) => {
@@ -229,7 +227,7 @@ test.describe("errors from Floci", () => {
     await expect(page).toHaveURL(new RegExp(`/cloudformation/stacks/${created}/edit$`));
   });
 
-  // keep: chữ chỉ có trong template đã nhập, để chắc editor không bị reset về template mẫu
+  // keep: text only in the entered template, to be sure the editor wasn't reset to the sample
   for (const { title, name, template, message, keep } of [
     {
       title: "bad YAML",
@@ -273,7 +271,7 @@ test.describe("errors from Floci", () => {
 
 test("a CDK stack cannot be edited here", async ({ page }) => {
   await page.goto(`/cloudformation/stacks/${cdkStack}`);
-  // Nút có href nên Cloudscape vẽ thành link; bị khóa thì mang aria-disabled
+  // The button has an href, so Cloudscape renders it as a link; when disabled it gets aria-disabled
   const edit = page.getByRole("link", { name: "Edit template" });
   await expect(edit).toHaveAttribute("aria-disabled", "true");
   await expect(edit).toHaveAccessibleDescription(/Deployed by CDK: edit it in your CDK app/);
@@ -306,7 +304,7 @@ test("opening Edit of a CDK stack by its URL explains why and cannot deploy", as
 });
 
 test("leaving the page while deploying still says when the stack is ready", async ({ page }) => {
-  // CreateStack của Floci xong ngay: giữ request lại để kịp rời trang
+  // Floci's CreateStack finishes instantly: hold the request to have time to leave the page
   await page.route("**/aws/**", async (route) => {
     if (route.request().postData()?.includes("Action=CreateStack"))
       await new Promise((resolve) => setTimeout(resolve, DEPLOY_DELAY_MS));

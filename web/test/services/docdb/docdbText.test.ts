@@ -12,7 +12,7 @@ describe("clusterSample", () => {
 });
 
 describe("TEXT", () => {
-  // Floci restart không dừng forwarder: chạy lại lệnh sẽ trùng tên container (review #1)
+  // Restarting Floci doesn't stop the forwarder: rerunning the command would clash on the container name
   it("tells devs when to stop the forwarder, not to run it again after a restart", () => {
     const note = TEXT.forwardNote("orders-db");
     expect(note).not.toContain("run it again");
@@ -29,4 +29,4 @@ describe("TEXT", () => {
   });
 });
 
-// Id instance là <cluster>-<n> (n tới 16): tên cluster chừa 3 ký tự để id instance không quá 63
+// Instance ids are <cluster>-<n> (n up to 16): leave 3 chars so the id stays within 63

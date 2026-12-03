@@ -1,4 +1,4 @@
-// Hợp đồng API RabbitMQ server ↔ web (web import qua @server): chỉ type, schema zod, hằng số; không import Node
+// RabbitMQ API contract shared with web (imported via @server): types, zod schemas and constants only; no Node imports
 import { z } from "zod";
 
 export const RABBIT_ERROR_CODES = {
@@ -11,18 +11,18 @@ export const RABBIT_ERROR_CODES = {
   brokerUnavailable: "BrokerUnavailable",
 } as const;
 
-// Exchange mặc định (tên rỗng) có tên riêng trong API quản lý; web gửi tên này khi publish thẳng vào queue
+// The default exchange (empty name) has its own name in the management API; web sends it to publish straight to a queue
 export const DEFAULT_EXCHANGE = "amq.default";
 
 export interface Queue {
   name: string;
   type: string; // classic, quorum, stream
   durable: boolean;
-  messages: number | null; // null: queue vừa tạo, RabbitMQ chưa có thống kê (cập nhật chậm khoảng 5 giây)
+  messages: number | null; // null: new queue, RabbitMQ has no stats yet (they lag about 5 seconds)
 }
 
 export interface Exchange {
-  name: string; // "" là exchange mặc định
+  name: string; // "" is the default exchange
   type: string;
   durable: boolean;
 }
@@ -40,12 +40,12 @@ export const peekInputSchema = z.object({
 });
 
 export interface PublishResult {
-  routed: boolean; // false = không vào queue nào
+  routed: boolean; // false = not routed to any queue
 }
 
 export interface PeekedMessage {
   payload: string;
-  payloadEncoding: string; // "string" hoặc "base64" (payload binary)
+  payloadEncoding: string; // "string" or "base64" (binary payload)
   routingKey: string;
   exchange: string;
   redelivered: boolean;

@@ -37,7 +37,6 @@ const SAVE_ERROR_HEADER = "Couldn't save event notifications";
 
 const ruleId = (rule: NotificationRule) => rule.id || rule.arn;
 
-// Đích có trang trên console thì là link
 function DestinationCell({ rule }: { rule: NotificationRule }) {
   if (rule.destination === "sqs") return <QueueLink name={lastArnPart(rule.arn)} />;
   if (rule.destination === "lambda") return <FunctionLink arn={rule.arn} />;
@@ -132,7 +131,7 @@ export function NotificationsSection({ bucket }: { bucket: string }) {
           <Toggle
             checked={eventBridgeOn}
             disabled={!notifications.data || saveNotifications.isPending}
-            // Tắt khi còn rule bắt event của bucket thì rule im lặng ngừng nhận: hỏi lại trước
+            // Turning it off while rules still catch bucket events silently stops them: confirm first
             onChange={({ detail }) =>
               !detail.checked && s3Rules.length
                 ? setConfirmingOff(true)

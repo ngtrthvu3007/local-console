@@ -11,7 +11,7 @@ export type TaskResource = { kind: LinkedKind; name: string } | { kind: "other";
 
 const LAMBDA_ARN_MARKER = ":function:";
 
-// Tên resource nằm ở tham số đã resolve của bước; mỗi loại một tham số (spec 3.5)
+// The resource name is in the step's resolved parameters, a different parameter per type
 const TARGET_OF_RESOURCE_TYPE: Record<
   string,
   { kind: LinkedKind; key: string; read: (value: string) => string }
@@ -19,14 +19,14 @@ const TARGET_OF_RESOURCE_TYPE: Record<
   lambda: {
     kind: "lambda",
     key: "FunctionName",
-    // FunctionName là tên hoặc ARN
+    // FunctionName is a name or an ARN
     read: (value) => (value.includes(LAMBDA_ARN_MARKER) ? functionNameOfArn(value) : value),
   },
   sqs: { kind: "sqs", key: "QueueUrl", read: queueNameOfUrl },
   dynamodb: { kind: "dynamodb", key: "TableName", read: (value) => value },
   sns: { kind: "sns", key: "TopicArn", read: lastArnPart },
   states: { kind: "statemachine", key: "StateMachineArn", read: lastArnPart },
-  // ecs:runTask / runTask.sync: Cluster là tên hoặc ARN; task ARN chỉ có trong output nên link sang cluster
+  // ecs:runTask / runTask.sync: Cluster is a name or ARN; task ARNs only appear in the output, so link to the cluster
   ecs: { kind: "ecscluster", key: "Cluster", read: clusterNameOf },
 };
 
@@ -40,7 +40,6 @@ function parseParameters(text?: string) {
   }
 }
 
-// Resource của bước Task, lấy từ event TaskScheduled hoặc LambdaFunctionScheduled
 export function taskResourceOf(event: HistoryEvent): TaskResource | undefined {
   const lambda = event.lambdaFunctionScheduledEventDetails;
   if (lambda?.resource) return { kind: "lambda", name: functionNameOfArn(lambda.resource) };

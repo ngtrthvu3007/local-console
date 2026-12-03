@@ -24,7 +24,6 @@ const SIGN_IN_ITEMS = [
   { value: SIGN_IN_WITH.email, label: "Email" },
 ];
 
-// Chỉ mount khi mở
 export function CreatePoolModal({ onDismiss }: { onDismiss: () => void }) {
   const navigate = useNavigate();
   const createPool = useCreateUserPool();

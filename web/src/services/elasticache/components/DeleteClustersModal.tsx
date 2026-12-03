@@ -7,10 +7,9 @@ import { useDeleteClusters } from "../hooks/useClusters.ts";
 interface Props {
   clusters: readonly Cluster[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở. Một cluster thì gõ tên (giống AWS); nhiều cluster thì gõ "delete"
 export function DeleteClustersModal({ clusters, onDismiss, onDone }: Props) {
   const deleteClusters = useDeleteClusters();
   const names = clusters.map((cluster) => cluster.id);

@@ -5,8 +5,7 @@ import { RESOURCE_INDEX_STALE_MS } from "../constants.ts";
 export const CLOUDFORMATION_QUERY_ROOT = "cloudformation";
 export const resourceIndexQueryKey = [CLOUDFORMATION_QUERY_ROOT, "resource-index"];
 
-// StackLink có ở mọi trang: SDK CloudFormation nạp lười, không vào bundle chính
-// (đừng import tĩnh stackLookup.ts hay barrel CloudFormation của core ở đây)
+// StackLink is on every page: the CloudFormation SDK loads lazily, outside the main bundle (don't statically import stackLookup.ts or core's CloudFormation barrel here)
 export function useResourceIndex() {
   const { region } = useLoadedConfig();
 

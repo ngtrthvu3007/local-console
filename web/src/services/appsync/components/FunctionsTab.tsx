@@ -42,7 +42,7 @@ export function FunctionsTab({ apiId, compact }: { apiId: string; compact: boole
       id: MENU.delete,
       text: "Delete",
       disabled: !target || usage.loading || usedBy.length > 0 || remove.isPending,
-      // Floci cho xóa rồi query của pipeline lỗi (spec 7 #8)
+      // Floci allows the delete, then the pipeline's queries fail
       disabledReason: usedByText(usedBy),
     },
   ];

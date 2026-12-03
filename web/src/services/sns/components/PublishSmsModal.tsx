@@ -23,7 +23,6 @@ const TYPE_ITEMS = SMS_TYPES.map((type) => ({
 
 const MESSAGE_ROWS = 4;
 
-// Chỉ mount khi mở
 export function PublishSmsModal({ onDismiss }: { onDismiss: () => void }) {
   const publish = usePublishSms();
   const form = useZodForm(publishSmsSchema, {

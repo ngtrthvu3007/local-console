@@ -12,7 +12,7 @@ export interface DestinationInput {
   enabled: boolean;
 }
 
-// Update ghi đè cả destination, nên bật / tắt cũng phải gửi lại đủ phần còn lại
+// Update overwrites the whole destination, so enabling / disabling must resend the rest
 export function toDefinition(input: DestinationInput): EventDestinationDefinition {
   return {
     Enabled: input.enabled,
@@ -23,7 +23,7 @@ export function toDefinition(input: DestinationInput): EventDestinationDefinitio
   };
 }
 
-// Destination tạo ngoài console có thể là loại khác (Kinesis…): không đọc được thì undefined
+// Destinations created outside the console may be another type (Kinesis…): undefined when unreadable
 export function toInput(destination: EventDestination): DestinationInput | undefined {
   const topic = destination.SnsDestination?.TopicArn;
   const bus = destination.EventBridgeDestination?.EventBusArn;
@@ -41,6 +41,5 @@ export function toInput(destination: EventDestination): DestinationInput | undef
   );
 }
 
-// Loại event ngoài bốn loại chọn được (Reject…) hiện chữ thường của chính nó
 export const eventTypeLabel = (type: EventType) =>
   EVENT_TYPE_LABELS[type as AddableEventType] ?? type.toLowerCase();

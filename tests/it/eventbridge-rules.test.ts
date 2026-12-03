@@ -12,9 +12,6 @@ import {
 } from "@aws-sdk/client-eventbridge";
 import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole } from "./helpers.ts";
 
-// Đúng các luồng của trang Rules: Test pattern với event bọc đủ trường, sửa rule giữ RoleArn,
-// enable/disable, rule theo lịch trên bus default
-
 const ruleName = uniqueName("rule");
 const scheduleRuleName = uniqueName("sched");
 const busName = uniqueName("rbus");
@@ -23,7 +20,7 @@ const ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-role`;
 let region: string;
 let events: EventBridgeClient;
 
-// Giống wrapSampleEvent của console: TestEventPattern đòi event đủ trường của envelope
+// Same as the console's wrapSampleEvent: TestEventPattern requires every envelope field
 const envelope = (event: object) =>
   JSON.stringify({
     id: "e1",
@@ -75,7 +72,7 @@ describe("TestEventPattern", () => {
     expect(await test({ detail: { order: { status: ["new"] } } }, event)).toBe(false);
   });
 
-  // Spec mục 7 #8: Floci 2.4.0 không so khớp numeric
+  // Floci 2.4.0 doesn't do numeric matching
   it("never matches numeric operators on Floci 2.4.0", async () => {
     const event = { source: "lc.it", "detail-type": "X", detail: { amount: 150 } };
     expect(await test({ detail: { amount: [{ numeric: [">", 100] }] } }, event)).toBe(false);
@@ -95,7 +92,7 @@ describe("rule on the default bus", () => {
     const before = await events.send(new DescribeRuleCommand({ Name: ruleName }));
     expect(before.RoleArn).toBe(ROLE_ARN);
 
-    // Console sửa rule: request = RoleArn đọc từ DescribeRule + trường của form
+    // Rule edits from the console: request = RoleArn read from DescribeRule + the form fields
     await events.send(
       new PutRuleCommand({
         Name: ruleName,
@@ -129,7 +126,7 @@ describe("rule on the default bus", () => {
 });
 
 describe("rule on a custom bus", () => {
-  // Luật của AWS: rule theo lịch chỉ có trên bus default; console chặn ở form
+  // AWS rule: scheduled rules only exist on the default bus; the console blocks it in the form
   it("DescribeRule needs the bus name", async () => {
     await events.send(
       new PutRuleCommand({

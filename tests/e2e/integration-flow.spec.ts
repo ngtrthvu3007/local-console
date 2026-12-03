@@ -52,12 +52,6 @@ import {
 } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
-// Luồng nối service, cấu hình bằng UI rồi kích bằng SDK và đọc kết quả ở service nhận:
-//  1. SQS queue → Lambda có filter pattern (message không khớp bị bỏ)
-//  2. Lambda async On success → SNS topic → queue
-//  3. DynamoDB stream → Lambda lỗi → On failure queue
-//  4. SES configuration set → SNS topic → queue, mail gửi qua identity có set mặc định
-
 const fn = uniqueName("fn");
 const sourceQueue = uniqueName("src");
 const topic = uniqueName("topic");
@@ -87,7 +81,6 @@ const queueUrls: Record<string, string> = {};
 const queueArns: Record<string, string> = {};
 const topicArns: string[] = [];
 
-// Lỗi với bản ghi stream hoặc event có fail=true; các lần khác ghi log kèm MARKER
 const HANDLER = `
 export const handler = async (event) => {
   if (event.fail || event.Records?.[0]?.eventSource === "aws:dynamodb") throw new Error("flow boom");
@@ -214,7 +207,7 @@ test("queue trigger with a filter pattern only runs the function for matching me
   }).toPass({ timeout: 60_000 });
   await expect(page.getByText(`${MARKER}-spam`)).toHaveCount(0);
 
-  // Gỡ trigger để các luồng sau không bị message của queue này chạy lẫn vào
+  // Remove the trigger so this queue's messages don't leak into the later flows
   const { EventSourceMappings = [] } = await lambda.send(
     new ListEventSourceMappingsCommand({ FunctionName: fn }),
   );
@@ -315,7 +308,7 @@ test("SES configuration set sends mail events to an SNS topic, then the queue", 
   await setDialog.getByRole("button", { name: "Save" }).click();
   await expect(flash(page).getByText(`${sender} now uses ${configurationSet}`)).toBeVisible();
 
-  // App gửi mail như cũ, không truyền ConfigurationSetName
+  // The app sends mail as before, without ConfigurationSetName
   await ses.send(
     new SendEmailCommand({
       FromEmailAddress: sender,
@@ -332,7 +325,6 @@ test("SES configuration set sends mail events to an SNS topic, then the queue", 
 test("Lambda async and SES send events to the default bus; the bus page lists both senders", async ({
   page,
 }) => {
-  // Rule trên bus default bắt event của Lambda và đẩy vào queue
   await events.send(
     new PutRuleCommand({
       Name: busRule,
@@ -358,7 +350,6 @@ test("Lambda async and SES send events to the default bus; the bus page lists bo
     .last()
     .click();
   await page.getByRole("option", { name: DEFAULT_BUS, exact: true }).click();
-  // Gợi ý tạo rule bắt event của Lambda
   await expect(dialog.getByText(/source "lambda"/)).toBeVisible();
   await expect(dialog.getByRole("link", { name: "Create a rule" })).toBeVisible();
   await dialog.getByRole("button", { name: "Save" }).click();
@@ -374,7 +365,6 @@ test("Lambda async and SES send events to the default bus; the bus page lists bo
   );
   expect(await waitForQueue("Lambda event at the bus queue", busQueue)).toContain("lambda");
 
-  // SES cũng gửi vào bus default
   await ses.send(
     new CreateConfigurationSetEventDestinationCommand({
       ConfigurationSetName: configurationSet,

@@ -14,9 +14,6 @@ import {
 import { consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của trang Rules trên UI: tạo rule → Test pattern → thêm target queue → gửi event
-// → queue nhận → tắt rule → xóa rule. Resource dọn bằng SDK ở afterAll để test lỗi giữa chừng vẫn sạch.
-
 const rule = uniqueName("rule");
 const queue = uniqueName("queue");
 const SOURCE = "lc.e2e";

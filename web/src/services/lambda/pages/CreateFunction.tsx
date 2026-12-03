@@ -42,7 +42,6 @@ export function CreateFunction() {
     timeout: String(TIMEOUT_LIMITS_SECONDS.default),
   });
 
-  // Function mới luôn bắt đầu bằng code Hello world của runtime; sửa tiếp ở tab Code
   const submit = form.handleSubmit(({ name, runtime, memory, timeout }) => {
     const template = CODE_TEMPLATES[inlineLanguageOf(runtime) ?? "javascript"];
     createFunction.mutate(

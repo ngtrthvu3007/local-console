@@ -39,7 +39,6 @@ import { MappingOptionsFields } from "./MappingOptionsFields.tsx";
 
 const SOURCE_ITEMS = Object.entries(TRIGGER_SOURCES).map(([value, label]) => ({ value, label }));
 const EVENT_OPTIONS = S3_TRIGGER_EVENTS.map((event) => ({ value: event }));
-// Batch size mặc định khác nhau theo nguồn: SQS tối đa 10, stream 100
 const DEFAULT_BATCH_SIZES: Partial<Record<TriggerSource, number>> = {
   sqs: SQS_BATCH_SIZE.default,
   dynamodb: STREAM_BATCH_SIZE.default,
@@ -63,13 +62,12 @@ const INITIAL_VALUES = {
 };
 
 interface Props {
-  linkedSourceArns: readonly string[]; // queue / stream đã có trigger tới function này
+  linkedSourceArns: readonly string[];
   saving: boolean;
   onSave: (values: AddTriggerInput) => void;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }: Props) {
   const follow = useFollow();
   const buckets = useBuckets();
@@ -78,7 +76,7 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
   const streams = useStreams();
   const form = useZodForm(triggerSchema, INITIAL_VALUES);
   const source = useWatch({ control: form.control, name: "source" });
-  // Bảng chưa bật stream thì khóa trong dropdown, không tự bật stream thay người dùng
+  // Tables without a stream are disabled in the dropdown; don't enable streams on the user's behalf
   const linked = (arn?: string) => Boolean(arn && linkedSourceArns.includes(arn));
   const tableOptions = (tables.data ?? []).map((table) => {
     const streamOn = Boolean(table.LatestStreamArn && table.StreamSpecification?.StreamEnabled);
@@ -115,7 +113,7 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
     description: linked(queue.arn) ? ALREADY_TRIGGERED : queue.arn,
   }));
 
-  // Mỗi nguồn là một cụm field: bọc SpaceBetween vì fragment làm FormModal mất khoảng cách giữa các field
+  // Wrap in SpaceBetween: a fragment loses FormModal's spacing between fields
   const s3Fields = (
     <SpaceBetween size='m'>
       <FormSelect
@@ -184,7 +182,6 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
     </>
   );
 
-  // DynamoDB Stream và Kinesis cùng là stream: chung starting position, batch size, tùy chọn
   const streamOptionFields = (
     <SpaceBetween size='m'>
       <ColumnLayout columns={2}>

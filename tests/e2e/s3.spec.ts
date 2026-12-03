@@ -54,7 +54,7 @@ test("upload a file and preview it", async ({ page }) => {
       buffer: Buffer.from(fileText),
     });
   await page.getByRole("button", { name: "Upload", exact: true }).click();
-  // Upload chạy trong trang: đợi xong rồi mới quay lại bucket
+  // Upload runs in the page: wait for it to finish before going back to the bucket
   await expect(page.getByText("Uploaded", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page).toHaveURL(new RegExp(`/s3/buckets/${bucket}`));
@@ -73,7 +73,6 @@ test("delete the bucket with its objects", async ({ page }) => {
     .click();
   await page.getByRole("button", { name: "Delete" }).click();
   const dialog = page.getByRole("dialog");
-  // Bucket còn object: phải gõ đúng tên bucket, nút đổi thành "Empty and delete"
   await dialog.getByRole("textbox").fill(bucket);
   await dialog.getByRole("button", { name: "Empty and delete" }).click();
   await expect(page.getByRole("row", { name: new RegExp(bucket) })).toHaveCount(0);

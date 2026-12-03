@@ -12,7 +12,6 @@ interface Props {
   onDeleted: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteEmailsModal({ emails, all, onDismiss, onDeleted }: Props) {
   const { region } = useLoadedConfig();
   const deleteEmails = useDeleteEmails();

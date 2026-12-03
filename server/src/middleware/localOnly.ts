@@ -3,13 +3,13 @@ import { HTTP_FORBIDDEN } from "../constants.ts";
 import { HttpError } from "./error.ts";
 
 const FORBIDDEN_ERROR_CODE = "Forbidden";
-// Host lạ = DNS rebinding: tên miền của trang khác trỏ về 127.0.0.1 để đọc được API
+// Unknown Host = DNS rebinding: another site's domain pointed at 127.0.0.1 to read the API
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
-// Thiếu Sec-Fetch-Site = không phải trình duyệt (curl, test). Chặn cả same-site vì app khác trên localhost cũng là same-site
+// No Sec-Fetch-Site = not a browser (curl, tests). Block same-site too: other apps on localhost are same-site
 const TRUSTED_FETCH_SITES = new Set(["same-origin", "none"]);
 
-// API không có đăng nhập nên chỉ nhận request từ chính console: trang web khác đang mở trong
-// trình duyệt không được gọi (CSRF), vd: POST flush Redis
+// The API has no login, so it only accepts requests from the console itself: other pages open in the
+// browser must not call it (CSRF), e.g. POST flush Redis
 export const localOnly: RequestHandler = (request, _response, next) => {
   const fetchSite = request.get("sec-fetch-site");
 

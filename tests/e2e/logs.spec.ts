@@ -17,18 +17,13 @@ import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { consoleConfig, createTestFunction, viaConsole, waitFor } from "../it/helpers.ts";
 import { LAMBDA_ROLE, confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của CloudWatch Logs trên UI (spec mục 8): tạo group, retention, test event, Search,
-// stream, subscription filter tới Lambda và Kinesis, link qua lại với Lambda, xóa
-
 const group = `/${uniqueName("logs")}`;
 const receiver = uniqueName("logs-fn");
 const stream = uniqueName("logs-stream");
 const receiverGroup = `/aws/lambda/${receiver}`;
-// Group mở khi chưa có rồi mới tạo; group tạo lúc đặt retention lỗi
 const later = `/${uniqueName("logs-later")}`;
 const partial = `/${uniqueName("logs-partial")}`;
 const JSON_EVENT = JSON.stringify({ level: "ERROR", code: 500 });
-// Lambda đích giải nén event.awslogs.data rồi in từng message
 const RECEIVER_SOURCE = `
 import { gunzipSync } from "node:zlib";
 export const handler = async (event) => {
@@ -136,7 +131,7 @@ test("finds test events by text and JSON patterns, and opens their stream", asyn
   await expect(page.getByText("Log events (2)")).toBeVisible();
   await expect(page.getByText("ERROR boom")).toBeVisible();
 
-  // Hết event cũ thì nút biến mất, không gửi token rỗng (Floci trả 400)
+  // Once old events run out the button disappears; never send an empty token (Floci returns 400)
   const older = page.getByRole("button", { name: "Load older events" });
   await older.click();
   await expect(older).toBeHidden();
@@ -158,7 +153,6 @@ test("an empty stream has no older events to load", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Load older events" })).toHaveCount(0);
 });
 
-// Log lặp trong cùng 1 ms (vòng lặp console.log) vẫn hiện đủ từng dòng
 test("shows identical events written in the same millisecond", async ({ page }) => {
   const logs = new CloudWatchLogsClient(config);
   await logs.send(new CreateLogStreamCommand({ logGroupName: group, logStreamName: "dupes" }));
@@ -195,7 +189,6 @@ test("delivers matching events to a Lambda subscription filter", async ({ page }
     return events.some((event) => event.message?.includes("ERROR to lambda")) ? true : undefined;
   });
 
-  // Lambda › Monitor → log group của function, và ngược lại
   await page.goto(`/lambda/functions/${receiver}?tab=monitor`);
   await page.getByRole("link", { name: "View in CloudWatch Logs" }).click();
   await expect(page.getByRole("heading", { level: 1, name: receiverGroup })).toBeVisible();
@@ -211,7 +204,6 @@ test("delivers matching events to Kinesis and the Data viewer decompresses them"
   await sendTestEvent(page, "ERROR to kinesis");
 
   await page.goto(`/kinesis/streams/${stream}`);
-  // Bảng chỉ hiện đầu record: thấy JSON (không phải "Binary"), mở record để thấy cả message
   await expect(async () => {
     await page.getByRole("button", { name: "Get records" }).click();
     await expect(page.getByText(/"messageType":"DATA_MESSAGE"/)).toBeVisible({ timeout: 2_000 });
@@ -236,7 +228,6 @@ test("deletes the subscription filters and the log group", async ({ page }) => {
   await expect(page).toHaveURL(/\/logs\/groups$/);
   await expect(page.getByRole("link", { name: group, exact: true })).toHaveCount(0);
 
-  // Quay lại trang của group vừa xóa: báo not found, các tab không gọi API cho group đã mất (400)
   await page.goBack();
   await expect(page.getByText(`Log group ${group} not found`)).toBeVisible();
 });
@@ -252,14 +243,12 @@ async function createGroup(page: Page, name: string, retention?: string) {
   await dialog.getByRole("button", { name: "Create log group" }).click();
 }
 
-// Đã mở trang group khi nó chưa có (link từ service khác), rồi tạo: không nháy "not found" từ cache cũ
 test("opens a group created after its page said not found without flashing not found", async ({
   page,
 }) => {
   await page.goto(`/logs/groups/detail?${new URLSearchParams({ group: later })}`);
   await expect(page.getByText(`Log group ${later} not found`)).toBeVisible();
   await page.getByRole("link", { name: "View log groups" }).click();
-  // Ghi lại nếu chữ "not found" xuất hiện lúc chuyển sang trang group vừa tạo
   await page.evaluate(() => {
     const flags = window as unknown as { sawNotFound: boolean };
     flags.sawNotFound = false;
@@ -274,7 +263,6 @@ test("opens a group created after its page said not found without flashing not f
   ).toBe(false);
 });
 
-// Không gọi API theo tên trước khi biết có: không có request 400 / console.error
 test("shows a missing group and a missing stream as not found", async ({ page }) => {
   const missing = `/${uniqueName("logs-missing")}`;
   await page.goto(`/logs/groups/detail?${new URLSearchParams({ group: missing })}`);
@@ -285,12 +273,10 @@ test("shows a missing group and a missing stream as not found", async ({ page })
   await expect(page.getByText("Log stream nope not found")).toBeVisible();
 });
 
-// Floci lỗi khi đang mở trang stream: hiện lỗi kèm Retry thay vì quay spinner mãi
 test.describe("when Floci fails", () => {
-  // Request cố ý trả 400: trình duyệt ghi console.error, đúng mong đợi
+  // Deliberate 400: the browser logs console.error, as expected
   test.use({ danglingProbes: true });
 
-  // Group đã tạo mà đặt retention lỗi: vẫn mở group, báo đúng bước lỗi
   test("opens the group and names the retention step when setting retention fails", async ({
     page,
   }) => {

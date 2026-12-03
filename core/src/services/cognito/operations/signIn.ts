@@ -22,7 +22,7 @@ export interface NewPasswordInput {
   newPassword: string;
 }
 
-// Client có secret: SECRET_HASH phải tính với đúng USERNAME gửi kèm
+// SECRET_HASH must use the exact USERNAME sent with it
 async function secretHashParameter(
   client: UserPoolClientType,
   username: string,

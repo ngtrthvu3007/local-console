@@ -57,7 +57,6 @@ function rowType(row: ObjectRow) {
   return extensionOf(row.name);
 }
 
-// Icon nằm ngoài link (không bị gạch chân) và màu nhạt để không lấn tên
 function NameWithIcon({ row, children }: { row: ObjectRow; children: ReactNode }) {
   return (
     <SpaceBetween direction='horizontal' size='xs' alignItems='center'>
@@ -128,7 +127,6 @@ export function ObjectsTab({ bucket, prefix, onOpenFolder }: Props) {
   const selectedFiles = selected.filter((row) => !row.isFolder && !row.isDeleteMarker);
   const uploadHref = s3Routes.upload(bucket, prefix);
   const closeModal = () => setOpenModal(null);
-  // Thao tác trên các mục đang chọn xong thì đóng modal và bỏ chọn
   const finishBulk = () => {
     closeModal();
     setSelected([]);
@@ -166,7 +164,6 @@ export function ObjectsTab({ bucket, prefix, onOpenFolder }: Props) {
     },
   };
 
-  // Khung hẹp chỉ giữ cột tên và cột chính (size / version), bỏ cột phụ để không cuộn ngang
   const wideColumns = versionsMode
     ? [nameColumn, typeColumn, versionColumn, modifiedColumn, sizeColumn]
     : [nameColumn, typeColumn, modifiedColumn, sizeColumn];

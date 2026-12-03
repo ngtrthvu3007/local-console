@@ -11,7 +11,6 @@ const SHARING = { RouteId: "r2", RouteKey: "GET /b", Target: "integrations/i1" }
 const INVOCATION_URI = `arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/${OLD_ARN}/invocations`;
 const LAMBDA_INTEGRATION = { IntegrationType: "AWS_PROXY", IntegrationUri: OLD_ARN };
 
-// Client thật, send trả theo tên lệnh; ghi lại lệnh đã gửi để kiểm cách đổi đích
 function client(routesAfter: object[], integration: object = LAMBDA_INTEGRATION, failing?: string) {
   const v2 = new ApiGatewayV2Client({ region: "us-east-1" });
   const sent: { name: string; input: Record<string, unknown> }[] = [];
@@ -68,7 +67,7 @@ describe("updateRoute", () => {
     expect(names()).not.toContain("UpdateIntegrationCommand");
   });
 
-  // Terraform / CDK WebSocket dùng URI invocation: vẫn là cùng function
+  // Terraform / CDK WebSocket APIs use an invocation URI: still the same function
   it("leaves an integration that points at the same function through an invocation URI", async () => {
     const { v2, names } = client([ROUTE], {
       IntegrationType: "AWS_PROXY",

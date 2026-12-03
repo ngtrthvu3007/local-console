@@ -21,7 +21,7 @@ import { useApis } from "../hooks/useApis.ts";
 import { apigatewayBaseCrumbs } from "../routes.ts";
 
 const NAME_FIELD = "name";
-// REST và HTTP có thể trùng id nên khóa chọn gồm cả version
+// REST and HTTP APIs can share an ID, so the selection key includes the version
 const rowKey = (api: ApiRow) => `${api.version}/${api.id}`;
 
 export function ApiList() {

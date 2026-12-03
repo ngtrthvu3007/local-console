@@ -66,7 +66,6 @@ export async function listApis(v1: APIGatewayClient, v2: ApiGatewayV2Client): Pr
   const failures = results.flatMap((result, index) =>
     result.status === "rejected" ? [{ family: families[index], error: result.reason }] : [],
   );
-  // Cả hai lỗi thì để query lỗi, trang hiện qua emptyOrError
   if (failures.length === results.length) throw failures[0].error;
   return { rows, failures };
 }
@@ -123,11 +122,11 @@ export async function createApi(
       Description: values.description,
       ProtocolType: webSocket ? WEBSOCKET_PROTOCOL : HTTP_PROTOCOL,
       RouteSelectionExpression: webSocket ? values.routeSelection : undefined,
-      // Tạo nhanh: Floci tạo route + integration + stage $default tự deploy (spec 7 #20)
+      // Quick create: Floci creates the route, integration and an auto-deployed $default stage
       Target: !webSocket && values.functionArn ? values.functionArn : undefined,
     }),
   );
-  // HTTP không chọn function: tự có stage $default để invoke URL chạy ngay khi thêm route
+  // HTTP without a function: create the $default stage so the invoke URL works as soon as a route is added
   if (values.type === API_TYPES.http && !values.functionArn) {
     await v2.send(new CreateStageCommand({ ApiId, StageName: DEFAULT_KEY, AutoDeploy: true }));
   }
@@ -154,7 +153,6 @@ export async function updateApi(
     );
     return;
   }
-  // HTTP API không có route selection riêng: để trống thì giữ nguyên
   await v2.send(
     new UpdateApiCommand({
       ApiId: apiId,

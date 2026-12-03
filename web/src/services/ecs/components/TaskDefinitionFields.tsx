@@ -16,8 +16,7 @@ interface Props<TValues extends FieldValues> {
   names: { family: Path<TValues>; revision: Path<TValues> };
 }
 
-// Family + revision Active; đổi family thì chọn sẵn revision mới nhất (như AWS Console).
-// Revision đang dùng mà đã Inactive vẫn giữ và hiện trong danh sách (sửa service / schedule có sẵn)
+// An Inactive revision already in use stays in the list (editing an existing service / schedule)
 export function TaskDefinitionFields<TValues extends FieldValues>({
   control,
   names,

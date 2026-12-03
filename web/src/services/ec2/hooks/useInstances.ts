@@ -4,7 +4,6 @@ import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.t
 import { INSTANCE_POLL_INTERVAL_MS } from "../constants.ts";
 import { useEc2Service } from "./useEc2Service.ts";
 
-// Mọi query của EC2 nằm dưới key gốc này
 const EC2_QUERY_ROOT = "ec2";
 const instancesQueryKey = [EC2_QUERY_ROOT, "instances"];
 const instanceQueryKey = (id: string) => [EC2_QUERY_ROOT, "instance", id];

@@ -19,7 +19,7 @@ import { redisRouter } from "./routes/redis/router.ts";
 export function createApp(config: Config) {
   const app = express();
 
-  // Health đứng trước localOnly: Floci gọi health qua tên container, không phải localhost
+  // Health goes before localOnly: Floci calls health via the container name, not localhost
   app.use(healthRouter(config.AWS_ENDPOINT_URL));
   app.use([ROUTES.apiPrefix, ROUTES.awsProxy, ROUTES.mcp], localOnly);
   app.get(ROUTES.config, (_request, response) => {
@@ -30,13 +30,13 @@ export function createApp(config: Config) {
     });
   });
 
-  // Phải đứng trước mọi body parser để body tới Floci nguyên vẹn
+  // Must come before any body parser so the body reaches Floci untouched
   app.use(
     ROUTES.awsProxy,
     createProxyMiddleware({ target: config.AWS_ENDPOINT_URL, changeOrigin: true }),
   );
 
-  // Server chỉ dùng AWS API để tra địa chỉ của cluster Redis và broker RabbitMQ
+  // The server only uses the AWS API to look up Redis cluster and RabbitMQ broker addresses
   const awsOptions = { region: config.AWS_REGION, endpoint: config.AWS_ENDPOINT_URL };
   const withRedis = createRedisConnector(
     awsClient(ElastiCacheClient, awsOptions),
@@ -48,7 +48,7 @@ export function createApp(config: Config) {
     config.AWS_ENDPOINT_URL,
   );
   app.use(ROUTES.rabbitmq, rabbitRouter(callRabbit));
-  // Sau proxy /aws: express.json của MCP chỉ gắn trên route /mcp
+  // Must come after the /aws proxy: MCP's express.json is mounted on /mcp only
   app.use(mcpRouter(createServices(config)));
 
   app.use(ROUTES.apiPrefix, (_request, response) => {

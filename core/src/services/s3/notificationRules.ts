@@ -7,7 +7,6 @@ import type {
 import { FILTER_RULE_NAMES, type NotificationDestination } from "./constants.ts";
 import type { S3Service } from "./service.ts";
 
-// S3 lưu notification thành 3 mảng theo loại đích; UI gộp lại thành một danh sách
 export interface NotificationRule {
   id: string;
   destination: NotificationDestination;
@@ -61,7 +60,7 @@ export function toNotificationRules(
   ];
 }
 
-// Local ít bucket nên đọc notification của mọi bucket song song
+// Floci holds few buckets, so read every bucket's notifications in parallel
 export async function listBucketRules(
   s3: Pick<S3Service, "listBuckets" | "getBucketNotifications">,
 ) {
@@ -79,7 +78,7 @@ export async function listBucketRules(
   return perBucket.flat();
 }
 
-// Phải truyền current: ghi đè thiếu sẽ mất EventBridgeConfiguration do CDK / app bật. eventBridge trống = giữ nguyên
+// current is required: overwriting without it drops the EventBridgeConfiguration that CDK / apps enable. Empty eventBridge = unchanged
 export function toNotificationConfiguration(
   rules: NotificationRule[],
   current: NotificationConfiguration = {},
@@ -111,7 +110,7 @@ export function toNotificationConfiguration(
   };
 }
 
-// AWS từ chối (Floci thì không) 2 rule cùng loại event có prefix / suffix chồng nhau, bất kể đích
+// AWS (not Floci) rejects two rules for the same event type with overlapping prefix / suffix, whatever the destination
 const WILDCARD = "*";
 const coversEvent = (wide: string, event: string) =>
   wide === event || (wide.endsWith(WILDCARD) && event.startsWith(wide.slice(0, -WILDCARD.length)));

@@ -1,4 +1,4 @@
-// Trong core import thẳng từng file (tránh vòng import qua barrel)
+// Inside core, import each file directly (avoids import cycles through the barrel)
 export * from "./constants.ts";
 export * from "./aws/client.ts";
 export * from "./aws/errors.ts";

@@ -20,20 +20,20 @@ export function useMailbox(autoRefresh = false) {
   });
 }
 
-// Ngoài mailboxQueryKey để Auto refresh không đọc lại MIME (mail không đổi)
+// Outside mailboxQueryKey so Auto refresh doesn't re-read the MIME (mail never changes)
 export function useEmailContent(email?: Email) {
   const ses = useSesService();
 
   return useQuery({
     queryKey: ["ses", "email", email?.Id],
-    // skipToken thay cho enabled: TypeScript biết email có mặt khi queryFn chạy
+    // skipToken instead of enabled: TypeScript knows email is set when queryFn runs
     queryFn: email && !email.RejectReason ? () => ses.readEmail(email) : skipToken,
     staleTime: Infinity,
     gcTime: 0,
   });
 }
 
-// Không nằm dưới mailboxQueryKey: Refresh, Auto refresh và xóa mail không đọc lại MIME. Chỉ giữ subject + to, bỏ attachment
+// Not under mailboxQueryKey: Refresh, Auto refresh and deletes don't re-read the MIME. Keeps only subject + to, drops attachments
 export function useMimeFields(emails: Email[] | undefined): Email[] | undefined {
   const ses = useSesService();
   const results = useQueries({

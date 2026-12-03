@@ -10,7 +10,6 @@ import { distributionsServing, cloudfrontRoutes } from "@localconsole/core/cloud
 import { useDistributions } from "../hooks/useDistributions.ts";
 import { LocalUrlLink } from "./LocalUrlLink.tsx";
 
-// Khối ở tab Properties của bucket: distribution nào phục vụ bucket này (spec 3.7)
 export function BucketDistributions({ bucket }: { bucket: string }) {
   const follow = useFollow();
   const distributions = useDistributions();

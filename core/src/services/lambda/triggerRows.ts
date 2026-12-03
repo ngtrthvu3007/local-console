@@ -22,15 +22,15 @@ const ROTATION_DETAILS = "Rotation";
 export interface TriggerRow {
   id: string;
   source: TriggerRowSource;
-  resource: string; // tên bucket, queue, bảng, stream, topic SNS, rule, schedule hoặc user pool
+  resource: string;
   details: string;
-  rule?: NotificationRule; // S3: rule notification trỏ tới function
-  subscriptionArn?: string; // SNS: subscription của topic tới function
-  mapping?: EventSourceMappingConfiguration; // SQS, DynamoDB: cấu hình đầy đủ (UUID, State, ARN nguồn), để sửa và bật/tắt
-  href?: string; // EventBridge, Scheduler, Cognito, Secrets Manager, API Gateway: link sang trang của nguồn
+  rule?: NotificationRule;
+  subscriptionArn?: string;
+  mapping?: EventSourceMappingConfiguration;
+  href?: string;
 }
 
-// Rule trỏ tới function, kể cả ARN có version/alias (my-function:prod)
+// Includes ARNs with a version / alias (my-function:prod)
 export const targetsFunction = (rule: NotificationRule, functionArn: string) =>
   rule.destination === "lambda" && isArnOrQualified(rule.arn, functionArn);
 
@@ -84,7 +84,6 @@ export const eventSourceRows = ({ rules, schedules }: EventSources): TriggerRow[
   })),
 ];
 
-// Sửa ở tab Triggers của pool
 export const cognitoRow = ({ poolId, poolName, label }: PoolTrigger): TriggerRow => ({
   id: `cognito:${poolId}:${label}`,
   source: "cognito",
@@ -93,7 +92,6 @@ export const cognitoRow = ({ poolId, poolName, label }: PoolTrigger): TriggerRow
   href: cognitoRoutes.pool(poolId, POOL_TABS.triggers),
 });
 
-// Sửa ở khối Rotation của secret
 export const rotationRow = (name: string): TriggerRow => ({
   id: `secretsmanager:${name}`,
   source: "secretsmanager",
@@ -102,13 +100,13 @@ export const rotationRow = (name: string): TriggerRow => ({
   href: secretsRoutes.secret(name),
 });
 
-// Permission của Lambda authorizer có dạng <apiId>/authorizers/<authorizerId>, không có method
+// Lambda authorizer permissions look like <apiId>/authorizers/<authorizerId>, with no method
 function triggerDetailsOf({ stage, method, path }: ApiGatewaySource): string {
   if (stage === AUTHORIZERS_ARN_SEGMENT) return `Authorizer ${method}`;
   return [method, path].filter(Boolean).join(" ");
 }
 
-// API đã bị xóa thì policy còn nhưng không có hàng trong apis: chỉ hiện ID, không link
+// A deleted API leaves its policy behind with no row in apis: show the ID without a link
 export function apigatewayTriggerRows(sources: ApiGatewaySource[], apis: ApiRow[]): TriggerRow[] {
   return sources.map((source): TriggerRow => {
     const { apiId, method, path } = source;

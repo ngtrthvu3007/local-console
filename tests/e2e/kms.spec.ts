@@ -9,9 +9,7 @@ import {
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của KMS trên UI: tạo key + alias → mở bằng alias → Try it mã hóa / giải mã → tắt / bật →
-// lên lịch xóa / hủy; key ECC ký rồi xác minh. Không cố tình gây lỗi KMS: trình duyệt sẽ ghi
-// console.error (lỗi key tắt, chữ ký sai… kiểm ở IT)
+// No deliberate KMS errors: the browser would log console.error (disabled key, bad signature… are covered in IT)
 
 const aliasName = `alias/${uniqueName("kms")}`;
 const MIN_PENDING_DAYS = 7;
@@ -58,7 +56,7 @@ test("creates a symmetric key with an alias", async ({ page }) => {
   await expect(page.getByRole("cell", { name: aliasName })).toBeVisible();
 });
 
-// Review 2026-11-25: Floci nhận alias trùng, form Create key phải chặn
+// Floci accepts duplicate aliases, so the Create key form must block them
 test("blocks creating a key with an alias another key has", async ({ page }) => {
   await page.goto("/kms/keys/create");
   await page.getByRole("textbox", { name: /Alias/ }).fill(aliasName);

@@ -8,19 +8,19 @@ export interface Tag {
   value: string;
 }
 
-// TagEditor chỉ đánh dấu tag bị xóa, không bỏ hẳn
+// TagEditor only marks removed tags, it doesn't drop them
 export const activeTags = (tags: readonly TagEditorProps.Tag[]): Tag[] =>
   tags.filter((tag) => !tag.markedForRemoval).map(({ key, value }) => ({ key, value }));
 
 interface Props {
   header: string;
-  tags: Tag[]; // tag đang lưu, phải tải xong trước khi mount
+  tags: Tag[]; // saved tags; must be loaded before mounting
   saving?: boolean;
   onSave: (tags: Tag[]) => void;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở: bản nháp lấy từ tags lúc mở
+// Mount only while open: the draft is seeded from tags at open time
 export function TagsModal({ header, tags, saving, onSave, onDismiss }: Props) {
   const [draft, setDraft] = useState<TagEditorProps.Tag[]>(() =>
     tags.map((tag) => ({ ...tag, existing: true })),

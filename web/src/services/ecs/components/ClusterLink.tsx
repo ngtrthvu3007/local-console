@@ -7,8 +7,7 @@ interface Props {
   tab?: (typeof CLUSTER_TABS)[keyof typeof CLUSTER_TABS];
 }
 
-// Tên cluster thành link; dò bằng danh sách, không gọi ListTasks / ListServices với cluster lạ
-// (400 → console.error, và tên "default" thì Floci tự tạo cluster, spec 7 #13)
+// Resolve via the cluster list instead of ListTasks / ListServices on an unknown cluster (400 logs console.error, and Floci auto-creates a cluster named "default")
 export function ClusterLink({ name, tab }: Props) {
   const clusters = useClusters().data;
   const missing = clusters !== undefined && !clusters.some((cluster) => cluster.name === name);

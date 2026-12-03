@@ -14,7 +14,7 @@ import {
   type ParameterType,
 } from "#services/ssm/constants.ts";
 
-// SSM báo không có bằng 400 kèm tên lỗi này (isNotFoundError không bắt)
+// SSM reports not found as 400 with this error name (isNotFoundError misses it)
 const PARAMETER_NOT_FOUND = "ParameterNotFound";
 
 export const isParameterMissing = (error: unknown) =>
@@ -31,7 +31,7 @@ export interface ParameterInput {
 export const listParameters = (ssm: SSMClient) =>
   collectPages(paginateDescribeParameters({ client: ssm }, {}), (page) => page.Parameters);
 
-// Giá trị từ GetParameter, mô tả chỉ có ở DescribeParameters
+// The value comes from GetParameter; the description only from DescribeParameters
 export async function getParameter(ssm: SSMClient, name: string) {
   const [{ Parameter }, { Parameters }] = await Promise.all([
     ssm.send(new GetParameterCommand({ Name: name, WithDecryption: true })),
@@ -60,13 +60,13 @@ export const putParameter = (
       Description: description,
       Type: type,
       Value: value,
-      // Chỉ SecureString mới có key; trống = key mặc định alias/aws/ssm
+      // Only SecureString takes a key; empty = the default alias/aws/ssm
       KeyId: type === SECURE_STRING && keyId ? keyId : undefined,
       Overwrite: editing,
     }),
   );
 
-// DeleteParameters nhận tối đa 10 tên; tên không có trả về trong InvalidParameters
+// DeleteParameters takes at most 10 names; missing names come back in InvalidParameters
 export async function deleteParameters(ssm: SSMClient, names: readonly string[]) {
   const failures: string[] = [];
 

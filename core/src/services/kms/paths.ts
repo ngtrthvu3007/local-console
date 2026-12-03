@@ -9,7 +9,7 @@ export const KEY_TABS = {
   tryIt: "try-it",
 } as const;
 
-// Key nằm trên query string: alias có "/" (như ?name= của Secrets Manager)
+// Key goes in the query string because aliases contain "/"
 export const SEARCH_PARAMS = { key: "key", tab: "tab" } as const;
 
 export const KMS_ROUTE_PATTERNS = {
@@ -25,6 +25,6 @@ export const kmsRoutes = {
   keys: fullPath(KMS_ROUTE_PATTERNS.keys),
   awsKeys: fullPath(KMS_ROUTE_PATTERNS.awsKeys),
   createKey: fullPath(KMS_ROUTE_PATTERNS.createKey),
-  // key: ID, ARN key, tên alias hoặc ARN alias — DescribeKey tự phân giải
+  // key: ID, key ARN, alias name or alias ARN; DescribeKey resolves any of them
   key: (key: string) => withQuery(fullPath(KMS_ROUTE_PATTERNS.key), { [SEARCH_PARAMS.key]: key }),
 };

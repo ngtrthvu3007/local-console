@@ -24,7 +24,6 @@ export function useUser(poolId: string, username: string) {
   });
 }
 
-// Mọi thao tác user xong thì làm mới danh sách và chi tiết
 function useInvalidateUsers(poolId: string) {
   const queryClient = useQueryClient();
 
@@ -52,7 +51,7 @@ export function useUserActions(poolId: string) {
 
   return useMutation({
     mutationFn: (input: UserActionInput) => cognito.runUserAction(poolId, input),
-    // Xóa user: không refetch chi tiết của chính user vừa xóa, kẻo trang báo "not found" trước khi điều hướng
+    // Don't refetch the deleted user's detail, or the page shows "not found" before navigating
     onSuccess: (_result, { action }) =>
       action === "delete"
         ? queryClient.invalidateQueries({ queryKey: usersQueryKey(poolId) })

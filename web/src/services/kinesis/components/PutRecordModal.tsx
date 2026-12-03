@@ -14,7 +14,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Gửi xong vẫn giữ modal và nội dung để gửi tiếp, như Send message của SQS
 export function PutRecordModal({ stream, onDismiss }: Props) {
   const name = stream.StreamName ?? "";
   const putRecord = usePutRecord(name);

@@ -151,7 +151,7 @@ describe("routeSchema", () => {
     );
   });
 
-  // Integration WebSocket do IaC tạo (HTTP_PROXY…) bị khóa trong form, vẫn phải lưu được
+  // IaC-created WebSocket integrations (HTTP_PROXY…) are locked in the form but must still save
   it("lets a WebSocket route keep an integration the console doesn't edit", () => {
     expect(webSocket({ routeKey: "ping", integration: "other", functionArn: "" }).success).toBe(
       true,
@@ -211,7 +211,7 @@ describe("authorizerSchema", () => {
     expect(rest({ identityNames: "a b" }).success).toBe(false);
   });
 
-  // AWS cho REQUEST authorizer của mọi loại API đọc query string (CDK IdentitySource.queryString)
+  // AWS lets REQUEST authorizers of every API type read the query string (CDK IdentitySource.queryString)
   it("reads a query string only for REQUEST authorizers", () => {
     const query = { identityKind: "querystring" as const, identityNames: "token" };
     expect(rest({ ...query, type: "REQUEST" }).success).toBe(true);

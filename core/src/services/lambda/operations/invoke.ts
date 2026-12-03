@@ -12,7 +12,7 @@ type InvokeStatus = "succeeded" | "failed" | "accepted";
 
 export interface InvokeResult {
   status: InvokeStatus;
-  durationMs: number; // đo ở nơi gọi: Floci không trả Billed duration
+  durationMs: number; // measured by the caller: Floci doesn't return billed duration
   requestId?: string;
   response?: string;
   logs?: string;
@@ -44,7 +44,7 @@ export async function invoke(
   const common = { durationMs: finishedAt - startedAt, requestId: result.$metadata.requestId };
   if (invocationType === INVOCATION_TYPES.async) return { ...common, status: "accepted" };
 
-  // Floci không trả LogResult / request ID nên lấy log theo khoảng thời gian chạy (có thể lẫn log trigger)
+  // Floci returns no LogResult / request ID, so fetch logs by the run's time window (may include trigger logs)
   const functionLogs = await orEmptyWhenNotFound(
     () =>
       logs.readLogMessages({

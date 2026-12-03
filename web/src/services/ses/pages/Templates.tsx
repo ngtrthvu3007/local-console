@@ -29,9 +29,8 @@ export function Templates() {
   const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
   const templates = useTemplates();
-  // Giữ chính các template cần xóa, không giữ cờ, để modal không kẹt khi panel đóng
+  // Keep the templates themselves, not a flag, so the modal doesn't get stuck when the panel closes
   const [deleting, setDeleting] = useState<readonly EmailTemplateMetadata[] | null>(null);
-  // Tên trên URL không còn trong danh sách thì không có template để mở, panel đóng
   const opened = useOpenParam(SEARCH_PARAMS.template);
   const openName = templates.data?.find(
     (template) => template.TemplateName === opened.openId,
@@ -63,7 +62,7 @@ export function Templates() {
     if (openName && names.includes(openName)) opened.close();
   };
 
-  // Mô tả của SplitPanel nằm trong <p> nên chỉ dùng chữ
+  // SplitPanel's description renders inside <p>, so text only
   useSplitPanel(
     openName
       ? {
@@ -89,7 +88,7 @@ export function Templates() {
             opened.open(name);
           }}
         >
-          {/* Template đang mở in đậm: Table của Cloudscape không có kiểu dòng "đang mở" riêng */}
+          {/* Cloudscape Table has no "open row" style */}
           {name === openName ? <strong>{name}</strong> : name}
         </Link>
       ) : (

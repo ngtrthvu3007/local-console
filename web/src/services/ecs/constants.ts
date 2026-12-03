@@ -23,11 +23,11 @@ export const SERVICE_STATUS_STYLES: StatusStyles = {
 export const REVISION_STATUS_STYLES = {
   ACTIVE: { label: "Active", type: "success" },
   INACTIVE: { label: "Inactive", type: "stopped" },
-  // Floci giữ revision ở trạng thái này mãi sau DeleteTaskDefinitions (spec 7 #9)
+  // Floci keeps revisions in this state forever after DeleteTaskDefinitions
   DELETE_IN_PROGRESS: { label: "Delete in progress", type: "pending" },
 } satisfies Record<RevisionStatus, StatusStyles[string]>;
 
-// Floci không lưu task: restart là mất task chạy lẻ và lịch sử task đã dừng (spec 7 #12)
+// Floci doesn't persist tasks: a restart loses standalone tasks and stopped-task history
 export const TASKS_NOT_KEPT = "Floci doesn't keep tasks across restarts.";
 export const ROLLING_UPDATE_NOTE =
   "Floci starts new tasks before stopping old ones; running count settles after a few seconds.";

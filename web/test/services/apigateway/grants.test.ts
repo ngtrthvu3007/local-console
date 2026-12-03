@@ -12,7 +12,7 @@ describe("grantIfChanged", () => {
     expect(grantIfChanged(values, "fn-a").grant).toBe(false);
   });
 
-  // SourceArn của route chứa route key: đổi key thì quyền cũ không khớp nữa
+  // A route's SourceArn contains the route key: changing the key invalidates the old grant
   it("grants again when the route key changes", () => {
     expect(grantIfChanged(values, "fn-a", false).grant).toBe(true);
   });

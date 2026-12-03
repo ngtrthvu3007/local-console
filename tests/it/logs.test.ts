@@ -27,10 +27,8 @@ import {
 } from "@aws-sdk/client-cloudwatch-logs";
 import { consoleConfig, createTestFunction, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Hành vi CloudWatch Logs của Floci mà trang Logs dựa vào, qua proxy /aws của console (spec mục 7)
-
 const RETENTION_DAYS = 7;
-// AWS chỉ nhận một số giá trị cố định; 8 không nằm trong đó
+// AWS only accepts a fixed set of values; 8 isn't one of them
 const RETENTION_AWS_REJECTS = 8;
 const STREAM_GAP_MS = 50;
 
@@ -44,13 +42,12 @@ const newGroup = async () => {
   return name;
 };
 
-// Lọc theo prefix rồi so khớp đúng tên, như trang Logs làm
 const findGroup = async (name: string) =>
   (await logs.send(new DescribeLogGroupsCommand({ logGroupNamePrefix: name }))).logGroups?.find(
     (group) => group.logGroupName === name,
   );
 
-// Đúng chuỗi lời gọi của Send test event: hỏi stream trước, thiếu mới tạo (CreateLogStream mù trả 400)
+// Same call sequence as Send test event: look up the stream first, create it only if missing (a blind CreateLogStream returns 400)
 const sendTestEvent = async (group: string, stream: string, message: string) => {
   const { logStreams = [] } = await logs.send(
     new DescribeLogStreamsCommand({ logGroupName: group, logStreamNamePrefix: stream }),
@@ -100,7 +97,7 @@ describe("log groups", () => {
     expect(await findGroup(name)).toBeUndefined();
   });
 
-  // Lệch AWS (spec 7 #2): form chỉ cho chọn giá trị AWS nhận
+  // Differs from AWS: the form only offers values AWS accepts
   it("accepts a retention AWS rejects", async () => {
     const name = await newGroup();
     await expect(
@@ -139,7 +136,7 @@ describe("log events", () => {
   it("lists streams with the latest event first", async () => {
     const group = await newGroup();
     await sendTestEvent(group, "older", "a");
-    // Floci tính lastEventTimestamp theo ms: chờ một chút để hai stream khác thời điểm
+    // Floci tracks lastEventTimestamp in ms: wait a little so the two streams differ
     await new Promise((resolve) => setTimeout(resolve, STREAM_GAP_MS));
     await sendTestEvent(group, "newer", "b");
 
@@ -154,7 +151,6 @@ describe("log events", () => {
   });
 });
 
-// Lambda đích giải nén event.awslogs.data rồi in từng message, để test đọc lại từ log của nó
 const RECEIVER_SOURCE = `
 import { gunzipSync } from "node:zlib";
 export const handler = async (event) => {
@@ -251,7 +247,7 @@ describe("subscription filters", () => {
     expect(messages).toEqual(["ERROR to kinesis"]);
   });
 
-  // Lệch AWS: AWS cho tối đa 2 filter mỗi group, Floci 2.4.0 nhận cả filter thứ ba (spec 7 #12)
+  // Differs from AWS: AWS allows at most 2 filters per group, Floci 2.4.0 accepts a third
   it("accepts a third subscription filter AWS refuses", async () => {
     const { FunctionArn = "" } = await lambda
       .send(new GetFunctionCommand({ FunctionName: receiver }))

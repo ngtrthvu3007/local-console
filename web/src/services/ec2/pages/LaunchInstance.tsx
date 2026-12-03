@@ -54,7 +54,6 @@ export function LaunchInstance() {
     description: image.ImageId,
     iconSvg: <OsIcon image={image} />,
   }));
-  // Chọn sẵn Amazon Linux 2023 khi catalog tải xong, trừ khi người dùng đã chọn
   const { getValues, setValue } = form;
   useEffect(() => {
     const defaultImage = images.data?.find(
@@ -75,7 +74,7 @@ export function LaunchInstance() {
           then: (id) => navigate(ec2Routes.instance(id)),
         }),
       )
-      // Lỗi đã báo bằng notifyOutcome; chỉ cần giữ promise để biết khi nào gửi xong
+      // Errors are already reported by notifyOutcome; the promise only tracks when sending finishes
       .catch(() => undefined),
   );
 

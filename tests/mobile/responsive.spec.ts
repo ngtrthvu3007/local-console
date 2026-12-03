@@ -235,7 +235,7 @@ for (const width of [320, 390, 430]) {
     await page.goto(`/lambda/functions/${resourceName}?tab=test`);
     await page.getByRole("button", { name: "Test", exact: true }).click();
     await expect(page.getByText("Execution result: succeeded", { exact: true })).toBeVisible();
-    // Log xuống dòng trong khung: vùng cuộn của CodeView (con đầu của region) không cuộn ngang
+    // Logs wrap inside the frame: CodeView's scroll area (the region's first child) doesn't scroll horizontally
     const log = page.getByRole("region", { name: "Log output" });
     expect(
       await log.evaluate((element) => {

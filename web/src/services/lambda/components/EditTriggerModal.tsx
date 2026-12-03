@@ -12,13 +12,13 @@ import {
 import { MappingOptionsFields } from "./MappingOptionsFields.tsx";
 
 interface Props {
-  row: TriggerRow; // trigger SQS hoặc DynamoDB, có `mapping`
+  row: TriggerRow;
   saving: boolean;
   onSave: (values: { batchSize: number; options: MappingOptions }) => void;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Không đổi được nguồn (queue / bảng) hay starting position: AWS không cho
+// Source and starting position can't change: AWS doesn't allow it
 export function EditTriggerModal({ row, saving, onSave, onDismiss }: Props) {
   const source = row.source === "sqs" || row.source === "kinesis" ? row.source : "dynamodb";
   const limits = source === "sqs" ? SQS_BATCH_SIZE : STREAM_BATCH_SIZE;

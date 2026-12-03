@@ -89,7 +89,6 @@ export function ClusterList() {
     },
     { id: "endpoint", header: "Endpoint", cell: endpointText },
   ];
-  // Khung hẹp: tầng 2 là số instance · endpoint, màu xám
   const compactColumns: TableProps.ColumnDefinition<ClusterRow>[] = [
     {
       ...idColumn,

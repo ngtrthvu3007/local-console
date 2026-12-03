@@ -1,9 +1,9 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 
-// IdP OIDC giả cho federation của Cognito trên Floci: chỉ node:http + node:crypto, không thêm dependency.
-// Trình duyệt mở /authorize qua localhost; Floci gọi /token, /userinfo, /jwks từ trong container
-// nên issuer (và iss của id_token) đi qua host.docker.internal.
+// Fake OIDC IdP for Cognito federation on Floci: node:http + node:crypto only, no extra dependency.
+// The browser opens /authorize via localhost; Floci calls /token, /userinfo, /jwks from inside its container,
+// so the issuer (and the id_token iss) goes through host.docker.internal.
 
 const LISTEN_HOST = "0.0.0.0";
 const HOST_FROM_CONTAINER = "host.docker.internal";
@@ -25,7 +25,7 @@ export const FAKE_OIDC_PATHS = {
   userinfo: "/userinfo",
 } as const;
 
-// Một user cố định: đủ để Floci tạo user <Provider>_… với attribute mapping email ← email
+// One fixed user: enough for Floci to create <Provider>_… with the email ← email attribute mapping
 export const FAKE_OIDC_USER = {
   sub: "fake-oidc-user",
   email: "federated.user@example.com",
@@ -46,7 +46,7 @@ const readBody = async (request: IncomingMessage) => {
   return Buffer.concat(chunks).toString();
 };
 
-// client_id có thể nằm trong form hoặc header Basic (client_secret_basic)
+// client_id may be in the form or in a Basic header (client_secret_basic)
 const basicClientId = (header: string | undefined) => {
   if (!header?.startsWith(BASIC_PREFIX)) return null;
   const [clientId] = Buffer.from(header.slice(BASIC_PREFIX.length), "base64").toString().split(":");
@@ -165,7 +165,7 @@ export async function startFakeOidc(): Promise<{
     issuer,
     close: () =>
       new Promise<void>((resolve, reject) => {
-        // Floci giữ kết nối keep-alive: đóng hẳn để test không treo
+        // Floci keeps connections alive: close them all so the test doesn't hang
         server.closeAllConnections();
         server.close((error) => (error ? reject(error) : resolve()));
       }),

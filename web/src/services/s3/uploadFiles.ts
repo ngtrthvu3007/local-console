@@ -1,6 +1,6 @@
 export interface PickedFile {
   file: File;
-  path: string; // đường dẫn tương đối, giữ cấu trúc folder khi kéo thả
+  path: string;
 }
 
 const FOLDER_SEPARATOR = "/";
@@ -11,7 +11,7 @@ const readFile = (entry: FileSystemFileEntry) =>
 const readDirectoryBatch = (reader: FileSystemDirectoryReader) =>
   new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
 
-// readEntries trả từng đợt, đọc tới khi rỗng
+// readEntries returns batches; read until empty
 async function readAllEntries(reader: FileSystemDirectoryReader) {
   const entries: FileSystemEntry[] = [];
 
@@ -25,7 +25,7 @@ async function readAllEntries(reader: FileSystemDirectoryReader) {
   return entries;
 }
 
-// dataTransfer.files không chứa file trong folder kéo vào nên phải tự duyệt
+// dataTransfer.files excludes files inside dropped folders, so walk them
 export async function filesFromDrop(dataTransfer: DataTransfer): Promise<PickedFile[]> {
   const roots = [...dataTransfer.items]
     .map((item) => item.webkitGetAsEntry())
@@ -47,7 +47,6 @@ export async function filesFromDrop(dataTransfer: DataTransfer): Promise<PickedF
   return picked;
 }
 
-// File chọn qua input folder có webkitRelativePath, vd: "folder/sub/file.txt"
 export const filesFromInput = (files: FileList | null): PickedFile[] =>
   [...(files ?? [])].map((file) => ({ file, path: file.webkitRelativePath || file.name }));
 

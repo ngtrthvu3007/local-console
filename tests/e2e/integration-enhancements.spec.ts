@@ -25,9 +25,6 @@ import {
 import { consoleConfig, createTestFunction, createTestQueue, viaConsole } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
-// Ba nhóm của spec integration-enhancements: tùy chọn trigger (Add / Edit), cấu hình async của
-// Lambda, và configuration set của SES. Tạo sẵn resource bằng SDK, thao tác trên UI, đọc lại bằng SDK.
-
 const fn = uniqueName("fn");
 const queue = uniqueName("queue");
 const failureQueue = uniqueName("fail");
@@ -122,7 +119,7 @@ test("Lambda › Configuration: save and remove the asynchronous invocation sett
   await page.goto(`/lambda/functions/${fn}?tab=configuration`);
   const block = page.getByRole("heading", { name: "Asynchronous invocation" });
   await expect(block).toBeVisible();
-  await expect(page.getByText("6h 0m")).toBeVisible(); // mặc định của AWS khi chưa cấu hình
+  await expect(page.getByText("6h 0m")).toBeVisible(); // AWS default when unset
 
   await page.getByRole("button", { name: "Edit" }).last().click();
   const dialog = page.getByRole("dialog", { name: /asynchronous invocation/i });
@@ -211,7 +208,6 @@ test("SES › Identities: set the default configuration set, and the set shows w
 
   await page.goto("/ses/configuration-sets");
   await expect(page.getByRole("row", { name: new RegExp(configurationSet) })).toContainText(sender);
-  // Xóa set đang là mặc định: modal cảnh báo identity đang dùng
   await page
     .getByRole("row", { name: new RegExp(configurationSet) })
     .getByRole("checkbox")
@@ -221,7 +217,6 @@ test("SES › Identities: set the default configuration set, and the set shows w
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 });
 
-// Trang mới không được cuộn ngang ở 1440, 1024 và 390px
 for (const width of [1440, 1024, 390]) {
   test(`no horizontal scroll at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

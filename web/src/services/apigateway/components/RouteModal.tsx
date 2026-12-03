@@ -40,7 +40,7 @@ import { INTEGRATION_ITEMS, authorizationOptions, authorizationValue } from "./M
 const ROOT_PATH = "/";
 const METHOD_OPTIONS = METHOD_ORDER.map((name) => ({ value: name }));
 const WEBSOCKET_KEYS = [CONNECT_ROUTE, DISCONNECT_ROUTE, DEFAULT_KEY].map((value) => ({ value }));
-// $connect / $disconnect không gửi gì về client nên không có two-way
+// $connect / $disconnect send nothing back to the client, so they can't be two-way
 const ONE_WAY_KEYS = [CONNECT_ROUTE, DISCONNECT_ROUTE];
 
 function initialValues(apiType: ApiType, route?: RouteRow): RouteForm {
@@ -66,7 +66,7 @@ function initialValues(apiType: ApiType, route?: RouteRow): RouteForm {
     path: httpKey ? path : ROOT_PATH,
     isDefault: apiType === API_TYPES.http && route.key === DEFAULT_KEY,
     routeKey: route.key,
-    // Form WebSocket chỉ có đích Lambda: HTTP proxy do IaC tạo thì khóa như loại lạ
+    // The WebSocket form only supports Lambda targets; lock IaC-created HTTP proxy routes like unknown types
     ...integrationFormOf(route.integrationType, route.integrationUri, apiType === API_TYPES.http),
     authorization: authorizationValue(route.authorizerId, route.authorizationType),
     twoWay: route.twoWay,
@@ -77,11 +77,10 @@ interface Props {
   apiId: string;
   apiType: ApiType;
   existingKeys: readonly string[];
-  route?: RouteRow; // có thì là sửa
+  route?: RouteRow;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function RouteModal({ apiId, apiType, existingKeys, route, onDismiss }: Props) {
   const saveRoute = useSaveRoute(apiId, apiType);
   const authorizers = useAuthorizers(API_VERSIONS.v2, apiId);
@@ -94,7 +93,7 @@ export function RouteModal({ apiId, apiType, existingKeys, route, onDismiss }: P
   });
   const webSocket = apiType === API_TYPES.websocket;
   const hasTwoWay = webSocket && !ONE_WAY_KEYS.includes(routeKey);
-  // WebSocket: authorizer chỉ gắn ở $connect (luật AWS)
+  // WebSocket authorizers attach only to $connect (AWS rule)
   const hasAuthorizer = !webSocket || routeKey === CONNECT_ROUTE;
 
   const submit = form.handleSubmit((values) => {
@@ -110,7 +109,7 @@ export function RouteModal({ apiId, apiType, existingKeys, route, onDismiss }: P
       {
         routeId: route?.id,
         values: {
-          // SourceArn của route chứa route key: đổi key thì cấp quyền lại cho key mới
+          // The route's SourceArn contains the route key, so a key change needs a new grant
           ...grantIfChanged(values, initial.functionArn, values.routeKey === route?.key),
           twoWay: hasTwoWay && values.twoWay,
         },

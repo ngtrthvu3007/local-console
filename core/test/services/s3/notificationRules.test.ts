@@ -18,7 +18,7 @@ describe("toNotificationRules", () => {
   });
 
   it("merges the three S3 lists into one list", () => {
-    // S3 trả tên filter viết hoa ("Prefix"), console ghi chữ thường: phải đọc được cả hai
+    // S3 returns capitalized filter names ("Prefix"), the console writes lowercase: both must be read
     const configuration: NotificationConfiguration = {
       LambdaFunctionConfigurations: [
         {
@@ -124,7 +124,6 @@ describe("toNotificationConfiguration", () => {
     expect(toNotificationConfiguration([], current, false)).not.toHaveProperty(
       "EventBridgeConfiguration",
     );
-    // Bật lại không đổi gì khi bucket đã có cấu hình EventBridge
     expect(toNotificationConfiguration([], current, true).EventBridgeConfiguration).toBe(
       current.EventBridgeConfiguration,
     );

@@ -17,11 +17,10 @@ import { useUpdateDistribution } from "../hooks/useDistributions.ts";
 interface Props {
   distributionId: string;
   config: DistributionConfig;
-  behavior?: CacheBehavior; // có = sửa
+  behavior?: CacheBehavior;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Behavior mới thêm cuối (trước Default); sửa chỉ đổi path và origin (spec 3.5)
 export function BehaviorModal({ distributionId, config, behavior, onDismiss }: Props) {
   const update = useUpdateDistribution(distributionId);
   const originalPath = behavior?.PathPattern;
@@ -31,7 +30,6 @@ export function BehaviorModal({ distributionId, config, behavior, onDismiss }: P
       ? [PathPattern]
       : [],
   );
-  // Behavior mới mặc định trỏ origin đầu tiên
   const firstOriginId = originsOf(config)[0]?.Id ?? "";
   const form = useZodForm(behaviorSchema(otherPaths, editingDefault), {
     path: originalPath ?? "",

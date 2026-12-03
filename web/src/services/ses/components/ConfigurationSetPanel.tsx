@@ -58,7 +58,7 @@ const COLUMNS: TableProps.ColumnDefinition<EventDestination>[] = [
 
 interface Props {
   name: string;
-  // Modal Add / Delete mở ở trang: panel bị mount lại khi khung đổi cỡ nên không giữ được modal
+  // Add / Delete modals live on the page: the panel remounts on resize and would lose them
   onAdd: () => void;
   onDelete: (destination: string) => void;
 }
@@ -67,7 +67,7 @@ export function ConfigurationSetPanel({ name, onAdd, onDelete }: Props) {
   const destinations = useEventDestinations(name);
   const update = useUpdateDestination();
   const [selectedName, setSelectedName] = useState<string>();
-  // Chọn theo tên: destination vừa xóa ở modal thì không còn trong danh sách nên tự bỏ chọn
+  // Select by name so a destination deleted in the modal drops out of the selection
   const single = destinations.data?.find((item) => item.Name === selectedName);
   const selected = single ? [single] : [];
   const input = single && toInput(single);
@@ -89,7 +89,7 @@ export function ConfigurationSetPanel({ name, onAdd, onDelete }: Props) {
     {
       id: "toggle",
       text: single?.Enabled ? "Disable" : "Enable",
-      // Destination loại lạ (Kinesis…) form không dựng lại được nên không bật / tắt từ đây
+      // The form can't rebuild unknown destination types (Kinesis…), so no toggle here
       disabled: !input,
       loading: update.isPending,
       onClick: toggle,

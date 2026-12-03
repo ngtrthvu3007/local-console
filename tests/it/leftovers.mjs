@@ -1,6 +1,6 @@
-// Resource lc-it-* / lc-e2e-* còn sót trong Floci sau khi chạy test.
-//   node it/leftovers.mjs            liệt kê
-//   node it/leftovers.mjs --delete   xoá (chỉ resource có tiền tố của test)
+// Lists lc-it-* / lc-e2e-* resources left in Floci after test runs.
+//   node it/leftovers.mjs            list
+//   node it/leftovers.mjs --delete   delete (only resources with a test prefix)
 import { execFileSync } from "node:child_process";
 import { AWS_PROXY_URL, consoleConfig, deleteMail, mailbox, viaConsole } from "./helpers.ts";
 import {
@@ -134,11 +134,10 @@ import { MqClient, ListBrokersCommand, DeleteBrokerCommand } from "@aws-sdk/clie
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 
 const config = viaConsole((await consoleConfig()).region);
-// IT dùng lc-it-, e2e dùng lc-e2e-
 const PREFIXES = ["lc-it-", "lc-e2e-"];
 const isMine = (name) => PREFIXES.some((prefix) => name?.startsWith(prefix));
 const mine = (names) => names.filter(isMine);
-// DeleteParameters, DeleteTaskDefinitions nhận tối đa 10 tên một lần
+// DeleteParameters and DeleteTaskDefinitions take at most 10 names per call
 const BATCH = 10;
 const chunks = (items) =>
   Array.from({ length: Math.ceil(items.length / BATCH) }, (_, i) =>
@@ -195,18 +194,17 @@ const templates = mine(
     (item) => item.TemplateName,
   ),
 );
-// Hộp thư không có tên: lọc theo Source hoặc người nhận (thư Cognito gửi từ From mặc định), xóa theo id
+// Mailbox entries have no name: filter by Source or recipient (Cognito sends from the default From), delete by id
 const emails = (await mailbox())
   .filter((mail) => isMine(mail.Source) || mail.Destination?.ToAddresses?.some(isMine))
   .map((mail) => mail.Id)
   .filter(Boolean);
 
-// Tên topic là phần cuối của ARN
 const topics = ((await sns.send(new ListTopicsCommand({}))).Topics ?? [])
   .map((topic) => topic.TopicArn)
   .filter((arn) => isMine(arn?.split(":").pop()));
 
-// Floci không trả NextToken cho ListUserPools: một trang tối đa là đủ
+// Floci returns no NextToken for ListUserPools: one max-size page is enough
 const LIST_POOLS_PAGE_SIZE = 60;
 const pools = (
   (await cognito.send(new ListUserPoolsCommand({ MaxResults: LIST_POOLS_PAGE_SIZE }))).UserPools ??
@@ -215,7 +213,7 @@ const pools = (
   .filter((pool) => isMine(pool.Name))
   .map((pool) => pool.Id);
 
-// Rule của test trên bus default (bus của test thì xóa luôn cả bus)
+// Test rules on the default bus (test buses are deleted whole)
 const defaultRules = mine(
   ((await eventbridge.send(new ListRulesCommand({ EventBusName: "default" }))).Rules ?? []).map(
     (rule) => rule.Name,
@@ -225,7 +223,7 @@ const buses = mine(
   ((await eventbridge.send(new ListEventBusesCommand({}))).EventBuses ?? []).map((bus) => bus.Name),
 );
 
-// Schedule của test trên group default (group của test thì xóa luôn cả group, kéo theo schedule)
+// Test schedules in the default group (test groups are deleted whole, schedules included)
 const defaultSchedules = mine(
   ((await scheduler.send(new ListSchedulesCommand({ GroupName: "default" }))).Schedules ?? []).map(
     (schedule) => schedule.Name,
@@ -241,14 +239,14 @@ const stateMachines = ((await sfn.send(new ListStateMachinesCommand({}))).stateM
   .filter((machine) => isMine(machine.name))
   .map((machine) => machine.stateMachineArn);
 
-// Stack đã xóa xong (DELETE_COMPLETE) vẫn nằm trong list một lúc nên bỏ qua
+// Fully deleted stacks (DELETE_COMPLETE) stay listed for a while, so skip them
 const stacks = mine(
   ((await cloudformation.send(new DescribeStacksCommand({}))).Stacks ?? [])
     .filter((stack) => stack.StackStatus !== "DELETE_COMPLETE")
     .map((stack) => stack.StackName),
 );
 
-// Secret đang chờ xóa vẫn giữ tên (tạo lại cùng tên lỗi) nên tính cả
+// Secrets pending deletion keep their name (recreating it fails), so include them
 const secrets = [];
 for await (const page of paginateListSecrets(
   { client: secretsManager },
@@ -256,7 +254,7 @@ for await (const page of paginateListSecrets(
 )) {
   secrets.push(...mine((page.SecretList ?? []).map((secret) => secret.Name)));
 }
-// Tên parameter dạng path bắt đầu bằng "/": bỏ "/" đầu rồi so tiền tố
+// Path-style parameter names start with "/": strip it before matching the prefix
 const parameters = [];
 for await (const page of paginateDescribeParameters({ client: ssm }, {})) {
   parameters.push(
@@ -265,14 +263,14 @@ for await (const page of paginateDescribeParameters({ client: ssm }, {})) {
       .filter((name) => isMine(name?.replace(/^\//, ""))),
   );
 }
-// Volume Docker của DB đã xóa vẫn còn (Floci hybrid): xóa tay bằng docker volume rm nếu cần
+// Docker volumes of deleted DBs remain (Floci hybrid mode): remove them with docker volume rm if needed
 const databases = [];
 for await (const page of paginateDescribeDBInstances({ client: rds }, {})) {
   databases.push(
     ...mine((page.DBInstances ?? []).map((database) => database.DBInstanceIdentifier)),
   );
 }
-// Floci 2.4.0 trả hết một lượt, không cần phân trang (REST: limit mặc định 25 nên đặt cao)
+// Floci 2.4.0 returns everything at once, no paging needed (REST: the default limit is 25, so set it high)
 const API_LIST_LIMIT = 500;
 const restApis = (
   (await apigateway.send(new GetRestApisCommand({ limit: API_LIST_LIMIT }))).items ?? []
@@ -282,7 +280,7 @@ const restApis = (
 const httpApis = ((await apigatewayV2.send(new GetApisCommand({}))).Items ?? [])
   .filter((api) => isMine(api.Name))
   .map((api) => api.ApiId);
-// Cluster DocumentDB: instance của nó đã nằm trong `databases` (cùng API RDS), xóa cluster sau
+// DocumentDB clusters: their instances are already in `databases` (same RDS API); delete the cluster afterwards
 const docdbClusters = [];
 for await (const page of paginateDescribeDBClusters(
   { client: rds },
@@ -292,8 +290,8 @@ for await (const page of paginateDescribeDBClusters(
     ...mine((page.DBClusters ?? []).map((cluster) => cluster.DBClusterIdentifier)),
   );
 }
-// Log group mang tên resource ở giữa (/aws/lambda/lc-e2e-…, /lc-it-…): lọc theo "chứa" thay vì "bắt đầu".
-// Group của Amazon MQ chỉ có ID broker (b-…) nên không nhận ra được, bỏ qua
+// Log groups have the resource name in the middle (/aws/lambda/lc-e2e-…, /lc-it-…): match "contains", not "starts with".
+// Amazon MQ groups only carry the broker ID (b-…), so they can't be recognized; skip them
 const logGroups = [];
 for await (const page of paginateDescribeLogGroups({ client: logs }, {})) {
   logGroups.push(
@@ -302,7 +300,7 @@ for await (const page of paginateDescribeLogGroups({ client: logs }, {})) {
       .filter((name) => PREFIXES.some((prefix) => name?.includes(prefix))),
   );
 }
-// Floci giữ instance Terminated (không tự bỏ sau 1 giờ như AWS): chỉ gom instance còn sống
+// Floci keeps Terminated instances (AWS drops them after an hour): only collect live ones
 const instances = [];
 for await (const page of paginateDescribeInstances({ client: ec2 }, {})) {
   for (const { Instances = [] } of page.Reservations ?? []) {
@@ -313,7 +311,7 @@ for await (const page of paginateDescribeInstances({ client: ec2 }, {})) {
     }
   }
 }
-// Replication group xóa cả node của nó; cluster một node (CreateCacheCluster) thì không thuộc group nào
+// Deleting a replication group deletes its nodes; a single-node cluster (CreateCacheCluster) belongs to no group
 const replicationGroups = mine(
   ((await elastiCache.send(new DescribeReplicationGroupsCommand({}))).ReplicationGroups ?? []).map(
     (group) => group.ReplicationGroupId,
@@ -324,11 +322,10 @@ const cacheClusters = mine(
     .filter((cluster) => !cluster.ReplicationGroupId)
     .map((cluster) => cluster.CacheClusterId),
 );
-// Broker xóa theo id, lọc theo tên
 const brokers = ((await mq.send(new ListBrokersCommand({}))).BrokerSummaries ?? [])
   .filter((broker) => isMine(broker.BrokerName))
   .map((broker) => broker.BrokerId);
-// KMS: alias của test, và key mô tả / alias có tiền tố test chưa lên lịch xóa (Floci không xóa key ngay)
+// KMS: test aliases, plus keys with a test-prefixed description / alias not yet scheduled for deletion (Floci doesn't delete keys right away)
 const kmsAliases = [];
 for await (const page of paginateListAliases({ client: kms }, {})) {
   kmsAliases.push(
@@ -345,7 +342,7 @@ for await (const page of paginateListKeys({ client: kms }, {})) {
   }
 }
 const aliases = kmsAliases.map((alias) => alias.AliasName);
-// SDK Kinesis trên Node mặc định HTTP/2, proxy /aws của console chỉ nói HTTP/1.1 (gọi thẳng Floci thì được)
+// The Node Kinesis SDK defaults to HTTP/2; the console's /aws proxy only speaks HTTP/1.1 (calling Floci directly works)
 const kinesis = new KinesisClient({ ...config, requestHandler: new NodeHttpHandler() });
 const streams = [];
 for await (const page of paginateListStreams({ client: kinesis }, {})) {
@@ -356,7 +353,7 @@ const ecsClusters = [];
 for await (const page of paginateListClusters({ client: ecs }, {})) {
   ecsClusters.push(...mine((page.clusterArns ?? []).map((arn) => arn.split("/").pop())));
 }
-// Family đã deregister vẫn còn revision INACTIVE: cần DeleteTaskDefinitions
+// Deregistered families still have INACTIVE revisions: DeleteTaskDefinitions is needed
 const taskDefinitions = [];
 for (const status of ["ACTIVE", "INACTIVE"]) {
   for await (const page of paginateListTaskDefinitionFamilies({ client: ecs }, { status })) {
@@ -377,7 +374,7 @@ for await (const page of paginateListGraphqlApis({ client: appsync }, {})) {
     if (isMine(api.name)) graphqlApis.push(api.apiId);
   }
 }
-// Distribution không có tên: nhận ra qua origin S3 là bucket của test (<bucket>.s3[.<region>].amazonaws.com)
+// Distributions have no name: recognize them by an S3 origin that is a test bucket (<bucket>.s3[.<region>].amazonaws.com)
 const distributions = [];
 for await (const page of paginateListDistributions({ client: cloudfront }, {})) {
   for (const summary of page.DistributionList?.Items ?? []) {
@@ -385,7 +382,7 @@ for await (const page of paginateListDistributions({ client: cloudfront }, {})) 
     if (domains.some((domain) => isMine(domain.split(".s3.")[0]))) distributions.push(summary.Id);
   }
 }
-// SMS chỉ liệt kê, không xóa: Floci không xóa được từng tin, DELETE /_aws/sns xóa cả hộp thư của mọi region
+// SMS is only listed, not deleted: Floci can't delete single messages, DELETE /_aws/sns wipes the mailbox of every region
 const SMS_TEST_PHONE_PREFIX = "+8490000";
 const smsInbox = (await (await fetch(`${AWS_PROXY_URL}/_aws/sns`)).json()).messages ?? [];
 const texts = smsInbox
@@ -439,14 +436,14 @@ console.log(
 
 if (process.argv.includes("--delete")) {
   if (stacks.length) {
-    // Xóa stack trước rồi chạy lại: xóa lẻ resource của stack thì DeleteStack lỗi DELETE_FAILED
+    // Delete stacks first, then run again: deleting a stack's resources one by one makes DeleteStack fail with DELETE_FAILED
     for (const name of stacks)
       await cloudformation.send(new DeleteStackCommand({ StackName: name }));
     execFileSync(process.execPath, [process.argv[1], "--delete"], { stdio: "inherit" });
     process.exit();
   }
   for (const apiId of graphqlApis) await appsync.send(new DeleteGraphqlApiCommand({ apiId }));
-  // CloudFront chỉ xóa distribution đã tắt; ETag đổi sau mỗi lần sửa
+  // CloudFront only deletes disabled distributions; the ETag changes after each update
   for (const id of distributions) {
     const current = await cloudfront.send(new GetDistributionConfigCommand({ Id: id }));
     const { ETag } = current.DistributionConfig?.Enabled
@@ -461,7 +458,7 @@ if (process.argv.includes("--delete")) {
     await cloudfront.send(new DeleteDistributionCommand({ Id: id, IfMatch: ETag }));
   }
   for (const bucket of buckets) {
-    // Bucket phải rỗng (cả version) mới xoá được
+    // Buckets must be empty (every version) before they can be deleted
     const { Versions = [], DeleteMarkers = [] } = await s3.send(
       new ListObjectVersionsCommand({ Bucket: bucket }),
     );
@@ -478,7 +475,7 @@ if (process.argv.includes("--delete")) {
     await lambda.send(new DeleteFunctionCommand({ FunctionName: name }));
   for (const url of queues) await sqs.send(new DeleteQueueCommand({ QueueUrl: url }));
   for (const arn of topics) await sns.send(new DeleteTopicCommand({ TopicArn: arn }));
-  // Pool còn domain thì Floci không cho xóa: xóa domain trước
+  // Floci won't delete a pool that still has a domain: delete the domain first
   for (const id of pools) {
     const { UserPool } = await cognito.send(new DescribeUserPoolCommand({ UserPoolId: id }));
     if (UserPool?.Domain)
@@ -487,7 +484,7 @@ if (process.argv.includes("--delete")) {
       );
     await cognito.send(new DeleteUserPoolCommand({ UserPoolId: id }));
   }
-  // Rule phải gỡ hết target mới xóa được
+  // A rule must have all targets removed before it can be deleted
   const deleteRule = async (bus, name) => {
     const { Targets = [] } = await eventbridge.send(
       new ListTargetsByRuleCommand({ EventBusName: bus, Rule: name }),
@@ -540,7 +537,7 @@ if (process.argv.includes("--delete")) {
     await kinesis.send(
       new DeleteStreamCommand({ StreamName: name, EnforceConsumerDeletion: true }),
     );
-  // Cluster còn service / task thì không xóa được: xóa service (force) và dừng task trước
+  // A cluster with services / tasks can't be deleted: delete the services (force) and stop the tasks first
   for (const cluster of ecsClusters) {
     const { serviceArns = [] } = await ecs.send(new ListServicesCommand({ cluster }));
     for (const service of serviceArns)

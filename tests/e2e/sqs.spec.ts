@@ -16,7 +16,7 @@ test("send a message and peek it without consuming", async ({ page }) => {
   await page.goto(`/sqs/queues/${queue}`);
   await page.getByRole("button", { name: "Send message" }).click();
   const dialog = page.getByRole("dialog");
-  // Editor là Ace: gõ vào textarea ẩn của nó
+  // The editor is Ace: type into its hidden textarea
   await dialog.locator(".ace_text-input").focus();
   await page.keyboard.type('{"orderId": 42}');
   await dialog.getByRole("button", { name: "Send" }).click();

@@ -23,7 +23,7 @@ import {
   DeleteLogGroupCommand,
   FilterLogEventsCommand,
 } from "@aws-sdk/client-cloudwatch-logs";
-// Có sẵn qua mọi client AWS SDK (phụ thuộc chung), không khai báo riêng trong package.json
+// Available through every AWS SDK client (shared dependency), not declared in package.json
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import {
   FUNCTION_TIMEOUT_SECONDS,
@@ -34,19 +34,16 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Hành vi Kinesis của Floci mà trang Kinesis dựa vào, qua proxy /aws của console (spec Kinesis mục 7)
-
 const HTTP_BAD_REQUEST = 400;
 const PROVISIONED_SHARDS = 2;
 const TRIGGER_BATCH_SIZE = 2;
-// Trigger tắt: chờ chừng này mà function không chạy là đủ tin
+// Trigger disabled: if the function hasn't run after this long, it won't
 const DISABLED_QUIET_MS = 10_000;
 const BATCH_MARKER = "LC_IT_KINESIS_BATCH";
-// Stream on-demand của Floci có một shard
+// Floci on-demand streams have one shard
 const FIRST_SHARD = "shardId-000000000000";
 const PAGE_LIMIT = 2;
 
-// Ghi số record của batch và data đã giải mã, để test đếm theo log
 const CONSUMER_SOURCE = `
 export const handler = async (event) => {
   console.log("${BATCH_MARKER}", JSON.stringify(event.Records.map((record) =>
@@ -71,7 +68,6 @@ const putRecord = (data: string) =>
     new PutRecordCommand({ StreamName: triggered, PartitionKey: "pk", Data: strToU8(data) }),
   );
 
-// Mỗi dòng log là một batch: mảng data của các record trong batch
 const batches = async (): Promise<string[][]> =>
   (
     (
@@ -95,7 +91,7 @@ const waitForRecords = (description: string, data: string) =>
 
 beforeAll(async () => {
   const config = viaConsole((await consoleConfig()).region);
-  // SDK Kinesis trên Node mặc định HTTP/2, proxy /aws của console chỉ nói HTTP/1.1 (gọi thẳng Floci thì được) (spec 7 #13)
+  // The Node Kinesis SDK defaults to HTTP/2; the console's /aws proxy only speaks HTTP/1.1 (calling Floci directly works)
   kinesis = new KinesisClient({ ...config, requestHandler: new NodeHttpHandler() });
   lambda = new LambdaClient(config);
   logs = new CloudWatchLogsClient(config);
@@ -166,7 +162,7 @@ describe("streams", () => {
     ).rejects.toMatchObject({ name: "ResourceInUseException" });
   });
 
-  // 400 chứ không phải 404: trình duyệt ghi console.error, nên E2E không mở stream không có
+  // 400, not 404: the browser logs console.error, so E2E doesn't open missing streams
   it("answers a missing stream with ResourceNotFoundException and HTTP 400", async () => {
     await expect(
       kinesis.send(new DescribeStreamSummaryCommand({ StreamName: uniqueName("kinesis-missing") })),
@@ -177,7 +173,6 @@ describe("streams", () => {
   });
 });
 
-// Data viewer (spec 3.4): đọc theo iterator, trang theo Limit + NextShardIterator
 describe("records", () => {
   const put = (data: string) =>
     kinesis.send(
@@ -212,13 +207,13 @@ describe("records", () => {
     expect(first.data).toEqual(["p1", "p2"]);
     const second = await read(first.next ?? "");
     expect(second.data).toEqual(["p3"]);
-    // Hết record vẫn có iterator để đọc tiếp
+    // Even after the last record there's an iterator to keep reading
     const third = await read(second.next ?? "");
     expect(third.data).toEqual([]);
     expect(third.next).toBeTruthy();
   });
 
-  // Console để mở Next records sau lần đọc Latest rỗng (review 2026-11-25)
+  // The console leaves Next records enabled after an empty Latest read
   it("reads nothing from Latest, then the records put after it", async () => {
     const latest = await read(await iterator("LATEST"));
     expect(latest.data).toEqual([]);
@@ -235,7 +230,7 @@ describe("records", () => {
   });
 });
 
-// Các bước nối tiếp nhau: cùng một function, trigger và stream
+// The steps build on each other: same function, trigger and stream
 describe("Lambda trigger", () => {
   it("delivers records put before the trigger from Trim horizon, in batches", async () => {
     for (const data of ["r1", "r2", "r3"]) await putRecord(data);
@@ -283,7 +278,7 @@ describe("Lambda trigger", () => {
     await waitForRecords("held record after enabling", "r-held");
   });
 
-  // Floci không dọn trigger theo stream (spec 7 #11): console cảnh báo khi xóa, link hiện "(not found)"
+  // Floci doesn't remove triggers along with their stream: the console warns on delete, the link shows "(not found)"
   it("keeps the trigger after its stream is deleted", async () => {
     const arn = await streamArn(triggered);
     await kinesis.send(

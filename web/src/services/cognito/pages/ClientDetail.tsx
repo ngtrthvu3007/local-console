@@ -35,11 +35,10 @@ import { useUserPool } from "../hooks/usePools.ts";
 import { poolCrumbs } from "../routes.ts";
 
 const GENERAL_COLUMNS = CLIENT_GENERAL_COLUMNS;
-// Secret 51 ký tự không có chỗ ngắt: cho xuống dòng, kẻo tràn trang
+// The 51-char secret has no break points: let it wrap so it doesn't overflow
 const WRAP_STYLE = { overflowWrap: "anywhere", minWidth: 0 } as const;
 const SECRET_MASK = "••••••••••••••••";
 
-// Danh sách rỗng hiện NOT_AVAILABLE thay vì ô trống
 const listValue = (values?: string[]) =>
   values?.length ? (
     <SpaceBetween size='xxs'>
@@ -68,7 +67,7 @@ function ClientView({
   const [showSecret, setShowSecret] = useState(false);
   const [openingHostedUi, setOpeningHostedUi] = useState(false);
 
-  // Pool chưa tải xong thì coi như chưa có domain: nút khóa thay vì mở URL hỏng
+  // Treat a pool still loading as having no domain: lock the button rather than open a broken URL
   const hostedUiReason = hostedUiBlocker({
     hasDomain: Boolean(pool?.Domain),
     callbackUrls: client.CallbackURLs ?? [],

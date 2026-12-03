@@ -24,7 +24,6 @@ import { KeyStatus } from "./KeyStatus.tsx";
 
 const DETAILS_COLUMNS = 3;
 
-// Chỉ mount khi mở
 function EditDescriptionModal({ meta, onDismiss }: { meta: KeyMetadata; onDismiss: () => void }) {
   const update = useUpdateDescription();
   const form = useZodForm(descriptionSchema, { description: meta.Description ?? "" });

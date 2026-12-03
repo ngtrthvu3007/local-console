@@ -13,17 +13,15 @@ import { ErrorState, type FailableQuery } from "./TableStates.tsx";
 interface Props {
   title: string;
   description: string;
-  // Giá trị đang lưu; null = chưa cấu hình
   savedText: string | null;
   query: FailableQuery & { isLoading: boolean };
   saving: boolean;
   exampleText: string;
   onSave: (text: string) => void;
-  onDelete: (then: () => void) => void; // `then` chạy khi xóa xong
-  validate?: (value: unknown) => string | undefined; // kiểm tra thêm khi JSON đã hợp lệ
+  onDelete: (then: () => void) => void;
+  validate?: (value: unknown) => string | undefined;
 }
 
-// Khối cấu hình JSON: sửa, lưu, xóa, chèn mẫu
 export function JsonSettingEditor({
   title,
   description,
@@ -43,7 +41,7 @@ export function JsonSettingEditor({
   const error =
     jsonError(draft) ?? (draft.trim() && validate ? validate(JSON.parse(draft)) : undefined);
   const changed = draft !== (savedText ?? "");
-  // Tải lỗi thì không biết đang lưu gì: khóa mọi nút để không ghi đè cấu hình thật
+  // After a load error the saved value is unknown: lock every button so the real config isn't overwritten
   const locked = query.isLoading || query.isError;
 
   const body = query.isLoading ? (

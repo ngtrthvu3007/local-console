@@ -1,9 +1,8 @@
 import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 import type { StepStatus } from "@localconsole/core/stepfunctions";
 
-// Tải lại khi còn execution RUNNING
 export const EXECUTION_POLL_INTERVAL_MS = 2000;
-// Map / Parallel có nhiều con hơn mức này thì gập sẵn, khỏi vẽ hàng trăm dòng khi mở trang
+// Map / Parallel with more children start collapsed, to avoid rendering hundreds of rows on load
 export const COLLAPSE_CHILDREN_LIMIT = 20;
 export const TRUNCATED_NOTE =
   "Step Functions cut this payload because it is too large (over 256 KB).";
@@ -21,7 +20,6 @@ export const EXECUTION_STATUS_FILTERS = Object.entries(EXECUTION_STATUS_STYLES).
   ([value, { label }]) => ({ value, label }),
 );
 
-// Trạng thái một bước trong bảng Steps
 export const STEP_STATUS_STYLES = {
   succeeded: EXECUTION_STATUS_STYLES.SUCCEEDED,
   caught: { label: "Caught error", type: "warning" },

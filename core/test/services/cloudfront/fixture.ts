@@ -1,7 +1,7 @@
 import type { DistributionConfig } from "@aws-sdk/client-cloudfront";
 
-// GetDistributionConfig của Floci 2.4.0 (2026-11-25) cho một distribution kiểu CDK: OAC, custom header,
-// function gắn behavior, ForwardedValues, error page 500. Floci bỏ Items khi danh sách rỗng
+// Floci 2.4.0 GetDistributionConfig for a CDK-style distribution: OAC, custom header,
+// function on a behavior, ForwardedValues, 500 error page. Floci omits Items when a list is empty
 export const fixture = {
   CallerReference: "fixture",
   Origins: {

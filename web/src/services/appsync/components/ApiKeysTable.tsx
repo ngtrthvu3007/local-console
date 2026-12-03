@@ -20,7 +20,6 @@ import { useApiKeys, useCreateApiKey, useDeleteApiKey } from "../hooks/useApiKey
 
 const DELETE_ACTION = "delete";
 
-// Chỉ mount khi mở
 function CreateApiKeyModal({ apiId, onDismiss }: { apiId: string; onDismiss: () => void }) {
   const create = useCreateApiKey(apiId);
   const form = useZodForm(apiKeySchema, { description: "", days: String(API_KEY_DAYS.default) });

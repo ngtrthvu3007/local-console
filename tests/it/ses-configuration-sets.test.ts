@@ -37,13 +37,11 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Configuration set của SES gửi event tới SNS topic hoặc event bus (gọi thật qua /aws)
-
 const sender = `${uniqueName("sender")}@example.com`;
 const setName = uniqueName("set");
 const topicName = uniqueName("mail-events");
 const queueName = uniqueName("mail-queue");
-const DEFAULT_BUS = "default"; // SES chỉ gửi tới bus default
+const DEFAULT_BUS = "default"; // SES only sends to the default bus
 const ruleName = uniqueName("mail-rule");
 const busQueueName = uniqueName("bus-queue");
 const SIMULATOR_SUCCESS = "success@simulator.amazonses.com";

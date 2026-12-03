@@ -9,7 +9,6 @@ import { createApiGatewayService } from "#services/apigateway/service.ts";
 const REGION = "us-east-1";
 const FUNCTION_ARN = `arn:aws:lambda:${REGION}:000000000000:function:f`;
 
-// Client thật, chỉ thay send
 function service(lambdaSend: () => Promise<unknown>) {
   const v1 = new APIGatewayClient({ region: REGION });
   const v2 = new ApiGatewayV2Client({ region: REGION });

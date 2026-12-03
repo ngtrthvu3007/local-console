@@ -31,15 +31,14 @@ interface ServiceLink {
   href: string;
 }
 
-// Thêm service = thêm một phần tử. Sidebar, router và ô search đều đọc từ đây
 export interface ServiceDefinition {
-  id: string; // đường dẫn: /<id>
-  name: string; // tên ngắn, vd: "S3"
-  fullName: string; // vd: "Amazon S3"
+  id: string;
+  name: string;
+  fullName: string;
   description: string;
-  icon: Icon; // glyph Tabler, vd: IconBucket; nằm trên ô màu của category
-  category: ServiceCategory; // nhóm trên sidebar
-  navigation: ServiceLink[]; // menu con trên sidebar
+  icon: Icon;
+  category: ServiceCategory;
+  navigation: ServiceLink[];
   routes: RouteObject[];
 }
 

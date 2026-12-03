@@ -9,7 +9,7 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Nằm ở trang, không ở panel: panel bị mount lại khi khung đổi cỡ và sẽ đóng modal
+// Lives on the page, not the panel: the panel remounts on resize and would close the modal
 export function DeleteDestinationModal({ set, destination, onDismiss }: Props) {
   const remove = useDeleteDestination(set);
   return (

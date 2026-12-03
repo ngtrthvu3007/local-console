@@ -114,7 +114,7 @@ describe("code samples", () => {
     expect(withKey.node).toContain('"x-api-key"');
     expect(withKey.node).toContain('"da2-x"');
     expect(withKey.python).toContain("requests.post");
-    // Code chép ra chạy được: token là chuỗi giữ chỗ, không phải biến chưa khai báo
+    // Copied code must run: the token is a placeholder string, not an undeclared variable
     const cognito = apiSample({ endpoint, authType: "AMAZON_COGNITO_USER_POOLS" });
     expect(cognito.node).toContain("Bearer YOUR_ID_TOKEN");
     expect(cognito.python).toContain("Bearer YOUR_ID_TOKEN");

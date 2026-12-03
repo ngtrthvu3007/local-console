@@ -33,7 +33,7 @@ export interface Subscription {
   filterScope: FilterScope;
 }
 
-// Topic không có URL như queue: ARN ghép từ region, account của Floci và tên
+// Topics have no URL like queues: the ARN is built from region, Floci's account and name
 export const topicArn = (region: string, name: string) =>
   `arn:aws:sns:${region}:${FLOCI_ACCOUNT_ID}:${name}`;
 

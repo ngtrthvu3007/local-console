@@ -14,14 +14,12 @@ import { BusLink } from "./BusLink.tsx";
 
 interface Props {
   arn: string;
-  ecsTaskDefinition?: string; // EcsParameters.TaskDefinitionArn của target ECS
+  ecsTaskDefinition?: string;
 }
 
-// Có trang trên console thì là link; loại khác hiện ARN dạng text
 export function TargetResource({ arn, ecsTaskDefinition }: Props) {
   const kind = targetKindOfArn(arn);
   if (kind === "lambda") {
-    // Trỏ tới version / alias thì hiện kèm sau tên function, để khỏi tưởng trỏ tới bản chính
     const qualifier = qualifierOfArn(arn);
     return (
       <>
@@ -48,7 +46,7 @@ export function TargetResource({ arn, ecsTaskDefinition }: Props) {
     );
   }
   if (kind === "kinesis") {
-    // Target do CDK / CLI tạo: Floci 2.4.0 nhận nhưng không giao event vào stream, báo để khỏi chờ
+    // Targets created by CDK / CLI: Floci 2.4.0 accepts them but doesn't deliver events to the stream, so say so
     return (
       <>
         <StreamLink name={streamNameOfArn(arn)} />{" "}

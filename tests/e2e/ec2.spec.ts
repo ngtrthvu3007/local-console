@@ -14,8 +14,7 @@ import {
 import { consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của EC2 trên UI: Launch (có user data) → chi tiết Pending → Running → tab User data →
-// Reboot → Terminate. Stop mất ~30 s nên để IT kiểm. Instance của CloudFormation kiểm link hai chiều
+// Stop takes ~30 s, so IT covers it
 
 const instanceName = uniqueName("ec2");
 const doubleName = uniqueName("ec2dbl");
@@ -33,8 +32,8 @@ test.beforeAll(async () => {
   ec2 = new EC2Client(config);
 });
 
-// Xóa stack thì Floci terminate luôn instance của stack. Instance launch từ UI thì tự terminate theo
-// tên: test fail giữa chừng hoặc bấm đúp Launch không để lại instance đang chạy
+// Deleting the stack makes Floci terminate its instances. Instances launched from the UI are terminated by
+// name, so a failed test or a double-clicked Launch leaves nothing running
 test.afterAll(async () => {
   await cloudformation
     .send(new DeleteStackCommand({ StackName: stackName }))
@@ -61,7 +60,7 @@ const runAction = async (page: Page, action: string) => {
 
 test("launches an instance with user data and reads it back", async ({ page }) => {
   await page.goto("/ec2/instances/launch");
-  // AMI mặc định chọn sẵn khi catalog tải xong
+  // The default AMI is preselected once the catalog loads
   await expect(page.getByRole("button", { name: /Amazon Linux 2023 AMI/ })).toBeVisible();
 
   await page.getByRole("textbox", { name: "Name" }).fill(instanceName);
@@ -73,7 +72,7 @@ test("launches an instance with user data and reads it back", async ({ page }) =
   await expect(
     page.getByRole("heading", { level: 1, name: new RegExp(`^${instanceName} \\(i-`) }),
   ).toBeVisible();
-  // Pending → Running mất ~10 s, lâu hơn khi kéo image lần đầu
+  // Pending → Running takes ~10 s, longer when the image is pulled the first time
   await expect(page.getByText("Running", { exact: true }).first()).toBeVisible({
     timeout: 120_000,
   });
@@ -91,13 +90,12 @@ test("lists the instance, filters by state, and reboots from Actions", async ({ 
   await page.getByRole("button", { name: /Filter by state/ }).click();
   await page.getByRole("option", { name: "Stopped" }).click();
   await expect(page.getByRole("link", { name: instanceName })).toHaveCount(0);
-  // Lọc state ra rỗng là "No matches", không phải "No instances"; Clear filter bỏ cả ô tìm lẫn state
   await expect(page.getByText("No matches")).toBeVisible();
   await page.getByRole("button", { name: "Clear filter" }).click();
   await expect(page.getByRole("button", { name: /Filter by state/ })).toContainText("All states");
   await expect(page.getByPlaceholder("Find instances by name or ID")).toHaveValue("");
 
-  // Nhãn của radio là Instance ID, không có Name: chọn theo dòng
+  // Radio labels are the Instance ID, there's no Name: select by row
   await page
     .getByRole("row", { name: new RegExp(instanceName) })
     .getByRole("radio")
@@ -191,7 +189,7 @@ test("launches once when Launch instance is clicked twice quickly", async ({ pag
 });
 
 test.describe("when the AMI list can't load", () => {
-  // Lỗi cố ý: trình duyệt ghi console.error cho request 400 tới /aws/
+  // Deliberate error: the browser logs console.error for the 400 to /aws/
   test.use({ danglingProbes: true });
 
   test("shows the error with Retry, and recovers", async ({ page }) => {

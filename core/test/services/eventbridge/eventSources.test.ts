@@ -7,7 +7,6 @@ import { listEventSources } from "#services/eventbridge/operations/eventSources.
 const QUEUE = "arn:aws:sqs:r:0:orders";
 const FUNCTION = "arn:aws:lambda:r:0:function:fn";
 
-// Client giả: trả lời theo tên lệnh
 const fakeEvents = (targetsByRule: Record<string, string[]>) =>
   ({
     send: async (command: { constructor: { name: string }; input: Record<string, string> }) => {
@@ -30,7 +29,7 @@ const fakeEvents = (targetsByRule: Record<string, string[]>) =>
     },
   }) as unknown as EventBridgeClient;
 
-// Client thật, chỉ thay send: paginateListSchedules kiểm instanceof
+// Real client with send stubbed: paginateListSchedules checks instanceof
 function fakeScheduler(schedules: { group: string; name: string; arn: string }[]) {
   const scheduler = new SchedulerClient({ region: "us-east-1" });
   vi.spyOn(scheduler, "send").mockImplementation((async () => ({

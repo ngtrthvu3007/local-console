@@ -1,7 +1,7 @@
 import { fetchJson } from "#shared/http/fetchJson.ts";
 import { FLOCI_ENDPOINTS, flociUrl } from "./endpoints.ts";
 
-// Không dùng zod: web gọi facade này từ Layout (bundle chính), zod làm bundle nặng thêm ~90 KB
+// No zod: web calls this facade from Layout (main bundle), and zod would add ~90 KB
 interface FlociManifest {
   version?: string;
   edition?: string;
@@ -23,7 +23,7 @@ export function createFlociService(baseUrl: string) {
 
       return { ...manifest, services: health.services };
     },
-    // Xóa dữ liệu của mọi service; Floci trả 409 nếu có service không reset được
+    // Resets every service's data; Floci returns 409 if some service can't reset
     resetData: () => fetchJson(flociUrl(baseUrl, FLOCI_ENDPOINTS.reset), { method: "POST" }),
   };
 }

@@ -68,7 +68,7 @@ export const createFunction = (lambda: LambdaClient, input: CreateFunctionInput)
     }),
   );
 
-// Floci không xóa trigger khi xóa function nên cảnh báo trước; chỉ cần biết có hay không nên đọc trang đầu
+// Floci doesn't delete triggers with the function, so warn first; only presence matters, so read the first page
 export async function listFunctionsWithTriggers(lambda: LambdaClient, names: readonly string[]) {
   const checks = await Promise.all(
     names.map(async (name) => {
@@ -83,7 +83,7 @@ export async function listFunctionsWithTriggers(lambda: LambdaClient, names: rea
   return checks.filter((check) => check.triggered).map((check) => check.name);
 }
 
-// Floci giữ rotation trỏ tới function đã xóa: lần xoay vòng sau của secret sẽ lỗi, nên cảnh báo trước
+// Floci keeps rotation pointing at a deleted function, so the secret's next rotation fails; warn first
 export async function listRotationUses(
   secrets: Pick<SecretsService, "listRotatedSecrets">,
   functions: readonly { name: string; arn: string }[],
@@ -106,7 +106,7 @@ export const deleteFunctions = (
     input.functions,
     (item) => item.name,
     async ({ name, logGroup }) => {
-      // Lấy danh sách trước khi xóa function; xóa trigger sau để function xóa lỗi thì trigger còn nguyên
+      // List before deleting the function and delete triggers after, so a failed function delete leaves triggers intact
       const mappings = input.deleteTriggers
         ? ((await lambda.send(new ListEventSourceMappingsCommand({ FunctionName: name })))
             .EventSourceMappings ?? [])
@@ -114,19 +114,19 @@ export const deleteFunctions = (
 
       await lambda.send(new DeleteFunctionCommand({ FunctionName: name }));
 
-      // Floci (như AWS) giữ trigger của function đã xóa: chúng chạy lại khi tạo function cùng tên
+      // Floci (like AWS) keeps a deleted function's triggers; they fire again once a function with the same name exists
       for (const { UUID } of mappings) {
         await lambda.send(new DeleteEventSourceMappingCommand({ UUID }));
       }
 
-      // Chưa có log group thì bỏ qua, để DeleteLogGroup không trả 400 (trình duyệt ghi console.error)
+      // Skip a missing log group so DeleteLogGroup doesn't return 400 (the browser logs console.error)
       if (input.deleteLogGroups && (await logs.logGroupExists(logGroup))) {
         await logs.deleteLogGroup(logGroup);
       }
     },
   );
 
-// Dùng cho cấu hình chung và biến môi trường (Environment luôn phải gửi đủ cả danh sách)
+// Environment must always be sent as the full list
 export const updateConfiguration = (
   lambda: LambdaClient,
   name: string,
@@ -142,7 +142,7 @@ export async function getCodePackage(url: string) {
   return unzipPackage(new Uint8Array(await response.arrayBuffer()));
 }
 
-// Function không có policy thì Lambda trả 404: coi như rỗng
+// Lambda returns 404 for a function without a policy: treat it as empty
 export const getPolicy = (lambda: LambdaClient, name: string) =>
   orEmptyWhenNotFound(
     async () => (await lambda.send(new GetPolicyCommand({ FunctionName: name }))).Policy ?? "",
@@ -155,7 +155,7 @@ export interface AddPermissionInput {
   sourceArn: string;
 }
 
-// Cho API Gateway gọi function. Statement trùng ID nghĩa là quyền đã có (gắn lại cùng chỗ)
+// A duplicate statement ID means the permission already exists
 export async function addPermission(lambda: LambdaClient, input: AddPermissionInput) {
   try {
     await lambda.send(

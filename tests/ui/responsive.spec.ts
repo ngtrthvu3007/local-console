@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { expect, test } from "../e2e/fixtures.ts";
 
-// Mỗi trang chạy trên 4 khung (project ui-desktop / ui-laptop / ui-tablet / ui-phone)
+// Each page runs on 4 viewports (projects ui-desktop / ui-laptop / ui-tablet / ui-phone)
 const PAGES = [
   { slug: "home", path: "/" },
   { slug: "s3-buckets", path: "/s3/buckets" },
@@ -53,10 +53,10 @@ const PAGES = [
   { slug: "apigateway-apis", path: "/apigateway/apis" },
 ];
 
-// Cloudscape gập side navigation dưới mốc này (PHONE_MAX_WIDTH_PX của console)
+// Cloudscape collapses the side navigation below this width (the console's PHONE_MAX_WIDTH_PX)
 const PHONE_MAX_WIDTH_PX = 688;
 
-// Dòng của aria snapshot cho phần tử tương tác không có tên: "- button" hoặc "- button [disabled]"
+// Aria snapshot line for an unnamed interactive element: "- button" or "- button [disabled]"
 const UNNAMED_CONTROL =
   /^\s*- (button|link|checkbox|radio|textbox|combobox|searchbox|switch|tab)( \[[^\]"]*\])*:?$/;
 
@@ -79,7 +79,7 @@ for (const { slug, path } of PAGES) {
     const unnamed = snapshot.split("\n").filter((line) => UNNAMED_CONTROL.test(line));
     expect.soft(unnamed, "every control has an accessible name").toEqual([]);
 
-    // Ảnh để review UX bằng mắt: results/screens/<khung>/<trang>.png
+    // Screenshots for visual UX review: results/screens/<viewport>/<page>.png
     await page.screenshot({
       path: join(
         testInfo.project.testDir,
@@ -104,7 +104,6 @@ test("side navigation fits the screen size", async ({ page }) => {
     await expect(navigationLink).toBeVisible();
     return;
   }
-  // Điện thoại: menu gập sẵn, mở bằng nút rồi chọn được service
   await expect(navigationLink).toBeHidden();
   await page.getByRole("button", { name: "Open side navigation" }).click();
   await navigationLink.click();

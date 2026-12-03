@@ -20,7 +20,7 @@ import { useAuthorizers, useDeleteRoute, useRoutes } from "../hooks/useApiDetail
 import { IntegrationValue } from "./IntegrationValue.tsx";
 import { RouteModal } from "./RouteModal.tsx";
 
-// Route không có authorizer: Floci trả NONE, spec hiện "—" như mọi giá trị thiếu
+// Floci returns NONE for a route without an authorizer; show "—" like any missing value
 function authorizerOf(route: RouteRow, authorizers: AuthorizerRow[] = []) {
   if (route.authorizerId) {
     return authorizers.find((a) => a.id === route.authorizerId)?.name ?? route.authorizerId;
@@ -44,7 +44,7 @@ export function RoutesTab({ apiId, apiType, routeSelection }: Props) {
   const deleteRoute = useDeleteRoute(apiId);
   const [selected, setSelected] = useState<RouteRow[]>([]);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  // Lấy lại từ dữ liệu mới: sửa route xong, dòng đã chọn vẫn là bản cũ (key cũ)
+  // selectedItems keeps the stale row after a refetch (old route key); read the fresh one
   const target = routes.data?.find((route) => route.id === selected[0]?.id);
   const close = () => setDialog(null);
 

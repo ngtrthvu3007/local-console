@@ -13,7 +13,6 @@ export function useRules(bus: string) {
   return useQuery({ queryKey: rulesQueryKey(bus), queryFn: () => eventbridge.listRuleRows(bus) });
 }
 
-// Chỉ cần khi EventBridge của bucket đang bật (tắt rồi thì không còn gì để cảnh báo)
 export function useS3EventRules(bucket: string, enabled: boolean) {
   const eventbridge = useEventBridgeService();
 
@@ -31,7 +30,6 @@ export function useRule(bus: string, name: string) {
     queryKey: ruleQueryKey(bus, name),
     queryFn: () => eventbridge.getRule(bus, name),
     retry: false,
-    // Trang tạo rule chưa có tên để hỏi
     enabled: Boolean(name),
   });
 }

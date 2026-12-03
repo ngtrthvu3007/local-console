@@ -67,9 +67,8 @@ const deleteResourceReason = (node: ResourceNode, isRoot: boolean) => {
 export function ResourcesTab({ apiId }: { apiId: string }) {
   const resources = useResources(apiId);
   const { ref, compact } = useIsCompact();
-  // Resource / method chọn giữ trong state trang, không lên URL
   const [selected, setSelected] = useState<string | null>(null);
-  // Lưu node bị thu gọn để mặc định mọi resource mở sẵn khi dữ liệu về
+  // Track collapsed nodes, not expanded ones, so every resource starts expanded when data arrives
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [dialog, setDialog] = useState<Dialog | null>(null);
 
@@ -84,18 +83,16 @@ export function ResourcesTab({ apiId }: { apiId: string }) {
       })),
     )
     .find(({ id, m }) => methodItemId(id, m.httpMethod ?? "") === selected);
-  // Resource đang làm việc: của method đang chọn, resource đang chọn, hoặc gốc
   const nodes = allNodes(roots);
   const resource = nodes.find((node) => node.id === (selection?.id ?? selected)) ?? roots[0];
 
-  // emptyOrError không có nhánh loading, tránh hiện "No resources" giả khi đang tải
+  // emptyOrError has no loading branch; avoid a false "No resources" while loading
   if (resources.isLoading)
     return (
       <Container>
         <StatusIndicator type='loading'>Loading resources</StatusIndicator>
       </Container>
     );
-  // Lỗi / rỗng dùng chung helper với các tab khác
   if (resources.isError || !resource)
     return <Container>{emptyOrError(resources, <EmptyState title='No resources' />)}</Container>;
 

@@ -1,4 +1,3 @@
-// Gom item của mọi trang từ paginator của AWS SDK (paginateListX…) thành một mảng, giữ thứ tự.
 export async function collectPages<Page, Item>(
   pages: AsyncIterable<Page>,
   itemsOf: (page: Page) => readonly Item[] | undefined,

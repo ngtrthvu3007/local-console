@@ -14,7 +14,7 @@ interface CreateModalProps<TRule> {
 }
 
 interface Props<TRule> {
-  title: string; // vd: "Lifecycle rules"; dùng cả cho thông báo xóa
+  title: string;
   description: string;
   createText: string;
   empty: { title: string; description?: string };
@@ -23,20 +23,18 @@ interface Props<TRule> {
   ruleId: (rule: TRule) => string;
   columns: TableProps.ColumnDefinition<TRule>[];
   saving: boolean;
-  // Ghi lại cả danh sách (S3 không có API sửa từng rule); `then` chạy khi lưu xong
+  // Writes the whole list (S3 has no per-rule API); `then` runs after saving
   save: (rules: TRule[], success: string, then: () => void) => void;
   createModal: (props: CreateModalProps<TRule>) => ReactNode;
 }
 
-// Bảng các rule cấu hình của bucket (event notification, lifecycle…): tạo và xóa
 export function RulesSection<TRule>(props: Props<TRule>) {
   const { title, description, createText, empty, rules, query, ruleId, columns } = props;
   const { saving, save, createModal } = props;
   const [selected, setSelected] = useState<TRule[]>([]);
   const [modal, setModal] = useState<"create" | "delete" | null>(null);
   const selectedIds = selected.map(ruleId);
-  // Chỉ viết thường chữ đầu cho câu ("Delete lifecycle rules?"); giữ viết tắt
-  // như CORS
+  // Lowercase only the first letter, keeping acronyms like CORS
   const lowerTitle = title.charAt(0).toLowerCase() + title.slice(1);
 
   const finish = () => {

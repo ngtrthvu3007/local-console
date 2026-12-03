@@ -37,7 +37,7 @@ export const updateTimeToLive = (
 const setStream = (dynamodb: DynamoDBClient, table: string, specification: StreamSpecification) =>
   dynamodb.send(new UpdateTableCommand({ TableName: table, StreamSpecification: specification }));
 
-// DynamoDB không cho đổi loại dữ liệu khi stream đang bật: tắt rồi bật lại (stream ARN đổi)
+// DynamoDB can't change the stream view type while enabled: disable then re-enable (the stream ARN changes)
 export async function updateStream(
   dynamodb: DynamoDBClient,
   table: string,

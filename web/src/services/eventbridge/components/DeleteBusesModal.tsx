@@ -10,7 +10,7 @@ import { useRules } from "../hooks/useRules.ts";
 interface Props {
   buses: readonly Bus[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
 function BusLine({ bus }: { bus: Bus }) {
@@ -23,10 +23,9 @@ function BusLine({ bus }: { bus: Bus }) {
   );
 }
 
-// Chỉ mount khi mở
 export function DeleteBusesModal({ buses, onDismiss, onDone }: Props) {
   const deleteBuses = useDeleteBuses();
-  // Schedule (hoặc rule của IaC) trỏ tới bus: Floci không dọn, nên cảnh báo trước như queue / topic
+  // Floci doesn't clean up schedules (or IaC rules) targeting the bus, so warn first as for queues / topics
   const referenced = useReferencedNames(buses).data ?? [];
 
   return (

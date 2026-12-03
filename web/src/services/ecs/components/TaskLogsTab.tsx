@@ -19,10 +19,9 @@ import { useTaskLogs } from "../hooks/useTaskLogs.ts";
 interface Props {
   taskId: string;
   definition?: TaskDefinition;
-  loading: boolean; // task definition còn đang tải: chưa biết container nào ghi log
+  loading: boolean;
 }
 
-// Log CloudWatch của từng container ghi bằng awslogs (stream "<prefix>/<container>/<task ID>")
 export function TaskLogsTab({ taskId, definition, loading }: Props) {
   const targets = (definition?.containerDefinitions ?? []).flatMap((container) => {
     const target = awslogsTarget(container, taskId);

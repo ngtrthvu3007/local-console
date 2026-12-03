@@ -13,8 +13,6 @@ import {
 } from "@aws-sdk/client-sqs";
 import { AWS_PROXY_URL, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Đúng các luồng của trang SQS: peek qua endpoint riêng của Floci, poll → DLQ → redrive
-
 const queueName = uniqueName("queue");
 const dlqName = uniqueName("dlq");
 const fifoName = `${uniqueName("fifo")}.fifo`;
@@ -42,7 +40,7 @@ const availableIn = async (url: string) =>
     ).Attributes!.ApproximateNumberOfMessages,
   );
 
-// Giống web/src/services/sqs/peek.ts: Floci chỉ đọc region trong header, không kiểm chữ ký
+// Same as web/src/services/sqs/peek.ts: Floci only reads the region from the header and doesn't check the signature
 async function peek(url: string, withRegion = true): Promise<Message[]> {
   const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const headers: Record<string, string> = withRegion
@@ -66,7 +64,7 @@ beforeAll(async () => {
     await sqs.send(
       new CreateQueueCommand({
         QueueName: queueName,
-        // Visibility 1 giây để message quay lại ngay giữa hai lần poll
+        // 1-second visibility so the message comes back between two polls
         Attributes: {
           VisibilityTimeout: "1",
           RedrivePolicy: JSON.stringify({

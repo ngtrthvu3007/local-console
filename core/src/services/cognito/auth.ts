@@ -27,11 +27,11 @@ type JwtPayload = Record<string, unknown> & {
   "cognito:groups"?: string[];
 };
 
-// Claim có dấu (tên tiếng Việt) cần TextDecoder
+// Claims with non-ASCII characters need TextDecoder
 const decodeJwtPart = (part: string) =>
   JSON.parse(new TextDecoder().decode(Uint8Array.fromBase64(part, { alphabet: "base64url" })));
 
-// Chỉ đọc claim để hiện token; chữ ký do service nhận token kiểm
+// Claims are only read for display; the service receiving the token verifies the signature
 export function decodeJwt(token: string): { header: Record<string, unknown>; payload: JwtPayload } {
   const parts = token.split(".");
   if (parts.length !== JWT_PART_COUNT) throw new Error(INVALID_JWT_ERROR);
@@ -39,7 +39,7 @@ export function decodeJwt(token: string): { header: Record<string, unknown>; pay
   return { header: decodeJwtPart(header), payload: decodeJwtPart(payload) };
 }
 
-// Client có secret: mọi lệnh auth phải kèm SECRET_HASH. WebCrypto để chạy được trong trình duyệt
+// Clients with a secret need SECRET_HASH on every auth call; WebCrypto so it runs in the browser
 export async function secretHash(
   clientSecret: string,
   username: string,
@@ -64,7 +64,6 @@ export async function secretHash(
   return new Uint8Array(signature).toBase64();
 }
 
-// exp của JWT tính bằng giây
 export const isExpired = (exp: number, nowMs: number) => exp * MILLISECONDS_PER_SECOND <= nowMs;
 
 export function hostedUiUrl(input: {
@@ -83,12 +82,11 @@ export function hostedUiUrl(input: {
     state: input.state,
   });
 
-  // Có identity_provider thì Floci chuyển thẳng sang IdP, bỏ qua form của Cognito
+  // With identity_provider, Floci redirects straight to the IdP, skipping the Cognito form
   if (input.identityProvider) params.set("identity_provider", input.identityProvider);
   return `${input.baseUrl}${HOSTED_UI_PATHS.authorize}?${params}`;
 }
 
-// Thứ tự theo bước người dùng phải làm: domain → callback URL → code flow
 export function hostedUiBlocker(input: {
   hasDomain: boolean;
   callbackUrls: string[];
@@ -113,7 +111,7 @@ export function toSignInResult(output: InitiateAuthResponse, typedUsername: stri
   return {
     kind: "newPassword",
     session: output.Session,
-    // Floci/AWS cần username nội bộ: pool email là UUID, pool username thì sub bị "Invalid session"
+    // Floci / AWS need the internal username: a UUID for email pools; sub on username pools gives "Invalid session"
     username: output.ChallengeParameters?.[CHALLENGE_USERNAME_PARAMETER] ?? typedUsername,
   };
 }

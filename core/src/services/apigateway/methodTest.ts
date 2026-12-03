@@ -10,8 +10,8 @@ export interface MethodTestResult {
 
 export const sendsBody = (httpMethod: string) => !BODYLESS_METHODS.includes(httpMethod);
 
-// Đọc hết body rồi mới tính thời gian để latency gồm cả lúc tải response.
-// Body rỗng (vd: Lambda đã xóa, Floci trả không có nội dung) vẫn là chuỗi rỗng, không phải lỗi
+// Read the whole body before stopping the clock so latency includes the download.
+// An empty body (e.g. Floci returns nothing after the Lambda is deleted) is not an error
 export async function readTestResponse(
   response: Response,
   startedAt: number,

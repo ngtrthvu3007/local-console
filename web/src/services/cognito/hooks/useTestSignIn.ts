@@ -11,6 +11,6 @@ export function useSignIn() {
 export function useRespondNewPassword() {
   const cognito = useCognitoService();
 
-  // User vừa đổi từ FORCE_CHANGE_PASSWORD sang CONFIRMED: làm mới danh sách / chi tiết user đang mở
+  // The user just moved from FORCE_CHANGE_PASSWORD to CONFIRMED: refresh the open user list / detail
   return useInvalidatingMutation(cognito.respondNewPassword, [COGNITO_QUERY_ROOT]);
 }

@@ -13,8 +13,6 @@ import {
 import { DescribeSecretCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Đúng các lệnh trang RDS dùng, qua proxy /aws của console. DB thật trong container do Floci bật
-
 const postgresId = uniqueName("pg");
 const mysqlId = uniqueName("mysql");
 
@@ -31,7 +29,7 @@ const waitForStatus = (id: string, status: string) =>
     return database?.DBInstanceStatus === status ? database : undefined;
   });
 
-// Máy dev vào DB qua cổng compose mở (127.0.0.1:7001-7099), như ô "From your machine"
+// The host reaches the DB through the compose port range (127.0.0.1:7001-7099), like the "From your machine" field
 const canConnect = (port: number) =>
   new Promise<boolean>((resolve) => {
     const socket = connect({ host: flociHost, port }, () => {

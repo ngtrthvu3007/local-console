@@ -71,7 +71,6 @@ export function CreateDatabase() {
   const storageEncrypted = useWatch({ control: form.control, name: "storageEncrypted" });
   const { getFieldState, setValue } = form;
 
-  // Đổi engine thì đổi username mặc định theo, trừ khi người dùng đã tự gõ
   useEffect(() => {
     if (!getFieldState("username").isDirty) setValue("username", DEFAULT_USERNAMES[engine]);
   }, [engine, getFieldState, setValue]);
@@ -80,7 +79,7 @@ export function CreateDatabase() {
     createDatabase.mutate(
       values,
       notifyOutcome({
-        // Floci báo available khi container vừa chạy; MySQL cần thêm vài giây (đã đo 2026-11-23)
+        // Floci reports available as soon as the container starts; MySQL needs a few more seconds
         success: `Created database ${values.identifier}. It can take a few seconds before it accepts connections.`,
         errorHeader: `Couldn't create ${values.identifier}`,
         then: () => navigate(rdsRoutes.database(values.identifier)),
@@ -127,7 +126,7 @@ export function CreateDatabase() {
               label='Credentials management'
               items={CREDENTIAL_ITEMS}
             />
-            {/* SpaceBetween chỉ giãn cách con trực tiếp nên không gom hai ô vào một fragment */}
+            {/* SpaceBetween only spaces direct children, so don't group the two fields in a fragment */}
             {selfManaged && (
               <FormInput
                 control={form.control}

@@ -13,12 +13,12 @@ interface Props {
   onRemoved: () => unknown;
 }
 
-// Floci không dọn trigger của function đã xóa, tạo lại cùng tên là trigger sống lại: dọn từ phía nguồn
+// Floci doesn't remove a deleted function's triggers, and recreating the name revives them: clean up from the source side
 export function BrokenTriggersAlert({ mappings, onRemoved }: Props) {
   const lambda = useLambdaService();
   const nameOf = (mapping: EventSourceMappingConfiguration) =>
     functionNameOfArn(mapping.FunctionArn ?? "");
-  // Nhiều trigger cùng function chỉ hỏi một lần: useQueries cảnh báo khi key trùng
+  // Dedupe: useQueries warns on duplicate keys
   const names = [...new Set(mappings.map(nameOf))];
   const exists = useQueries({ queries: names.map((name) => functionExistsQuery(lambda, name)) });
   const missing = new Set(names.filter((_name, index) => exists[index].data === false));

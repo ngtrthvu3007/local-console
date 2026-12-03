@@ -86,7 +86,6 @@ test.afterAll(async () => {
 
 test("lists APIs of all three types", async ({ page }) => {
   await page.goto("/apigateway");
-  // Service chỉ có một mục điều hướng thì sidebar gộp thành một link mang tên service
   await expect(
     page
       .getByRole("navigation", { name: "Side navigation" })
@@ -124,7 +123,7 @@ test("deletes an API from its detail page", async ({ page }) => {
   const name = uniqueName("detail-del");
   const id = (await v1.send(new CreateRestApiCommand({ name }))).id!;
   await page.goto(`/apigateway/v1/${id}`);
-  // Nút đầu là Delete của API ở header; tab Resources cũng có Delete của resource
+  // The first button is the API's Delete in the header; the Resources tab has its own Delete
   await page.getByRole("button", { name: "Delete", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox").fill("delete");
@@ -205,7 +204,6 @@ test.describe("detail page", () => {
     await expect(page.getByRole("heading", { name: "Resources", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "GET /items", exact: true }).click();
     await expect(page.getByRole("heading", { name: "GET /items", exact: true })).toBeVisible();
-    // Tiêu đề panel đã nói method, không lặp lại thành một dòng "Method"
     await expect(page.getByText("Method", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Lambda proxy →")).toBeVisible();
     await expect(page.getByRole("link", { name: fnName })).toHaveAttribute(
@@ -245,8 +243,6 @@ test.describe("unknown API", () => {
 test.describe("API deleted while its page is open", () => {
   test.use({ danglingProbes: true });
 
-  // Xóa ở nơi khác (CDK destroy, SDK) khi trang còn mở: tab đọc tiếp báo lỗi của Floci, trang không trắng;
-  // mở lại trang thì báo not found như API không có
   test("the next tab shows Floci's error and a reload shows not found", async ({ page }) => {
     const name = uniqueName("gone");
     const id = (await v1.send(new CreateRestApiCommand({ name }))).id!;
@@ -388,7 +384,6 @@ test.describe("routes and authorizers tabs", () => {
     await expect(
       rowOf("ANY /proxy/{proxy+}").getByText("HTTP proxy → https://example.com"),
     ).toBeVisible();
-    // Route không có authorizer hiện "—" thay cho NONE
     await expect(rowOf("$default").getByRole("cell", { name: "—", exact: true })).toBeVisible();
   });
 
@@ -488,7 +483,7 @@ test.describe("stages tab", () => {
     const row = page.getByRole("row").filter({ hasText: "dev" });
     await expect(row.getByText("From your machine")).toBeVisible();
     await expect(row.getByText("From a container in compose")).toBeVisible();
-    // Ở dev hai URL trùng nhau (flociPublicUrl == flociInternalUrl), trong compose thì khác
+    // In dev both URLs are the same (flociPublicUrl == flociInternalUrl); in compose they differ
     await expect(
       row.getByText(`http://localhost:4566/restapis/${stagesRestId}/dev/_user_request_/`).first(),
     ).toBeVisible();
@@ -589,7 +584,6 @@ test.describe("Lambda triggers", () => {
       "href",
       `/apigateway/v2/${httpTriggerId}`,
     );
-    // Chỉ xem: sửa ở trang API Gateway
     await expect(restRow.getByRole("radio")).toBeDisabled();
     await expect(httpRow.getByRole("radio")).toBeDisabled();
   });
@@ -597,7 +591,7 @@ test.describe("Lambda triggers", () => {
   test("a function without a policy shows no API Gateway row", async ({ page }) => {
     await page.goto(`/lambda/functions/${bareFn}?tab=triggers`);
     await expect(page.getByText("No triggers", { exact: false }).first()).toBeVisible();
-    // Ô Source, không lọc theo tên dòng: câu empty state cũng nhắc "API Gateway routes"
+    // Match the Source cell, not the row name: the empty state also mentions "API Gateway routes"
     await expect(page.getByRole("cell", { name: "API Gateway", exact: true })).toHaveCount(0);
   });
 
@@ -635,7 +629,7 @@ test.describe("CloudFormation", () => {
         }),
       }),
     );
-    // Đợi hết *_IN_PROGRESS rồi mới đọc physical id
+    // Wait until nothing is *_IN_PROGRESS before reading the physical id
     await waitFor(`stack ${stack} to settle`, async () => {
       const { Stacks } = await cloudformation.send(new DescribeStacksCommand({ StackName: stack }));
       return Stacks?.[0]?.StackStatus?.endsWith("_IN_PROGRESS") ? undefined : Stacks?.[0];
@@ -665,7 +659,7 @@ test.describe("CloudFormation", () => {
       const row = page.getByRole("row", { name: new RegExp(`^${logical}\\b`) });
       await row.getByRole("link", { name: apiId, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/apigateway/${version}/${apiId}`));
-      // Chờ trang API tải xong (lazy): breadcrumb của trang stack cũng mang tên stack
+      // Wait for the lazy API page to load: the stack page's breadcrumb also shows the stack name
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(apiName);
       await page.getByRole("link", { name: stack, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/cloudformation/stacks/${stack}`));
@@ -674,7 +668,7 @@ test.describe("CloudFormation", () => {
 });
 
 test.describe("testing a REST method", () => {
-  // Test 401 (thiếu token) và 404 (Lambda đã xóa) là cố ý
+  // The 401 (missing token) and 404 (deleted Lambda) tests are deliberate
   test.use({ userRequestErrors: true });
   const STAGE = "test";
   const PASSWORD = "Passw0rd!Passw0rd!";
@@ -753,7 +747,7 @@ test.describe("testing a REST method", () => {
     await createFunction(fnName);
     await createFunction(goneFn);
 
-    // Pool + client + user thật: IdToken do Floci cấp, authorizer của API kiểm chữ ký
+    // Real pool + client + user: Floci issues the IdToken and the API authorizer checks its signature
     const pool = (await cognito.send(new CreateUserPoolCommand({ PoolName: uniqueName("pool") })))
       .UserPool!;
     poolId = pool.Id!;
@@ -793,7 +787,6 @@ test.describe("testing a REST method", () => {
       )
     ).AuthenticationResult!.IdToken!;
 
-    // /items/{id} GET (Cognito) và /echo POST (không auth), cùng một Lambda
     const main = await createApi();
     testId = main.id;
     const authorizerId = (
@@ -818,14 +811,12 @@ test.describe("testing a REST method", () => {
     await addLambdaMethod(testId, await addResource(testId, main.root, "echo"), "POST", fnName);
     await v1.send(new CreateDeploymentCommand({ restApiId: testId, stageName: STAGE }));
 
-    // Lambda bị xóa sau khi deploy
     const gone = await createApi();
     goneId = gone.id;
     await addLambdaMethod(goneId, await addResource(goneId, gone.root, "gone"), "GET", goneFn);
     await v1.send(new CreateDeploymentCommand({ restApiId: goneId, stageName: STAGE }));
     await lambda.send(new DeleteFunctionCommand({ FunctionName: goneFn }));
 
-    // API có method nhưng chưa có stage
     const noStage = await createApi();
     noStageId = noStage.id;
     await addLambdaMethod(noStageId, noStage.root, "GET", fnName);
@@ -851,7 +842,7 @@ test.describe("testing a REST method", () => {
     await page.getByRole("tab", { name: "Test" }).click();
   };
 
-  // CodeView mang aria-label do MethodTest đặt: tránh nhầm với ô Headers của form
+  // CodeView has the aria-label MethodTest sets, so it isn't confused with the form's Headers field
   const responseBody = (page: Page) => page.locator('[aria-label="Response body"]');
 
   const runTest = (page: Page) => page.getByRole("button", { name: "Test", exact: true }).click();
@@ -889,7 +880,7 @@ test.describe("testing a REST method", () => {
   });
 
   test("shows the body editor for POST and hides it for GET", async ({ page }) => {
-    // Editor nạp lazy: phải thấy nó hiện ở POST thì kiểm "không có" ở GET mới có nghĩa
+    // The editor loads lazily: it must show up on POST first, or checking it is absent on GET proves nothing
     await openTest(page, testId, "POST /echo");
     await expect(page.locator(".ace_text-input")).toHaveCount(1);
 

@@ -27,7 +27,7 @@ export const createBus = (events: EventBridgeClient, name: string) =>
   events.send(new CreateEventBusCommand({ Name: name }));
 
 async function deleteBus(events: EventBridgeClient, bus: string) {
-  // Rule nằm trong bus nên xóa cùng
+  // Rules belong to the bus, so delete them with it
   for (const rule of await listRules(events, bus)) await deleteRule(events, bus, rule.name);
   await events.send(new DeleteEventBusCommand({ Name: bus }));
 }
@@ -50,7 +50,7 @@ export async function putEvent(
   );
 
   const entry = result.Entries?.[0];
-  // PutEvents báo lỗi từng entry ở đây chứ không ném
+  // PutEvents reports per-entry errors here instead of throwing
   if (result.FailedEntryCount) throw new Error(entry?.ErrorMessage ?? "Couldn't send the event");
   return entry?.EventId;
 }

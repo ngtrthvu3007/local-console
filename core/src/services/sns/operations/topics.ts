@@ -45,7 +45,7 @@ export async function getTopic(sns: SNSClient, arn: string) {
 
 export async function listTopics(sns: SNSClient) {
   const topics = await collectPages(paginateListTopics({ client: sns }, {}), (page) => page.Topics);
-  // Local ít topic nên đọc attribute từng topic song song
+  // Floci holds few topics, so read each topic's attributes in parallel
   return Promise.all(topics.map((topic) => getTopic(sns, topic.TopicArn!)));
 }
 

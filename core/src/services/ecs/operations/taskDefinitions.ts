@@ -28,7 +28,7 @@ export const listFamilies = (ecs: ECSClient, status: FamilyStatus) =>
     (page) => page.families,
   );
 
-// Mỗi status một lần List để biết status mà không Describe từng revision (spec 3.6)
+// One List per status, to know each status without describing every revision
 export async function listRevisions(ecs: ECSClient, family: string): Promise<RevisionRow[]> {
   const byStatus = await Promise.all(
     REVISION_STATUSES.map(async (status) => {
@@ -36,7 +36,7 @@ export async function listRevisions(ecs: ECSClient, family: string): Promise<Rev
         paginateListTaskDefinitions({ client: ecs }, { familyPrefix: family, status }),
         (page) => page.taskDefinitionArns,
       );
-      // ARN của ListTaskDefinitions luôn có revision; bỏ qua cho chắc kiểu
+      // ListTaskDefinitions ARNs always have a revision; the check only narrows the type
       return revisionsOfFamily(arns, family).flatMap((arn) => {
         const { revision } = taskDefinitionRefOf(arn);
         return revision === undefined ? [] : [{ arn, family, revision, status }];
@@ -46,7 +46,7 @@ export async function listRevisions(ecs: ECSClient, family: string): Promise<Rev
   return byStatus.flat().sort((a, b) => b.revision - a.revision);
 }
 
-// null = revision không có. Kiểm trong danh sách trước: Describe revision lạ trả 400 → console.error
+// Check the list first: describing an unknown revision returns 400 and logs console.error
 export async function getTaskDefinition(ecs: ECSClient, family: string, revision: number) {
   const rows = await listRevisions(ecs, family);
   if (!rows.some((row) => row.revision === revision)) return null;
@@ -70,7 +70,7 @@ export const deregisterRevisions = (ecs: ECSClient, arns: readonly string[]) =>
     ecs.send(new DeregisterTaskDefinitionCommand({ taskDefinition: arn })),
   );
 
-// AWS chỉ xóa revision đã deregister; Floci để chúng ở DELETE_IN_PROGRESS mãi (spec 7 #9)
+// AWS only deletes deregistered revisions; Floci leaves them in DELETE_IN_PROGRESS forever
 export const deleteRevisions = (ecs: ECSClient, arns: readonly string[]) =>
   runEach(arns, taskDefinitionLabel, (arn) =>
     ecs.send(new DeleteTaskDefinitionsCommand({ taskDefinitions: [arn] })),

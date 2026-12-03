@@ -45,9 +45,8 @@ const DEFAULT_FILTER: KeyFilter = { pattern: ALL_KEYS_PATTERN };
 const TYPE_FILTER_OPTIONS = [ALL_TYPES_OPTION, ...KEY_TYPE_OPTIONS];
 const ENTER_KEY = "Enter";
 
-// Key thường chung tiền tố (user:1:…), phần phân biệt ở cuối: xuống dòng ở bất kỳ ký tự nào, không cắt
+// Keys often share a prefix (user:1:…) and differ at the end: wrap anywhere instead of truncating
 const keyNameStyle = { overflowWrap: "anywhere" } as const;
-// Hàng lọc: một hàng trên khung rộng; khung hẹp thì Pattern một hàng, Type + Run hàng dưới
 const WIDE_FILTER_GRID = [{ colspan: 7 }, { colspan: 3 }, { colspan: 2 }];
 const COMPACT_FILTER_GRID = [{ colspan: 12 }, { colspan: 8 }, { colspan: 4 }];
 
@@ -55,7 +54,7 @@ type ModalId = "create" | "delete" | "flush" | "ttl" | "deleteOpenKey";
 
 interface Props {
   cluster: Cluster;
-  keyCount?: number; // số key của DB (để ghi trong modal Flush)
+  keyCount?: number;
 }
 
 export function KeysTab({ cluster, keyCount }: Props) {
@@ -82,7 +81,6 @@ export function KeysTab({ cluster, keyCount }: Props) {
   const deleteKeys = useDeleteKeys(clusterId);
   const flush = useFlushDatabase(clusterId);
 
-  // Key đang mở đã bị xóa hoặc hết hạn: danh sách cũng tải lại cho khớp
   const openKeyGone = isKeyNotFound(keyValue.error);
   const refetchKeys = pages.refetch;
 
@@ -90,9 +88,7 @@ export function KeysTab({ cluster, keyCount }: Props) {
     if (openKeyGone) refetchKeys();
   }, [openKeyGone, refetchKeys]);
 
-  // ---------- Panel: key đang mở lưu trên URL ----------
-
-  // Nút đặt dưới mô tả: panel có thể chỉ rộng ~240px, chung hàng thì tên bị bóp vỡ
+  // Buttons sit below the description: the panel can be ~240px wide, and sharing a row squeezes the name
   const panelActions = (
     <ResponsiveActions>
       <Button disabled={!value} onClick={() => setModal("ttl")}>
@@ -119,8 +115,6 @@ export function KeysTab({ cluster, keyCount }: Props) {
         }
       : null,
   );
-
-  // ---------- Lọc ----------
 
   const run = (next: KeyFilter) => {
     setDraft(next);
@@ -151,7 +145,6 @@ export function KeysTab({ cluster, keyCount }: Props) {
         onChange={({ detail }) =>
           setDraft({
             ...draft,
-            // "All types" không có trong KEY_TYPE_OPTIONS nên thành undefined
             type: KEY_TYPE_OPTIONS.find((option) => option.value === detail.selectedOption.value)
               ?.value,
           })
@@ -167,8 +160,6 @@ export function KeysTab({ cluster, keyCount }: Props) {
     </Grid>
   );
 
-  // ---------- Cột ----------
-
   const keyLink = (key: KeySummary) => (
     <Link
       href={keyHref(key.name)}
@@ -177,7 +168,7 @@ export function KeysTab({ cluster, keyCount }: Props) {
         selectKey(key.name);
       }}
     >
-      {/* Key đang mở in đậm: Table của Cloudscape không có kiểu dòng "đang mở" riêng */}
+      {/* Bold the open key: Cloudscape's Table has no "open row" style */}
       <span style={keyNameStyle} aria-current={key.name === openKey || undefined}>
         {key.name === openKey ? <strong>{key.name}</strong> : key.name}
       </span>
@@ -198,7 +189,6 @@ export function KeysTab({ cluster, keyCount }: Props) {
     },
   ];
 
-  // Khung hẹp: tầng 1 là key, tầng 2 là kiểu · TTL, xám
   const compactColumns: TableProps.ColumnDefinition<KeySummary>[] = [
     {
       id: "key",
@@ -209,8 +199,6 @@ export function KeysTab({ cluster, keyCount }: Props) {
       ),
     },
   ];
-
-  // ---------- Thao tác ----------
 
   const barActions: BarAction[] = [
     refreshAction(pages),
@@ -223,7 +211,6 @@ export function KeysTab({ cluster, keyCount }: Props) {
     },
   ];
 
-  // Flush chỉ nằm trong dropdown: thao tác phá hủy không bao giờ là nút chính
   const menuItems: ButtonDropdownProps.Item[] = [
     { id: "delete", text: "Delete", disabled: !selected.length },
     { id: "flush", text: "Flush database", disabled: !ready },
@@ -247,8 +234,6 @@ export function KeysTab({ cluster, keyCount }: Props) {
     </Header>
   );
 
-  // ---------- Trạng thái rỗng ----------
-
   const loadMoreButton = (
     <Button loading={pages.isFetchingNextPage} onClick={() => pages.fetchNextPage()}>
       Load more
@@ -264,7 +249,7 @@ export function KeysTab({ cluster, keyCount }: Props) {
   ) : unsupported ? (
     <EmptyState title="Keys aren't available" description={errorMessage(pages.error)} />
   ) : pages.hasNextPage ? (
-    // Pattern hiếm khớp: trang này không có key nào nhưng DB còn chỗ chưa quét
+    // A rarely matching pattern can leave this page empty while the DB still has unscanned keys
     <EmptyState title='No keys matched in this page.' action={loadMoreButton} />
   ) : filtered ? (
     <EmptyState

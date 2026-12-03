@@ -10,7 +10,7 @@ interface Props {
   styles: StatusStyles;
 }
 
-// Trạng thái theo bảng style của service (label + màu); trạng thái lạ hiện nguyên văn thay vì đoán
+// Unknown statuses show verbatim rather than a guess
 export function StatusBadge({ status, styles }: Props) {
   if (!status) return <>{NOT_AVAILABLE}</>;
 

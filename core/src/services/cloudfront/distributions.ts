@@ -22,20 +22,20 @@ import {
   type OriginType,
 } from "./constants.ts";
 
-// Hàm thuần trên DistributionConfig. CloudFront bắt gửi lại toàn bộ cấu hình, nên mọi hàm giữ nguyên
-// field console không hiện (OAC, header, function, ForwardedValues…) và chỉ đổi phần được sửa
+// CloudFront requires resending the whole config, so these helpers keep fields the console doesn't show
+// (OAC, headers, functions, ForwardedValues…) and change only the edited part
 
-// Floci bỏ Items khi danh sách rỗng; AWS bắt Quantity khớp số Items (Floci không kiểm, spec 7 #11)
+// Floci drops Items for empty lists; AWS requires Quantity to match Items (Floci doesn't check)
 const listOf = <T>(items: T[]) => ({ Quantity: items.length, Items: items });
 
 const missing = (kind: string, name: string) =>
   new Error(`${kind} ${name} no longer exists. Refresh the page.`);
 
-// <bucket>.s3.amazonaws.com hoặc <bucket>.s3.<region>.amazonaws.com: hai dạng Floci phục vụ từ S3 của nó
+// Both S3 domain forms Floci serves from its own S3
 const S3_ORIGIN_DOMAIN = /^(.+)\.s3(?:\.[a-z0-9-]+)?\.amazonaws\.com$/;
 
-// Host cố định *.cloudfront.localhost.floci.io; chỉ lấy scheme + port của Floci, vì host của
-// FLOCI_PUBLIC_URL có thể là IP
+// Host is always *.cloudfront.localhost.floci.io; take only scheme + port from Floci, since the host of
+// FLOCI_PUBLIC_URL may be an IP
 export function localUrl(flociPublicUrl: string, id: string): string {
   const url = new URL(flociPublicUrl);
   url.hostname = `${id.toLowerCase()}.${LOCAL_HOST_SUFFIX}`;
@@ -48,7 +48,6 @@ export const s3OriginDomain = (bucket: string, region: string) =>
 export const bucketOfOriginDomain = (domain: string): string | undefined =>
   S3_ORIGIN_DOMAIN.exec(domain)?.[1];
 
-// Trang bucket: distribution có origin là bucket đó (summary của Floci có origin, spec 7 #10)
 export const distributionsServing = <
   T extends Pick<DistributionSummary, "Id"> & { Origins?: DistributionSummary["Origins"] },
 >(
@@ -69,14 +68,12 @@ export const errorResponsesOf = (config: DistributionConfig): CustomErrorRespons
 const extraBehaviorsOf = (config: DistributionConfig): CacheBehavior[] =>
   config.CacheBehaviors?.Items ?? [];
 
-// Behavior theo thứ tự khớp của CloudFront: các behavior phụ rồi tới default (PathPattern "*")
 export function behaviorsOf(config: DistributionConfig): CacheBehavior[] {
   const fallback = config.DefaultCacheBehavior;
   const defaults = fallback ? [{ ...fallback, PathPattern: DEFAULT_BEHAVIOR_PATH }] : [];
   return [...extraBehaviorsOf(config), ...defaults];
 }
 
-// Nhãn các behavior trỏ vào origin, default đứng đầu: lý do không cho xóa origin
 export function behaviorsUsing(config: DistributionConfig, originId: string): string[] {
   const usesDefault = config.DefaultCacheBehavior?.TargetOriginId === originId;
   const extras = extraBehaviorsOf(config)
@@ -101,9 +98,9 @@ export interface DistributionSettings {
   spa: boolean;
 }
 
-// Error page chỉ đổi khi bật / tắt SPA hoặc đổi root object: sửa mô tả không được đụng error page CDK đặt
-// (vd chỉ 403, hoặc SPA trỏ /app/index.html). SPA bật: 403 / 404 trỏ về root object, giữ TTL đang có.
-// Tắt: chỉ bỏ hai mục kiểu SPA, giữ error page khác (vd 404 → /404.html của site tĩnh)
+// Only touch error pages when SPA or the root object changes, so IaC-set pages (e.g. only 403, or SPA
+// pointing to /app/index.html) survive other edits. Turning SPA off removes just the two SPA entries
+// and keeps the rest (e.g. 404 → /404.html of a static site)
 export function withSettings(
   config: DistributionConfig,
   { description, defaultRootObject, spa }: DistributionSettings,
@@ -127,8 +124,8 @@ export function withSettings(
   return { ...settings, CustomErrorResponses: listOf([...kept, ...spaResponses]) };
 }
 
-// Thêm origin, hoặc ghép vào origin cùng Id (giữ timeout, header, OAC…). replace: đang sửa origin có sẵn,
-// mà cấu hình mới không còn nó thì báo lỗi thay vì lặng lẽ thêm lại
+// Merge into the origin with the same Id to keep timeouts, headers, OAC… With replace, fail if the edited
+// origin is gone from the new config instead of silently adding it back
 export function withOrigin(
   config: DistributionConfig,
   origin: Origin,
@@ -156,11 +153,10 @@ export function withOrigin(
   };
 }
 
-// Một tiêu chí cho bảng và modal: origin S3 là origin có S3OriginConfig (CDK đặt cả khi dùng OAC)
+// CDK sets S3OriginConfig even with OAC, so it alone identifies an S3 origin
 export const originTypeOf = (origin: Origin): OriginType =>
   origin.S3OriginConfig ? ORIGIN_TYPES.s3 : ORIGIN_TYPES.custom;
 
-// match-viewer và các giá trị khác hiện là HTTP trong form
 export const protocolOf = (origin: Origin): OriginProtocol =>
   origin.CustomOriginConfig?.OriginProtocolPolicy === ORIGIN_PROTOCOLS.https
     ? ORIGIN_PROTOCOLS.https
@@ -181,8 +177,8 @@ export interface OriginInput {
   id: string;
 }
 
-// Origin từ form. Sửa (có current) thì giữ thứ người dùng không đổi: domain S3 dạng toàn cục khi vẫn là
-// bucket đó, protocol match-viewer khi vẫn chọn HTTP, port của protocol kia, S3OriginConfig (OAI)
+// On edit keep what the user didn't change: the global S3 domain for the same bucket, match-viewer while
+// HTTP is still chosen, the other protocol's port, S3OriginConfig (OAI)
 export function originFromForm(input: OriginInput, region: string, current?: Origin): Origin {
   const base = { Id: input.id, OriginPath: input.path };
 
@@ -219,13 +215,12 @@ export function withoutOrigin(config: DistributionConfig, id: string): Distribut
 }
 
 export interface BehaviorChange {
-  originalPath?: string; // không có = behavior mới
+  originalPath?: string;
   path: string;
   originId: string;
 }
 
-// Behavior mới thêm cuối (trước default) với policy mặc định như AWS console / CDK. Sửa chỉ đổi path và
-// origin, giữ policy, function
+// Editing changes only path and origin; policies and functions stay as set
 export function withBehavior(
   config: DistributionConfig,
   { originalPath, path, originId }: BehaviorChange,
@@ -264,7 +259,7 @@ export function withoutBehavior(config: DistributionConfig, path: string): Distr
   };
 }
 
-// Floci khớp behavior theo thứ tự như AWS (spec 7 #12); default luôn cuối nên không đổi chỗ
+// Floci matches behaviors in order like AWS; the default is always last, so it can't move
 export function moveBehavior(
   config: DistributionConfig,
   path: string,
@@ -286,7 +281,7 @@ export interface NewDistribution extends DistributionSettings {
   region: string;
 }
 
-// Origin S3 theo dạng CDK dùng (RegionalDomainName, spec 7 #9), Id = domain như AWS console
+// S3 origin in the form CDK uses (RegionalDomainName); Id = domain, like the AWS console
 export function newDistributionConfig({
   bucket,
   region,

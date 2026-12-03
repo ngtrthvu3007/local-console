@@ -32,15 +32,15 @@ import {
 import { stackCrumbs, stacksCrumbs } from "../routes.ts";
 
 interface ViewProps {
-  stack?: string; // có thì là sửa: tên stack bị khóa
+  stack?: string;
   template: string;
-  lockReason?: string; // có thì không cho Deploy (vd: stack của CDK)
+  lockReason?: string;
 }
 
 function StackTemplateFormView({ stack, template, lockReason }: ViewProps) {
   const navigate = useNavigate();
   const editing = stack !== undefined;
-  // Rời trang khi đang deploy: hook báo kết quả bằng flash thay cho trang
+  // Leaving mid-deploy: the hook reports the result as a flash instead of the page
   const open = useRef(true);
 
   useEffect(() => {
@@ -57,7 +57,6 @@ function StackTemplateFormView({ stack, template, lockReason }: ViewProps) {
   const submit = form.handleSubmit((values) =>
     deploy.mutate(values, {
       onSuccess: () => navigate(cloudformationRoutes.stack(values.name)),
-      // Lỗi gốc của Floci nằm dưới editor, nội dung đang soạn giữ nguyên
       onError: (error) =>
         isNoUpdatesError(error)
           ? notifyInfo(NO_CHANGES_NOTICE)
@@ -104,7 +103,7 @@ function StackTemplateFormView({ stack, template, lockReason }: ViewProps) {
 
 function EditStackTemplate({ stack }: { stack: string }) {
   const template = useStackTemplate(stack);
-  // Cùng điều kiện khóa với nút Edit template: người dùng có thể gõ thẳng URL
+  // Same lock as the Edit template button: users can type the URL directly
   const stackDetails = useStack(stack).data;
   const resources = useStackResources(stack, false).data;
 

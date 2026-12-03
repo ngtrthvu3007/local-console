@@ -2,8 +2,8 @@ import { join } from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import { expect, test, uniqueName } from "../e2e/fixtures.ts";
 
-// Đi qua các trạng thái tương tác của component và chụp lại để review UX bằng mắt.
-// Ảnh: results/ux/<desktop|phone>-<tên>.png
+// Walks components through interactive states and screenshots them for visual UX review.
+// Screenshots: results/ux/<desktop|phone>-<name>.png
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
 
@@ -19,7 +19,7 @@ async function shot(page: Page, testInfo: TestInfo, name: string, fullPage = fal
     ["phone", PHONE],
   ] as const) {
     await page.setViewportSize(viewport);
-    await page.waitForTimeout(300); // Cloudscape đổi layout theo khung sau một nhịp
+    await page.waitForTimeout(300); // Cloudscape adjusts the layout to the viewport after a tick
     await page.screenshot({
       path: join(testInfo.project.testDir, "..", "results", "ux", `${label}-${name}.png`),
       fullPage,
@@ -31,7 +31,6 @@ async function shot(page: Page, testInfo: TestInfo, name: string, fullPage = fal
 test.describe.configure({ mode: "serial" });
 
 test("S3 components", async ({ page }, testInfo) => {
-  // Form báo lỗi
   await page.goto("/s3/buckets/create");
   await page.getByRole("textbox", { name: "Bucket name" }).fill("Bad_Name");
   await page.getByRole("button", { name: "Create bucket" }).click();
@@ -42,7 +41,6 @@ test("S3 components", async ({ page }, testInfo) => {
   await expect(page.getByRole("heading", { level: 1, name: bucket })).toBeVisible();
   await shot(page, testInfo, "s3-bucket-created-flash");
 
-  // Trang upload: đã chọn file, chưa bấm Upload
   await page.goto(`/s3/buckets/${bucket}/upload`);
   await page
     .locator('input[type="file"]')
@@ -61,7 +59,6 @@ test("S3 components", async ({ page }, testInfo) => {
   await shot(page, testInfo, "s3-upload-done", true);
   await page.getByRole("button", { name: "Done" }).click();
 
-  // Bảng object có dữ liệu
   await expect(page.getByRole("link", { name: "anh-dai-dien.png" })).toBeVisible();
   await shot(page, testInfo, "s3-objects-table");
 
@@ -77,7 +74,6 @@ test("S3 components", async ({ page }, testInfo) => {
   await shot(page, testInfo, "s3-presign-modal");
   await page.keyboard.press("Escape");
 
-  // Modal xoá bucket còn object, rồi xoá thật
   await page.goto("/s3/buckets");
   await page.getByRole("searchbox").fill(bucket);
   await page
@@ -106,13 +102,12 @@ test("DynamoDB components", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Create table" }).click();
   await expect(page.getByRole("heading", { level: 1, name: table })).toBeVisible();
 
-  // Editor tạo item (bảng rỗng có thêm một nút Create item trong empty state)
+  // An empty table has an extra Create item button in its empty state
   await page.getByRole("button", { name: "Create item" }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await shot(page, testInfo, "dynamodb-item-editor");
 
-  // JSON sai: editor báo lỗi thế nào
   const editor = dialog.locator(".ace_text-input");
   await editor.focus();
   await page.keyboard.press("ControlOrMeta+A");
@@ -121,7 +116,7 @@ test("DynamoDB components", async ({ page }, testInfo) => {
   await dialog.getByRole("button", { name: /^(Create|Save)/ }).click();
   await shot(page, testInfo, "dynamodb-item-editor-invalid");
 
-  // Bấm Save làm editor mất focus: focus lại trước khi chọn hết
+  // Clicking Save blurs the editor: refocus before selecting all
   await editor.focus();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Backspace");
@@ -132,7 +127,6 @@ test("DynamoDB components", async ({ page }, testInfo) => {
   await expect(dialog).toBeHidden();
   await shot(page, testInfo, "dynamodb-items-table");
 
-  // Panel chi tiết item (split panel) khi chọn một dòng
   await page
     .getByRole("row", { name: /user#1/ })
     .getByRole("checkbox")
@@ -143,7 +137,6 @@ test("DynamoDB components", async ({ page }, testInfo) => {
   await page.getByRole("tab", { name: "Settings" }).click();
   await shot(page, testInfo, "dynamodb-settings", true);
 
-  // Dọn
   await page.goto("/dynamodb/tables");
   await page.getByRole("searchbox").fill(table);
   await page
@@ -186,7 +179,6 @@ test("Lambda components", async ({ page }, testInfo) => {
   await page.getByRole("tab", { name: "Monitor" }).click();
   await shot(page, testInfo, "lambda-monitor-tab", true);
 
-  // Dọn
   await page.goto("/lambda/functions");
   await page.getByRole("searchbox").fill(functionName);
   await page
@@ -205,7 +197,6 @@ test("Lambda components", async ({ page }, testInfo) => {
 });
 
 test("SQS components", async ({ page }, testInfo) => {
-  // Form báo lỗi: chọn FIFO mà tên thiếu đuôi .fifo
   await page.goto("/sqs/queues/create");
   await page.getByRole("radio", { name: /FIFO/ }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("payments");
@@ -217,7 +208,6 @@ test("SQS components", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Create queue" }).click();
   await expect(page.getByRole("heading", { level: 1, name: fifoQueue })).toBeVisible();
 
-  // FIFO: gửi thiếu group ID bị chặn ở form
   await page.getByRole("button", { name: "Send message" }).click();
   let dialog = page.getByRole("dialog");
   await dialog.locator(".ace_text-input").focus();
@@ -226,13 +216,11 @@ test("SQS components", async ({ page }, testInfo) => {
   await expect(dialog.getByText("Enter a message group ID.")).toBeVisible();
   await shot(page, testInfo, "sqs-send-fifo-validation");
   await dialog.getByRole("textbox", { name: "Message group ID" }).fill("user-1");
-  // Queue tắt content-based dedup: bắt buộc có dedup ID
   await dialog.getByRole("textbox", { name: "Deduplication ID" }).fill("payment-7");
   await dialog.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(/^Sent message /)).toBeVisible();
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
 
-  // Peek + panel chi tiết
   await page.getByRole("button", { name: "Refresh" }).click();
   await page
     .getByRole("link", { name: /^[0-9a-f]{8}…$/ })
@@ -241,7 +229,6 @@ test("SQS components", async ({ page }, testInfo) => {
   await expect(page.getByText("System attributes")).toBeVisible();
   await shot(page, testInfo, "sqs-message-panel", true);
 
-  // Poll: nhận được message, chọn để xóa
   await page.getByRole("button", { name: "Poll for messages" }).click();
   dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("row", { name: /paymentId/ })).toBeVisible();
@@ -255,7 +242,6 @@ test("SQS components", async ({ page }, testInfo) => {
   await shot(page, testInfo, "sqs-poll-empty");
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
 
-  // Settings: các modal sửa thông số và DLQ (không có queue cùng loại thì dropdown rỗng)
   await page.getByRole("tab", { name: "Settings" }).click();
   await shot(page, testInfo, "sqs-settings-tab", true);
   await page.getByRole("button", { name: "Edit" }).first().click();
@@ -273,7 +259,6 @@ test("SQS components", async ({ page }, testInfo) => {
   await page.keyboard.press("Escape");
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
-  // Danh sách: xóa nhiều queue, modal cảnh báo
   await page.goto("/sqs/queues/create");
   await page.getByRole("textbox", { name: "Name" }).fill(queue);
   await page.getByRole("button", { name: "Create queue" }).click();

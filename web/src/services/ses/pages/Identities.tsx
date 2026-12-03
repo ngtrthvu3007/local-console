@@ -88,8 +88,8 @@ export function Identities() {
     actions.setSelectedItems([]);
   };
 
-  // Panel mở khi bấm tên, không theo ô chọn: panel làm trang hẹp, nút Delete bị gom vào menu
-  // Domain trên Floci luôn chờ xác minh (như AWS cần DNS) nên SES từ chối gửi từ nó
+  // Panel opens on name click, not selection: the panel narrows the page and folds Delete into a menu.
+  // Domains on Floci stay pending verification (AWS needs DNS), so SES refuses to send from them
   const chosen = identities.data?.find((identity) => identity.IdentityName === openName);
   const sender = chosen?.IdentityName;
   const verified = chosen?.VerificationStatus === VerificationStatus.SUCCESS;
@@ -130,7 +130,6 @@ export function Identities() {
     cell: statusBadge,
   };
 
-  // Khung hẹp không có cột riêng: configuration set nằm ở dòng phụ, sau loại identity
   const configurationSetText = (identity: IdentityInfo) =>
     `Set: ${defaults.get(identity.IdentityName ?? "") || NOT_AVAILABLE}`;
 
@@ -150,7 +149,6 @@ export function Identities() {
     },
   };
 
-  // Khung hẹp: tầng 1 là identity + status; tầng 2 là type, xám
   const compactColumns: TableProps.ColumnDefinition<IdentityInfo>[] = [
     {
       ...nameColumn,

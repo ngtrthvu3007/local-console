@@ -8,7 +8,7 @@ const cloudscapeDir = dirname(require.resolve("@cloudscape-design/components/pac
 const tokens = readFileSync(join(cloudscapeDir, "internal/generated/styles/tokens.js"), "utf8");
 const layoutCss = readFileSync(new URL("../../src/shared/Layout.css", import.meta.url), "utf8");
 
-// Layout.css đặt thẳng biến CSS của token nút; tên có hash đổi theo bản Cloudscape
+// Layout.css sets the button token CSS variables directly; their hashed names change with Cloudscape versions
 describe("button tokens in Layout.css", () => {
   it.each([
     "borderRadiusButton",

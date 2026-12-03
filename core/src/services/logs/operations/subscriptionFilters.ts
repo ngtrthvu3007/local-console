@@ -14,7 +14,7 @@ export interface NewSubscriptionFilter {
 }
 
 export async function listSubscriptionFilters(logs: CloudWatchLogsClient, group: string) {
-  // Group bị xóa (ở đây hoặc nơi khác) thì Describe trả 400: kiểm trước, như listLogEvents
+  // Describe returns 400 for a deleted group: check first, as listLogEvents does
   if (!(await logGroupExists(logs, group))) return [];
   const { subscriptionFilters = [] } = await logs.send(
     new DescribeSubscriptionFiltersCommand({ logGroupName: group }),
@@ -22,7 +22,7 @@ export async function listSubscriptionFilters(logs: CloudWatchLogsClient, group:
   return subscriptionFilters;
 }
 
-// Không gọi AddPermission, không gửi roleArn: Floci không kiểm (giống EventBridge, Cognito)
+// No AddPermission and no roleArn: Floci doesn't check them (same as EventBridge, Cognito)
 export const putSubscriptionFilter = (
   logs: CloudWatchLogsClient,
   group: string,

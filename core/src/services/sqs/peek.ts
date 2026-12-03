@@ -7,15 +7,15 @@ import { PEEK_QUEUE_URL_PARAM, SIGNING_SERVICE } from "./constants.ts";
 
 const ISO_DATE_LENGTH = 10; // "2026-11-17"
 const DATE_SEPARATOR = /-/g;
-// Floci không kiểm chữ ký, chỉ đọc region trong Credential
+// Floci doesn't check the signature, it only reads the region from Credential
 const UNCHECKED_SIGNATURE = "unsigned";
 
-// Endpoint riêng của Floci, không có trong SDK nên tự kiểm tra
+// Floci-only endpoint with no SDK types, so validate the response here
 const peekResultSchema = z.object({
   messages: z.array(z.looseObject({ MessageId: z.string(), Body: z.string() })).default([]),
 });
 
-// Không có header này Floci tìm queue ở region mặc định của nó → QueueDoesNotExist
+// Without this header Floci looks in its default region → QueueDoesNotExist
 export function peekAuthorization(region: string, now = new Date()) {
   const day = now.toISOString().slice(0, ISO_DATE_LENGTH).replace(DATE_SEPARATOR, "");
   const scope = `${AWS_TEST_CREDENTIALS.accessKeyId}/${day}/${region}/${SIGNING_SERVICE}/aws4_request`;
@@ -25,7 +25,7 @@ export function peekAuthorization(region: string, now = new Date()) {
 export const peekUrl = (baseUrl: string, queueUrl: string) =>
   flociUrl(baseUrl, FLOCI_ENDPOINTS.sqsMessages, { [PEEK_QUEUE_URL_PARAM]: queueUrl });
 
-// Thấy cả message đang in flight; không đổi visibility, không tăng số lần nhận
+// Sees in-flight messages too; doesn't change visibility or the receive count
 export async function peekMessages(
   baseUrl: string,
   queueUrl: string,

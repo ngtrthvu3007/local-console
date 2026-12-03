@@ -10,7 +10,6 @@ const strictDecoder = new TextDecoder("utf-8", { fatal: true });
 export const unzipPackage = (bytes: Uint8Array): PackageFiles =>
   unzipSync(bytes, { filter: (file) => !file.name.endsWith(DIRECTORY_SUFFIX) });
 
-// File nhị phân không giải mã được UTF-8, hoặc có ký tự NUL
 function decodeText(bytes: Uint8Array): string | undefined {
   try {
     const text = strictDecoder.decode(bytes);

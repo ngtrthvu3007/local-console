@@ -35,11 +35,10 @@ const isDesiredStatus = (value: string): value is DesiredStatus => value in DESI
 interface Props {
   cluster: string;
   serviceName?: string;
-  // Cluster đã chắc có: ListTasks với cluster lạ trả 400, "default" thì bị Floci tạo (spec 7 #13)
+  // The cluster must be confirmed first: ListTasks on an unknown cluster returns 400, and Floci creates "default"
   enabled: boolean;
 }
 
-// Bảng task của cluster, hoặc của một service khi có serviceName
 export function TasksTable({ cluster, serviceName, enabled }: Props) {
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
@@ -98,7 +97,6 @@ export function TasksTable({ cluster, serviceName, enabled }: Props) {
     { id: "startedAt", header: "Started at", cell: (task) => formatDate(task.startedAt) },
     { id: "exit", header: "Exit code", cell: (task) => exitCodeText(task) ?? NOT_AVAILABLE },
   ];
-  // Khung hẹp: tầng 2 là thời điểm chạy · người chạy, màu xám
   const compactColumns: TableProps.ColumnDefinition<Task>[] = [
     {
       ...idColumn,

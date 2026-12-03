@@ -36,7 +36,6 @@ import { AuthorizationModal } from "./AuthorizationModal.tsx";
 const DETAILS_COLUMNS = 2;
 const LIST_SEPARATOR = ", ";
 
-// Chỉ mount khi mở
 function RenameModal({ api, onDismiss }: { api: GraphqlApi; onDismiss: () => void }) {
   const update = useUpdateApi();
   const form = useZodForm(renameSchema, { name: api.name ?? "" });
@@ -84,7 +83,6 @@ export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolea
   const endpoint = graphqlUri ? localEndpoint(flociPublicUrl, graphqlUri) : "";
   const poolId = managedPoolOf(api);
   const callable = authTypesOf(api);
-  // OIDC / Lambda authorizer: console chỉ hiện, sửa bằng CDK
   const authEditable = EDITABLE_AUTH_TYPES.includes(api.authenticationType ?? "");
   const firstKey = keys.data?.find((key) => isValidKey(key, Date.now()))?.id;
 

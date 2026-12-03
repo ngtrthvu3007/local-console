@@ -61,7 +61,6 @@ export function ExecutionsTab({ machineArn }: { machineArn: string }) {
     { id: "started", header: "Started", cell: (item) => formatDate(item.startDate) },
     { id: "duration", header: "Duration", cell: elapsedOf },
   ];
-  // Khung hẹp: tầng 1 là tên + status, tầng 2 là thời điểm bắt đầu · thời gian chạy
   const compactColumns: TableProps.ColumnDefinition<ExecutionListItem>[] = [
     {
       id: "name",
@@ -90,7 +89,6 @@ export function ExecutionsTab({ machineArn }: { machineArn: string }) {
     </Header>
   );
 
-  // Ô lọc nằm ở khu filter của bảng như ô Event bus của Rules, không chen vào hàng nút của header
   const filter = (
     <FormField label='Status'>
       <Select

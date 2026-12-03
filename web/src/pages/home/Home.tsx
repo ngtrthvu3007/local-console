@@ -14,8 +14,7 @@ const FULL_WIDTH = 12;
 const MAIN_COLUMN = 8;
 const SIDE_COLUMN = 4;
 
-// Breakpoint của Grid tính theo bề ngang vùng nội dung (~1110px ở màn 1440)
-// nên dùng mốc "s"
+// Grid breakpoints follow the content width (~1110px on a 1440 screen), hence "s"
 const TWO_COLUMNS: GridProps.ElementDefinition[] = [
   { colspan: { default: FULL_WIDTH, s: MAIN_COLUMN } },
   { colspan: { default: FULL_WIDTH, s: SIDE_COLUMN } },

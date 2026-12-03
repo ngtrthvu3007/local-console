@@ -20,15 +20,13 @@ import { saveSchema } from "./schema.ts";
 export const listApis = (appsync: AppSyncClient) =>
   collectPages(paginateListGraphqlApis({ client: appsync }, {}), (page) => page.graphqlApis);
 
-// null = không có API
 export const getApi = (appsync: AppSyncClient, apiId: string) =>
   orEmptyWhenNotFound(
     async () => (await appsync.send(new GetGraphqlApiCommand({ apiId }))).graphqlApi ?? null,
     null,
   );
 
-// API mới có luôn schema mẫu: GetIntrospectionSchema của API chưa có schema trả 404 (spec 7 #17).
-// Auth API key thì tạo luôn một key như AWS console
+// New APIs get a starter schema: GetIntrospectionSchema returns 404 for an API without one
 export async function createApi(
   appsync: AppSyncClient,
   region: string,
@@ -45,7 +43,7 @@ export async function createApi(
     }),
   );
   const apiId = graphqlApi?.apiId ?? "";
-  // API đã tạo: bước sau lỗi thì vẫn mở API và báo, không báo "không tạo được" (thử lại sẽ tạo trùng)
+  // The API exists by now: on a later failure open it and report, not "not created" (a retry would duplicate it)
   try {
     await saveSchema(appsync, apiId, STARTER_SCHEMA);
     if (authType === AUTH_TYPES.apiKey) {

@@ -10,7 +10,7 @@ import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 
 const CONFIRM_RESET = "reset";
 
-// Không resetQueries: nó xóa cả config, Layout tháo trang nên modal mất trước khi kịp báo thành công
+// No resetQueries: it also drops config, so Layout unmounts the page and the modal is gone before it can report success
 function useResetFloci() {
   const queryClient = useQueryClient();
   const floci = useFlociService();
@@ -55,10 +55,8 @@ export function ResetFlociModal({
           Deletes everything in every region: buckets, functions, tables, databases, queues, topics,
           caches, brokers, the SES mailbox and text messages. This can&apos;t be undone.
         </Box>
-        {/* Floci 2.4.0 dừng container Lambda, xóa container instance EC2 khi reset nhưng bỏ quên container
-            Valkey / RabbitMQ / DB của RDS; restart Floci mới dọn (đã kiểm 2026-11-20, RDS 2026-11-23,
-            EC2 2026-11-25: launch lại sau reset vẫn chạy).
-            DB cũ còn giữ cổng 7001… nên tạo DB mới lỗi "Failed to start RDS proxy" tới khi restart */}
+        {/* Floci 2.4.0 reset leaves Valkey / RabbitMQ / RDS DB containers running until Floci restarts;
+            old DBs keep their ports (7001…), so creating a DB fails with "Failed to start RDS proxy" until then */}
         <Alert type='info'>
           <SpaceBetween size='xs'>
             <Box>

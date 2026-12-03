@@ -36,7 +36,7 @@ const optionsOf = (labels: Record<string, string>) =>
 const SORT_KEY_OPERATOR_OPTIONS = optionsOf(SORT_KEY_OPERATORS);
 const FILTER_OPERATOR_OPTIONS = optionsOf(FILTER_OPERATORS);
 const FILTER_TYPE_OPTIONS = optionsOf(FILTER_VALUE_TYPES);
-const TABLE_TARGET = ""; // giá trị "Table or index" khi chọn chính bảng
+const TABLE_TARGET = "";
 
 export const EMPTY_SEARCH: ItemSearchForm = {
   mode: SEARCH_MODES.scan,
@@ -54,7 +54,6 @@ const EMPTY_FILTER = {
   secondValue: "",
 };
 
-// Hàng sort key và hàng filter: các ô nằm ngang, tự xuống dòng khi khung hẹp
 const FIELD_GAP_PX = 8;
 const inlineRowStyle = {
   display: "flex",
@@ -62,7 +61,6 @@ const inlineRowStyle = {
   gap: FIELD_GAP_PX,
   alignItems: "flex-start",
 } as const;
-// Hàng cuối: công tắc sắp xếp bên trái, Reset/Run bên phải
 const footerRowStyle = {
   ...inlineRowStyle,
   justifyContent: "space-between",
@@ -86,7 +84,6 @@ interface Props {
   onReset: () => void;
 }
 
-// Chỉ mount khi mở; giá trị ban đầu là điều kiện đang chạy
 export function SearchForm({ table, initial, running, onRun, onReset }: Props) {
   const keysFor = (indexName: string) => keySchemaOf(table, indexName || undefined);
   const form = useZodForm(itemSearchSchema(keysFor), initial);
@@ -112,7 +109,6 @@ export function SearchForm({ table, initial, running, onRun, onReset }: Props) {
     })),
   ];
 
-  // Đổi bảng/index thì key khác: xóa giá trị key cũ
   const chooseTarget = (value: string) => {
     form.setValue("indexName", value);
     form.setValue("partitionKeyValue", "");
@@ -267,7 +263,6 @@ export function SearchForm({ table, initial, running, onRun, onReset }: Props) {
     );
 
   const filterErrors = errors.filters;
-  // Theo dõi filter để ô giá trị đổi ngay khi đổi phép so sánh
   const filterOperatorAt = (index: number): FilterOperator | undefined =>
     watchedFilters[index]?.operator;
   const filterDefinition = [

@@ -13,9 +13,6 @@ import {
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính trên UI: danh sách → stack (cảnh báo stub) → Events → Resources → trang queue / bucket có "Stack: X" → Outputs → xóa.
-// Dọn bằng SDK ở afterAll.
-
 const stack = uniqueName("cfn");
 const queue = uniqueName("queue");
 const bucket = uniqueName("bucket");
@@ -62,7 +59,6 @@ test("find the stack in the list and open it", async ({ page }) => {
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(stack);
   await expect(page.getByText("lc-e2e cloudformation")).toBeVisible();
-  // Resource Glue bị Floci stub: cảnh báo đầu trang nêu đúng resource
   await expect(page.getByText(new RegExp(`stubbed by Floci.*${STUB_LOGICAL_ID}`))).toBeVisible();
 });
 
@@ -82,9 +78,8 @@ test("resources: stub badge, no link; queue links to the SQS page", async ({ pag
 
   await page.getByRole("link", { name: queue }).click();
   await expect(page).toHaveURL(new RegExp(`/sqs/queues/${queue}`));
-  // Chờ trang queue tải xong (lazy): trước đó breadcrumb của trang stack còn trên màn hình, cũng tên stack
+  // Wait for the lazy queue page to load: until then the stack page's breadcrumb, also named after the stack, is still on screen
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(queue);
-  // Trang queue nói queue thuộc stack nào, link quay về stack
   await page.getByRole("link", { name: stack }).click();
   await expect(page).toHaveURL(new RegExp(`/cloudformation/stacks/${stack}`));
 });
@@ -97,7 +92,7 @@ test("bucket page shows its stack", async ({ page }) => {
 test("outputs tab shows the output", async ({ page }) => {
   await page.goto(`/cloudformation/stacks/${stack}?tab=outputs`);
   const row = page.getByRole("row", { name: new RegExp(OUTPUT_KEY) });
-  // Một lần, không lặp (CopyToClipboard inline đã hiện giá trị)
+  // Exactly once (the inline CopyToClipboard already shows the value)
   await expect(row.getByText(queue)).toHaveCount(1);
 });
 
@@ -114,7 +109,7 @@ test("delete the stack from its page", async ({ page }) => {
   await expect(page.getByRole("row", { name: new RegExp(stack) })).toHaveCount(0);
 });
 
-// Stack không có thì DescribeStacks trả 400: trình duyệt ghi console.error, nên cho phép riêng test này
+// A missing stack makes DescribeStacks return 400 and the browser logs console.error, so allow it for this test only
 test.describe("deleted stack", () => {
   test.use({ danglingProbes: true });
 
@@ -124,8 +119,6 @@ test.describe("deleted stack", () => {
   });
 });
 
-// Bucket còn object / queue bị xóa tay thì DeleteStack lỗi: modal giữ nguyên, thông báo nêu lý do,
-// stack ở lại với DELETE_FAILED và trang chi tiết chỉ cách gỡ từng resource
 test.describe("delete a stack that cannot be deleted", () => {
   const stuck = uniqueName("cfnstuck");
   const stuckBucket = uniqueName("stuckbucket");
@@ -154,7 +147,7 @@ test.describe("delete a stack that cannot be deleted", () => {
     await sqs.send(new DeleteQueueCommand({ QueueUrl }));
   });
 
-  // Floci không bỏ qua resource đã mất: tạo lại queue cùng tên rồi mới xóa được stack
+  // Floci doesn't skip missing resources: recreate the queue with the same name before the stack can be deleted
   test.afterAll(async () => {
     await s3
       .send(new DeleteObjectCommand({ Bucket: stuckBucket, Key: "keep.txt" }))

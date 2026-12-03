@@ -9,7 +9,6 @@ import { createGroupSchema, type CreateGroupForm } from "@localconsole/core/cogn
 
 const INITIAL_VALUES: CreateGroupForm = { name: "", description: "", precedence: "" };
 
-// Chỉ mount khi mở
 export function CreateGroupModal({ poolId, onDismiss }: { poolId: string; onDismiss: () => void }) {
   const createGroup = useCreateGroup(poolId);
   const form = useZodForm(createGroupSchema, INITIAL_VALUES);

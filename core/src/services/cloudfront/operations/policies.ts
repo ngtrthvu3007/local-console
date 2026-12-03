@@ -14,7 +14,7 @@ export interface PolicyNames {
 const namesOf = (pairs: { id?: string; name?: string }[]) =>
   new Map(pairs.flatMap(({ id, name }) => (id && name ? [[id, name] as const] : [])));
 
-// Mỗi loại một lần gọi, không phân trang: local chỉ có vài chục policy
+// No pagination: a local setup has only a few dozen policies
 export async function listPolicyNames(cloudfront: CloudFrontClient): Promise<PolicyNames> {
   const [cache, originRequest, responseHeaders] = await Promise.all([
     cloudfront.send(new ListCachePoliciesCommand({})),

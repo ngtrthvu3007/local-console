@@ -1,7 +1,7 @@
 import { test, expect, hasTouchTarget, resourceName } from "./fixtures.ts";
 
-// Các rule touch-target 44px trong Layout.css từng làm lệch control của
-// Cloudscape; test kích thước không bắt được.
+// The 44px touch-target rules in Layout.css once misaligned Cloudscape
+// controls; size tests didn't catch it.
 test.describe("mobile touch targets keep alignment", () => {
   test.use({ isMobile: true, hasTouch: true });
 
@@ -78,8 +78,6 @@ test.describe("mobile touch targets keep alignment", () => {
 
       await page.goto(`/s3/buckets/${resourceName}/upload`);
       await expect(page.getByText("Drag and drop files or folders here")).toBeHidden();
-      // Mỗi hàng nút (cùng hàng hoặc đã xuống dòng) phải chừa trống trái và
-      // phải bằng nhau
       const imbalance = await page.locator(".console-actions--center").evaluate((group) => {
         const frame = group.getBoundingClientRect();
         const rows = new Map<number, { left: number; right: number }>();
@@ -103,7 +101,7 @@ test.describe("mobile touch targets keep alignment", () => {
       expect(imbalance, "upload buttons stay centered").toBeLessThan(2);
 
       await page.goto("/");
-      // Test vừa mở S3 nên Home có link Amazon S3 trong thẻ Recently visited
+      // The test just opened S3, so Home has an Amazon S3 link under Recently visited
       await page.waitForLoadState("networkidle");
       expect(
         await hasTouchTarget(page.getByRole("link", { name: "Amazon S3", exact: true })),

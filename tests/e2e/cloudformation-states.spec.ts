@@ -14,8 +14,8 @@ import {
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "./fixtures.ts";
 
-// Các trạng thái khó tạo ra thật: stack lồng nhau, stack chờ execute change set, stack đang chạy (giả lập
-// bằng cách chặn DescribeStacks). Dọn bằng SDK ở afterAll.
+// States that are hard to produce for real: nested stacks, a stack awaiting change set execution, an in-progress
+// stack (faked by intercepting DescribeStacks)
 
 const CHILD_KEY = "child.json";
 const POLL_WAIT_MS = 6000;
@@ -81,7 +81,6 @@ test("a nested stack links to its child from Resources and Events", async ({ pag
   await page.getByRole("link", { name: new RegExp(`stack/${parent}-Child`) }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${parent}-Child`);
 
-  // Events của stack cha: dòng Child link sang stack con, dòng của chính stack cha thì không
   await page.goto(`/cloudformation/stacks/${parent}`);
   await expect(page.getByRole("link", { name: "Child" }).first()).toBeVisible();
   await expect(
@@ -115,7 +114,6 @@ test("the list refreshes by itself while a stack runs, then stops", async ({ pag
   let describeCalls = 0;
   const stackXml = (status: string) =>
     `<DescribeStacksResponse xmlns="http://cloudformation.amazonaws.com/doc/2010-05-15/"><DescribeStacksResult><Stacks><member><StackName>${name}</StackName><StackId>arn:aws:cloudformation:ap-southeast-1:000000000000:stack/${name}/1</StackId><CreationTime>2026-01-01T00:00:00Z</CreationTime><StackStatus>${status}</StackStatus></member></Stacks></DescribeStacksResult><ResponseMetadata><RequestId>r</RequestId></ResponseMetadata></DescribeStacksResponse>`;
-  // Hai lần đầu đang chạy, sau đó xong
   await page.route("**/aws/", async (route) => {
     if (!(route.request().postData() ?? "").includes("Action=DescribeStacks"))
       return route.continue();

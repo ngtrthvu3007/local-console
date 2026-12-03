@@ -7,11 +7,10 @@ import { RetentionSelect } from "./CreateLogGroupModal.tsx";
 
 interface Props {
   group: string;
-  days?: number; // retention hiện tại; không có = Never expire
+  days?: number;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function EditRetentionModal({ group, days, onDismiss }: Props) {
   const putRetention = usePutRetention(group);
   const form = useZodForm(retentionSchema, {

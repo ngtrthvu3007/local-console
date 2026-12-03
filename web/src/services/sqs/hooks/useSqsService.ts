@@ -6,7 +6,7 @@ import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useLambdaService } from "../../lambda/hooks/useLambdaService.ts";
 
 export function useSqsService() {
-  // Có endpoint riêng thì SDK không lấy host từ QueueUrl (localhost:4566), nên vẫn đi qua /aws
+  // With a custom endpoint the SDK doesn't take the host from QueueUrl (localhost:4566), so calls still go via /aws
   const sqs = useAwsClient(SQSClient);
   const lambda = useLambdaService();
   const { region } = useLoadedConfig();

@@ -31,7 +31,6 @@ export function useSchedule(group: string, name: string) {
     queryKey: scheduleKey(group, name),
     queryFn: () => eventbridge.getSchedule(group, name),
     retry: false,
-    // Trang tạo chưa có tên để hỏi
     enabled: Boolean(name),
   });
 }

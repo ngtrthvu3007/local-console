@@ -35,7 +35,7 @@ const toClusterRow = (cluster: Cluster): ClusterRow => ({
   pendingTasks: cluster.pendingTasksCount ?? 0,
 });
 
-// ListClusters chỉ có ARN: hỏi DescribeClusters theo lô để có số service / task
+// ListClusters returns only ARNs; DescribeClusters in batches for service / task counts
 export async function listClusters(ecs: ECSClient) {
   const arns = await collectPages(
     paginateListClusters({ client: ecs }, {}),
@@ -44,9 +44,8 @@ export async function listClusters(ecs: ECSClient) {
   return (await describeClusters(ecs, arns)).map(toClusterRow);
 }
 
-// null = cluster không có (DescribeClusters trả failures) hoặc đã xóa (INACTIVE).
-// Hỏi cái này trước ListTasks / ListServices: cluster lạ thì hai lệnh đó trả 400,
-// và với tên "default" thì Floci tự tạo cluster (spec 7 #13)
+// Check this before ListTasks / ListServices: they return 400 for an unknown cluster,
+// and Floci auto-creates a cluster named "default"
 export async function getCluster(ecs: ECSClient, name: string) {
   const [cluster] = await describeClusters(ecs, [name]);
   return cluster && cluster.status !== STATUS.inactive ? cluster : null;
@@ -57,6 +56,6 @@ export async function createCluster(ecs: ECSClient, name: string) {
   return name;
 }
 
-// Còn service / task thì Floci từ chối như AWS; lỗi gốc hiện theo từng cluster
+// Floci rejects clusters that still have services / tasks, like AWS; the error shows per cluster
 export const deleteClusters = (ecs: ECSClient, names: readonly string[]) =>
   runEach(names, String, (name) => ecs.send(new DeleteClusterCommand({ cluster: name })));

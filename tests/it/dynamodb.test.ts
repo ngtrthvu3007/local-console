@@ -56,7 +56,7 @@ describe("DynamoDB through the console proxy", () => {
   });
 
   it("runs a query with a reserved word (status) through placeholders", async () => {
-    // Đúng dạng buildSearchInput của web tạo ra: tên và giá trị luôn qua #/: placeholder
+    // Same shape as the web's buildSearchInput: names and values always go through #/: placeholders
     for (const [sk, status] of [
       ["2", "DONE"],
       ["3", "OPEN"],
@@ -85,7 +85,7 @@ describe("DynamoDB through the console proxy", () => {
       }),
     );
     expect(result.Items?.map((item) => item.sk.N)).toEqual(["4", "2"]);
-    // Filter chạy sau khi đọc: đọc 3 item, trả về 2 (con số resultSummary hiển thị)
+    // The filter runs after reading: 3 items read, 2 returned (the count resultSummary shows)
     expect(result.ScannedCount).toBe(3);
     expect(result.Count).toBe(2);
   });

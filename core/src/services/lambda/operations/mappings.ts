@@ -44,7 +44,7 @@ export async function listMappings(
   return collectPages(paginator, (page) => page.EventSourceMappings);
 }
 
-// Để cảnh báo khi xóa nguồn: chỉ cần biết có hay không, nên chỉ đọc trang đầu
+// Only presence matters (delete warning), so read the first page
 export const hasMappings = async (lambda: LambdaClient, sourceArn: string) =>
   Boolean(
     (await lambda.send(new ListEventSourceMappingsCommand({ EventSourceArn: sourceArn })))
@@ -77,7 +77,7 @@ export const createQueueTrigger = (lambda: LambdaClient, input: QueueTriggerInpu
 export const deleteMapping = (lambda: LambdaClient, uuid?: string) =>
   lambda.send(new DeleteEventSourceMappingCommand({ UUID: uuid }));
 
-// UpdateEventSourceMapping ghi đè cả cấu hình nên gửi đủ các ô (xem toMappingParams)
+// UpdateEventSourceMapping overwrites the whole config, so send every field (see toMappingParams)
 export const editMapping = (
   lambda: LambdaClient,
   { uuid, source, batchSize, options }: EditMappingInput,

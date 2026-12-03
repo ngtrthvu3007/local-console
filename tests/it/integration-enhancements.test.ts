@@ -30,15 +30,12 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Tùy chọn nâng cao của trigger và cấu hình async của Lambda, gọi thật qua /aws
-
 const functionName = uniqueName("fn");
 const resultQueueName = uniqueName("done");
 const failureQueueName = uniqueName("fail");
 const sourceQueueName = uniqueName("src");
 const MARKER = "LC_IT_FILTER";
 
-// Lỗi khi event có fail=true; còn lại ghi log theo body để đếm lần chạy
 const HANDLER_SOURCE = `
 export const handler = async (event) => {
   if (event.fail) throw new Error("boom");

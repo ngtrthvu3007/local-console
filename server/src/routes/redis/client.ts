@@ -25,7 +25,7 @@ import {
   type ServerInfo,
 } from "./contract.ts";
 
-// Không kết nối được thì báo lỗi sau 5 giây, không treo (spec chính, mục 7)
+// Fail after 5 seconds instead of hanging when Redis is unreachable
 const CONNECT_TIMEOUT_MS = 5000;
 const COMMAND_TIMEOUT_MS = 5000;
 const READY_STATUS = "ready";
@@ -40,21 +40,21 @@ const UNSUPPORTED_REASONS = {
   memcached: "Memcached clusters aren't supported.",
 };
 
-// Mỗi trang khoảng 50 key; quét tối đa 10.000 key mỗi request để không treo khi pattern hiếm khớp
+// ~50 keys per page; scan at most 10,000 keys per request so rarely matching patterns don't hang
 const KEYS_PAGE_SIZE = 50;
 const SCAN_BATCH_SIZE = 1000;
 const SCAN_LIMIT_PER_REQUEST = 10_000;
 const SCAN_DONE = "0";
 const COLLECTION_PAGE_SIZE = 100;
-// String lớn hơn mức này chỉ báo kích thước, không trả nội dung
+// Strings larger than this only report their size, not their content
 const STRING_VALUE_MAX_BYTES = 1024 * 1024;
 
 const TTL_NO_EXPIRY = -1;
 const TTL_KEY_MISSING = -2;
 const TYPE_NONE = "none";
 const WRONG_TYPE_PREFIX = "WRONGTYPE";
-// Lỗi Redis trả về cho một lệnh (khác lỗi kết nối). ioredis khai báo ReplyError là any,
-// nên nhận diện theo tên
+// A Redis reply error for one command (not a connection error). ioredis types ReplyError as any,
+// so match it by name
 const REPLY_ERROR_NAME = "ReplyError";
 const isReplyError = (error: unknown): error is Error =>
   error instanceof Error && error.name === REPLY_ERROR_NAME;
@@ -80,7 +80,7 @@ function pairs(flat: string[]): [string, string][] {
 }
 
 const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
-// Lưu lại chuỗi đã decode từ dữ liệu binary sẽ làm hỏng dữ liệu, nên binary trả null
+// Saving back a string decoded from binary data would corrupt it, so binary returns null
 function utf8OrNull(buffer: Buffer | null): string | null {
   if (!buffer) return null;
   try {
@@ -110,7 +110,7 @@ export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: s
   const unsupported = (reason: string) =>
     new HttpError(HTTP_BAD_REQUEST, REDIS_ERROR_CODES.unsupportedCluster, reason);
 
-  // Trình duyệt chỉ gửi tên cluster; địa chỉ luôn tra từ Floci, không nhận địa chỉ tùy ý
+  // The browser only sends the cluster name; the address is always looked up from Floci, never taken from the client
   async function addressOf(cluster: string): Promise<Address> {
     let endpoint: Endpoint | undefined;
     const groups = await orUndefinedWhenNotFound(() =>
@@ -153,7 +153,6 @@ export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: s
     return { host: reachableHost(endpoint.Address, flociUrl), port: endpoint.Port };
   }
 
-  // Giữ một kết nối cho mỗi địa chỉ; mất kết nối thì bỏ, lần sau mở lại
   function connectionTo({ host, port }: Address): Redis {
     const address = `${host}:${port}`;
     const existing = connections.get(address);
@@ -166,14 +165,13 @@ export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: s
       maxRetriesPerRequest: 0,
       retryStrategy: () => null,
     });
-    // Lỗi kết nối đã trả về qua từng lệnh; nghe sự kiện để Node không coi là lỗi chưa xử lý
+    // Connection errors already surface through each command; listen so Node doesn't treat them as unhandled
     connection.on("error", () => undefined);
     connection.on("end", () => connections.delete(address));
     connections.set(address, connection);
     return connection;
   }
 
-  // Chạy lệnh trên cluster; lỗi của Redis thành lỗi HTTP có mã rõ ràng
   return async function withRedis<T>(
     cluster: string,
     run: (redis: Redis) => Promise<T>,
@@ -244,7 +242,7 @@ export async function listKeys(
   names.forEach((name, position) => {
     const type = replies[position * 2]?.[1] as string;
     const ttl = replies[position * 2 + 1]?.[1] as number;
-    // Key hết hạn hoặc bị xóa giữa lúc quét
+    // Key expired or was deleted during the scan
     if (type === TYPE_NONE || ttl === TTL_KEY_MISSING) return;
     keys.push({ name, type, ttl: ttlOrNull(ttl) });
   });
@@ -330,7 +328,7 @@ export async function createKey(redis: Redis, input: CreateKeyInput) {
 export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
   switch (update.operation) {
     case "setString":
-      // Sửa giá trị không làm mất hạn mà BE đã đặt
+      // Editing the value must not drop the TTL the backend set
       await redis.set(name, update.value, "KEEPTTL");
       return;
     case "addField":
@@ -352,7 +350,7 @@ export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
       await redis.lset(name, update.index, update.value);
       return;
     case "deleteIndexes": {
-      // Redis không xóa theo index: đánh dấu từng vị trí rồi xóa dấu, trong một transaction
+      // Redis can't delete by index: mark each position, then remove the marker, in one transaction
       const marker = `__localconsole_deleted_${randomUUID()}__`;
       const transaction = redis.multi();
       for (const index of update.indexes) transaction.lset(name, index, marker);
@@ -384,7 +382,7 @@ export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
 
 export async function setTtl(redis: Redis, name: string, seconds: number | null) {
   if (seconds === null) {
-    // PERSIST trả 0 cả khi key không có hạn sẵn, nên kiểm tra key còn không riêng
+    // PERSIST returns 0 even when the key had no TTL, so check existence separately
     if (!(await redis.exists(name))) throw keyNotFound(name);
     await redis.persist(name);
     return;
@@ -406,7 +404,7 @@ function parseInfo(text: string): Record<string, string> {
 export async function serverInfo(redis: Redis): Promise<ServerInfo> {
   const [text, keys] = await Promise.all([redis.info(), redis.dbsize()]);
   const fields = parseInfo(text);
-  // Valkey ghi cả redis_version (để tương thích) lẫn valkey_version; Redis không có server_name
+  // Valkey reports both redis_version (for compatibility) and valkey_version; Redis has no server_name
   return {
     engine: fields.server_name ?? REDIS_ENGINE,
     version: fields.valkey_version ?? fields.redis_version,

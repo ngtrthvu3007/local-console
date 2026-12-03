@@ -67,7 +67,7 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
   const selectedNames = selected.flatMap((user) => (user.Username ? [user.Username] : []));
   const memberNames = new Set((members.data ?? []).map((user) => user.Username));
 
-  // Pool đăng nhập bằng email có Username là UUID: hiện email làm nhãn, giữ Username làm giá trị gửi API
+  // In email sign-in pools Username is a UUID: show the email as label, send Username as the value
   const options = (allUsers.data ?? []).flatMap((user) => {
     if (!user.Username || memberNames.has(user.Username)) return [];
     const email = attributeValue(user.Attributes, EMAIL_ATTRIBUTE);

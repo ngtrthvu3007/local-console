@@ -12,18 +12,17 @@ export interface BarAction {
   onClick?: () => void;
   href?: string;
   disabled?: boolean;
-  disabledReason?: string; // lý do khóa, hiện khi rê / focus vào nút
+  disabledReason?: string;
   loading?: boolean;
   iconName?: IconProps.Name;
-  iconOnly?: boolean; // chỉ hiện icon, text làm aria-label
-  primary?: boolean; // nút chính, luôn đứng cuối
-  quiet?: boolean; // nút chính nhưng kiểu thường, khi trang đã có nút chính khác (vd: Run của form tìm)
-  pinned?: boolean; // khung hẹp vẫn là nút riêng, trừ khi có split button để gộp vào
+  iconOnly?: boolean;
+  primary?: boolean;
+  quiet?: boolean; // primary slot, normal style: for pages that already have another primary button
+  pinned?: boolean; // stays its own button on narrow layouts unless a split button can absorb it
 }
 
 interface Props {
   actions: BarAction[];
-  // Mục luôn nằm trong dropdown (vd: copy, move, rename)
   menuItems?: ButtonDropdownProps.Item[];
   onMenuItemClick?: (id: string) => void;
   compact: boolean;
@@ -37,7 +36,6 @@ interface RefetchableQuery {
   refetch: () => unknown;
 }
 
-// Nút làm mới chỉ có icon; khung hẹp có nút chính thì vào menu ▾
 export const refreshAction = (query: RefetchableQuery): BarAction => ({
   id: "refresh",
   text: "Refresh",
@@ -57,7 +55,7 @@ const toMenuItem = (action: BarAction): ButtonDropdownProps.Item => ({
   iconName: action.iconName,
 });
 
-// Khung hẹp gom mọi action (kể cả Refresh) vào một split button để header nằm gọn một hàng
+// Narrow layouts fold every action (Refresh too) into one split button so the header fits one row
 export function ActionBar({ actions, menuItems = [], onMenuItemClick, compact }: Props) {
   const follow = useFollow();
   const primary = actions.find((action) => action.primary);

@@ -3,23 +3,24 @@ services:
     image: floci/floci:2.4.0
     ports:
       - "127.0.0.1:4566:4566"
-      - "127.0.0.1:6379-6399:6379-6399" # Redis của ElastiCache, cho BE chạy ngoài Docker
-      - "127.0.0.1:7001-7099:7001-7099" # DB của RDS, cho app / client (DBeaver, psql) chạy trên máy dev
+      - "127.0.0.1:6379-6399:6379-6399" # ElastiCache Redis, for a backend running outside Docker
+      - "127.0.0.1:7001-7099:7001-7099" # RDS databases, for apps / clients (DBeaver, psql) on the host
     environment:
-      FLOCI_SERVICES_UI_ENABLED: "false" # tắt UI có sẵn của Floci
-      FLOCI_STORAGE_MODE: hybrid # giữ dữ liệu khi tắt/bật
-      # Host trong URL Floci trả về (SQS QueueUrl, endpoint Redis…). localhost.floci.io trỏ về 127.0.0.1
-      # qua DNS public nên máy dev dùng được; alias bên dưới cho app trong compose, Lambda dùng DNS của Floci
+      FLOCI_SERVICES_UI_ENABLED: "false" # disable Floci's built-in UI
+      FLOCI_STORAGE_MODE: hybrid # keep data across restarts
+      # Host Floci puts in the URLs it returns (SQS QueueUrl, Redis endpoint…). localhost.floci.io resolves
+      # to 127.0.0.1 via public DNS, so it works from the host; the alias below covers apps in compose,
+      # Lambdas use Floci's DNS
       FLOCI_HOSTNAME: localhost.floci.io
-      # Bật khi deploy CDK có custom resource Node; URL Floci trả về thành https://
+      # Enable to deploy CDK apps with Node custom resources; returned URLs become https://
       FLOCI_TLS_ENABLED: ${FLOCI_TLS_ENABLED:-false}
-      # Không cho EC2 gắn Floci vào network VPC riêng: restart Floci lúc còn gắn thì Lambda chạy trên
-      # network VPC, không tới được DNS của Floci, mọi lệnh SDK trong Lambda lỗi
+      # Keep EC2 from attaching Floci to per-VPC networks: if Floci restarts while attached, Lambdas run on
+      # the VPC network, can't reach Floci's DNS, and every SDK call inside them fails
       FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"
     extra_hosts:
-      - "host.docker.internal:host-gateway" # để SNS HTTP subscription tới được app chạy trên máy dev (Linux)
+      - "host.docker.internal:host-gateway" # lets SNS HTTP subscriptions reach apps on the host (Linux)
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock # để Floci bật container Redis/RabbitMQ/Lambda
+      - /var/run/docker.sock:/var/run/docker.sock # lets Floci start Redis/RabbitMQ/Lambda containers
       - floci-data:/app/data
     networks:
       default:
@@ -31,10 +32,10 @@ services:
     ports:
       - "127.0.0.1:3701:3701"
     environment:
-      AWS_ENDPOINT_URL: http://localhost.floci.io:4566 # cùng host với URL Floci trả về; console hiện địa chỉ này cho app trong compose
-      AWS_REGION: ${AWS_REGION:-ap-southeast-1} # phải trùng region của app
+      AWS_ENDPOINT_URL: http://localhost.floci.io:4566 # same host as the URLs Floci returns; the console shows this address for apps in compose
+      AWS_REGION: ${AWS_REGION:-ap-southeast-1} # must match your app's region
     depends_on:
       - floci
 
 volumes:
-  floci-data: # xóa dữ liệu: docker compose down -v
+  floci-data: # wipe data: docker compose down -v

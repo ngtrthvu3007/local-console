@@ -52,11 +52,9 @@ export const ecsRoutes = {
   service: (cluster: string, service: string) =>
     fillPath(fullPath(ECS_ROUTE_PATTERNS.service), { cluster, service }),
   taskDefinitions: fullPath(ECS_ROUTE_PATTERNS.taskDefinitions),
-  // from: "<family>:<revision>" để điền sẵn khi tạo revision mới
   createTaskDefinition: (from?: string) =>
     withQuery(fullPath(ECS_ROUTE_PATTERNS.createTaskDefinition), { [SEARCH_PARAMS.from]: from }),
   family: (family: string) => fillPath(fullPath(ECS_ROUTE_PATTERNS.family), { family }),
-  // Không có revision (ARN trỏ family) thì về danh sách revision của family
   revision: (family: string, revision?: number) =>
     revision === undefined
       ? fillPath(fullPath(ECS_ROUTE_PATTERNS.family), { family })

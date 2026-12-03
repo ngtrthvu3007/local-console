@@ -11,7 +11,6 @@ interface Props {
 
 const INITIAL_VALUES: AddEmailForm = { email: "" };
 
-// Chỉ mount khi mở
 export function AddEmailModal({ onDismiss }: Props) {
   const createIdentity = useCreateEmailIdentity();
   const form = useZodForm(addEmailSchema, INITIAL_VALUES);

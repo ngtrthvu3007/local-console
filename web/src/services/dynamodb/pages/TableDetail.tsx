@@ -20,7 +20,6 @@ import { useTable } from "../hooks/useTables.ts";
 import { keySchemaOf, TABLE_TABS, dynamodbRoutes } from "@localconsole/core/dynamodb";
 import { tableCrumbs } from "../routes.ts";
 
-// "pk String · sk String · 1,204 items · Stream on": thay cho khối overview, để mở tab là thấy dữ liệu
 function tableSummary(table: TableDescription) {
   const keys = keySchemaOf(table);
   return [

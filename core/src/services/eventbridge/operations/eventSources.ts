@@ -5,7 +5,6 @@ import { listBuses } from "./buses.ts";
 import { listRules, listTargets } from "./rules.ts";
 import { listSchedules } from "./schedules.ts";
 
-// Rule hoặc schedule đẩy vào một resource; bus / group để dựng link
 interface RuleSource {
   bus: string;
   rule: string;
@@ -21,7 +20,7 @@ export interface EventSources {
   schedules: ScheduleSource[];
 }
 
-// Floci 2.4.0 không có ListRuleNamesByTarget nên quét bus → rule → target (local ít, quét song song)
+// Floci 2.4.0 has no ListRuleNamesByTarget, so scan bus → rule → target (few locally, in parallel)
 export async function listRuleTargets(client: EventBridgeClient) {
   const perBus = await Promise.all(
     (await listBuses(client)).map(async ({ name: bus }) =>
@@ -40,13 +39,11 @@ export async function listRuleTargets(client: EventBridgeClient) {
   return perBus.flat(2);
 }
 
-// ListSchedules trả sẵn Target.Arn nên một lượt là đủ
 export async function listScheduleTargets(client: SchedulerClient) {
   const rows = await listSchedules(client);
   return rows.map((row) => ({ group: row.group, name: row.name, arn: row.targetArn }));
 }
 
-// Rule và schedule có ít nhất một đích khớp `matches`; mỗi rule / schedule chỉ xuất hiện một lần
 export async function listEventSources(
   events: EventBridgeClient,
   scheduler: SchedulerClient,
@@ -69,7 +66,6 @@ export async function listEventSources(
   };
 }
 
-// Rule ở mọi bus đang bắt event S3 của bucket, để cảnh báo trước khi tắt EventBridge cho bucket
 export async function listS3EventRules(events: EventBridgeClient, bucket: string) {
   const perBus = await Promise.all(
     (await listBuses(events)).map((bus) => listRules(events, bus.name)),

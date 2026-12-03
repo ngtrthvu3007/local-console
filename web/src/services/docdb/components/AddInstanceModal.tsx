@@ -16,7 +16,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function AddInstanceModal({ cluster, suggestedId, onDismiss }: Props) {
   const addInstance = useAddInstance(cluster);
   const form = useZodForm(addInstanceSchema, {

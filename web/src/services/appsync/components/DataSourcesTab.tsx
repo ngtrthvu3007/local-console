@@ -39,7 +39,7 @@ export function DataSourcesTab({ apiId, compact }: { apiId: string; compact: boo
   const [selected, setSelected] = useState<DataSource[]>([]);
   const [modal, setModal] = useState<Modal | null>(null);
   const items = dataSources.data ?? [];
-  // Lấy bản mới nhất của dòng đang chọn sau khi bảng tải lại
+  // selectedItems keeps the stale row after a refetch; read the fresh one
   const target = items.find((dataSource) => dataSource.name === selected[0]?.name);
   const usedBy = target ? (usage.dataSources.get(target.name ?? "") ?? []) : [];
 
@@ -50,7 +50,7 @@ export function DataSourcesTab({ apiId, compact }: { apiId: string; compact: boo
     {
       id: MENU.edit,
       text: "Edit",
-      // HTTP / RDS do CDK tạo: form không có các loại này, lưu sẽ đổi loại data source
+      // The form has no HTTP / RDS types (CDK-created); saving would change the data source type
       disabled: !target || !isDataSourceKind(target.type),
       disabledReason:
         target && !isDataSourceKind(target.type) ? "Edit this data source with CDK." : undefined,
@@ -59,7 +59,7 @@ export function DataSourcesTab({ apiId, compact }: { apiId: string; compact: boo
       id: MENU.delete,
       text: "Delete",
       disabled: !target || usage.loading || usedBy.length > 0 || remove.isPending,
-      // Floci cho xóa rồi query lỗi (spec 7 #8)
+      // Floci allows the delete, then queries using it fail
       disabledReason: usedByText(usedBy),
     },
   ];

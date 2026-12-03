@@ -14,7 +14,6 @@ export function CopyButton({ text, label = COPY_TEXTS.copy, variant = "button" }
     <CopyToClipboard
       variant={variant}
       textToCopy={text ?? ""}
-      // Ô inline: ARN / URL dài xuống dòng sau dấu phân cách, chữ copy không đổi
       textToDisplay={variant === "inline" && text ? <BreakableText text={text} /> : undefined}
       copyButtonText={label}
       copySuccessText={COPY_TEXTS.copied}
@@ -24,6 +23,5 @@ export function CopyButton({ text, label = COPY_TEXTS.copy, variant = "button" }
   );
 }
 
-// Giá trị trong bảng chi tiết (ID, ARN, URL): hiện chữ kèm nút copy; trống thì NOT_AVAILABLE
 export const copyable = (text?: string) =>
   text ? <CopyButton variant='inline' text={text} label={text} /> : NOT_AVAILABLE;

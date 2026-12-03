@@ -3,7 +3,6 @@ import { literal, NODE_AWS_NOTE, PYTHON_AWS_NOTE, type CodeSample } from "@share
 
 const PARTITION_KEY = literal("user-1");
 
-// Gửi một record rồi đọc shard đầu từ record cũ nhất, như Data viewer (Trim horizon)
 export function streamSample(stream: string): CodeSample {
   return {
     node: lines(

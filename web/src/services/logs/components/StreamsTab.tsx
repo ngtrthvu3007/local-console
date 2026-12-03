@@ -15,7 +15,7 @@ import { logsRoutes } from "@localconsole/core/logs";
 export function StreamsTab({ group }: { group: string }) {
   const follow = useFollow();
   const streams = useLogStreams(group);
-  // Giữ thứ tự Floci trả (event mới nhất trên), chỉ chia trang
+  // Keep Floci's order (newest event first); only paginate
   const { items, paginationProps } = useCollection(streams.data ?? [], {
     pagination: { pageSize: TABLE_PAGE_SIZE },
   });

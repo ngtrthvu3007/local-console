@@ -21,11 +21,6 @@ import {
 import { consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { choose, confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của ECS trên UI (spec 8 › Kiểm tra): Create cluster → Create task definition (secret,
-// awslogs) → Run task ghi đè env → Stopped, exit code, Logs, link secret → Create service → Update
-// desired 0 → Delete service → Delete cluster. Thêm 2 mục Review Focus: cluster / task không có.
-// Target ECS của EventBridge và Step Functions kiểm ở IT
-
 const cluster = uniqueName("ecs");
 const family = uniqueName("ecs-td");
 const webFamily = uniqueName("ecs-web");
@@ -34,7 +29,7 @@ const secretName = uniqueName("ecs-secret");
 const logGroup = `/${uniqueName("ecs-logs")}`;
 const SECRET_VALUE = "e2e-secret-value";
 const EXIT_CODE = 3;
-// Thời gian một task busybox chạy xong (image có sẵn sau lần đầu)
+// Time for a busybox task to finish (image cached after the first run)
 const TASK_TIMEOUT_MS = 60_000;
 
 test.describe.configure({ mode: "serial" });
@@ -53,7 +48,7 @@ test.beforeAll(async () => {
         new CreateSecretCommand({ Name: secretName, SecretString: SECRET_VALUE }),
       )
     ).ARN ?? "";
-  // Task definition cho service: nginx chạy mãi (busybox thoát ngay thì service tạo task liên tục)
+  // Task definition for the service: nginx runs forever (busybox exits at once, so the service would keep spawning tasks)
   await ecs().send(
     new RegisterTaskDefinitionCommand({
       family: webFamily,
@@ -127,7 +122,7 @@ test("registers a task definition from JSON", async ({ page }) => {
   };
 
   await page.goto("/ecs/task-definitions/create");
-  // Editor là Ace: thay toàn bộ mẫu; insertText không qua phím nên Ace không tự thêm ngoặc đóng
+  // The editor is Ace: replace the whole sample; insertText skips key events, so Ace doesn't auto-close brackets
   await page.locator(".ace_text-input").focus();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.insertText(JSON.stringify(definition));
@@ -135,7 +130,6 @@ test("registers a task definition from JSON", async ({ page }) => {
 
   await expect(page).toHaveURL(new RegExp(`/ecs/task-definitions/${family}/1$`));
   await expect(page.getByRole("heading", { level: 1, name: `${family}:1` })).toBeVisible();
-  // valueFrom là ARN secret: link sang trang Secrets Manager theo tên
   await expect(page.getByRole("link", { name: secretName })).toHaveAttribute(
     "href",
     `/secretsmanager/secrets/detail?name=${secretName}`,
@@ -158,7 +152,7 @@ test("runs a task with an environment override and shows its exit code and logs"
   await form.getByRole("button", { name: "Run task" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/ecs/clusters/${cluster}/tasks/[0-9a-f]+$`));
-  // Trang tự hỏi lại khi task chưa dừng
+  // The page polls again while the task hasn't stopped
   await expect(page.getByText("EssentialContainerExited")).toBeVisible({
     timeout: TASK_TIMEOUT_MS,
   });
@@ -168,7 +162,7 @@ test("runs a task with an environment override and shows its exit code and logs"
   await expect(page.getByText(`SEC=${SECRET_VALUE} EXTRA=x1`)).toBeVisible({
     timeout: TASK_TIMEOUT_MS,
   });
-  // Stream awslogs là <prefix>/<container>/<task ID> (spec Logs 3.8)
+  // awslogs stream is <prefix>/<container>/<task ID>
   const taskId = new URL(page.url()).pathname.split("/").pop() ?? "";
   await expect(page.getByRole("link", { name: "View in CloudWatch Logs" })).toHaveAttribute(
     "href",
@@ -184,7 +178,6 @@ test("creates a service, scales it to zero and deletes it", async ({ page }) => 
   await form.getByRole("button", { name: "Create service" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/ecs/clusters/${cluster}/services/${service}$`));
-  // Nút Refresh ở header tải lại cả bảng Tasks
   await expect(async () => {
     await page.getByRole("button", { name: "Refresh" }).first().click();
     await expect(page.getByRole("row", { name: /ecs-svc\// })).toBeVisible({ timeout: 2_000 });
@@ -195,7 +188,7 @@ test("creates a service, scales it to zero and deletes it", async ({ page }) => 
   await dialog.getByRole("textbox", { name: "Desired tasks" }).fill("0");
   await dialog.getByRole("button", { name: "Update" }).click();
   await expect(flash(page)).toContainText(`Updated ${service}`);
-  // Xóa khi task đã dừng: xóa service lúc task còn chạy thì Floci 2.4.0 có thể để lại task (spec 7 #10)
+  // Delete once tasks have stopped: deleting a service with running tasks can leave tasks behind on Floci 2.4.0
   await expect(async () => {
     await page.getByRole("button", { name: "Refresh" }).last().click();
     await expect(page.getByText("No running tasks")).toBeVisible({ timeout: 2_000 });
@@ -207,7 +200,6 @@ test("creates a service, scales it to zero and deletes it", async ({ page }) => 
   await expect(flash(page)).toContainText("Deleted 1 service");
 });
 
-// Review Focus 4: cluster lạ trả "not found" mà không gọi ListTasks (400) và không tạo "default"
 test("shows a missing cluster as not found without creating the default cluster", async ({
   page,
 }) => {
@@ -226,15 +218,15 @@ test("shows a missing cluster as not found without creating the default cluster"
   expect(await defaultExists()).toBe(false);
 });
 
-// Finding #1 của review cuối: dữ liệu cluster còn trong cache không được mở tab Services / Tasks
-// trước khi hỏi lại cluster (ListServices với cluster đã xóa trả 400 → console.error)
+// Cached cluster data must not open the Services / Tasks tabs before the cluster is re-checked
+// (ListServices on a deleted cluster returns 400 → console.error)
 test("shows a cluster deleted from its page as not found after going back", async ({ page }) => {
   const doomed = uniqueName("ecs-back");
   await ecs().send(new CreateClusterCommand({ clusterName: doomed }));
 
   await page.goto(`/ecs/clusters/${doomed}`);
   await expect(page.getByRole("heading", { level: 1, name: doomed })).toBeVisible();
-  // Nút Delete của header (bảng Services cũng có một nút Delete)
+  // The header's Delete (the Services table has one too)
   await page.getByRole("button", { name: "Delete" }).first().click();
   await confirmDelete(page.getByRole("dialog"));
   await expect(page).toHaveURL(/\/ecs\/clusters$/);
@@ -243,16 +235,14 @@ test("shows a cluster deleted from its page as not found after going back", asyn
   await expect(page.getByText(`Cluster ${doomed} not found`)).toBeVisible();
 });
 
-// Review Focus 5: task mất sau khi Floci restart (hoặc ID gõ tay)
 test("shows a missing task as not found", async ({ page }) => {
   await page.goto(`/ecs/clusters/${cluster}/tasks/0000`);
   await expect(page.getByText("Task 0000 not found")).toBeVisible();
   await expect(page.getByText("Floci doesn't keep tasks across restarts.")).toBeVisible();
 });
 
-// Minor #7 của review cuối: xóa không được (cluster còn task) thì ở lại trang chi tiết và báo lý do
 test.describe("deleting a cluster that still runs a task", () => {
-  // DeleteCluster trả 400 ClusterContainsTasksException: trình duyệt ghi console.error, đúng mong đợi
+  // DeleteCluster returns 400 ClusterContainsTasksException: the browser logs console.error, as expected
   test.use({ danglingProbes: true });
 
   test("stays on the cluster page and says why", async ({ page }) => {
@@ -269,7 +259,7 @@ test.describe("deleting a cluster that still runs a task", () => {
     );
     try {
       await page.goto(`/ecs/clusters/${cluster}`);
-      // Nút Delete của header (bảng Services cũng có một nút Delete)
+      // The header's Delete (the Services table has one too)
       await page.getByRole("button", { name: "Delete" }).first().click();
       await confirmDelete(page.getByRole("dialog"));
       await expect(flash(page)).toContainText("ClusterContainsTasksException");
@@ -297,7 +287,7 @@ test("stops a running task from its page", async ({ page }) => {
 });
 
 test("deletes the cluster", async ({ page }) => {
-  // Task vừa Stop còn ở STOPPING vài giây: ListTasks không thấy nhưng Floci vẫn đếm là đang chạy
+  // A just-stopped task stays STOPPING for a few seconds: ListTasks doesn't list it, but Floci still counts it as running
   await waitFor("cluster to have no running tasks", async () => {
     const [found] =
       (await ecs().send(new DescribeClustersCommand({ clusters: [cluster] }))).clusters ?? [];

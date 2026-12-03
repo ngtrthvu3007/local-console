@@ -13,7 +13,7 @@ const parameterName = z
     "A name with / must start with /.",
   );
 
-// Sửa thì tên bị khóa, không kiểm
+// The name is locked when editing, so it isn't checked
 export const parameterSchema = (editing: boolean) =>
   z.object({
     name: editing ? z.string() : parameterName,

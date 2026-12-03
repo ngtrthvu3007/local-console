@@ -2,8 +2,7 @@ import { lines } from "@localconsole/core/shared";
 import { literal, SAMPLE_TEXT, type CodeSample } from "@shared/codeSamples.ts";
 
 const SAMPLE_QUEUE = "hello";
-// Floci không trả user của broker (đã kiểm 2026-11-20), mật khẩu thì không API
-// nào trả: để chỗ trống rõ ràng cho dev điền
+// Floci doesn't return broker users and no API returns passwords: leave clear placeholders for the dev
 const USER_PLACEHOLDER = "USER";
 const PASSWORD_PLACEHOLDER = "PASSWORD";
 const URL_VARIABLE = "AMQP_URL";
@@ -12,7 +11,6 @@ const URL_NOTE =
   `Replace ${USER_PLACEHOLDER}:${PASSWORD_PLACEHOLDER} with the broker user ` +
   `you created, or set ${URL_VARIABLE}`;
 
-// AMQP endpoint của Floci (amqp://host:port) thêm chỗ điền user / mật khẩu
 export function brokerUrl(endpoint: string) {
   const url = new URL(endpoint);
   url.username = USER_PLACEHOLDER;
@@ -20,7 +18,6 @@ export function brokerUrl(endpoint: string) {
   return url.toString();
 }
 
-// Broker không đi qua AWS SDK: app nối thẳng bằng client AMQP
 export const brokerSample = (url: string): CodeSample => ({
   node: lines(
     'import amqp from "amqplib";',

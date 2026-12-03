@@ -23,7 +23,7 @@ describe("console API", () => {
   });
 
   it("forwards /aws/* to Floci unchanged", async () => {
-    // _floci/health là endpoint của chính Floci, chỉ tới được nếu proxy bỏ đúng tiền tố /aws
+    // _floci/health is Floci's own endpoint, reachable only if the proxy strips the /aws prefix
     const response = await fetch(`${CONSOLE_URL}/aws/_floci/health`);
     expect(response.status).toBe(200);
     expect(await response.json()).toHaveProperty("services");

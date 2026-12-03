@@ -17,7 +17,6 @@ const stackQueryKey = (name: string, part?: string) =>
     ? [CLOUDFORMATION_QUERY_ROOT, "stack", name, part]
     : [CLOUDFORMATION_QUERY_ROOT, "stack", name];
 
-// Poll khi còn stack đang chạy
 const pollWhen = (running: boolean) => (running ? STACK_POLL_INTERVAL_MS : false);
 
 export function useStacks() {
@@ -79,13 +78,12 @@ export function useStackTemplate(name: string) {
     queryKey: stackQueryKey(name, "template"),
     queryFn: () => cloudformation.getTemplate(name),
     retry: false,
-    // Không giữ cache: stack xóa rồi tạo lại cùng tên sẽ mở nhầm template cũ, Deploy ghi đè
+    // No cache: a stack deleted and recreated with the same name would open the old template and Deploy would overwrite it
     gcTime: 0,
   });
 }
 
-// Báo kết quả ở đây chứ không ở trang: callback của mutate() không chạy khi người dùng đã
-// rời trang. Lỗi thì trang tự hiện dưới editor nếu còn mở (pageOpen), không thì hiện flash
+// Report the result here, not in the page: mutate() callbacks don't run once the user has left. On error the page shows it under the editor if still open (pageOpen), otherwise a flash
 export function useDeployStack(editing: boolean, pageOpen: () => boolean) {
   const cloudformation = useCloudFormationService();
   const queryClient = useQueryClient();
@@ -116,13 +114,13 @@ export function useDeleteStack() {
 
   return useMutation({
     mutationFn: cloudformation.deleteStack,
-    // Không làm mới query của stack vừa xóa: trang chi tiết sẽ nháy not found (400)
+    // Don't refresh the deleted stack's queries: the detail page would flash not found (400)
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: stacksQueryKey }),
         queryClient.invalidateQueries({ queryKey: resourceIndexQueryKey }),
       ]),
-    // DELETE_FAILED: trạng thái đã đổi
+    // DELETE_FAILED: the status changed even though the call failed
     onError: () => queryClient.invalidateQueries({ queryKey: [CLOUDFORMATION_QUERY_ROOT] }),
   });
 }

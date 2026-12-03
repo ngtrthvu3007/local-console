@@ -35,12 +35,10 @@ const SETTINGS_COLUMNS = 3;
 const MODALS = { settings: "settings", deadLetter: "deadLetter" } as const;
 type ModalId = (typeof MODALS)[keyof typeof MODALS];
 
-// Queue nhận từ S3 (notification) và Lambda (đích async, đích lỗi của trigger)
 const QUEUE_SENDER_KINDS = ["s3", "lambda"] as const;
 
 export function SettingsTab({ queue }: { queue: Queue }) {
   const { flociPublicUrl, flociInternalUrl } = useLoadedConfig();
-  // Điện thoại: khối có URL/ARN dài để một cột, giống MQ và ElastiCache
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
   const sources = useDeadLetterSources(queue);
   const [modal, setModal] = useState<ModalId | null>(null);
@@ -68,7 +66,7 @@ export function SettingsTab({ queue }: { queue: Queue }) {
     },
   ];
 
-  // App chạy trên máy dev gọi localhost:4566, app trong cùng compose gọi floci:4566
+  // Apps on the dev machine call localhost:4566, apps in the same compose call floci:4566
   const connectItems: KeyValuePairsProps.Item[] = [
     { label: "From your machine", value: copyable(queueUrlAt(flociPublicUrl, queue.url)) },
     {

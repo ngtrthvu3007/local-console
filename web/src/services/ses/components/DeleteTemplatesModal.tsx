@@ -6,10 +6,9 @@ import { useDeleteTemplates } from "../hooks/useTemplates.ts";
 interface Props {
   templates: readonly EmailTemplateMetadata[];
   onDismiss: () => void;
-  onDone: (names: string[]) => void; // gọi khi thành công, thay cho onDismiss
+  onDone: (names: string[]) => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteTemplatesModal({ templates, onDismiss, onDone }: Props) {
   const deleteTemplates = useDeleteTemplates();
   const names = templates.flatMap((template) => template.TemplateName ?? []);

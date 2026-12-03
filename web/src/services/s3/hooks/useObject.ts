@@ -3,7 +3,7 @@ import type { MetadataInput, ObjectTagsInput, VersionReference } from "@localcon
 import { objectsQueryKey, useInvalidateObjects } from "./useObjects.ts";
 import { useS3Service } from "./useS3Service.ts";
 
-// Nằm dưới key objects của bucket, nên làm mới cả bucket cũng làm mới chi tiết
+// Under the bucket's objects key, so refreshing the bucket refreshes details too
 const objectQueryKey = (bucket: string, key: string, part: string) => [
   ...objectsQueryKey(bucket),
   "object",
@@ -40,7 +40,7 @@ export function useObjectHistory(bucket: string, key: string) {
   });
 }
 
-// enabled=false khi chưa biết object còn tồn tại (object đã xóa thì S3 trả 405)
+// enabled=false until the object is known to exist (S3 returns 405 for a deleted object)
 export function useObjectTags(bucket: string, key: string, enabled = true) {
   const s3 = useS3Service();
 

@@ -21,7 +21,6 @@ interface Props<TValues extends FieldValues> {
   };
 }
 
-// Tên trường giống nhau ở schema rule và schedule
 export const ECS_TARGET_NAMES = {
   family: "taskFamily",
   revision: "taskRevision",
@@ -29,7 +28,6 @@ export const ECS_TARGET_NAMES = {
   securityGroups: "securityGroups",
 } as const;
 
-// Trường của target ECS task trong form rule và schedule
 export function EcsTargetFields<TValues extends FieldValues>({ control, names }: Props<TValues>) {
   return (
     <>

@@ -8,8 +8,7 @@ interface MethodTestRequest {
   body?: string;
 }
 
-// Đi qua proxy /aws của console như mọi call khác. Status 4xx / 5xx là kết quả của lần test,
-// chỉ lỗi mạng mới làm mutation lỗi
+// Goes through the console's /aws proxy; a 4xx / 5xx is the test result, only network errors fail the mutation
 export function useMethodTest() {
   return useMutation({
     mutationFn: async ({
@@ -19,8 +18,7 @@ export function useMethodTest() {
       body,
     }: MethodTestRequest): Promise<MethodTestResult> => {
       const startedAt = performance.now();
-      // Body chuỗi thì trình duyệt tự đặt Content-Type text/plain, Floci bỏ qua template application/json.
-      // Blob không type: không có Content-Type (trừ khi người dùng tự nhập), Floci coi là JSON như AWS
+      // A string body gets Content-Type text/plain from the browser, and Floci then skips the application/json template. An untyped Blob sends no Content-Type (unless the user sets one), which Floci treats as JSON like AWS
       const response = await fetch(url, {
         method,
         headers,

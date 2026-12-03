@@ -33,14 +33,14 @@ export function useCreateUserPool() {
 export function useDeleteUserPools() {
   const cognito = useCognitoService();
 
-  // Pool bị xóa thì trigger của Lambda trỏ tới nó cũng đổi
+  // Deleting a pool also changes the Lambda triggers pointing at it
   return useInvalidatingMutation(cognito.deleteUserPools, poolsQueryKey, [LAMBDA_QUERY_ROOT]);
 }
 
 export function useUpdateUserPool(poolId: string) {
   const cognito = useCognitoService();
 
-  // Trigger đổi thì tab Triggers của Lambda cũng đổi
+  // Trigger changes also show in Lambda's Triggers tab
   return useInvalidatingMutation(
     (change: PoolChange | ((fresh: UserPoolType) => PoolChange)) =>
       cognito.updateUserPool(poolId, change),
@@ -50,7 +50,7 @@ export function useUpdateUserPool(poolId: string) {
   );
 }
 
-// Domain nằm trong DescribeUserPool.Domain nên chỉ cần làm mới pool
+// Domain lives in DescribeUserPool.Domain, so refreshing the pool is enough
 export function useCreateDomain(poolId: string) {
   const cognito = useCognitoService();
 

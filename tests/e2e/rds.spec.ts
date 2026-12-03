@@ -14,9 +14,6 @@ import {
 import { consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của RDS trên UI: Easy create → chi tiết → stop / start / reboot → xóa.
-// DB managed tạo bằng SDK để kiểm link sang secret rds!…
-
 const createdId = uniqueName("mysql");
 const managedId = uniqueName("pg");
 const stackName = uniqueName("rds-stack");
@@ -78,7 +75,7 @@ test("creates a self-managed MySQL database with Easy create", async ({ page }) 
   await expect(page).toHaveURL(new RegExp(`/rds/databases/${createdId}$`));
   await expect(page.getByRole("heading", { level: 1, name: createdId })).toBeVisible();
   await expect(page.getByText(/^localhost:70\d\d$/)).toBeVisible();
-  // URL tách nhiều đoạn quanh <wbr> (BreakableText): so cả ô giá trị
+  // The URL is split around <wbr> (BreakableText): compare the whole value cell
   await expect(
     page.getByRole("definition").filter({ hasText: /mysql:\/\/admin@localhost:70\d\d\/appdb/ }),
   ).toBeVisible();
@@ -89,7 +86,6 @@ test("creates a self-managed MySQL database with Easy create", async ({ page }) 
   await expect(page.getByText("Self managed")).toBeVisible();
   await expect(page.getByText("appdb")).toBeVisible();
 
-  // Tên group ở tab Logs là link sang trang CloudWatch Logs (spec Logs 3.8)
   const errorGroup = `/aws/rds/instance/${createdId}/error`;
   await page.getByRole("tab", { name: "Logs" }).click();
   await expect(page.getByRole("link", { name: errorGroup })).toHaveAttribute(

@@ -1,8 +1,6 @@
 import { lines } from "#shared/utils/format.ts";
 import { DATA_SOURCE_TYPES, RUNTIMES, VTL_VERSION, type Runtime } from "./constants.ts";
 
-// Code mẫu khi tạo resolver / function và schema mẫu khi tạo API (spec mục 4)
-
 export interface ResolverCode {
   code?: string; // JS
   request?: string; // VTL
@@ -15,7 +13,7 @@ const VTL_RESPONSE = "$util.toJson($ctx.result)";
 const jsRequest = (...body: string[]) =>
   lines("export function request(ctx) {", ...body.map((line) => `  ${line}`), "}", "", JS_RESPONSE);
 
-// Floci chỉ chuyển tham số sang Lambda qua request Invoke; resolver không code nhận event rỗng (spec 7 #6)
+// Floci only passes arguments to Lambda through the Invoke request; a resolver without code gets an empty event
 const TEMPLATES: Record<string, Record<Runtime, ResolverCode>> = {
   [DATA_SOURCE_TYPES.none]: {
     js: { code: jsRequest("return { payload: ctx.args };") },
@@ -78,7 +76,6 @@ const TEMPLATES: Record<string, Record<Runtime, ResolverCode>> = {
 export const templateFor = (dataSourceType: string, runtime: Runtime): ResolverCode =>
   TEMPLATES[dataSourceType]?.[runtime] ?? TEMPLATES[DATA_SOURCE_TYPES.none][runtime];
 
-// Resolver pipeline: before / after bao quanh các function, kết quả là của function cuối
 export const PIPELINE_TEMPLATE: Record<Runtime, ResolverCode> = {
   [RUNTIMES.js]: {
     code: lines(
@@ -111,7 +108,6 @@ export const STARTER_SCHEMA = lines(
 
 const CODE_FIELDS = ["code", "request", "response"] as const;
 
-// Người dùng chưa sửa code (còn trống hoặc đúng mẫu trước): đổi data source / runtime thì thay mẫu mới
 export const isUntouched = (values: ResolverCode, template: ResolverCode) =>
   CODE_FIELDS.every((field) => {
     const value = values[field] ?? "";

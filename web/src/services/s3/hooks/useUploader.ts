@@ -12,8 +12,7 @@ import type { PickedFile } from "../uploadFiles.ts";
 import { useInvalidateObjects } from "./useObjects.ts";
 import { useS3Client } from "./useS3Service.ts";
 
-// Trước khi bấm Upload: danh sách nháp của trang. Sau đó: một lượt trong hàng đợi chung,
-// vẫn chạy tiếp khi rời trang.
+// Before Upload: the page's draft list. After: a batch in the shared queue that keeps running after leaving the page
 export function useUploader(bucket: string, prefix: string) {
   const s3 = useS3Client();
   const invalidateObjects = useInvalidateObjects();
@@ -30,7 +29,6 @@ export function useUploader(bucket: string, prefix: string) {
 
   const onFinished = () => invalidateObjects(bucket);
 
-  // Đã bấm Upload thì danh sách cố định; muốn thêm file thì mở lượt upload mới
   const add = (files: PickedFile[]) => {
     if (batch) return;
     setDraft((list) => {
@@ -42,8 +40,8 @@ export function useUploader(bucket: string, prefix: string) {
   const remove = (ids: number[]) =>
     setDraft((list) => list.filter((item) => !ids.includes(item.id)));
 
-  // Lần đầu tạo lượt mới; các lần sau chạy lại những file lỗi/bị hủy của lượt đó
-  // kmsKeyId: có thì mã hóa SSE-KMS bằng key đó ("" = aws/s3); chỉ áp cho lượt mới
+  // First call creates a batch; later calls retry its failed / canceled files.
+  // kmsKeyId only applies to a new batch ("" = aws/s3)
   const start = (kmsKeyId?: string) => {
     if (batch) return void runBatch(s3, batch.id, onFinished);
     setBatchId(startBatch(s3, { bucket, prefix, items: draft, kmsKeyId }, onFinished));

@@ -111,7 +111,6 @@ function ResolverEditor({
       }),
     ),
   );
-  // Code chưa lưu: rời trang (Cancel, breadcrumb, đóng tab) thì hỏi lại; lưu xong đi thẳng
   const leaveBlocker = useLeaveGuard(form.formState.isDirty);
   const functionOptions = functions.flatMap(({ functionId, name }) =>
     functionId ? [{ value: functionId, label: name ?? functionId }] : [],
@@ -169,11 +168,10 @@ function ResolverEditor({
                         addButtonText='Add function'
                         empty='No functions.'
                         onAddButtonClick={() => field.onChange([...field.value, ""])}
-                        // Thứ tự dòng = thứ tự chạy: thêm Move up / down cạnh Remove
                         customRowActions={({ item, itemIndex, ref }) => (
                           <ButtonDropdown
                             ref={ref}
-                            // Nút mũi tên cần tên cho trình đọc màn hình
+                            // Arrow-only buttons need an accessible name for screen readers
                             ariaLabel={`More actions for function ${functionOptions.find((option) => option.value === item)?.label ?? itemIndex + 1}`}
                             items={[
                               { id: MOVE.up, text: "Move up", disabled: itemIndex === 0 },
@@ -236,7 +234,7 @@ function ResolverEditor({
   );
 }
 
-// Resolver lấy từ ListResolvers của type, không GetResolver: field chưa có resolver thì 404 (spec 7 #17)
+// Read the resolver from the type's ListResolvers, not GetResolver: Floci returns 404 for a field without a resolver
 export function ResolverPage() {
   const { apiId = "", typeName = "", fieldName = "" } = useParams();
   const resolvers = useResolvers(apiId, [typeName]);
@@ -248,7 +246,6 @@ export function ResolverPage() {
     { text: `${typeName}.${fieldName}`, href: appsyncRoutes.resolver(apiId, typeName, fieldName) },
   ]);
 
-  // Ba truy vấn: lấy cái đang tải / lỗi đầu tiên để hiện trạng thái trang (API không có → not found)
   const pending =
     [resolvers, dataSources, functions].find((query) => query.isLoading || query.isError) ??
     resolvers;

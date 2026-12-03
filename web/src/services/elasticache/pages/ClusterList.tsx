@@ -48,7 +48,6 @@ function ClusterName({
   );
 }
 
-// Copy endpoint ngay trong ô: việc dev làm nhiều nhất ở màn này
 const EndpointCell = ({ cluster }: { cluster: Cluster }) =>
   copyable(cluster.endpoint && addressText(cluster.endpoint));
 
@@ -114,7 +113,6 @@ export function ClusterList() {
       cell: (cluster) => <Figure>{cluster.nodes.length}</Figure>,
     },
   ];
-  // Khung hẹp: tầng 1 là tên + engine; tầng 2 là endpoint (vẫn copy được) và số node, xám
   const compactColumns: TableProps.ColumnDefinition<Cluster>[] = [
     {
       ...nameColumn,
@@ -124,7 +122,7 @@ export function ClusterList() {
           secondary={
             <SpaceBetween direction='horizontal' size='xxs' alignItems='center'>
               {cluster.endpoint && <EndpointCell cluster={cluster} />}
-              {/* SpaceBetween cần key từ con: chữ trần phải bọc thẻ */}
+              {/* SpaceBetween needs keyed children: wrap bare text in an element */}
               {cluster.endpoint && <span>{DETAIL_SEPARATOR}</span>}
               <span>{pluralize(cluster.nodes.length, "node")}</span>
             </SpaceBetween>

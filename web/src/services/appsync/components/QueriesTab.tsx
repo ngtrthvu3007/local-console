@@ -152,7 +152,7 @@ export interface QueryDraft {
 
 interface Props {
   api: GraphqlApi;
-  // Giữ ở trang chi tiết: đổi tab (vd sang Settings tạo API key) không mất query đang gõ
+  // Lives in the detail page so switching tabs (e.g. to Settings to create an API key) keeps the query being typed
   draft: QueryDraft;
   onDraftChange: (draft: QueryDraft) => void;
 }
@@ -204,7 +204,7 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
       setAlert(QUERY_ALERTS.subscription);
       return;
     }
-    // Token Cognito chỉ sống khoảng 1 giờ: hết hạn thì đăng xuất để hiện lại form đăng nhập
+    // Cognito tokens last about 1 hour: sign out on expiry to show the sign-in form again
     if (
       cognitoToken &&
       authType === AUTH_TYPES.cognito &&

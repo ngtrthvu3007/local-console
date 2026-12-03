@@ -3,8 +3,6 @@ import { literal, type CodeSample } from "@shared/codeSamples.ts";
 
 const SAMPLE_KEY = "greeting";
 const SAMPLE_VALUE = "hello";
-// Cache không đi qua AWS SDK: app nối thẳng bằng client Redis. URL đặt trong
-// biến môi trường để đổi được giữa máy dev và docker compose
 const URL_VARIABLE = "REDIS_URL";
 const URL_NOTE = `${URL_VARIABLE} overrides it (e.g. inside docker compose)`;
 

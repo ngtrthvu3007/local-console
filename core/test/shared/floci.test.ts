@@ -21,7 +21,6 @@ describe("flociUrl", () => {
   });
 });
 
-// Floci giả: trả manifest, health, ghi lại request reset
 let floci: http.Server;
 let baseUrl: string;
 const requests: string[] = [];

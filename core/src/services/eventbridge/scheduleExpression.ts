@@ -2,10 +2,9 @@ import { nounFor } from "#shared/utils/format.ts";
 import { isWholeNumberIn } from "#shared/validation/schemas.ts";
 import { RATE_UNITS, type RateUnit, type ScheduleKind } from "./constants.ts";
 
-// Các ô nhập của form, tách khỏi chuỗi at() / rate() / cron() mà Scheduler lưu
 interface ScheduleTiming {
   kind: ScheduleKind;
-  atTime: string; // yyyy-mm-ddThh:mm:ss, theo timezone của schedule
+  atTime: string; // yyyy-mm-ddThh:mm:ss in the schedule's timezone
   rateValue: string;
   rateUnit: RateUnit;
   cron: string;
@@ -25,7 +24,7 @@ const CRON_PATTERN = /^cron\((.+)\)$/;
 const AT_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 
 const RATE_VALUE = { min: 1 };
-// AWS đòi số ít khi giá trị là 1: rate(1 hour), rate(5 hours)
+// AWS wants the singular unit for 1: rate(1 hour), rate(5 hours)
 export function buildExpression(timing: ScheduleTiming): string {
   if (timing.kind === "at") return `at(${timing.atTime.trim()})`;
   if (timing.kind === "cron") return `cron(${timing.cron.trim()})`;
@@ -33,7 +32,6 @@ export function buildExpression(timing: ScheduleTiming): string {
   return `rate(${value} ${nounFor(value, timing.rateUnit.slice(0, -1), timing.rateUnit)})`;
 }
 
-// Biểu thức đọc từ Scheduler → các ô của form; không đọc được thì để cron cho dev tự sửa
 export function parseExpression(expression: string): ScheduleTiming {
   const at = AT_PATTERN.exec(expression);
   if (at) return { ...DEFAULT_TIMING, kind: "at", atTime: at[1] ?? "" };
@@ -50,7 +48,7 @@ export function parseExpression(expression: string): ScheduleTiming {
   return { ...DEFAULT_TIMING, kind: "cron", cron: cron?.[1] ?? expression };
 }
 
-// Lỗi của từng ô theo loại lịch; cú pháp chi tiết (cron 6 trường…) do Scheduler kiểm
+// Detailed syntax (6-field cron…) is left to Scheduler to validate
 export function timingErrors(
   timing: ScheduleTiming,
 ): Partial<Record<keyof ScheduleTiming, string>> {

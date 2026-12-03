@@ -61,7 +61,7 @@ export function useRoutes(apiId: string) {
   });
 }
 
-// Thao tác trong một API: xong thì làm mới mọi query của API đó, và Lambda (có thể vừa thêm quyền)
+// Also refresh Lambda: the operation may have added an invoke permission
 function useApiMutation<TVariables, TResult>(
   version: ApiVersion,
   apiId: string,
@@ -134,7 +134,7 @@ export const useDeleteMethod = (apiId: string) =>
   );
 
 interface SaveRouteInput {
-  routeId?: string; // có thì là sửa
+  routeId?: string;
   values: RouteValues;
   authorization: Authorization;
 }
@@ -158,7 +158,7 @@ export const useDeleteRoute = (apiId: string) =>
   );
 
 interface SaveAuthorizerInput {
-  current?: AuthorizerRow; // có thì là sửa
+  current?: AuthorizerRow;
   values: AuthorizerValues;
 }
 

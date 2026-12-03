@@ -12,12 +12,11 @@ interface Props {
   cancelHref: string;
   actionText: string;
   loading?: boolean;
-  disabledReason?: string; // có lý do thì khóa nút chính và hiện lý do
-  onSubmit: () => Promise<unknown>; // thường là form.handleSubmit(...)
+  disabledReason?: string;
+  onSubmit: () => Promise<unknown>;
   children: ReactNode;
 }
 
-// Trang form đầy đủ (Create / Edit): Cancel về cancelHref, Enter hoặc nút chính thì submit
 export function FormPage(props: Props) {
   const {
     title,

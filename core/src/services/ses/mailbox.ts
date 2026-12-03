@@ -5,7 +5,7 @@ import { ADDRESS_SEPARATOR, UNNAMED_ATTACHMENT } from "./constants.ts";
 
 export { sentAt };
 
-// Mail SendRawEmail chỉ có RawData, mail bị chặn chỉ có RejectReason (spec 7 #6, #17) nên mọi field khác đều có thể thiếu
+// SendRawEmail mail only has RawData and blocked mail only RejectReason, so any other field may be missing
 const addressListSchema = z.array(z.string()).nullish();
 
 const emailSchema = z.object({
@@ -51,7 +51,7 @@ export function recipientsOf(email: Email): string[] {
 }
 
 export function matchesSearch(email: Email, search: string): boolean {
-  // Ô tìm rỗng phải giữ cả mail không có field để tìm (mail bị chặn chỉ có RejectReason)
+  // An empty search must keep mail without searchable fields (blocked mail only has RejectReason)
   if (!search) return true;
   const searchText = search.toLowerCase();
 
@@ -68,7 +68,7 @@ export interface HeaderLine {
 const joinAddresses = (addresses: string[] | null | undefined) =>
   addresses?.join(ADDRESS_SEPARATOR);
 
-// Mail không có RawData thì không có header gốc: dựng lại từ field Floci đã tách sẵn
+// Mail without RawData has no original headers: rebuild them from the fields Floci already parsed
 export function headersFromFields(email: Email): HeaderLine[] {
   const lines = [
     { name: "From", value: email.Source },
@@ -106,14 +106,14 @@ export async function readEmail(email: Email): Promise<EmailContent> {
   try {
     return await contentFromMime(email.RawData);
   } catch {
-    // RawData hỏng (base64 sai, MIME lỗi): vẫn xem được phần Floci đã tách sẵn
+    // Broken RawData (bad base64, bad MIME): still show the fields Floci parsed
     return contentFromFields(email);
   }
 }
 
 async function contentFromMime(rawData: string): Promise<EmailContent> {
   const bytes = Uint8Array.fromBase64(rawData);
-  // Chỉ tải postal-mime khi mở mail có RawData
+  // Load postal-mime only when opening mail with RawData
   const { default: PostalMime } = await import("postal-mime");
   const mime = await PostalMime.parse(bytes);
 
@@ -128,7 +128,7 @@ async function contentFromMime(rawData: string): Promise<EmailContent> {
     attachments: mime.attachments.map((attachment) => ({
       fileName: attachment.filename ?? UNNAMED_ATTACHMENT,
       mimeType: attachment.mimeType,
-      // attachmentEncoding mặc định cho ArrayBuffer, riêng lịch (.ics) là Uint8Array; type của postal-mime có cả string dù không xảy ra
+      // attachmentEncoding defaults to ArrayBuffer, but calendars (.ics) are Uint8Array; postal-mime's type also allows string, which never happens
       content: attachment.content as EmailAttachment["content"],
     })),
   };
@@ -143,12 +143,12 @@ const contentFromFields = (email: Email): EmailContent => ({
   attachments: [],
 });
 
-// Mail SendRawEmail không có Subject/Destination: phải đọc MIME mới có để hiện trong danh sách
+// SendRawEmail mail has no Subject / Destination: parse the MIME to show them in the list
 export function needsMimeFields(email: Email): boolean {
   return Boolean(email.RawData) && !email.RejectReason && (!email.Subject || !email.Destination);
 }
 
-// Không ghi đè giá trị Floci đã trả: chỉ điền chỗ còn thiếu
+// Don't overwrite values Floci returned: only fill the gaps
 export function withMimeFields(email: Email, fields: Pick<EmailContent, "subject" | "to">): Email {
   return {
     ...email,
@@ -162,7 +162,7 @@ export function rawText(rawData: string): string {
   try {
     return base64ToUtf8(rawData);
   } catch {
-    // base64 sai: tab Raw vẫn hiện nguyên chuỗi (spec 5)
+    // Bad base64: the Raw tab still shows the original string
     return rawData;
   }
 }

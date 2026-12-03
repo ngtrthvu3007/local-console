@@ -8,7 +8,7 @@ import {
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của Parameter Store trên UI. Tên dạng path để kiểm ?name=. Dọn bằng SDK ở afterAll
+// Path-style name to exercise ?name=. afterAll cleans up via the SDK
 
 const root = `/${uniqueName("param")}`;
 const host = `${root}/db-host`;

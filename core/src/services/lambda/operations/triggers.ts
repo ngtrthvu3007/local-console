@@ -39,7 +39,6 @@ export interface TriggerServices {
   secrets: SecretsService;
 }
 
-// streamArn: ARN stream của bảng (DynamoDB) hoặc của Kinesis stream đã chọn
 export type AddTriggerInput = TriggerFormOutput & { streamArn?: string };
 
 export interface FunctionRef {
@@ -47,7 +46,7 @@ export interface FunctionRef {
   arn: string;
 }
 
-// S3 không có API sửa từng rule: đọc cả cấu hình của bucket, sửa danh sách rồi ghi lại
+// S3 has no per-rule API: read the bucket's whole config, edit the list, write it back
 async function updateBucketRules(
   s3: S3Service,
   bucket: string,
@@ -65,7 +64,6 @@ const listS3Triggers = async (s3: S3Service, functionArn: string) =>
     .filter(({ rule }) => targetsFunction(rule, functionArn))
     .map(({ bucket, rule }, index) => s3Row(bucket, rule, index));
 
-// Chỉ gọi danh sách API khi policy có nguồn API Gateway
 async function listApiGatewayTriggers(
   lambda: LambdaService,
   apigateway: ApiGatewayService,
@@ -76,13 +74,13 @@ async function listApiGatewayTriggers(
 
   const { rows, failures } = await apigateway.listApis();
   const hasUnknownApi = sources.some(({ apiId }) => !rows.some(({ id }) => id === apiId));
-  // API không thấy có thể thuộc nửa bị lỗi: để lỗi hiện ra thay vì báo nhầm là đã xóa
+  // A missing API may belong to the half that failed: surface the error instead of wrongly showing it as deleted
   if (hasUnknownApi && failures.length > 0) throw failures[0].error;
 
   return apigatewayTriggerRows(sources, rows);
 }
 
-// Mọi nguồn gọi function, kể cả ARN có version / alias
+// Includes ARNs with a version / alias
 export async function listTriggers(
   { lambda, s3, sns, eventbridge, cognito, apigateway, secrets }: TriggerServices,
   { name, arn }: FunctionRef,
@@ -100,7 +98,7 @@ export async function listTriggers(
   return rows.flat();
 }
 
-// Floci không cần AddPermission như AWS: S3, SQS, DynamoDB gọi được function mà không cần policy
+// Unlike AWS, Floci needs no AddPermission: S3, SQS and DynamoDB invoke the function without a policy
 export async function addTrigger(
   { lambda, s3 }: Pick<TriggerServices, "lambda" | "s3">,
   { name, arn }: FunctionRef,

@@ -30,7 +30,6 @@ import {
 } from "@localconsole/core/sqs";
 import { PollModal } from "./MessageModals.tsx";
 
-// Panel chi tiết: body đầy đủ, system attribute (FIFO có group ID, dedup ID, sequence number)
 function MessageDetails({ message }: { message: Message }) {
   const systemAttributes = Object.entries(message.Attributes ?? {}).map(([label, value]) => ({
     label,
@@ -89,7 +88,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
         opened.open(message.MessageId!);
       }}
     >
-      {/* Message đang mở in đậm: Table của Cloudscape không có kiểu dòng "đang mở" riêng */}
+      {/* Cloudscape Table has no "open row" style */}
       {message.MessageId === opened.openId ? (
         <strong>{messageIdPreview(message)}</strong>
       ) : (
@@ -108,7 +107,6 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
     receivedColumn,
     { id: "body", header: "Body", cell: bodyPreview },
   ];
-  // Khung hẹp: tầng 1 là ID, tầng 2 là thời điểm gửi · body, xám
   const compactColumns: TableProps.ColumnDefinition<Message>[] = [
     {
       id: "id",
@@ -126,7 +124,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
 
   const barActions: BarAction[] = [
     refreshAction(peek),
-    // Ghim: tab không có nút chính, khung hẹp không gom Poll vào menu một mục
+    // Pinned: the tab has no primary button, and narrow layouts shouldn't fold Poll into a one-item menu
     { id: "poll", text: "Poll for messages", pinned: true, onClick: () => setPolling(true) },
   ];
 

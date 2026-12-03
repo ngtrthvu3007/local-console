@@ -4,19 +4,19 @@ import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { SES_TOOLS } from "./tools/ses.ts";
 import { SQS_TOOLS } from "./tools/sqs.ts";
 
-// Thêm service = một file trong tools/ + một dòng ở đây
+// Adding a service = one file in tools/ + one line here
 const TOOL_GROUPS: ToolGroup[] = [FLOCI_TOOLS, RESET_TOOLS, SQS_TOOLS, SES_TOOLS];
 
 export class McpQueryError extends Error {}
 
 export interface ToolFilter {
-  services?: string[]; // không có = mọi nhóm trừ reset
+  services?: string[]; // absent = every group except reset
   readOnly: boolean;
 }
 
 export function selectTools({ services, readOnly }: ToolFilter) {
   const ids = TOOL_GROUPS.map((group) => group.id);
-  // Báo lỗi thay vì lặng lẽ bỏ qua: gõ nhầm "sqs,sse" thì agent không thấy tool SES mà không biết vì sao
+  // Fail instead of silently ignoring: a typo like "sqs,sse" would hide the SES tools with no explanation
   const unknown = (services ?? []).filter((id) => !ids.includes(id));
   if (unknown.length)
     throw new McpQueryError(

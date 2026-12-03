@@ -72,7 +72,6 @@ function QueueView({
     { id: QUEUE_TABS.settings, label: "Settings", content: <SettingsTab queue={queue} /> },
   ];
 
-  // Queue là DLQ của queue khác thì có thêm nút redrive
   const barActions: BarAction[] = [
     ...(sourceNames.length
       ? [{ id: MODALS.redrive, text: "Start DLQ redrive", onClick: () => setModal(MODALS.redrive) }]
@@ -120,7 +119,7 @@ function QueueView({
 
 export function QueueDetail() {
   const { queue: queueName = "" } = useParams();
-  // Auto refresh nằm ở tab Messages nhưng làm mới cả số message trên header
+  // Auto refresh lives on the Messages tab but also refreshes the header's message counts
   const [autoRefresh, setAutoRefresh] = useState(false);
   const details = useQueue(queueName, autoRefresh);
 

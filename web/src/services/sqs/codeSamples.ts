@@ -9,8 +9,8 @@ import {
 import type { Queue } from "@localconsole/core/sqs";
 
 const WAIT_SECONDS = 10;
-// SDK v3 mặc định gửi tới host trong queue URL và cảnh báo khi nó khác
-// AWS_ENDPOINT_URL; tắt đi để mọi lệnh theo endpoint của môi trường
+// SDK v3 sends to the queue URL's host by default and warns when it differs from
+// AWS_ENDPOINT_URL; turn that off so every call uses the environment's endpoint
 const QUEUE_URL_NOTE = "Send to AWS_ENDPOINT_URL, not to the queue URL's host";
 
 export function queueSample(queue: Queue): CodeSample {

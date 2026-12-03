@@ -44,6 +44,6 @@ export const createKmsService = (kms: KMSClient) => ({
     verifyMac,
     getPublicKey,
   }),
-  // Không nhận tham số: react-query gọi queryFn kèm context, không được lọt vào keyId
+  // Takes no arguments: react-query calls queryFn with its context, which must not leak into keyId
   listAliases: () => listAliases(kms),
 });

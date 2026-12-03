@@ -7,13 +7,12 @@ import {
   PORT_RANGE,
 } from "./constants.ts";
 
-// Floci nhận cấu hình sai mà AWS từ chối (spec 7 #11): form tự chặn để URL local không trả 502
+// Floci accepts configs AWS rejects; validate here so the local URL doesn't return 502
 
 const PATH_PREFIX = "/";
-// Giới hạn Comment của AWS
 const DESCRIPTION_MAX_LENGTH = 128;
 
-// AWS coi path pattern có và không có "/" đầu là một
+// AWS treats path patterns with and without a leading "/" as the same
 const withoutPrefix = (path: string) =>
   path.startsWith(PATH_PREFIX) ? path.slice(PATH_PREFIX.length) : path;
 
@@ -22,7 +21,7 @@ const settingsShape = {
     .string()
     .trim()
     .max(DESCRIPTION_MAX_LENGTH, `Use at most ${DESCRIPTION_MAX_LENGTH} characters.`),
-  // AWS từ chối root object bắt đầu bằng "/", Floci thì nhận
+  // AWS rejects a root object starting with "/"; Floci accepts it
   defaultRootObject: z
     .string()
     .trim()
@@ -30,7 +29,6 @@ const settingsShape = {
   spa: z.boolean(),
 };
 
-// SPA trả root object cho 403 / 404, nên cần có root object
 const spaNeedsRoot = <T extends { spa: boolean; defaultRootObject: string }>(values: T) =>
   !values.spa || Boolean(values.defaultRootObject);
 const SPA_ROOT_ERROR = { path: ["spa"], message: "Set a default root object first." };
@@ -41,10 +39,8 @@ export const createDistributionSchema = z
   .object({ bucket: z.string().min(1, "Choose a bucket."), ...settingsShape })
   .refine(spaNeedsRoot, SPA_ROOT_ERROR);
 
-// Origin path: rỗng, hoặc bắt đầu "/" và không kết thúc "/" (luật AWS)
 const isOriginPath = (path: string) =>
   !path || (path.startsWith(PATH_PREFIX) && !path.endsWith(PATH_PREFIX));
-// Custom origin chỉ là tên host: protocol và path có field riêng
 const HOST_ONLY = /^[^/:\s]+$/;
 
 export const originSchema = (existingIds: readonly string[]) =>
@@ -78,7 +74,6 @@ export const originSchema = (existingIds: readonly string[]) =>
     });
 export type OriginForm = z.input<ReturnType<typeof originSchema>>;
 
-// editingDefault: behavior mặc định không có path, chỉ đổi origin
 export const behaviorSchema = (existingPaths: readonly string[], editingDefault = false) =>
   z.object({
     path: editingDefault
@@ -98,7 +93,7 @@ export const behaviorSchema = (existingPaths: readonly string[], editingDefault 
     originId: z.string().min(1, "Choose an origin."),
   });
 
-// Mỗi dòng một path; bỏ dòng trống, thiếu "/" đầu thì thêm (Floci nhận, AWS từ chối — spec 7 #4)
+// Add a missing leading "/" (Floci accepts it, AWS rejects it)
 export const invalidationSchema = z.object({
   paths: z
     .string()

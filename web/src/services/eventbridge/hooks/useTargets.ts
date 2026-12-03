@@ -49,13 +49,12 @@ export function useRemoveTargets(bus: string, rule: string) {
   );
 }
 
-// Ô chọn target dùng chung cho rule và schedule
 export const TARGET_KIND_OPTIONS = ADDABLE_TARGET_KINDS.map((kind) => ({
   value: kind,
   label: TARGET_KINDS[kind],
 }));
 
-// excludeBus: bus của rule, bỏ khỏi danh sách để event không quay vòng lại chính nó
+// excludeBus: the rule's own bus, removed so events don't loop back into it
 export function useTargetOptions(excludeBus?: string) {
   const functions = useFunctions();
   const queues = useQueues();

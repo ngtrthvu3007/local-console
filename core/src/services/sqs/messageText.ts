@@ -3,7 +3,7 @@ import { formatDate, truncate } from "#shared/utils/format.ts";
 import { reformatJson } from "#shared/utils/json.ts";
 import { BODY_PREVIEW_LENGTH, MESSAGE_ATTRIBUTES, MESSAGE_ID_PREVIEW_LENGTH } from "./constants.ts";
 
-// System attribute thời gian của SQS là epoch mili giây: SentTimestamp, ApproximateFirstReceiveTimestamp
+// SQS time system attributes are epoch milliseconds: SentTimestamp, ApproximateFirstReceiveTimestamp
 const TIMESTAMP_ATTRIBUTE_SUFFIX = "Timestamp";
 const WHITESPACE_RUN = /\s+/g;
 

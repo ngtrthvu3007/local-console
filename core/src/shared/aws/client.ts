@@ -6,8 +6,8 @@ export interface AwsClientConfig {
   endpoint: string;
 }
 
-// Nơi gọi truyền class SDK của service, nên SDK chỉ tải cùng nơi dùng (web: chunk của trang).
-// endpoint: web đi qua proxy /aws, server gọi thẳng Floci
+// Callers pass the service's SDK class, so the SDK only loads where it's used (web: the page's chunk).
+// endpoint: web goes through the /aws proxy, server calls Floci directly
 export const awsClient = <T>(
   Client: new (config: AwsClientConfig) => T,
   { region, endpoint }: { region: string; endpoint: string },

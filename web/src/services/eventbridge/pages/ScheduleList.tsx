@@ -55,7 +55,7 @@ export function ScheduleList() {
   const setEnabled = useSetSchedulesEnabled();
   const [modal, setModal] = useState<Modal>(null);
 
-  // Floci trả danh sách rỗng cho group không có (AWS báo lỗi), nên tự so với danh sách group
+  // Floci returns an empty list for a missing group (AWS errors), so compare with the group list
   const unknownGroup = Boolean(group) && Boolean(groups.data) && !groups.data?.includes(group);
   const createGroup = unknownGroup ? undefined : group;
 
@@ -141,7 +141,6 @@ export function ScheduleList() {
     },
     { id: "state", header: "State", cell: (row) => <EnabledStatus enabled={row.enabled} /> },
   ];
-  // Khung hẹp: tầng 1 là tên + state, tầng 2 là group + đích
   const compactColumns: TableProps.ColumnDefinition<ScheduleRow>[] = [
     {
       ...nameColumn,
@@ -188,7 +187,6 @@ export function ScheduleList() {
     { value: ALL_GROUPS, label: "All groups" },
     ...(groups.data ?? []).map((name) => ({ value: name })),
   ];
-  // Group default không xóa được; "All groups" không phải một group
   const canDeleteGroup = Boolean(group) && !unknownGroup && group !== DEFAULT_SCHEDULE_GROUP;
 
   const header = (
@@ -205,7 +203,7 @@ export function ScheduleList() {
   const filter = (
     <SpaceBetween size='s'>
       <FormField label='Schedule group'>
-        {/* Khung hẹp: ô chọn (cao 44px trên phone) một hàng riêng, nút (cao 32px) ở hàng dưới, để khỏi lệch nhau */}
+        {/* Narrow layout: the select (44px tall on phones) and the button (32px) go on separate rows so they don't misalign */}
         <SpaceBetween
           size='xs'
           direction={compact ? "vertical" : "horizontal"}

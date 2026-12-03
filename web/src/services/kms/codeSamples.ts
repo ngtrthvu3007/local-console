@@ -119,7 +119,6 @@ function macSample(key: string, algorithm: string): CodeSample {
   };
 }
 
-// Code cho thẻ Connect theo cách dùng của key; reference là alias đầu tiên hoặc KeyId
 export function keySample(meta: KeyInfo, reference: string): CodeSample {
   if (meta.KeyUsage === KEY_USAGES.sign) {
     return signSample(reference, meta.SigningAlgorithms?.[0] ?? "");

@@ -45,7 +45,7 @@ const SECRET_ITEMS = [
   },
 ];
 
-// Giá trị có sẵn của client mà danh sách chuẩn không có (vd scope custom) vẫn phải hiện để Edit không gỡ
+// Existing values missing from the standard list (e.g. custom scopes) must still show so Edit doesn't remove them
 const optionsWith = (standard: readonly string[], current: string[]) =>
   [...new Set([...standard, ...current])].map((value) => ({ value }));
 
@@ -154,7 +154,7 @@ function ClientFormView({
   });
 
   const flowItems = Object.entries(OAUTH_FLOWS);
-  // client_credentials có sẵn (tạo bằng script / IaC) không có ô, được giữ nguyên trong form
+  // Existing client_credentials (from scripts / IaC) has no field but is kept in the form
   const keptFlows = oauthFlows.filter((flow) => !(flow in OAUTH_FLOWS));
 
   return (

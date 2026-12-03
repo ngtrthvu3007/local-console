@@ -8,7 +8,6 @@ export interface RouteRow {
   integrationId?: string;
   integrationType?: string;
   integrationUri?: string;
-  // WebSocket: trả kết quả function cho client (two-way)
   twoWay: boolean;
 }
 

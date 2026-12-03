@@ -10,7 +10,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function CreateGroupModal({ onCreated, onDismiss }: Props) {
   const createGroup = useCreateGroup();
   const form = useZodForm(createGroupSchema, { name: "" });

@@ -2,7 +2,7 @@ import { servicePath, withQuery } from "#shared/utils/paths.ts";
 
 export const SSM_SERVICE_ID = "ssm";
 
-// Tên parameter có "/" nên đưa vào query string (như ?key= của S3)
+// Parameter names contain "/", so they go in the query string (like S3's ?key=)
 export const SEARCH_PARAMS = { name: "name" } as const;
 
 export const SSM_ROUTE_PATTERNS = {

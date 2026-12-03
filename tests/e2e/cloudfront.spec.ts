@@ -15,9 +15,7 @@ import {
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { choose, confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của CloudFront trên UI (spec CloudFront 3, 8): tạo distribution từ trang bucket có SPA →
-// URL local phục vụ deep link → thêm origin + behavior /api/* → invalidation → tắt → xóa.
-// Không trỏ origin vào bucket đã xóa: HeadBucket 404 làm trình duyệt ghi console.error
+// Don't point an origin at a deleted bucket: HeadBucket 404 makes the browser log console.error
 
 const HOME = "<h1>home</h1>";
 const PING = "pong";
@@ -36,7 +34,7 @@ let region = "";
 let flociPublicUrl = "";
 let id = "";
 
-// Như localUrl của console: host cố định, port của Floci
+// Like the console's localUrl: fixed host, Floci's port
 const localUrl = (path = "") => {
   const url = new URL(flociPublicUrl);
   url.hostname = `${id.toLowerCase()}.cloudfront.localhost.floci.io`;
@@ -61,7 +59,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  // Distribution còn sót khi test giữa chừng fail: tắt rồi xóa
+  // Distributions left by a test that failed midway: disable, then delete
   const current = id
     ? await cloudfront.send(new GetDistributionConfigCommand({ Id: id })).catch(() => undefined)
     : undefined;
@@ -91,7 +89,7 @@ test("creates a single-page app distribution from the bucket page", async ({ pag
   await page.getByRole("button", { name: "Create distribution" }).last().click();
 
   await expect(flash(page)).toContainText("Created distribution");
-  // Flashbar hiện trước khi chuyển trang: chờ URL của distribution rồi mới đọc id
+  // The flashbar shows before navigation: wait for the distribution URL before reading the id
   await expect(page).toHaveURL(/\/cloudfront\/distributions\/[A-Z0-9]+$/);
   id = page.url().split("/").pop() ?? "";
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(id);

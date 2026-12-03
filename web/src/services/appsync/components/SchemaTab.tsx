@@ -18,7 +18,7 @@ const EDITOR_HEIGHT_PX = 420;
 interface Props {
   apiId: string;
   compact: boolean;
-  // Giữ ở trang chi tiết: Tabs chỉ render tab đang mở, đổi tab sẽ mất bản nháp
+  // Lives in the detail page: Tabs renders only the active tab, so switching would drop the draft
   draft?: string;
   onDraftChange: (draft?: string) => void;
 }
@@ -28,7 +28,6 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
   const save = useSaveSchema(apiId);
   const saved = schema.data ?? STARTER_SCHEMA;
   const text = draft ?? saved;
-  // API chưa có schema: cho lưu ngay schema mẫu
   const changed = draft !== undefined ? draft !== schema.data : schema.data === null;
 
   const resolvers = useResolvers(apiId, typeNames);
@@ -42,18 +41,15 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
       }));
 
   const submit = () =>
-    save.mutate(
-      text,
-      // Lỗi chỉ hiện ở Alert trong khối Schema (danh sách lỗi của Floci), không thêm flash
-      {
-        ...notifyOutcome({
-          success: "Saved schema",
-          errorHeader: "Couldn't save schema",
-          then: () => onDraftChange(undefined),
-        }),
-        onError: undefined,
-      },
-    );
+    save.mutate(text, {
+      ...notifyOutcome({
+        success: "Saved schema",
+        errorHeader: "Couldn't save schema",
+        then: () => onDraftChange(undefined),
+      }),
+      // Errors show only in the Schema block's Alert (Floci's error list), not as a flash
+      onError: undefined,
+    });
 
   const header = (
     <Header
@@ -91,7 +87,7 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
             </Alert>
           )}
           {schema.isLoading && <Spinner />}
-          {/* Đọc lỗi (không phải "chưa có schema"): không hiện schema mẫu, lưu vào sẽ ghi đè schema thật */}
+          {/* Read failed (not "no schema yet"): don't show the sample, saving it would overwrite the real schema */}
           {schema.isError && (
             <ErrorState error={schema.error} onRetry={() => void schema.refetch()} />
           )}

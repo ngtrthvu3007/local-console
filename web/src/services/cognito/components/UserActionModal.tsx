@@ -52,13 +52,12 @@ interface Props {
   poolId: string;
   action: UserAction;
   usernames: readonly string[];
-  // Tên hiển thị của từng username (email pool: username là UUID)
+  // Display name per username (in email pools the username is a UUID)
   labelOf?: (username: string) => string;
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function UserActionModal({ poolId, action, usernames, labelOf, onDismiss, onDone }: Props) {
   const userActions = useUserActions(poolId);
   const copy = ACTION_COPY[action];

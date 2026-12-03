@@ -30,7 +30,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function LifecycleModal({ existingIds, saving, onSave, onDismiss }: Props) {
   const form = useZodForm(lifecycleSchema(existingIds), INITIAL_VALUES);
   const submit = form.handleSubmit(onSave);

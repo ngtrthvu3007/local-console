@@ -21,11 +21,11 @@ export const deleteIdentities = (ses: SESv2Client, names: readonly string[]) =>
     ses.send(new DeleteEmailIdentityCommand({ EmailIdentity: name })),
   );
 
-// "" = chưa có set mặc định (react-query không nhận kết quả undefined)
+// "" = no default set (react-query rejects undefined results)
 export const getIdentityConfigurationSet = async (ses: SESv2Client, name: string) =>
   (await ses.send(new GetEmailIdentityCommand({ EmailIdentity: name }))).ConfigurationSetName ?? "";
 
-// Không có configurationSet = gỡ set mặc định
+// No configurationSet = remove the default set
 export const setIdentityConfigurationSet = (
   ses: SESv2Client,
   { identity, configurationSet }: { identity: string; configurationSet?: string },

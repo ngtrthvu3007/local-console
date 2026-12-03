@@ -76,7 +76,6 @@ interface HiddenInputProps {
   onPick: (files: FileList | null) => void;
 }
 
-// Input chọn file/folder ẩn, mở bằng nút của Cloudscape
 function HiddenInput({ inputRef, folder, onPick }: HiddenInputProps) {
   const folderProps = folder ? { webkitdirectory: "" } : {};
   return (
@@ -88,7 +87,7 @@ function HiddenInput({ inputRef, folder, onPick }: HiddenInputProps) {
       {...folderProps}
       onChange={(event) => {
         onPick(event.target.files);
-        event.target.value = ""; // cho phép chọn lại cùng file
+        event.target.value = ""; // allows picking the same file again
       }}
     />
   );
@@ -105,7 +104,6 @@ export function UploadPage() {
     kmsKeyId: "",
   });
   const encryption = useWatch({ control: encryptionForm.control, name: "encryption" });
-  // ARN tay sai thì chặn trước khi upload
   const startUpload = encryptionForm.handleSubmit(({ encryption: type, kmsKeyId }) =>
     uploader.start(type === UPLOAD_ENCRYPTION.sseKms ? kmsKeyId : undefined),
   );
@@ -123,7 +121,7 @@ export function UploadPage() {
   const allUploaded = items.length > 0 && items.every((item) => item.status === "done");
   const backToBucket = () => navigate(s3Routes.bucket(bucket, { prefix }));
 
-  // FileDropzone không trả nội dung folder kéo vào nên tự đọc ở đây
+  // FileDropzone doesn't return dropped folder contents, so read them here
   const handleDrop = async (event: DragEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -187,7 +185,6 @@ export function UploadPage() {
     />
   );
 
-  // Kết quả do hàng đợi báo (kể cả khi đã rời trang), ở đây chỉ cần quay về bucket
   const secondaryAction = running ? (
     <Button onClick={uploader.cancel}>Cancel upload</Button>
   ) : (

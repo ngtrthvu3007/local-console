@@ -48,7 +48,7 @@ export function RuleList() {
   const setEnabled = useSetRulesEnabled();
   const [deleting, setDeleting] = useState(false);
 
-  // Floci trả danh sách rỗng cho bus không có (AWS báo lỗi), nên tự so với danh sách bus
+  // Floci returns an empty list for a missing bus (AWS errors), so compare with the bus list
   const unknownBus = Boolean(buses.data) && !buses.data?.some((item) => item.name === bus);
   const createBus = unknownBus ? undefined : bus;
   const busArn = buses.data?.find((item) => item.name === bus)?.arn ?? "";
@@ -132,7 +132,6 @@ export function RuleList() {
       cell: (rule) => <Figure>{rule.targets.toLocaleString()}</Figure>,
     },
   ];
-  // Khung hẹp: tầng 1 là tên + state, tầng 2 là type + số target
   const compactColumns: TableProps.ColumnDefinition<RuleRow>[] = [
     {
       ...nameColumn,

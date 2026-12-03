@@ -14,7 +14,7 @@ import {
 } from "@localconsole/core/shared";
 import { decodeJwt, isExpired, GROUPS_CLAIM, GROUPS_SEPARATOR } from "@localconsole/core/cognito";
 
-// exp / iat của JWT tính bằng giây
+// JWT exp / iat are in seconds
 const dateOf = (seconds?: number) => formatDate(seconds && seconds * MILLISECONDS_PER_SECOND);
 
 function TokenClaims({ token }: { token: string }) {
@@ -42,7 +42,7 @@ function TokenClaims({ token }: { token: string }) {
           },
         ]}
       />
-      {/* Copy để ngoài khung code: nó chép token gốc (cho header Authorization), không phải JSON */}
+      {/* Copy sits outside the code block: it copies the raw token (for the Authorization header), not the JSON */}
       <CodeView
         content={prettyJson({ header, payload })}
         highlight={jsonHighlight}

@@ -28,7 +28,6 @@ const MENU = { edit: "edit", delete: "delete" } as const;
 
 const SCHEMES: Record<OriginProtocol, string> = { "http-only": "http", "https-only": "https" };
 
-// <protocol>://<domain>:<port> của custom origin
 function customAddress(origin: Origin) {
   const protocol = protocolOf(origin);
   return `${SCHEMES[protocol]}://${origin.DomainName}:${portOf(origin, protocol)}`;
@@ -37,7 +36,6 @@ function customAddress(origin: Origin) {
 function OriginCell({ origin }: { origin: Origin }) {
   if (originTypeOf(origin) === ORIGIN_TYPES.custom) return <>{customAddress(origin)}</>;
 
-  // Bucket không thuộc Floci (domain khác dạng S3 của Floci) thì chỉ hiện domain
   const bucket = bucketOfOriginDomain(origin.DomainName ?? "");
   return bucket ? <BucketLink name={bucket} /> : <>{origin.DomainName}</>;
 }
@@ -55,7 +53,7 @@ export function OriginsTab({
   const update = useUpdateDistribution(id);
   const [selected, setSelected] = useState<Origin[]>([]);
   const [modal, setModal] = useState<"create" | (typeof MENU)[keyof typeof MENU] | null>(null);
-  // Lấy bản mới nhất của dòng đang chọn sau khi trang tải lại
+  // selectedItems keeps the stale row after a refetch; read the fresh one
   const target = origins.find((origin) => origin.Id === selected[0]?.Id);
   const usedBy = target && config ? behaviorsUsing(config, target.Id ?? "") : [];
 
@@ -68,7 +66,7 @@ export function OriginsTab({
       id: MENU.delete,
       text: "Delete",
       disabled: !target || usedBy.length > 0,
-      // Floci cho xóa rồi URL trả 502 "No origin matched the request." (spec 7 #11)
+      // Floci allows the delete, then the URL returns 502 "No origin matched the request."
       disabledReason: usedByText(usedBy),
     },
   ];

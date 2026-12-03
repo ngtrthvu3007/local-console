@@ -8,7 +8,7 @@ import {
 } from "@shared/codeSamples.ts";
 
 const SAMPLE_KEY = "hello.txt";
-// Floci phục vụ bucket theo đường dẫn, không theo subdomain: thiếu là lỗi DNS
+// Floci serves buckets path-style, not by subdomain: without it DNS fails
 const PATH_STYLE_NOTE = "Floci serves buckets on a path, not a subdomain";
 
 export const bucketSample = (bucket: string): CodeSample => ({

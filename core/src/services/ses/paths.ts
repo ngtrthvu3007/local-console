@@ -13,7 +13,7 @@ export const SEARCH_PARAMS = {
   email: "email",
   template: "template",
   configurationSet: "set",
-  search: "search", // điền sẵn ô tìm của hộp thư (link từ Cognito)
+  search: "search",
 } as const;
 
 const fullPath = servicePath(SES_SERVICE_ID);

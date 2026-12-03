@@ -10,7 +10,6 @@ import {
 } from "@localconsole/core/logs";
 import { useSendTestEvent } from "../hooks/useLogStreams.ts";
 
-// Chỉ mount khi mở
 export function SendTestEventModal({ group, onDismiss }: { group: string; onDismiss: () => void }) {
   const sendEvent = useSendTestEvent(group);
   const form = useZodForm(testEventSchema, { stream: DEFAULT_TEST_STREAM, message: "" });

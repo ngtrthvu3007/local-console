@@ -3,14 +3,14 @@ import { useApiFunctions } from "./useFunctions.ts";
 import { useResolvers } from "./useResolvers.ts";
 import { useSchemaTypes } from "./useSchema.ts";
 
-// Data source / function nào đang được resolver / function dùng: chặn xóa (spec 7 #8)
+// Block deleting data sources / functions still in use: Floci allows it, then queries fail
 export function useApiUsage(apiId: string) {
   const { schema, typeNames } = useSchemaTypes(apiId);
   const resolvers = useResolvers(apiId, typeNames);
   const functions = useApiFunctions(apiId);
   return {
     ...usageOf(resolvers.data ?? [], functions.data ?? []),
-    // Chưa tải xong thì chưa biết "đang dùng": khóa xóa (mở thẳng tab Data sources từ CloudFormation…)
+    // Usage is unknown until loaded, so keep delete locked (e.g. Data sources tab opened directly from CloudFormation)
     loading: schema.isLoading || resolvers.isPending || functions.isPending,
   };
 }

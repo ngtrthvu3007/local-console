@@ -17,7 +17,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function EditApiModal({ version, apiId, api, onDismiss }: Props) {
   const updateApi = useUpdateApi(version, apiId);
   const form = useZodForm(apiSchema, {

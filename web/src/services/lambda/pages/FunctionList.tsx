@@ -100,7 +100,6 @@ export function FunctionList() {
       cell: (item) => formatDate(item.LastModified),
     },
   ];
-  // Khung hẹp chỉ giữ tên và runtime
   const columns = compact
     ? [nameColumn, runtimeColumn]
     : [nameColumn, runtimeColumn, ...otherColumns];

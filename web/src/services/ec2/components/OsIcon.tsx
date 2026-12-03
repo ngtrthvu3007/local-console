@@ -12,13 +12,12 @@ import { SERVICE_GLYPH_SIZE_PX } from "@shared/constants.ts";
 
 interface OsStyle {
   icon: Icon;
-  color: string; // màu thương hiệu của OS, làm nền ô icon
+  color: string;
 }
 
 const GENERIC_OS: OsStyle = { icon: IconTerminal2, color: "#6B7280" };
 
-// Theo thứ tự: rule đầu khớp thì dùng. Tabler chỉ có logo cho 5 OS đầu; Rocky / SUSE / Alpine
-// dùng icon chung nhưng khác màu để vẫn phân biệt được
+// First matching rule wins. Tabler has logos only for the first 5 OSes; Rocky / SUSE / Alpine use a generic icon in a distinct color
 const OS_STYLES: { pattern: RegExp; style: OsStyle }[] = [
   { pattern: /amzn|al2023|amazon/i, style: { icon: IconBrandAmazon, color: "#FF9900" } },
   { pattern: /ubuntu/i, style: { icon: IconBrandUbuntu, color: "#E95420" } },
@@ -35,7 +34,7 @@ export function osStyleOf(image?: Image): OsStyle {
   return OS_STYLES.find(({ pattern }) => pattern.test(text))?.style ?? GENERIC_OS;
 }
 
-// Ô màu + glyph trắng, cùng kiểu icon service; chỉ để nhận diện nhanh nên ẩn khỏi screen reader (tên đã có chữ)
+// Decorative only (the OS name is in the text), so hidden from screen readers
 export function OsIcon({ image }: { image?: Image }) {
   const { icon: Glyph, color } = osStyleOf(image);
 

@@ -10,10 +10,9 @@ import type { Queue } from "@localconsole/core/sqs";
 interface Props {
   queues: readonly Queue[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteQueuesModal({ queues, onDismiss, onDone }: Props) {
   const deleteQueues = useDeleteQueues();
   const links = useQueueLinks(queues);

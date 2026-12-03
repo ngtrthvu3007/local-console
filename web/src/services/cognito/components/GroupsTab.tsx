@@ -84,7 +84,6 @@ export function GroupsTab({ poolId }: { poolId: string }) {
     },
   ];
 
-  // Khung hẹp: tầng 1 tên + precedence, tầng 2 mô tả
   const compactColumns: TableProps.ColumnDefinition<GroupType>[] = [
     {
       ...wideColumns[0],

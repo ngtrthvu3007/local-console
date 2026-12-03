@@ -7,10 +7,9 @@ import { useDeleteGroup, useSchedules } from "../hooks/useSchedules.ts";
 interface Props {
   group: string;
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteGroupModal({ group, onDismiss, onDone }: Props) {
   const deleteGroup = useDeleteGroup();
   const count = useSchedules(group).data?.length ?? 0;

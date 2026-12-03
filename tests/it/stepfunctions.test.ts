@@ -26,9 +26,8 @@ import {
 } from "@aws-sdk/client-eventbridge";
 import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Trang Step Functions của console đọc hết từ API này: DescribeExecution + GetExecutionHistory
-// (bảng Steps, link resource), ListExecutions (lọc status), StopExecution. Test giữ nguyên hình
-// event mà web/src/services/stepfunctions/steps.ts dựa vào.
+// Keeps the event shapes web/src/services/stepfunctions/steps.ts relies on: DescribeExecution + GetExecutionHistory
+// (Steps table, resource links), ListExecutions (status filter), StopExecution
 
 const ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
 const flowName = uniqueName("sfn-flow");
@@ -166,13 +165,13 @@ describe("execution history", () => {
       expect.arrayContaining(["Check", "Send", "Par", "B1", "B2", "Each", "Done"]),
     );
 
-    // Bảng Steps lấy tên resource từ tham số đã resolve của TaskScheduled
+    // The Steps table takes resource names from TaskScheduled's resolved parameters
     const scheduled = ofType(history, "TaskScheduled")[0]?.taskScheduledEventDetails;
     expect(scheduled).toMatchObject({ resourceType: "sqs", resource: "sendMessage" });
     expect(JSON.parse(scheduled?.parameters ?? "{}")).toMatchObject({ MessageBody: "from-it" });
     expect(scheduled?.parameters).toContain(queueName);
 
-    // Parallel: các bước của nhánh nối vào ParallelStateStarted; Map: vào MapIterationStarted
+    // Parallel: branch steps hang off ParallelStateStarted; Map: off MapIterationStarted
     const parallelStarted = ofType(history, "ParallelStateStarted")[0]!;
     const branchStarts = history.filter(
       (event) =>
@@ -187,7 +186,6 @@ describe("execution history", () => {
       0, 1,
     ]);
 
-    // Message đã tới queue thật
     const attributes = await sqs.send(
       new GetQueueAttributesCommand({
         QueueUrl: queueUrl,
@@ -252,7 +250,7 @@ describe("stopping and listing", () => {
       return described.status === "RUNNING" ? undefined : described;
     });
     expect(execution.status).toBe("SUCCEEDED");
-    // Tên state machine nằm ở vị trí 6 của ARN, cả Standard lẫn Express
+    // The state machine name is at ARN position 6, for both Standard and Express
     expect(executionArn.split(":")[6]).toBe(expressName);
   });
 });
@@ -282,7 +280,7 @@ describe("EventBridge rule target", () => {
       const list = await sfn.send(
         new ListExecutionsCommand({ stateMachineArn: machineArn(expressName) }),
       );
-      // Một execution đã có từ test Express ở trên; execution của rule là cái thứ hai
+      // One execution already exists from the Express test above; the rule's is the second
       return (list.executions?.length ?? 0) >= 2 ? list.executions : undefined;
     });
     expect(started.length).toBeGreaterThanOrEqual(2);

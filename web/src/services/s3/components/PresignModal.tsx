@@ -39,7 +39,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function PresignModal({ bucket, objectKey, onDismiss }: Props) {
   const s3 = useS3Service();
   const form = useZodForm(presignSchema, INITIAL_VALUES);
@@ -54,7 +53,6 @@ export function PresignModal({ bucket, objectKey, onDismiss }: Props) {
   });
   const { data: signed, reset } = presign;
 
-  // Đổi lựa chọn thì URL cũ không còn đúng
   useEffect(() => reset(), [reset, method, expiresIn]);
 
   const submit = form.handleSubmit((values) =>
@@ -68,7 +66,6 @@ export function PresignModal({ bucket, objectKey, onDismiss }: Props) {
       actionText='Create URL'
       cancelText='Close'
       loading={presign.isPending}
-      // URL đã khớp lựa chọn hiện tại thì không cần tạo lại; đổi lựa chọn để tạo URL mới
       disabled={Boolean(signed)}
       onSubmit={submit}
       onDismiss={onDismiss}

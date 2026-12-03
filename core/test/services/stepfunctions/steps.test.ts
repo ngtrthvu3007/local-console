@@ -3,11 +3,11 @@ import type { HistoryEvent } from "@aws-sdk/client-sfn";
 import { buildSteps, formatElapsed, type StepRow } from "#services/stepfunctions/steps.ts";
 import { taskResourceOf } from "#services/stepfunctions/taskResource.ts";
 
-// Event rút gọn từ GetExecutionHistory của Floci 2.4.0 (id, previousEventId, type, chi tiết)
+// Events trimmed from Floci 2.4.0 GetExecutionHistory (id, previousEventId, type, details)
 const START = new Date("2026-11-22T10:00:00.000Z").getTime();
 const at = (offsetMs: number) => new Date(START + offsetMs);
 let nextId = 0;
-// Floci bỏ vài trường AWS đánh dấu bắt buộc (region, resourceType của TaskFailed…): ép kiểu ở một chỗ
+// Floci omits some fields AWS marks required (region, TaskFailed resourceType…): cast in one place
 const event = (previousEventId: number, type: string, details: object = {}, offsetMs = 0) =>
   ({
     id: ++nextId,

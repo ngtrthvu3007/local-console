@@ -15,13 +15,13 @@ import {
 } from "@localconsole/core/kms";
 import { useKeyAction, type KeyRow } from "../hooks/useKeys.ts";
 
-// Floci bỏ qua trạng thái key ở service khác (spec 7 #3): nói trước khi tắt / xóa
+// Floci ignores key state in other services: warn before disabling / deleting
 const OTHER_SERVICES_NOTE =
   "Secrets, parameters, buckets, queues and other resources keep working with this key on Floci.";
 
 interface ActionConfig {
   text: string;
-  done: string; // thông báo thành công: "Disabled 1234…"
+  done: string;
   confirm?: { header: (label: string) => string; body: string };
 }
 
@@ -50,7 +50,6 @@ const ACTIONS: Record<KeyAction, ActionConfig> = {
 const isKeyAction = (id: string): id is KeyAction =>
   Object.values<string>(KEY_ACTIONS).includes(id);
 
-// Menu Actions dùng chung cho danh sách (dòng đang chọn) và trang chi tiết
 export function useKeyActions(row: KeyRow | undefined) {
   const mutation = useKeyAction();
   const [confirming, setConfirming] = useState<KeyAction | null>(null);

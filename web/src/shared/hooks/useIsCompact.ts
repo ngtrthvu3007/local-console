@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { COMPACT_WIDTH_PX } from "../constants.ts";
 
-// Đo khung chứ không đo màn hình: sidebar mở cũng làm khung hẹp. Callback ref vì phần tử có thể mount muộn
+// Measure the container, not the screen: an open sidebar narrows it too. Callback ref because the element may mount late
 export function useIsCompact(maxWidth = COMPACT_WIDTH_PX) {
   const [compact, setCompact] = useState(false);
 

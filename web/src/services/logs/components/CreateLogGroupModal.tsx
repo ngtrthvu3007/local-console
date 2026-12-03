@@ -14,7 +14,6 @@ import {
 } from "@localconsole/core/logs";
 import { useCreateLogGroup } from "../hooks/useLogGroups.ts";
 
-// Ô Retention dùng chung cho form tạo và Edit retention: chỉ có giá trị AWS cho phép
 export function RetentionSelect<TValues extends FieldValues>({
   control,
   name,
@@ -25,7 +24,6 @@ export function RetentionSelect<TValues extends FieldValues>({
   return <FormSelect control={control} name={name} label='Retention' options={RETENTION_OPTIONS} />;
 }
 
-// Chỉ mount khi mở
 export function CreateLogGroupModal({ onDismiss }: { onDismiss: () => void }) {
   const navigate = useNavigate();
   const createGroup = useCreateLogGroup();

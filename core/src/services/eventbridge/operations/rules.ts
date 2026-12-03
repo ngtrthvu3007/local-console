@@ -37,7 +37,7 @@ export interface AddTargetInput {
   arn: string;
   id: string;
   messageGroupId?: string; // queue FIFO
-  ecs?: EcsTarget; // target là cluster ECS: chạy task Fargate
+  ecs?: EcsTarget;
 }
 
 export interface PatternTestInput {
@@ -50,7 +50,7 @@ export const listRules = (events: EventBridgeClient, bus: string) =>
     const page = await events.send(
       new ListRulesCommand({ EventBusName: bus, NextToken: nextToken }),
     );
-    // Floci có thể bỏ EventBusName khỏi kết quả nên gán lại bus đã hỏi
+    // Floci may omit EventBusName, so set the bus that was queried
     return {
       items: (page.Rules ?? []).map((rule) => ({ ...toRule(rule), bus })),
       nextToken: page.NextToken,
@@ -65,7 +65,7 @@ export const listTargets = (events: EventBridgeClient, bus: string, rule: string
     return { items: page.Targets ?? [], nextToken: page.NextToken };
   });
 
-// Local ít rule nên đếm target từng rule song song
+// Few rules locally, so count targets per rule in parallel
 export async function listRuleRows(events: EventBridgeClient, bus: string): Promise<RuleRow[]> {
   const rules = await listRules(events, bus);
   return Promise.all(
@@ -78,11 +78,11 @@ export async function listRuleRows(events: EventBridgeClient, bus: string): Prom
 
 export const getRule = async (events: EventBridgeClient, bus: string, name: string) => ({
   ...toRule(await events.send(new DescribeRuleCommand({ EventBusName: bus, Name: name }))),
-  // Floci có thể bỏ EventBusName khỏi kết quả
+  // Floci may omit EventBusName from the result
   bus,
 });
 
-// PutRule ghi đè cả rule: sửa thì giữ trường form không có (RoleArn của rule do IaC tạo)
+// PutRule overwrites the whole rule: on edit keep fields the form lacks (RoleArn of IaC-made rules)
 export const putRule = (events: EventBridgeClient, input: PutRuleInput, existing?: Rule) =>
   events.send(
     new PutRuleCommand({
@@ -110,7 +110,7 @@ export const setRulesEnabled = (
     },
   );
 
-// AWS không cho xóa rule còn target, nên gỡ hết target trước
+// AWS won't delete a rule that has targets, so remove them first
 export async function deleteRule(events: EventBridgeClient, bus: string, rule: string) {
   const ids = (await listTargets(events, bus, rule)).map((target) => target.Id ?? "");
   if (ids.length)
@@ -147,14 +147,14 @@ export async function addTarget(
           Id: id,
           Arn: arn,
           SqsParameters: messageGroupId ? { MessageGroupId: messageGroupId } : undefined,
-          // AWS bắt buộc role cho target ECS; Floci không kiểm, dùng role thay thế như schedule
+          // AWS requires a role for ECS targets; Floci doesn't check, so use the placeholder role like schedules
           RoleArn: ecs ? DEFAULT_ROLE_ARN : undefined,
           EcsParameters: ecs ? ecsParameters(ecs) : undefined,
         },
       ],
     }),
   );
-  // PutTargets báo lỗi từng target ở đây chứ không ném
+  // PutTargets reports per-target errors here instead of throwing
   if (result.FailedEntryCount)
     throw new Error(result.FailedEntries?.[0]?.ErrorMessage ?? "Couldn't add the target");
 }

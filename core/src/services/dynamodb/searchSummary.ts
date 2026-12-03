@@ -17,7 +17,6 @@ function filterText(filter: FilterCondition) {
   return `${filter.attribute} ${operator} ${filter.value}`;
 }
 
-// Đọc lại điều kiện đang chạy thành một câu: "Query on status-index · status = DONE · 2 filters"
 export function searchSummary(table: string, search: ItemSearch, keys: IndexKeys): string {
   const target = search.indexName ?? table;
   const parts = [`${search.mode === "query" ? "Query" : "Scan"} on ${target}`];
@@ -34,13 +33,11 @@ export function searchSummary(table: string, search: ItemSearch, keys: IndexKeys
     }
     if (search.descending) parts.push("descending");
   }
-  // Một filter thì đọc nguyên văn, nhiều filter thì đếm cho câu khỏi dài
   if (search.filters.length === 1) parts.push(filterText(search.filters[0]));
   if (search.filters.length > 1) parts.push(pluralize(search.filters.length, "filter"));
   return parts.join(DETAIL_SEPARATOR);
 }
 
-// "12 returned, 50 scanned" khi filter bỏ bớt item, ngược lại chỉ "12 returned"
 export function resultSummary(pages: ItemPage[]): string {
   const returned = pages.reduce((total, page) => total + page.count, 0);
   const scanned = pages.reduce((total, page) => total + page.scannedCount, 0);

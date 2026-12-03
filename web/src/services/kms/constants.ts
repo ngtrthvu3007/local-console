@@ -1,7 +1,7 @@
 import type { StatusIndicatorProps } from "@cloudscape-design/components/status-indicator";
 import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 
-// Hằng không dính UI nằm ở core (MCP dùng chung); file này giữ phần hiển thị
+// UI-agnostic constants live in core (shared with MCP); this file holds the display ones
 
 export const KEY_STATE_STYLES: StatusStyles = {
   Enabled: { label: "Enabled", type: "success" },

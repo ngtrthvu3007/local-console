@@ -15,9 +15,6 @@ import { DeleteQueueCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/clie
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng nối SQS với service khác, đi trên UI như dev: SQS → Lambda, Lambda ↔ SQS, S3 → SQS,
-// và luồng lỗi poll → DLQ → redrive. Resource dọn bằng SDK ở afterAll để test lỗi giữa chừng vẫn sạch.
-
 const functionName = uniqueName("fn");
 const triggerQueue = uniqueName("queue");
 const dlq = uniqueName("dlq");
@@ -37,7 +34,7 @@ async function createQueue(page: Page, name: string, fifo = false) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-// Editor là Ace: gõ vào textarea ẩn của nó
+// The editor is Ace: type into its hidden textarea
 async function sendMessage(page: Page, queue: string, body: string) {
   await page.goto(`/sqs/queues/${queue}`);
   await page.getByRole("button", { name: "Send message" }).click();
@@ -107,7 +104,7 @@ test("add a Lambda trigger from the queue page and see the message in the functi
   await expect(page.getByRole("row", { name: new RegExp(functionName) })).toContainText("Enabled");
 
   await sendMessage(page, triggerQueue, `{"marker": "${MARKER}"}`);
-  // Lambda chạy thật trong container: lần đầu khởi động có thể mất vài giây
+  // Lambda runs in a real container: the first start can take a few seconds
   await page.goto(`/lambda/functions/${functionName}?tab=monitor`);
   await expect(async () => {
     await page.getByRole("button", { name: "Refresh" }).click();
@@ -159,8 +156,7 @@ test("S3 sends object events to a chosen queue; FIFO queues are locked", async (
   await page.getByRole("button", { name: "Upload", exact: true }).click();
   await expect(page.getByText("Uploaded", { exact: true })).toBeVisible();
 
-  // Tên queue ở cột Destination là link sang trang queue; peek thấy event của file vừa upload
-  // (bảng chỉ hiện 80 ký tự đầu của body, nên tìm theo eventSource)
+  // The table only shows the first 80 characters of the body, so search by eventSource
   await page.goto(`/s3/buckets/${bucket}?tab=properties`);
   await page.getByRole("link", { name: s3Queue, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/sqs/queues/${s3Queue}$`));
@@ -174,10 +170,10 @@ test("S3 sends object events to a chosen queue; FIFO queues are locked", async (
 
 test("failed messages move to the DLQ and redrive back", async ({ page }) => {
   await createQueue(page, dlq);
-  const source = s3Queue; // đã có message của S3, dùng tiếp làm queue nguồn
+  const source = s3Queue; // already holds S3's message, reused as the source queue
   await page.goto(`/sqs/queues/${source}?tab=settings`);
 
-  // Visibility 1 giây để message poll mà không xóa quay lại ngay
+  // 1-second visibility so a polled but undeleted message comes back right away
   await page.getByRole("button", { name: "Edit" }).first().click();
   let dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Visibility timeout" }).fill("1");
@@ -197,7 +193,7 @@ test("failed messages move to the DLQ and redrive back", async ({ page }) => {
   await page.getByRole("button", { name: "Poll for messages" }).click();
   dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/After 1 receive they move to the DLQ/)).toBeVisible();
-  // Lần poll sau khi hết visibility: message đã nhận đủ số lần thì sang DLQ, poll rỗng
+  // Poll after visibility expires: a message received enough times moves to the DLQ, so the poll is empty
   await expect(async () => {
     await dialog.getByRole("button", { name: "Poll again" }).click();
     await expect(dialog.getByText("No messages available")).toBeVisible({ timeout: 8_000 });

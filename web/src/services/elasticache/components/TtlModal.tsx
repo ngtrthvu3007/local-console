@@ -9,7 +9,7 @@ import { TTL_MODES, TTL_SECONDS, ttlSchema } from "../redisSchemas.ts";
 interface Props {
   cluster: string;
   name: string;
-  ttl: number | null; // TTL hiện tại, điền sẵn
+  ttl: number | null;
   onDismiss: () => void;
 }
 
@@ -18,7 +18,6 @@ const MODE_ITEMS = [
   { value: TTL_MODES.expire, label: "Expire in" },
 ];
 
-// Chỉ mount khi mở
 export function TtlModal({ cluster, name, ttl, onDismiss }: Props) {
   const setTtl = useSetTtl(cluster, name);
 

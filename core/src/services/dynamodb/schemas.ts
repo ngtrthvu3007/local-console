@@ -26,7 +26,6 @@ import {
 } from "./constants.ts";
 import type { IndexKeys } from "./keys.ts";
 
-// Tên bảng và tên index cùng một luật
 const resourceName = (noun: string) =>
   z
     .string()
@@ -45,7 +44,6 @@ export const createTableSchema = z
   .object({
     name: resourceName("table"),
     partitionKey: keyField,
-    // Sort key để trống tên = không có sort key
     sortKey: keyField,
     indexes: z.array(
       z.object({ name: z.string().trim(), partitionKey: keyField, sortKey: keyField }),
@@ -61,11 +59,11 @@ export const createTableSchema = z
     const addIssue = issueAdder(context);
     if (!values.partitionKey.name)
       addIssue(["partitionKey", "name"], "Enter a partition key name.");
-    // "Customer managed key" mà để mặc định thì thành key AWS managed: bắt chọn key
+    // "Customer managed key" left at default would become the AWS managed key, so require a key
     if (values.encryption === TABLE_ENCRYPTION.customer && !values.kmsKeyId)
       addIssue(["kmsKeyId"], "Choose a KMS key.");
 
-    // DynamoDB bắt buộc: cùng một tên attribute thì cùng kiểu, ở bảng và mọi index
+    // DynamoDB requires one type per attribute name across the table and every index
     const typeByName = new Map<string, KeyType>();
 
     const checkType = (key: z.infer<typeof keyField>, path: (string | number)[]) => {
@@ -104,9 +102,6 @@ export const createTableSchema = z
 
 export type CreateTableForm = z.input<typeof createTableSchema>;
 
-// ---------- Điều kiện tìm item ----------
-
-// Giá trị nhập phải hợp với kiểu: Number là số, Boolean là true/false
 function valueProblem(type: KeyType | FilterValueType, value: string): string | undefined {
   if (type === "N" && !NUMBER_TEXT_PATTERN.test(value.trim())) return "Enter a number.";
   if (type === "BOOL" && !BOOLEAN_TEXTS.includes(value.trim())) return "Enter true or false.";
@@ -117,7 +112,7 @@ export const itemSearchSchema = (keysFor: (indexName: string) => IndexKeys) =>
   z
     .object({
       mode: z.enum([SEARCH_MODES.scan, SEARCH_MODES.query] as [SearchMode, SearchMode]),
-      indexName: z.string(), // "" = bảng
+      indexName: z.string(),
       partitionKeyValue: z.string(),
       sortKey: z.object({
         operator: enumOfKeys<SortKeyOperator>(SORT_KEY_OPERATORS),
@@ -190,7 +185,7 @@ export type ItemSearchForm = z.input<ReturnType<typeof itemSearchSchema>>;
 
 export const importTooLargeMessage = `The file must be at most ${formatBytes(IMPORT_MAX_BYTES)}.`;
 
-// zod vẫn chạy refine khi length(1) đã hỏng, nên kiểm bằng every để không lỗi khi chưa có file
+// zod still runs refine after length(1) fails, so check with every to avoid crashing when no file is chosen
 export const importSchema = z.object({
   files: z
     .array(z.instanceof(File))
@@ -202,8 +197,6 @@ export const importSchema = z.object({
     .refine((files) => files.every((file) => file.size <= IMPORT_MAX_BYTES), importTooLargeMessage),
   format: z.enum([ITEM_FORMATS.dynamodb, ITEM_FORMATS.json]),
 });
-
-// ---------- TTL, Stream, trigger từ trang bảng ----------
 
 export const ttlSchema = z
   .object({ enabled: z.boolean(), attributeName: z.string().trim() })

@@ -20,19 +20,18 @@ import {
   publishInputSchema,
 } from "./contract.ts";
 
-// Payload thử tới 1 MB; JSON escape có thể làm body lớn hơn
+// Test payloads up to 1 MB; JSON escaping can make the body larger
 const BODY_LIMIT = "4mb";
 const BASIC_AUTH_PREFIX = "Basic ";
 
 const brokerParams = z.object({ broker: z.string().min(1) });
 const nameParams = brokerParams.extend({ name: z.string().min(1) });
 
-// Cầu nối tới API quản lý của RabbitMQ: trình duyệt bị chặn CORS và cần đăng nhập
+// Bridge to the RabbitMQ management API: the browser is blocked by CORS and needs credentials
 export function rabbitRouter(callRabbit: CallRabbit): Router {
   const router = Router();
   router.use(express.json({ limit: BODY_LIMIT }));
 
-  // Broker của request + user/pass trình duyệt gửi kèm (header Authorization: Basic …)
   function rabbitFor(request: Request): Rabbit {
     const { broker } = brokerParams.parse(request.params);
     const authorization = request.headers.authorization;

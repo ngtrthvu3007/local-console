@@ -36,13 +36,11 @@ const TYPE_ITEMS = Object.entries(KEY_TYPES).map(([value, { label, description }
   description,
 }));
 
-// Key bất đối xứng: chọn ký hoặc mã hóa
 const ASYMMETRIC_USAGE_ITEMS = [KEY_USAGES.sign, KEY_USAGES.encrypt].map((value) => ({
   value,
   label: KEY_USAGE_LABELS[value],
 }));
 
-// Cách dùng cố định theo loại key (bất đối xứng mặc định là ký)
 const USAGE_OF_TYPE: Record<KeyType, KeyUsage> = {
   symmetric: KEY_USAGES.encrypt,
   asymmetric: KEY_USAGES.sign,
@@ -61,7 +59,6 @@ export function CreateKey() {
   useBreadcrumbs([...kmsBaseCrumbs, { text: "Create key", href: kmsRoutes.createKey }]);
   const navigate = useNavigate();
   const createKey = useCreateKey();
-  // Alias của mọi key để chặn trùng
   const allAliases = useAllAliases().data;
   const existing = useMemo(
     () => (allAliases ?? []).flatMap(({ AliasName }) => (AliasName ? [AliasName] : [])),
@@ -73,12 +70,10 @@ export function CreateKey() {
   const spec = useWatch({ control: form.control, name: "spec" });
   const specs = specsFor(type, usage);
 
-  // Đổi loại key thì đặt lại cách dùng mặc định của loại đó
   useEffect(() => {
     form.setValue("usage", USAGE_OF_TYPE[type]);
   }, [type, form]);
 
-  // KeySpec cũ không hợp với loại / cách dùng mới thì chọn cái đầu tiên
   useEffect(() => {
     if (!specs.includes(spec)) form.setValue("spec", specs[0]);
   }, [specs, spec, form]);

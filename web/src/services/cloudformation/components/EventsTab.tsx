@@ -36,7 +36,7 @@ export function EventsTab({ stack, running }: { stack: string; running: boolean 
   const shown = (events.data ?? []).filter(
     (event) => !failuresOnly || isFailed(event.ResourceStatus),
   );
-  // Không sort: nhiều event cùng mili giây
+  // No sorting: many events share the same millisecond
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount } =
     useCollection<StackEvent>(shown, {
       filtering: {
@@ -51,9 +51,9 @@ export function EventsTab({ stack, running }: { stack: string; running: boolean 
       event.ResourceType === NESTED_STACK_TYPE && event.PhysicalResourceId
         ? stackNameOfArn(event.PhysicalResourceId)
         : undefined;
-    // Event của chính stack cũng mang type Stack
+    // The stack's own events also carry the nested stack type
     if (!child || child === stack) return event.LogicalResourceId;
-    // Nguyên nhân gốc nằm trong events của stack con
+    // The root cause lives in the nested stack's events
     return (
       <Link href={cloudformationRoutes.stack(child)} onFollow={follow}>
         {event.LogicalResourceId}

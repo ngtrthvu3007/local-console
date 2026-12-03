@@ -8,6 +8,6 @@ import {
   rebootBroker,
 } from "./operations/brokers.ts";
 
-// Chỉ phần AWS (broker). Dữ liệu RabbitMQ đi qua API của console server (server/src/routes/rabbitmq)
+// AWS side only (brokers). RabbitMQ data goes through the console server API (server/src/routes/rabbitmq)
 export const createMqService = (mq: MqClient) =>
   bindClient(mq, { listBrokers, getBroker, createBroker, deleteBrokers, rebootBroker });

@@ -1,10 +1,9 @@
-/* Lý do có thể nhiều dòng, rất dài */
 .cfn-reason {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
-/* ResponsiveTable cho ngắt ở mọi chỗ */
+/* ResponsiveTable allows breaks anywhere; keep this on one line */
 .cfn-nowrap {
   white-space: nowrap;
 }

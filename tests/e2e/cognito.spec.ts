@@ -6,16 +6,14 @@ import {
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { choose, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của trang Cognito trên UI: tạo pool đăng nhập bằng email → app client mặc định → user mật khẩu tạm
-// → Test sign-in bằng email → đặt mật khẩu mới → có token → xóa pool. Pool dọn bằng SDK ở afterAll để test lỗi
-// giữa chừng vẫn sạch (pool này không có domain nên xóa thẳng được)
+// afterAll deletes the pool via the SDK; it has no domain, so it can be deleted directly
 
 const pool = uniqueName("pool");
 const client = uniqueName("client");
 const email = `${uniqueName("user")}@example.com`;
 const TEMPORARY_PASSWORD = "Temp-Passw0rd!";
 const NEW_PASSWORD = "Fresh-Passw0rd!";
-// Floci không trả NextToken cho ListUserPools: một trang tối đa là đủ
+// Floci returns no NextToken for ListUserPools: one max-size page is enough
 const LIST_POOLS_PAGE_SIZE = 60;
 
 test.afterAll(async () => {
@@ -54,7 +52,7 @@ test("sign in with a temporary password, set a new one, then delete the pool", a
   await expect(flash(page).getByText(/^Created user /)).toBeVisible();
   await expect(page.getByText("Force change password")).toBeVisible();
 
-  // Gõ email ở Username: console tự trả lời NEW_PASSWORD_REQUIRED bằng username nội bộ của Floci
+  // Type the email as Username: the console answers NEW_PASSWORD_REQUIRED with Floci's internal username
   await page.getByRole("button", { name: "Test sign-in" }).click();
   const signIn = page.getByRole("dialog", { name: "Test sign-in" });
   await choose(page, signIn, /App client/, { name: new RegExp(client) });

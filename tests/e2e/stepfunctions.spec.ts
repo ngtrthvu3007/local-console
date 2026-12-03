@@ -19,11 +19,6 @@ import {
 import { ACCOUNT_ID, consoleConfig, viaConsole } from "../it/helpers.ts";
 import { choose, expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của Step Functions trên UI: danh sách → state machine → Start execution với input →
-// bảng Steps (Parallel, Map, link tới queue) → mở bước để xem input / output → chạy lỗi, xem
-// error + cause → Stop execution đang chạy → thêm state machine làm target của rule EventBridge.
-// Resource dọn bằng SDK ở afterAll để test lỗi giữa chừng vẫn sạch.
-
 const flow = uniqueName("flow");
 const waiter = uniqueName("wait");
 const queue = uniqueName("queue");
@@ -147,7 +142,6 @@ test("a run shows every step, nests branches and iterations, and opens a step", 
   }
   await expect(page.getByText("Branch #0")).toBeVisible();
   await expect(page.getByText("Iteration #1")).toBeVisible();
-  // Bước Task link sang queue đã gọi
   await expect(page.getByRole("link", { name: queue })).toBeVisible();
 
   await page.getByRole("link", { name: "Send", exact: true }).click();
@@ -171,9 +165,9 @@ test("a failed run shows error and cause, and the failing step", async ({ page }
 
 test("the Status filter narrows the executions list", async ({ page }) => {
   await page.goto(`/stepfunctions/statemachines/${flow}`);
-  // Chỉ đếm trong bảng: ô lọc cũng hiện chữ "Failed" khi đã chọn
+  // Count in the table only: the filter also shows "Failed" once selected
   const rows = page.locator("table");
-  // Hai lần chạy ở các test trước: một Succeeded, một Failed
+  // Two runs from earlier tests: one Succeeded, one Failed
   await expect(rows.getByText("Succeeded", { exact: true })).toHaveCount(1);
   await expect(rows.getByText("Failed", { exact: true })).toHaveCount(1);
 
@@ -187,13 +181,12 @@ test("a running execution can be stopped", async ({ page }) => {
   await page.goto(`/stepfunctions/statemachines/${waiter}`);
   await startExecution(page, {});
 
-  // exact: thanh trên cùng cũng có chữ "Floci 2.4.0 · Running"
+  // exact: the top bar also says "Floci 2.4.0 · Running"
   await expect(page.getByText("Running", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Stop execution" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Stop execution" }).click();
   await expect(flash(page)).toContainText("Stopped execution");
   await expect(page.getByText("Aborted").first()).toBeVisible();
-  // Đã dừng thì không còn nút Stop
   await expect(page.getByRole("button", { name: "Stop execution" })).toHaveCount(0);
 });
 
@@ -209,7 +202,6 @@ test("the state machine can be the target of an EventBridge rule", async ({ page
   await dialog.getByRole("button", { name: "Add target" }).click();
   await expect(flash(page)).toContainText("Added target");
 
-  // Target hiện dạng link sang trang state machine
   await page.getByRole("link", { name: flow }).click();
   await expect(page.getByRole("heading", { level: 1, name: flow })).toBeVisible();
 });

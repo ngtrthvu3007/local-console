@@ -4,11 +4,11 @@ import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useClearSms } from "../hooks/useSms.ts";
 
 interface Props {
-  count: number; // số tin đang thấy, của region này
+  count: number;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. DELETE /_aws/sns của Floci chỉ có xóa hết, không nhận id (spec SMS 7 #2)
+// Floci's DELETE /_aws/sns only clears everything, no per-id delete
 export function ClearSmsModal({ count, onDismiss }: Props) {
   const clear = useClearSms();
 

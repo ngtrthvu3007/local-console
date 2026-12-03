@@ -6,7 +6,7 @@ import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { useKeyPolicy } from "../hooks/useKeys.ts";
 
-// Chỉ xem: Floci không bắt buộc quyền nên sửa policy không có tác dụng (spec mục 2)
+// Read-only: Floci doesn't enforce permissions, so editing the policy has no effect
 export function PolicyTab({ keyId }: { keyId: string }) {
   const policy = useKeyPolicy(keyId);
 

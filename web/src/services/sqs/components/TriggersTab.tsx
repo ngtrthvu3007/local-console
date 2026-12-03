@@ -15,7 +15,6 @@ import { useQueueTriggers } from "../hooks/useQueueTriggers.ts";
 import type { Queue } from "@localconsole/core/sqs";
 import { AddTriggerModal } from "./AddTriggerModal.tsx";
 
-// Chỉ xem và thêm; bật/tắt, xóa làm ở tab Triggers của Lambda (giống DynamoDB)
 export function TriggersTab({ queue }: { queue: Queue }) {
   const { ref, compact } = useIsCompact();
   const triggers = useQueueTriggers(queue);

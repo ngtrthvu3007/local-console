@@ -21,9 +21,6 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Đúng các luồng của trang Schedules: group, rate đẩy vào queue, bật / tắt bằng GetSchedule +
-// UpdateSchedule (giữ trường form không có), at() tự xóa, xóa group kéo theo schedule
-
 const group = uniqueName("group");
 const rateName = uniqueName("rate");
 const atName = uniqueName("at");
@@ -36,7 +33,7 @@ let sqs: SQSClient;
 let queueUrl: string;
 let queueArn: string;
 
-// Giống toUpdateInput của console: request = GetSchedule + phần thay đổi
+// Same as the console's toUpdateInput: request = GetSchedule + the changes
 const toUpdate = (current: GetScheduleCommandOutput, changes: object) => ({
   Name: current.Name,
   GroupName: current.GroupName,

@@ -38,7 +38,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function AddDestinationModal({ set, onDismiss }: Props) {
   const follow = useFollow();
   const add = useAddDestination();
@@ -51,13 +50,12 @@ export function AddDestinationModal({ set, onDismiss }: Props) {
     arn: "",
   });
   const kind = useWatch({ control: form.control, name: "kind" });
-  // Đổi loại đích thì bỏ resource đã chọn: ARN của loại kia không dùng được
   useEffect(() => form.setValue("arn", ""), [kind, form]);
 
   const options =
     kind === "sns"
       ? (topics.data ?? []).map((topic) => ({ value: topic.arn, label: topic.name }))
-      : // SES (và Floci) chỉ nhận bus default làm đích
+      : // SES (and Floci) only accept the default bus as a destination
         (buses.data ?? [])
           .filter((bus) => bus.name === DEFAULT_BUS_NAME)
           .map((bus) => ({ value: bus.arn, label: bus.name }));

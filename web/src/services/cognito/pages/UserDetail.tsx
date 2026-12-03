@@ -56,14 +56,13 @@ const GENERAL_COLUMNS = 3;
 interface AttributeRow {
   name: string;
   value: string;
-  lines?: string[]; // identities: mỗi phần tử một dòng
+  lines?: string[];
 }
 
 const identitiesSchema = z.array(
   z.looseObject({ providerName: z.string().optional(), userId: z.string().optional() }),
 );
 
-// identities là chuỗi JSON; hỏng hoặc sai dạng thì hiện nguyên chuỗi, không bỏ mất
 function identityLines(value: string): string[] {
   try {
     const identities = identitiesSchema.safeParse(JSON.parse(value)).data;
@@ -71,7 +70,7 @@ function identityLines(value: string): string[] {
     if (identities)
       return identities.map((item) => [item.providerName, item.userId].join(IDENTITY_SEPARATOR));
   } catch {
-    // JSON hỏng: rơi xuống trả nguyên chuỗi
+    // Invalid JSON: fall through and return the raw string
   }
 
   return [value];
@@ -107,7 +106,7 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
     setMembership.mutate(
       { add: false, pairs: [{ username, group }] },
       notifyBulkOutcome({
-        // runEach nuốt lỗi nên phải xét count: 0 nghĩa là chưa gỡ được
+        // runEach swallows errors, so check count: 0 means nothing was removed
         success: (result) =>
           result.count
             ? `Removed ${label} from ${group}`

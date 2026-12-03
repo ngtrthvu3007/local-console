@@ -10,7 +10,7 @@ const COPY_CONFIG_LABEL = "Copy configuration";
 const JSON_INDENT = 2;
 
 export function ConnectYourAgent() {
-  // Theo origin trang đang mở: user đổi cổng console vẫn chép đúng URL
+  // Page origin, so the copied URL follows whatever port the console runs on
   const url = `${window.location.origin}${ROUTES.mcp}`;
 
   const tabs: TabsProps.Tab[] = [

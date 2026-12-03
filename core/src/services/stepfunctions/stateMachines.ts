@@ -2,7 +2,7 @@ import type { StateMachineType } from "@aws-sdk/client-sfn";
 import { ARN_SEPARATOR } from "#shared/utils/arn.ts";
 import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
 
-// …:execution:<state machine>:<name>, Express …:express:<state machine>:<id>:<id> → tên ở vị trí 6
+// …:execution:<state machine>:<name>, Express …:express:<state machine>:<id>:<id> → index 6
 const EXECUTION_ARN_MACHINE_INDEX = 6;
 
 export interface StateMachine {

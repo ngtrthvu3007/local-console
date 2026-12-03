@@ -6,7 +6,7 @@ import { SECURE_STRING } from "@localconsole/core/ssm";
 
 const MASK = "••••••••";
 
-// Floci trả SecureString dạng rõ (spec 7 #7): console tự che như AWS
+// Floci returns SecureString in plaintext: mask it like AWS
 export function ParameterValue({ type, value }: { type?: string; value: string }) {
   const [shown, setShown] = useState(false);
 

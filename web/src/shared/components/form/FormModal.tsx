@@ -8,15 +8,14 @@ interface Props {
   actionText: string;
   cancelText?: string;
   loading?: boolean;
-  disabled?: boolean; // khóa nút chính khi không còn gì để gửi
+  disabled?: boolean;
   size?: ModalProps.Size;
   onSubmit: () => void;
   onDismiss: () => void;
   children: ReactNode;
 }
 
-// Modal chứa form, chỉ mount khi mở: mỗi lần mở là form mới với giá trị ban đầu.
-// Enter trong ô nhập cũng submit.
+// Mount only while open so every open starts a fresh form
 export function FormModal(props: Props) {
   const { header, actionText, cancelText, loading, disabled, size, onSubmit, onDismiss, children } =
     props;
@@ -41,7 +40,7 @@ export function FormModal(props: Props) {
         }}
       >
         <SpaceBetween size='m'>{children}</SpaceBetween>
-        {/* Form có nhiều ô thì chỉ submit bằng Enter khi có nút submit; nút thật nằm ở footer */}
+        {/* With several inputs, Enter submits only if the form has a submit button; the real one is in the footer */}
         <button type='submit' hidden aria-hidden tabIndex={-1} disabled={disabled || loading} />
       </form>
     </Modal>

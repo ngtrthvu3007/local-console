@@ -81,7 +81,7 @@ function KeyList({ manager }: { manager: KeyManager }) {
       selection: { trackBy: (row) => keyIdOfRow(row) },
     });
 
-  // Lấy bản mới nhất của dòng đang chọn: selectedItems giữ trạng thái cũ, menu sẽ khóa sai
+  // Use the latest copy of the selected row: selectedItems holds stale state and the menu would lock wrongly
   const selectedId =
     collectionProps.selectedItems?.[0] && keyIdOfRow(collectionProps.selectedItems[0]);
   const selected = keys.data?.find((row) => keyIdOfRow(row) === selectedId);
@@ -106,7 +106,6 @@ function KeyList({ manager }: { manager: KeyManager }) {
     { id: "usage", header: "Key usage", cell: (row) => keyUsageLabel(row.meta.KeyUsage) },
   ];
 
-  // Khung hẹp: tầng 2 là ID, loại, cách dùng, màu xám
   const compactColumns: TableProps.ColumnDefinition<KeyRow>[] = [
     {
       id: "alias",

@@ -22,7 +22,7 @@ async function shardIterator(kinesis: KinesisClient, stream: string, view: DataV
   return ShardIterator ?? "";
 }
 
-// from: vị trí đã chọn (đọc mới) hoặc NextShardIterator của trang trước. Iterator hết hạn sau 5 phút
+// from: the chosen start position, or the previous page's NextShardIterator (expires after 5 minutes)
 export async function readRecords(
   kinesis: KinesisClient,
   stream: string,
@@ -33,7 +33,6 @@ export async function readRecords(
   const { Records = [], NextShardIterator } = await kinesis.send(
     new GetRecordsCommand({ ShardIterator: iterator, Limit: RECORDS_PAGE_SIZE }),
   );
-  // Record gzip (subscription filter của CloudWatch Logs) giải nén trước khi trả
   const records = await Promise.all(
     Records.map(async (record) =>
       record.Data ? { ...record, Data: await gunzipIfGzip(record.Data) } : record,

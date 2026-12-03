@@ -26,12 +26,11 @@ const AUTH_OPTIONS = Object.values(AUTH_TYPES).map((value) => ({
   label: AUTH_LABELS[value],
 }));
 
-// Chỉ mount khi mở; chỉ mở được khi auth mặc định là một trong ba kiểu console sửa được
 export function AuthorizationModal({ api, onDismiss }: { api: GraphqlApi; onDismiss: () => void }) {
   const { region } = useLoadedConfig();
   const update = useUpdateApi();
   const pools = useUserPools();
-  // Modal chỉ mở khi auth mặc định sửa được, nên phần tử đầu luôn là auth mặc định
+  // The modal opens only for an editable default auth, so the first entry is always the default
   const [defaultType = AUTH_TYPES.apiKey, ...enabled] = authTypesOf(api);
   const form = useZodForm(authorizationSchema, {
     defaultType,

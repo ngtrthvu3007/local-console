@@ -20,7 +20,6 @@ import {
 import { asFolderKey } from "./helpers.ts";
 import { overlapMessage, overlappingRule, type NotificationRule } from "./notificationRules.ts";
 
-// Tên một mục trong folder: không rỗng, không chứa "/"
 const itemName = z
   .string()
   .trim()
@@ -51,7 +50,6 @@ export const createBucketSchema = z.object({
   name: bucketNameSchema,
   versioning: z.enum([VERSIONING_STATUS.disabled, VERSIONING_STATUS.enabled]),
   tags: z.array(tagSchema),
-  // TagEditor tự validate tag; form chỉ giữ cờ hợp lệ của nó
   tagsValid: z.boolean().refine(Boolean, "Fix the tag errors above."),
   encryption: z.enum([ENCRYPTION_TYPES.sseS3, ENCRYPTION_TYPES.sseKms]),
   kmsKeyId: kmsKeyIdSchema,
@@ -64,7 +62,6 @@ export const renameSchema = (currentName: string) =>
     newName: itemName.refine((name) => name !== currentName, "Enter a different name."),
   });
 
-// Không cho copy/move vào đúng chỗ cũ
 export const transferSchema = (sourceBucket: string, sourcePrefix: string) =>
   z
     .object({
@@ -79,7 +76,7 @@ export const transferSchema = (sourceBucket: string, sourcePrefix: string) =>
       { message: "Pick a different destination.", path: ["destinationFolder"] },
     );
 
-// Metadata đi trong header: trình duyệt chỉ nhận Latin-1, AWS đòi US-ASCII; key phải là token header
+// Metadata travels in headers: browsers only accept Latin-1, AWS requires US-ASCII; keys must be header tokens
 const HEADER_VALUE = /^[\x20-\x7E]*$/;
 const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]*$/;
 const ASCII_ONLY = "Use ASCII characters only: S3 sends metadata as HTTP headers.";
@@ -116,7 +113,6 @@ export const notificationSchema = (existingIds: string[], existingRules: Notific
         addIssue("arn", `Enter the ARN of a ${target.label.toLowerCase()}.`);
     });
 
-// Ô số ngày: để trống là không dùng hành động đó
 const optionalDays = optionalWholeNumber(
   { min: MIN_LIFECYCLE_DAYS },
   `Enter a whole number of days, ${MIN_LIFECYCLE_DAYS} or more.`,
@@ -142,14 +138,14 @@ export const lifecycleSchema = (existingIds: string[]) =>
       const addIssue = issueAdder(context);
       if (!expireDays && !noncurrentDays && !abortDays && !deleteExpiredMarkers)
         addIssue("expireDays", "Set at least one action.");
-      // S3 không cho dùng chung hai hành động này trong một rule
+      // S3 doesn't allow these two actions in the same rule
       if (expireDays && deleteExpiredMarkers)
         addIssue("deleteExpiredMarkers", "Can't be combined with expiring current versions.");
     });
 
 export type LifecycleFormOutput = z.output<ReturnType<typeof lifecycleSchema>>;
 
-// Kiểm tra tối thiểu: Floci nhận mọi policy, còn AWS thật sẽ từ chối policy thiếu các phần này
+// Minimal check: Floci accepts any policy, but real AWS rejects one missing these parts
 const POLICY_EFFECTS = ["Allow", "Deny"] as const;
 
 const policyStatement = z.looseObject({
@@ -158,14 +154,14 @@ const policyStatement = z.looseObject({
 
 export const bucketPolicySchema = z.looseObject({
   Version: z.string({ error: 'Add "Version": "2012-10-17".' }),
-  // Statement có thể là một object hoặc một mảng
+  // Statement may be an object or an array
   Statement: z.preprocess(
     (statement) => (statement === undefined ? [] : [statement].flat()),
     z.array(policyStatement).min(1, "Add at least one statement."),
   ),
 });
 
-// Kiểm tra tối thiểu: S3 bắt buộc AllowedMethods và AllowedOrigins ở mỗi rule
+// Minimal check: S3 requires AllowedMethods and AllowedOrigins in every rule
 const requiredList = (key: string) =>
   z
     .array(z.string(), { error: `Each rule needs "${key}": [...].` })

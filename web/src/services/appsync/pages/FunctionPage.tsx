@@ -85,7 +85,6 @@ function FunctionEditor({ apiId, fn, functions, dataSources }: EditorProps) {
       }),
     ),
   );
-  // Code chưa lưu: rời trang (Cancel, breadcrumb, đóng tab) thì hỏi lại; lưu xong đi thẳng
   const leaveBlocker = useLeaveGuard(form.formState.isDirty);
 
   return (
@@ -129,7 +128,6 @@ function FunctionEditor({ apiId, fn, functions, dataSources }: EditorProps) {
   );
 }
 
-// Tạo (không có functionId trên route) hoặc sửa function của pipeline
 export function FunctionPage() {
   const { apiId = "", functionId } = useParams();
   const functions = useApiFunctions(apiId);

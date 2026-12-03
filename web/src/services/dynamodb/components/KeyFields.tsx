@@ -9,7 +9,7 @@ const KEY_TYPE_OPTIONS = Object.entries(KEY_TYPES).map(([value, label]) => ({
   label,
 }));
 
-// Tên key co giãn, ô kiểu cố định vừa chữ dài nhất ("Number") để không bị cắt, cùng một dòng
+// The type select is fixed to fit its longest option ("Number") without clipping; the key name flexes
 const TYPE_SELECT_WIDTH_PX = 136;
 const ROW_GAP_PX = 8;
 const rowStyle = {
@@ -26,7 +26,6 @@ interface Props<TValues extends FieldValues> {
   placeholder?: string;
 }
 
-// Một hàng [tên key][kiểu], báo lỗi của cả hai ô
 export function KeyFields<TValues extends FieldValues>(props: Props<TValues>) {
   const { control, path, label, description, placeholder } = props;
   const namePath = `${path}.name` as Path<TValues>;

@@ -3,16 +3,14 @@ import { lines } from "@localconsole/core/shared";
 import { literal, NODE_AWS_NOTE, PYTHON_AWS_NOTE, type CodeSample } from "@shared/codeSamples.ts";
 import { USER_PASSWORD_AUTH_FLOW } from "@localconsole/core/cognito";
 
-// Chỗ trống để dev tự điền, như USER / PASSWORD trong URL của MQ
 const USERNAME = literal("USERNAME");
 const PASSWORD = literal("PASSWORD");
-// Không nhúng secret vào code mẫu: app đọc từ env
+// Never embed the secret in sample code: the app reads it from env
 const SECRET_ENV = "COGNITO_CLIENT_SECRET";
 const AUTH_FLOW = literal(AuthFlowType.USER_PASSWORD_AUTH);
 const CHALLENGE_NOTE = "A user an admin created gets NEW_PASSWORD_REQUIRED first, not tokens";
 const FLOW_NOTE = `Turn on ${USER_PASSWORD_AUTH_FLOW} for this app client first`;
 
-// Đăng nhập bằng username / password như form của app; client có secret thì thêm SECRET_HASH
 export function clientSample(client: UserPoolClientType): CodeSample {
   const clientId = literal(client.ClientId ?? "");
   const hasSecret = Boolean(client.ClientSecret);

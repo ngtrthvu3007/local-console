@@ -24,7 +24,6 @@ const fullPath = servicePath(EVENTBRIDGE_SERVICE_ID);
 const withBus = (pattern: string, bus?: string) =>
   withQuery(fullPath(pattern), { [SEARCH_PARAMS.bus]: bus === DEFAULT_BUS_NAME ? undefined : bus });
 
-// Group lọc bảng Schedules; "" là mọi group
 const withGroup = (pattern: string, group?: string) =>
   withQuery(fullPath(pattern), { [SEARCH_PARAMS.group]: group });
 

@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { generatePath } from "react-router";
 import { fillPath } from "@localconsole/core/shared";
 
-// Ký tự react-router mã hóa khác encodeURIComponent, cộng tên thường và tiếng Việt
+// Characters react-router encodes differently from encodeURIComponent, plus plain and Vietnamese names
 const NAMES = ["orders", "a b", "a/b", "tên-việt", "$&+,:;=@", "100%", "q?x#y"];
 const PATTERN = "/sqs/queues/:queue";
 
-// Link của core (MCP dùng) phải trùng link UI dựng bằng react-router
+// Core links (used by MCP) must match the UI links react-router builds
 describe("fillPath", () => {
   it("builds the same path as react-router for every name", () => {
     for (const name of NAMES)

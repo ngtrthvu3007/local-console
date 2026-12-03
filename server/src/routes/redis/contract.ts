@@ -1,5 +1,5 @@
-// Hợp đồng API Redis giữa server và web (web import lại file này qua alias @server).
-// Chỉ chứa type, schema zod và hằng số thuần, không import gì của Node.
+// Redis API contract shared with web (imported via the @server alias).
+// Types, zod schemas and plain constants only; no Node imports.
 import { z } from "zod";
 
 export const REDIS_KEY_TYPES = ["string", "hash", "list", "set", "zset"] as const;
@@ -18,13 +18,13 @@ export const REDIS_ERROR_CODES = {
 
 export interface KeySummary {
   name: string;
-  type: string; // kiểu Redis trả về, có thể là kiểu console chưa hỗ trợ (vd: stream)
-  ttl: number | null; // giây; null = không hết hạn
+  type: string; // type Redis reports; may be one the console doesn't support yet (e.g. stream)
+  ttl: number | null; // seconds; null = no expiry
 }
 
 export interface KeyPage {
   keys: KeySummary[];
-  cursor: string | null; // null = đã quét hết DB
+  cursor: string | null; // null = whole DB scanned
 }
 
 interface HashEntry {
@@ -39,12 +39,12 @@ interface ListElement {
 
 interface ScoredMember {
   member: string;
-  score: string; // giữ chuỗi gốc của Redis (có thể là "inf")
+  score: string; // Redis's original string (may be "inf")
 }
 
-// Một trang giá trị của key. Collection có cursor để Load more; null = hết
+// One page of a key's value. Collections have a cursor for Load more; null = done
 export type KeyValue =
-  | (KeySummary & { kind: "string"; length: number; value: string | null }) // null: binary hoặc quá lớn
+  | (KeySummary & { kind: "string"; length: number; value: string | null }) // null: binary or too large
   | (KeySummary & { kind: "hash"; length: number; items: HashEntry[]; cursor: string | null })
   | (KeySummary & { kind: "list"; length: number; items: ListElement[]; cursor: string | null })
   | (KeySummary & { kind: "set"; length: number; items: string[]; cursor: string | null })
@@ -52,7 +52,7 @@ export type KeyValue =
   | (KeySummary & { kind: "unsupported" });
 
 const nameSchema = z.string().min(1);
-const textSchema = z.string(); // giá trị Redis được phép rỗng
+const textSchema = z.string(); // Redis values may be empty
 const scoreSchema = z.number().finite();
 const ttlSecondsSchema = z.number().int().positive();
 const membersSchema = z.array(textSchema).min(1);
@@ -62,7 +62,7 @@ export const createKeyInputSchema = z
   .object({
     name: nameSchema,
     type: z.enum(REDIS_KEY_TYPES),
-    value: textSchema, // string: giá trị; list/set/zset: phần tử đầu; hash: value của field đầu
+    value: textSchema, // string: the value; list/set/zset: first element; hash: value of the first field
     field: nameSchema.optional(), // hash
     score: scoreSchema.optional(), // sorted set
     ttl: ttlSecondsSchema.nullable(),
@@ -95,11 +95,11 @@ export const keyUpdateSchema = z.discriminatedUnion("operation", [
 
 export type KeyUpdate = z.infer<typeof keyUpdateSchema>;
 
-export const ttlInputSchema = z.object({ seconds: ttlSecondsSchema.nullable() }); // null = bỏ hạn
+export const ttlInputSchema = z.object({ seconds: ttlSecondsSchema.nullable() }); // null = remove expiry
 export type TtlInput = z.infer<typeof ttlInputSchema>;
 
 export interface ServerInfo {
-  engine: string; // "valkey" hoặc "redis"
+  engine: string; // "valkey" or "redis"
   version: string;
   memoryUsedBytes: number;
   clients: number;

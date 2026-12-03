@@ -13,11 +13,10 @@ interface Props<TValues extends FieldValues> {
   grantName: Path<TValues>;
   label: string;
   description?: ReactNode;
-  optional?: boolean; // thêm lựa chọn None
-  currentArn?: string; // function đang gắn (khi sửa): quyền của nó đã có
+  optional?: boolean;
+  currentArn?: string;
 }
 
-// Chọn function (giá trị là ARN) và ô thêm quyền gọi; ô quyền chỉ hiện khi chọn function mới
 export function LambdaFunctionFields<TValues extends FieldValues>(props: Props<TValues>) {
   const { control, functionName, grantName, label, description, optional, currentArn } = props;
   const functions = useFunctions();

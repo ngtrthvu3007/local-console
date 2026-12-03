@@ -20,9 +20,6 @@ import {
 } from "@aws-sdk/client-ssm";
 import { consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Cách app hay nối RDS với Parameter Store: DB đọc cấu hình qua {{resolve:ssm…}}, stack ghi
-// endpoint vào parameter, app đọc secret rds!… qua /aws/reference/secretsmanager/
-
 const stackName = uniqueName("rdsssm");
 const databaseId = `${stackName}-db`;
 const managedId = uniqueName("rdsssm-managed");
@@ -129,7 +126,7 @@ describe("RDS with SSM Parameter Store", () => {
     );
     const database = await describeDatabase(managedId);
     const secretName = (database?.MasterUserSecret?.SecretArn ?? "").split(":secret:")[1];
-    // Bỏ hậu tố "-AbC123" của ARN để ra tên secret
+    // Strip the ARN's "-AbC123" suffix to get the secret name
     const parameter = await parameterValue(`${SECRET_REFERENCE_PREFIX}${secretName?.slice(0, -7)}`);
     const value = JSON.parse(parameter?.Value ?? "{}");
 

@@ -31,7 +31,7 @@ describe("formatBytes", () => {
 
 describe("formatDate", () => {
   it("prints YYYY-MM-DD HH:mm:ss in local time", () => {
-    // Dựng theo giờ local để test không phụ thuộc múi giờ của máy chạy
+    // Built in local time so the test doesn't depend on the machine's timezone
     expect(formatDate(new Date(2026, 10, 16, 9, 5, 3))).toBe("2026-11-16 09:05:03");
   });
 
@@ -66,7 +66,6 @@ describe("formatDuration", () => {
   });
 });
 
-// ARN / URL dài xuống dòng ở dấu phân cách, không ngắt giữa chữ
 describe("usedByText", () => {
   it("lists who uses a resource the way a sentence reads", () => {
     expect(usedByText(["Query.getTodo"])).toBe("Used by Query.getTodo.");

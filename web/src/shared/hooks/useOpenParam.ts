@@ -1,6 +1,5 @@
 import { useNavigate, useSearchParams } from "react-router";
 
-// Mục đang mở trong split panel nằm trên URL (?param=id), giữ các param khác của trang
 export function useOpenParam(param: string) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -12,7 +11,7 @@ export function useOpenParam(param: string) {
     return `?${next}`;
   };
 
-  // Đổi mục khi panel đang mở thì thay entry, để Back luôn đóng panel
+  // Replace the entry when switching items so Back always closes the panel
   const open = (id: string) => navigate(href(id), { replace: Boolean(openId) });
 
   const close = () =>

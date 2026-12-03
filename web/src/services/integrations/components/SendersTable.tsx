@@ -20,8 +20,6 @@ interface Props {
   description: string;
 }
 
-// Bảng "ai đang gửi vào đây" dùng chung cho queue / topic / function và bus. Rỗng thì ẩn, để trang
-// không có thêm khối thừa (giống EventSources)
 export function SendersTable({ rows, title, description }: Props) {
   if (!rows.length) return null;
   return (

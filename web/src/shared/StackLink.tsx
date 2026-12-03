@@ -5,13 +5,11 @@ import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useFollow } from "./hooks/useFollow.ts";
 
 interface Props {
-  type: string; // vd: "AWS::SQS::Queue"
+  type: string;
   physicalId: string;
-  // Thêm dấu phân cách khi đứng sau mô tả, chỉ khi có stack
   separated?: boolean;
 }
 
-// Không thuộc stack nào (hoặc đang tải, lỗi) thì không hiện gì
 export function StackLink({ type, physicalId, separated }: Props) {
   const follow = useFollow();
   const stack = useResourceIndex().data?.(type, physicalId);

@@ -5,10 +5,9 @@ import { useDeleteStack } from "../hooks/useStacks.ts";
 interface Props {
   stack: string;
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteStackModal({ stack, onDismiss, onDone }: Props) {
   const deleteStack = useDeleteStack();
 

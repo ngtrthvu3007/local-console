@@ -39,9 +39,6 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Tạo / sửa / xóa API Gateway bằng facade của core (đường console dùng), gọi qua proxy /aws.
-// Hành vi Floci 2.4.0: spec 2026-11-27-apigateway-crud mục 7
-
 const STAGE = "test";
 
 const WS_WAIT_MS = 5000;
@@ -88,7 +85,6 @@ const sourcesOf = async (functionName: string) => {
   return apiGatewaySourcesOf(Policy);
 };
 
-// Method REST như form gửi: Lambda proxy, không authorizer
 const lambdaMethod = (httpMethod: string, functionArn: string) => ({
   httpMethod,
   integration: "lambda" as const,
@@ -104,7 +100,7 @@ const resourceAt = async (apiId: string, path: string) => {
   return { id: resource?.id ?? "", path };
 };
 
-// REST API đã có stage "test" (Floci chạy cấu hình mới nhất trên mọi stage)
+// The REST API already has a "test" stage (Floci runs the latest config on every stage)
 async function restApiWithStage() {
   const api = await createApi(API_TYPES.rest);
   await apigateway.createStage(api, STAGE, false);
@@ -338,7 +334,6 @@ const lambdaRoute = (routeKey: string, functionArn: string, twoWay = false): Rou
 const routeId = async (apiId: string, key: string) =>
   (await apigateway.listRoutes(apiId)).find((route) => route.key === key)?.id ?? "";
 
-// Mở kết nối mới, gửi một message, gom những gì client nhận trong WS_WAIT_MS
 async function repliesTo(apiId: string) {
   const socket = new WebSocket(webSocketUrl(publicUrl, region, apiId, STAGE));
   const received: string[] = [];
@@ -432,7 +427,7 @@ describe("HTTP and WebSocket routes", () => {
     );
   });
 
-  // Floci 2.4.0: route đã two-way thì không tắt được (Task 5 ruling), nên chỉ kiểm bật
+  // Floci 2.4.0: a two-way route can't be switched off, so only enabling is checked
   it("a WebSocket $default route replies to the client once two-way is on", async () => {
     const fn = await replying("pong");
     const api = await createApi(API_TYPES.websocket);
@@ -545,7 +540,7 @@ describe("authorizers", () => {
     expect(method?.authorizerId).toBeFalsy();
   });
 
-  // Floci không nhận patch /providerARNs: pool khóa khi sửa (Task 6 ruling)
+  // Floci rejects patching /providerARNs: the pool is locked when editing
   it("a Cognito authorizer can be created and renamed, keeping its pool", async () => {
     const cognito = new CognitoIdentityProviderClient(viaConsole(region));
     const { UserPool } = await cognito.send(

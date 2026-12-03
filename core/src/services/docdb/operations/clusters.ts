@@ -18,7 +18,6 @@ export interface NewInstance {
   instanceClass: string;
 }
 
-// Cluster kèm instance của chúng
 export async function listClusters(rds: RDSClient) {
   const [clusters, instances] = await Promise.all([
     collectPages(
@@ -33,7 +32,7 @@ export async function listClusters(rds: RDSClient) {
   return groupClusters(clusters, instances);
 }
 
-// Instance của DocumentDB trên Floci chỉ là bản ghi, không bật thêm container (spec 7 #3)
+// On Floci a DocumentDB instance is only a record; no extra container starts
 export const addInstance = (rds: RDSClient, cluster: string, instance: NewInstance) =>
   rds.send(
     new CreateDBInstanceCommand({
@@ -44,7 +43,7 @@ export const addInstance = (rds: RDSClient, cluster: string, instance: NewInstan
     }),
   );
 
-// Cluster lỗi thì ném; instance lỗi thì gom lại để trang vẫn mở cluster đã tạo
+// A cluster failure throws; instance failures are collected so the page still opens the created cluster
 export async function createCluster(rds: RDSClient, values: NewCluster) {
   await rds.send(
     new CreateDBClusterCommand({
@@ -66,7 +65,7 @@ export async function createCluster(rds: RDSClient, values: NewCluster) {
 const deleteInstance = (rds: RDSClient, id?: string) =>
   rds.send(new DeleteDBInstanceCommand({ DBInstanceIdentifier: id }));
 
-// AWS bắt xóa instance trước cluster: console làm hộ trong một lần xác nhận (spec 3.1)
+// AWS requires deleting instances before the cluster
 export const deleteClusters = (rds: RDSClient, clusters: readonly ClusterRow[]) =>
   runEach(
     clusters,

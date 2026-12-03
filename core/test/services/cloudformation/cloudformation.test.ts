@@ -36,7 +36,6 @@ describe("stub", () => {
   const stubReason =
     "Resource type AWS::AmazonMQ::Broker is not supported by Floci. It was stubbed and nothing was created for it.";
 
-  // Mới nhất đứng trước
   const events = [
     { LogicalResourceId: "Broker", ResourceStatusReason: stubReason },
     { LogicalResourceId: "Broker" },
@@ -71,7 +70,6 @@ describe("resourceHref", () => {
 
   it("links resources whose physical ID matches a route", () => {
     expect(resourceHref("AWS::S3::Bucket", "photos")).toBe("/s3/buckets/photos");
-    // Mọi log group mở trang CloudWatch Logs, không chỉ group của Lambda
     expect(resourceHref("AWS::Logs::LogGroup", "/aws/lambda/fn")).toBe(
       "/logs/groups/detail?group=%2Faws%2Flambda%2Ffn",
     );

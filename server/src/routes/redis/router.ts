@@ -17,7 +17,7 @@ import {
   ttlInputSchema,
 } from "./contract.ts";
 
-// Sửa string tới 1 MB; JSON escape có thể làm body lớn hơn giá trị
+// String edits up to 1 MB; JSON escaping can make the body larger than the value
 const BODY_LIMIT = "4mb";
 const DELETE_KEYS_MAX = 1000;
 const ALL_KEYS_PATTERN = "*";
@@ -37,7 +37,7 @@ const keysQuery = z.object({
 const keyQuery = z.object({ name: nameSchema, cursor: cursorSchema });
 const deleteKeysSchema = z.object({ names: z.array(nameSchema).min(1).max(DELETE_KEYS_MAX) });
 
-// Cầu nối dữ liệu Redis: trình duyệt không mở được kết nối TCP tới Redis
+// Redis data bridge: browsers can't open TCP connections to Redis
 export function redisRouter(withRedis: WithRedis): Router {
   const router = Router();
   router.use(express.json({ limit: BODY_LIMIT }));

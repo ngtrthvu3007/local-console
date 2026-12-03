@@ -10,7 +10,7 @@ import {
 import { createInvalidation, listInvalidations } from "./operations/invalidations.ts";
 import { listPolicyNames } from "./operations/policies.ts";
 
-// CloudFront là dữ liệu toàn cục: Floci trả cùng danh sách dù ký bằng region nào (spec 7 #13)
+// CloudFront is global: Floci returns the same list whatever region signs the request
 export const createCloudFrontService = (cloudfront: CloudFrontClient) =>
   bindClient(cloudfront, {
     listDistributions,

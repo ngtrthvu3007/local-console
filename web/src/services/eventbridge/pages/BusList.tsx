@@ -67,7 +67,6 @@ export function BusList() {
     header: "ARN",
     cell: (bus) => copyable(bus.arn),
   };
-  // Khung hẹp: ARN là dòng xám dưới tên
   const compactColumns: TableProps.ColumnDefinition<Bus>[] = [
     {
       ...nameColumn,
@@ -106,7 +105,6 @@ export function BusList() {
         selectionType='multi'
         ariaLabels={selectionLabels<Bus>("event bus", (bus) => bus.name)}
         trackBy={NAME_FIELD}
-        // Bus default không xóa được
         isItemDisabled={(bus) => bus.name === DEFAULT_BUS_NAME}
         items={items}
         loading={buses.isLoading}

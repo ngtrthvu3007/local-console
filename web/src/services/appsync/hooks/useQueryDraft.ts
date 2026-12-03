@@ -10,7 +10,6 @@ const savedQuerySchema = z.object({ query: z.string(), variables: z.string() });
 
 const queryStorageKey = (region: string, apiId: string) => `${STORAGE_PREFIX}:${region}:${apiId}`;
 
-// Query gần nhất của mỗi API (như test event của Lambda); mất khi xóa dữ liệu trình duyệt cũng không sao
 function readSavedQuery(key: string): QueryDraft {
   try {
     return savedQuerySchema.parse(JSON.parse(readStorage(key) ?? ""));
@@ -19,7 +18,7 @@ function readSavedQuery(key: string): QueryDraft {
   }
 }
 
-// Lưu mỗi lần đổi (không chỉ khi Run): rời trang rồi quay lại vẫn còn query đang gõ
+// Save on every change, not only on Run, so the draft survives leaving the page
 export function useQueryDraft(apiId: string) {
   const { region } = useLoadedConfig();
   const key = queryStorageKey(region, apiId);

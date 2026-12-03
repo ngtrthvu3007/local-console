@@ -85,7 +85,6 @@ export default defineConfig({
     ["meta", { name: "twitter:card", content: "summary_large_image" }],
     ["meta", { name: "twitter:image", content: ogImage }],
   ],
-  // Mỗi trang có og:title / og:description riêng để link chia sẻ hiện đúng nội dung
   transformPageData(pageData) {
     const title = pageData.title ? `${pageData.title} | Local Console` : "Local Console";
     pageData.frontmatter.head ??= [];
@@ -95,7 +94,7 @@ export default defineConfig({
     );
   },
   cleanUrls: true,
-  // Link tới console chạy trên máy user
+  // Links to the console running on the user's machine
   ignoreDeadLinks: "localhostLinks",
   themeConfig: {
     logo: "/logo.svg",

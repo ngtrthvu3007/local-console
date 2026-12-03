@@ -36,17 +36,12 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Dây chuyền giữa các service, đúng những gì console cho nối trên UI:
-// S3 notification → Lambda, SQS → Lambda, DynamoDB stream → Lambda; kết quả xem qua CloudWatch Logs.
-// Floci chạy Lambda thật trong container (image public.ecr.aws/lambda/nodejs:22).
-
 const functionName = uniqueName("fn");
 const bucket = uniqueName("bucket");
 const queueName = uniqueName("queue");
 const table = uniqueName("table");
 const MARKER = "LC_IT_EVENT";
 
-// Lambda in một dòng cho mỗi record: nguồn + thứ nhận diện được record
 const HANDLER_SOURCE = `
 export const handler = async (event) => {
   for (const record of event.Records ?? []) {
@@ -65,7 +60,6 @@ let dynamodb: DynamoDBClient;
 let functionArn: string;
 const mappings: string[] = [];
 
-// Đợi tới khi log của Lambda có dòng chứa text
 const logLine = (text: string) =>
   waitFor(`Lambda log line "${text}"`, async () => {
     const { events } = await logs.send(
@@ -138,7 +132,7 @@ describe("cross-service flows", () => {
         SourceArn: `arn:aws:s3:::${bucket}`,
       }),
     );
-    // Đúng dạng toNotificationConfiguration của web tạo ra
+    // Same shape the web's toNotificationConfiguration builds
     await s3.send(
       new PutBucketNotificationConfigurationCommand({
         Bucket: bucket,
@@ -160,7 +154,6 @@ describe("cross-service flows", () => {
     await s3.send(new PutObjectCommand({ Bucket: bucket, Key: "in/photo.png", Body: "x" }));
 
     expect(await logLine(`${MARKER} aws:s3 in/photo.png`)).toBeTruthy();
-    // Object ngoài prefix không được gọi Lambda
     const { events } = await logs.send(
       new FilterLogEventsCommand({
         logGroupName: `/aws/lambda/${functionName}`,
@@ -172,7 +165,7 @@ describe("cross-service flows", () => {
 
   it("SQS message → Lambda through an event source mapping", async () => {
     const queue = await createTestQueue(sqs, queueName);
-    // Đúng tham số tab Triggers gửi khi chọn nguồn SQS
+    // Same parameters the Triggers tab sends for an SQS source
     const mapping = await lambda.send(
       new CreateEventSourceMappingCommand({
         FunctionName: functionName,
@@ -210,7 +203,7 @@ describe("cross-service flows", () => {
     );
     mappings.push(mapping.UUID!);
     const pk = uniqueName("item");
-    // Mapping có thể cần vài giây mới bắt đầu đọc stream: ghi lại tới khi Lambda thấy
+    // The mapping may take a few seconds to start reading the stream: keep writing until the Lambda sees it
     await waitFor(
       "stream record to reach Lambda",
       async () => {

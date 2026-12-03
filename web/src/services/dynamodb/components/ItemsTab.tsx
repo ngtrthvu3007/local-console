@@ -44,12 +44,10 @@ import { ItemEditorModal, type ItemEditorMode } from "./ItemEditorModal.tsx";
 import { EMPTY_SEARCH, SearchForm, toItemSearch } from "./SearchForm.tsx";
 
 type ModalId = "edit" | "duplicate" | "create" | "delete" | "import";
-// Trên điện thoại tầng 2 của mỗi dòng chỉ hiện vài attribute đầu; muốn xem đủ thì mở item
 const COMPACT_PREVIEW_ATTRIBUTES = 3;
 
 const keyNamesOf = (keys: IndexKeys) => keyAttributesOf(keys).map((key) => key.name);
 
-// Key của bảng đứng đầu, rồi mọi attribute khác theo thứ tự xuất hiện trong các item đang hiện
 function columnNames(items: Item[], keys: IndexKeys) {
   const names = new Set(keyNamesOf(keys));
   for (const item of items) for (const name of Object.keys(item)) names.add(name);
@@ -61,7 +59,6 @@ const isNumberColumn = (items: Item[], name: string) => {
   return present.length > 0 && present.every((item) => item[name].N !== undefined);
 };
 
-// Giá trị thiếu là "—" xám; Map/List/Set xám để key và giá trị chính nổi lên
 function ValueCell({ item, name }: { item: Item; name: string }) {
   const value = item[name];
   const quiet = !value || isNestedValue(value);
@@ -91,7 +88,6 @@ export function ItemsTab({ table }: Props) {
   const loadedPages = pages.data?.pages ?? [];
   const items = loadedPages.flatMap((page) => page.items);
   const summary = searchSummary(tableName, search, searchKeys);
-  // Có kết quả thì nối thêm số item: "Scan on orders — 50 returned"
   const summaryLine = pages.data
     ? [summary, resultSummary(loadedPages)].join(RESULT_SEPARATOR)
     : summary;
@@ -121,8 +117,6 @@ export function ItemsTab({ table }: Props) {
     setModal({ id: "edit", item });
   };
 
-  // ---------- Cột ----------
-
   const names = columnNames(items, tableKeys);
   const [partitionKeyName] = names;
   const keyLink = (item: Item, children: ReactNode) => (
@@ -148,7 +142,6 @@ export function ItemsTab({ table }: Props) {
     };
   });
 
-  // Điện thoại: tầng 1 là key (mở item), tầng 2 là vài attribute đầu, xám
   const otherNames = names.filter((name) => !keyNamesOf(tableKeys).includes(name));
   const compactColumns: TableProps.ColumnDefinition<Item>[] = [
     {
@@ -172,13 +165,11 @@ export function ItemsTab({ table }: Props) {
     },
   ];
 
-  // ---------- Thao tác ----------
-
   const barActions: BarAction[] = [
     refreshAction(pages),
     { id: "import", text: "Import", onClick: () => setModal({ id: "import" }) },
     { id: "export", text: "Export", loading: exportTable.isPending, onClick: exportAll },
-    // Create item đứng cuối như nút chính, nhưng kiểu thường vì nút chính của tab là Run ở form tìm
+    // Normal variant: the tab's primary button is Run in the search form
     {
       id: "create",
       text: "Create item",
@@ -200,7 +191,6 @@ export function ItemsTab({ table }: Props) {
   const header = (
     <Header
       counter={counter}
-      // Trên điện thoại câu tóm tắt đã nằm ở khối tìm thu gọn, không lặp lại
       description={compact ? undefined : summaryLine}
       actions={
         <ActionBar
@@ -215,15 +205,13 @@ export function ItemsTab({ table }: Props) {
     </Header>
   );
 
-  // ---------- Trạng thái rỗng ----------
-
   const loadMoreButton = (
     <Button loading={pages.isFetchingNextPage} onClick={() => pages.fetchNextPage()}>
       Load {ITEMS_PAGE_SIZE} more
     </Button>
   );
   const emptyContent = pages.hasNextPage ? (
-    // Filter lọc sau khi đọc: trang này không khớp nhưng bảng còn item chưa đọc
+    // Filters apply after reading: this page has no match but the table still has unread items
     <EmptyState
       title={`No items matched in the first ${loadedPages.reduce((total, page) => total + page.scannedCount, 0).toLocaleString()} scanned.`}
       description='Load more to keep looking.'
@@ -250,8 +238,6 @@ export function ItemsTab({ table }: Props) {
     <Box textAlign='center'>{loadMoreButton}</Box>
   );
 
-  // ---------- Form tìm: luôn mở trên desktop, thu gọn thành câu tóm tắt trên điện thoại ----------
-
   const searchPanel = (
     <SearchForm
       key={runId}
@@ -262,7 +248,6 @@ export function ItemsTab({ table }: Props) {
       onReset={reset}
     />
   );
-  // Một hàng: câu tóm tắt + kết quả, nút Edit search bên phải (xuống dòng nếu câu dài)
   const collapsedSearch = (
     <Container>
       <SpaceBetween direction='horizontal' size='xs' alignItems='center'>

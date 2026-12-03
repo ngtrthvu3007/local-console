@@ -17,13 +17,11 @@ import { topicTypeLabel, type Topic } from "@localconsole/core/sns";
 
 const DETAILS_COLUMNS = 3;
 const CONNECT_COLUMNS = 2;
-// Topic nhận từ S3 (notification), Lambda (đích async, đích lỗi của trigger) và SES (configuration set)
 const TOPIC_SENDER_KINDS = ["s3", "lambda", "ses"] as const;
 const ENDPOINT_VARIABLE = "AWS_ENDPOINT_URL";
 
 export function DetailsTab({ topic }: { topic: Topic }) {
   const { flociPublicUrl, flociInternalUrl } = useLoadedConfig();
-  // Điện thoại: khối có ARN/URL dài để một cột, giống SQS
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
 
   const detailItems: KeyValuePairsProps.Item[] = [
@@ -44,7 +42,7 @@ export function DetailsTab({ topic }: { topic: Topic }) {
       : []),
   ];
 
-  // App chạy trên máy dev gọi localhost:4566, app trong cùng compose gọi floci:4566; ARN giống nhau
+  // Apps on the dev machine call localhost:4566, apps in the same compose call floci:4566; the ARN is the same
   const connectItems: KeyValuePairsProps.Item[] = [
     { label: "TopicArn", value: copyable(`TopicArn=${topic.arn}`) },
     {

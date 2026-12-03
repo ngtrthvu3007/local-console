@@ -26,7 +26,6 @@ import { useCluster } from "../hooks/useClusters.ts";
 import { useServerInfo } from "../hooks/useRedis.ts";
 import { clusterCrumbs } from "../routes.ts";
 
-// "Valkey · localhost:6379 · 1,204 keys": thay cho khối overview, để mở tab là thấy danh sách key
 function clusterSummary(cluster: Cluster, keyCount?: number) {
   return [
     engineLabel(cluster.engine),
@@ -43,14 +42,12 @@ export function ClusterDetail() {
   const [tab, setTab] = useTabParam(CLUSTER_TABS, CLUSTER_TABS.keys);
   const details = useCluster(clusterId);
   const cluster = details.data;
-  // Số key cho dòng mô tả; cluster chưa hỗ trợ xem key thì bỏ qua
   const info = useServerInfo(clusterId, Boolean(cluster && !isTransitional(cluster)));
   const [deleting, setDeleting] = useState(false);
 
   useBreadcrumbs(clusterCrumbs(clusterId));
 
-  // Đổi tab thì đóng panel (bỏ key khỏi URL)
-  // Floci trả danh sách: cluster không có trong danh sách (mà không lỗi) là không tồn tại
+  // Floci returns a list: a cluster missing from it (without an error) doesn't exist
   const state = pageState(details, {
     ready: Boolean(cluster),
     notFound: !cluster && !details.isError,

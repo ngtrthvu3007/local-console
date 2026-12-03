@@ -19,7 +19,7 @@ export interface StartExecutionInput {
 export const isExecutionMissing = (error: unknown) =>
   error instanceof ExecutionDoesNotExist || isNotFoundError(error);
 
-// statusFilter rỗng = mọi trạng thái
+// Empty statusFilter = every status
 export const listExecutions = (
   sfn: SFNClient,
   machineArn: string,

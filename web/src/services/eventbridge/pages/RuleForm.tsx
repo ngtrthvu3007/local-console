@@ -42,7 +42,7 @@ import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
 const SCHEDULE_DESCRIPTION =
   "For new schedules, EventBridge Scheduler offers time zones and one-time runs.";
-// Floci 2.4.0 không so khớp các kiểu này (spec mục 7 #8)
+// Floci 2.4.0 doesn't match these pattern types
 const PATTERN_LIMITS =
   "Floci 2.4.0 does not match numeric, wildcard, or array values in events. These patterns never match locally.";
 
@@ -60,7 +60,7 @@ function initialValues(bus: string, existing?: Rule): RuleFormValues {
 
 interface FormProps {
   bus: string;
-  existing?: Rule; // có thì là sửa: bus và tên bị khóa
+  existing?: Rule;
 }
 
 function RuleFormView({ bus, existing }: FormProps) {
@@ -72,10 +72,10 @@ function RuleFormView({ bus, existing }: FormProps) {
     control: form.control,
     name: ["bus", "type", "eventPattern"],
   });
-  // Loại hiển thị theo bus đang chọn: useWatch không thấy giá trị do effect bên dưới đặt lại
+  // Derive the type from the selected bus: useWatch doesn't see the value reset by the effect below
   const type = selectedBus === DEFAULT_BUS_NAME ? watchedType : "pattern";
 
-  // Rule theo lịch chỉ có trên bus default: đổi sang bus khác thì tile Schedule bị khóa, nên đưa loại về Event pattern
+  // Scheduled rules exist only on the default bus: another bus locks the Schedule tile, so reset to Event pattern
   useEffect(() => {
     const subscription = form.watch((values, { name }) => {
       if (name === "bus" && values.bus !== DEFAULT_BUS_NAME && values.type === "schedule")
@@ -99,7 +99,7 @@ function RuleFormView({ bus, existing }: FormProps) {
     ),
   );
 
-  // Luật của AWS: rule theo lịch chỉ có trên bus default
+  // AWS rule: scheduled rules exist only on the default bus
   const typeItems = [
     {
       value: "pattern",
@@ -181,7 +181,6 @@ function RuleFormView({ bus, existing }: FormProps) {
   );
 }
 
-// /rules/create?bus= hoặc /rules/:bus/:rule/edit
 export function RuleForm() {
   const { bus: busParam, rule: ruleName } = useParams();
   const [searchParams] = useSearchParams();

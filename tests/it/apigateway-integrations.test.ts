@@ -86,9 +86,6 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// API Gateway nối sang service khác. Gọi qua proxy /aws của console (đường tab Test dùng) rồi kiểm dữ
-// liệu ở service đích. Dạng URI / template theo Floci 2.4.0.
-
 const STAGE = "test";
 const WS_WAIT_MS = 5000;
 const PASSWORD = "Passw0rd!Passw0rd!";
@@ -136,7 +133,6 @@ const receiveOne = (queueUrl: string) =>
 
 type Integration = Omit<PutIntegrationCommandInput, "restApiId" | "resourceId" | "httpMethod">;
 
-// REST API: POST /<pathPart> với integration cho sẵn, có method / integration response 200 như CDK tạo
 async function restApiWith(
   pathPart: string,
   integration: Integration,
@@ -374,8 +370,8 @@ describe("REST AWS integrations deliver to the target service", () => {
     expect(await response.json()).toEqual({ got: { x: 1 } });
   });
 
-  // Floci 2.4.0 không chạy integration S3 (spec API Gateway 7 #6): đưa request sang bộ xử lý kiểu query
-  // nên trả lỗi MissingAction; status theo integration response (mặc định 200 như CDK tạo)
+  // Floci 2.4.0 doesn't run S3 integrations: it hands the request to its query-style handler,
+  // which returns MissingAction; the status follows the integration response (200 by default, as CDK creates it)
   it("S3 (Floci doesn't run it): nothing is written and Floci's MissingAction error comes back", async () => {
     const s3 = new S3Client({ ...viaConsole(region), forcePathStyle: true });
     const bucket = uniqueName("apigw-b");
@@ -396,7 +392,7 @@ describe("REST AWS integrations deliver to the target service", () => {
 });
 
 describe("HTTP API service integrations", () => {
-  // Floci 2.4.0 không lưu IntegrationSubtype (spec API Gateway 7 #7): gọi ra 500, queue không có tin
+  // Floci 2.4.0 doesn't store IntegrationSubtype: the call returns 500 and the queue gets nothing
   it("an SQS-SendMessage subtype (Floci doesn't run it) answers 500", async () => {
     const queue = await createQueue();
     const { ApiId } = await v2.send(
@@ -472,8 +468,8 @@ describe("authorizers backed by other services", () => {
     expect(await status("allow")).toBe(200);
   });
 
-  // Floci chặn issuer Cognito local với compose hiện tại (spec API Gateway 7 #9, #14): tab Authorizers
-  // có popover giải thích; ở đây ghi lại hành vi để biết khi Floci đổi
+  // Floci rejects the local Cognito issuer with the current compose setup: the Authorizers tab explains it
+  // in a popover; this records the behavior so we notice when Floci changes
   it("an HTTP API JWT authorizer with a local Cognito issuer answers 401 even with a valid token", async () => {
     const cognito = new CognitoIdentityProviderClient(viaConsole(region));
     const poolId = (

@@ -20,8 +20,6 @@ import {
 } from "@aws-sdk/client-sns";
 import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Đúng các luồng của trang SNS: ARN ghép từ tên, fan-out vào SQS (raw, filter), FIFO, HTTP chờ xác nhận
-
 const topicName = uniqueName("topic");
 const fifoTopicName = `${uniqueName("fifo")}.fifo`;
 const filteredQueueName = uniqueName("filtered");
@@ -37,7 +35,7 @@ let filteredUrl: string;
 let rawUrl: string;
 let filteredSubscription: string;
 
-// Giống web/src/services/sns/topics.ts: topic không có URL, ARN ghép từ region + account của Floci
+// Same as web/src/services/sns/topics.ts: topics have no URL, the ARN is built from Floci's region + account
 const arnFor = (name: string) => `arn:aws:sns:${region}:${ACCOUNT_ID}:${name}`;
 
 const queueArnOf = async (url: string) =>
@@ -58,7 +56,6 @@ async function drain(url: string) {
   return Messages;
 }
 
-// Chờ tới khi queue nhận đủ `count` message
 const receive = (url: string, count: number) =>
   waitFor(`${count} message(s) in the queue`, async () => {
     const messages = await drain(url);
@@ -137,7 +134,7 @@ describe("SNS through the console proxy", () => {
     expect(rawBodies).toEqual(["body-order", "body-user"]);
 
     const [onlyOrder] = await receive(filteredUrl, 1);
-    // Không raw: body là envelope JSON của SNS
+    // Not raw: the body is SNS's JSON envelope
     const envelope = JSON.parse(onlyOrder.Body!) as { Type: string; Message: string };
     expect(envelope.Type).toBe("Notification");
     expect(envelope.Message).toBe("body-order");

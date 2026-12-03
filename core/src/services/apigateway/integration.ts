@@ -16,10 +16,10 @@ export type IntegrationView =
   | { kind: "aws"; service: string }
   | { kind: "other"; type?: string };
 
-// Alias :prod bị bỏ vì regex dừng ở ":"
+// The regex stops at ":", so an alias like :prod is dropped
 const FUNCTION_SEGMENT = /function:([^:/]+)/;
 
-// Đoạn có ${...} (kể cả có tiền tố) không phải tên thật nên không được link
+// A segment with ${...} (IaC placeholder) is not a real name, so don't link it
 function functionNameOf(uri: string) {
   const segment = FUNCTION_SEGMENT.exec(uri)?.[1];
   return segment?.includes("${") ? undefined : segment;
@@ -47,7 +47,6 @@ export function describeIntegration(
   return { kind: "other", type };
 }
 
-// Phần nhãn đứng trước tên function (vd "Lambda proxy")
 export const lambdaLabel = (proxy: boolean) =>
   proxy ? INTEGRATION_LABELS.lambdaProxy : INTEGRATION_LABELS.lambda;
 
@@ -74,7 +73,7 @@ export const lambdaInvocationUri = (region: string, functionArn: string) =>
 
 const INVOCATION_FUNCTION = /\/functions\/(arn:aws:lambda:[^/]+)\/invocations$/;
 
-// REST / authorizer dùng URI invocation, HTTP / WebSocket dùng thẳng ARN function
+// REST and authorizers use the invocation URI; HTTP / WebSocket use the function ARN directly
 export function functionArnOfUri(uri: string | undefined) {
   if (uri?.startsWith(LAMBDA_ARN_PREFIX)) return uri;
   return uri ? INVOCATION_FUNCTION.exec(uri)?.[1] : undefined;
@@ -82,8 +81,6 @@ export function functionArnOfUri(uri: string | undefined) {
 
 type IntegrationKind = "lambda" | "http" | "other";
 
-// Phần integration của form sửa: Lambda proxy, HTTP proxy (khi form có), còn lại khóa.
-// Chưa có integration (tạo dở) thì là form trống để gắn đích
 export function integrationFormOf(
   type: string | undefined,
   uri: string | undefined,

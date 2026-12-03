@@ -21,7 +21,6 @@ const apiName = z
   .max(API_NAME_MAX_LENGTH, `Use at most ${API_NAME_MAX_LENGTH} characters.`)
   .regex(API_NAME_PATTERN, "Use letters, numbers, spaces, _ and -.");
 
-// Tên data source / function: chữ, số, _ (luật AWS); không trùng cái khác của API
 const resourceName = (existing: readonly string[]) =>
   z
     .string()
@@ -68,7 +67,7 @@ export const dataSourceSchema = (existingNames: readonly string[]) =>
     });
 export type DataSourceForm = z.input<ReturnType<typeof dataSourceSchema>>;
 
-// Code: JS một khối; VTL bắt buộc request template (response để trống thì AppSync trả kết quả nguyên)
+// VTL needs a request template; with an empty response template AppSync returns the result as is
 const codeShape = {
   runtime: enumOfKeys(RUNTIMES),
   code: z.string(),

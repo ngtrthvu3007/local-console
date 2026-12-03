@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { collectPages } from "#shared/aws/pagination.ts";
 
-// Paginator giả của AWS SDK: async iterable các trang, có trang thiếu mảng item
 async function* pages() {
   yield { Items: [1, 2] };
   yield {};

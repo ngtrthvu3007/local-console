@@ -1,8 +1,8 @@
 import { DOWNLOAD_URL_LIFETIME_SECONDS, fileNameOf, type S3Service } from "@localconsole/core/s3";
 import { notifyError } from "@shared/hooks/useNotify.ts";
 
-// Tải qua pre-signed URL: trình duyệt lấy thẳng từ Floci,
-// file lớn không bị nạp vào bộ nhớ. Lỗi được báo ở đây nên nơi gọi không cần catch.
+// Via pre-signed URL: the browser fetches from Floci directly, so large files don't load into memory.
+// Errors are reported here, so callers don't need to catch
 export async function downloadObject(
   s3: S3Service,
   bucket: string,

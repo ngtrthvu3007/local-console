@@ -22,7 +22,6 @@ import {
 import { consoleConfig, createTestFunction, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "./fixtures.ts";
 
-// Trang API Gateway với service khác: hiện integration, gọi thử tới đích, đi sang trang của đích
 test.describe.configure({ mode: "serial" });
 
 const STAGE = "test";
@@ -53,7 +52,6 @@ async function createFunction(source: string) {
 
 type Integration = Omit<PutIntegrationCommandInput, "restApiId" | "resourceId" | "httpMethod">;
 
-// REST API: POST /<pathPart> với integration cho sẵn, có method / integration response 200 như CDK tạo
 async function restApiWith(pathPart: string, integration: Integration) {
   const restApiId = (await v1.send(new CreateRestApiCommand({ name: uniqueName("apigw-int") })))
     .id!;
@@ -104,7 +102,6 @@ test.afterAll(async () => {
     await sqs.send(new DeleteQueueCommand({ QueueUrl: url })).catch(() => {});
 });
 
-// Queue + REST API tích hợp SQS (path + template form), dùng cho hai test dưới
 async function sqsIntegration() {
   const queueName = uniqueName("apigw-q");
   const { QueueUrl } = await sqs.send(new CreateQueueCommand({ QueueName: queueName }));
@@ -151,7 +148,7 @@ test("an SQS integration shows AWS → sqs, and Test with a JSON content type qu
   expect(await queuedBody(queueUrl)).toBe('{"from":"console"}');
 });
 
-// Không có Content-Type thì Floci, như AWS, coi body là application/json (trình duyệt tự gửi text/plain thì template không chạy)
+// Without Content-Type, Floci (like AWS) treats the body as application/json (a browser would send text/plain and the template wouldn't run)
 test("Test without a Content-Type header queues the body like AWS does", async ({ page }) => {
   const { apiId, queueUrl } = await sqsIntegration();
 

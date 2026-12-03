@@ -47,7 +47,7 @@ interface IndexRow {
   index: GlobalSecondaryIndexDescription | LocalSecondaryIndexDescription;
 }
 
-// Không có SSEDescription = key AWS sở hữu (mặc định); KMS không kèm key = AWS managed
+// No SSEDescription = AWS owned key (default); KMS without a key = AWS managed
 function TableEncryptionValue({ table }: { table: TableDescription }) {
   const sse = table.SSEDescription;
   if (sse?.KMSMasterKeyArn) return <KeyLink value={sse.KMSMasterKeyArn} />;
@@ -61,7 +61,6 @@ export function SettingsTab({ table }: { table: TableDescription }) {
   const timeToLive = useTimeToLive(tableName);
   const stream = table.StreamSpecification;
   const streamOn = Boolean(stream?.StreamEnabled && table.LatestStreamArn);
-  // Modal tắt stream cần biết số trigger; bảng trigger dùng chung cache này
   const triggers = useStreamTriggers(streamOn ? table.LatestStreamArn : undefined);
   const [modal, setModal] = useState<ModalId | null>(null);
   const closeModal = () => setModal(null);
@@ -131,8 +130,6 @@ export function SettingsTab({ table }: { table: TableDescription }) {
         },
         { id: "projection", header: "Projection", cell: projectionText },
       ];
-
-  // ---------- TTL và Stream ----------
 
   const ttlOn = timeToLive.data?.TimeToLiveStatus === TTL_STATUS_ENABLED;
   const ttlBody = timeToLive.isLoading ? (

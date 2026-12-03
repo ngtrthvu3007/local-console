@@ -25,7 +25,7 @@ export interface CreateSubscriptionInput extends FilterPolicyInput {
   rawDelivery: boolean;
 }
 
-// Local ít subscription nên đọc attribute từng cái song song
+// Floci holds few subscriptions, so read each one's attributes in parallel
 const describeAll = (sns: SNSClient, listed: ListedSubscription[]) =>
   Promise.all(
     listed.map(async (item) => {
@@ -42,7 +42,7 @@ export async function listSubscriptions(sns: SNSClient, topicArn: string) {
   return describeAll(sns, await collectPages(paginator, (page) => page.Subscriptions));
 }
 
-// SNS không có API theo endpoint: ListSubscriptions rồi lọc theo Endpoint
+// SNS has no lookup by endpoint: ListSubscriptions, then filter by Endpoint
 export async function listSubscriptionsOfEndpoint(
   sns: SNSClient,
   matches: (endpoint: string) => boolean,
@@ -82,7 +82,7 @@ export function createSubscription(
   );
 }
 
-// SNS chỉ nhận từng attribute một, theo thứ tự của object (scope phải đặt trước policy)
+// SNS sets one attribute per call, in object order (scope must come before policy)
 export async function setSubscriptionAttributes(
   sns: SNSClient,
   subscription: Subscription,

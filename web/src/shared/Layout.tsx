@@ -40,7 +40,7 @@ import { useRecordRecentService } from "./recentServices.ts";
 import "./Layout.css";
 
 const TOP_NAVIGATION_ID = "top-nav";
-const TOP_NAVIGATION_LAYER = 1002; // nằm trên AppLayout của Cloudscape
+const TOP_NAVIGATION_LAYER = 1002; // above Cloudscape's AppLayout
 
 const topNavigationStyle = {
   position: "sticky",
@@ -48,7 +48,6 @@ const topNavigationStyle = {
   zIndex: TOP_NAVIGATION_LAYER,
 } as const;
 
-// Chưa biết trạng thái (đang kiểm, server console tắt) thì không hiện tick xanh
 const FLOCI_STATUS: Record<
   FlociState,
   { text: string; icon: TopNavigationProps.Utility["iconName"] }
@@ -60,7 +59,7 @@ const FLOCI_STATUS: Record<
 
 const COLOR_MODE_TITLE = "Appearance";
 
-// Chỉ hiện khi tải lần đầu hoặc đang ghi, bỏ qua refetch nền (auto refresh, kiểm tra Floci)
+// Only first loads and writes; background refetches (auto refresh, Floci checks) don't count
 function LoadingBar() {
   const pageLoading = useNavigation().state !== "idle";
   const dataLoading =
@@ -69,7 +68,6 @@ function LoadingBar() {
   return <div className='console-loading-bar' data-active={loading || undefined} aria-hidden />;
 }
 
-// Điện thoại: panel nằm dưới, cao 2/3 màn hình. Desktop: panel bên phải
 const defaultPanelSize = () =>
   window.innerWidth <= PHONE_MAX_WIDTH_PX
     ? Math.round(window.innerHeight * SPLIT_PANEL_PHONE_HEIGHT_RATIO)
@@ -107,8 +105,7 @@ export function Layout({ children }: { children?: ReactNode }) {
   const identity: TopNavigationProps.Identity = {
     href: HOME_PATH,
     title: APP_NAME,
-    // Màn hẹp (có ô search) Cloudscape ẩn chữ title, link logo chỉ còn ảnh: alt
-    // làm tên cho link
+    // On narrow screens Cloudscape hides the title, so the logo alt names the link
     logo: { src: LOGO_PATH, alt: APP_NAME },
     onFollow: (event) => follow(event, HOME_PATH),
   };
@@ -128,7 +125,6 @@ export function Layout({ children }: { children?: ReactNode }) {
       disableUtilityCollapse: false,
     },
     {
-      // Giao diện sáng / tối; mục đang chọn có dấu tick
       type: "menu-dropdown",
       text: COLOR_PREFERENCES[colorPreference],
       title: COLOR_MODE_TITLE,
@@ -172,14 +168,13 @@ export function Layout({ children }: { children?: ReactNode }) {
     <Flashbar items={messages} stackItems={messages.length > stackThreshold} />
   );
 
-  // Panel mở khi trang có nội dung panel; đóng (✕) thì trang tự gỡ nội dung
   const splitPanel = panel && (
     <SplitPanel header={panel.header} headerDescription={panel.description}>
       {panel.body}
     </SplitPanel>
   );
 
-  // Server / Floci tắt thì thay bằng trang hướng dẫn (trừ Home); chỉ ẩn trang cũ để giữ form đang sửa
+  // Hide the page instead of unmounting it so an in-progress form survives
   const serverDown = configQuery.isError || floci.serverDown;
 
   const unavailable = serverDown ? (
@@ -194,7 +189,6 @@ export function Layout({ children }: { children?: ReactNode }) {
     <FlociDown endpoint={floci.endpoint} checking={floci.checking} onCheck={floci.refresh} />
   ) : null;
 
-  // Mọi trang cần config (region, endpoint) nên chờ có rồi mới render
   const page = config && <div hidden={Boolean(unavailable)}>{children ?? <Outlet />}</div>;
 
   const content = (

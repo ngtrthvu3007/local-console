@@ -1,11 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// E2E + UI/responsive chạy vào console đang chạy (docker-compose.yml cạnh file này)
+// E2E + UI/responsive run against the running console (docker-compose.yml next to this file)
 const baseURL = process.env.LOCAL_CONSOLE_URL ?? "http://localhost:3701";
-// Mobile chạy vào frontend dev (npm run dev:web) với API fixtures trong browser, không cần Floci
+// Mobile runs against the dev frontend (npm run dev:web) with in-browser API fixtures, no Floci needed
 const MOBILE_BASE_URL = process.env.LOCAL_CONSOLE_URL ?? "http://127.0.0.1:5173";
 
-// Mốc lấy từ code của console: 900px gom nút vào dropdown, 688px là điện thoại của Cloudscape
+// Breakpoints from the console code: 900px folds buttons into a dropdown, 688px is Cloudscape's phone width
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
   laptop: { width: 1024, height: 768 },
@@ -16,7 +16,7 @@ const VIEWPORTS = {
 export default defineConfig({
   outputDir: "results/playwright",
   reporter: [["list"], ["html", { outputFolder: "results/report", open: "never" }]],
-  // Dùng chung một Floci: chạy lần lượt để test không giẫm dữ liệu của nhau
+  // One shared Floci: run serially so tests don't trample each other's data
   workers: 1,
   fullyParallel: false,
   timeout: 120_000,
@@ -24,7 +24,7 @@ export default defineConfig({
   use: {
     baseURL,
     launchOptions: { executablePath: process.env.CHROME_PATH },
-    // Tắt motion của console (fade, trượt, smooth scroll) để đo vị trí và chụp ảnh ổn định
+    // Disable the console's motion (fade, slide, smooth scroll) for stable positions and screenshots
     contextOptions: { reducedMotion: "reduce" },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
@@ -35,7 +35,7 @@ export default defineConfig({
       testDir: "e2e",
       use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS.desktop },
     },
-    // Chụp component ở các trạng thái tương tác để review UX (desktop + phone trong cùng spec)
+    // Captures components in interactive states for UX review (desktop + phone in the same spec)
     {
       name: "ux",
       testDir: "ux",

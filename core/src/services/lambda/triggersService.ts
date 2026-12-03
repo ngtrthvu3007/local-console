@@ -6,6 +6,6 @@ import {
   type TriggerServices,
 } from "./operations/triggers.ts";
 
-// Tab Triggers của Lambda gom nhiều service. Tách khỏi LambdaService vì các service đó phụ thuộc Lambda
+// Kept out of LambdaService because the aggregated services depend on Lambda
 export const createLambdaTriggersService = (services: TriggerServices) =>
   bindClient(services, { listTriggers, addTrigger, deleteTrigger });

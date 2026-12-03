@@ -28,7 +28,6 @@ function useBucketSetting<T>(bucket: string, setting: Setting, read: () => Promi
   return useQuery({ queryKey: bucketQueryKey(bucket, setting), queryFn: read });
 }
 
-// Ghi một cấu hình rồi làm mới đúng cấu hình đó
 function useBucketSettingMutation<TInput>(
   bucket: string,
   setting: Setting,
@@ -37,7 +36,7 @@ function useBucketSettingMutation<TInput>(
   return useInvalidatingMutation(write, bucketQueryKey(bucket, setting));
 }
 
-// Duyệt cả bucket nên chỉ chạy khi người dùng bấm (refetch), không tự chạy khi mở tab
+// Scans the whole bucket, so it runs only on click (refetch), not when the tab opens
 export function useBucketTotalSize(bucket: string) {
   const s3 = useS3Service();
 
@@ -66,7 +65,6 @@ export function useVersioning(bucket: string) {
   return useBucketSetting(bucket, SETTINGS.versioning, () => s3.getVersioning(bucket));
 }
 
-// Chưa tải xong thì coi như chưa bật
 export function useIsVersioned(bucket: string) {
   const status = useVersioning(bucket).data ?? VERSIONING_STATUS.disabled;
   return status !== VERSIONING_STATUS.disabled;

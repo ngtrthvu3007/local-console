@@ -43,10 +43,8 @@ import {
 } from "../hooks/useSubscriptions.ts";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
-// Các modal chỉ mount khi mở
-
 const PROTOCOL_OPTIONS = Object.entries(PROTOCOLS).map(([value, label]) => ({ value, label }));
-// Luật của AWS (Floci không chặn): topic FIFO chỉ giao tới SQS, topic standard không giao tới queue FIFO
+// AWS rules Floci doesn't enforce: FIFO topics deliver only to SQS, standard topics not to FIFO queues
 const SQS_PROTOCOL: Protocol = "sqs";
 const FIFO_TOPIC_SQS_ONLY = "FIFO topics deliver only to SQS queues";
 const FIFO_QUEUE_NEEDS_FIFO_TOPIC = "Only FIFO topics can deliver to FIFO queues";

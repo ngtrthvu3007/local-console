@@ -7,21 +7,21 @@ import { DeletePreview } from "./DeletePreview.tsx";
 
 interface Props<TVariables> {
   mutation: UseMutationResult<{ count: number; failures: string[] }, unknown, TVariables>;
-  items: TVariables; // gửi cho mutation
-  lines: readonly ReactNode[]; // các mục hiện trong modal (vài mục đầu)
+  items: TVariables;
+  lines: readonly ReactNode[];
   noun: string; // "queue", "event bus"…
-  nouns?: string; // số nhiều bất quy tắc, vd: "event buses"
-  header?: string; // mặc định "Delete 2 queues?"
-  verb?: string; // nút chính, mặc định "Delete"
-  done?: string; // thông báo, mặc định "Deleted" (xóa chạy nền thì "Deleting")
-  confirmText?: string | false; // chữ phải gõ; false = không bắt gõ
-  children?: ReactNode; // cảnh báo
+  nouns?: string;
+  header?: string;
+  verb?: string;
+  done?: string;
+  confirmText?: string | false;
+  children?: ReactNode;
   onDismiss: () => void;
-  onDone: () => void; // gọi khi làm được ít nhất một mục, thay cho onDismiss
+  onDone: () => void; // called instead of onDismiss when at least one item succeeded
 }
 
-// Modal xác nhận thao tác hàng loạt (xóa, dừng…) và báo kết quả từng mục. Không làm được mục nào
-// thì chỉ đóng modal: trang chi tiết không rời đi khi xóa thất bại. Chỉ mount khi mở
+// When nothing succeeds, just close: a detail page shouldn't navigate away after a failed delete.
+// Mount only while open
 export function BulkActionModal<TVariables>(props: Props<TVariables>) {
   const { mutation, items, lines, noun, nouns, verb = "Delete", done = "Deleted" } = props;
   const confirmText = props.confirmText ?? CONFIRM_DELETE;

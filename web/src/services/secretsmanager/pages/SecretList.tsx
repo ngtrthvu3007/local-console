@@ -85,7 +85,6 @@ export function SecretList() {
     { id: "rotation", header: "Rotation", cell: rotation },
   ];
 
-  // Khung hẹp: tầng 2 là mô tả và ngày đổi, màu xám
   const compactColumns: TableProps.ColumnDefinition<SecretListEntry>[] = [
     {
       ...nameColumn,

@@ -16,10 +16,10 @@ export const useConfig = () =>
     queryKey: configQueryKey,
     queryFn: () => fetchJson<ConsoleConfig>(ROUTES.config),
     staleTime: Infinity,
-    // Server chưa chạy: thử lại theo nhịp kiểm tra Floci để trang tự hiện khi server lên
+    // Keep retrying so the page shows up once the server starts
     refetchInterval: (query) =>
       query.state.status === "error" ? HEALTH_REFRESH_INTERVAL_MS : false,
   });
 
-// Layout chỉ render trang khi đã có config
+// Safe: Layout renders pages only after config has loaded
 export const useLoadedConfig = (): ConsoleConfig => useConfig().data!;

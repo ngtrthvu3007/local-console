@@ -29,7 +29,7 @@ export const MFA_LABELS: Record<UserPoolMfaType, string> = {
 export const DEFAULT_SIGN_IN_LABEL = "Username";
 export const SES_IDENTITY_PREFIX = "identity/";
 
-// Floci phục vụ hosted UI dưới tiền tố /cognito-idp (spec 7 #16)
+// Floci serves the hosted UI under the /cognito-idp prefix
 export const HOSTED_UI_PATHS = {
   authorize: "/cognito-idp/oauth2/authorize",
   token: "/cognito-idp/oauth2/token",
@@ -38,7 +38,7 @@ export const HOSTED_UI_PATHS = {
 } as const;
 
 export const COGNITO_PROVIDER = "COGNITO";
-// Hosted UI chỉ mở bằng authorization code flow (response_type=code)
+// The hosted UI only opens with the authorization code flow
 export const CODE_FLOW = "code" satisfies OAuthFlowType;
 
 export const HOSTED_UI_BLOCKERS = {
@@ -50,7 +50,7 @@ export const HOSTED_UI_BLOCKERS = {
 // JWT = header.payload.signature
 export const JWT_PART_COUNT = 3;
 export const INVALID_JWT_ERROR = "Token is not a valid JWT";
-// SECRET_HASH của Cognito = Base64(HMAC-SHA256(clientSecret, username + clientId))
+// Cognito SECRET_HASH = Base64(HMAC-SHA256(clientSecret, username + clientId))
 export const SECRET_HASH_ALGORITHM = { name: "HMAC", hash: "SHA-256" } as const;
 
 export const UNCONFIRMED_STATUS = "UNCONFIRMED";
@@ -61,7 +61,6 @@ export const IDENTITIES_ATTRIBUTE = "identities";
 export const LOCKED_ATTRIBUTES = [SUB_ATTRIBUTE, IDENTITIES_ATTRIBUTE] as const;
 export const PHONE_ATTRIBUTE = "phone_number";
 export const EMAIL_VERIFIED_ATTRIBUTE = "email_verified";
-// Cắt giữa username dài: giữ đầu và cuối mỗi bên chừng này ký tự
 export const USERNAME_EDGE_LENGTH = 4;
 export const USERNAME_ELLIPSIS = "…";
 export const LIST_USERS_PAGE_SIZE = 60;
@@ -76,7 +75,6 @@ export const USER_FORM_ERRORS = {
 
 export const GROUP_NAME_MAX_LENGTH = 128;
 export const GROUP_DESCRIPTION_MAX_LENGTH = 2048;
-// Cognito: precedence là số nguyên không âm, tối đa 2^31 - 1
 export const GROUP_PRECEDENCE_LIMITS = { min: 0, max: 2_147_483_647 } as const;
 export const LIST_GROUPS_PAGE_SIZE = 60;
 
@@ -96,7 +94,7 @@ export const DEFAULT_AUTH_FLOWS: ExplicitAuthFlowsType[] = AUTH_FLOWS.slice(
 );
 
 export const USER_PASSWORD_AUTH_FLOW = "ALLOW_USER_PASSWORD_AUTH";
-// Không có ô Client credentials (drift h): client có sẵn flow đó chỉ được giữ nguyên khi sửa
+// No Client credentials option: clients that already use that flow only keep it on edit
 export const OAUTH_FLOWS = { code: "Authorization code", implicit: "Implicit" } as const;
 
 export const OAUTH_SCOPES = [
@@ -131,32 +129,29 @@ export const SIGN_IN_FORM_ERRORS = {
   newPassword: "Enter a new password.",
 } as const;
 
-// Pool đăng nhập bằng email: InitiateAuth trả username nội bộ (UUID) trong tham số này
+// Email sign-in pools: InitiateAuth returns the internal username (UUID) in this parameter
 export const CHALLENGE_USERNAME_PARAMETER = "USER_ID_FOR_SRP";
 export const GROUPS_CLAIM = "cognito:groups";
 export const GROUPS_SEPARATOR = ", ";
 export const NO_TOKENS_ERROR = "Cognito returned no tokens";
-// Test sign-in chỉ xử lý NEW_PASSWORD_REQUIRED; MFA, custom auth… báo rõ thay vì im lặng
 export const unsupportedChallengeError = (challenge: string) =>
   `Test sign-in doesn't support the ${challenge} challenge.`;
-// Prefix domain của Cognito: 1–63 ký tự thường, số, "-", không bắt đầu / kết thúc bằng "-"
 export const DOMAIN_PREFIX_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 export const DOMAIN_PREFIX_ERROR =
   "Use 1–63 lowercase letters, numbers or hyphens, not starting or ending with a hyphen.";
 
-// Chỉ import type từ SDK: poolUpdate.ts import file này và phải chạy được bằng Node thuần
+// Type-only SDK imports: poolUpdate.ts imports this file and must run in plain Node
 export const PROVIDER_TYPES = { OIDC: "OIDC", Google: "Google" } as const satisfies Record<
   string,
   IdentityProviderTypeType
 >;
 
 export const GOOGLE_PROVIDER_NAME = "Google";
-// Tên OIDC: 1–32 ký tự, không có "_" vì username federated là <Provider>_<id>
+// No "_": federated usernames are <Provider>_<id>
 export const OIDC_NAME_PATTERN = /^[^_]{1,32}$/;
 export const DEFAULT_AUTHORIZE_SCOPES = "openid email profile";
 export const ATTRIBUTES_REQUEST_METHOD = "GET";
 
-// Khóa ProviderDetails của CreateIdentityProvider / UpdateIdentityProvider
 export const PROVIDER_DETAIL_KEYS = {
   clientId: "client_id",
   clientSecret: "client_secret",

@@ -12,7 +12,6 @@ export const poolCrumbs = (poolId: string, poolName: string) => [
   { text: poolName, href: cognitoRoutes.pool(poolId) },
 ];
 
-// Mở sẵn Mailbox / hộp thư SMS đã lọc theo người nhận
 export const mailboxHref = (email: string) =>
   `${sesRoutes.mailbox}?${new URLSearchParams({ [SES_SEARCH_PARAMS.search]: email })}`;
 export const smsHref = (phone: string) =>

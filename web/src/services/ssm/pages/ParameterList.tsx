@@ -86,7 +86,6 @@ export function ParameterList() {
     { id: "modified", header: "Last modified", cell: (p) => formatDate(p.LastModifiedDate) },
   ];
 
-  // Khung hẹp: tầng 2 là type và ngày sửa, màu xám
   const compactColumns: TableProps.ColumnDefinition<ParameterMetadata>[] = [
     {
       ...nameColumn,

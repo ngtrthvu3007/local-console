@@ -11,7 +11,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function EditDescriptionModal({ name, description, onDismiss }: Props) {
   const update = useUpdateDescription(name);
   const form = useZodForm(descriptionSchema, { description });

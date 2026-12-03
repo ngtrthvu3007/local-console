@@ -30,7 +30,6 @@ const INITIAL_VALUES: AddTargetForm = {
   securityGroups: [],
 };
 
-// Chỉ mount khi mở
 export function AddTargetModal({ bus, rule, onDismiss }: Props) {
   const addTarget = useAddTarget(bus, rule);
   const { region } = useLoadedConfig();
@@ -38,7 +37,6 @@ export function AddTargetModal({ bus, rule, onDismiss }: Props) {
   const form = useZodForm(addTargetSchema(fifoArns), INITIAL_VALUES);
   const [kind, arn] = useWatch({ control: form.control, name: ["kind", "arn"] });
 
-  // Đổi loại thì bỏ resource đã chọn của loại cũ
   useEffect(() => {
     form.setValue("arn", "");
   }, [kind, form]);

@@ -8,7 +8,7 @@ export const GROUP_TABS = {
   subscriptions: "subscription-filters",
 } as const;
 
-// Tên group / stream có "/", "#", "[" nên đi qua query string thay vì path
+// Group / stream names contain "/", "#", "[", so they go in the query string, not the path
 export const SEARCH_PARAMS = { group: "group", stream: "stream" } as const;
 
 export const LOGS_ROUTE_PATTERNS = {

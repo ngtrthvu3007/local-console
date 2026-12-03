@@ -12,9 +12,6 @@ import { DescribeExecutionCommand, SFNClient, StartExecutionCommand } from "@aws
 import { ACCOUNT_ID, consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "./fixtures.ts";
 
-// Một stack tạo S3, SQS, SNS, DynamoDB, Lambda, EventBridge, Step Functions: các resource chạy với nhau thật,
-// link từ tab Resources sang trang service và "Stack: X" quay về, xóa stack thì resource mất. Dọn bằng SDK ở afterAll.
-
 const stack = uniqueName("flow");
 const names = {
   bucket: uniqueName("bucket"),
@@ -104,13 +101,11 @@ test.describe.configure({ mode: "serial" });
 let cloudformation: CloudFormationClient;
 let sqs: SQSClient;
 let region: string;
-// Logical ID → physical ID của resource do stack tạo
 const physical: Record<string, string> = {};
 
 const queueUrl = (queueName: string) =>
   Object.values(physical).find((id) => id.endsWith(`/${queueName}`)) ?? "";
 
-// Chờ tới khi queue nhận tin có body chứa `text`
 const waitForMessage = (queueName: string, text: string) =>
   waitFor(`a message with "${text}" in ${queueName}`, async () => {
     const { Messages } = await sqs.send(
@@ -156,13 +151,11 @@ test("the stack created every resource and none was stubbed", async ({ page }) =
 
 test("the resources work together", async () => {
   const config = viaConsole(region);
-  // SNS → SQS: subscription của stack chuyển tin vào queue
   await new SNSClient(config).send(
     new PublishCommand({ TopicArn: physical.Topic, Message: "from-sns" }),
   );
   await waitForMessage(names.snsQueue, "from-sns");
 
-  // EventBridge: rule của stack chuyển event vào queue
   await new EventBridgeClient(config).send(
     new PutEventsCommand({
       Entries: [{ Source: EVENT_SOURCE, DetailType: "lc", Detail: JSON.stringify({ n: 1 }) }],
@@ -170,7 +163,6 @@ test("the resources work together", async () => {
   );
   await waitForMessage(names.ruleQueue, EVENT_SOURCE);
 
-  // Step Functions: state machine của stack gửi tin vào queue
   const sfn = new SFNClient(config);
   const { executionArn } = await sfn.send(
     new StartExecutionCommand({ stateMachineArn: physical.StateMachine }),
@@ -181,14 +173,12 @@ test("the resources work together", async () => {
   }).then((status) => expect(status).toBe("SUCCEEDED"));
   await waitForMessage(names.flowQueue, "from-state-machine");
 
-  // Lambda: function của stack chạy được
   const { Payload } = await new LambdaClient(config).send(
     new InvokeCommand({ FunctionName: names.fn, Payload: JSON.stringify({ hi: 1 }) }),
   );
   expect(JSON.parse(new TextDecoder().decode(Payload))).toEqual({ echo: { hi: 1 } });
 });
 
-// Mỗi resource: link ở tab Resources dẫn tới trang service, trang đó nói nó thuộc stack này
 const pages = [
   { logicalId: "Bucket", heading: names.bucket },
   { logicalId: "Function", heading: names.fn },
@@ -204,7 +194,7 @@ for (const { logicalId, heading } of pages) {
   }) => {
     await page.goto(`/cloudformation/stacks/${stack}?tab=resources`);
     await page.getByRole("link", { name: physical[logicalId], exact: true }).click();
-    // Chờ trang service tải xong (lazy): breadcrumb của trang stack cũng mang tên stack
+    // Wait for the lazy service page to load: the stack page's breadcrumb also shows the stack name
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     await page.getByRole("link", { name: stack }).click();
     await expect(page).toHaveURL(new RegExp(`/cloudformation/stacks/${stack}`));
@@ -219,7 +209,7 @@ test("the event bus links to its rules", async ({ page }) => {
 });
 
 test("EventBridge rule page links back to the stack", async ({ page }) => {
-  // Physical ID của rule chỉ là tên (không đủ để link từ tab Resources), nên mở thẳng trang rule
+  // A rule's physical ID is only its name (not enough to link from Resources), so open the rule page directly
   await page.goto(`/eventbridge/rules/default/${names.rule}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(names.rule);
   await page.getByRole("link", { name: stack }).click();
@@ -234,7 +224,7 @@ test("deleting the stack removes every resource it created", async ({ page }) =>
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(page).toHaveURL(/\/cloudformation\/stacks$/);
 
-  // Các trang service không còn resource của stack (probe 400/404 của trang "not found" là dự kiến)
+  // Service pages no longer find the stack's resources (the 400/404 probes of "not found" pages are expected)
   const config = viaConsole(region);
   await expect(
     sqs.send(new ReceiveMessageCommand({ QueueUrl: queueUrl(names.snsQueue) })),

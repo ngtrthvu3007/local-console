@@ -5,7 +5,7 @@ import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { useUserData } from "../hooks/useInstances.ts";
 
-// Mô tả theo các điều đã đo trên Floci 2.4.0 (spec 7 #3, #4)
+// Measured on Floci 2.4.0
 const USER_DATA_NOTE =
   "Floci runs user data about 40–80 seconds after the instance starts. Its output isn't available in the console. After Stop and Start, user data doesn't run again.";
 

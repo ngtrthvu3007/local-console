@@ -26,7 +26,7 @@ async function describeServices(ecs: ECSClient, cluster: string, names: readonly
   return batches.flatMap((batch) => batch ?? []);
 }
 
-// Chỉ gọi khi cluster đã chắc có: ListServices với cluster lạ trả 400, "default" thì bị Floci tạo
+// Only call once the cluster is known to exist: ListServices returns 400 for an unknown cluster, and Floci creates "default"
 export async function listServices(ecs: ECSClient, cluster: string) {
   const arns = await collectPages(
     paginateListServices({ client: ecs }, { cluster }),
@@ -35,7 +35,6 @@ export async function listServices(ecs: ECSClient, cluster: string) {
   return describeServices(ecs, cluster, arns);
 }
 
-// null = không có, hoặc đã xóa (INACTIVE)
 export async function getService(ecs: ECSClient, cluster: string, name: string) {
   const [service] = await describeServices(ecs, cluster, [name]);
   return service && service.status !== STATUS.inactive ? service : null;
@@ -69,8 +68,8 @@ export const updateService = (
   update: ServiceUpdate,
 ) => ecs.send(new UpdateServiceCommand({ cluster, service, ...update }));
 
-// force: xóa cả khi còn task (như checkbox force delete của AWS). Floci 2.4.0 không dừng task của
-// service đã xóa (AWS thì dừng): không tự dừng thay, modal nhắc dừng ở tab Tasks
+// force deletes even with running tasks (like AWS force delete). Floci 2.4.0 doesn't stop the deleted service's
+// tasks (AWS does); the console doesn't stop them either, the modal points to the Tasks tab
 export const deleteServices = (ecs: ECSClient, cluster: string, names: readonly string[]) =>
   runEach(names, String, (name) =>
     ecs.send(new DeleteServiceCommand({ cluster, service: name, force: true })),

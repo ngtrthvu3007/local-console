@@ -8,11 +8,11 @@ const URL_PATH_SEPARATOR = "/";
 type QueueAttributes = Partial<Record<QueueAttributeName, string>>;
 
 export interface QueueSettings {
-  visibilityTimeout: number; // giây
-  delay: number; // giây
-  retention: number; // giây
+  visibilityTimeout: number; // seconds
+  delay: number; // seconds
+  retention: number; // seconds
   maxMessageSize: number; // byte
-  receiveWait: number; // giây
+  receiveWait: number; // seconds
   contentBasedDedup: boolean;
 }
 
@@ -33,16 +33,16 @@ export interface Queue {
 
 export const queueNameOfUrl = (url: string) => url.split(URL_PATH_SEPARATOR).pop() ?? url;
 
-// URL của queue theo host khác (vd: floci:4566 cho app chạy trong compose), giữ nguyên đường dẫn
+// Queue URL for another host (e.g. floci:4566 for apps in compose), keeping the path
 export const queueUrlAt = (base: string, queueUrl: string) =>
   `${base}${new URL(queueUrl).pathname}`;
 
 const numberOf = (value?: string) => Number(value ?? 0);
-// Timestamp của SQS tính bằng giây
+// SQS timestamps are in seconds
 const dateOf = (seconds?: string) =>
   seconds ? new Date(Number(seconds) * MILLISECONDS_PER_SECOND) : undefined;
 
-// maxReceiveCount có thể là số hoặc chuỗi tùy nơi tạo policy (SDK, CLI, IaC)
+// maxReceiveCount may be a number or a string depending on what created the policy (SDK, CLI, IaC)
 const redrivePolicySchema = z.object({
   deadLetterTargetArn: z.string().min(1),
   maxReceiveCount: z.coerce.number(),
@@ -87,7 +87,7 @@ export function toQueue(url: string, attributes: QueueAttributes): Queue {
   };
 }
 
-// Queue Standard không nhận attribute ContentBasedDeduplication
+// Standard queues reject the ContentBasedDeduplication attribute
 export function settingsToAttributes(settings: QueueSettings, fifo: boolean): QueueAttributes {
   return {
     VisibilityTimeout: String(settings.visibilityTimeout),
@@ -99,7 +99,7 @@ export function settingsToAttributes(settings: QueueSettings, fifo: boolean): Qu
   };
 }
 
-// Tắt DLQ = gửi chuỗi rỗng
+// Disable DLQ = send an empty string
 export const redrivePolicyAttribute = (policy?: RedrivePolicy) =>
   policy ? JSON.stringify(policy) : "";
 

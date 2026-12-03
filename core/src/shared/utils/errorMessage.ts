@@ -1,6 +1,6 @@
 const GENERIC_ERROR_NAME = "Error";
 
-// Lỗi hạ tầng (mạng, Floci tắt) SDK chỉ báo kiểu "Deserialization error": đổi sang câu dễ hiểu
+// The SDK reports infrastructure failures (network, Floci down) only as "Deserialization error": map them to a readable message
 const NETWORK_FAILURE = /Failed to fetch|NetworkError|Load failed/;
 const GATEWAY_STATUSES = new Set([502, 503, 504]);
 const DESERIALIZATION_ERROR = "Deserialization error";

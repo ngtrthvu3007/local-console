@@ -6,7 +6,7 @@ const schema = z.object({
   AWS_ENDPOINT_URL: z.url().default(DEFAULTS.flociInternalUrl),
   FLOCI_PUBLIC_URL: z.url().default(DEFAULTS.flociPublicUrl),
   AWS_REGION: z.string().min(1).default(DEFAULTS.region),
-  STATIC_DIR: z.string().optional(), // trống khi dev: Vite phục vụ giao diện
+  STATIC_DIR: z.string().optional(), // empty in dev: Vite serves the UI
 });
 
 export type Config = z.infer<typeof schema>;

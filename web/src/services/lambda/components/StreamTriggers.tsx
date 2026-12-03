@@ -36,12 +36,9 @@ import { BrokenTriggersAlert } from "./BrokenTriggersAlert.tsx";
 import { FunctionLink } from "./FunctionLink.tsx";
 import { MappingOptionsFields } from "./MappingOptionsFields.tsx";
 
-// Bảng Lambda trigger và nút Add trigger trên trang của stream (DynamoDB Stream, Kinesis)
-
 const startingPositionText = (mapping: EventSourceMappingConfiguration) =>
   STARTING_POSITIONS[mapping.StartingPosition as StartingPosition] ?? NOT_AVAILABLE;
 
-// Nút trong thông báo: mở tab Triggers của function vừa gắn (cũng dùng ở Add trigger của queue SQS)
 export function ViewFunctionButton({ functionName }: { functionName: string }) {
   const follow = useFollow();
   return (
@@ -53,13 +50,12 @@ export function ViewFunctionButton({ functionName }: { functionName: string }) {
 
 interface ModalProps {
   source: Exclude<MappingSource, "sqs">;
-  sourceName: string; // vd: tên bảng, tên stream
+  sourceName: string;
   streamArn: string;
   runsWhen: string; // vd: "items in orders change"
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Cùng giới hạn và mặc định với modal Add trigger của Lambda
 function StreamTriggerModal({ source, sourceName, streamArn, runsWhen, onDismiss }: ModalProps) {
   const functions = useFunctions();
   const addTrigger = useAddStreamTrigger(streamArn);
@@ -71,7 +67,7 @@ function StreamTriggerModal({ source, sourceName, streamArn, runsWhen, onDismiss
     enabled: true,
     ...DEFAULT_MAPPING_OPTIONS,
   });
-  // AWS từ chối trigger thứ hai cho cùng stream và function (Floci thì nhận)
+  // AWS rejects a second trigger for the same stream and function (Floci accepts it)
   const linked = new Set((triggers.data ?? []).map(functionNameOfMapping));
   const functionOptions = (functions.data ?? []).map((item) => ({
     value: item.FunctionName!,
@@ -128,7 +124,7 @@ function StreamTriggerModal({ source, sourceName, streamArn, runsWhen, onDismiss
 }
 
 interface TableOptions extends Omit<ModalProps, "onDismiss"> {
-  description: string; // khi đã có trigger
+  description: string;
   compact: boolean;
 }
 
@@ -192,7 +188,6 @@ export function StreamTriggersTable({ description, compact, ...modalProps }: Tab
         header={
           <Header
             counter={triggers.data ? `(${count})` : undefined}
-            // Câu cần chú ý đặt ngay đầu khối: stream có mà chưa có Lambda nào đọc
             description={
               triggers.data && count === 0 ? "No Lambda reads this stream yet." : description
             }

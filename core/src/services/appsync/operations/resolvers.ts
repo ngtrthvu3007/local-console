@@ -19,7 +19,7 @@ export interface SaveResolverInput extends ResolverField {
   form: ResolverForm;
 }
 
-// ListResolvers chỉ theo từng type: gọi cho mọi type của schema, song song
+// ListResolvers works per type only, so call it for every schema type in parallel
 export async function listResolvers(
   appsync: AppSyncClient,
   apiId: string,

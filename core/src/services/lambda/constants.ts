@@ -6,8 +6,8 @@ import {
   MILLISECONDS_PER_SECOND,
 } from "#shared/constants.ts";
 
-// Chỉ hỗ trợ Node.js và Python (sửa code ngay trên trang được), mới trước cũ.
-// Function runtime khác (deploy bằng tool khác) vẫn xem, test, cấu hình được
+// Only runtimes editable inline, newest first. Functions on other runtimes (deployed by other tools)
+// can still be viewed, tested and configured
 export const RUNTIMES = [
   "nodejs24.x",
   "nodejs22.x",
@@ -29,7 +29,7 @@ export const MEGABYTE_UNIT = "MB";
 export const PACKAGE_TYPE_ZIP = "Zip";
 export const INLINE_EDIT_MAX_BYTES = 3 * MEBIBYTE;
 
-// Floci bắt buộc có Role nhưng không kiểm tra role có tồn tại không
+// Floci requires a Role but doesn't check that it exists
 export const DEFAULT_ROLE_ARN = `arn:aws:iam::${FLOCI_ACCOUNT_ID}:role/lambda-role`;
 
 export const LOG_GROUP_PREFIX = "/aws/lambda/";
@@ -37,7 +37,7 @@ export const LOG_GROUP_PREFIX = "/aws/lambda/";
 export const ENVIRONMENT_KEY_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]*$/;
 export const ENVIRONMENT_MAX_BYTES = 4 * KIBIBYTE;
 
-// Lambda tự đặt các biến này; AWS thật từ chối nếu function tự khai báo (Floci thì không chặn)
+// Lambda sets these itself; real AWS rejects a function that declares them (Floci doesn't)
 export const RESERVED_ENVIRONMENT_KEYS = [
   "_HANDLER",
   "_X_AMZN_TRACE_ID",
@@ -61,7 +61,7 @@ export const RESERVED_ENVIRONMENT_KEYS = [
 
 export const INVOCATION_TYPES = { sync: "RequestResponse", async: "Event" } as const;
 export type InvocationType = (typeof INVOCATION_TYPES)[keyof typeof INVOCATION_TYPES];
-// Đồng hồ của container Floci và của trình duyệt có thể lệch nhau chút ít
+// Floci's container clock and the browser clock can drift slightly
 export const LOG_CLOCK_SKEW_MS = MILLISECONDS_PER_SECOND;
 
 export const TRIGGER_SOURCES = {
@@ -84,8 +84,6 @@ const DISPLAY_ONLY_SOURCES = {
 export const SOURCE_LABELS = { ...TRIGGER_SOURCES, ...DISPLAY_ONLY_SOURCES };
 export type TriggerRowSource = keyof typeof SOURCE_LABELS;
 
-// Rule / schedule của EventBridge, trigger của user pool, rotation của secret, nguồn API Gateway:
-// chỉ xem ở đây, sửa / xóa ở trang của nguồn
 export const VIEW_ONLY_SOURCES: readonly TriggerRowSource[] = [
   "eventbridge",
   "scheduler",
@@ -97,7 +95,7 @@ export const VIEW_ONLY_SOURCES: readonly TriggerRowSource[] = [
 export const KINESIS_ARN_PATTERN = /^arn:aws:kinesis:/;
 export const S3_TRIGGER_EVENTS = ["s3:ObjectCreated:*", "s3:ObjectRemoved:*"] as const;
 export const SQS_BATCH_SIZE = { min: 1, max: 10, default: 10 } as const;
-// Mỗi cặp nguồn (queue / stream) + function chỉ có một trigger: AWS từ chối cái thứ hai, Floci thì nhận
+// One trigger per source (queue / stream) + function pair: AWS rejects a second one, Floci accepts it
 export const ALREADY_TRIGGERED = "Already has a trigger for this source";
 export const DYNAMODB_ARN_PATTERN = /^arn:aws:dynamodb:/;
 export const STREAM_BATCH_SIZE = { min: 1, max: 10000, default: 100 } as const;
@@ -177,11 +175,10 @@ export const eventTemplates = (region: string) => ({
 export type EventTemplateName = keyof ReturnType<typeof eventTemplates>;
 export const DEFAULT_EVENT_TEMPLATE: EventTemplateName = "Hello world";
 
-// Tùy chọn nâng cao của trigger SQS / DynamoDB stream; AWS cho tối đa 5 filter pattern
 export const FILTER_PATTERN_LIMIT = 5;
-// -1 = thử lại mãi mãi
+// -1 = retry forever
 export const STREAM_RETRY_ATTEMPTS = { min: -1, max: 10000, default: -1 } as const;
-// -1 = giữ record mãi; còn lại 60 giây tới 7 ngày
+// -1 = keep records forever; otherwise 60 seconds to 7 days
 export const STREAM_RECORD_AGE_SECONDS = { forever: -1, min: 60, max: 604800 } as const;
 export const REPORT_BATCH_FAILURES = "ReportBatchItemFailures";
 
@@ -198,7 +195,7 @@ export const DESTINATION_KINDS = {
 
 export type DestinationKind = keyof typeof DESTINATION_KINDS;
 
-// Stream chỉ gửi bản ghi lỗi tới queue hoặc topic
+// Streams only send failed records to a queue or topic
 export const ON_FAILURE_KIND_IDS = [
   "none",
   "sqs",

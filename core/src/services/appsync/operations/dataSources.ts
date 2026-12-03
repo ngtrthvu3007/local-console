@@ -15,7 +15,7 @@ export type SaveDataSourceInput = DataSourceForm & { editing: boolean };
 export const listDataSources = (appsync: AppSyncClient, apiId: string) =>
   collectPages(paginateListDataSources({ client: appsync }, { apiId }), (page) => page.dataSources);
 
-// Không gửi serviceRoleArn: Floci không cần role để gọi bảng / function (spec 7 #15)
+// serviceRoleArn is omitted: Floci needs no role to call tables / functions
 export function saveDataSource(
   appsync: AppSyncClient,
   region: string,

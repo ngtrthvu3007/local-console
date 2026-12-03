@@ -33,11 +33,10 @@ export interface FailableQuery {
   refetch: () => unknown;
 }
 
-// Nội dung khi bảng trống: lỗi tải (kèm Retry) hoặc trạng thái rỗng
 export const emptyOrError = (query: FailableQuery, empty: ReactNode) =>
   query.isError ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : empty;
 
-// Lọc không ra dòng nào. Nhận callback vì actions của useCollection chưa có lúc truyền option
+// Takes a callback because useCollection's actions don't exist yet when its options are built
 export const noMatchState = (onClear: () => void) => (
   <EmptyState title='No matches' action={<Button onClick={onClear}>Clear filter</Button>} />
 );

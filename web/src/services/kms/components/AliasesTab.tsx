@@ -27,7 +27,7 @@ interface AliasRow {
   name: string;
 }
 
-// Chỉ mount khi mở. Tên đã thuộc key khác thì hỏi rồi trỏ alias sang key này (UpdateAlias)
+// A name owned by another key asks first, then repoints that alias here (UpdateAlias)
 function CreateAliasModal({ keyId, onDismiss }: { keyId: string; onDismiss: () => void }) {
   const aliases = useAllAliases();
   const allAliases = aliases.data ?? [];
@@ -71,7 +71,7 @@ function CreateAliasModal({ keyId, onDismiss }: { keyId: string; onDismiss: () =
       header='Create alias'
       actionText='Create alias'
       loading={save.isPending}
-      // Chưa có danh sách alias thì chưa biết tên trùng: chặn gửi để không ghi đè alias của key khác
+      // Block submit until aliases load, or a name taken by another key would be overwritten
       disabled={!aliases.data}
       onSubmit={submit}
       onDismiss={onDismiss}
@@ -108,7 +108,7 @@ export function AliasesTab({ row }: { row: KeyRow }) {
         then: () => {
           setDeleting(false);
           setSelected([]);
-          // Trang đang mở bằng chính alias (hoặc ARN alias) vừa xóa: chuyển sang key ID, không thì báo "not found"
+          // Page opened via the deleted alias (or alias ARN): switch to the key ID, otherwise it shows "not found"
           if (keyLabel(searchParams.get(SEARCH_PARAMS.key) ?? "") === target) {
             setSearchParams({ [SEARCH_PARAMS.key]: keyId, [SEARCH_PARAMS.tab]: KEY_TABS.aliases });
           }

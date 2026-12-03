@@ -15,7 +15,7 @@ import {
 
 interface ActionConfig {
   text: string;
-  progress: string; // thông báo thành công: "Stopping i-0a1b…"
+  progress: string;
   confirm?: { header: (id: string) => string; body: string };
 }
 
@@ -43,7 +43,6 @@ const ACTIONS: Record<InstanceAction, ActionConfig> = {
 const isInstanceAction = (id: string): id is InstanceAction =>
   Object.values<string>(INSTANCE_ACTIONS).includes(id);
 
-// Menu "Instance state" dùng chung cho danh sách (dòng đang chọn) và trang chi tiết
 export function useInstanceStateActions(instance: Instance | undefined) {
   const mutation = useInstanceAction();
   const [confirming, setConfirming] = useState<InstanceAction | null>(null);

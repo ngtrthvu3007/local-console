@@ -34,11 +34,11 @@ import {
 interface LambdaDeps {
   logs: LogsService;
   secrets: SecretsService;
-  // Code.Location trỏ host nội bộ của Floci: web đổi sang proxy /aws, server dùng nguyên
+  // Code.Location points at Floci's internal host: web rewrites it to the /aws proxy, server uses it as is
   codeUrl: (location: string) => string;
 }
 
-// Tab Triggers gom từ S3 / SNS / EventBridge… nằm ở facade riêng (các service đó phụ thuộc Lambda)
+// The Triggers tab aggregation lives in a separate facade because those services depend on Lambda
 export const createLambdaService = (lambda: LambdaClient, deps: LambdaDeps) => ({
   ...bindClient(lambda, {
     listFunctions,

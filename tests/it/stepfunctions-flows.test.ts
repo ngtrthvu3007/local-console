@@ -55,12 +55,6 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Luồng nối Step Functions với các service khác, mỗi test chờ bằng chứng ở service nhận:
-//   EventBridge rule → state machine → Lambda → DynamoDB → SNS → SQS
-//   S3 upload → EventBridge → state machine → SQS
-//   Scheduler → state machine → SQS
-//   state machine → state machine con (.sync)
-
 const ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn-flow`;
 const names = {
   order: uniqueName("sfn-order"),
@@ -292,16 +286,14 @@ describe("EventBridge → state machine → Lambda → DynamoDB → SNS → SQS"
     const execution = await finished(names.order, "the order execution to finish");
     expect(execution.status).toBe("SUCCEEDED");
 
-    // DynamoDB: Lambda đã làm giàu, bước Save đã ghi
     const { Item } = await dynamodb.send(
       new GetItemCommand({ TableName: names.table, Key: { id: { S: "order-42" } } }),
     );
     expect(Item?.label?.S).toBe(LAMBDA_LABEL);
 
-    // SNS → SQS: topic đã chuyển message tới queue
     expect((await receive(names.queueTopic, "message through the topic")).Body).toBe("order-42");
 
-    // Console dựng link từ chính những event này (taskResource.ts)
+    // The console builds its links from these events (taskResource.ts)
     const history = await historyOf(execution.executionArn!);
     const lambdaStep = history.find((event) => event.lambdaFunctionScheduledEventDetails);
     expect(lambdaStep?.lambdaFunctionScheduledEventDetails?.resource).toBe(functionArn);

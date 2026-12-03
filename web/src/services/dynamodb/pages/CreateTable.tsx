@@ -56,7 +56,6 @@ const ENCRYPTION_ITEMS = [
   },
 ];
 
-// Sort key để trống tên thì bỏ qua
 const toIndexKeys = (partitionKey: KeyAttribute, sortKey: KeyAttribute): IndexKeys => ({
   partitionKey,
   sortKey: sortKey.name ? sortKey : undefined,
@@ -83,7 +82,6 @@ export function CreateTable() {
           name: index.name,
           keys: toIndexKeys(index.partitionKey, index.sortKey),
         })),
-        // Customer chưa chọn key thì như AWS managed
         encryption: values.encryption,
         kmsKeyId: values.encryption === TABLE_ENCRYPTION.customer ? values.kmsKeyId : "",
       },

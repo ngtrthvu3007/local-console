@@ -46,7 +46,6 @@ const BUS_HINT =
 const HINT =
   "Applies to asynchronous calls only (S3, SNS, EventBridge, or the Test tab in Asynchronous mode). Synchronous calls ignore it.";
 
-// Link tới trang của đích; mỗi loại có component link riêng (tự báo "not found" khi đích bị xóa)
 function DestinationValue({ arn }: { arn?: string }) {
   const kind = destinationKindOf(arn);
   if (!arn || kind === "none") return <>{DESTINATION_KINDS.none}</>;
@@ -71,7 +70,6 @@ interface ModalProps {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 function AsyncInvocationModal({ name, initial, onDismiss }: ModalProps) {
   const put = usePutAsyncInvocation(name);
   const form = useZodForm(asyncInvocationSchema, initial);
@@ -80,7 +78,6 @@ function AsyncInvocationModal({ name, initial, onDismiss }: ModalProps) {
     control: form.control,
     name: ["onSuccessKind", "onSuccessArn", "onFailureKind", "onFailureArn"],
   });
-  // Bus đang chọn ở đích nào là event bus; chưa chọn thì dẫn sang bus default
   const busArn =
     successKind === "eventbus" ? successArn : failureKind === "eventbus" ? failureArn : "";
   const usesBus = successKind === "eventbus" || failureKind === "eventbus";

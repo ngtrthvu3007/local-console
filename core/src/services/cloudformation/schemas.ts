@@ -7,8 +7,7 @@ const stackName = z
   .regex(STACK_NAME_PATTERN, "Start with a letter; use only letters, numbers and hyphens (-).")
   .max(STACK_NAME_MAX_LENGTH, `Must be at most ${STACK_NAME_MAX_LENGTH} characters.`);
 
-// Khi sửa không kiểm tên: stack tạo bên ngoài có thể mang tên Floci nhận nhưng AWS không nhận.
-// Template chỉ kiểm không rỗng, gửi đi nguyên văn
+// No name check on edit: externally created stacks may have names Floci accepts but AWS doesn't
 export const stackTemplateSchema = (editing: boolean) =>
   z.object({
     name: editing ? z.string() : stackName,

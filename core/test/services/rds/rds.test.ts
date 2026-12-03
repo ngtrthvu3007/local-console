@@ -57,7 +57,7 @@ describe("createDatabaseSchema", () => {
     );
   });
 
-  // Floci nhận các password này và đăng nhập được, AWS thì từ chối
+  // Floci accepts these passwords and can log in with them; AWS rejects them
   it("applies the AWS password rules Floci skips", () => {
     const withPassword = (password: string, engine: CreateDatabaseForm["engine"] = "postgres") =>
       messages({ engine, password, confirmPassword: password });

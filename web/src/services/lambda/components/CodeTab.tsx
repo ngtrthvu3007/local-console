@@ -32,7 +32,7 @@ const MODULE_EXTENSION_SEPARATOR = ".";
 const fileRowStyle = { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" } as const;
 const fileSelectStyle = { flex: "1 1 180px", minWidth: 0 } as const;
 
-// Giống AWS Console: chỉ sửa trên trang khi là gói .zip, Node.js/Python và không quá lớn
+// Like the AWS Console: inline editing only for .zip packages, Node.js / Python, and not too large
 const canEditInline = (configuration: FunctionConfiguration) =>
   configuration.PackageType === PACKAGE_TYPE_ZIP &&
   Boolean(inlineLanguageOf(configuration.Runtime)) &&
@@ -43,7 +43,7 @@ interface Props {
   codeLocation?: string;
   edits: CodeEdits;
   onEditsChange: (edits: CodeEdits) => void;
-  // File đang mở và bản sửa nằm ở trang cha, để đổi tab rồi quay lại vẫn như cũ
+  // Owned by the parent so the open file and edits survive tab switches
   openPath?: string;
   onOpenPathChange: (path?: string) => void;
 }
@@ -64,7 +64,6 @@ export function CodeTab(props: Props) {
     [codePackage.data],
   );
   const paths = Object.keys(textFiles).sort();
-  // Mặc định mở file chứa handler (index.handler → index.mjs)
   const handlerPrefix = handlerModuleOf(configuration.Handler) + MODULE_EXTENSION_SEPARATOR;
   const handlerPath = paths.find((path) => path.startsWith(handlerPrefix)) ?? paths[0];
   const path = openPath && paths.includes(openPath) ? openPath : handlerPath;
@@ -101,7 +100,6 @@ export function CodeTab(props: Props) {
     tags: filePath in edits ? [MODIFIED_TAG] : undefined,
   }));
 
-  // Nhãn đứng cạnh ô chọn, căn giữa theo chiều dọc; ô chọn chiếm phần còn lại
   const fileSelect = (
     <Select
       filteringType='auto'

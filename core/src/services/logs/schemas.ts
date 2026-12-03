@@ -41,7 +41,7 @@ export const retentionSchema = z.object({ retention });
 
 export const testEventSchema = z.object({
   stream: streamName,
-  // Không trim: giữ nguyên message người dùng gõ, chỉ chặn message toàn khoảng trắng
+  // Not trimmed: keep the message as typed, only reject all-whitespace
   message: z.string().refine((text) => text.trim() !== "", "Enter a message."),
 });
 

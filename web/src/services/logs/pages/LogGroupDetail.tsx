@@ -45,7 +45,7 @@ export function LogGroupDetail() {
 
   useBreadcrumbs(groupCrumbs(name));
 
-  // "Không có" lấy từ cache (đã mở trang khi group chưa tạo) mà đang tải lại thì chờ, không nháy not found
+  // Cached "missing" (page opened before the group existed) while refetching: wait, don't flash not found
   const checking = details.data === null && details.isFetching;
   const state = pageState(
     { ...details, isLoading: details.isLoading || checking },

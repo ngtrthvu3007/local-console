@@ -16,7 +16,7 @@ import { ROTATION_STARTED_MESSAGE, scheduleOf } from "@localconsole/core/secrets
 import { useRotateNow } from "../hooks/useSecrets.ts";
 import { EditRotationModal } from "./EditRotationModal.tsx";
 
-// Log của Lambda là nơi duy nhất thấy rotation chạy ra sao (Floci chạy nền)
+// Lambda logs are the only way to see how rotation ran (Floci runs it in the background)
 function LogsLink({ functionName, button }: { functionName: string; button?: boolean }) {
   const follow = useFollow();
   const href = lambdaRoutes.function(functionName, FUNCTION_TABS.monitor);

@@ -6,10 +6,9 @@ import { useDeleteBrokers, type BrokerRef } from "../hooks/useBrokers.ts";
 interface Props {
   brokers: BrokerRef[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở. Một broker thì gõ tên (giống AWS); nhiều broker thì gõ "delete"
 export function DeleteBrokersModal({ brokers, onDismiss, onDone }: Props) {
   const deleteBrokers = useDeleteBrokers();
   const names = brokers.map((broker) => broker.name);

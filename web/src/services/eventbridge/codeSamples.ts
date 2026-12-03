@@ -9,7 +9,6 @@ import {
 
 const SAMPLE_DETAIL_TYPE = "OrderCreated";
 
-// Gửi một event lên bus của rule; source và detail-type sửa cho khớp event pattern của rule
 export function ruleSample(rule: Rule): CodeSample {
   const bus = literal(rule.bus || DEFAULT_BUS_NAME);
   return {
@@ -45,7 +44,6 @@ export function ruleSample(rule: Rule): CodeSample {
   };
 }
 
-// Tạo một schedule giống schedule này từ app
 export function scheduleSample(schedule: Schedule): CodeSample {
   const name = literal(schedule.Name ?? "");
   const group = literal(schedule.GroupName ?? "");

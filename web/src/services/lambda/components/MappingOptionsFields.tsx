@@ -23,8 +23,8 @@ import {
 } from "@localconsole/core/lambda";
 
 const PATTERN_EDITOR_HEIGHT_PX = 120;
-// Pattern lọc theo khóa gốc của từng nguồn (luật AWS): SQS là body, DynamoDB Stream là dynamodb
-// (giá trị kèm kiểu S / N…), Kinesis là data đã giải mã
+// Patterns match each source's root key (AWS rule): SQS body, DynamoDB Stream dynamodb
+// (typed values S / N…), Kinesis decoded data
 const FILTER_EXAMPLES: Record<MappingSource, string> = {
   sqs: '{"body": {"type": ["order"]}}',
   dynamodb: '{"dynamodb": {"NewImage": {"type": {"S": ["order"]}}}}',
@@ -36,21 +36,18 @@ const SQS_FILTER_WARNING =
   "Messages that don't match any pattern are deleted from the queue without running the function.";
 const PARTIAL_BATCH_HINT =
   "Return { batchItemFailures: [{ itemIdentifier: messageId }] } and only those messages go back to the queue.";
-// Mỗi pattern là một ô JSON; bắt đầu bằng object rỗng cho dễ sửa
 const NEW_PATTERN = { pattern: "{}" };
 
 interface Props<TValues extends FieldValues> {
-  // Form của modal có các ô của MappingOptions; kiểu của từng form khác nhau nên khai báo theo TValues
   form: UseFormReturn<TValues, unknown, FieldValues>;
   source: MappingSource;
 }
 
-// Tên ô theo MappingOptions; ép về Path<TValues> một chỗ này thay vì ở từng nơi dùng
+// Cast to Path<TValues> once here instead of at every call site
 const field = <TValues extends FieldValues>(
   name: keyof MappingOptions | `filterPatterns.${number}.pattern`,
 ) => name as Path<TValues>;
 
-// Cụm ô dùng chung cho modal Add trigger của Lambda, của queue SQS, của bảng DynamoDB và modal Edit
 export function MappingOptionsFields<TValues extends FieldValues>({
   form,
   source,

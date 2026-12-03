@@ -8,6 +8,5 @@ import {
   listClusters,
 } from "./operations/clusters.ts";
 
-// DocumentDB dùng chung API (và client) với RDS
 export const createDocDbService = (rds: RDSClient) =>
   bindClient(rds, { listClusters, createCluster, deleteClusters, addInstance, deleteInstances });

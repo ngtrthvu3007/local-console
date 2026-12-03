@@ -47,11 +47,10 @@ function initialValues(dataSource?: DataSource): DataSourceForm {
 interface Props {
   apiId: string;
   existingNames: readonly string[];
-  dataSource?: DataSource; // có = sửa
+  dataSource?: DataSource;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Sửa: tên và loại chỉ hiện
 export function DataSourceModal({ apiId, existingNames, dataSource, onDismiss }: Props) {
   const follow = useFollow();
   const save = useSaveDataSource(apiId);

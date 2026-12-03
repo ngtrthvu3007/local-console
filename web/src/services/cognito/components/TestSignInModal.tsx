@@ -32,7 +32,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Form sign-in giữ client + username giữa các lần thử
 export function TestSignInModal({ poolId, onDismiss }: Props) {
   const follow = useFollow();
   const clients = useClients(poolId);
@@ -71,7 +70,7 @@ export function TestSignInModal({ poolId, onDismiss }: Props) {
       {
         onSuccess: (result) => {
           if (result.kind === "tokens") return setTokens(result.tokens);
-          // Form đã unmount vẫn giữ giá trị: xóa để user sau không thấy mật khẩu của user trước
+          // The unmounted form keeps its values: clear them so the next user doesn't see the previous password
           newPasswordForm.reset();
           setChallenge(result);
         },
@@ -89,7 +88,7 @@ export function TestSignInModal({ poolId, onDismiss }: Props) {
           setChallenge(null);
           setTokens(result);
         },
-        // Session hết hạn / sai thì thử lại vẫn lỗi: về form sign-in (giữ client, username) để lấy session mới
+        // An expired or invalid session keeps failing on retry: go back to the sign-in form (keeping client and username) for a new session
         onError: () => setChallenge(null),
       },
     );

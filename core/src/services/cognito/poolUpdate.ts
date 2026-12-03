@@ -1,4 +1,4 @@
-// Chỉ import type từ SDK, không import @shared: tests/it (Task 11) import file này
+// Type-only SDK imports and no @shared: integration tests import this file
 import type {
   EmailConfigurationType,
   UpdateUserPoolClientRequest,
@@ -9,7 +9,7 @@ import type {
 import { SES_IDENTITY_PREFIX } from "./constants.ts";
 import type { EmailForm } from "./schemas.ts";
 
-// AWS reset trường không gửi trong Update*, nên phải gửi lại mọi trường request nhận
+// AWS resets fields omitted from Update*, so resend every field the request accepts
 const UPDATE_USER_POOL_FIELDS = [
   "Policies",
   "DeletionProtection",
@@ -64,14 +64,14 @@ const UPDATE_USER_POOL_CLIENT_FIELDS = [
   "UserPoolId" | "ClientId"
 >[];
 
-// SDK thêm trường mà danh sách thiếu → lỗi biên dịch, không âm thầm reset cấu hình (export để noUnusedLocals bỏ qua)
+// Fails to compile if the SDK adds a field missing here, instead of silently resetting config (exported so noUnusedLocals skips it)
 type AssertNoMissingField<TMissing extends never> = TMissing;
 
 export type UnlistedUserPoolFields = AssertNoMissingField<
   Exclude<keyof UpdateUserPoolRequest, "UserPoolId" | (typeof UPDATE_USER_POOL_FIELDS)[number]>
 >;
 
-// PublishSecretsInAWSSecretsManager: không gửi thì AWS giữ nguyên, gửi false là xoá secret vĩnh viễn
+// PublishSecretsInAWSSecretsManager: omitted keeps it, false deletes the secret permanently
 type UnchangedWhenOmittedClientFields = "PublishSecretsInAWSSecretsManager";
 
 export type UnlistedUserPoolClientFields = AssertNoMissingField<
@@ -84,11 +84,11 @@ export type UnlistedUserPoolClientFields = AssertNoMissingField<
   >
 >;
 
-// Object.entries của interface SDK trả any, nên kết quả gộp được vào request không cần `as`
+// Object.entries on SDK interfaces returns any, so the result merges into the request without `as`
 const pickFields = (source: object, fields: readonly string[]) =>
   Object.fromEntries(Object.entries(source).filter(([field]) => fields.includes(field)));
 
-// AWS từ chối khi có cả UnusedAccountValidityDays (cũ) lẫn TemporaryPasswordValidityDays
+// AWS rejects having both UnusedAccountValidityDays (deprecated) and TemporaryPasswordValidityDays
 function withoutDeprecatedValidityDays(input: UpdateUserPoolRequest): UpdateUserPoolRequest {
   const adminCreateUserConfig = input.AdminCreateUserConfig;
 
@@ -125,7 +125,7 @@ export function toUpdateUserPoolClientInput(
   };
 }
 
-// Giữ ConfigurationSet khi vẫn dùng SES (form không có ô này); chuyển khỏi SES thì bỏ hết như Cognito mặc định
+// Keep ConfigurationSet while still on SES (not in the form); leaving SES drops it all, like Cognito's default
 export function toEmailConfiguration(
   form: EmailForm,
   region: string,

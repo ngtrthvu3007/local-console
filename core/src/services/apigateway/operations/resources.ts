@@ -24,7 +24,7 @@ export async function createResource(
   return resource.id ?? "";
 }
 
-// Floci không xóa resource con theo cha (spec 7 #21): console chỉ cho xóa resource lá
+// Floci doesn't delete child resources with their parent, so only leaf resources can be deleted
 export const deleteResource = (v1: APIGatewayClient, apiId: string, resourceId: string) =>
   v1.send(new DeleteResourceCommand({ restApiId: apiId, resourceId }));
 
@@ -41,13 +41,13 @@ const integrationOf = (region: string, values: MethodValues) =>
         uri: values.url,
       };
 
-// Chỉ đổi authorizationType thì Floci giữ authorizerId cũ: gửi "" để gỡ (patch remove không có tác dụng)
+// Floci keeps the old authorizerId when only authorizationType changes; send "" to clear it (a remove patch has no effect)
 const authorizationPatch = ({ authorizationType, authorizerId = "" }: Authorization) => [
   { op: "replace" as const, path: "/authorizationType", value: authorizationType },
   { op: "replace" as const, path: "/authorizerId", value: authorizerId },
 ];
 
-// Sửa: PutIntegration ghi đè đích (spec 7 #22); integration "other" (do CDK tạo) giữ nguyên
+// PutIntegration overwrites the target, so "other" (IaC-made) integrations are left untouched
 export async function saveMethod(
   v1: APIGatewayClient,
   region: string,

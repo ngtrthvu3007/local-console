@@ -48,7 +48,6 @@ const NEW_PARAMETER: ParameterValues = {
   keyId: "",
 };
 
-// Sửa thì tên bị khóa, hiện dạng chữ
 function ParameterFormView({ initial, editing }: { initial: ParameterValues; editing: boolean }) {
   const navigate = useNavigate();
   const put = usePutParameter(editing);
@@ -145,7 +144,7 @@ function EditParameter({ name }: { name: string }) {
         description,
         type: parameter.Type ?? "String",
         value: parameter.Value ?? "",
-        // Key mặc định hiện là option "(default)" của ô chọn
+        // The default key is the select's "(default)" option
         keyId: keyId === awsManagedAlias(SSM_KEY_SERVICE) ? "" : keyId,
       }}
     />

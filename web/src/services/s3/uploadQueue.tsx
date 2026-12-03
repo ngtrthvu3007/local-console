@@ -14,8 +14,8 @@ import {
 } from "@localconsole/core/s3";
 import type { PickedFile } from "./uploadFiles.ts";
 
-// Hàng đợi upload nằm ngoài React: rời trang Upload thì upload vẫn chạy,
-// tiến trình hiện trên thanh thông báo ở mọi trang.
+// Lives outside React so uploads keep running after leaving the Upload page;
+// progress shows in the flashbar on every page
 
 export type UploadStatus = "pending" | "uploading" | "done" | "error" | "canceled";
 
@@ -31,9 +31,9 @@ interface UploadBatch {
   bucket: string;
   prefix: string;
   items: UploadItem[];
-  kmsKeyId?: string; // có thì SSE-KMS ("" = aws/s3), không thì theo mặc định của bucket
+  kmsKeyId?: string; // set: SSE-KMS ("" = aws/s3); unset: bucket default
   running: boolean;
-  detached: boolean; // trang Upload đã đóng: xong thì bỏ khỏi bộ nhớ (giữ File rất tốn RAM)
+  detached: boolean; // Upload page closed: drop when done (holding File objects is memory-heavy)
 }
 
 const FAILED_STATUSES: UploadStatus[] = ["error", "canceled"];
@@ -45,7 +45,6 @@ const PERCENT = 100;
 const store = createStore<UploadBatch[]>([]);
 export const useUploadBatches = store.use;
 
-// Upload đang chạy và cờ hủy của mỗi lượt; không cần render nên để ngoài store
 interface BatchControl {
   canceled: boolean;
   uploads: Set<Upload>;
@@ -113,7 +112,6 @@ async function uploadItem(
   if (control.canceled) return updateItem(batch.id, item.id, { status: "canceled" });
   updateItem(batch.id, item.id, { status: "uploading", uploadedBytes: 0, error: undefined });
 
-  // lib-storage tự chia file lớn thành nhiều phần (multipart upload)
   const upload = new Upload({
     client: s3,
     queueSize: UPLOAD_PARTS_IN_PARALLEL,
@@ -168,7 +166,6 @@ function reportResult(batch: UploadBatch) {
   );
 }
 
-// Chạy (hoặc chạy lại) các file chưa xong của một lượt
 export async function runBatch(s3: S3Client, batchId: number, onFinished: () => void) {
   const batch = batchOf(batchId);
   if (!batch || batch.running) return;
@@ -213,7 +210,6 @@ export function cancelBatch(batchId: number) {
   control.uploads.forEach((upload) => upload.abort());
 }
 
-// Trang Upload đóng: lượt đã xong thì bỏ ngay, đang chạy thì bỏ khi xong
 export function releaseBatch(batchId: number) {
   const batch = batchOf(batchId);
   if (!batch) return;
@@ -221,7 +217,6 @@ export function releaseBatch(batchId: number) {
   else removeBatch(batchId);
 }
 
-// Đóng tab hoặc tải lại trang khi đang upload thì trình duyệt hỏi lại
 window.addEventListener("beforeunload", (event) => {
   if (store.get().some((batch) => batch.running)) event.preventDefault();
 });

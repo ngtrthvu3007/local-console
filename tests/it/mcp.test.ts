@@ -3,7 +3,7 @@ import { GetQueueAttributesCommand, GetQueueUrlCommand, SQSClient } from "@aws-s
 import { DeleteEmailIdentityCommand, SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
 import { CONSOLE_URL, consoleConfig, deleteMails, uniqueName, viaConsole } from "./helpers.ts";
 
-// MCP của console gọi bằng JSON-RPC qua fetch, như client theo spec 2025 (nhánh stateless của SDK)
+// Calls the console's MCP with JSON-RPC over fetch, like a 2025 protocol client (the SDK's stateless path)
 const PROTOCOL_VERSION = "2025-06-18";
 const LONG_HTML_LENGTH = 25_000;
 const MAX_TEXT_CHARS = 20_000;
@@ -27,7 +27,7 @@ async function rpc(method: string, params: object, query = "") {
     body: JSON.stringify({ jsonrpc: "2.0", id: ++requestId, method, params }),
   });
   const text = await response.text();
-  // SDK trả SSE (một dòng data:) hoặc JSON tùy request
+  // The SDK returns SSE (one data: line) or JSON depending on the request
   const data = text.split("\n").find((line) => line.startsWith("data: "));
   return JSON.parse(data ? data.slice("data: ".length) : text);
 }
@@ -42,7 +42,6 @@ async function call(name: string, args: object = {}, query = ""): Promise<ToolRe
   return body.result ?? { isError: true, content: [{ type: "text", text: body.error.message }] };
 }
 
-// Gọi tool phải thành công; lỗi thì hiện câu báo của tool cho dễ đọc
 async function data(name: string, args: object = {}) {
   const result = await call(name, args);
   expect(result.isError, result.content[0]?.text).toBeFalsy();
@@ -99,7 +98,6 @@ describe("SQS lifecycle", () => {
     const created = await data("sqs_create_queue", { name });
     expect(created.consoleUrl).toBe(`${CONSOLE_URL}/sqs/queues/${name}`);
 
-    // Khớp UI: cùng queue đọc qua proxy /aws của console
     const { QueueUrl } = await sqs().send(new GetQueueUrlCommand({ QueueName: name }));
     const { Attributes } = await sqs().send(
       new GetQueueAttributesCommand({ QueueUrl, AttributeNames: ["All"] }),

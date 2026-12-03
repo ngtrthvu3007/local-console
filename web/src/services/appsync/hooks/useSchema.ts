@@ -16,17 +16,15 @@ export function useSchema(apiId: string) {
 export function useSaveSchema(apiId: string) {
   const appsync = useAppSyncService();
 
-  // Đổi schema thì danh sách field / resolver cũng đổi
   return useInvalidatingMutation(
     (sdl: string) => appsync.saveSchema(apiId, sdl),
     [APPSYNC_QUERY_ROOT],
   );
 }
 
-// SDL không đọc được (cú pháp lạ): vẫn tra resolver của Query / Mutation
 const FALLBACK_TYPES = ROOT_TYPES.slice(0, 2);
 
-// Type / field đọc từ SDL đã lưu (ListTypes của Floci rỗng, spec 7 #2); types null = SDL không đọc được
+// Types / fields come from the saved SDL because Floci's ListTypes is empty; types null = SDL could not be parsed
 export function useSchemaTypes(apiId: string) {
   const schema = useSchema(apiId);
   const types = useMemo(() => readSchema(schema.data ?? ""), [schema.data]);

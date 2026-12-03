@@ -42,7 +42,7 @@ async function signedHeaders(endpoint: string, region: string, body: string) {
   return headers;
 }
 
-// URL (qua proxy, cùng origin) và header theo auth; Cognito phải là "Bearer <token>" (spec 7 #10)
+// Cognito auth must be "Bearer <token>"
 export async function graphqlRequest({
   graphqlUri,
   proxyBase,

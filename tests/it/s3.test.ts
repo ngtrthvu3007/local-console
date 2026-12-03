@@ -12,7 +12,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { TEST_CREDENTIALS, consoleConfig, uniqueName, viaConsole } from "./helpers.ts";
 
 const bucket = uniqueName("bucket");
-// Key có tiếng Việt và khoảng trắng: proxy phải chuyển nguyên vẹn
+// Non-ASCII key with spaces: the proxy must pass it through untouched
 const key = "uploads/ảnh mới 1.txt";
 const content = "xin chào";
 
@@ -21,7 +21,7 @@ let publicS3: S3Client;
 
 beforeAll(async () => {
   const config = await consoleConfig();
-  // Giống useS3 của web: gọi qua proxy, nhưng ký URL theo địa chỉ public của Floci
+  // Same as the web's useS3: go through the proxy, but sign URLs for Floci's public address
   const shared = {
     forcePathStyle: true,
     requestChecksumCalculation: "WHEN_REQUIRED" as const,

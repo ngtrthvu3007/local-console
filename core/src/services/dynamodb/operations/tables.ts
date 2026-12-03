@@ -36,7 +36,7 @@ export async function listTables(dynamodb: DynamoDBClient) {
     (page) => page.TableNames,
   );
 
-  // Local ít bảng nên đọc chi tiết từng bảng song song
+  // Local setups have few tables, so describe each one in parallel
   return Promise.all(names.map((name) => getTable(dynamodb, name)));
 }
 
@@ -49,7 +49,7 @@ export function createTable(
   dynamodb: DynamoDBClient,
   { name, keys, indexes, encryption, kmsKeyId }: CreateTableInput,
 ) {
-  // Mỗi attribute dùng làm key chỉ khai báo một lần, dù xuất hiện ở bảng và nhiều index
+  // Declare each key attribute once, even when the table and several indexes use it
   const attributes = new Map(
     [keys, ...indexes.map((index) => index.keys)]
       .flatMap(keyAttributesOf)
@@ -60,7 +60,7 @@ export function createTable(
     new CreateTableCommand({
       TableName: name,
       BillingMode: BILLING_MODE_ON_DEMAND,
-      // Key AWS sở hữu là mặc định: không gửi SSESpecification
+      // AWS-owned key is the default: send no SSESpecification
       SSESpecification:
         encryption === TABLE_ENCRYPTION.awsOwned
           ? undefined

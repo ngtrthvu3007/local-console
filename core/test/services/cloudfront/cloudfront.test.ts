@@ -186,7 +186,6 @@ describe("cloudfront", () => {
     const [site, api] = originsOf(fixture);
     expect(originTypeOf(site)).toBe("s3");
     expect(originTypeOf(api)).toBe("custom");
-    // Bucket của AWS thật vẫn là origin S3, chỉ không link sang bucket Floci
     expect(
       originTypeOf({
         Id: "x",
@@ -322,7 +321,7 @@ describe("cloudfront", () => {
   });
 
   it("blocks what AWS rejects but Floci accepts", () => {
-    // AWS coi /api/* và api/* là một path
+    // AWS treats /api/* and api/* as the same path
     expect(behaviorSchema(["/api/*"]).safeParse({ path: "api/*", originId: "a" }).success).toBe(
       false,
     );

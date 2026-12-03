@@ -5,7 +5,6 @@ import { HTTP_BAD_REQUEST, HTTP_INTERNAL_ERROR } from "../constants.ts";
 const VALIDATION_ERROR_CODE = "ValidationError";
 const INTERNAL_ERROR_CODE = "InternalError";
 
-// Lỗi có mã HTTP và mã lỗi riêng, trả nguyên cho trình duyệt
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string;
@@ -17,7 +16,6 @@ export class HttpError extends Error {
   }
 }
 
-// Mọi lỗi thành JSON { code, message }
 export const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
   if (error instanceof z.ZodError) {
     response

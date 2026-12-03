@@ -8,8 +8,8 @@ import { collectPages } from "#shared/aws/pagination.ts";
 import { LOG_RANGES, type LogRangeId } from "#services/logs/constants.ts";
 import { logMessageText } from "#services/logs/format.ts";
 
-// Hỏi trước khi đọc: gọi theo tên một group / stream chưa có thì Floci trả 400, trình duyệt ghi
-// console.error. Lọc theo tiền tố rồi so đúng tên: /aws/lambda/demo cũng khớp /aws/lambda/demo-consumer
+// Check first: reading a missing group / stream makes Floci return 400 and the browser log console.error.
+// Filter by prefix, then match the exact name: /aws/lambda/demo also matches /aws/lambda/demo-consumer
 export async function findLogGroup(logs: CloudWatchLogsClient, name: string) {
   for await (const page of paginateDescribeLogGroups(
     { client: logs },
@@ -24,7 +24,7 @@ export async function findLogGroup(logs: CloudWatchLogsClient, name: string) {
 export const logGroupExists = async (logs: CloudWatchLogsClient, name: string) =>
   Boolean(await findLogGroup(logs, name));
 
-// Group phải có trước: hỏi stream của group không có cũng trả 400
+// The group must exist first: listing streams of a missing group also returns 400
 export async function logStreamExists(logs: CloudWatchLogsClient, group: string, stream: string) {
   const { logStreams = [] } = await logs.send(
     new DescribeLogStreamsCommand({ logGroupName: group, logStreamNamePrefix: stream }),
@@ -38,8 +38,7 @@ export interface LogEventsInput {
   filterPattern: string;
 }
 
-// API trả cũ → mới theo trang nên phải tải hết khoảng thời gian rồi mới đảo được
-// tải hết log trong khoảng (local ít log); log quá nhiều thì đọc ngược từng log stream
+// The API pages oldest first, so load the whole range before reversing (fine for local log volumes)
 export async function listLogEvents(
   logs: CloudWatchLogsClient,
   { logGroupName, rangeId, filterPattern }: LogEventsInput,

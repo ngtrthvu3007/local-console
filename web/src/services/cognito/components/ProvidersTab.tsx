@@ -70,7 +70,6 @@ export function ProvidersTab({ pool, poolId }: { pool: UserPoolType; poolId: str
     { id: "created", header: "Created", cell: (provider) => formatDate(provider.CreationDate) },
   ];
 
-  // Khung hẹp: tên ở tầng 1, loại và ngày tạo ở tầng 2
   const compactColumns: TableProps.ColumnDefinition<ProviderDescription>[] = [
     {
       ...wideColumns[0],

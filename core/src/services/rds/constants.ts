@@ -1,27 +1,25 @@
-// Chỉ RDS instance PostgreSQL / MySQL (spec: không làm Aurora)
+// PostgreSQL / MySQL RDS instances only; Aurora is out of scope
 export const ENGINE_LABELS = { postgres: "PostgreSQL", mysql: "MySQL" } as const;
 export type Engine = keyof typeof ENGINE_LABELS;
 export const DEFAULT_ENGINE: Engine = "postgres";
-// Master username mặc định theo engine, như Easy create của AWS
 export const DEFAULT_USERNAMES: Record<Engine, string> = { postgres: "postgres", mysql: "admin" };
-// Không đặt initial database: Postgres vẫn có DB "postgres", MySQL thì không có DB nào
+// No initial database: Postgres still has a "postgres" DB, MySQL has none
 export const DEFAULT_DATABASES: Record<Engine, string | undefined> = {
   postgres: "postgres",
   mysql: undefined,
 };
 export const URL_SCHEMES: Record<Engine, string> = { postgres: "postgresql", mysql: "mysql" };
 
-// AWS bắt buộc class và dung lượng; ở local không có ý nghĩa nên cố định
+// AWS requires a class and storage; they mean nothing locally, so they're fixed
 export const DB_INSTANCE_CLASS = "db.t3.micro";
 export const ALLOCATED_STORAGE_GB = 20;
 
-// Luật tên của RDS
 export const IDENTIFIER_MAX_LENGTH = 63;
 export const USERNAME_MAX_LENGTH = 16;
 export const USERNAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTHS: Record<Engine, number> = { postgres: 128, mysql: 41 };
-// ASCII in được, trừ / ' " @ và dấu cách
+// Printable ASCII except / ' " @ and space
 export const PASSWORD_PATTERN = /^[!#-&(-.0-?A-~]+$/;
 export const PASSWORD_RULE = "Use printable ASCII characters except / ' \" @ and spaces.";
 export const DATABASE_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -38,9 +36,8 @@ export const DB_STATUSES = {
 } as const;
 export const FAILED_STATUSES = ["failed", "storage-full", "incompatible-parameters"];
 
-// Floci tự ghi stdout của DB vào group này (spec 7 #5)
+// Floci writes the DB's stdout to this group
 export const RDS_LOG_GROUP_PREFIX = "/aws/rds/instance/";
 export const errorLogGroup = (id: string) => `${RDS_LOG_GROUP_PREFIX}${id}/error`;
 
-// Tên service trong alias key AWS managed: alias/aws/rds
 export const RDS_KEY_SERVICE = "rds";

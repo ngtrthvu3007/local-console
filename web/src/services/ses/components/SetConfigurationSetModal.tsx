@@ -14,7 +14,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Mail gửi từ identity mà không nêu configuration set sẽ dùng set này
 export function SetConfigurationSetModal({ identity, current, onDismiss }: Props) {
   const sets = useConfigurationSets();
   const save = useSetIdentityConfigurationSet();

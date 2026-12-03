@@ -6,7 +6,7 @@ const NO_RESPONSE = "No response";
 
 type NetworkError = Error & { cause?: Error & { code?: string } };
 
-// localhost (IPv4 + IPv6) cho AggregateError có message rỗng, chỉ có code
+// localhost (IPv4 + IPv6) yields an AggregateError with an empty message, only a code
 const reasonOf = (error: NetworkError) =>
   error.cause?.message || error.cause?.code || error.message || NO_RESPONSE;
 

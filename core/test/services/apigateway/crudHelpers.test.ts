@@ -212,7 +212,6 @@ describe("authorizationOf", () => {
     });
   });
 
-  // Authorizer đã bị xóa (hoặc danh sách chưa tải): không gửi ID làm authorizationType
   it("returns nothing for an authorizer that isn't there", () => {
     expect(authorizationOf("gone", authorizers)).toBeUndefined();
   });

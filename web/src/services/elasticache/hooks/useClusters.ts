@@ -17,7 +17,6 @@ export function useClusters() {
   });
 }
 
-// Local ít cluster nên lấy từ danh sách, không gọi riêng
 export function useCluster(id: string) {
   const clusters = useClusters();
   return { ...clusters, data: clusters.data?.find((cluster) => cluster.id === id) };

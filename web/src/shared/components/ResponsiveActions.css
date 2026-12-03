@@ -8,13 +8,12 @@
 .console-actions--footer {
   justify-content: flex-end;
 }
-/* Nút nằm dưới một dòng chữ căn giữa (vd: khung kéo thả) xuống dòng vẫn phải căn giữa theo chữ. */
 .console-actions--center {
   justify-content: center;
 }
-/* 688px = PHONE_MAX_WIDTH_PX (shared/constants.ts): CSS không đọc được hằng TS, đổi thì đổi cả hai */
+/* 688px = PHONE_MAX_WIDTH_PX (shared/constants.ts): CSS can't read TS constants, change both */
 @media (max-width: 688px) {
-  /* Nút xuống dòng trên phone: hàng cách hàng 12px để vùng chạm 44px của hai hàng không chồng nhau. */
+  /* 12px between wrapped rows so the 44px touch targets of two rows don't overlap */
   .console-actions {
     row-gap: var(--phone-space);
   }
@@ -35,7 +34,7 @@
     justify-content: center;
     text-align: center;
   }
-  /* Toolbar trên header: cùng hàng với tiêu đề khi đủ chỗ, xuống dòng khi tiêu đề dài; luôn dồn mép phải thẳng ô tìm. */
+  /* Same row as the title when it fits, wraps under a long title; always flush right with the search box */
   .local-console [class*="awsui_actions_"]:has(> .console-actions--toolbar) {
     margin-inline-start: auto;
   }

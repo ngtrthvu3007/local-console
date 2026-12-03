@@ -39,7 +39,6 @@ const HEADERS: Record<ItemEditorMode, string> = {
   duplicate: "Duplicate item",
 };
 
-// Item mới: các key của bảng với giá trị rỗng để điền
 function blankItemText(keys: IndexKeys, format: ItemFormat) {
   const blank = Object.fromEntries(
     keyAttributesOf(keys).map((key) =>
@@ -55,11 +54,11 @@ function blankItemText(keys: IndexKeys, format: ItemFormat) {
 interface Props {
   table: TableDescription;
   mode: ItemEditorMode;
-  item?: Item; // item đang sửa hoặc đang nhân bản
+  item?: Item;
   onDismiss: () => void;
 }
 
-// Sửa / nhân bản thì đọc lại item trước: bản trong bảng có thể cũ hoặc chỉ là phần index trả về
+// Re-read the item first: the table row may be stale or only the index projection
 export function ItemEditorModal(props: Props) {
   const { table, mode, item, onDismiss } = props;
   const fullItem = useFullItem(table.TableName!, item, keySchemaOf(table));
@@ -86,7 +85,7 @@ function ItemEditor({ table, mode, item, onDismiss }: Props) {
   const keys = keySchemaOf(table);
   const putItem = usePutItem(tableName);
   const hasBinaryKey = keyAttributesOf(keys).some((key) => key.type === "B");
-  // Item có số lớn, Set, Binary (hoặc bảng có key Binary) chỉ sửa được bằng DynamoDB JSON
+  // Items with big numbers, Sets or Binary (or a Binary-keyed table) are editable only as DynamoDB JSON
   const lockedReason =
     (item && needsDynamoJson(item)) ?? (hasBinaryKey ? BINARY_KEY_REASON : undefined);
 
@@ -105,7 +104,6 @@ function ItemEditor({ table, mode, item, onDismiss }: Props) {
     setError(undefined);
   };
 
-  // Đổi dạng chỉ khi nội dung hiện tại hợp lệ, và dạng mới giữ được dữ liệu
   const switchFormat = (useDynamoJson: boolean) => {
     const nextFormat = useDynamoJson ? ITEM_FORMATS.dynamodb : ITEM_FORMATS.json;
 
@@ -145,7 +143,6 @@ function ItemEditor({ table, mode, item, onDismiss }: Props) {
           notifySuccess(mode === "edit" ? "Saved item" : "Created item");
           onDismiss();
         },
-        // Lỗi hiện ngay dưới editor, modal giữ nguyên nội dung để sửa tiếp
         onError: (saveError) => setError(errorMessage(saveError)),
       },
     );

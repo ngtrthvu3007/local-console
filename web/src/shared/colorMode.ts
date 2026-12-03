@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { applyMode, Mode } from "@cloudscape-design/global-styles";
 import { readStorage, writeStorage } from "./storage.ts";
 
-// Giao diện sáng / tối: mặc định theo hệ điều hành, người dùng chọn khác thì
-// nhớ trong trình duyệt
 export const COLOR_PREFERENCE_IDS = ["system", "light", "dark"] as const;
 type ColorPreference = (typeof COLOR_PREFERENCE_IDS)[number];
 
@@ -19,7 +17,6 @@ const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 export const isColorPreference = (value: string | null): value is ColorPreference =>
   COLOR_PREFERENCE_IDS.some((id) => id === value);
 
-// Chưa chọn (hoặc storage bị chặn) thì theo hệ điều hành
 export function readColorPreference(): ColorPreference {
   const stored = readStorage(STORAGE_KEY);
   return isColorPreference(stored) ? stored : "system";
@@ -27,7 +24,7 @@ export function readColorPreference(): ColorPreference {
 
 const systemPrefersDark = () => window.matchMedia(DARK_SCHEME_QUERY).matches;
 
-// Gọi một lần trước khi render (main.tsx) để trang không nháy sáng rồi mới tối
+// Call once before render (main.tsx) so the page doesn't flash light before going dark
 export function applyColorPreference(preference: ColorPreference) {
   const dark = preference === "dark" || (preference === "system" && systemPrefersDark());
   applyMode(dark ? Mode.Dark : Mode.Light);
@@ -39,7 +36,6 @@ export function useColorPreference() {
   useEffect(() => {
     applyColorPreference(preference);
     if (preference !== "system") return;
-    // Theo hệ điều hành: đổi giao diện máy thì console đổi theo ngay
     const media = window.matchMedia(DARK_SCHEME_QUERY);
     const follow = () => applyColorPreference("system");
     media.addEventListener("change", follow);

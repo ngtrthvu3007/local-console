@@ -7,7 +7,7 @@ import type { asyncInvocationSchema } from "./schemas.ts";
 
 export type AsyncInvocationInput = z.output<typeof asyncInvocationSchema>;
 
-// Put ghi đè cả cấu hình, nên đích "None" là bỏ hẳn khóa đó
+// Put overwrites the whole config, so a "None" destination means dropping that key
 export function toInvokeParams(
   values: AsyncInvocationInput,
 ): Omit<PutFunctionEventInvokeConfigCommandInput, "FunctionName"> {

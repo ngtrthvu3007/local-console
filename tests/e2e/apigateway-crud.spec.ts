@@ -31,7 +31,6 @@ import {
 } from "../it/helpers.ts";
 import { choose, expect, test, uniqueName } from "./fixtures.ts";
 
-// Tạo / sửa / xóa API Gateway trên console (spec 2026-11-27-apigateway-crud)
 test.describe.configure({ mode: "serial" });
 
 const API_URL = /\/apigateway\/(v1|v2)\/([^/?]+)/;
@@ -58,7 +57,6 @@ async function createFunction(source: string) {
 const replying = (text: string) =>
   createFunction(`export const handler = async () => ({ statusCode: 200, body: "${text}" });`);
 
-// Ghi lại API vừa tạo trên UI (đọc từ URL trang chi tiết) để afterAll dọn
 async function createdApi(page: Page) {
   await expect(page).toHaveURL(API_URL);
   const [, version, apiId] = API_URL.exec(page.url()) ?? [];
@@ -186,7 +184,6 @@ test("creates and deletes a stage", async ({ page }) => {
 
 const resourcesPanel = (page: Page) => page.getByRole("tabpanel", { name: "Resources" });
 
-// Chọn resource / method trên cây (nút mang aria-label là path, hoặc "METHOD path")
 const pick = (page: Page, label: string) =>
   resourcesPanel(page).getByRole("button", { name: label, exact: true }).click();
 
@@ -365,7 +362,6 @@ test.describe("routes", () => {
     await expect(page.getByText("No routes")).toBeVisible();
   });
 
-  // Route WebSocket do IaC trỏ tới HTTP backend: integration khóa, sửa phần khác vẫn lưu được
   test("saves a WebSocket route whose integration the console doesn't edit", async ({ page }) => {
     const { ApiId = "" } = await v2.send(
       new CreateApiCommand({
@@ -453,7 +449,7 @@ async function createAuthorizerOnPage(
 }
 
 test.describe("authorizers", () => {
-  // Tab Test cố ý gọi method thiếu token (401)
+  // The Test tab deliberately calls a method without a token (401)
   test.use({ userRequestErrors: true });
 
   test("a TOKEN authorizer from the console guards a method", async ({ page }) => {
@@ -528,7 +524,6 @@ test.describe("authorizers", () => {
     await expect(page.getByText("No authorizers")).toBeVisible();
   });
 
-  // CDK RequestAuthorizer với IdentitySource.queryString: sửa xong phải lưu được
   test("edits a REQUEST authorizer that reads a query string", async ({ page }) => {
     const fn = await replying("unused-query");
     const apiId = await restApi();

@@ -53,7 +53,7 @@ describe("toLifecycleRule", () => {
 describe("lifecycleScope", () => {
   it("shows the filter prefix, the legacy top-level prefix, or the whole bucket", () => {
     expect(lifecycleScope({ Status: "Enabled", Filter: { Prefix: "logs/" } })).toBe("logs/");
-    // Rule cũ đặt Prefix ở ngoài Filter
+    // Older rules put Prefix outside Filter
     expect(lifecycleScope({ Status: "Enabled", Prefix: "old/" })).toBe("old/");
     expect(lifecycleScope({ Status: "Enabled", Filter: { Prefix: "" } })).toBe("Whole bucket");
   });

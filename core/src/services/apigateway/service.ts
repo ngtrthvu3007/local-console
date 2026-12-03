@@ -35,7 +35,7 @@ import type { ApiValues, AuthorizerValues, MethodValues, RouteValues } from "./s
 
 interface ApiGatewayDeps {
   v2: ApiGatewayV2Client; // HTTP / WebSocket API
-  lambda: LambdaClient; // thêm quyền gọi function khi gắn Lambda
+  lambda: LambdaClient;
   region: string;
 }
 
@@ -44,8 +44,8 @@ export function createApiGatewayService(
   v1: APIGatewayClient,
   { v2, lambda, region }: ApiGatewayDeps,
 ) {
-  // Floci không kiểm quyền này nhưng Lambda › Triggers đọc policy để hiện API (spec mục 4).
-  // Lỗi chỉ báo lại, thao tác chính vẫn xong
+  // Floci doesn't enforce this permission, but Lambda › Triggers reads the policy to show the API.
+  // A failure is only reported; the main action still succeeds
   async function grantInvoke(apiId: string, functionArn: string, target: PermissionTarget) {
     try {
       await addPermission(lambda, {

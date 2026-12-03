@@ -2,14 +2,12 @@ import { useEffect, useSyncExternalStore } from "react";
 import { services, type ServiceDefinition } from "../registry.ts";
 import { readStorage, writeStorage } from "./storage.ts";
 
-// Service mở gần đây: hiện trên Home và trong ô search
 const MAX_RECENT_SERVICES = 4;
 export const RECENT_SERVICES_TITLE = "Recently visited";
 const STORAGE_KEY = "localconsole:recent-services";
-// Sự kiện "storage" chỉ báo cho tab khác; tab đang ghi tự báo để Home cập nhật
+// The "storage" event only fires in other tabs, so the writing tab dispatches its own
 const CHANGE_EVENT = "localconsole:recent-services-change";
 
-// Đoạn đầu đường dẫn là id service: /sqs/queues/a → "sqs"; Home, /s3x/… → không
 export const serviceIdFromPath = (pathname: string, ids: readonly string[]) => {
   const segment = pathname.split("/")[1];
   return ids.find((id) => id === segment);
@@ -18,8 +16,7 @@ export const serviceIdFromPath = (pathname: string, ids: readonly string[]) => {
 export const pushRecent = (recent: string[], id: string) =>
   [id, ...recent.filter((other) => other !== id)].slice(0, MAX_RECENT_SERVICES);
 
-// Storage có thể chứa rác hoặc id đã gỡ: bỏ qua thay vì làm hỏng Home.
-// Không dùng zod vì file nằm trong bundle chính
+// Storage may hold junk or removed ids: skip them. No zod, as this file is in the main bundle
 export function parseRecent(raw: string | null, ids: readonly string[]): string[] {
   try {
     const parsed: unknown = JSON.parse(raw ?? "[]");
@@ -51,7 +48,7 @@ function subscribe(onChange: () => void) {
 const SERVICE_IDS = services.map((service) => service.id);
 
 export function useRecentServices(): ServiceDefinition[] {
-  // Snapshot là chuỗi raw: so sánh ổn định, nội dung không đổi thì không render
+  // A raw string snapshot compares stably, so unchanged content doesn't re-render
   const raw = useSyncExternalStore(subscribe, readRaw);
 
   return parseRecent(raw, SERVICE_IDS).flatMap((id) =>

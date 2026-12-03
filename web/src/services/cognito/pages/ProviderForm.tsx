@@ -40,7 +40,7 @@ const TYPE_ITEMS = [
   { value: PROVIDER_TYPES.Google, label: "Google" },
 ];
 
-// Floci gọi 3 URL này từ trong container; authorize URL mở trong trình duyệt nên localhost vẫn đúng
+// Floci calls these 3 URLs from inside its container; the authorize URL opens in the browser, so localhost works there
 const OIDC_URL_FIELDS = [
   { name: "issuer", label: "Issuer URL", calledFromContainer: false },
   { name: "authorizeUrl", label: "Authorize URL", calledFromContainer: false },
@@ -143,7 +143,7 @@ function ProviderFormView({
   const backHref = cognitoRoutes.pool(poolId, POOL_TABS.providers);
   const redirectUri = `${flociPublicUrl}${HOSTED_UI_PATHS.idpResponse}`;
 
-  // Giá trị mapping có sẵn mà schema không có vẫn phải là option, kẻo Select trống
+  // Existing mapping values missing from the schema must still be options, or the Select shows empty
   const attributeOptions = [
     ...new Set([...attributes, ...initial.mapping.map((row) => row.poolAttribute)]),
   ];
@@ -263,7 +263,7 @@ export function ProviderForm() {
       : { text: "Create identity provider", href: cognitoRoutes.createProvider(poolId) },
   ]);
 
-  // sub / identities do Cognito quản lý, không map được
+  // sub / identities are managed by Cognito and can't be mapped
   const attributes = (pool.data?.SchemaAttributes ?? []).flatMap((item) =>
     item.Name && !LOCKED_ATTRIBUTES.some((locked) => locked === item.Name) ? [item.Name] : [],
   );

@@ -7,9 +7,6 @@ import {
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "../e2e/fixtures.ts";
 
-// Trang chi tiết stack (3 tab) trên 4 khung, với logical ID dài, resource bị stub và stack lỗi: không tràn ngang,
-// một h1, control có tên. Chạy ở các project ui-*.
-
 const okStack = uniqueName("uicfn");
 const failStack = uniqueName("uicfnfail");
 const queue = uniqueName("uiqueue");
@@ -38,7 +35,6 @@ test.beforeAll(async () => {
       }),
     }),
   );
-  // Import một export không có: stack lỗi với lý do dài
   await cloudformation.send(
     new CreateStackCommand({
       StackName: failStack,

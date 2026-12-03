@@ -22,7 +22,6 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById(ROOT_ELEMENT_ID)!).render(
   <StrictMode>
-    {/* Chuỗi mặc định cho Table, TagEditor, Pagination… */}
     <I18nProvider locale={LOCALE} messages={[messages]}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />

@@ -2,33 +2,33 @@ import { test as base, expect, type Locator, type Page } from "@playwright/test"
 
 export { expect };
 
-// Mọi resource e2e tạo ra đều có tiền tố này (dọn bằng: node it/leftovers.mjs)
+// Every resource e2e creates has this prefix (clean up with: node it/leftovers.mjs)
 export const uniqueName = (kind: string) =>
   `lc-e2e-${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 export const LAMBDA_ROLE = "lc-e2e-lambda";
 
-// Bucket chưa đặt lifecycle/tag thì S3 trả 404, console coi là rỗng (orEmptyWhenNotFound);
-// trình duyệt vẫn ghi console.error cho request 404 nên bỏ qua đúng các request này
+// A bucket without lifecycle/tags makes S3 return 404, which the console treats as empty (orEmptyWhenNotFound);
+// the browser still logs console.error for those 404s, so ignore exactly these requests
 const NOT_CONFIGURED_S3_QUERY = /\/aws\/[^/?]+\/\?(lifecycle|tagging)=?$/;
-// Function chưa có resource policy thì Lambda trả 404 cho GetPolicy, tab Triggers coi là không có dòng
+// A function without a resource policy makes Lambda return 404 for GetPolicy; the Triggers tab treats it as no rows
 const NOT_CONFIGURED_LAMBDA_POLICY = /\/aws\/2015-03-31\/functions\/[^/]+\/policy$/;
 const isExpectedNotFound = (text: string, url: string) =>
   text.includes("404") &&
   (NOT_CONFIGURED_S3_QUERY.test(url) || NOT_CONFIGURED_LAMBDA_POLICY.test(url));
 
-// Test cố ý để tham chiếu treo (xóa queue mà rule còn trỏ tới): Link của console dò resource đã xóa
-// nên trình duyệt ghi một console.error 400/404 tới /aws/. Chỉ bật bằng test.use({ danglingProbes: true })
+// Tests that deliberately leave a dangling reference (queue deleted while a rule still targets it): the console's Link
+// probes the deleted resource, so the browser logs a 400/404 console.error for /aws/. Enable only with test.use({ danglingProbes: true })
 const isDanglingProbe = (text: string, url: string) =>
   /status of (400|404)/.test(text) && new URL(url).pathname.startsWith("/aws/");
 
-// Tab Test của API Gateway cố ý gọi method trả 4xx (thiếu token, Lambda đã xóa): trình duyệt vẫn ghi
-// console.error. Chỉ bật bằng test.use({ userRequestErrors: true })
+// The API Gateway Test tab deliberately calls methods that return 4xx (missing token, deleted Lambda): the browser still
+// logs console.error. Enable only with test.use({ userRequestErrors: true })
 const USER_REQUEST_PATH = /^\/aws\/restapis\/[^/]+\/[^/]+\/_user_request_\//;
 const isUserRequestError = (text: string, url: string) =>
   /status of 4\d\d/.test(text) && USER_REQUEST_PATH.test(new URL(url).pathname);
 
-// Lỗi JS hoặc console.error trên trang là lỗi của test, trừ lỗi mạng mà test cố ý gây ra
+// JS errors or console.error on the page fail the test, except network errors the test causes on purpose
 export const test = base.extend<{
   pageErrors: string[];
   danglingProbes: boolean;
@@ -54,11 +54,10 @@ export const test = base.extend<{
   ],
 });
 
-// Thông báo thành công / lỗi của console nằm trong Flashbar ở đầu trang
 export const flash = (page: Page) => page.locator('[class*="awsui_flashbar"]');
 
-// Cloudscape Select trong dialog: bấm nút của ô (tên khớp `field`), rồi chọn option. `.last()` vì ô
-// đã chọn gần nhất nằm cuối khi label và nút cùng khớp tên
+// Cloudscape Select in a dialog: click the field's button (name matches `field`), then pick the option. `.last()` because
+// the most recently chosen field comes last when both the label and the button match
 export async function choose(
   page: Page,
   dialog: Locator,
@@ -69,7 +68,7 @@ export async function choose(
   await page.getByRole("option", option).click();
 }
 
-// Modal xóa bắt gõ chữ xác nhận ghi ở placeholder
+// The delete modal requires typing the confirmation text shown in the placeholder
 export async function confirmDelete(dialog: Locator) {
   const confirm = dialog.getByRole("textbox");
   if (await confirm.count())
@@ -77,7 +76,7 @@ export async function confirmDelete(dialog: Locator) {
   await dialog.getByRole("button", { name: /Delete/ }).click();
 }
 
-// Editor là Ace: gõ từng phím bị Ace tự đóng ngoặc nên đặt giá trị qua instance của nó
+// The editor is Ace: typing key by key gets brackets auto-closed, so set the value through its instance
 export async function setEditor(page: Page, text: string, index = 0) {
   await page
     .locator(".ace_editor")

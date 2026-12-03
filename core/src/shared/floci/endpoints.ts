@@ -1,6 +1,6 @@
 import { withQuery } from "#shared/utils/paths.ts";
 
-// Endpoint riêng của Floci, AWS không có. Gom một chỗ: đổi sang emulator khác thì sửa ở đây
+// Floci-only endpoints, not on AWS. Kept in one place so switching emulators only touches this file
 export const FLOCI_ENDPOINTS = {
   info: "/_floci/info",
   health: "/_floci/health",
@@ -12,7 +12,7 @@ export const FLOCI_ENDPOINTS = {
 
 const TRAILING_SLASH = /\/$/;
 
-// baseUrl: web là origin + /aws (proxy), server gọi thẳng Floci (AWS_ENDPOINT_URL)
+// baseUrl: web uses origin + /aws (proxy), server calls Floci directly (AWS_ENDPOINT_URL)
 export const flociUrl = (
   baseUrl: string,
   path: string,

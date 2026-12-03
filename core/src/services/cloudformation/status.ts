@@ -16,7 +16,7 @@ const COMPLETE_SUFFIX = "_COMPLETE";
 const DELETE_SKIPPED_STATUS = "DELETE_SKIPPED";
 
 const isInProgress = (status = "") => status.endsWith(IN_PROGRESS_STATUS_SUFFIX);
-// Đang chạy thật: REVIEW_IN_PROGRESS chờ người execute change set nên không cần poll
+// REVIEW_IN_PROGRESS waits for someone to execute a change set, so don't poll it
 export const isRunning = (status = "") =>
   isInProgress(status) && status !== REVIEW_IN_PROGRESS_STATUS;
 export const isFailed = (status = "") => status.endsWith(FAILED_STATUS_SUFFIX);
@@ -24,7 +24,7 @@ export const isFailed = (status = "") => status.endsWith(FAILED_STATUS_SUFFIX);
 export const needsTls = (reason = "") =>
   TLS_ERROR_MARKERS.every((marker) => reason.includes(marker));
 
-// CDK luôn thêm resource này: sửa template trên console sẽ bị cdk deploy ghi đè
+// CDK always adds this resource; template edits in the console would be overwritten by cdk deploy
 export const isCdkStack = (
   resources: readonly { ResourceType?: string }[],
   outputs: readonly { OutputKey?: string }[] = [],
@@ -32,7 +32,6 @@ export const isCdkStack = (
   resources.some(({ ResourceType }) => ResourceType === CDK_METADATA_TYPE) ||
   outputs.some(({ OutputKey }) => OutputKey === CDK_BOOTSTRAP_OUTPUT);
 
-// Lý do không cho sửa template; undefined = sửa được. Stack hay resources chưa tải thì chưa biết có phải CDK không
 export function editLockReason(
   stack: { StackStatus?: string; Outputs?: readonly { OutputKey?: string }[] } | undefined,
   resources: readonly { ResourceType?: string }[] | undefined,
@@ -46,10 +45,9 @@ export function editLockReason(
 export const isNoUpdatesError = (error: unknown) =>
   error instanceof Error && error.message.includes(NO_UPDATES_MESSAGE);
 
-// Tập con các type của StatusIndicator (Cloudscape) mà trang stack dùng
 export type StatusGroup = "in-progress" | "error" | "success" | "info";
 
-// Rollback xong vẫn là lỗi
+// A completed rollback still counts as an error
 export function statusGroup(status = ""): StatusGroup {
   if (isInProgress(status)) return "in-progress";
   if (isFailed(status) || status.endsWith(ROLLBACK_COMPLETE_SUFFIX)) return "error";

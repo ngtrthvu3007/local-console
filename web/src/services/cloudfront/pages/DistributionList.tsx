@@ -61,7 +61,6 @@ export function DistributionList() {
         noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: matchesText,
       },
-      // Distribution vừa sửa nằm trên cùng
       sorting: {
         defaultState: { sortingColumn: { sortingField: MODIFIED_FIELD }, isDescending: true },
       },
@@ -69,7 +68,7 @@ export function DistributionList() {
       selection: { trackBy: ID_FIELD },
     });
 
-  // Lấy bản mới nhất của dòng đang chọn: selectedItems giữ trạng thái cũ, menu sẽ khóa sai sau Disable
+  // selectedItems keeps the stale row, so the menu would lock wrongly after Disable; read the fresh one
   const selectedId = collectionProps.selectedItems?.[0]?.Id;
   const selected = distributions.data?.find((summary) => summary.Id === selectedId);
   const distributionActions = useDistributionActions(
@@ -88,7 +87,7 @@ export function DistributionList() {
     sortingField: ID_FIELD,
     cell: idCell,
   };
-  // Status của Floci luôn Deployed (spec 7 #1): chỉ hiện bật / tắt
+  // Floci's Status is always Deployed: show only enabled / disabled
   const statusColumn: TableProps.ColumnDefinition<DistributionSummary> = {
     id: "status",
     header: "Status",
@@ -121,7 +120,6 @@ export function DistributionList() {
     },
   ];
 
-  // Khung hẹp: tầng 2 là mô tả và origin, màu xám
   const compactColumns: TableProps.ColumnDefinition<DistributionSummary>[] = [
     {
       ...idColumn,

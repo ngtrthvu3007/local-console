@@ -2,8 +2,7 @@ import Link from "@cloudscape-design/components/link";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { useFollow } from "../hooks/useFollow.ts";
 
-// Link sang resource của service khác; missing chỉ true khi đã dò xong và không thấy. Resource đã
-// bị xóa thì không làm link vì trang đích chỉ báo "not found"
+// Deleted resources get no link: the target page would only say "not found"
 export function ReferenceLink({
   name,
   href,

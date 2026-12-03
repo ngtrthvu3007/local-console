@@ -26,7 +26,7 @@ export const NODE_ROLE_LABELS: Record<string, string> = {
   replica: "Replica",
 };
 
-// Panel hẹp hơn mức này thì bảng trong panel thành hai tầng
+// Below this panel width, the panel's table switches to two-line rows
 export const PANEL_LIST_WIDTH_PX = 400;
 export const VALUE_PREVIEW_MAX_LENGTH = 200;
 export const STRING_EDITOR_HEIGHT_PX = 240;

@@ -16,10 +16,10 @@ test("create a table with partition and sort key", async ({ page }) => {
 
 test("create an item from JSON and find it again", async ({ page }) => {
   await page.goto(`/dynamodb/tables/${table}`);
-  // Bảng rỗng có thêm một nút Create item trong empty state
+  // An empty table has an extra Create item button in its empty state
   await page.getByRole("button", { name: "Create item" }).first().click();
   const dialog = page.getByRole("dialog");
-  // Editor là Ace: gõ vào textarea ẩn của nó sau khi xoá nội dung mẫu
+  // The editor is Ace: type into its hidden textarea after clearing the sample
   const editor = dialog.locator(".ace_text-input");
   await editor.focus();
   await page.keyboard.press("ControlOrMeta+A");

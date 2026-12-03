@@ -7,17 +7,14 @@ import {
 import { ACCOUNT_ID, consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
-// Trường hợp biên của trang Step Functions: execution xong giữa hai lần tự làm mới (bước cuối không
-// được kẹt ở Running), Map quá lớn gập sẵn, bước gọi function đã xóa báo "(not found)".
-
 const quick = uniqueName("quick");
 const big = uniqueName("big");
 const dangling = uniqueName("dangling");
 const MISSING_FUNCTION = uniqueName("nofn");
-// Quá ngưỡng COLLAPSE_CHILDREN_LIMIT (20) của console
+// Above the console's COLLAPSE_CHILDREN_LIMIT (20)
 const BIG_MAP_ITEMS = Array.from({ length: 25 }, (_, index) => index);
 
-// Bước cuối gặp lỗi Lambda không tồn tại, và Floci còn dò function trên mỗi lần mở trang
+// The last step fails on a missing Lambda, and Floci still probes the function on every page load
 test.use({ danglingProbes: true });
 test.describe.configure({ mode: "serial" });
 
@@ -86,11 +83,11 @@ test("a run that finishes while the page polls ends with every step Succeeded", 
 }) => {
   await startWith(page, quick, {});
   await expect(page.getByText("Running", { exact: true }).first()).toBeVisible();
-  // Wait 3 s: tự làm mới đang chạy, rồi execution xong giữa hai lần hỏi history
+  // Wait 3 s: auto-refresh is running, then the execution finishes between two history polls
   await expect(page.getByText("Succeeded", { exact: true }).first()).toBeVisible({
     timeout: 20_000,
   });
-  // Bảng có dòng gập được: Cloudscape đặt role treegrid, nên chọn theo thẻ
+  // The table has collapsible rows: Cloudscape sets role treegrid, so select by tag
   const steps = page.locator("table");
   await expect(steps.getByText("Succeeded", { exact: true })).toHaveCount(2);
   await expect(steps.getByText("Running", { exact: true })).toHaveCount(0);

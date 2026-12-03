@@ -26,11 +26,10 @@ function useTriggerMutation<TInput>(
   functionName: string,
   run: (input: TInput) => Promise<unknown>,
 ) {
-  // Xóa trigger SNS là xóa subscription, nên danh sách bên SNS cũng đổi
+  // Deleting an SNS trigger deletes the subscription, so SNS lists change too
   return useInvalidatingMutation(run, triggersQueryKey(functionName), [SNS_QUERY_ROOT]);
 }
 
-// Trigger của một stream (DynamoDB Stream, Kinesis), xem từ trang của nguồn
 const streamTriggersQueryKey = (streamArn?: string) => [
   LAMBDA_QUERY_ROOT,
   "stream-triggers",
@@ -77,7 +76,7 @@ interface EditTriggerInput {
   options: MappingOptions;
 }
 
-// UpdateEventSourceMapping ghi đè cả cấu hình nên gửi đủ các ô (xem toMappingParams)
+// UpdateEventSourceMapping replaces the whole config, so send every field (see toMappingParams)
 export function useEditTrigger(functionName: string) {
   const lambda = useLambdaService();
 

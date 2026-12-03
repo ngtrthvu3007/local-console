@@ -19,7 +19,7 @@ export interface ClusterRow {
   instances: DBInstance[];
 }
 
-// Floci trả DBClusterMembers rỗng (spec 7 #2): gom instance bằng DBClusterIdentifier của chúng
+// Floci returns empty DBClusterMembers, so group instances by their DBClusterIdentifier
 export function groupClusters(clusters: DBCluster[], instances: DBInstance[]): ClusterRow[] {
   return clusters.map((cluster) => ({
     id: cluster.DBClusterIdentifier ?? "",
@@ -35,19 +35,18 @@ export function groupClusters(clusters: DBCluster[], instances: DBInstance[]): C
   }));
 }
 
-// App trong compose / Lambda: tới thẳng endpoint (IP trong network compose). Floci không TLS
+// Apps in compose / Lambda reach the endpoint directly (IP in the compose network). Floci has no TLS
 export const appConnectionString = (
   row: Pick<ClusterRow, "endpoint" | "port">,
   user = USER_PLACEHOLDER,
 ) =>
   `mongodb://${user}:${PASSWORD_PLACEHOLDER}@${row.endpoint}:${row.port}/?directConnection=true&retryWrites=false`;
 
-// GUI trên máy (Compass, mongosh) qua cầu nối socat
 export const localConnectionString = (user = USER_PLACEHOLDER) =>
   `mongodb://${user}:${PASSWORD_PLACEHOLDER}@localhost:${DOCDB_PORT}/?directConnection=true`;
 
-// Network lấy từ chính container MongoDB nên không phụ thuộc tên thư mục compose; đích là tên
-// container (tạo lại cluster cùng tên vẫn dùng được); chỉ 127.0.0.1 để không lộ ra mạng LAN
+// Take the network from the MongoDB container itself so it doesn't depend on the compose folder name; target
+// the container name so a recreated cluster still works; bind only 127.0.0.1 to stay off the LAN
 export function socatCommand(cluster: string) {
   const container = `${FLOCI_CONTAINER_PREFIX}${cluster}`;
   const network = `"$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' ${container})"`;

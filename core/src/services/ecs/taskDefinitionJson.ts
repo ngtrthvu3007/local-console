@@ -5,7 +5,6 @@ import { AWSLOGS_DRIVER, AWSLOGS_OPTIONS, LAUNCH_TYPE } from "./constants.ts";
 const TEMPLATE_FAMILY = "my-task";
 const TEMPLATE_IMAGE = "public.ecr.aws/docker/library/busybox:latest";
 
-// Mẫu chạy được ngay trên Floci: Fargate, ghi log ra CloudWatch Logs
 export const newTaskDefinitionText = (region: string) =>
   prettyJson({
     family: TEMPLATE_FAMILY,
@@ -32,7 +31,7 @@ export const newTaskDefinitionText = (region: string) =>
     ],
   });
 
-// Trường DescribeTaskDefinition trả mà RegisterTaskDefinition không nhận
+// Fields DescribeTaskDefinition returns but RegisterTaskDefinition rejects
 const READ_ONLY_FIELDS = new Set<string>([
   "taskDefinitionArn",
   "revision",
@@ -49,7 +48,7 @@ export const revisionText = (definition: TaskDefinition) =>
     Object.fromEntries(Object.entries(definition).filter(([key]) => !READ_ONLY_FIELDS.has(key))),
   );
 
-// Stream awslogs của ECS: "<prefix>/<container>/<task ID>"
+// ECS awslogs stream name: "<prefix>/<container>/<task ID>"
 export function awslogsTarget(container: ContainerDefinition, taskId: string) {
   const { logDriver, options = {} } = container.logConfiguration ?? {};
   const group = options[AWSLOGS_OPTIONS.group];

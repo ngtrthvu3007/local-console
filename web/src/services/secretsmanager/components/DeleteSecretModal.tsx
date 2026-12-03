@@ -6,7 +6,6 @@ import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { RECOVERY_DAYS } from "@localconsole/core/secretsmanager";
 import { useDeleteSecret } from "../hooks/useSecrets.ts";
 
-// Select thay ô nhập số: không có giá trị sai (7–30 ngày như AWS)
 const DAY_OPTIONS = Array.from(
   { length: RECOVERY_DAYS.max - RECOVERY_DAYS.min + 1 },
   (_, index) => {
@@ -18,10 +17,9 @@ const DAY_OPTIONS = Array.from(
 interface Props {
   name: string;
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteSecretModal({ name, onDismiss, onDone }: Props) {
   const deleteSecret = useDeleteSecret();
   const [days, setDays] = useState(String(RECOVERY_DAYS.default));

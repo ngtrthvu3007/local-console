@@ -8,8 +8,6 @@ import { DeleteParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "./fixtures.ts";
 
-// Secret / parameter do stack tạo: tab Resources link sang trang của chúng, trang đó link ngược về stack
-
 const stack = uniqueName("cfnsecrets");
 const secret = `${uniqueName("stacksecret")}/db`;
 const parameter = `/${uniqueName("stackparam")}/db-host`;

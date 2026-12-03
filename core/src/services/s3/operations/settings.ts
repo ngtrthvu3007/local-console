@@ -42,7 +42,7 @@ export const getBucketRegion = async (s3: S3Client, bucket: string) =>
   (await s3.send(new GetBucketLocationCommand({ Bucket: bucket }))).LocationConstraint ||
   REGION_WITHOUT_LOCATION_CONSTRAINT;
 
-// Floci trả AES256 khi bucket chưa đặt mã hóa (không 404, spec KMS 7 #10)
+// Floci returns AES256 when the bucket has no encryption set (no 404)
 export async function getBucketEncryption(s3: S3Client, bucket: string) {
   const { ServerSideEncryptionConfiguration } = await s3.send(
     new GetBucketEncryptionCommand({ Bucket: bucket }),
@@ -84,7 +84,7 @@ export const getBucketPolicy = (s3: S3Client, bucket: string) =>
     null as string | null,
   );
 
-// null = xóa policy
+// null = delete the policy
 export const saveBucketPolicy = (s3: S3Client, bucket: string, policy: string | null) =>
   policy
     ? s3.send(new PutBucketPolicyCommand({ Bucket: bucket, Policy: policy }))
@@ -96,7 +96,7 @@ export const getBucketCors = (s3: S3Client, bucket: string) =>
     null as CORSRule[] | null,
   );
 
-// null hoặc mảng rỗng = xóa CORS
+// null or empty array = delete CORS
 export const saveBucketCors = (s3: S3Client, bucket: string, rules: CORSRule[] | null) =>
   rules?.length
     ? s3.send(new PutBucketCorsCommand({ Bucket: bucket, CORSConfiguration: { CORSRules: rules } }))
@@ -109,7 +109,7 @@ export const getLifecycleRules = (s3: S3Client, bucket: string) =>
     [] as LifecycleRule[],
   );
 
-// S3 không có API sửa từng rule: ghi lại toàn bộ, hết rule thì xóa cấu hình
+// S3 has no per-rule API: write the whole set, and delete the config when no rules remain
 export const saveLifecycleRules = (s3: S3Client, bucket: string, rules: LifecycleRule[]) =>
   rules.length
     ? s3.send(

@@ -9,8 +9,7 @@ import { ErrorState, type FailableQuery } from "./TableStates.tsx";
 const LOADING_LABEL = "Loading";
 const DEFAULT_NOT_FOUND_DESCRIPTION = "It may have been deleted, or the name is wrong.";
 
-// Spinner giữa vùng nội dung. Chờ một nhịp mới hiện (CSS) để trang tải nhanh không bị nhấp nháy.
-// logo: màn hình chờ lần đầu mở console
+// Shows after a short delay (CSS) so fast loads don't flash
 export function PageSpinner({ logo = false }: { logo?: boolean }) {
   return (
     <div className='console-page-loading' role='status' aria-label={LOADING_LABEL}>
@@ -21,15 +20,14 @@ export function PageSpinner({ logo = false }: { logo?: boolean }) {
 }
 
 interface PageStateOptions {
-  ready: boolean; // đã có dữ liệu để vẽ trang
-  notFound?: boolean; // mặc định: lỗi "không tồn tại" của AWS
-  title: string; // vd: "Table orders not found"
+  ready: boolean;
+  notFound?: boolean;
+  title: string;
   backHref: string;
   backText: string;
   description?: string;
 }
 
-// Thứ tự chung của trang detail: đang tải → không tồn tại → lỗi → undefined (vẽ trang)
 export function pageState(
   query: FailableQuery & { isLoading: boolean },
   {

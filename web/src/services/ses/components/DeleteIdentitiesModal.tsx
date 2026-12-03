@@ -6,10 +6,9 @@ import { useDeleteIdentities } from "../hooks/useIdentities.ts";
 interface Props {
   identities: readonly IdentityInfo[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteIdentitiesModal({ identities, onDismiss, onDone }: Props) {
   const deleteIdentities = useDeleteIdentities();
   const names = identities.flatMap((identity) => identity.IdentityName ?? []);

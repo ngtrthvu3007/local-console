@@ -11,8 +11,6 @@ import { RECENT_SERVICES_TITLE as TITLE, useRecentServices } from "@shared/recen
 
 const RECENT_COLUMNS = 2;
 
-// Như widget "Recently visited" của AWS Console Home; danh sách đủ service nằm
-// ở sidebar và ô search
 export function RecentServices() {
   const recent = useRecentServices();
   const follow = useFollow();

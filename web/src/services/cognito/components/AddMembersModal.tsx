@@ -11,16 +11,14 @@ const schema = z.object({ selected: z.array(z.string()).min(1, "Choose at least 
 
 interface Props {
   poolId: string;
-  header: string; // "Add users" ở trang group, "Add to group" ở trang user; dùng luôn làm chữ nút
+  header: string;
   label: string;
-  options: SelectProps.Option[]; // chỉ những mục chưa là thành viên; value là giá trị gửi lên API
+  options: SelectProps.Option[];
   noun: string;
-  // Chọn user thì cặp là (user, group cố định) và ngược lại
   toPairs: (selected: string[]) => { username: string; group: string }[];
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function AddMembersModal({
   poolId,
   header,

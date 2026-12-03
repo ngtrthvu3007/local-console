@@ -13,8 +13,6 @@ const LANGUAGES = [
 
 const CONNECT_DESCRIPTION = "Code for your app, with this resource filled in.";
 
-// Một tab cho mỗi ngôn ngữ, code tô màu cú pháp. Dòng dài tự xuống dòng (panel hẹp, điện thoại);
-// Copy vẫn chép nguyên văn
 export function CodeSamples({ sample }: { sample: CodeSample }) {
   return (
     <Tabs
@@ -30,7 +28,6 @@ export function CodeSamples({ sample }: { sample: CodeSample }) {
   );
 }
 
-// Thẻ Connect cho resource chưa có thẻ này (S3, DynamoDB, Lambda, SES)
 export function ConnectCard({ sample }: { sample: CodeSample }) {
   return (
     <Container

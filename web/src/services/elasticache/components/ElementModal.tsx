@@ -13,7 +13,6 @@ import {
 } from "../redisSchemas.ts";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 
-// Phần tử đang sửa; không có = thêm mới
 export interface ElementTarget {
   field?: string;
   index?: number;
@@ -26,7 +25,7 @@ interface Props {
   cluster: string;
   name: string;
   kind: CollectionKind;
-  addText: string; // tiêu đề và nút khi thêm mới, dùng chung chữ với nút mở modal
+  addText: string;
   target?: ElementTarget;
   onDismiss: () => void;
 }
@@ -61,7 +60,6 @@ function toUpdate(kind: CollectionKind, form: ElementForm, target?: ElementTarge
   }
 }
 
-// Chỉ mount khi mở. Một form cho mọi kiểu collection; trường hiện theo kiểu
 export function ElementModal({ cluster, name, kind, addText, target, onDismiss }: Props) {
   const updateKey = useUpdateKey(cluster, name);
   const editing = Boolean(target);
@@ -74,7 +72,6 @@ export function ElementModal({ cluster, name, kind, addText, target, onDismiss }
   });
   const header = target ? editHeader(kind, target) : addText;
   const usesValue = kind === "hash" || kind === "list";
-  // Field/member đang sửa là cố định: hiện để biết đang sửa cái nào
   const fixedName = target?.field ?? target?.member;
 
   const submit = form.handleSubmit((values) =>

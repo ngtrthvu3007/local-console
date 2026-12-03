@@ -11,11 +11,10 @@ import { downloadBlob } from "@shared/download.ts";
 import { useDynamoDbService } from "./useDynamoDbService.ts";
 import { tableQueryKey, useInvalidateTable } from "./useTables.ts";
 
-// Mọi trang kết quả của bảng nằm dưới key này: sửa/xóa/import xong thì làm mới cả nhóm
 const itemsQueryKey = (table: string) => tableQueryKey(table, "items");
 
 export interface SearchRequest extends ItemSearchInput {
-  runId: number; // bấm Run lại cùng điều kiện vẫn tải lại từ trang đầu
+  runId: number; // re-running the same search still reloads from page one
 }
 
 export function useItemPages(table: string, request?: SearchRequest) {
@@ -30,7 +29,6 @@ export function useItemPages(table: string, request?: SearchRequest) {
   });
 }
 
-// Ghi xong thì làm mới kết quả tìm, chi tiết bảng và danh sách bảng (số item)
 function useInvalidateItems(table: string) {
   const queryClient = useQueryClient();
   const invalidateTable = useInvalidateTable();
@@ -72,7 +70,7 @@ export function useImportItems(table: string, keys: IndexKeys, onProgress: (done
   });
 }
 
-// Dòng trong bảng có thể cũ hoặc chỉ có attribute của index, PutItem đè sẽ mất phần còn lại. gcTime 0: luôn đọc mới
+// The table row may be stale or index-only, so a PutItem overwrite would lose the rest. gcTime 0: always read fresh
 export function useFullItem(table: string, item: Item | undefined, keys: IndexKeys) {
   const dynamodb = useDynamoDbService();
 
@@ -87,7 +85,7 @@ export function useFullItem(table: string, item: Item | undefined, keys: IndexKe
 const EXPORT_MIME_TYPE = "application/json";
 const EXPORT_EXTENSION = ".json";
 
-// DynamoDB JSON để không mất số lớn, Set, Binary
+// DynamoDB JSON so big numbers, Sets and Binary aren't lost
 export function useExportTable(table: string) {
   const dynamodb = useDynamoDbService();
 

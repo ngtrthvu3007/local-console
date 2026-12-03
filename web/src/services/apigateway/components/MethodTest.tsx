@@ -37,7 +37,7 @@ import { ROUTES } from "@server/constants.ts";
 const EDITOR_HEIGHT_PX = 160;
 const HEADERS_ROWS = 3;
 const DEFAULT_ANY_METHOD = "GET";
-// ANY chỉ là cách khai báo trong API: khi gọi phải chọn một method thật
+// ANY is only a route declaration; an actual call needs a real method
 const CONCRETE_METHODS = METHOD_ORDER.filter((m) => m !== ANY_METHOD).map((m) => ({
   value: m,
   label: m,
@@ -96,7 +96,7 @@ export function MethodTest({ apiId, path, method }: Props) {
   const [body, setBody] = useState("");
 
   const httpMethod = isAny ? anyMethod : declaredMethod;
-  // Floci phục vụ cấu hình mới nhất trên mọi stage nên stage nào cũng cho cùng kết quả
+  // Floci serves the latest config on every stage, so every stage gives the same result
   const stage = stages.data?.[0]?.name;
   const hasNoStage = stages.isSuccess && stage === undefined;
 

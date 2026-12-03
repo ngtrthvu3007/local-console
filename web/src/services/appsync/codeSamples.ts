@@ -16,8 +16,7 @@ interface SampleInput {
   apiKey?: string;
 }
 
-// Header theo auth của API: API key, không có thì Cognito Bearer (Floci chỉ nhận Bearer, spec 7 #10);
-// chỉ IAM thì không có code ký, chỉ ghi chú
+// Header follows the API's auth: API key, else Cognito Bearer (Floci only accepts Bearer); IAM-only gets a note, not signing code
 function authHeader({ authType, apiKey }: SampleInput) {
   if (authType === AUTH_TYPES.apiKey) {
     const key = literal(apiKey ?? API_KEY_PLACEHOLDER);
@@ -34,7 +33,6 @@ function authHeader({ authType, apiKey }: SampleInput) {
   return { node: [], python: [], note: [IAM_NOTE] };
 }
 
-// Thẻ Connect: gọi endpoint GraphQL bằng fetch / requests, không cần SDK
 export function apiSample(input: SampleInput): CodeSample {
   const header = authHeader(input);
   const endpoint = literal(input.endpoint);

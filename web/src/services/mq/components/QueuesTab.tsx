@@ -43,7 +43,7 @@ const durableText = (queue: Queue) => (queue.durable ? "Durable" : "Transient");
 interface Props {
   broker: string;
   authorization: string;
-  onUnauthorized: () => void; // sai user/pass: quay lại form đăng nhập
+  onUnauthorized: () => void;
 }
 
 export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
@@ -94,7 +94,6 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
     id: "messages",
     header: <FigureHeader>Messages</FigureHeader>,
     sortingField: "messages",
-    // Chưa có thống kê thì "—", không in 0 vì chưa biết
     cell: (queue) => <Figure>{queue.messages?.toLocaleString() ?? NOT_AVAILABLE}</Figure>,
   };
   const wideColumns: TableProps.ColumnDefinition<Queue>[] = [
@@ -103,7 +102,6 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
     { id: "durable", header: "Durability", cell: durableText },
     messagesColumn,
   ];
-  // Khung hẹp: tầng 1 là tên và số message, tầng 2 là type · durability, xám
   const compactColumns: TableProps.ColumnDefinition<Queue>[] = [
     {
       id: "name",

@@ -1,4 +1,4 @@
-// Runtime Python ghi log nhiều dòng (stack trace) bằng \r để CloudWatch giữ thành một event
+// The Python runtime joins multi-line logs (stack traces) with \r so CloudWatch keeps them as one event
 const CARRIAGE_RETURNS = /\r\n?/g;
 const LINE_BREAK = "\n";
 

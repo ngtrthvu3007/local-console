@@ -46,7 +46,6 @@ interface RunState {
   error: unknown;
 }
 
-// Khung một thao tác: tiêu đề, ô nhập, nút chạy, lỗi của Floci, kết quả
 function Operation(props: {
   title: string;
   action: string;
@@ -71,7 +70,6 @@ function Operation(props: {
   );
 }
 
-// Ô nhập chữ: plaintext / message kiểm giới hạn 4096 byte; ciphertext chỉ kiểm không trống
 function useTextInput(schema: ZodType<string> = tryItInputSchema) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string>();
@@ -322,7 +320,6 @@ function MacPanels({ meta }: { meta: KeyMetadata }) {
   );
 }
 
-// Như tab Test của Lambda: mỗi thao tác một khung, theo cách dùng của key
 export function TryItTab({ meta }: { meta: KeyMetadata }) {
   return (
     <SpaceBetween size='l'>

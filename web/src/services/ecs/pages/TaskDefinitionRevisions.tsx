@@ -71,7 +71,7 @@ export function TaskDefinitionRevisions() {
     },
   ];
 
-  // Như AWS: chỉ deregister revision đang Active, chỉ xóa revision đã Inactive
+  // As in AWS: only Active revisions can be deregistered, only Inactive ones deleted
   const barActions: BarAction[] = [
     refreshAction(revisions),
     {

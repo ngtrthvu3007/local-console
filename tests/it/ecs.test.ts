@@ -60,8 +60,6 @@ import {
 } from "@aws-sdk/client-secrets-manager";
 import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Hành vi ECS của Floci mà trang ECS dựa vào, qua proxy /aws của console (spec ECS mục 7)
-
 const BUSYBOX = "public.ecr.aws/docker/library/busybox:latest";
 const MISSING_REVISION = 99;
 
@@ -75,7 +73,7 @@ const clusterArns = async () => (await ecs.send(new ListClustersCommand({}))).cl
 const hasCluster = async (name: string) =>
   (await clusterArns()).some((arn) => arn.endsWith(`/${name}`));
 
-// Task definition Fargate nhỏ nhất Floci chạy được
+// Smallest Fargate task definition Floci can run
 const fargateTaskDefinition = (family: string, container: Record<string, unknown> = {}) => ({
   family,
   requiresCompatibilities: ["FARGATE" as const],
@@ -101,7 +99,7 @@ describe("clusters", () => {
     expect(await hasCluster(cluster)).toBe(true);
   });
 
-  // Trang chi tiết dò bằng DescribeClusters: không có thì 200 + failures, không ghi console.error
+  // The detail page checks via DescribeClusters: a missing cluster gives 200 + failures, no console.error
   it("reports a missing cluster as a failure, not an error", async () => {
     const { clusters, failures } = await ecs.send(
       new DescribeClustersCommand({ clusters: [missingCluster] }),
@@ -110,7 +108,7 @@ describe("clusters", () => {
     expect(failures?.[0]?.reason).toBe("MISSING");
   });
 
-  // Vì vậy trang không gọi ListTasks trước khi biết cluster có thật (spec 7 #13)
+  // So the page doesn't call ListTasks before it knows the cluster exists
   it("rejects ListTasks on a missing cluster", async () => {
     await expect(ecs.send(new ListTasksCommand({ cluster: missingCluster }))).rejects.toMatchObject(
       {
@@ -142,7 +140,7 @@ describe("task definitions", () => {
       await ecs.send(new DeleteTaskDefinitionsCommand({ taskDefinitions: inactive }));
   });
 
-  // Trang revision lấy status bằng ListTaskDefinitions theo từng status, không Describe từng revision
+  // The revisions page gets status via ListTaskDefinitions per status, not a Describe per revision
   it("lists revisions by status: active, inactive, delete in progress", async () => {
     await ecs.send(new RegisterTaskDefinitionCommand(fargateTaskDefinition(family)));
     const second = await ecs.send(new RegisterTaskDefinitionCommand(fargateTaskDefinition(family)));
@@ -152,12 +150,12 @@ describe("task definitions", () => {
     await ecs.send(new DeregisterTaskDefinitionCommand({ taskDefinition: first }));
     expect(await revisionArns("INACTIVE")).toEqual([first]);
 
-    // Floci giữ revision đã xóa ở DELETE_IN_PROGRESS (spec 7 #9)
+    // Floci keeps deleted revisions in DELETE_IN_PROGRESS
     await ecs.send(new DeleteTaskDefinitionsCommand({ taskDefinitions: [first] }));
     expect(await revisionArns("DELETE_IN_PROGRESS")).toEqual([first]);
   });
 
-  // Vì vậy trang chi tiết kiểm revision có trong danh sách trước khi Describe (spec 7 #13)
+  // So the detail page checks the revision is listed before calling Describe
   it("rejects describing a missing revision", async () => {
     await expect(
       ecs.send(
@@ -166,7 +164,6 @@ describe("task definitions", () => {
     ).rejects.toMatchObject({ $metadata: { httpStatusCode: 400 } });
   });
 
-  // Container định nghĩa secrets.valueFrom bằng ARN parameter: trang SSM mở được bằng ARN không
   it("reads a parameter by its ARN", async () => {
     const name = `/${uniqueName("ecs-param")}`;
     await ssm.send(new PutParameterCommand({ Name: name, Value: "v", Type: "String" }));
@@ -280,7 +277,7 @@ describe("tasks", () => {
     await logs.send(new DeleteLogGroupCommand({ logGroupName: logGroup })).catch(() => undefined);
   });
 
-  // Tab Logs đọc stream "<prefix>/<container>/<task ID>" (spec 3.4)
+  // The Logs tab reads stream "<prefix>/<container>/<task ID>"
   it("runs a task with overrides, records its exit code and logs", async () => {
     const arn = await run(family, {
       containerOverrides: [{ name: "main", environment: [{ name: "EXTRA", value: "x1" }] }],
@@ -316,14 +313,14 @@ describe("tasks", () => {
     expect(task.stoppedReason).toBe("Stopped from Local Console");
   });
 
-  // Lỗi hay gặp hiện ở stoppedReason của task (spec 5)
+  // Common errors show up in the task's stoppedReason
   it("fails to start when a secret is missing", async () => {
     const task = await waitForStatus(await run(badFamily), "STOPPED");
     expect(task.stopCode).toBe("TaskFailedToStart");
     expect(task.stoppedReason).toContain("can't find the specified secret");
   });
 
-  // Task mất sau khi Floci restart: Describe trả failures, trang task hiện "not found" (spec 7 #12)
+  // Task gone after a Floci restart: Describe returns failures, the task page shows "not found"
   it("reports a missing task as a failure", async () => {
     const { failures } = await ecs.send(new DescribeTasksCommand({ cluster, tasks: ["0000"] }));
     expect(failures?.[0]?.reason).toBe("MISSING");
@@ -394,7 +391,7 @@ describe("services", () => {
   });
 });
 
-// Target ECS mà form EventBridge tạo (spec 3.7): EcsParameters đúng dạng thì Floci chạy task thật
+// ECS target as the EventBridge form creates it: with well-formed EcsParameters Floci runs a real task
 describe("EventBridge target", () => {
   const family = uniqueName("ecs-evt");
   const rule = uniqueName("ecs-rule");
@@ -467,7 +464,7 @@ describe("EventBridge target", () => {
   });
 });
 
-// Schedule target ECS mà form Scheduler tạo (spec 3.7) và bước ecs:runTask của Step Functions (spec 3.8)
+// ECS schedule target as the Scheduler form creates it, and the Step Functions ecs:runTask step
 describe("Scheduler and Step Functions", () => {
   const family = uniqueName("ecs-sched");
   const schedule = uniqueName("ecs-sched");
@@ -544,7 +541,7 @@ describe("Scheduler and Step Functions", () => {
     expect(task.taskDefinitionArn).toBe(taskDefinitionArn);
   });
 
-  // Trang execution đọc Cluster từ tham số của bước để link sang trang cluster
+  // The execution page reads Cluster from the step parameters to link to the cluster page
   it("runs a task from a state machine and keeps the cluster in the step parameters", async () => {
     const definition = {
       StartAt: "Run",

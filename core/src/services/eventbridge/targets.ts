@@ -16,8 +16,7 @@ export const TARGET_KINDS = {
   other: "Other",
 } as const;
 type TargetKind = keyof typeof TARGET_KINDS;
-// Loại target chọn được từ console, cho cả rule lẫn schedule. Event bus để nối sang bus khác
-// Không có Kinesis: Floci 2.4.0 nhận target nhưng không giao event vào stream (spec Kinesis 7 #16)
+// No Kinesis: Floci 2.4.0 accepts the target but never delivers events to the stream
 export const ADDABLE_TARGET_KINDS = [
   "lambda",
   "sqs",
@@ -28,7 +27,6 @@ export const ADDABLE_TARGET_KINDS = [
 ] as const;
 export type AddableTargetKind = (typeof ADDABLE_TARGET_KINDS)[number];
 
-// Phần dịch vụ của ARN → loại target
 const KIND_BY_ARN_SERVICE: Record<string, TargetKind> = {
   lambda: "lambda",
   sqs: "sqs",
@@ -42,7 +40,7 @@ const KIND_BY_ARN_SERVICE: Record<string, TargetKind> = {
 export const targetKindOfArn = (arn: string): TargetKind =>
   KIND_BY_ARN_SERVICE[arn.split(ARN_SEPARATOR)[ARN_SERVICE_INDEX] ?? ""] ?? "other";
 
-// "arn:aws:lambda:r:0:function:fn:prod" → "prod"; function không kèm version / alias thì undefined
+// "arn:aws:lambda:r:0:function:fn:prod" → "prod"; undefined without a version / alias
 const FUNCTION_QUALIFIER_INDEX = 7;
 export const qualifierOfArn = (arn: string) => arn.split(ARN_SEPARATOR)[FUNCTION_QUALIFIER_INDEX];
 
@@ -50,15 +48,15 @@ export const qualifierOfArn = (arn: string) => arn.split(ARN_SEPARATOR)[FUNCTION
 const BUS_ARN_MARKER = "event-bus/";
 export const busNameOfArn = (arn: string) => arn.split(BUS_ARN_MARKER).pop() ?? arn;
 
-// Id target tự sinh từ loại và tên resource; luật của AWS: 1–64 ký tự
-// Tên bus ("event-bus/<tên>") và cluster ("cluster/<tên>") chứa dấu /, id target không cho phép
+// AWS rule: a target Id is 1–64 chars without "/", which bus ("event-bus/<name>") and cluster
+// ("cluster/<name>") names contain
 const resourceNameOf = (kind: TargetKind, arn: string) => {
   if (kind === "eventbus") return busNameOfArn(arn);
   if (kind === "ecs") return clusterNameOf(arn);
   return lastArnPart(arn);
 };
 
-// qualifier: phân biệt nhiều target cùng resource (ECS: family task definition trên cùng cluster)
+// qualifier separates targets on the same resource (ECS: task definition families on one cluster)
 export const targetId = (kind: TargetKind, arn: string, qualifier?: string) =>
   [kind, resourceNameOf(kind, arn), qualifier]
     .filter(Boolean)
@@ -71,8 +69,8 @@ export interface EcsTarget {
   securityGroups: string[];
 }
 
-// Cùng một dạng cho SDK EventBridge và Scheduler: key "awsvpcConfiguration" viết thường, "Subnets" viết hoa.
-// Thiếu network config thì Floci chỉ ghi lỗi vào log của nó (spec ECS 7 #5)
+// Same shape for the EventBridge and Scheduler SDKs: "awsvpcConfiguration" is lowercase, "Subnets" capitalized.
+// Without network config Floci only logs an error to its own log
 export const ecsParameters = (target: EcsTarget) => ({
   TaskDefinitionArn: target.taskDefinitionArn,
   LaunchType: LAUNCH_TYPE,

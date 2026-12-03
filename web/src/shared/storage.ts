@@ -1,7 +1,7 @@
 type StorageArea = "localStorage" | "sessionStorage";
 
-// Storage có thể bị chặn (chế độ riêng tư, chặn dữ liệu trang), kể cả khi chỉ chạm vào window[area]:
-// đọc được null, ghi không được thì bỏ qua. Dữ liệu ở đây chỉ để tiện, mất không sao
+// Storage can be blocked (private mode, blocked site data), even on accessing window[area].
+// Data here is only a convenience, losing it is fine
 export function readStorage(key: string, area: StorageArea = "localStorage"): string | null {
   try {
     return window[area].getItem(key);
@@ -10,12 +10,11 @@ export function readStorage(key: string, area: StorageArea = "localStorage"): st
   }
 }
 
-// value rỗng: xóa key
 export function writeStorage(key: string, value: string, area: StorageArea = "localStorage") {
   try {
     if (value) window[area].setItem(key, value);
     else window[area].removeItem(key);
   } catch {
-    // Không lưu được thì chỉ có hiệu lực cho lần mở này
+    // Not saved: lasts only for this visit
   }
 }

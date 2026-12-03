@@ -11,7 +11,7 @@ export interface ClusterNode {
   status?: string;
 }
 
-// Floci tách 2 loại: replication group (tạo từ console hoặc IaC) và cluster 1 node (CreateCacheCluster)
+// Floci keeps two kinds: replication groups (console or IaC) and single-node clusters (CreateCacheCluster)
 export interface Cluster {
   id: string;
   kind: "replication-group" | "cache-cluster";
@@ -22,7 +22,7 @@ export interface Cluster {
   nodeType?: string;
   arn?: string;
   createdAt?: Date;
-  endpoint?: Address; // Primary, hoặc Configuration endpoint khi bật cluster mode
+  endpoint?: Address;
   readerEndpoint?: Address;
   nodes: ClusterNode[];
 }

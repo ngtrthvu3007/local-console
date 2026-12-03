@@ -35,15 +35,12 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Đúng các luồng của trang Cognito: Test sign-in (NEW_PASSWORD_REQUIRED, SECRET_HASH), gộp UpdateUserPool,
-// thư mời qua SES, xóa pool còn domain, đăng nhập federated OIDC qua hosted UI
-
-// Không import cognito/constants.ts: IT chỉ dùng hàm thuần của web, khai báo lại đường hosted UI ở đây
+// Don't import cognito/constants.ts: IT only uses the web's pure functions, so the hosted UI paths are redeclared here
 const HOSTED_UI_PATHS = {
   authorize: "/cognito-idp/oauth2/authorize",
   token: "/cognito-idp/oauth2/token",
 } as const;
-// Giống client mặc định của console (clientFormOf): Test sign-in cần ALLOW_USER_PASSWORD_AUTH
+// Same as the console's default client (clientFormOf): Test sign-in needs ALLOW_USER_PASSWORD_AUTH
 const DEFAULT_CLIENT_AUTH_FLOWS = [
   "ALLOW_USER_PASSWORD_AUTH",
   "ALLOW_USER_SRP_AUTH",
@@ -51,15 +48,15 @@ const DEFAULT_CLIENT_AUTH_FLOWS = [
 ] as const;
 const TEMPORARY_PASSWORD = "Temp-Passw0rd!";
 const NEW_PASSWORD = "Fresh-Passw0rd!";
-// Pool đăng nhập bằng email: Floci trả username nội bộ (UUID) trong tham số này, phải gửi lại làm USERNAME
+// Email sign-in pool: Floci returns the internal username (UUID) in this parameter; send it back as USERNAME
 const CHALLENGE_USERNAME_PARAMETER = "USER_ID_FOR_SRP";
 const LIST_POOLS_PAGE_SIZE = 60;
-// Không fetch callback: chỉ cần code trong URL, cổng 9 (discard) không có app nào nghe
+// Don't fetch the callback: only the code in the URL is needed, and nothing listens on port 9 (discard)
 const CALLBACK_URL = "http://localhost:9/callback";
-// Tên IdP không có "_" vì username federated là <Provider>_<sub>
+// The IdP name has no "_" because federated usernames are <Provider>_<sub>
 const PROVIDER_NAME = "LcFakeOidc";
 const IDP_CLIENT = { id: "lc-it-idp-client", secret: "lc-it-idp-secret" } as const;
-// authorize → IdP → idpresponse → callback: dư vài bước để không lặp vô hạn khi Floci đổi luồng
+// authorize → IdP → idpresponse → callback: a few spare hops so a changed Floci flow can't loop forever
 const MAX_REDIRECTS = 6;
 
 let region: string;
@@ -90,7 +87,7 @@ async function createClient(poolId: string, generateSecret = false) {
   return UserPoolClient!;
 }
 
-// Giống console: SECRET_HASH = Base64(HMAC-SHA256(secret, username + clientId)), tính với đúng USERNAME gửi kèm
+// Same as the console: SECRET_HASH = Base64(HMAC-SHA256(secret, username + clientId)), using the exact USERNAME sent
 const secretHashOf = (client: UserPoolClientType, username: string) =>
   client.ClientSecret
     ? {
@@ -100,7 +97,6 @@ const secretHashOf = (client: UserPoolClientType, username: string) =>
       }
     : {};
 
-// Luồng của Test sign-in: user mật khẩu tạm gõ email → NEW_PASSWORD_REQUIRED → đặt mật khẩu mới → token
 async function signInFirstTime(poolId: string, client: UserPoolClientType) {
   const email = `${uniqueName("user")}@example.com`;
   await cognito.send(
@@ -144,7 +140,7 @@ async function signInFirstTime(poolId: string, client: UserPoolClientType) {
 const jwtPayload = (token: string) =>
   JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()) as Record<string, unknown>;
 
-// Floci từ chối DeleteUserPool khi pool còn domain: xóa domain trước
+// Floci refuses DeleteUserPool while the pool has a domain: delete the domain first
 async function deletePool(poolId: string) {
   const { UserPool } = await cognito.send(new DescribeUserPoolCommand({ UserPoolId: poolId }));
   if (UserPool?.Domain)
@@ -166,7 +162,7 @@ afterAll(async () => {
     await ses
       .send(new DeleteEmailIdentityCommand({ EmailIdentity: identity }))
       .catch(() => undefined);
-  // Lần chạy bình thường không gọi leftovers: tự xóa thư mời theo người nhận
+  // Normal runs don't call leftovers: delete the invite mails by recipient here
   await deleteMails(
     (mail) =>
       mail.Destination?.ToAddresses?.some((address) => invitedEmails.includes(address)) ?? false,
@@ -259,7 +255,7 @@ describe("Cognito user pools through /aws", () => {
       await cognito.send(
         new CreateUserPoolDomainCommand({ UserPoolId: poolId, Domain: uniqueName("domain") }),
       );
-      // Trình duyệt mở /authorize qua localhost; Floci gọi token / userinfo / jwks từ container
+      // The browser opens /authorize via localhost; Floci calls token / userinfo / jwks from its container
       await cognito.send(
         new CreateIdentityProviderCommand({
           UserPoolId: poolId,
@@ -292,7 +288,7 @@ describe("Cognito user pools through /aws", () => {
       );
       const clientId = UserPoolClient!.ClientId!;
 
-      // Đóng vai trình duyệt: theo chuỗi 302 tới callback của app
+      // Act as the browser: follow the 302 chain to the app's callback
       let location = `${flociPublicUrl}${HOSTED_UI_PATHS.authorize}?${new URLSearchParams({
         client_id: clientId,
         response_type: "code",

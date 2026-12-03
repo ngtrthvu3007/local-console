@@ -15,7 +15,7 @@ test("create a function from the Hello world template", async ({ page }) => {
 test("test the function and see the result", async ({ page }) => {
   await page.goto(`/lambda/functions/${functionName}?tab=test`);
   await page.getByRole("button", { name: "Test", exact: true }).click();
-  // Lambda chạy thật trong container: lần đầu khởi động có thể mất vài giây
+  // Lambda runs in a real container: the first start can take a few seconds
   await expect(page.getByText(/succeeded/i)).toBeVisible({ timeout: 60_000 });
 });
 

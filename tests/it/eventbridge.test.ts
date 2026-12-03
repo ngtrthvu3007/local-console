@@ -15,8 +15,6 @@ import {
 import { DeleteQueueCommand, ReceiveMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { consoleConfig, createTestQueue, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Đúng các luồng của trang Event buses: tạo bus, gửi event, rule đẩy vào queue, xóa bus kèm rule
-
 const busName = uniqueName("bus");
 const ruleName = uniqueName("rule");
 const queueName = uniqueName("eb-queue");
@@ -34,7 +32,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  // Test có thể dừng giữa chừng: dọn theo cùng thứ tự với console (target → rule → bus)
+  // A test may stop midway: clean up in the console's order (target → rule → bus)
   await events
     .send(new RemoveTargetsCommand({ EventBusName: busName, Rule: ruleName, Ids: ["queue"] }))
     .catch(() => {});

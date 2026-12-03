@@ -11,11 +11,10 @@ const INITIAL_VALUES: SetPasswordForm = { password: "", permanent: true };
 interface Props {
   poolId: string;
   username: string;
-  label: string; // tên hiển thị trong thông báo
+  label: string;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function SetPasswordModal({ poolId, username, label, onDismiss }: Props) {
   const setPassword = useSetUserPassword(poolId, username);
   const form = useZodForm(setPasswordSchema, INITIAL_VALUES);

@@ -9,7 +9,6 @@ import {
 
 const SAMPLE_RECIPIENT = "user@example.com";
 const SAMPLE_SUBJECT = "Hello";
-// Identity kiểu domain: gửi từ một địa chỉ bất kỳ thuộc domain đó
 const DOMAIN_SENDER = "noreply";
 const MAILBOX_NOTE = "Floci doesn't deliver it: open SES › Mailbox to see it";
 

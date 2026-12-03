@@ -20,7 +20,6 @@ const COLUMNS: TableProps.ColumnDefinition<Subscription>[] = [
   },
 ];
 
-// Topic đang đẩy vào queue. Rỗng hoặc lỗi thì ẩn, để trang queue không có thêm khối thừa
 export function TopicSubscriptions({ endpointArn }: { endpointArn: string }) {
   const subscriptions = useSubscriptionsOfEndpoint(endpointArn);
   const rows = subscriptions.data ?? [];

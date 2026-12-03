@@ -7,7 +7,7 @@ import {
 import { awsClient } from "@localconsole/core/shared";
 import { proxyEndpoint } from "@shared/aws.ts";
 
-// Chỉ nạp qua import() động (useResourceIndex): import tên cụ thể để SDK nằm ở chunk riêng
+// Loaded only via dynamic import() (useResourceIndex): named imports keep the SDK in its own chunk
 export async function loadStackLookup(region: string) {
   const client = awsClient(CloudFormationClient, { region, endpoint: proxyEndpoint() });
   const index = buildResourceIndex(

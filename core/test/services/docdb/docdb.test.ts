@@ -17,7 +17,7 @@ const instance = (id: string, clusterId?: string) => ({
 });
 
 describe("groupClusters", () => {
-  // Floci trả DBClusterMembers rỗng (spec 7 #2): gom bằng DBClusterIdentifier của instance
+  // Floci returns empty DBClusterMembers: group by the instance's DBClusterIdentifier
   it("groups instances by cluster even though DBClusterMembers is empty", () => {
     const rows = groupClusters(
       [cluster("a"), cluster("b")],
@@ -31,7 +31,7 @@ describe("groupClusters", () => {
 });
 
 describe("connection", () => {
-  // Khóa nguyên lệnh: sai một ký tự ở đoạn docker inspect là dev không forward được (spec 3.3)
+  // Pin the whole command: one wrong character in the docker inspect part and devs can't forward
   it("builds the exact socat command: 127.0.0.1, --rm, network and target from the cluster container", () => {
     expect(socatCommand("orders-db")).toBe(
       [
@@ -112,7 +112,6 @@ describe("identifier length", () => {
 });
 
 describe("createCluster", () => {
-  // Cluster đã tạo mà một instance lỗi: vẫn trả id để mở trang chi tiết, kèm instance lỗi
   it("returns the cluster and the instances that failed instead of throwing", async () => {
     const sent: string[] = [];
     const client = {

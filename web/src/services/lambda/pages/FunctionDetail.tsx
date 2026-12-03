@@ -36,7 +36,7 @@ export function FunctionDetail() {
   const [tab, setTab] = useTabParam(FUNCTION_TABS, FUNCTION_TABS.code);
   const details = useFunction(name);
   const [deleting, setDeleting] = useState(false);
-  // Code sửa chưa deploy nằm ở đây để không mất khi đổi tab (Tabs chỉ render tab đang mở)
+  // Undeployed edits live here to survive tab switches (Tabs only renders the active tab)
   const [edits, setEdits] = useState<CodeEdits>({});
   const [openPath, setOpenPath] = useState<string>();
   const hasUndeployedChanges = Object.keys(edits).length > 0;
@@ -57,7 +57,6 @@ export function FunctionDetail() {
   const arn = configuration.FunctionArn ?? "";
   const logGroup = logGroupOf(configuration);
 
-  // ARN dài nên nằm một hàng riêng, không bị bẻ thành nhiều dòng trong một cột hẹp
   const arnItem: KeyValuePairsProps.Item = {
     label: "ARN",
     value: copyable(arn),

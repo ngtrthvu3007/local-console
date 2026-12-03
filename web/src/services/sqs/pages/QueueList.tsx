@@ -93,7 +93,6 @@ export function QueueList() {
     },
     { id: "created", header: "Created", cell: (queue) => formatDate(queue.created) },
   ];
-  // Khung hẹp: tầng 2 là type · in flight, màu xám
   const compactColumns: TableProps.ColumnDefinition<Queue>[] = [
     {
       ...nameColumn,

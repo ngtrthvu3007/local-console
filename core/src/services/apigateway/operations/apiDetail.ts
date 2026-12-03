@@ -63,7 +63,7 @@ export async function listStages(
   v2: ApiGatewayV2Client,
   { version, apiId }: ApiRef,
 ): Promise<StageRow[]> {
-  // v1 GetStages không phân trang; v2 có NextToken
+  // v1 GetStages isn't paginated; v2 has NextToken
   if (version === API_VERSIONS.rest) {
     const { item = [] } = await v1.send(new GetStagesCommand({ restApiId: apiId }));
     return item.map((s) => ({

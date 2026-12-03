@@ -98,7 +98,6 @@ export function BrokerList() {
       cell: (broker) => formatDate(broker.Created),
     },
   ];
-  // Khung hẹp: tầng 1 là tên, tầng 2 là engine · ngày tạo, xám
   const compactColumns: TableProps.ColumnDefinition<BrokerSummary>[] = [
     {
       ...nameColumn,

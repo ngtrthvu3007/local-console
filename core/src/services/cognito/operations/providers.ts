@@ -48,7 +48,7 @@ export async function updateProvider(
   form: ProviderForm,
 ) {
   const { ProviderName, ProviderDetails, AttributeMapping } = toProviderFields(form);
-  // Floci thay cả ProviderDetails bằng bản gửi lên: gộp Describe mới nhất để giữ khóa ngoài form
+  // Floci replaces all ProviderDetails with what's sent; merge the latest Describe to keep keys outside the form
   const current = await getProvider(cognito, poolId, ProviderName);
 
   await cognito.send(

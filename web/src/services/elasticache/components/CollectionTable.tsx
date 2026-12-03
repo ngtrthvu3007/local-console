@@ -22,7 +22,6 @@ import { ElementModal, type ElementTarget } from "./ElementModal.tsx";
 
 type CollectionValue = Extract<KeyValue, { kind: CollectionKind }>;
 
-// primary: field/value/member chính của dòng; secondary: value (hash), index, score
 interface Row extends ElementTarget {
   id: string;
   primary: string;
@@ -111,7 +110,6 @@ function rowsOf(value: CollectionValue): Row[] {
 }
 
 const preview = (text = "") => text.slice(0, VALUE_PREVIEW_MAX_LENGTH);
-// Value dài chỉ hiện một dòng, cắt bằng "…"
 const oneLineStyle = {
   display: "block",
   overflow: "hidden",
@@ -123,7 +121,7 @@ interface Props {
   cluster: string;
   name: string;
   value: CollectionValue;
-  query: KeyValueQuery; // để Load more và làm mới
+  query: KeyValueQuery;
 }
 
 type Modal = { id: "add" } | { id: "edit"; row: Row } | { id: "delete" };
@@ -145,7 +143,6 @@ export function CollectionTable(props: Props) {
     setModal({ id: "edit", row });
   };
 
-  // Bấm vào giá trị để sửa (set không sửa được, chỉ thêm/xóa)
   const editable = (row: Row, children: ReactNode) =>
     config.editable ? (
       <Link href='#' onFollow={openEdit(row)}>
@@ -160,7 +157,6 @@ export function CollectionTable(props: Props) {
       id: "primary",
       header: config.columns.primary,
       isRowHeader: true,
-      // Hash: sửa value nên link nằm ở cột value; list: link ở chính value
       cell: (row) => (kind === "hash" ? row.primary : editable(row, preview(row.primary))),
     },
     ...(config.columns.secondary
@@ -183,7 +179,6 @@ export function CollectionTable(props: Props) {
       : []),
   ];
 
-  // Panel hẹp: tầng 1 là field/member/value, tầng 2 là phần còn lại, xám, một dòng
   const compactColumns: TableProps.ColumnDefinition<Row>[] = [
     {
       id: "element",

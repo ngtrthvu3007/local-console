@@ -19,7 +19,6 @@ import { instanceId, CLUSTER_TABS, docdbRoutes } from "@localconsole/core/docdb"
 import { useCluster } from "../hooks/useClusters.ts";
 import { clusterCrumbs } from "../routes.ts";
 
-// Gợi ý tên instance kế tiếp chưa dùng: <cluster>-1, <cluster>-2…
 const nextInstanceId = (cluster: string, taken: readonly (string | undefined)[]) => {
   let index = 0;
   while (taken.includes(instanceId(cluster, index))) index += 1;

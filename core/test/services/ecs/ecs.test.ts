@@ -52,13 +52,13 @@ describe("ARNs", () => {
     expect(revisionsOfFamily(arns, "api")).toEqual([`${TD}/api:3`, `${TD}/api:1`]);
   });
 
-  // Finding #5: ARN không có revision (CDK có thể trỏ family) không được thành "ap:NaN"
+  // ARNs without a revision (CDK may point at the family) must not become "ap:NaN"
   it("reads a task definition ARN without a revision", () => {
     expect(taskDefinitionRefOf(`${TD}/api`)).toEqual({ family: "api", revision: undefined });
     expect(taskDefinitionLabel(`${TD}/api`)).toBe("api");
   });
 
-  // Finding #3: revision đang dùng mà đã Inactive thì giữ nguyên, chỉ chọn mới nhất khi chưa có / sai family
+  // An Inactive revision in use is kept; pick the newest only when unset or from another family
   it("keeps the chosen revision unless it doesn't belong to the family", () => {
     const rows = [
       { arn: `${TD}/api:3`, family: "api", revision: 3, status: "ACTIVE" as const },
@@ -165,7 +165,6 @@ describe("run task outcome", () => {
   const task = (id: string) => ({ taskArn: `arn:aws:ecs:r:0:task/app/${id}` });
   const failure = { arn: "arn:aws:ecs:r:0:container-instance/x", reason: "RESOURCE:MEMORY" };
 
-  // Minor #6: mọi failure đều được báo; task đã chạy (lỗi một phần) vẫn được trả về
   it("reports every failure and keeps the tasks that started", () => {
     expect(
       runTaskOutcome({ tasks: [task("a")], failures: [failure, { reason: "MISSING" }] }),
@@ -184,7 +183,6 @@ describe("run task outcome", () => {
 });
 
 describe("exitCodeText", () => {
-  // Minor #8: task nhiều container thì nói rõ mã của từng container, không lấy bừa container đầu
   it("shows one code for one container and every code for several", () => {
     expect(exitCodeText({ containers: [{ name: "main", exitCode: 3 }] })).toBe("3");
     expect(

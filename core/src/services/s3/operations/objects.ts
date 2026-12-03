@@ -23,7 +23,7 @@ export interface ObjectReference {
 }
 
 export interface ObjectRow extends ObjectReference {
-  name: string; // phần key sau prefix đang xem
+  name: string;
   size?: number;
   lastModified?: Date;
   versionId?: string;
@@ -44,11 +44,11 @@ export interface VersionMarker {
 
 export interface TransferInput {
   rows: ObjectRow[];
-  sourcePrefix: string; // giữ đường dẫn tương đối khi copy folder
+  sourcePrefix: string;
   destinationBucket: string;
   destinationPrefix: string;
   move: boolean;
-  newName?: string; // chỉ khi đổi tên một mục
+  newName?: string;
 }
 
 interface CopyPair {
@@ -62,7 +62,7 @@ const folderRow = (entry: CommonPrefix, currentPrefix: string): ObjectRow => ({
   isFolder: true,
 });
 
-// Marker không có Size
+// Delete markers have no Size
 const objectRow = (
   entry: _Object | ObjectVersion | DeleteMarkerEntry,
   currentPrefix: string,
@@ -98,7 +98,7 @@ export async function listObjectRows(
   );
   const folders = (page.CommonPrefixes ?? []).map((entry) => folderRow(entry, prefix));
   const files = (page.Contents ?? [])
-    .filter((object) => object.Key !== prefix) // object rỗng đánh dấu chính folder đang xem
+    .filter((object) => object.Key !== prefix) // the empty object that marks the folder itself
     .map((object) => objectRow(object, prefix));
 
   return {
@@ -138,7 +138,7 @@ export async function listVersionRows(
 
 const EMPTY_OBJECT_BODY = "";
 
-// Folder là object rỗng; khai báo độ dài 0 để SDK không cảnh báo body không rõ kích thước
+// Folders are empty objects; declare length 0 so the SDK doesn't warn about an unknown body size
 export const createFolder = (s3: S3Client, bucket: string, key: string) =>
   s3.send(
     new PutObjectCommand({
@@ -168,7 +168,6 @@ async function expandToKeys(s3: S3Client, bucket: string, references: readonly O
   return keys;
 }
 
-// Trả danh sách lỗi dạng "key: lý do"
 async function deleteObjects(
   s3: S3Client,
   bucket: string,
@@ -187,7 +186,7 @@ async function deleteObjects(
   return failures;
 }
 
-// Xóa mọi version và delete marker (bucket chưa bật versioning có version "null")
+// Delete every version and delete marker (unversioned buckets have version "null")
 export async function deleteAllVersions(s3: S3Client, bucket: string): Promise<number> {
   let deleted = 0;
   let keyMarker: string | undefined;
@@ -217,7 +216,6 @@ export async function deleteAllVersions(s3: S3Client, bucket: string): Promise<n
   return deleted;
 }
 
-// Dòng có versionId (đang xem version) thì xóa vĩnh viễn đúng version đó; folder mở thành mọi key bên trong
 export async function deleteObjectRows(s3: S3Client, bucket: string, rows: readonly ObjectRow[]) {
   const versions = rows
     .filter((row) => row.versionId)
@@ -258,7 +256,7 @@ async function planCopies(
   return pairs;
 }
 
-// Lỗi dạng "from: …": transfer dựa vào tiền tố này để chỉ xóa bản gốc đã copy xong
+// Errors look like "from: …": transfer relies on this prefix to delete only originals that copied
 async function copyObjects(
   s3: S3Client,
   sourceBucket: string,
@@ -281,7 +279,7 @@ async function copyObjects(
   return failures;
 }
 
-// S3 không có rename/move: copy rồi xóa bản gốc
+// S3 has no rename / move: copy, then delete the original
 export async function transferObjects(s3: S3Client, bucket: string, input: TransferInput) {
   const pairs = (await planCopies(s3, bucket, input)).filter(
     (pair) => pair.from !== pair.to || input.destinationBucket !== bucket,

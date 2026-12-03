@@ -46,7 +46,7 @@ export function ResolversTable({ apiId, rows, loading, compact }: Props) {
   const [deleting, setDeleting] = useState(false);
   const types = [...new Set(rows.map((row) => row.typeName))];
   const items = rows.filter((row) => typeFilter === ALL_TYPES || row.typeName === typeFilter);
-  // Lấy bản mới nhất của dòng đang chọn sau khi bảng tải lại
+  // selectedItems keeps the stale row after a refetch; read the fresh one
   const target = rows.find((row) => fieldLabel(row) === (selected[0] && fieldLabel(selected[0])));
   const open = (row: ResolverRow) =>
     navigate(appsyncRoutes.resolver(apiId, row.typeName, row.fieldName));

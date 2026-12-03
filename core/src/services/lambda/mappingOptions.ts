@@ -17,7 +17,6 @@ import {
 
 export type MappingSource = "sqs" | "dynamodb" | "kinesis";
 
-// Các ô của form, gộp chung cho SQS và DynamoDB: mỗi nguồn chỉ dùng phần của mình
 export interface MappingOptions {
   filterPatterns: { pattern: string }[];
   reportBatchFailures: boolean; // SQS
@@ -45,8 +44,8 @@ type MappingParams = Pick<
   | "DestinationConfig"
 >;
 
-// Tham số cho Create và Update. Filters rỗng gỡ filter, DestinationConfig rỗng gỡ đích lỗi
-// (Update ghi đè nên phải gửi đủ cả khi không có gì)
+// Used for Create and Update. Empty Filters remove filters, empty DestinationConfig removes the failure destination
+// (Update overwrites, so send everything even when empty)
 export function toMappingParams(source: MappingSource, options: MappingOptions): MappingParams {
   const filters = options.filterPatterns
     .map(({ pattern }) => pattern.trim())
@@ -70,7 +69,7 @@ export function toMappingParams(source: MappingSource, options: MappingOptions):
   };
 }
 
-// SNS hay SQS theo ARN đích; ARN lạ coi là SQS (Floci chỉ nhận hai loại này)
+// SNS or SQS by destination ARN; unknown ARNs count as SQS (Floci only accepts these two)
 const onFailureKindOf = (arn: string): OnFailureKind =>
   !arn ? "none" : arn.includes(":sns:") ? "sns" : "sqs";
 

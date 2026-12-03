@@ -44,7 +44,6 @@ const GENERAL_COLUMNS = 4;
 
 const connectionString = (host: string, port: number) => `${REDIS_URL_SCHEME}${host}:${port}`;
 
-// Khung hẹp: một cột, để endpoint và connection string không bị bẻ giữa chữ
 const columnsFor = (compact: boolean, columns: number) => (compact ? 1 : columns);
 
 function ConnectBlock({
@@ -56,7 +55,6 @@ function ConnectBlock({
   readerEndpoint?: Address;
   compact: boolean;
 }) {
-  // BE chạy trong cùng docker compose gọi Floci bằng tên service (vd: floci), không phải localhost
   const flociHost = new URL(useLoadedConfig().flociInternalUrl).hostname;
   const items: KeyValuePairsProps.Item[] = [
     { label: "Endpoint", value: copyable(endpoint && addressText(endpoint)) },
@@ -66,7 +64,6 @@ function ConnectBlock({
       value: copyable(endpoint && connectionString(endpoint.host, endpoint.port)),
     },
   ];
-  // Cluster một node có reader endpoint trùng primary: chỉ hiện khi khác
   if (readerEndpoint && endpoint && addressText(readerEndpoint) !== addressText(endpoint)) {
     items.push({ label: "Reader endpoint", value: copyable(addressText(readerEndpoint)) });
   }
@@ -105,7 +102,7 @@ function ServerBlock({ cluster, compact }: { cluster: Cluster; compact: boolean 
     const data = info.data;
     const items: KeyValuePairsProps.Item[] = [
       { label: "Memory used", value: data ? formatBytes(data.memoryUsedBytes) : loading },
-      // Kết nối của chính console cũng được tính
+      // The console's own connection is counted too
       {
         label: "Connected clients",
         value: data ? data.clients.toLocaleString() : loading,
@@ -185,7 +182,6 @@ export function DetailsTab({ cluster }: { cluster: Cluster }) {
         {
           id: "status",
           header: "Status",
-          // Chỉ hiện khi khác available
           cell: (node) =>
             node.status && node.status !== CLUSTER_STATUS_AVAILABLE ? (
               <ClusterStatus status={node.status} />

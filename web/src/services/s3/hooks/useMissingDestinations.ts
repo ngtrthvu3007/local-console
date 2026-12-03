@@ -9,8 +9,8 @@ import { queueExistsQuery } from "../../sqs/hooks/useQueues.ts";
 import { useSqsService } from "../../sqs/hooks/useSqsService.ts";
 import type { NotificationRule } from "@localconsole/core/s3";
 
-// Các rule trỏ tới đích đã bị xóa. S3 từ chối lưu cả cấu hình nếu còn một rule như vậy.
-// Dùng chung query với link ở bảng nên không gọi thêm
+// S3 rejects the whole config while any rule points at a deleted target.
+// Shares the query with the table links, so no extra calls
 export function useMissingDestinations(rules: NotificationRule[]) {
   const lambda = useLambdaService();
   const sqs = useSqsService();
@@ -22,7 +22,7 @@ export function useMissingDestinations(rules: NotificationRule[]) {
     if (rule.destination === "sqs") return queueExistsQuery(sqs, lastArnPart(rule.arn));
     return topicExistsQuery(sns, rule.arn);
   };
-  // Nhiều rule cùng đích chỉ hỏi một lần: useQueries cảnh báo khi key trùng
+  // Dedupe: useQueries warns on duplicate keys
   const keyOf = (rule: NotificationRule) => JSON.stringify(queryOf(rule).queryKey);
   const unique = [...new Map(rules.map((rule) => [keyOf(rule), rule])).values()];
   const results = useQueries({ queries: unique.map(queryOf) });

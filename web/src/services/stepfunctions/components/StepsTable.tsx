@@ -48,7 +48,6 @@ export function PayloadBlock({
   );
 }
 
-// Panel chi tiết của một bước: input, output, lỗi
 function StepDetails({ step }: { step: StepRow }) {
   return (
     <SpaceBetween size='l'>
@@ -72,7 +71,7 @@ interface Props {
 export function StepsTable({ steps, query }: Props) {
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
   const { openId, href, open, close } = useOpenParam(SEARCH_PARAMS.step);
-  // Chọn tay của người dùng; chưa chọn thì dòng gom quá lớn (Map hàng trăm vòng) gập sẵn
+  // User's choice; unset means oversized groups (Map with hundreds of iterations) start collapsed
   const [expandedByUser, setExpandedByUser] = useState<Readonly<Record<string, boolean>>>({});
   const all = flatten(steps);
   const openStep = all.find((step) => step.openable && step.id === openId);
@@ -104,7 +103,7 @@ export function StepsTable({ steps, query }: Props) {
         {step.id === openId ? <strong>{step.name}</strong> : step.name}
       </Link>
     ) : (
-      // Phần tử, không phải chữ trần: SpaceBetween của khung hẹp cần key của con
+      // An element, not bare text: the narrow layout's SpaceBetween needs keyed children
       <span>{step.name}</span>
     );
   const resourceCell = (step: StepRow) =>
@@ -123,7 +122,6 @@ export function StepsTable({ steps, query }: Props) {
     { id: "duration", header: "Duration", cell: (step) => formatElapsed(step.durationMs) },
     { id: "resource", header: "Resource", cell: resourceCell },
   ];
-  // Khung hẹp: tầng 1 là tên + status, tầng 2 là type · thời gian · resource
   const compactColumns: TableProps.ColumnDefinition<StepRow>[] = [
     {
       id: "name",

@@ -28,7 +28,6 @@ import "./StackStatus.css";
 
 const PAGE_SIZE = 100;
 
-// Physical ID có link khi khớp route trang service (spec 3.10)
 export function PhysicalIdLink({ type = "", id }: { type?: string; id: string }) {
   const follow = useFollow();
   const href = resourceHref(type, id);
@@ -46,7 +45,7 @@ export function ResourcesTab({ stack, running }: { stack: string; running: boole
   const { ref, compact } = useIsCompact();
   const resources = useStackResources(stack, running);
   const events = useStackEvents(stack, running);
-  // List của Floci không có lý do: lấy từ events
+  // Floci's resource list has no status reason: take it from events
   const reasons = useMemo(() => latestReasons(events.data ?? []), [events.data]);
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount } =
@@ -62,7 +61,7 @@ export function ResourcesTab({ stack, running }: { stack: string; running: boole
     const id = resource.PhysicalResourceId;
     if (!id) return NOT_AVAILABLE;
     if (isStubReason(reasons.get(resource.LogicalResourceId ?? ""))) {
-      // Stub: Floci không tạo gì nên không link
+      // Stub: Floci creates nothing, so no link
       return (
         <span>
           <BreakableText text={id} /> <Badge color='severity-medium'>Stubbed by Floci</Badge>

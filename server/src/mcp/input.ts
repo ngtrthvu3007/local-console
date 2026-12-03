@@ -12,7 +12,7 @@ export const pageShape = {
     .describe("nextToken of the previous page."),
 };
 
-// Tool đọc gom theo method: mọi method trừ list cần định danh (handler dùng key! nhờ bước này)
+// Read tools are grouped by method: every method except list needs an identifier (handlers rely on this for key!)
 export const requiredUnlessList =
   (key: string) =>
   (values: { method: string } & Record<string, unknown>, context: z.RefinementCtx) => {
@@ -24,8 +24,8 @@ export const requiredUnlessList =
       });
   };
 
-// Schema form của core + mặc định như form UI (agent chỉ gửi trường cần đổi) + định danh form không có.
-// prefault: mặc định ở phía input nên vẫn qua transform và refinement của form, câu lỗi giữ nguyên
+// Core form schema + UI form defaults (agents send only the fields to change) + identifiers the form lacks.
+// prefault applies defaults on the input side, so the form's transforms and refinements still run with the same messages
 export function formInput<S extends z.ZodObject, E extends z.ZodRawShape>(
   schema: S,
   defaults: Partial<z.input<S>>,
@@ -37,6 +37,6 @@ export function formInput<S extends z.ZodObject, E extends z.ZodRawShape>(
   );
   const extended = base.safeExtend({ ...extra, ...prefaulted });
 
-  // Shape tính lúc chạy nên TypeScript mất kiểu; prefault không đổi output nên output vẫn là form + extra
+  // The shape is built at runtime so TypeScript loses the type; prefault doesn't change the output, so it is form + extra
   return extended as unknown as z.ZodType<z.output<S> & z.output<z.ZodObject<E>>>;
 }

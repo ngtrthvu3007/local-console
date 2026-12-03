@@ -44,10 +44,10 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Đọc và kiểm tra cả file trước khi ghi: có item sai thì không ghi gì
+// Validate the whole file before writing: one bad item means nothing is written
 export function ImportModal({ table, onDismiss }: Props) {
   const tableName = table.TableName!;
-  // Memo theo bảng: object mới mỗi render sẽ làm effect bên dưới đọc file lặp vô hạn
+  // Memoized per table: a new object each render would make the effect below re-read the file forever
   const keys = useMemo(() => keySchemaOf(table), [table]);
   const [written, setWritten] = useState(0);
   const importItems = useImportItems(tableName, keys, setWritten);
@@ -56,10 +56,9 @@ export function ImportModal({ table, onDismiss }: Props) {
   const [check, setCheck] = useState<FileCheck>({});
   const file = files?.[0];
 
-  // Chọn file hoặc đổi định dạng thì đọc lại, để nút ghi đúng số item
   useEffect(() => {
     if (!file) return setCheck({});
-    // Chọn nhầm file rất lớn thì báo ngay, không đọc vào bộ nhớ (đọc file vài trăm MB làm treo tab)
+    // Reject a very large file up front instead of reading it: a few hundred MB hangs the tab
     if (file.size > IMPORT_MAX_BYTES) return setCheck({ error: importTooLargeMessage });
     let current = true;
     file

@@ -24,7 +24,7 @@ export function useEventDestinations(name: string) {
   return useQuery(destinationsQuery(useSesService(), name));
 }
 
-// Cùng key với panel nên dùng chung cache
+// Same key as the panel, so the cache is shared
 export function useAllEventDestinations(names: readonly string[]) {
   const ses = useSesService();
   const results = useQueries({ queries: names.map((name) => destinationsQuery(ses, name)) });
@@ -49,7 +49,7 @@ export function useDeleteConfigurationSets() {
 
   return useMutation({
     mutationFn: (names: string[]) => ses.deleteConfigurationSets(names),
-    // Không đọc lại destination của set vừa xóa (404)
+    // Don't refetch the deleted set's destinations (404)
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: configurationSetsQueryKey, exact: true }),
   });

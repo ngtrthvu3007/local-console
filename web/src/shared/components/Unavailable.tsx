@@ -18,7 +18,6 @@ interface Props {
   onCheck: () => void;
 }
 
-// Console vẫn kiểm tra định kỳ nên trang tự biến mất khi Floci / server chạy lại
 function Unavailable({ title, description, command, notes, checking, onCheck }: Props) {
   return (
     <ContentLayout

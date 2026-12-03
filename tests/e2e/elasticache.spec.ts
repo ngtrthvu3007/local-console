@@ -2,9 +2,6 @@ import { DeleteReplicationGroupCommand, ElastiCacheClient } from "@aws-sdk/clien
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của ElastiCache trên UI: tạo cluster → Available → tạo key → đọc lại → xóa key → xóa cluster.
-// Floci bật một container Valkey thật cho cluster
-
 const cluster = uniqueName("cache");
 const key = `${cluster}:greeting`;
 const VALUE = "xin chào";
@@ -17,7 +14,7 @@ test.beforeAll(async () => {
   elastiCache = new ElastiCacheClient(viaConsole((await consoleConfig()).region));
 });
 
-// Test fail giữa chừng không để lại container Valkey; cluster đã xóa thì Floci trả lỗi, bỏ qua
+// Don't leave Valkey containers behind when a test fails; Floci errors on an already-deleted cluster, ignore that
 test.afterAll(async () => {
   await elastiCache
     .send(new DeleteReplicationGroupCommand({ ReplicationGroupId: cluster }))
@@ -31,12 +28,11 @@ test("creates a cluster and waits until it is available", async ({ page }) => {
 
   await expect(page).toHaveURL(new RegExp(`/elasticache/clusters/${cluster}`));
   await expect(flash(page)).toContainText(`Created cluster ${cluster}`);
-  // Lần đầu Floci kéo image Valkey (~130 MB)
+  // On first run Floci pulls the Valkey image (~130 MB)
   await expect(page.getByRole("button", { name: "Create key" }).first()).toBeEnabled({
     timeout: 120_000,
   });
 
-  // Log của cluster mở thẳng trang CloudWatch Logs (spec Logs 3.8)
   const engineGroup = `/aws/elasticache/cluster/${cluster}/engine-log`;
   await page.getByRole("tab", { name: "Details" }).click();
   await expect(page.getByRole("link", { name: engineGroup })).toHaveAttribute(

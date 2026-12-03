@@ -16,7 +16,6 @@ import { MethodTest } from "./MethodTest.tsx";
 
 const METHOD_TABS = { overview: "overview", test: "test" } as const;
 
-// Có authorizer thì hiện tên kèm loại, không thì loại xác thực của method
 function authorizerText(method: Method, authorizers: AuthorizerRow[] = []) {
   const type = method.authorizationType ?? AUTH_NONE;
   if (type === AUTH_IAM) return `${AUTH_IAM} · ${IAM_NOTE}`;
@@ -66,7 +65,7 @@ export function MethodOverview({
         {
           id: METHOD_TABS.test,
           label: "Test",
-          // key: đổi method thì form Test về trống
+          // key resets the Test form when the method changes
           content: (
             <MethodTest
               key={`${path}:${method.httpMethod}`}

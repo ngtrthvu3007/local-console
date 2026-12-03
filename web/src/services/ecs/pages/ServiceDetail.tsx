@@ -61,9 +61,9 @@ export function ServiceDetail() {
   const navigate = useNavigate();
   const { ref, compact } = useIsCompact();
   const [tab, setTab] = useTabParam(SERVICE_TABS, SERVICE_TABS.tasks);
-  // Hỏi cluster trước: DescribeServices với cluster không có trả 400 (spec 7 #13)
+  // Check the cluster first: DescribeServices on a missing cluster returns 400
   const cluster = useCluster(clusterName);
-  // Cache có thể còn cluster đã xóa: chỉ tin kết quả đã hỏi lại trong lần mount này
+  // The cache may still hold a deleted cluster: trust only a result re-checked during this mount
   const details = useService(
     clusterName,
     name,
@@ -98,7 +98,6 @@ export function ServiceDetail() {
   if (state || !service) return state;
 
   const network = service.networkConfiguration?.awsvpcConfiguration;
-  // Refresh ở header tải lại cả service lẫn bảng Tasks (cùng key của cluster)
   const refreshAll = {
     isFetching: fetchingCluster > 0,
     refetch: () => queryClient.invalidateQueries({ queryKey: clusterKey(clusterName) }),

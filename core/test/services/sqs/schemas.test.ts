@@ -49,7 +49,7 @@ describe("sendMessageSchema", () => {
 
   it("limits the body to the queue's max message size in bytes", () => {
     const standard = { ...fifo, fifo: false };
-    // "é" là 2 byte UTF-8: 3 ký tự = 6 byte > 4
+    // 2-byte UTF-8 characters: 3 characters = 6 bytes > 4
     expect(
       sendMessageSchema(standard).safeParse({ body: "ééé", groupId: "", dedupId: "" }).success,
     ).toBe(false);

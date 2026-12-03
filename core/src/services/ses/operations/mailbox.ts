@@ -7,7 +7,7 @@ import { mailboxSchema } from "#services/ses/mailbox.ts";
 
 const MISSING_ID_FAILURE = "Email has no id, not deleted";
 
-// Hộp thư của Floci gom mọi region
+// Floci's mailbox spans all regions
 export async function listEmails(baseUrl: string, region: string) {
   const body = mailboxSchema.parse(
     await fetchJson<unknown>(flociUrl(baseUrl, FLOCI_ENDPOINTS.sesMailbox)),
@@ -19,7 +19,7 @@ export async function deleteEmails(baseUrl: string, ids: readonly string[]) {
   const failures: string[] = [];
 
   for (const id of ids) {
-    // DELETE không id xóa mail của mọi region: id rỗng thì không gửi
+    // DELETE without an id deletes mail in every region: never send an empty id
     if (!id.trim()) {
       failures.push(MISSING_ID_FAILURE);
       continue;

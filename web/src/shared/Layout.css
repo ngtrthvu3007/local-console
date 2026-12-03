@@ -1,48 +1,44 @@
 /*
- Cloudscape mở sidebar trong 115ms, tuyến tính, nên trông giật.
- Kéo dài và dùng easing giảm tốc cho mượt hơn. Cloudscape tự tắt animation
- khi người dùng bật prefers-reduced-motion, nên ở đây chỉ đổi thời gian và easing.
+ Cloudscape opens the sidebar in 115ms, linear, which looks jerky: use a longer, decelerating ease.
+ Cloudscape already disables animation under prefers-reduced-motion, so only timing changes here.
 
- Tên class của Cloudscape có hash đổi theo phiên bản, nên khớp theo tiền tố.
- Selector gốc có :not(#\9) + 3 class; ở đây 3 attribute + "body" để thắng độ ưu tiên.
+ Cloudscape class names carry a version hash, so match by prefix.
+ Its selectors use :not(#\9) + 3 classes; 3 attributes + "body" here win on specificity.
 */
 :root {
   --sidebar-motion-duration: 240ms;
   --sidebar-motion-easing: cubic-bezier(0.2, 0, 0, 1);
-  /* Phone: vùng chạm tối thiểu, chiều cao nút nhìn thấy (bằng desktop, vùng chạm 44px do ::after lo),
-     khoảng cách = space-s của Cloudscape */
+  /* Phone: visible button height matches desktop; ::after supplies the 44px touch target.
+     Gap = Cloudscape space-s */
   --touch-target: 44px;
   --phone-button-size: 32px;
   --phone-space: 12px;
-  /* Nhịp dọc của trang: breadcrumb → tiêu đề, tiêu đề → nội dung, mô tả → ô tìm → bảng.
-     Mặc định của Cloudscape chỉ 4px / 16px / 12px nên trang trông dính. */
+  /* Cloudscape's default gaps (4px / 16px / 12px) make pages look cramped */
   --page-crumbs-gap: 12px;
   --page-header-gap: 24px;
   --page-tools-gap: 16px;
-  /* Motion của console: Cloudscape chỉ animate mũi tên, popover, modal; nội dung mở/đóng, tab,
-     trang và dòng bảng thì hiện tức thì. Dòng bảng hiện lần lượt, mỗi dòng trễ thêm một nhịp */
-  --service-icon-size: 24px; /* ô icon service; glyph bên trong là SERVICE_GLYPH_SIZE_PX */
-  /* Nút chọn giao diện trên thanh trên: rộng bằng nhãn dài nhất ("System", đo 115px).
-     Nhãn ngắn hơn ("Light", "Dark") làm nút co lại và đẩy các nút bên cạnh dịch chỗ. */
+  --service-icon-size: 24px; /* glyph inside: SERVICE_GLYPH_SIZE_PX */
+  /* Width of the longest label ("System", 115px) so shorter labels don't shift the buttons next to it */
   --color-mode-button-width: 116px;
-  /* Viền focus của CodeSnippet = color-text-link-default của Cloudscape (đổi theo sáng / tối) */
+  /* Cloudscape color-text-link-default */
   --focus-ring-color: #006ce0;
   --nav-group-title-color: #656871;
+  /* Cloudscape only animates arrows, popovers and modals; expand/collapse, tabs, pages and table
+     rows would otherwise appear instantly */
   --motion-duration: 200ms;
   --motion-offset: 4px;
   --motion-row-stagger: 25ms;
-  /* Loading (thanh trên cùng, spinner trang) chỉ hiện khi chờ lâu hơn mức này: tải nhanh không nhấp nháy */
+  /* Loading indicators show only after this delay so fast loads don't flash */
   --loading-delay: 150ms;
-  --brand-color: #ff9900; /* màu ô logo (mark.svg) */
-  /* Ô lệnh terminal: nền như thanh trên cùng của Cloudscape, dấu $ màu logo */
+  --brand-color: #ff9900; /* logo tile color (mark.svg) */
   --terminal-background: #0f141a;
   --terminal-text: #f9f9fa;
   --terminal-prompt: var(--brand-color);
 }
 
-/* Nút mặc định trông to cạnh input: bo góc, viền giống input, vẫn cao 32px để thẳng hàng.
-   Đặt thẳng token thay cho applyTheme (runtime theming nặng ~600 KB trong bundle chính).
-   Tên biến đổi theo bản Cloudscape: test/shared/buttonTokens.test.ts báo khi lệch */
+/* Default buttons look bulky next to inputs: input-like radius and border, still 32px tall to line up.
+   Tokens are set directly instead of applyTheme (runtime theming adds ~600 KB to the main bundle).
+   Variable names change with Cloudscape versions: test/shared/buttonTokens.test.ts catches drift */
 body:not(#\9) {
   --border-radius-button-9k0hrl: 8px;
   --border-width-button-lffd4t: 1px;
@@ -50,14 +46,12 @@ body:not(#\9) {
   --space-button-horizontal-ojp1rq: 16px;
 }
 
-/* Giao diện tối (Cloudscape gắn class awsui-dark-mode lên body): màu tự đặt đổi theo.
-   Màu = text-body-secondary của Cloudscape ở chế độ tối */
+/* Cloudscape dark mode (awsui-dark-mode on body); color = its dark text-body-secondary */
 body.awsui-dark-mode {
   --nav-group-title-color: #b4b4bb;
   --focus-ring-color: #42b4ff;
 }
 
-/* Thanh loading dưới thanh trên cùng (LoadingBar trong Layout.tsx) */
 .console-loading-bar {
   position: absolute;
   inset-inline: 0;
@@ -79,7 +73,6 @@ body.awsui-dark-mode {
   background: var(--brand-color);
 }
 
-/* Spinner giữa vùng nội dung (PageSpinner) */
 .console-page-loading {
   display: flex;
   flex-direction: column;
@@ -92,8 +85,6 @@ body.awsui-dark-mode {
   block-size: 48px;
 }
 
-/* Ô lệnh kiểu terminal trên trang "Floci isn't running": cùng màu nền với thanh trên cùng */
-/* Ô terminal (TerminalBlock): nhiều dòng thì nút copy nằm góc trên, một dòng thì thẳng hàng chữ */
 .console-command {
   display: flex;
   align-items: flex-start;
@@ -107,8 +98,8 @@ body.awsui-dark-mode {
   flex: 1;
   align-self: center;
   min-inline-size: 0;
-  /* Xuống dòng ở dấu cách trước; chỉ ngắt giữa từ (URL dài) khi một từ dài hơn khung.
-     Cuộn ngang thì phần cuối lệnh bị che trên điện thoại; nút copy vẫn chép nguyên văn */
+  /* Wrap at spaces first, break inside a word (long URL) only when it overflows.
+     Horizontal scroll would hide the end of the command on phones; copy still copies verbatim */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: Monaco, Menlo, Consolas, "Courier Prime", Courier, "Courier New", monospace;
@@ -119,12 +110,11 @@ body.awsui-dark-mode {
   color: var(--terminal-prompt);
   user-select: none;
 }
-/* Nút copy dạng icon của Cloudscape mặc định xanh, chìm trên nền tối */
+/* Cloudscape's icon copy button is blue by default, which disappears on the dark background */
 body .console-command [class*="awsui_button_"]:not(#\9) {
   color: var(--terminal-text);
 }
 
-/* Ghi chú dưới lệnh trên trang "Floci isn't running" */
 .console-unavailable__notes {
   margin: 0;
   padding-inline-start: 20px;
@@ -145,22 +135,21 @@ body .console-command [class*="awsui_button_"]:not(#\9) {
   }
 }
 
-/* Người dùng bật giảm chuyển động (hệ điều hành) thì không có hiệu ứng nào dưới đây */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
 
-  /* Đổi trang (useFollow bật View Transitions): cross-fade nhanh hơn mặc định 250ms */
+  /* Page change (View Transitions via useFollow): faster than the default 250ms cross-fade */
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: var(--motion-duration);
     animation-timing-function: var(--sidebar-motion-easing);
   }
 
-  /* Expand / collapse của ExpandableSection (cả nhóm SNS, SES trên sidebar): Cloudscape chỉ đổi
-     display none ↔ block. Fade + trượt nhẹ; allow-discrete giữ nội dung tới khi fade ra xong.
-     Không animate chiều cao: cần overflow clip, sẽ cắt dropdown nằm trong phần mở rộng */
+  /* ExpandableSection (also SNS, SES sidebar groups): Cloudscape only toggles display. Fade + slight
+     slide; allow-discrete keeps the content until the fade-out ends. No height animation: it needs
+     overflow clip, which would cut dropdowns inside */
   .local-console [role="group"][class*="awsui_content_"] {
     opacity: 0;
     translate: 0 calc(-1 * var(--motion-offset));
@@ -180,26 +169,24 @@ body .console-command [class*="awsui_button_"]:not(#\9) {
     }
   }
 
-  /* Thanh loading chạy qua lại; giảm chuyển động thì là một vạch đứng yên */
+  /* With reduced motion it stays a static bar */
   .console-loading-bar::before {
     inset-inline-end: auto;
     inline-size: 40%;
     animation: console-loading-sweep 1.1s var(--sidebar-motion-easing) infinite;
   }
 
-  /* Spinner trang hiện sau một nhịp, mờ dần vào */
   .console-page-loading {
     animation: console-enter var(--motion-duration) var(--sidebar-motion-easing)
       var(--loading-delay) backwards;
   }
 
-  /* Đổi tab */
   .local-console [class*="awsui_tabs-content-active_"] {
     animation: console-enter var(--motion-duration) var(--sidebar-motion-easing);
   }
 
-  /* Dòng bảng mới hiện ra (tải trang, đổi trang bảng, lọc): lần lượt, chỉ trễ 8 dòng đầu.
-     Dòng giữ key khi refresh / sort nên không chạy lại */
+  /* New rows (load, page change, filter) stagger in, only the first 8 delayed.
+     Rows keep their key on refresh / sort, so it doesn't replay */
   .console-table tbody tr {
     animation: console-enter var(--motion-duration) var(--sidebar-motion-easing) backwards;
   }
@@ -226,21 +213,19 @@ body .console-command [class*="awsui_button_"]:not(#\9) {
   }
 }
 
-/* Breadcrumb nằm sát tiêu đề trang. Phone: breadcrumb là thanh sticky riêng, padding sẽ làm lệch chữ. */
-/* 688px = PHONE_MAX_WIDTH_PX (shared/constants.ts): CSS không đọc được hằng TS, đổi thì đổi cả hai */
+/* On phones the breadcrumb is its own sticky bar, where this padding would misalign the text. */
+/* 688px = PHONE_MAX_WIDTH_PX (shared/constants.ts): CSS can't read TS constants, change both */
 @media (min-width: 689px) {
   body .local-console [class*="awsui_breadcrumbs_"]:not(#\9) {
     padding-block-end: var(--page-crumbs-gap);
   }
 }
-/* Tiêu đề trang → container đầu tiên: ContentLayout (trang detail) và Form (trang tạo) */
 body .local-console [class*="awsui_header-wrapper_"]:not(#\9) {
   padding-block-end: var(--page-header-gap);
 }
 body .local-console form [class*="awsui_root_"] > [class*="awsui_header_"]:has(h1):not(#\9) {
   margin-block-end: var(--page-header-gap);
 }
-/* Bảng full-page: mô tả → ô tìm, ô tìm → hàng tiêu đề cột */
 body .local-console [class*="awsui_header-controls_"][class*="awsui_variant-full-page_"]:not(#\9) {
   padding-block-end: var(--page-tools-gap);
 }
@@ -248,7 +233,6 @@ body .local-console [class*="awsui_tools_"]:not(#\9) {
   padding-block-start: var(--page-tools-gap);
 }
 
-/* Panel trượt ra khi mở, và nút ☰ hiện dần khi đóng */
 body
   nav[class*="awsui_navigation_"][class*="awsui_is-navigation-open_"][class*="awsui_animating_"]:not(
     #\9
@@ -262,8 +246,8 @@ body
 }
 
 /*
- Chỉ chừa chỗ cho thanh cuộn trên desktop để tránh layout nhảy khi nội dung dài ra.
- Phone dùng scrollbar overlay; gutter cố định sẽ tạo một dải trống bên phải.
+ Reserve scrollbar space on desktop only, so the layout doesn't jump when content grows.
+ Phones use overlay scrollbars; a fixed gutter would leave an empty strip on the right.
 */
 html {
   scrollbar-gutter: auto;
@@ -272,16 +256,16 @@ html {
   html {
     scrollbar-gutter: stable;
   }
-  /* Modal của Cloudscape khoá cuộn và thêm padding-right bằng bề rộng thanh cuộn vào body (inline),
-     vì nó nghĩ thanh cuộn sẽ biến mất. Gutter đã cố định nên chỗ đó không đổi: padding này chỉ làm
-     nội dung co 15px (search, header, bảng đổi cỡ) mỗi lần mở modal. !important để đè style inline. */
+  /* Cloudscape modals lock scrolling and add inline padding-right equal to the scrollbar width,
+     assuming it disappears. The gutter is fixed, so that padding only shrinks content by 15px on
+     every modal. !important beats the inline style. */
   body {
     padding-right: 0 !important;
   }
 }
 
-/* Chữ của ô copy inline (ARN, URI): Cloudscape để break-all nên ngắt giữa chữ. Xuống dòng ở <wbr>
-   sau ":" "/" trước, hết chỗ mới ngắt giữa chữ */
+/* Inline copy text (ARN, URI): Cloudscape uses break-all, splitting words. Break at the <wbr>
+   after ":" "/" first, mid-word only when out of room */
 .local-console [class*="awsui_text-to-display_"] {
   word-break: normal;
   overflow-wrap: anywhere;
@@ -293,14 +277,14 @@ html {
 [role="dialog"] :is(h2, label) {
   overflow-wrap: anywhere;
 }
-/* Nhóm service: mũi tên mở/đóng nằm cuối dòng, icon + tên thẳng cột với link thường */
+/* Service groups: arrow at the row end so icon + name line up with plain links */
 body .local-console nav[aria-label="Side navigation"] [class*="awsui_header-navigation_"]:not(#\9) {
   flex-direction: row-reverse;
   justify-content: space-between;
-  /* Cloudscape chừa viền trái 1px cho header nhóm, đẩy icon + tên lệch 1px so với link thường */
+  /* Cloudscape gives group headers a 1px left border, shifting icon + name 1px off plain links */
   border-inline-start-width: 0;
 }
-/* Mũi tên căn giữa theo chữ: Cloudscape để flex-start kèm padding 4px */
+/* Center the arrow on the text: Cloudscape uses flex-start with 4px padding */
 body
   .local-console
   nav[aria-label="Side navigation"]
@@ -309,7 +293,7 @@ body
   align-items: center;
   padding-block: 0;
 }
-/* Nhóm đang mở: ô icon nới lên 20px, icon 16px nằm sát trên */
+/* Open groups: the icon slot grows to 20px with the 16px icon at the top */
 body
   .local-console
   nav[aria-label="Side navigation"]
@@ -318,18 +302,18 @@ body
   block-size: 16px;
 }
 @media (max-width: 688px) {
-  /* Bỏ nút "…" của breadcrumb: cao 44px làm chevron lệch và đè viền thanh breadcrumb.
-     Bỏ nút icon inline (copy ARN…): nó nằm giữa dòng chữ, ép cỡ sẽ đẩy chữ xuống dòng lệch. */
+  /* Skip the breadcrumb "…" button: at 44px it misaligns the chevron and covers the bar border.
+     Skip inline icon buttons (copy ARN…): they sit mid-text, forcing their size breaks the line. */
   :is(.local-console, [role="dialog"])
     button:not([class*="awsui_breadcrumb-group_"] *):not([class*="awsui_variant-inline-icon_"]) {
     min-height: var(--phone-button-size);
     min-width: var(--phone-button-size);
   }
-  /* Nút nhìn gọn 36px nhưng vùng chạm vẫn 44px: ::after trong suốt căn giữa nút, không nhỏ hơn 44px.
-     Căn theo tâm thay vì inset âm vì inset tính từ padding box, bị viền nút ăn mất.
-     ::before của Cloudscape dành cho focus ring nên dùng ::after. */
-  /* Link tên resource trong bảng mobile cũng nới vùng chạm như nút, thay vì làm dòng cao thêm.
-     Cần :not(#\9) vì style link của Cloudscape có cùng mức ưu tiên đó. */
+  /* Buttons stay visually compact but keep a 44px touch target: a transparent ::after centered on
+     the button. Centered rather than a negative inset, since inset is measured from the padding box
+     and loses the border. ::after because Cloudscape uses ::before for the focus ring.
+     Table resource links on mobile get the same target instead of taller rows; :not(#\9) matches
+     Cloudscape's link specificity. */
   body :is(.local-console, [role="dialog"]) [class*="awsui_button_"]:not(#\9),
   body .console-table[data-mobile] tbody a:not(#\9) {
     position: relative;
@@ -347,7 +331,7 @@ body
     block-size: max(100%, var(--touch-target));
     transform: translate(-50%, -50%);
   }
-  /* Nút dạng link (href) bị kéo cao theo nút dropdown cạnh nó; phải căn giữa chữ thủ công. */
+  /* Link buttons (href) are stretched to the height of the dropdown beside them; center the text manually. */
   body :is(.local-console, [role="dialog"]) a[class*="awsui_button_"]:not(#\9) {
     min-block-size: var(--phone-button-size);
     display: inline-flex;
@@ -377,8 +361,8 @@ body
   :is(.local-console, [role="dialog"]) [class*="awsui_button-trigger_"]:not(#\9) {
     min-block-size: 44px;
   }
-  /* Ô chọn đứng cạnh nút trong một hàng (vd: Schedule group + Create group): cao bằng nút (32px),
-     vùng chạm vẫn 44px nhờ ::after như nút. Ô chọn trong form giữ 44px. */
+  /* Selects next to a button in one row (Schedule group + Create group) match the button height (32px),
+     with the ::after 44px touch target. Selects in forms stay 44px. */
   .console-inline-select [class*="awsui_button-trigger_"]:not(#\9) {
     min-block-size: var(--phone-button-size);
     position: relative;
@@ -392,11 +376,11 @@ body
     block-size: max(100%, var(--touch-target));
     transform: translate(-50%, -50%);
   }
-  /* Header xuống dòng trên phone: tiêu đề → hàng nút, và hàng nút → ô tìm, mặc định chỉ 4px / 8px nên trông dính. */
+  /* Wrapped phone headers: Cloudscape's 4px / 8px gaps (title → buttons → search) look cramped. */
   body .local-console [class*="awsui_main_"]:has(> [class*="awsui_actions_"]):not(#\9) {
     row-gap: var(--phone-space);
   }
-  /* Ô tìm nằm trong SpaceBetween (cạnh toggle) không tự giãn; cho nó lấp hết hàng như các bảng khác. */
+  /* A search input inside SpaceBetween (next to a toggle) doesn't stretch; make it fill the row. */
   .local-console
     [class*="awsui_tools-filtering_"]
     [class*="awsui_child_"]:has([class*="awsui_input-type-search_"]) {
@@ -411,7 +395,7 @@ body
   .local-console [class*="awsui_key-value-pairs_"] {
     overflow-wrap: anywhere;
   }
-  /* Ẩn gợi ý kéo thả trên màn hình cảm ứng: ngón tay không kéo file vào được, chỉ còn nút Add files / Add folder. */
+  /* Touch screens can't drag files in; only Add files / Add folder remain. */
   @media (pointer: coarse) {
     .console-drag-hint {
       display: none;
@@ -422,8 +406,8 @@ body
   }
 }
 
-/* Tên danh mục trên sidebar (Compute, Database…): nhãn nhỏ viết hoa màu phụ thay vì heading 18px
-   lấn tên service. Màu = text-body-secondary của Cloudscape (biến của nó có hash theo phiên bản) */
+/* Sidebar category names (Compute, Database…): small uppercase secondary label instead of an 18px
+   heading competing with service names. Color = Cloudscape text-body-secondary (its variable is version-hashed) */
 body
   .local-console
   nav[aria-label="Side navigation"]
@@ -435,7 +419,6 @@ body
   color: var(--nav-group-title-color);
 }
 
-/* Ô icon service, bo góc như nút */
 .console-service-icon {
   display: inline-flex;
   flex-shrink: 0;
@@ -446,19 +429,18 @@ body
   border-radius: 6px;
   color: #fff;
 }
-/* Ô icon trong slot icon của Cloudscape (gợi ý ô search): slot chỉ rộng 16px,
-   nới theo ô để icon không đè chữ */
+/* Icon tile in Cloudscape's icon slot (search suggestions): the slot is only 16px wide,
+   widen it so the tile doesn't overlap the text */
 body [class*="awsui_icon_"]:has(> .console-service-icon):not(#\9) {
   inline-size: auto;
   block-size: auto;
   padding-block: 0;
 }
-/* Mục sidebar: Cloudscape để link flex-start, nên ô icon 24px lệch xuống so với tâm chữ (cao 19px).
-   Căn giữa ở mọi cỡ màn hình; trên mobile link còn cao 44px (khối @media bên dưới) */
+/* Sidebar items: Cloudscape uses flex-start, so the 24px icon tile sits below the 19px text center.
+   On mobile the link is also 44px tall (@media below) */
 body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
   align-items: center;
 }
-/* Icon + tên service (Recently visited trên Home) */
 .console-service {
   display: grid;
   grid-template-columns: var(--service-icon-size) minmax(0, 1fr);
@@ -467,7 +449,7 @@ body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
 }
 
 @media (max-width: 688px) {
-  /* Trong bảng, label chọn dòng của Cloudscape đã phủ cả ô; ép 44px sẽ đẩy radio tràn khỏi dòng. */
+  /* In tables, Cloudscape's selection label already covers the cell; forcing 44px pushes the radio out of the row. */
   :is(.local-console, [role="dialog"])
     span[class*="awsui_label-wrapper_"]:has(input:is([type="checkbox"], [type="radio"])):not(
       :is(td, th) *
@@ -478,11 +460,10 @@ body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
   :is(.local-console, [role="dialog"]) textarea:not(.ace_text-input):not(#\9) {
     font-size: 16px;
   }
-  /* Cloudscape đặt min-block-size 28px kèm :not(#\9); cần cùng mức ưu tiên mới đè được. */
+  /* Cloudscape sets min-block-size 28px with :not(#\9); matching specificity is needed to override it. */
   body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
     min-block-size: 44px;
   }
-  /* Link service trong thẻ Recently visited của Home: chữ một dòng, cần vùng chạm 44px */
   body .local-console .console-service a:not(#\9) {
     display: inline-flex;
     align-items: center;
@@ -490,8 +471,8 @@ body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
   }
 }
 
-/* Nút chọn giao diện: chiều rộng cố định để đổi System / Light / Dark không làm các nút khác
-   trên thanh trên dịch chỗ. Bản chỉ có icon (màn hẹp) giữ cỡ nhỏ của nó. */
+/* Fixed width so switching System / Light / Dark doesn't shift the other top bar buttons.
+   The icon-only version (narrow screens) keeps its small size. */
 body button[aria-label^="Appearance"]:not([class*="awsui_button-no-text_"]):not(#\9) {
   min-inline-size: var(--color-mode-button-width);
   text-align: center;

@@ -4,7 +4,6 @@ import { sesRoutes } from "#services/ses/paths.ts";
 import { listAsyncDestinations, listSetDestinations } from "./scans.ts";
 import type { Sender, SenderServices } from "./senders.ts";
 
-// Ai đang gửi event vào một bus: Lambda (đích async) và configuration set của SES
 export async function listBusSenders(
   { lambda, ses }: Pick<SenderServices, "lambda" | "ses">,
   busArn: string,

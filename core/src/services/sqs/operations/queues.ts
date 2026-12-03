@@ -39,7 +39,7 @@ export interface CreateQueueInput {
   kmsKeyId: string;
 }
 
-// JSON protocol trả lỗi này với mã 400, isNotFoundError dùng chung không nhận ra
+// The JSON protocol returns this error with 400, which the shared isNotFoundError doesn't recognize
 export const isQueueMissing = (error: unknown) => error instanceof QueueDoesNotExist;
 
 async function describeQueue(sqs: SQSClient, url: string) {
@@ -55,11 +55,11 @@ export async function listQueues(sqs: SQSClient) {
     paginateListQueues({ client: sqs }, {}),
     (page) => page.QueueUrls,
   );
-  // Local ít queue nên đọc attribute từng queue song song
+  // Floci holds few queues, so read each queue's attributes in parallel
   return Promise.all(urls.map((url) => describeQueue(sqs, url)));
 }
 
-// Đường dẫn dùng tên queue; URL lấy bằng GetQueueUrl, không tự ghép host
+// Paths use the queue name; the URL comes from GetQueueUrl instead of building the host
 export async function getQueue(sqs: SQSClient, name: string) {
   const { QueueUrl } = await sqs.send(new GetQueueUrlCommand({ QueueName: name }));
   return describeQueue(sqs, QueueUrl!);
@@ -70,7 +70,7 @@ export async function listDeadLetterSources(sqs: SQSClient, queue: Queue) {
   return (await collectPages(paginator, (page) => page.queueUrls)).map(queueNameOfUrl);
 }
 
-// Có queue nào đang dùng queue này làm DLQ không (cảnh báo khi xóa): chỉ đọc trang đầu
+// Whether any queue uses this one as its DLQ (delete warning): the first page is enough
 export const isDeadLetterQueue = async (sqs: SQSClient, queue: Queue) =>
   Boolean(
     (await sqs.send(new ListDeadLetterSourceQueuesCommand({ QueueUrl: queue.url }))).queueUrls
@@ -110,7 +110,7 @@ export const updateSettings = (sqs: SQSClient, queue: Queue, settings: QueueSett
     }),
   );
 
-// undefined = tắt DLQ
+// undefined = disable the DLQ
 export const updateRedrivePolicy = (sqs: SQSClient, queue: Queue, policy?: RedrivePolicy) =>
   sqs.send(
     new SetQueueAttributesCommand({

@@ -10,8 +10,8 @@ import { useDatabaseAction } from "../hooks/useDatabases.ts";
 
 interface ActionConfig {
   text: string;
-  progress: string; // thông báo thành công: "Stopping app-db"
-  allowed: (status: string) => boolean; // giống AWS: khóa action không hợp lệ với status
+  progress: string;
+  allowed: (status: string) => boolean;
   confirm?: { header: (id: string) => string; body: (database: DBInstance) => ReactNode };
 }
 
@@ -24,7 +24,7 @@ const ACTIONS: Record<DatabaseAction, ActionConfig> = {
     allowed: isAvailable,
     confirm: {
       header: (id) => `Stop ${id} temporarily?`,
-      // AWS tự bật lại sau 7 ngày; Floci thì không (spec 7 #4)
+      // AWS restarts a stopped DB after 7 days; Floci doesn't
       body: () => "Floci stops the container and keeps the data. Start it again from Actions.",
     },
   },
@@ -62,7 +62,6 @@ const ACTIONS: Record<DatabaseAction, ActionConfig> = {
 const isDatabaseAction = (id: string): id is DatabaseAction =>
   Object.values<string>(DATABASE_ACTIONS).includes(id);
 
-// Menu Actions dùng chung cho danh sách (dòng đang chọn) và trang chi tiết
 export function useDatabaseActions(database: DBInstance | undefined, onDeleted: () => void) {
   const mutation = useDatabaseAction();
   const [confirming, setConfirming] = useState<DatabaseAction | null>(null);

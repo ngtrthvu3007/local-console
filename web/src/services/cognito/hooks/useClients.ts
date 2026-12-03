@@ -27,7 +27,6 @@ export function useClient(poolId: string, clientId: string) {
   return useQuery({
     queryKey: clientQueryKey(poolId, clientId),
     retry: false,
-    // Trang tạo không có clientId: không gọi Describe với ID rỗng
     enabled: Boolean(clientId),
     queryFn: () => cognito.getClient(poolId, clientId),
   });
@@ -55,7 +54,7 @@ export function useUpdateClient(poolId: string, clientId: string) {
 export function useDeleteClients(poolId: string) {
   const cognito = useCognitoService();
 
-  // Chỉ làm mới danh sách: refetch chi tiết client vừa xóa sẽ nháy "not found"
+  // Refresh only the list: refetching the deleted client's detail would flash "not found"
   return useInvalidatingMutation(
     (clientIds: string[]) => cognito.deleteClients(poolId, clientIds),
     clientsQueryKey(poolId),

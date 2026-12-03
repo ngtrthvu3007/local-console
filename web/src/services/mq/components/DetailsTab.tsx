@@ -20,12 +20,12 @@ const CONNECT_COLUMNS = 2;
 const GENERAL_COLUMNS = 4;
 
 export function DetailsTab({ broker }: { broker: DescribeBrokerResponse }) {
-  // Khung hẹp: một cột, để endpoint không bị bẻ giữa chữ
+  // Single column in narrow layouts so endpoints don't break mid-word
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
   const instance = broker.BrokerInstances?.[0];
   const endpoint = instance?.Endpoints?.[0];
 
-  // Floci báo địa chỉ trong mạng compose: đúng cho app chạy trong cùng docker compose
+  // Floci reports addresses on the compose network: valid for apps in the same docker compose
   const connectItems: KeyValuePairsProps.Item[] = [
     { label: "AMQP endpoint", value: copyable(endpoint) },
     { label: "Management console", value: copyable(instance?.ConsoleURL) },

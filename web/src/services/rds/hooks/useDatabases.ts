@@ -4,7 +4,6 @@ import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.t
 import { DB_REFRESH_INTERVAL_MS } from "../constants.ts";
 import { useRdsService } from "./useRdsService.ts";
 
-// Mọi query của RDS nằm dưới key gốc này
 const RDS_QUERY_ROOT = "rds";
 const databasesQueryKey = [RDS_QUERY_ROOT, "databases"];
 const databaseQueryKey = (id: string) => [RDS_QUERY_ROOT, "database", id];
@@ -44,7 +43,7 @@ export function useDatabaseAction() {
 
   return useMutation({
     mutationFn: (input: DatabaseActionInput) => rds.runDatabaseAction(input),
-    // Xóa thì Floci bỏ DB ngay: tải lại chi tiết sẽ ra 404 (console.error) trước khi trang rời đi
+    // Floci drops a deleted DB immediately: refetching details would 404 (console error) before the page leaves
     onSuccess: (_result, { action }) =>
       queryClient.invalidateQueries({
         queryKey: action === DATABASE_ACTIONS.delete ? databasesQueryKey : [RDS_QUERY_ROOT],

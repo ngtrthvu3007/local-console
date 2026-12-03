@@ -16,10 +16,10 @@ import {
 interface Props {
   functions: FunctionToDelete[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở. Floci tự xóa code của function nhưng giữ log group (giống AWS)
+// Floci deletes the code but keeps the log group, like AWS
 export function DeleteFunctionsModal({ functions, onDismiss, onDone }: Props) {
   const deleteFunctions = useDeleteFunctions();
   const [deleteLogGroups, setDeleteLogGroups] = useState(true);

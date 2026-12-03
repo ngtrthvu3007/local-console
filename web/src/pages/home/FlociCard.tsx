@@ -46,7 +46,6 @@ export function FlociCard() {
     { label: "Services running", value: valueOrDash(servicesRunning) },
   ];
 
-  // Chỉ reset được khi Floci đang chạy
   const resetButton = (
     <Button disabled={floci.state !== "running"} onClick={() => setResetting(true)}>
       Reset data

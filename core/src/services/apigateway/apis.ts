@@ -15,7 +15,6 @@ export interface ApiRow {
 export const apiTypeOf = (protocol?: string): ApiType =>
   protocol === WEBSOCKET_PROTOCOL ? API_TYPES.websocket : API_TYPES.http;
 
-// Nhãn họ API để người đọc biết thiếu loại nào
 export const API_FAMILIES = {
   rest: API_TYPES.rest,
   v2: `${API_TYPES.http} / ${API_TYPES.websocket}`,
@@ -28,7 +27,7 @@ export interface ApiFailure {
 
 export interface ApiListing {
   rows: ApiRow[];
-  failures: ApiFailure[]; // nửa không đọc được; nửa còn lại vẫn hiện
+  failures: ApiFailure[];
 }
 
 export interface ApiDetail {

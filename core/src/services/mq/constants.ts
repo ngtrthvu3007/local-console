@@ -1,23 +1,20 @@
 import { MILLISECONDS_PER_SECOND } from "#shared/constants.ts";
 
-// Floci chỉ hỗ trợ RabbitMQ một node; version và instance type là nhãn, Floci bỏ qua
+// Floci only supports single-node RabbitMQ; version and instance type are labels Floci ignores
 export const ENGINE_TYPE = "RABBITMQ";
 export const ENGINE_LABEL = "RabbitMQ";
 export const ENGINE_VERSION = "3.13";
 export const HOST_INSTANCE_TYPE = "mq.t3.micro";
 export const DEPLOYMENT_MODE = "SINGLE_INSTANCE";
-// Tên group theo mẫu AWS, để link qua lại với trang CloudWatch Logs
+// Group name follows the AWS pattern so it links to the CloudWatch Logs page
 export const MQ_LOG_GROUP_PREFIX = "/aws/amazonmq/broker/";
 export const brokerLogGroup = (brokerId: string) => `${MQ_LOG_GROUP_PREFIX}${brokerId}/general`;
 
 export const BROKER_RUNNING = "RUNNING";
 export const FAILED_STATES = ["CREATION_FAILED", "CRITICAL_ACTION_REQUIRED"];
-// Broker đang đổi trạng thái thì tự tải lại cho tới khi xong
 export const BROKER_REFRESH_INTERVAL_MS = 2 * MILLISECONDS_PER_SECOND;
-// Công tắc Auto refresh của tab Queues (spec chính, mục 4)
 export const QUEUE_REFRESH_INTERVAL_MS = 5 * MILLISECONDS_PER_SECOND;
 
-// Luật của Amazon MQ
 export const BROKER_NAME_MAX_LENGTH = 50;
 export const BROKER_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 export const USERNAME_LENGTH = { min: 2, max: 100 };

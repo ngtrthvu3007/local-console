@@ -57,7 +57,7 @@ export function DatabaseList() {
       selection: { trackBy: ID_FIELD },
     });
 
-  // Lấy bản mới nhất của dòng đang chọn: selectedItems giữ status cũ, menu sẽ khóa sai sau Stop / Start
+  // Use the latest copy of the selected row: selectedItems holds the old status and the menu would lock wrongly after Stop / Start
   const selectedId = collectionProps.selectedItems?.[0]?.DBInstanceIdentifier;
   const selected = databases.data?.find((database) => idOf(database) === selectedId);
   const databaseActions = useDatabaseActions(selected, () => actions.setSelectedItems([]));
@@ -88,7 +88,6 @@ export function DatabaseList() {
     { id: "size", header: "Size", cell: (database) => database.DBInstanceClass ?? NOT_AVAILABLE },
   ];
 
-  // Khung hẹp: tầng 2 là engine và size, màu xám
   const compactColumns: TableProps.ColumnDefinition<DBInstance>[] = [
     {
       ...idColumn,

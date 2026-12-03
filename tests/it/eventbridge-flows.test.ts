@@ -43,9 +43,6 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Flow kết hợp: EventBridge với S3, SNS, SQS (Standard và FIFO), Lambda, Scheduler. Mỗi test là một
-// đường mà dev dựng khi viết app thật; resource nào có Floci chạy khác AWS thì ghi chú ngay chỗ đó.
-
 const ROLE = "lc-it-role";
 const ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/${ROLE}`;
 const SOURCE = "lc.it.flows";
@@ -109,7 +106,7 @@ const receive = (queueName: string, description: string) =>
     return received.Messages?.[0];
   });
 
-// Log của function dùng chung giữa các test: chờ đúng dòng chứa `needle`
+// The function's log is shared across tests: wait for the line containing `needle`
 const lambdaLog = (description: string, needle: string) =>
   waitFor(description, async () => {
     const found = await logs.send(
@@ -243,7 +240,7 @@ describe("EventBridge → SNS → SQS", () => {
 
 describe("one event, three targets", () => {
   it("reaches a queue, a topic subscriber and a function from one PutEvents", async () => {
-    // Topic đã có subscriber queueTopic từ test trên; queue này nhận trực tiếp, function ghi log
+    // The topic already has the queueTopic subscriber from the test above; this queue receives directly, the function logs
     await makeRule(uniqueName("fan-rule"), { source: [`${SOURCE}.fan`] }, [
       { Id: "queue", Arn: queueArns[names.queueFanout] },
       { Id: "topic", Arn: topicArn },

@@ -28,7 +28,7 @@ export type IdentityKind = "header" | "querystring";
 export const identitySources = (apiType: ApiType, kind: IdentityKind, names: readonly string[]) =>
   names.map((name) => `${IDENTITY_PREFIXES[apiType]}${kind}.${name}`);
 
-// REST nối bằng ",", v2 đã được nối bằng ", " khi đọc
+// REST identity sources are joined with ","; v2 ones were already joined with ", " on read
 export function identityNamesOf(identitySource: string): { kind: IdentityKind; names: string[] } {
   const sources = identitySource
     .split(IDENTITY_LIST_SEPARATOR)
@@ -52,13 +52,11 @@ export interface Authorization {
   authorizerId?: string;
 }
 
-// value: NONE, AWS_IAM hoặc ID authorizer đang chọn trong form
 export function authorizationOf(
   value: string,
   authorizers: readonly Pick<AuthorizerRow, "id" | "type">[],
 ): Authorization | undefined {
   if (value === AUTH_NONE || value === AUTH_IAM) return { authorizationType: value };
-  // Không thấy: authorizer đã bị xóa, hoặc danh sách chưa tải
   const authorizer = authorizers.find(({ id }) => id === value);
   if (!authorizer) return undefined;
 
@@ -76,7 +74,6 @@ const LAMBDA_AUTHORIZER_TYPES: readonly string[] = [
 ];
 export const isLambdaAuthorizer = (type: string) => LAMBDA_AUTHORIZER_TYPES.includes(type);
 
-// Các loại chỉ đọc token từ đúng một chỗ
 const SINGLE_SOURCE_TYPES: readonly string[] = [
   AUTHORIZER_TYPES.token,
   AUTHORIZER_TYPES.cognito,

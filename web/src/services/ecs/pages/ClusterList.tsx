@@ -87,7 +87,6 @@ export function ClusterList() {
     figureColumn("runningTasks", "Running tasks", (cluster) => cluster.runningTasks),
     figureColumn("pendingTasks", "Pending tasks", (cluster) => cluster.pendingTasks),
   ];
-  // Khung hẹp: tầng 2 là số service · số task đang chạy, màu xám
   const compactColumns: TableProps.ColumnDefinition<ClusterRow>[] = [
     {
       ...nameColumn,

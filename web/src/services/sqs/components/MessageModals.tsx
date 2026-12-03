@@ -35,14 +35,11 @@ import {
 } from "../hooks/useMessages.ts";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
-// Các modal chỉ mount khi mở
-
 interface QueueProps {
   queue: Queue;
   onDismiss: () => void;
 }
 
-// Gửi xong vẫn giữ modal và nội dung để gửi tiếp
 export function SendMessageModal({ queue, onDismiss }: QueueProps) {
   const sendMessage = useSendMessage(queue);
   const form = useZodForm(
@@ -64,7 +61,7 @@ export function SendMessageModal({ queue, onDismiss }: QueueProps) {
     ),
   );
 
-  // SQS bỏ qua message FIFO trùng trong 5 phút mà không báo lỗi
+  // SQS silently drops duplicate FIFO messages within 5 minutes
   const dedupDescription = queue.settings.contentBasedDedup
     ? "Optional. Leave empty to use a hash of the body. Duplicates within 5 minutes are dropped silently."
     : "Required. Messages with the same ID within 5 minutes are dropped silently.";
@@ -116,7 +113,6 @@ const pollColumns: TableProps.ColumnDefinition<Message>[] = [
   { id: "body", header: "Body", cell: bodyPreview },
 ];
 
-// Giả lập consumer: mở là poll ngay; message không xóa sẽ quay lại sau visibility timeout
 export function PollModal({ queue, onDismiss }: QueueProps) {
   const poll = usePoll(queue);
   const deleteMessages = useDeleteMessages(queue);
@@ -234,7 +230,6 @@ export function PurgeModal({ queue, onDismiss }: QueueProps) {
   );
 }
 
-// Queue là DLQ: chuyển hết message về queue gốc của từng message
 export function RedriveModal({ queue, sources, onDismiss }: QueueProps & { sources: string[] }) {
   const redrive = useStartRedrive(queue, sources);
   const submit = () =>

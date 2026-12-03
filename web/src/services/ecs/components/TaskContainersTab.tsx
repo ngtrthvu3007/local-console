@@ -14,7 +14,6 @@ interface Row {
 
 const code = (text?: string) => (text ? <Box variant='code'>{text}</Box> : NOT_AVAILABLE);
 
-// Container của task kèm command / env đã ghi đè khi Run task (overrides)
 export function TaskContainersTab({ task }: { task: Task }) {
   const overrides = task.overrides?.containerOverrides ?? [];
   const rows: Row[] = (task.containers ?? []).map((container) => {

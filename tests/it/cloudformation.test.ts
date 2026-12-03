@@ -14,8 +14,6 @@ import { HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import { DescribeTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Hình dữ liệu mà web/src/services/cloudformation dựa vào: DescribeStacks, events, resources, GetTemplateSummary, DeleteStack
-
 const STUB_REASON_MARKER = "was stubbed and nothing was created";
 const MISSING_EXPORT = "lc-it-cfn-export-that-does-not-exist";
 
@@ -47,7 +45,7 @@ const okTemplate = {
         KeySchema: [{ AttributeName: "pk", KeyType: "HASH" }],
       },
     },
-    // Type Floci không hỗ trợ: stack vẫn CREATE_COMPLETE nhưng không tạo gì
+    // Type Floci doesn't support: the stack still reaches CREATE_COMPLETE but creates nothing
     [STUB_LOGICAL_ID]: {
       Type: "AWS::Glue::Database",
       Properties: { CatalogId: "000000000000", DatabaseInput: { Name: "lc_it_cfn_db" } },
@@ -58,7 +56,6 @@ const okTemplate = {
   },
 };
 
-// Import một export không có: CREATE_FAILED rồi rollback
 const failTemplate = {
   AWSTemplateFormatVersion: "2010-09-09",
   Resources: {
@@ -74,7 +71,7 @@ const describeStack = async (name: string) => {
   return Stacks?.[0];
 };
 
-// Floci chạy CreateStack đồng bộ, nhưng đợi tới khi hết *_IN_PROGRESS cho chắc
+// Floci runs CreateStack synchronously, but wait until nothing is *_IN_PROGRESS to be safe
 const settled = (name: string) =>
   waitFor(`stack ${name} to settle`, async () => {
     const stack = await describeStack(name);
@@ -196,7 +193,6 @@ describe("delete", () => {
   it("removes the stack and its resources; the stack then reads as not existing", async () => {
     await settled(okName);
     await cloudformation.send(new DeleteStackCommand({ StackName: okName }));
-    // Console hỏi tới khi stack mất hoặc DELETE_COMPLETE
     await waitFor("stack to be gone", async () => {
       try {
         const stack = await describeStack(okName);

@@ -82,9 +82,8 @@ export function Mailbox() {
   const [autoRefresh, setAutoRefresh] = useState(false);
   const mailbox = useMailbox(autoRefresh);
   const emails = useMimeFields(mailbox.data);
-  // Giữ bản sao các mail cần xóa, không giữ cờ: Auto refresh hay đóng mail khi modal mở thì modal vẫn đúng danh sách người dùng đã thấy
+  // Keep a copy of the emails to delete, not a flag: if Auto refresh runs or the mail closes while the modal is open, it still lists what the user saw
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
-  // Id trên URL không còn trong danh sách (đã xóa) thì không có mail để mở, panel đóng
   const openEmail = emails?.find((email) => email.Id === opened.openId);
   const openContent = useEmailContent(openEmail);
 
@@ -132,7 +131,7 @@ export function Mailbox() {
   const panelHeader = (email: Email) =>
     email.RejectReason ? "Rejected email" : openContent.data?.subject || NO_SUBJECT;
 
-  // Mô tả của SplitPanel nằm trong <p> nên chỉ dùng chữ, không dùng KeyValuePairs (div)
+  // SplitPanel's description renders inside <p>, so text only, no KeyValuePairs (div)
   const panelDescription = (email: Email) =>
     [
       `From ${email.Source ?? NOT_AVAILABLE}`,
@@ -168,7 +167,7 @@ export function Mailbox() {
         opened.open(email.Id);
       }}
     >
-      {/* Mail đang mở in đậm: Table của Cloudscape không có kiểu dòng "đang mở" riêng */}
+      {/* Cloudscape Table has no "open row" style */}
       {email.Id === opened.openId ? (
         <strong>
           <SubjectCell email={email} />
@@ -204,7 +203,6 @@ export function Mailbox() {
     cell: (email) => formatDate(sentAt(email)),
   };
 
-  // Khung hẹp: tầng 1 chỉ có subject (link mở mail); tầng 2 xám: người nhận và giờ gửi
   const compactColumns: TableProps.ColumnDefinition<Email>[] = [
     {
       ...subjectColumn,

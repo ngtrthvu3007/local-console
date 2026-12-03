@@ -42,7 +42,7 @@ export type ApiValues = z.output<typeof apiSchema>;
 
 const SEGMENT = "[A-Za-z0-9._-]+";
 const PATH_PART = new RegExp(`^(${SEGMENT}|\\{${SEGMENT}\\+?\\})$`);
-// AWS: mỗi cấp chỉ một path variable ({id} hoặc {proxy+})
+// AWS allows one path variable per segment ({id} or {proxy+})
 const PATH_VARIABLE = /^\{.+\}$/;
 
 export const resourceSchema = (siblings: readonly string[]) =>
@@ -67,7 +67,7 @@ export const resourceSchema = (siblings: readonly string[]) =>
       }),
   });
 
-// "other": integration console không sửa (AWS, MOCK… do CDK tạo), giữ nguyên khi lưu
+// "other": integrations the console can't edit (AWS, MOCK… from IaC), kept as is on save
 const INTEGRATION_KINDS = ["lambda", "http", "other"] as const;
 type IntegrationKind = (typeof INTEGRATION_KINDS)[number];
 const URL_SCHEME = /^https?:\/\//;
@@ -77,7 +77,6 @@ const targetFields = {
   functionArn: z.string(),
   grant: z.boolean(),
   url: z.string().trim(),
-  // NONE, AWS_IAM hoặc ID authorizer
   authorization: z.string(),
 };
 
@@ -106,7 +105,6 @@ export const methodSchema = z
 export type MethodForm = z.input<typeof methodSchema>;
 export type MethodValues = z.output<typeof methodSchema>;
 
-// "/" hoặc các đoạn tên / {tên}; {tên+} chỉ ở cuối
 const ROUTE_SEGMENT = `${SEGMENT}|\\{${SEGMENT}\\}`;
 const ROUTE_PATH = new RegExp(
   `^(/|(/(${ROUTE_SEGMENT}))*(/(${ROUTE_SEGMENT})|/\\{${SEGMENT}\\+\\}))$`,
@@ -119,7 +117,6 @@ interface RouteKeyFields {
   routeKey: string;
 }
 
-// HTTP ghép method + path, WebSocket dùng nguyên chữ người dùng nhập
 function routeKeyOf(apiType: ApiType, values: RouteKeyFields) {
   if (apiType === API_TYPES.websocket) return values.routeKey;
   return values.isDefault ? DEFAULT_KEY : `${values.method} ${values.path}`;
@@ -205,7 +202,7 @@ export const authorizerSchema = (existingNames: readonly string[]) =>
         addIssue("issuer", "Enter the issuer URL.");
       }
 
-      // AWS: chỉ REQUEST authorizer đọc được query string; TOKEN / Cognito / JWT đọc một header
+      // AWS: only REQUEST authorizers can read the query string; TOKEN / Cognito / JWT read one header
       if (values.identityKind === "querystring" && values.type !== AUTHORIZER_TYPES.request) {
         addIssue("identityKind", "Only REQUEST authorizers read a query string.");
       }

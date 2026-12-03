@@ -23,7 +23,6 @@ import { triggerLabelsOf } from "#services/cognito/triggers.ts";
 
 export type PoolChange = Partial<UpdateUserPoolRequest>;
 
-// Mỗi dòng = một loại trigger của một pool trỏ tới function
 export interface PoolTrigger {
   poolId: string;
   poolName: string;
@@ -42,12 +41,11 @@ export const listUserPools = (cognito: CognitoIdentityProviderClient) =>
     (page) => page.UserPools,
   );
 
-// ARN có version / alias cũng tính (triggerLabelsOf)
 export async function listPoolTriggers(
   cognito: CognitoIdentityProviderClient,
   functionArn: string,
 ): Promise<PoolTrigger[]> {
-  // Probe Floci 2.4.0 (2026-11-22): ListUserPools trả đủ LambdaConfig, không cần DescribeUserPool
+  // Floci 2.4.0's ListUserPools returns the full LambdaConfig, so no DescribeUserPool is needed
   const pools = await listUserPools(cognito);
 
   return pools.flatMap(({ Id: poolId = "", Name: poolName = NOT_AVAILABLE, LambdaConfig }) =>
@@ -55,8 +53,8 @@ export async function listPoolTriggers(
   );
 }
 
-// Floci không dọn trigger của pool khi xóa function: đăng ký / đăng nhập ở pool đó sẽ lỗi
-// (UnexpectedLambdaException), nên cảnh báo trước khi xóa
+// Floci doesn't clear pool triggers when a function is deleted; sign-up / sign-in on that pool then fails
+// (UnexpectedLambdaException), so warn before deleting
 export async function listTriggerUses(
   cognito: CognitoIdentityProviderClient,
   functions: readonly { name: string; arn: string }[],
@@ -83,11 +81,11 @@ export async function createUserPool(cognito: CognitoIdentityProviderClient, for
 
 export async function deleteUserPool(cognito: CognitoIdentityProviderClient, poolId = "") {
   const { UserPool } = await cognito.send(new DescribeUserPoolCommand({ UserPoolId: poolId }));
-  // Kiểm tra trước khi xóa domain: xóa pool thất bại thì domain không được mất
+  // Check before deleting the domain so a failed pool delete doesn't lose it
   if (UserPool?.DeletionProtection === DeletionProtectionType.ACTIVE)
     throw new Error(DELETION_PROTECTION_ERROR);
 
-  // AWS không cho xóa pool còn domain: xóa domain trước
+  // AWS won't delete a pool that still has a domain
   if (UserPool?.Domain)
     await cognito.send(
       new DeleteUserPoolDomainCommand({ UserPoolId: poolId, Domain: UserPool.Domain }),
@@ -106,7 +104,7 @@ export const deleteUserPools = (
     (pool) => deleteUserPool(cognito, pool.Id),
   );
 
-// Gộp vào DescribeUserPool mới nhất vì AWS reset trường không gửi; change dạng hàm khi cần đọc pool mới nhất
+// Merge into the latest DescribeUserPool since AWS resets fields that aren't sent
 export async function updateUserPool(
   cognito: CognitoIdentityProviderClient,
   poolId: string,

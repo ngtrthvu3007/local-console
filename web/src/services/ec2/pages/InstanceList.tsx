@@ -28,7 +28,6 @@ import { ec2BaseCrumbs } from "../routes.ts";
 
 const ID_FIELD = "InstanceId";
 const LAUNCH_TIME_FIELD = "LaunchTime";
-// Ô tìm rộng đủ cho placeholder; khung hẹp thì ô lọc state xuống dòng dưới
 const FILTER_GRID: GridProps.ElementDefinition[] = [
   { colspan: { default: 12, xs: 8 } },
   { colspan: { default: 12, xs: 4 } },
@@ -70,12 +69,11 @@ export function InstanceList() {
           actions.setFiltering("");
           setState(STATE_FILTER_ALL);
         }),
-        // Lọc state ở đây chứ không lọc trước: useCollection chỉ hiện "No matches" khi danh sách gốc có item
+        // Filter state here, not beforehand: useCollection shows "No matches" only when the source list has items
         filteringFunction: (instance, text) =>
           (state === STATE_FILTER_ALL || stateOf(instance) === state) &&
           matchesText(instance, text),
       },
-      // Instance mới launch nằm trên cùng
       sorting: {
         defaultState: { sortingColumn: { sortingField: LAUNCH_TIME_FIELD }, isDescending: true },
       },
@@ -83,7 +81,7 @@ export function InstanceList() {
       selection: { trackBy: ID_FIELD },
     });
 
-  // Lấy bản mới nhất của dòng đang chọn: selectedItems giữ state cũ, menu sẽ khóa sai sau Stop / Start
+  // selectedItems keeps the stale state, so the menu would lock wrongly after Stop / Start; read the fresh row
   const selectedId = collectionProps.selectedItems?.[0]?.InstanceId;
   const selected = instances.data?.find((instance) => instanceId(instance) === selectedId);
   const stateActions = useInstanceStateActions(selected);
@@ -118,7 +116,6 @@ export function InstanceList() {
     },
   ];
 
-  // Khung hẹp: tầng 2 là ID, type và giờ launch, màu xám
   const compactColumns: TableProps.ColumnDefinition<Instance>[] = [
     {
       ...nameColumn,

@@ -4,7 +4,7 @@ import { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
 import { API_FAMILIES } from "#services/apigateway/apis.ts";
 import { listApis } from "#services/apigateway/operations/apis.ts";
 
-// Client thật, chỉ thay send: paginateGetRestApis kiểm instanceof
+// Real client with send stubbed: paginateGetRestApis checks instanceof
 function clients(restSend: () => Promise<unknown>, v2Send: () => Promise<unknown>) {
   const v1 = new APIGatewayClient({ region: "us-east-1" });
   const v2 = new ApiGatewayV2Client({ region: "us-east-1" });

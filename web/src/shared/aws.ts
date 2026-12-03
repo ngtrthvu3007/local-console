@@ -3,7 +3,6 @@ import { awsClient, existsUnlessMissing, type AwsClientConfig } from "@localcons
 import { ROUTES } from "@server/constants.ts";
 import { useLoadedConfig } from "./hooks/useConfig.ts";
 
-// SDK trong trình duyệt gọi Floci qua proxy của console
 export const proxyEndpoint = () => `${window.location.origin}${ROUTES.awsProxy}`;
 
 export function useAwsClient<T>(Client: new (config: AwsClientConfig) => T): T {
@@ -12,7 +11,7 @@ export function useAwsClient<T>(Client: new (config: AwsClientConfig) => T): T {
   return useMemo(() => awsClient(Client, { region, endpoint: proxyEndpoint() }), [Client, region]);
 }
 
-// Service của core chỉ cần một client. create là hàm cấp module nên memo theo client là đủ
+// `create` is module-level, so memoizing on the client alone is enough
 export function useCoreService<T, S>(
   Client: new (config: AwsClientConfig) => T,
   create: (client: T) => S,
@@ -22,8 +21,7 @@ export function useCoreService<T, S>(
   return useMemo(() => create(client), [create, client]);
 }
 
-// Query "resource còn không" cho link / cảnh báo tham chiếu giữa các service.
-// isMissing: service báo thiếu bằng mã khác 404 (SQS, SNS, Step Functions)
+// isMissing: for services that report a missing resource with something other than 404 (SQS, SNS, Step Functions)
 export const existsQuery = (
   queryKey: readonly unknown[],
   request: () => Promise<unknown>,

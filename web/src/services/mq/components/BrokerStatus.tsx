@@ -1,7 +1,7 @@
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { BROKER_RUNNING, FAILED_STATES } from "@localconsole/core/mq";
 
-// Chỉ hiện khi khác RUNNING: tô xanh mọi dòng chỉ gây nhiễu
+// Shown only when not RUNNING: a green badge on every row is just noise
 export function BrokerStatus({ state }: { state?: string }) {
   if (!state || state === BROKER_RUNNING) return null;
   return (

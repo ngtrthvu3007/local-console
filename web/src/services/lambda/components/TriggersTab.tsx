@@ -65,7 +65,6 @@ const RESOURCE_NOUNS: Record<TriggerRowSource, string> = {
   secretsmanager: "secret",
 };
 
-// Nguồn có trang trên console thì tên là link
 const RESOURCE_HREFS: Partial<Record<TriggerRowSource, (name: string) => string>> = {
   s3: (bucket) => s3Routes.bucket(bucket),
   dynamodb: (table) => dynamodbRoutes.table(table),
@@ -106,14 +105,13 @@ const stateColumn: TableProps.ColumnDefinition<TriggerRow> = {
   cell: (row) => <StateCell row={row} />,
 };
 
-// Function nhận đích async của function khác; S3, SNS, EventBridge đã có dòng trong bảng trên
+// S3, SNS and EventBridge senders already have rows in the table above
 const FUNCTION_SENDER_KINDS = ["lambda"] as const;
 const EDITABLE_SOURCES: TriggerRowSource[] = ["sqs", "dynamodb", "kinesis"];
 
-// Details cũng hiện ở khung hẹp (bảng xếp dọc): filter, partial batch, đích lỗi không được ẩn
+// Details stays visible in the narrow layout: filters, partial batch and failure destinations must not hide
 const COLUMNS = [sourceColumn, resourceColumn, detailsColumn, stateColumn];
 
-// Nút "Upload a file" trong thông báo, để thử luồng S3 → Lambda ngay
 function UploadButton({ bucket }: { bucket: string }) {
   const follow = useFollow();
 
@@ -140,7 +138,6 @@ export function TriggersTab({ functionName, functionArn }: Props) {
   const [openModal, setOpenModal] = useState<"add" | "edit" | "delete" | null>(null);
   const rows = triggers.data ?? [];
   const single = selected[0];
-  // Bật/tắt được mọi trigger dạng event source mapping (SQS, DynamoDB)
   const mapping = single?.mapping;
   const closeModal = () => setOpenModal(null);
 
@@ -212,7 +209,6 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     {
       id: "edit",
       text: "Edit",
-      // Chỉ trigger dạng event source mapping (SQS, DynamoDB, Kinesis) có tùy chọn để sửa
       disabled: !single?.mapping || !EDITABLE_SOURCES.includes(single.source),
       onClick: () => setOpenModal("edit"),
     },
@@ -238,7 +234,6 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     />,
   );
 
-  // Trigger S3 thực chất là event notification của bucket
   const deleteNotice =
     single?.source === "s3" ? (
       <Box>
@@ -271,7 +266,6 @@ export function TriggersTab({ functionName, functionArn }: Props) {
           onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
           loading={triggers.isLoading}
           loadingText='Loading triggers'
-          // Nguồn chỉ xem ở đây nên không chọn được (không có gì để xóa hay bật / tắt)
           isItemDisabled={(row) => VIEW_ONLY_SOURCES.includes(row.source)}
           columnDefinitions={COLUMNS}
           wrapLines

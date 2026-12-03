@@ -2,9 +2,9 @@ import { PublishCommand, SNSClient } from "@aws-sdk/client-sns";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AWS_PROXY_URL, consoleConfig, uniqueName, viaConsole } from "./helpers.ts";
 
-// Hộp thư SMS của Floci (GET /_aws/sns). Floci không xóa được từng tin (DELETE xóa tin của MỌI region,
-// bỏ qua ?id=), nên test này không dọn tin của mình và không test việc xóa: chạy nó không được làm mất
-// SMS của người khác. Số giả có tiền tố +8490000 để tìm lại đúng tin của test.
+// Floci's SMS mailbox (GET /_aws/sns). Floci can't delete single messages (DELETE wipes EVERY region,
+// ignoring ?id=), so this test doesn't clean up or test deletion: running it must not lose other people's
+// SMS. Fake numbers use the +8490000 prefix to find the test's own messages.
 const phone = `+8490000${Math.floor(Math.random() * 10_000)
   .toString()
   .padStart(4, "0")}`;

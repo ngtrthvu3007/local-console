@@ -17,7 +17,7 @@ export interface SendMessageInput {
   dedupId: string;
 }
 
-// Nhận như một consumer: message bị ẩn trong visibility timeout và tăng số lần nhận
+// Receives like a consumer: messages hide for the visibility timeout and their receive count goes up
 export const pollMessages = async (sqs: SQSClient, queue: Queue) =>
   (
     await sqs.send(
@@ -31,7 +31,7 @@ export const pollMessages = async (sqs: SQSClient, queue: Queue) =>
     )
   ).Messages ?? [];
 
-// Chỉ xóa được message vừa poll (cần receipt handle)
+// Only just-polled messages can be deleted (needs a receipt handle)
 export async function deleteMessages(sqs: SQSClient, queue: Queue, messages: readonly Message[]) {
   const failures: string[] = [];
   const deleted: string[] = [];
@@ -60,7 +60,7 @@ export const sendMessage = (
     new SendMessageCommand({
       QueueUrl: queue.url,
       MessageBody: body,
-      // Queue Standard không nhận hai trường này
+      // Standard queues reject these two fields
       MessageGroupId: queue.fifo ? groupId : undefined,
       MessageDeduplicationId: queue.fifo && dedupId ? dedupId : undefined,
     }),
@@ -69,6 +69,6 @@ export const sendMessage = (
 export const purgeQueue = (sqs: SQSClient, queue: Queue) =>
   sqs.send(new PurgeQueueCommand({ QueueUrl: queue.url }));
 
-// Không truyền đích: từng message về lại queue gốc của nó
+// No destination: each message goes back to its own source queue
 export const startRedrive = (sqs: SQSClient, queue: Queue) =>
   sqs.send(new StartMessageMoveTaskCommand({ SourceArn: queue.arn }));

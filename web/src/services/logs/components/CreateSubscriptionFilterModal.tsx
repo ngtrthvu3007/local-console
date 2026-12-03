@@ -16,7 +16,6 @@ import { usePutSubscriptionFilter } from "../hooks/useSubscriptionFilters.ts";
 const TYPE_ITEMS = Object.entries(DESTINATION_TYPES).map(([value, label]) => ({ value, label }));
 const DESCRIPTIONS = { lambda: TEXT.lambdaDestination, kinesis: TEXT.kinesisDestination };
 
-// Chỉ mount khi mở
 export function CreateSubscriptionFilterModal({
   group,
   onDismiss,
@@ -32,7 +31,6 @@ export function CreateSubscriptionFilterModal({
     destinationArn: "",
   });
   const destinationType = useWatch({ control: form.control, name: "destinationType" });
-  // Form giữ giá trị dạng chuỗi: thu về đúng hai loại đích để tra nhãn / mô tả
   const kind = destinationType === "kinesis" ? "kinesis" : "lambda";
   const functions = useFunctions();
   const streams = useStreams();
@@ -83,7 +81,6 @@ export function CreateSubscriptionFilterModal({
         name='destinationType'
         label='Destination type'
         items={TYPE_ITEMS}
-        // Đổi loại đích thì đích cũ không còn hợp lệ
         onChange={() => form.setValue("destinationArn", "")}
       />
       <FormSelect

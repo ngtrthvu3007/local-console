@@ -29,13 +29,12 @@ export interface StackTemplateInput {
 
 const MISSING_STACK_MESSAGE = "does not exist";
 
-// Stack không có: Floci trả ValidationError "Stack with id X does not exist"
+// Floci reports a missing stack as ValidationError "Stack with id X does not exist"
 export const isStackMissing = (error: unknown) =>
   error instanceof Error &&
   error.name === "ValidationError" &&
   error.message.includes(MISSING_STACK_MESSAGE);
 
-// Ẩn stack đã xóa
 export async function listStacks(cloudformation: CloudFormationClient): Promise<Stack[]> {
   const stacks = await collectPages(
     paginateDescribeStacks({ client: cloudformation }, {}),
@@ -51,11 +50,11 @@ export async function getStack(cloudformation: CloudFormationClient, name: strin
   return stack;
 }
 
-// Floci không trả Description trong DescribeStacks
+// Floci doesn't return Description in DescribeStacks
 export const getStackDescription = async (cloudformation: CloudFormationClient, name: string) =>
   (await cloudformation.send(new GetTemplateSummaryCommand({ StackName: name }))).Description ?? "";
 
-// Original: Floci trả nguyên văn template đã deploy, kể cả comment (spec 7 #11)
+// Original: Floci returns the deployed template verbatim, comments included
 export const getTemplate = async (cloudformation: CloudFormationClient, name: string) =>
   (
     await cloudformation.send(
@@ -63,7 +62,7 @@ export const getTemplate = async (cloudformation: CloudFormationClient, name: st
     )
   ).TemplateBody ?? "";
 
-// Giữ thứ tự API: nhiều event cùng mili giây
+// Keep API order: many events share the same millisecond
 export const listEvents = (cloudformation: CloudFormationClient, name: string) =>
   collectPages(
     paginateDescribeStackEvents({ client: cloudformation }, { StackName: name }),
@@ -76,7 +75,6 @@ export const listResources = (cloudformation: CloudFormationClient, name: string
     (page) => page.StackResourceSummaries,
   );
 
-// Mọi stack kèm resource còn sống (cho index của StackLink)
 export async function listStacksWithResources(
   cloudformation: CloudFormationClient,
 ): Promise<StackWithResources[]> {
@@ -99,7 +97,7 @@ export async function listStacksWithResources(
   );
 }
 
-// Floci chạy CreateStack đồng bộ (spec 7 #1): xong thì stack đã ở trạng thái cuối
+// Floci runs CreateStack synchronously: when it returns, the stack is in its final state
 export function deployStack(
   cloudformation: CloudFormationClient,
   { name, template }: StackTemplateInput,
@@ -111,7 +109,7 @@ export function deployStack(
     : cloudformation.send(new CreateStackCommand(input));
 }
 
-// Hỏi bằng danh sách: DescribeStacks(tên) trả 400 khi stack đã mất (console.error)
+// Poll the list: DescribeStacks(name) returns 400 once the stack is gone (logs console.error)
 export async function deleteStack(cloudformation: CloudFormationClient, name: string) {
   await cloudformation.send(new DeleteStackCommand({ StackName: name }));
 

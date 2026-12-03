@@ -13,7 +13,6 @@ import {
   type SetScanSes,
 } from "./scans.ts";
 
-// Một nguồn đang gửi vào resource (queue, topic, function hoặc bus) thông qua cấu hình ở service khác
 export interface Sender {
   id: string;
   type: string;
@@ -30,11 +29,11 @@ export interface SenderServices {
   ses: SetScanSes;
 }
 
-// ARN function có thể kèm version / alias (my-function:prod); queue, topic thì khớp đúng ARN
+// Function ARNs may carry a version / alias (my-function:prod); queue and topic ARNs match exactly
 const refersTo = (candidate: string | undefined, arn: string) =>
   candidate !== undefined && isArnOrQualified(candidate, arn);
 
-// S3 notification trỏ tới resource. Function đã có dòng S3 trong bảng Triggers nên không quét
+// Functions are skipped: the Triggers table already shows their S3 rows
 async function fromS3(s3: SenderServices["s3"], arn: string): Promise<Sender[]> {
   return (await listBucketRules(s3))
     .filter(({ rule }) => refersTo(rule.arn, arn))
@@ -47,11 +46,9 @@ async function fromS3(s3: SenderServices["s3"], arn: string): Promise<Sender[]> 
     }));
 }
 
-// Đích async (On success / On failure) của mọi function, và đích lỗi của trigger (queue / topic)
 async function fromLambda(lambda: SenderServices["lambda"], arn: string): Promise<Sender[]> {
   const [functions, mappings] = await Promise.all([
     listAsyncDestinations(lambda),
-    // Không lọc theo function: trả trigger của mọi function trong một lượt
     lambda.listMappings({}),
   ]);
 
@@ -89,7 +86,6 @@ async function fromLambda(lambda: SenderServices["lambda"], arn: string): Promis
   return [...async, ...onFailure];
 }
 
-// Configuration set của SES có destination SNS trỏ tới topic
 async function fromSes(ses: SetScanSes, arn: string): Promise<Sender[]> {
   return (await listSetDestinations(ses))
     .filter(({ destinations }) =>
@@ -104,8 +100,6 @@ async function fromSes(ses: SetScanSes, arn: string): Promise<Sender[]> {
     }));
 }
 
-// Chỉ quét các nguồn mà loại resource này có thể nhận: queue và topic nhận S3, Lambda; topic thêm SES;
-// function chỉ nhận đích async của function khác
 export async function listSenders(
   services: SenderServices,
   arn: string,

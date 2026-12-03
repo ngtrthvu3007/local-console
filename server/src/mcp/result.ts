@@ -13,7 +13,7 @@ interface NetworkError {
   errors?: NetworkError[];
 }
 
-// SDK trong Node báo code ở chính lỗi, fetch báo ở cause, localhost (IPv4 + IPv6) gom trong AggregateError
+// The Node SDK puts the code on the error, fetch on its cause; localhost (IPv4 + IPv6) wraps them in an AggregateError
 const isUnreachable = (error?: NetworkError): boolean =>
   Boolean(error) &&
   (UNREACHABLE_CODES.has(error?.code ?? "") ||
@@ -25,14 +25,13 @@ const textResult = (text: string, isError = false): CallToolResult => ({
   ...(isError && { isError }),
 });
 
-// Text là JSON cho client chưa đọc structuredContent; qua JSON để Date thành chuỗi giống hệt hai bên
+// Text is JSON for clients that don't read structuredContent; the JSON round-trip turns Dates into the same strings on both sides
 export function ok(data: object, consoleUrl?: string): CallToolResult {
   const text = JSON.stringify({ ...data, ...(consoleUrl && { consoleUrl }) });
 
   return { content: [{ type: "text", text }], structuredContent: JSON.parse(text) };
 }
 
-// Lỗi zod của form (kiểm trong handler), lỗi AWS / Floci qua errorMessage như flashbar của UI
 export function fail(error: unknown): CallToolResult {
   if (error instanceof z.ZodError) return textResult(z.prettifyError(error), true);
 
@@ -42,7 +41,7 @@ export function fail(error: unknown): CallToolResult {
   );
 }
 
-// Thao tác hàng loạt của core (runEach) không ném lỗi mà trả failures
+// Core bulk operations (runEach) don't throw; they return failures
 export function bulkResult(
   result: { count: number; failures: string[] },
   consoleUrl: string,
@@ -58,7 +57,7 @@ export function truncateText(text: string, max = MCP_MAX_TEXT_CHARS) {
     : { text, truncated: false };
 }
 
-// nextToken là offset: core đọc hết danh sách (local ít dữ liệu), MCP chỉ cắt trang để agent nhẹ context
+// nextToken is an offset: core reads the whole list (local data is small), MCP only pages to keep agent context small
 export function page<T>(items: readonly T[], limit = MCP_PAGE_SIZE, nextToken?: string) {
   const start = Number(nextToken ?? 0);
   const end = start + limit;

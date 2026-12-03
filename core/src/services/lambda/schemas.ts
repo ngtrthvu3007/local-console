@@ -112,7 +112,7 @@ export const mappingOptionsShape = {
   onFailureArn: z.string(),
 };
 
-// Pattern rỗng bỏ qua; pattern sai cú pháp filter (JSON hợp lệ) do Floci từ chối khi lưu
+// Empty patterns are skipped; Floci rejects bad filter syntax (in valid JSON) on save
 export function mappingOptionsIssues(
   source: MappingSource,
   values: MappingOptions,

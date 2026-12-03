@@ -7,7 +7,7 @@ import { taskResourceOf, type TaskResource } from "./taskResource.ts";
 export interface StepRow {
   id: string;
   name: string;
-  // Task, Choice, Pass…; "Iteration" / "Branch" là dòng gom của Map / Parallel
+  // "Iteration" / "Branch" are the grouping rows of Map / Parallel
   type: string;
   status: StepStatus;
   startedAt?: Date;
@@ -15,12 +15,12 @@ export interface StepRow {
   resource?: TaskResource;
   input?: string;
   output?: string;
-  // AWS cắt payload quá lớn: input / output ở đây chỉ là phần đầu
+  // AWS truncates large payloads: input / output here are only the beginning
   inputTruncated?: boolean;
   outputTruncated?: boolean;
   error?: string;
   cause?: string;
-  // Dòng gom (Iteration, Branch) không có input / output riêng để mở panel
+  // Grouping rows (Iteration, Branch) have no input / output of their own to open
   openable: boolean;
   children: StepRow[];
 }
@@ -28,7 +28,7 @@ export interface StepRow {
 const ITERATION_TYPE = "Iteration";
 const BRANCH_TYPE = "Branch";
 const FAIL_STATE_TYPE = "Fail";
-// Dưới mức này hiện giây lẻ ("1.2 s"), từ đây hiện "2m 5s"
+// Below this show fractional seconds ("1.2 s"), from here "2m 5s"
 const SECONDS_ONLY_LIMIT_MS = 10 * MILLISECONDS_PER_SECOND;
 
 const ENTERED_EVENT = /^(.+)StateEntered$/;
@@ -51,8 +51,8 @@ interface Failure {
   cause?: string;
 }
 
-// Một lần thử của bước Task bị lỗi. Retry sinh nhiều lần; lần cuối quyết định bước là Succeeded
-// hay Caught error
+// A failed attempt of a Task step. Retries produce several; the last one decides Succeeded
+// or Caught error
 const taskFailureOf = (event: HistoryEvent): Failure | undefined =>
   event.taskFailedEventDetails ??
   event.taskTimedOutEventDetails ??
@@ -61,7 +61,7 @@ const taskFailureOf = (event: HistoryEvent): Failure | undefined =>
   event.lambdaFunctionTimedOutEventDetails ??
   event.activityFailedEventDetails;
 
-// Dòng đang dựng. Dòng gom (nhánh, vòng lặp) không có event riêng cho tên, nên sinh ra từ event con
+// Grouping rows (branches, iterations) have no event carrying their name, so they're built from child events
 interface Node {
   row: StepRow;
   parent?: Node;
@@ -71,11 +71,11 @@ interface Node {
   exited: boolean;
   settled: boolean;
   failure?: Failure;
-  branches: number; // số nhánh Parallel đã thấy
-  order: number; // chỉ số vòng lặp Map; Floci phát vòng lặp không theo thứ tự
+  branches: number;
+  order: number; // Map iteration index; Floci emits iterations out of order
 }
 
-// parent: dòng gom chứa event; current: bước đang ở; branchesOf / iterationsOf: event ngay trước nhánh / vòng đầu
+// parent: grouping row holding the event; current: current step; branchesOf / iterationsOf: event right before the first branch / iteration
 interface Context {
   parent?: Node;
   current?: Node;
@@ -105,8 +105,8 @@ function newNode(
   return node;
 }
 
-// Bước vừa thoát: thường là bước hiện tại của event trước. Với Parallel / Map thì event trước nằm
-// trong nhánh / vòng lặp, nên đi ngược lên các dòng gom
+// The exiting step is usually the previous event's current step. For Parallel / Map the previous event sits
+// inside a branch / iteration, so walk up the grouping rows
 function openStateNamed(context: Context, name?: string): Node | undefined {
   for (let node = context.current ?? context.parent; node; node = node.parent) {
     if (node.isState && !node.exited && node.row.name === name) return node;
@@ -115,8 +115,7 @@ function openStateNamed(context: Context, name?: string): Node | undefined {
   return undefined;
 }
 
-// Gom GetExecutionHistory thành cây dòng cho bảng Steps (spec 3.4). `executionStatus` cho biết
-// bước chưa thoát là đang chạy hay đã dừng cùng execution
+// `executionStatus` tells whether unexited steps are still running or stopped with the execution
 export function buildSteps(events: readonly HistoryEvent[], executionStatus: string): StepRow[] {
   const contexts = new Map<number, Context>();
   const nodes: Node[] = [];
@@ -211,7 +210,7 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
 
       if (iteration) {
         iteration.settled = true;
-        // Event vòng lặp không mang error / cause, chỉ cho biết vòng lặp có lỗi hay không
+        // Iteration events carry no error / cause, only whether the iteration failed
         iteration.failure = type === "MapIterationSucceeded" ? undefined : {};
       }
     } else if (event.taskScheduledEventDetails || event.lambdaFunctionScheduledEventDetails) {
@@ -227,7 +226,7 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
     if (event.id !== undefined) contexts.set(event.id, context);
   }
 
-  // Lỗi gán cho bước chưa thoát vào sau cùng và mọi Fail state chưa thoát (FailStateEntered không có error / cause)
+  // The execution error goes to the last unexited step and every unexited Fail state (FailStateEntered has no error / cause)
   if (executionFailure) {
     const open = states.filter((node) => !node.exited && !node.failure);
     const stalled = open[open.length - 1];
@@ -237,7 +236,7 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
     }
   }
 
-  // Con trước cha: nhánh Parallel xong khi mọi bước trong nó xong
+  // Children before parents: a Parallel branch settles once every step in it does
   for (const node of [...nodes].reverse()) {
     node.kids.sort((a, b) => a.order - b.order);
     node.row.children = node.kids.map((kid) => kid.row);
@@ -247,8 +246,8 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
       node.settled = node.kids.length > 0 && node.kids.every((kid) => kid.settled);
     }
 
-    // Event vòng lặp / nhánh không mang error, và dòng gom dừng giữa chừng cũng vậy: lấy của bước
-    // con lỗi đầu tiên
+    // Iteration / branch events carry no error, nor do grouping rows stopped midway: take the first
+    // failed child's
     const failedWithoutReason = !node.isState && node.failure && !node.failure.error;
     const stoppedContainer =
       !node.settled && !node.failure && node.kids.length > 0 && executionStatus !== "RUNNING";

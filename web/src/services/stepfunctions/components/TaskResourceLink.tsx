@@ -18,7 +18,7 @@ const SERVICE_LABELS = {
   ecscluster: "ECS",
 } as const;
 
-// Bước gọi function / bảng đã bị xóa thì báo "(not found)" thay vì link sang trang trống
+// A deleted function / table shows "(not found)" instead of linking to an empty page
 function LambdaTaskLink({ name }: { name: string }) {
   const missing = useFunctionExists(name).data === false;
   return <ReferenceLink name={name} href={lambdaRoutes.function(name)} missing={missing} />;
@@ -41,7 +41,6 @@ const linkOf = (resource: Exclude<TaskResource, { kind: "other" }>) => {
   }
 };
 
-// Resource của bước Task: có trang trên console thì là link, còn lại là chữ (spec 3.5)
 export function TaskResourceLink({ resource }: { resource: TaskResource }) {
   if (resource.kind === "other") return <>{resource.text}</>;
   return (

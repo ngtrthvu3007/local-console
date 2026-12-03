@@ -4,10 +4,9 @@ import { useDeleteParameters } from "../hooks/useParameters.ts";
 interface Props {
   names: readonly string[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteParametersModal({ names, onDismiss, onDone }: Props) {
   const deleteParameters = useDeleteParameters();
 

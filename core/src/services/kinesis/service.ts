@@ -26,7 +26,7 @@ export const createKinesisService = (kinesis: KinesisClient, deps: KinesisDeps) 
     deleteStreams,
     readRecords,
   }),
-  // Floci giữ trigger của stream đã xóa (spec 7 #11): cảnh báo trước khi xóa
+  // Floci keeps a deleted stream's triggers, so warn before deleting
   listStreamsWithTriggers: async (streams: readonly Pick<StreamRow, "name" | "arn">[]) => {
     const checks = await Promise.all(
       streams.map(async (stream) =>

@@ -34,7 +34,7 @@ export function ObjectPreview({ bucket, objectKey, contentType, size }: Props) {
   const text = useTextContent(bucket, objectKey, isText);
   const [imageUrl, setImageUrl] = useState<string>();
 
-  // <img> không đi qua SDK được nên tải thẳng từ Floci bằng pre-signed URL
+  // <img> can't go through the SDK, so load it straight from Floci via a pre-signed URL
   useEffect(() => {
     if (kind !== "image") return;
     s3.presign({

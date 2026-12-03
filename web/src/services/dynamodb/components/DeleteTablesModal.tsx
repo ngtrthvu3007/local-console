@@ -6,14 +6,13 @@ import { useDeleteTables } from "../hooks/useTables.ts";
 interface Props {
   tables: readonly TableDescription[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteTablesModal({ tables, onDismiss, onDone }: Props) {
   const deleteTables = useDeleteTables();
   const names = tables.map((table) => table.TableName!);
-  // Event source mapping của stream cũ không tự mất khi xóa bảng
+  // The old stream's event source mappings aren't removed when the table is deleted
   const withStream = tables.some((table) => table.LatestStreamArn);
 
   return (

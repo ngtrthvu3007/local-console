@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runEach } from "#shared/utils/bulk.ts";
 
-// Xóa hàng loạt: lỗi một mục không dừng các mục sau, câu lỗi giữ tên mục để UI / MCP báo lại
 describe("runEach", () => {
   it("keeps going after a failure and reports it by name", async () => {
     const done: string[] = [];

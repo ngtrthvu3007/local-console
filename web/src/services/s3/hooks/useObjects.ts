@@ -3,7 +3,7 @@ import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.t
 import type { ObjectRow, TransferInput, VersionMarker } from "@localconsole/core/s3";
 import { useS3Service } from "./useS3Service.ts";
 
-// Tiền tố của mọi query object trong bucket: làm mới nó là làm mới danh sách, version, chi tiết
+// Prefix of every object query: invalidating it refreshes lists, versions and details
 export const objectsQueryKey = (bucket: string) => ["s3", "objects", bucket];
 
 const OBJECT_LISTS = { objects: "list", versions: "versions" } as const;
@@ -38,8 +38,8 @@ export function useObjectVersions(
   });
 }
 
-// Trả promise để mutation chờ bảng tải lại xong mới hết pending:
-// nút còn loading tới khi modal đóng và bảng đã có dữ liệu mới cùng lúc
+// Returns the promise so the mutation stays pending until the table reloads:
+// the button keeps loading until the modal closes together with the fresh data
 export function useInvalidateObjects() {
   const queryClient = useQueryClient();
 
@@ -62,8 +62,8 @@ export function useCreateFolder(bucket: string) {
 export function useDeleteObjects(bucket: string) {
   const s3 = useS3Service();
 
-  // Chỉ làm mới các danh sách: chi tiết của object vừa xóa sẽ 404, trang chi tiết
-  // đổi sang "not found" và gỡ modal trước khi kịp chuyển về folder
+  // Only refresh lists: the deleted object's details would 404, flipping the page to "not found"
+  // and unmounting the modal before it navigates back to the folder
   return useInvalidatingMutation(
     (rows: ObjectRow[]) => s3.deleteObjectRows(bucket, rows),
     ...Object.values(OBJECT_LISTS).map((list) => objectListQueryKey(bucket, list)),

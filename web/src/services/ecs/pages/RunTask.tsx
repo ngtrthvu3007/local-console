@@ -35,7 +35,7 @@ import { ecsClusterCrumbs } from "../routes.ts";
 const NETWORK_NAMES = { subnets: "subnets", securityGroups: "securityGroups" } as const;
 const DEFINITION_NAMES = { family: "family", revision: "revision" } as const;
 
-// Chỉ gửi container có ghi đè; command trống = giữ command của task definition
+// An empty command keeps the task definition's command
 const containerOverrides = (overrides: RunTaskValues["overrides"]): ContainerOverride[] =>
   overrides
     .filter((override) => override.command || override.environment.length)
@@ -95,7 +95,6 @@ function ContainerOverrides({
   );
 }
 
-// ?cluster= và ?taskDefinition=<family:revision> điền sẵn khi mở từ cluster hoặc revision
 export function RunTask() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -119,8 +118,7 @@ export function RunTask() {
 
   useBreadcrumbs([...ecsClusterCrumbs, { text: "Run task", href: ecsRoutes.runTask() }]);
 
-  // Mỗi container của revision đang chọn một dòng ghi đè; definition giữ cùng tham chiếu khi dữ liệu
-  // không đổi (structural sharing của TanStack Query) nên chỉ đặt lại khi đổi revision
+  // definition keeps the same reference while data is unchanged (TanStack Query structural sharing), so this resets only on a revision change
   useEffect(() => {
     setValue(
       "overrides",
@@ -147,7 +145,6 @@ export function RunTask() {
         },
         overrides: { containerOverrides: containerOverrides(values.overrides) },
       },
-      // Chạy được một phần thì vẫn báo từng failure (cảnh báo) và mở task đã chạy
       notifyBulkOutcome({
         success: (result) => `Started ${pluralize(result.count, "task")}`,
         errorHeader: "Couldn't run the task",

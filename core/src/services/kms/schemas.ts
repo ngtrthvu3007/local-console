@@ -33,9 +33,9 @@ export const createKeySchema = (existing: readonly string[]) =>
     .object({
       type: enumOfKeys(KEY_TYPES),
       usage: z.enum([KEY_USAGES.encrypt, KEY_USAGES.sign, KEY_USAGES.mac]),
-      // Union các KeySpec trong constants (RSA mã hóa nằm trong danh sách ký) để khớp kiểu KeySpec của SDK
+      // Union of the KeySpecs in constants (encryption RSA specs live in the sign list) to match the SDK KeySpec type
       spec: z.enum([...KEY_SPECS.symmetric, ...KEY_SPECS.sign, ...KEY_SPECS.hmac]),
-      // Floci nhận alias trùng (spec 7 #4): chặn tên key khác đã có
+      // Floci accepts duplicate aliases, so block names another key already uses
       alias: aliasName.refine(
         (name) => !name || !existing.includes(name),
         "This alias already exists.",
@@ -50,7 +50,7 @@ export const createKeySchema = (existing: readonly string[]) =>
 export type CreateKeyForm = z.input<ReturnType<typeof createKeySchema>>;
 export type NewKey = z.output<ReturnType<typeof createKeySchema>>;
 
-// Floci nhận alias trùng tên (spec 7 #4) nên form tự chặn
+// Floci accepts duplicate alias names, so the form blocks them
 export const aliasSchema = (existing: readonly string[]) =>
   z.object({
     name: aliasName
@@ -74,25 +74,25 @@ export const tryItInputSchema = z
     `Must be at most ${CRYPTO_INPUT_MAX_BYTES} bytes.`,
   );
 
-// Ciphertext / chữ ký / MAC dán vào là base64: dài hơn plaintext nên không áp giới hạn 4096
+// Pasted ciphertext / signatures / MACs are base64 and longer than the plaintext, so the 4096 limit doesn't apply
 export const ciphertextSchema = z.string().trim().min(1, "Enter a value.");
 
 export const descriptionSchema = z.object({ description: z.string().trim() });
 
-// Đã chọn "Enter a key…" mà chưa gõ: giá trị này không hợp lệ để form báo lỗi, thay vì lặng lẽ dùng key mặc định
+// "Enter a key…" chosen but left empty: invalid, so the form shows an error instead of silently using the default key
 export const KEY_PENDING = "key-pending";
 
-// Lambda chỉ nhận ARN cho KMSKeyArn
+// Lambda only accepts an ARN for KMSKeyArn
 export const kmsKeyArnSchema = z
   .string()
   .trim()
   .refine((value) => value === "" || value.startsWith(KEY_ARN_PREFIX), "Enter a KMS key ARN.");
 
-// Key ID trơn (UUID) mà resource tạo bằng CLI có thể đang lưu (put-parameter --key-id …)
+// Resources created via CLI (put-parameter --key-id …) may store a plain key ID (UUID)
 const KEY_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Ô chọn key ở service khác: "" = key mặc định của service; KeySelect gửi ARN key, còn alias là giá trị
-// resource tạo ngoài console có thể đang lưu (vd parameter SSM: alias/aws/ssm)
+// "" = the service's default key. KeySelect sends key ARNs; an alias is what resources created outside the console
+// may store (e.g. SSM parameter: alias/aws/ssm)
 export const kmsKeyIdSchema = z
   .string()
   .trim()

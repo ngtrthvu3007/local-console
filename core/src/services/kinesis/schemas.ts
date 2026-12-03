@@ -22,7 +22,6 @@ export const createStreamSchema = z
     mode: enumOfKeys(STREAM_MODES),
     shards: z.string().trim(),
   })
-  // On-demand tự chia shard: chỉ Provisioned mới cần số shard
   .superRefine((form, context) => {
     if (form.mode === "PROVISIONED" && !isWholeNumberIn(form.shards, SHARD_COUNT))
       issueAdder(context)("shards", `Enter a whole number of at least ${SHARD_COUNT.min}.`);
@@ -32,7 +31,6 @@ export const createStreamSchema = z
 export type CreateStreamForm = z.input<typeof createStreamSchema>;
 export type NewStream = z.output<typeof createStreamSchema>;
 
-// Giới hạn data theo MaxRecordSizeInKiB của stream, đếm byte UTF-8 như AWS
 export const putRecordSchema = (maxBytes: number) =>
   z.object({
     partitionKey: z

@@ -15,11 +15,11 @@ import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
 interface Props {
   name: string;
   plaintext: string;
-  entries?: KeyValue[]; // có thì sửa dạng key/value, không thì sửa plaintext
+  entries?: KeyValue[];
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Plaintext lưu nguyên văn, không format lại: app có thể đọc đúng từng ký tự
+// Plaintext is saved verbatim, not reformatted: apps may depend on every character
 export function EditSecretValueModal({ name, plaintext, entries, onDismiss }: Props) {
   const put = usePutSecretValue(name);
   const keyValueForm = useZodForm(keyValueSchema, { entries: entries ?? [] });

@@ -17,7 +17,6 @@ import { useCreateDomain, useDeleteDomain } from "../hooks/usePools.ts";
 
 const INITIAL_VALUES: DomainForm = { prefix: "" };
 
-// Chỉ mount khi mở
 function CreateDomainModal({ poolId, onDismiss }: { poolId: string; onDismiss: () => void }) {
   const createDomain = useCreateDomain(poolId);
   const form = useZodForm(domainSchema, INITIAL_VALUES);

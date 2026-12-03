@@ -119,10 +119,10 @@ describe("kms", () => {
     expect(kmsKeyIdSchema.safeParse("arn:aws:kms:ap-southeast-1:000000000000:key/k1").success).toBe(
       true,
     );
-    // Parameter SSM tạo từ CLI lưu KeyId dạng alias: form Edit phải nhận lại được
+    // SSM parameters created via CLI store KeyId as an alias: the Edit form must accept it
     expect(kmsKeyIdSchema.safeParse("alias/orders").success).toBe(true);
     expect(kmsKeyIdSchema.safeParse("orders").success).toBe(false);
-    // put-parameter --key-id <uuid> lưu key ID trơn: Edit phải lưu lại được
+    // put-parameter --key-id <uuid> stores a plain key ID: Edit must be able to save it
     expect(kmsKeyIdSchema.safeParse("1234abcd-12ab-34cd-56ef-1234567890ab").success).toBe(true);
   });
 

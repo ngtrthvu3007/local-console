@@ -54,6 +54,6 @@ export const deleteBrokers = (mq: MqClient, brokers: readonly BrokerRef[]) =>
     (broker) => mq.send(new DeleteBrokerCommand({ BrokerId: broker.id })),
   );
 
-// Floci trả thành công nhưng không khởi động lại container
+// Floci reports success but doesn't restart the container
 export const rebootBroker = (mq: MqClient, broker: string) =>
   mq.send(new RebootBrokerCommand({ BrokerId: broker }));

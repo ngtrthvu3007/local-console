@@ -4,7 +4,7 @@ import { STATUS, type TaskFilter } from "@localconsole/core/ecs";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { clusterKey, useEcsService } from "./useEcsService.ts";
 
-// Task đang chạy thì tự hỏi lại: trạng thái đổi trong vài giây (pull image, chạy, dừng)
+// Poll while tasks are running: their status changes within seconds (pull image, run, stop)
 const ACTIVE_TASK_REFRESH_MS = 3_000;
 
 const tasksKey = (cluster: string) => [...clusterKey(cluster), "tasks"];
@@ -45,7 +45,6 @@ export function useRunTask() {
 export function useStopTasks(cluster: string) {
   const ecs = useEcsService();
 
-  // Cả danh sách task lẫn số đếm trên header cluster
   return useInvalidatingMutation(
     (arns: readonly string[]) => ecs.stopTasks(cluster, arns),
     clusterKey(cluster),

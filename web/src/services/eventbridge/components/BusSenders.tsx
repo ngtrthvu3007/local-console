@@ -3,7 +3,6 @@ import { SendersTable } from "../../integrations/components/SendersTable.tsx";
 import { useIntegrationsService } from "../../integrations/hooks/useIntegrationsService.ts";
 import { EVENTBRIDGE_QUERY_ROOT } from "../hooks/useBuses.ts";
 
-// Lambda (đích async) và configuration set của SES đang gửi event vào bus này
 export function BusSenders({ busArn }: { busArn: string }) {
   const integrations = useIntegrationsService();
   const senders = useQuery({

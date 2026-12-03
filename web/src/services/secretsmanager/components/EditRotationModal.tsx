@@ -34,7 +34,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function EditRotationModal({ name, secret, onDismiss }: Props) {
   const functions = useFunctions();
   const configure = useConfigureRotation(name);
@@ -52,7 +51,6 @@ export function EditRotationModal({ name, secret, onDismiss }: Props) {
     then: onDismiss,
   });
 
-  // Tắt mà vốn đang tắt thì không có gì để gửi
   const submit = form.handleSubmit((values) => {
     if (values.enabled) return configure.mutate(values, outcome);
     if (secret.RotationEnabled) return cancel.mutate(undefined, outcome);
@@ -75,7 +73,7 @@ export function EditRotationModal({ name, secret, onDismiss }: Props) {
       <SpaceBetween size='l'>
         <FormToggle control={form.control} name='enabled' text='Automatic rotation' />
         {enabled && (
-          // Cụm lồng để SpaceBetween ngoài vẫn chia khoảng giữa từng ô (fragment bị coi là một)
+          // Nested so the outer SpaceBetween still spaces each field (a fragment counts as one)
           <SpaceBetween size='l'>
             <FormSelect
               control={form.control}

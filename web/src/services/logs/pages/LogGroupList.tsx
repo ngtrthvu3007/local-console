@@ -32,7 +32,7 @@ export function LogGroupList() {
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();
   const [filterText, setFilterText] = useState("");
-  // Chỉ tải lại khi ngừng gõ: prefix gửi lên Floci, không lọc từng phím
+  // Refetch only after typing stops: the prefix goes to Floci, no request per keystroke
   const [prefix, setPrefix] = useState("");
   const groups = useLogGroups(prefix);
   const [modal, setModal] = useState<"create" | "delete">();
@@ -83,7 +83,6 @@ export function LogGroupList() {
       cell: (group) => formatDate(group.creationTime),
     },
   ];
-  // Khung hẹp: tầng 2 là retention · dung lượng, màu xám
   const compactColumns: TableProps.ColumnDefinition<LogGroup>[] = [
     {
       ...nameColumn,

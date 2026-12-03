@@ -26,7 +26,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function EditTriggersModal({ pool, poolId, onDismiss }: Props) {
   const functions = useFunctions();
   const update = useUpdateUserPool(poolId);
@@ -37,7 +36,7 @@ export function EditTriggersModal({ pool, poolId, onDismiss }: Props) {
     FunctionArn ? [FunctionArn] : [],
   );
 
-  // ARN có version / alias của function còn tồn tại không phải "not found"; chỉ kết luận khi đã tải xong
+  // A version / alias ARN of an existing function isn't "not found"; decide only once loading is done
   const optionOf = (arn: string): SelectProps.Option => {
     const isListed = functionArns.includes(arn);
     const isMissing =
@@ -51,14 +50,14 @@ export function EditTriggersModal({ pool, poolId, onDismiss }: Props) {
     };
   };
 
-  // Giữ ARN ban đầu làm option để Save không âm thầm gỡ trigger
+  // Keep the original ARN as an option so Save doesn't silently remove the trigger
   const optionsOf = (currentArn: string) => [
     NONE_OPTION,
     ...functionOptionArns(functionArns, currentArn).map(optionOf),
   ];
 
   const submit = form.handleSubmit((values) =>
-    // Key ngoài form (custom sender, KMSKeyID…) lấy từ Describe mới nhất, không từ cache
+    // Keys outside the form (custom sender, KMSKeyID…) come from the latest Describe, not the cache
     update.mutate((fresh) => ({ LambdaConfig: toLambdaConfig(fresh.LambdaConfig, values) }), {
       onSuccess: () => {
         notifySuccess("Saved Lambda triggers");

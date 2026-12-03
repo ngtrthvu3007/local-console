@@ -26,13 +26,12 @@ import { queueNameOfUrl } from "#services/sqs/queues.ts";
 import { stepfunctionsRoutes } from "#services/stepfunctions/paths.ts";
 import { cloudformationRoutes } from "./paths.ts";
 
-// ARN stack: "…:stack/<tên>/<uuid>"
 const STACK_ARN_SEPARATOR = "/";
 const STACK_ARN_NAME_INDEX = 1;
-// ARN AppSync: "…:apis/<apiId>/types/<type>/resolvers/<field>", "…/datasources/<tên>", "…/functions/<id>"
+// AppSync ARNs: "…:apis/<apiId>/types/<type>/resolvers/<field>", "…/datasources/<name>", "…/functions/<id>"
 const APPSYNC_ARN_SEPARATOR = "/";
 const appsyncArnParts = (arn: string) => lastArnPart(arn).split(APPSYNC_ARN_SEPARATOR);
-// Physical ID của AWS::AppSync::GraphQLSchema là "<apiId>GraphQLSchema"
+// AWS::AppSync::GraphQLSchema physical ID is "<apiId>GraphQLSchema"
 const GRAPHQL_SCHEMA_SUFFIX = "GraphQLSchema";
 
 function appsyncDataSourceHref(arn: string) {
@@ -52,13 +51,12 @@ function appsyncFunctionHref(arn: string) {
   return apiId && functionId ? appsyncRoutes.function(apiId, functionId) : undefined;
 }
 
-// ARN của subscription là ARN topic + ":<uuid>"
+// A subscription ARN is the topic ARN + ":<uuid>"
 const topicNameOfSubscriptionArn = (arn: string) =>
   arn.split(ARN_SEPARATOR).slice(-2, -1)[0] ?? arn;
 export const stackNameOfArn = (arn: string) =>
   lastArnPart(arn).split(STACK_ARN_SEPARATOR)[STACK_ARN_NAME_INDEX] ?? arn;
 
-// Chỉ link khi physical ID khớp thẳng route
 const LINK_BUILDERS: Record<string, (physicalId: string) => string | undefined> = {
   "AWS::S3::Bucket": (id) => s3Routes.bucket(id),
   "AWS::CloudFront::Distribution": (id) => cloudfrontRoutes.distribution(id),

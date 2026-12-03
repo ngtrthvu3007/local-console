@@ -20,7 +20,7 @@ export interface InstanceActionInput {
   action: InstanceAction;
 }
 
-// Catalog AMI của Floci (~30 mục): một lần tải
+// Floci's AMI catalog has ~30 entries, so load it once
 export const listImages = async (ec2: EC2Client) =>
   (await ec2.send(new DescribeImagesCommand({}))).Images ?? [];
 
@@ -32,9 +32,9 @@ export async function listInstances(ec2: EC2Client) {
   return reservations.flatMap((group) => group.Instances ?? []);
 }
 
-// null = không có instance (chưa từng có, hoặc Floci đã xóa hẳn sau ~1 giờ).
-// Tìm trong cả danh sách thay vì DescribeInstances(InstanceIds): id không có thì Floci trả 400
-// và trình duyệt ghi console.error
+// null also once Floci removes the instance for good (~1 hour later).
+// Search the full list instead of DescribeInstances(InstanceIds): Floci returns 400 for an unknown id
+// and the browser logs console.error
 export const getInstance = async (ec2: EC2Client, id: string) =>
   (await listInstances(ec2)).find((instance) => instance.InstanceId === id) ?? null;
 
@@ -59,7 +59,6 @@ export async function launchInstance(ec2: EC2Client, instance: NewInstance) {
     }),
   );
   const id = Instances[0]?.InstanceId;
-  // Không có id thì không dựng được link tới chi tiết: báo lỗi thay vì để router ném
   if (!id) throw new Error("Floci didn't return an instance ID.");
   return id;
 }

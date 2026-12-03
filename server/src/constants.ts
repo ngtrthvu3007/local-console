@@ -1,14 +1,14 @@
 export const DEFAULTS = {
   port: 3701,
-  flociInternalUrl: "http://floci:4566", // gọi từ trong Docker
-  flociPublicUrl: "http://localhost:4566", // gọi từ trình duyệt
+  flociInternalUrl: "http://floci:4566", // from inside Docker
+  flociPublicUrl: "http://localhost:4566", // from the browser
   region: "ap-southeast-1",
 } as const;
 
 export const MIN_PORT = 1;
 export const MAX_PORT = 65535;
 
-// Console contract của Floci: bind mọi interface, health trả lời trong 1 giây
+// Floci console contract: bind every interface, answer health within 1 second
 export const BIND_ADDRESS = "0.0.0.0";
 export const HEALTH_TIMEOUT_MS = 800;
 

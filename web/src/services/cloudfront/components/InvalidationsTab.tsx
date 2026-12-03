@@ -23,7 +23,6 @@ import { useCreateInvalidation, useInvalidations } from "../hooks/useInvalidatio
 const CREATED_FIELD = "CreateTime";
 const PATHS_ROWS = 4;
 
-// Chỉ mount khi mở
 function CreateInvalidationModal({ id, onDismiss }: { id: string; onDismiss: () => void }) {
   const create = useCreateInvalidation(id);
   const form = useZodForm(invalidationSchema, { paths: DEFAULT_INVALIDATION_PATH });
@@ -64,7 +63,6 @@ export function InvalidationsTab({ id, compact }: { id: string; compact: boolean
   const [creating, setCreating] = useState(false);
   const { items, collectionProps } = useCollection<InvalidationSummary>(invalidations.data ?? [], {
     filtering: { empty: emptyOrError(invalidations, <EmptyState title='No invalidations' />) },
-    // Mới nhất lên đầu
     sorting: {
       defaultState: { sortingColumn: { sortingField: CREATED_FIELD }, isDescending: true },
     },

@@ -1,6 +1,6 @@
 export const SECRET_NAME_PATTERN = /^[A-Za-z0-9/_+=.@-]+$/;
 export const SECRET_NAME_MAX_LENGTH = 512;
-// ARN secret: "…:secret:<tên>-<6 ký tự ngẫu nhiên>"
+// Secret ARN: "…:secret:<name>-<6 random characters>"
 export const SECRET_ARN_MARKER = ":secret:";
 export const SECRET_ARN_SUFFIX_LENGTH = 7;
 
@@ -16,7 +16,7 @@ export const ROTATION_RATE_PATTERN = /^rate\((\d+) days?\)$/;
 
 export const RECOVERY_DAYS = { min: 7, max: 30, default: 7 } as const;
 
-// Floci trả về ngay và chạy 4 bước ở nền (spec 7 #12): lỗi của Lambda không về tới console
+// Floci returns immediately and runs the 4 steps in the background: Lambda errors never reach the console
 export const ROTATION_STARTED_MESSAGE =
   "Rotation started in the background. Refresh to see the new value; if it doesn't change, check the Lambda's logs.";
 

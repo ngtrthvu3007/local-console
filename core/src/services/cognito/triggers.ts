@@ -3,7 +3,6 @@ import { isArnOrQualified } from "#shared/utils/arn.ts";
 
 type TriggerDefinition = { key: keyof LambdaConfigType; label: string };
 
-// Thứ tự theo spec 3.7
 export const LAMBDA_TRIGGERS = [
   { key: "PreSignUp", label: "Pre sign-up" },
   { key: "PostConfirmation", label: "Post confirmation" },
@@ -19,7 +18,7 @@ export const LAMBDA_TRIGGERS = [
 
 type TriggerKey = (typeof LAMBDA_TRIGGERS)[number]["key"];
 
-// Custom sender cần KMS: chỉ xem, giữ nguyên khi sửa
+// Custom senders need KMS: view only, kept as is on edit
 const CUSTOM_SENDER_TRIGGERS = [
   { key: "CustomEmailSender", label: "Custom email sender" },
   { key: "CustomSMSSender", label: "Custom SMS sender" },
@@ -28,13 +27,13 @@ const CUSTOM_SENDER_TRIGGERS = [
 // "" = None
 export type TriggerSelection = Record<TriggerKey, string>;
 
-// Edit thay hẳn các khóa này; khóa khác (custom sender, KMSKeyID…) giữ nguyên
+// Edit replaces these keys; others (custom sender, KMSKeyID…) are kept
 const REPLACED_KEYS: ReadonlySet<string> = new Set([
   ...LAMBDA_TRIGGERS.map(({ key }) => key),
   "PreTokenGenerationConfig" satisfies keyof LambdaConfigType,
 ]);
 
-// IaC (Terraform, CDK) có thể chỉ đặt bản V2; Floci không chép LambdaArn sang PreTokenGeneration
+// IaC (Terraform, CDK) may set only the V2 config; Floci doesn't copy its LambdaArn to PreTokenGeneration
 const triggerArnOf = (config: LambdaConfigType | undefined, key: TriggerKey): string | undefined =>
   key === "PreTokenGeneration"
     ? (config?.PreTokenGenerationConfig?.LambdaArn ?? config?.PreTokenGeneration)
@@ -58,7 +57,7 @@ export function poolTriggerRows(
 }
 
 export function triggerSelectionOf(config?: LambdaConfigType): TriggerSelection {
-  // fromEntries làm mất kiểu khóa; map trên LAMBDA_TRIGGERS nên đủ mọi TriggerKey
+  // fromEntries loses the key type; mapping over LAMBDA_TRIGGERS covers every TriggerKey
   return Object.fromEntries(
     LAMBDA_TRIGGERS.map(({ key }) => [key, triggerArnOf(config, key) ?? ""]),
   ) as TriggerSelection;
@@ -78,7 +77,7 @@ export function toLambdaConfig(
 
   const preTokenGenerationArn = selection.PreTokenGeneration;
 
-  // Config V2 (IaC tạo) phải trỏ cùng function với PreTokenGeneration
+  // The V2 config (from IaC) must point to the same function as PreTokenGeneration
   const preTokenGenerationConfig =
     current?.PreTokenGenerationConfig && preTokenGenerationArn
       ? { ...current.PreTokenGenerationConfig, LambdaArn: preTokenGenerationArn }
@@ -91,7 +90,7 @@ export function toLambdaConfig(
   };
 }
 
-// Giữ ARN hiện tại (function đã xóa, có version / alias) làm option để Save không gỡ trigger
+// Keep the current ARN (deleted function, version / alias) as an option so Save doesn't remove the trigger
 export const functionOptionArns = (functionArns: string[], currentArn?: string): string[] =>
   currentArn && !functionArns.includes(currentArn) ? [...functionArns, currentArn] : functionArns;
 

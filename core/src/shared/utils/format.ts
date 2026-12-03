@@ -8,7 +8,7 @@ import {
 const BYTES_PER_UNIT = 1024;
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"];
 const SIZE_DECIMALS = 1;
-// Locale Thụy Điển in ngày giờ đúng dạng YYYY-MM-DD HH:mm:ss
+// The Swedish locale prints dates as YYYY-MM-DD HH:mm:ss
 const DATE_TIME_LOCALE = "sv-SE";
 
 export function formatBytes(bytes?: number): string {
@@ -41,7 +41,7 @@ const ELLIPSIS = "…";
 export const truncate = (text: string, length: number) =>
   text.length > length ? `${text.slice(0, length)}${ELLIPSIS}` : text;
 
-// Đếm theo byte UTF-8 như giới hạn của AWS, không theo số ký tự
+// Counts UTF-8 bytes, as AWS limits do, not characters
 const textEncoder = new TextEncoder();
 export const byteLength = (text: string) => textEncoder.encode(text).length;
 

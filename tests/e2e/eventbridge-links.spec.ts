@@ -32,9 +32,6 @@ import {
 } from "../it/helpers.ts";
 import { LAMBDA_ROLE, expect, test, uniqueName } from "./fixtures.ts";
 
-// Rule và schedule của EventBridge hiện ở trang của đích: SQS › Settings, SNS › Details,
-// Lambda › Triggers (chỉ xem), và cảnh báo khi xóa đích còn bị trỏ tới
-
 const queue = uniqueName("queue");
 const lonelyQueue = uniqueName("lonely");
 const topic = uniqueName("topic");
@@ -74,7 +71,6 @@ test.beforeAll(async () => {
     role: LAMBDA_ROLE,
   });
 
-  // Rule trỏ tới alias của function: cột Resource phải hiện kèm :prod
   const version = (await lambda.send(new PublishVersionCommand({ FunctionName: fn }))).Version!;
   const aliasArn = (
     await lambda.send(
@@ -91,7 +87,6 @@ test.beforeAll(async () => {
     new PutTargetsCommand({ Rule: aliasRule, Targets: [{ Id: "alias", Arn: aliasArn }] }),
   );
 
-  // Hơn một trang rule cùng trỏ vào một queue: khối EventBridge phải phân trang
   const { arn: pagedArn } = await createTestQueue(sqs, pagedQueue);
   for (const name of pagedRules) {
     await events.send(
@@ -176,7 +171,6 @@ test("Lambda › Triggers shows the rule and the schedule as read-only rows", as
   const scheduleRow = page.getByRole("row", { name: new RegExp(`Scheduler.*${schedule}-fn`) });
   await expect(ruleRow).toBeVisible();
   await expect(scheduleRow).toBeVisible();
-  // Chỉ xem: sửa ở trang EventBridge
   await expect(ruleRow.getByRole("radio")).toBeDisabled();
   await expect(scheduleRow.getByRole("radio")).toBeDisabled();
 
@@ -200,10 +194,8 @@ test("a rule that targets a function alias shows the alias after the function na
   await page.goto(`/eventbridge/rules/default/${aliasRule}`);
   const row = page.getByRole("row", { name: new RegExp(fn) });
   await expect(row).toContainText(`${fn}:${ALIAS}`);
-  // Vẫn là link tới function
   await expect(row.getByRole("link", { name: fn })).toBeVisible();
 
-  // Lambda › Triggers vẫn tìm ra rule trỏ tới alias
   await page.goto(`/lambda/functions/${fn}?tab=triggers`);
   await expect(
     page.getByRole("row", { name: new RegExp(`EventBridge.*${aliasRule}`) }),
@@ -217,7 +209,7 @@ test("the EventBridge block of a queue paginates when many rules send to it", as
   });
   await expect(block).toBeVisible();
   const container = page.locator("[class*='awsui_container_']").filter({ has: block });
-  await expect(container.getByRole("row")).toHaveCount(PAGE_SIZE + 1); // + hàng tiêu đề
+  await expect(container.getByRole("row")).toHaveCount(PAGE_SIZE + 1); // + header row
   await container.getByRole("button", { name: "Next page" }).click();
   await expect(container.getByRole("row")).toHaveCount(2);
 });

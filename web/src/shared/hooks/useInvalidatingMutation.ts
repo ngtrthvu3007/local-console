@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 
-// Xong thì làm mới các query theo prefix key; trả promise để isPending giữ tới khi tải lại xong
+// Return the promise so isPending stays true until the refetch finishes
 export function useInvalidatingMutation<TData, TVariables = void>(
   mutationFn: (variables: TVariables) => Promise<TData>,
   ...queryKeys: QueryKey[]

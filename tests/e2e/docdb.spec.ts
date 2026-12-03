@@ -10,12 +10,11 @@ import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import type { Page } from "@playwright/test";
 import { confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của DocumentDB trên UI: tạo cluster 2 instance → Connectivity (connection string, lệnh socat)
-// → thêm / xóa instance → xóa cluster. Floci bật một container MongoDB thật cho cluster
+// Floci starts a real MongoDB container for the cluster
 
 const cluster = uniqueName("docdb");
 const extraInstance = `${cluster}-extra`;
-// Cluster tạo lỗi ở bước instance: id <partial>-2 đã thuộc về cluster `holder`
+// Cluster whose instance step fails: id <partial>-2 already belongs to cluster `holder`
 const partial = uniqueName("docdb-partial");
 const holder = uniqueName("docdb-holder");
 const PASSWORD = "e2e-pass-123";
@@ -28,7 +27,7 @@ test.beforeAll(async () => {
   rds = new RDSClient(viaConsole((await consoleConfig()).region));
 });
 
-// Test fail giữa chừng không để lại container MongoDB; resource đã xóa thì Floci trả lỗi, bỏ qua
+// Don't leave MongoDB containers behind when a test fails; Floci errors on already-deleted resources, ignore that
 test.afterAll(async () => {
   const ids = [cluster, partial, holder];
   const { DBInstances = [] } = await rds.send(new DescribeDBInstancesCommand({}));
@@ -67,13 +66,11 @@ test("creates a cluster with two instances and shows how to connect", async ({ p
 
   await expect(page).toHaveURL(new RegExp(`/docdb/clusters/${cluster}`));
   await expect(flash(page)).toContainText(`Created cluster ${cluster}`);
-  // Connection string trỏ tới endpoint của cluster; lệnh socat chỉ mở cổng trên 127.0.0.1
   await expect(
     page.getByText(/^mongodb:\/\/admin1:<password>@\d+\.\d+\.\d+\.\d+:27017\//),
   ).toBeVisible();
   await expect(page.getByText(`floci-aws-docdb-${cluster}`).first()).toBeVisible();
   await expect(page.getByText(/-p 127\.0\.0\.1:27017:27017/)).toBeVisible();
-  // Log của cluster mở thẳng trang CloudWatch Logs (spec Logs 3.8)
   const auditGroup = `/aws/docdb/cluster/${cluster}/audit`;
   await expect(page.getByRole("link", { name: auditGroup })).toHaveAttribute(
     "href",
@@ -110,16 +107,15 @@ test("deletes the cluster from its page", async ({ page }) => {
   await expect(page.getByRole("row", { name: new RegExp(cluster) })).toHaveCount(0);
 });
 
-// Trang chi tiết dò cluster trong danh sách nên không có request 404 (spec 7 #5)
+// The detail page looks the cluster up in the list, so there's no 404 request
 test("shows a missing cluster as not found", async ({ page }) => {
   const missing = uniqueName("docdb-missing");
   await page.goto(`/docdb/clusters/${missing}`);
   await expect(page.getByText(`Cluster ${missing} not found`)).toBeVisible();
 });
 
-// Cluster đã tạo mà một instance lỗi: vẫn mở trang cluster, cảnh báo nêu instance lỗi (review minor)
 test.describe("when an instance fails while creating a cluster", () => {
-  // CreateDBInstance trùng id trả 400: trình duyệt ghi console.error, đúng mong đợi
+  // Duplicate-id CreateDBInstance returns 400: the browser logs console.error, as expected
   test.use({ danglingProbes: true });
 
   test("opens the created cluster and names the failed instance", async ({ page }) => {

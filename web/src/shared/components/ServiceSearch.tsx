@@ -9,16 +9,14 @@ import { ServiceIcon } from "./ServiceIcon.tsx";
 const SEARCH_LABEL = "Search services";
 const NO_MATCH_TEXT = "No matching services";
 
-// Không kèm mô tả: Cloudscape tô chữ khớp cả trong mô tả, mà search chỉ khớp
-// tên service
+// No description: Cloudscape highlights matches in it too, but search only matches names
 const toOption = (service: ServiceDefinition): AutosuggestProps.Option => ({
   value: servicePath(service),
   label: service.fullName,
   iconSvg: <ServiceIcon service={service} />,
 });
 
-// Đang gõ trong ô nhập (filter, form, editor Ace dùng textarea) thì "/" là ký
-// tự, không phải phím tắt
+// While typing in a field (filters, forms, Ace's textarea), "/" is a character, not the shortcut
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.matches("input, textarea, select") || target.isContentEditable);
@@ -48,7 +46,6 @@ export function ServiceSearch() {
     return () => document.removeEventListener("keydown", focusOnShortcut);
   }, []);
 
-  // Nhóm trống (chưa có lịch sử, hoặc không khớp) thì không hiện
   const groups = [
     { label: RECENT_SERVICES_TITLE, members: recent },
     { label: "All services", members: services },
@@ -59,15 +56,13 @@ export function ServiceSearch() {
     }))
     .filter(({ options }) => options.length > 0);
 
-  // Enter khi không có mục nào đang sáng thì mở kết quả đầu tiên; ô trống hoặc
-  // không khớp thì thôi
   const onSelect = ({ detail }: { detail: AutosuggestProps.SelectDetail }) => {
     const firstMatch = value.trim() ? groups[0]?.options[0]?.value : undefined;
     const path = detail.selectedOption?.value ?? firstMatch;
     if (!path) return;
     setValue("");
 
-    // Rời ô search: gõ tiếp (kể cả "/") thuộc về trang vừa mở
+    // Leave the search box so further typing (including "/") goes to the opened page
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }

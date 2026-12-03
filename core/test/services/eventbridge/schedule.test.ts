@@ -226,7 +226,6 @@ describe("schedule model", () => {
     expect(target.RoleArn).toMatch(/role\/lambda-role$/);
   });
 
-  // Finding #2: sửa schedule ECS do CDK tạo không được làm mất tham số form không có
   it("keeps ECS settings the form doesn't have when the target is rebuilt", () => {
     const existing = {
       Arn: "arn:aws:ecs:r:0:cluster/app",

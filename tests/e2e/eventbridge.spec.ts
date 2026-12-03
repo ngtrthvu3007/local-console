@@ -6,9 +6,6 @@ import {
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của trang Event buses trên UI: tạo bus → gửi event → xóa bus.
-// Bus dọn bằng SDK ở afterAll để test lỗi giữa chừng vẫn sạch.
-
 const bus = uniqueName("bus");
 
 test.describe.configure({ mode: "serial" });

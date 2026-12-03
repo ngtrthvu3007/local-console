@@ -50,7 +50,7 @@ function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutpu
   const header = (
     <Header
       variant='h1'
-      // Mô tả của Header là <p>: chỉ chứa phần tử inline
+      // Header's description is a <p>: inline elements only
       description={
         <>
           <StatusBadge status={execution.status} styles={EXECUTION_STATUS_STYLES} />
@@ -83,7 +83,7 @@ function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutpu
             </Alert>
           )}
           <Container>
-            {/* DescribeExecution báo payload không có trong kết quả (quá lớn) bằng included = false */}
+            {/* DescribeExecution flags payloads left out of the result (too large) with included = false */}
             <ColumnLayout columns={2}>
               <PayloadBlock
                 title='Input'

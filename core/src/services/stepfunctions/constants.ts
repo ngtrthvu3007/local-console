@@ -1,5 +1,4 @@
 export const DEFAULT_EXECUTION_INPUT = "{}";
-// Luật của AWS: tên execution 1–80 ký tự
 export const EXECUTION_NAME_MAX_LENGTH = 80;
 export const RUNNING_STATUS = "RUNNING";
 
@@ -13,7 +12,7 @@ export const STEP_STATUSES = [
 ] as const;
 export type StepStatus = (typeof STEP_STATUSES)[number];
 
-// Bước chưa kết thúc khi execution đã dừng thì theo status của execution
+// Steps still open when the execution stopped take the execution's status
 export const STEP_STATUS_OF_EXECUTION: Record<string, StepStatus> = {
   RUNNING: "running",
   SUCCEEDED: "succeeded",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ruleSchema, scheduleSchema } from "#services/eventbridge/schemas.ts";
 
-// Tên sai không được giấu lỗi của các trường khác: người dùng thấy hết một lượt, không phải sửa từng lỗi
+// An invalid name must not hide other fields' errors, so users see them all at once
 const paths = (result: { error?: { issues: { path: PropertyKey[] }[] } }) =>
   result.error?.issues.map((issue) => String(issue.path[0]));
 

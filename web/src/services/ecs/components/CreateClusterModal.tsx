@@ -6,7 +6,6 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { RESOURCE_NAME_RULE, createClusterSchema, ecsRoutes } from "@localconsole/core/ecs";
 import { useCreateCluster } from "../hooks/useClusters.ts";
 
-// Chỉ mount khi mở
 export function CreateClusterModal({ onDismiss }: { onDismiss: () => void }) {
   const navigate = useNavigate();
   const createCluster = useCreateCluster();

@@ -2,9 +2,9 @@ import { CreateBrokerCommand, DeleteBrokerCommand, MqClient } from "@aws-sdk/cli
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { consoleApi, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Broker RabbitMQ thật do Floci bật; console gọi API quản lý của nó qua /api/mq
+// Real RabbitMQ broker started by Floci; the console calls its management API via /api/mq
 const USERNAME = "lcit";
-const PASSWORD = "lc-it-password-1"; // MQ đòi mật khẩu từ 12 ký tự
+const PASSWORD = "lc-it-password-1"; // MQ requires a password of at least 12 characters
 const auth = {
   authorization: `Basic ${Buffer.from(`${USERNAME}:${PASSWORD}`).toString("base64")}`,
 };
@@ -27,7 +27,7 @@ beforeAll(async () => {
     }),
   );
   brokerId = created.BrokerId;
-  // Console trả 409 BrokerNotReady cho tới khi broker RUNNING và API quản lý trả lời
+  // The console returns 409 BrokerNotReady until the broker is RUNNING and its management API answers
   await waitFor("RabbitMQ broker to answer through the console", async () => {
     const queues = await consoleApi("GET", `/api/mq/${brokerId}/queues`, { headers: auth });
     return queues.status === 200 ? queues.body : undefined;
@@ -61,7 +61,7 @@ describe("RabbitMQ through /api/mq", () => {
     });
     expect(created).toEqual({ status: 201, body: { name: queue } });
 
-    // Exchange mặc định định tuyến theo tên queue
+    // The default exchange routes by queue name
     const published = await consoleApi(
       "POST",
       `/api/mq/${brokerId}/exchanges/amq.default/publish`,
@@ -80,7 +80,7 @@ describe("RabbitMQ through /api/mq", () => {
       expect.objectContaining({ payload: '{"orderId":1}', routingKey: queue }),
     ]);
 
-    // Peek không lấy mất message: purge vẫn còn message để xoá, sau đó peek ra rỗng
+    // Peek doesn't consume: purge still has messages to remove, then peek is empty
     await consoleApi("DELETE", `/api/mq/${brokerId}/queues/${queue}/messages`, { headers: auth });
     const empty = await consoleApi("POST", `/api/mq/${brokerId}/queues/${queue}/peek`, {
       headers: auth,
@@ -92,9 +92,9 @@ describe("RabbitMQ through /api/mq", () => {
   it("lists publishable exchanges, the default one under an empty name", async () => {
     const { body } = await consoleApi("GET", `/api/mq/${brokerId}/exchanges`, { headers: auth });
     const names = body.map((exchange: { name: string }) => exchange.name);
-    // RabbitMQ đặt tên rỗng cho exchange mặc định; web hiện thành "(AMQP default)"
+    // RabbitMQ names the default exchange ""; the web shows it as "(AMQP default)"
     expect(names).toEqual(expect.arrayContaining(["", "amq.direct", "amq.topic"]));
-    // Exchange nội bộ không publish được nên bị lọc
+    // Internal exchanges can't be published to, so they are filtered out
     expect(names).not.toContain("amq.rabbitmq.trace");
   });
 

@@ -9,7 +9,6 @@ import { servicePath, services } from "./registry.ts";
 export const router = createBrowserRouter([
   {
     element: <Layout />,
-    // Lần tải đầu: chờ code của trang (tải lười) trước khi router vẽ Layout
     hydrateFallbackElement: <PageSpinner logo />,
     errorElement: (
       <Layout>

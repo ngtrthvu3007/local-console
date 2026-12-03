@@ -27,9 +27,6 @@ import {
 } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng đi xuyên các service trên UI: rule EventBridge → thêm state machine làm target → event tới →
-// execution chạy Lambda → DynamoDB → SQS → từ bảng Steps bấm sang từng service và thấy dấu vết thật.
-
 const names = {
   machine: uniqueName("flow-machine"),
   fn: uniqueName("flow-fn"),
@@ -130,7 +127,6 @@ test.afterAll(async () => {
 test("an event on the rule runs the state machine, and each step links to the service it used", async ({
   page,
 }) => {
-  // 1. Gắn state machine vào rule bằng UI
   await page.goto(`/eventbridge/rules/default/${names.rule}`);
   await page.getByRole("button", { name: "Add target" }).first().click();
   const dialog = page.getByRole("dialog");
@@ -139,7 +135,6 @@ test("an event on the rule runs the state machine, and each step links to the se
   await dialog.getByRole("button", { name: "Add target" }).click();
   await expect(flash(page)).toContainText("Added target");
 
-  // 2. Event tới rule → execution chạy
   await events.send(
     new PutEventsCommand({
       Entries: [
@@ -148,7 +143,6 @@ test("an event on the rule runs the state machine, and each step links to the se
     }),
   );
 
-  // 3. Từ target của rule sang state machine, mở execution vừa chạy
   await page.getByRole("link", { name: names.machine }).click();
   await expect(page.getByRole("heading", { level: 1, name: names.machine })).toBeVisible();
   await expect(async () => {
@@ -159,19 +153,16 @@ test("an event on the rule runs the state machine, and each step links to the se
   }).toPass({ timeout: 60_000 });
   await page.getByRole("table").getByRole("link").first().click();
 
-  // 4. Bảng Steps: ba bước, mỗi bước link tới service nó đã gọi
   for (const step of ["Enrich", "Save", "Tell"]) {
     await expect(page.getByRole("link", { name: step, exact: true })).toBeVisible();
   }
   await expect(page.getByText("Succeeded", { exact: true })).toHaveCount(4);
   const executionUrl = page.url();
 
-  // 5. Link DynamoDB → bảng, mục do state machine ghi
   await page.getByRole("link", { name: names.table }).click();
   await expect(page.getByRole("heading", { level: 1, name: names.table })).toBeVisible();
   await expect(page.getByText(ORDER_ID).first()).toBeVisible();
 
-  // 6. Link SQS → queue có message do bước Tell gửi
   await page.goto(executionUrl);
   await page.getByRole("link", { name: names.queue }).click();
   await expect(page.getByRole("heading", { level: 1, name: names.queue })).toBeVisible();

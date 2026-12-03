@@ -38,7 +38,7 @@ export interface KeyActionInput {
   days?: number;
 }
 
-// Key chỉ có policy tên "default"
+// A KMS key has a single policy, named "default"
 const DEFAULT_POLICY = "default";
 
 const listKeyEntries = (kms: KMSClient) =>
@@ -50,7 +50,7 @@ export const listAliases = (kms: KMSClient, keyId?: string) =>
 const describeKey = async (kms: KMSClient, key: string) =>
   (await kms.send(new DescribeKeyCommand({ KeyId: key }))).KeyMetadata;
 
-// ListKeys không có trạng thái / loại: local ít key (~30 kể cả AWS managed) nên DescribeKey từng key, song song
+// ListKeys has no state / type; Floci holds few keys (~30 incl. AWS managed), so describe each in parallel
 export async function listKeys(kms: KMSClient, manager: KeyManager): Promise<KeyRow[]> {
   const [entries, aliases] = await Promise.all([listKeyEntries(kms), listAliases(kms)]);
   const metas = await Promise.all(entries.map(({ KeyId = "" }) => describeKey(kms, KeyId)));
@@ -113,7 +113,7 @@ export async function createKey(kms: KMSClient, { usage, spec, alias, descriptio
   if (!keyId) throw new Error("Floci didn't return a key ID.");
   if (!alias) return { keyId };
 
-  // Key đã tạo: alias lỗi thì vẫn mở key và báo riêng, kẻo người dùng tạo lại thêm key
+  // The key already exists: if the alias fails, still open the key and report it separately so the user doesn't create another key
   try {
     await kms.send(new CreateAliasCommand({ AliasName: alias, TargetKeyId: keyId }));
     return { keyId };

@@ -34,13 +34,12 @@ const GENERAL_COLUMNS = 3;
 const PASSWORD_COLUMNS = 3;
 const EMAIL_COLUMNS = 2;
 
-// Không có policy thì không biết giá trị: hiện NOT_AVAILABLE, không bịa "No"
+// No policy means the value is unknown: show NOT_AVAILABLE rather than a made-up "No"
 const yesNo = (value?: boolean) => (value ? "Yes" : "No");
 
 export function DetailsTab({ pool }: { pool: UserPoolType }) {
   const { flociPublicUrl, flociInternalUrl } = useLoadedConfig();
   const follow = useFollow();
-  // Điện thoại: khối có URL/ARN dài để một cột, giống SQS
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
   const [editingEmail, setEditingEmail] = useState(false);
   const poolId = pool.Id ?? "";
@@ -62,7 +61,6 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
     { label: "Created", value: formatDate(pool.CreationDate) },
   ];
 
-  // App chạy trên máy dev gọi localhost:4566, app trong cùng compose gọi floci:4566
   const endpointItems: KeyValuePairsProps.Item[] = [
     { label: "Issuer", value: copyable(issuerUrl(flociPublicUrl, poolId)) },
     ...Object.entries({

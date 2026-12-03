@@ -5,7 +5,6 @@ import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.t
 import { useDynamoDbService } from "./useDynamoDbService.ts";
 
 const tablesQueryKey = ["dynamodb", "tables"];
-// Mọi query về một bảng (chi tiết, item, TTL, stream…) nằm dưới key này
 export const tableQueryKey = (table: string, part: string) => ["dynamodb", "table", table, part];
 const DETAILS = "details";
 
@@ -31,7 +30,7 @@ export function useTable(table: string) {
   });
 }
 
-// Trả promise để nút giữ loading tới khi dữ liệu mới về
+// Return the promise so the button stays loading until fresh data arrives
 export function useInvalidateTable() {
   const queryClient = useQueryClient();
 

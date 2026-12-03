@@ -7,7 +7,7 @@ import { useS3Service } from "./useS3Service.ts";
 
 const REFERENCES = "references";
 
-// Floci không dọn tham chiếu khi xóa nên cảnh báo trước; local ít resource nên quét hết khi mở modal
+// Floci doesn't clean up references on delete, so warn first; few local resources, so scan all on open
 export function useReferencedNames(items: readonly { name: string; arn: string }[]) {
   const s3 = useS3Service();
   const sns = useSnsService();

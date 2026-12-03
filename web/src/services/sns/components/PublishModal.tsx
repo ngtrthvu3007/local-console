@@ -21,7 +21,6 @@ import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
 const TYPE_OPTIONS = ATTRIBUTE_DATA_TYPES.map((type) => ({ value: type }));
 
-// Khung hẹp: name một hàng, type + value + nút xóa hàng dưới để ô type không bị cắt chữ
 const ATTRIBUTE_ROW_COLUMNS = [
   { colspan: { default: 12, xs: 4 } },
   { colspan: { default: 5, xs: 3 } },
@@ -29,11 +28,9 @@ const ATTRIBUTE_ROW_COLUMNS = [
   { colspan: { default: 2, xs: 1 } },
 ];
 
-// SNS không báo message đi tới subscription nào
 const DELIVERY_HINT =
   "To check delivery, peek the subscribed queues or open the function's Monitor tab.";
 
-// Chỉ mount khi mở. Publish xong vẫn giữ modal và nội dung để gửi tiếp
 export function PublishModal({ topic, onDismiss }: { topic: Topic; onDismiss: () => void }) {
   const publish = usePublish(topic);
 

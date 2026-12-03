@@ -60,7 +60,7 @@ export function useCreateGroup(poolId: string) {
 export function useDeleteGroups(poolId: string) {
   const cognito = useCognitoService();
 
-  // Không refetch chi tiết group vừa xóa (sẽ 404); khối Groups của user thì phải làm mới kẻo còn hiện group đã xóa
+  // Don't refetch the deleted group's detail (404), but refresh the user's Groups block or it still shows the deleted group
   return useInvalidatingMutation(
     (groups: string[]) => cognito.deleteGroups(poolId, groups),
     groupsQueryKey(poolId),
@@ -71,7 +71,6 @@ export function useDeleteGroups(poolId: string) {
 export function useSetMembership(poolId: string) {
   const cognito = useCognitoService();
 
-  // Làm mới cả hai phía: bảng thành viên của group và khối Groups của user
   return useInvalidatingMutation(
     (change: MembershipChange) => cognito.setMembership(poolId, change),
     membersKeyPrefix(poolId),

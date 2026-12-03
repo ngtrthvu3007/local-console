@@ -6,7 +6,7 @@ test.describe("mobile refresh button shape", () => {
   for (const width of [320, 390, 430]) {
     test(`refresh stays square and centered at ${width}px`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height: 844 });
-      // Trang danh sách gộp Refresh vào menu ▾ trên phone (alignment.spec kiểm); chỉ Home còn nút icon riêng.
+      // List pages fold Refresh into the ▾ menu on phones (alignment.spec covers it); only Home keeps a separate icon button.
       for (const path of ["/"]) {
         await test.step(path, async () => {
           await page.goto(path);

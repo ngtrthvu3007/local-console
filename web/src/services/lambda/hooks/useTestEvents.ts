@@ -3,7 +3,6 @@ import { z } from "zod";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { readStorage, writeStorage } from "@shared/storage.ts";
 
-// Tên event → JSON. Lưu trong localStorage theo region + function: xóa dữ liệu trình duyệt là mất
 const savedTestEventsSchema = z.record(z.string(), z.string()).catch({});
 type SavedTestEvents = z.infer<typeof savedTestEventsSchema>;
 

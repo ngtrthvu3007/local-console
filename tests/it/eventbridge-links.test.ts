@@ -19,9 +19,6 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Luồng nối EventBridge → Lambda (trang Lambda › Triggers hiện rule và schedule từ ListTargetsByRule):
-// rule trỏ tới function thì PutEvents chạy function với đúng event, và ARN đích đọc lại được
-
 const functionName = uniqueName("fn");
 const ruleName = uniqueName("rule");
 const SOURCE = "lc.it.links";

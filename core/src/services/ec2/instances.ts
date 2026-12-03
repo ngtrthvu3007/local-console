@@ -7,7 +7,6 @@ export const stateOf = (instance: Instance) => instance.State?.Name ?? "";
 
 const nameTag = (tags: Tag[] | undefined) => tags?.find((tag) => tag.Key === NAME_TAG_KEY)?.Value;
 
-// Instance không có tag Name thì hiện "—", như AWS
 export const instanceName = (instance: Instance) => nameTag(instance.Tags) || NOT_AVAILABLE;
 
 export const isTransitional = (instance: Instance) =>
@@ -21,7 +20,6 @@ export const INSTANCE_ACTIONS = {
 } as const;
 export type InstanceAction = (typeof INSTANCE_ACTIONS)[keyof typeof INSTANCE_ACTIONS];
 
-// Giống AWS: khóa action không hợp lệ với state
 export const ACTION_ALLOWED: Record<InstanceAction, (state: string) => boolean> = {
   stop: (state) => state === INSTANCE_STATES.running,
   start: (state) => state === INSTANCE_STATES.stopped,

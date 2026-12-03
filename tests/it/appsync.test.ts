@@ -38,9 +38,6 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Hành vi AppSync của Floci mà trang AppSync dựa vào (spec AppSync mục 7): schema bất đồng bộ, resolver JS
-// trên DynamoDB / Lambda, pipeline, query qua proxy bằng API key, Floci không chặn xóa thứ đang dùng
-
 const HTTP_UNAUTHORIZED = 401;
 const SCHEMA = `
 type Todo { id: ID! title: String }
@@ -146,7 +143,6 @@ const HELLO = `export function request(ctx) { return { payload: "hi" }; }
 ${RESPONSE}`;
 const PASSWORD = "Passw0rd!x";
 
-// API auth Cognito (mặc định) + IAM (phụ), field hello trả "hi" qua data source NONE
 async function cognitoApi(userPoolId: string, region: string) {
   const { graphqlApi } = await appsync.send(
     new CreateGraphqlApiCommand({
@@ -189,7 +185,7 @@ describe("appsync", () => {
     const { schema } = await appsync.send(
       new GetIntrospectionSchemaCommand({ apiId, format: "SDL" }),
     );
-    // Floci bọc SDL trong JSON {"schema":{"definition"}} (AWS trả SDL trơn): console phải gỡ
+    // Floci wraps the SDL in JSON {"schema":{"definition"}} (AWS returns plain SDL): the console must unwrap it
     expect(JSON.parse(new TextDecoder().decode(schema)).schema.definition).toContain("addTodo");
   });
 

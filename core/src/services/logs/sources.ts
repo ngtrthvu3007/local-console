@@ -20,10 +20,10 @@ interface LogSource {
 
 const SEGMENT_SEPARATOR = "/";
 const wholeRest = (rest: string) => rest;
-// <prefix><id>/<loại log>: id là đoạn đầu
+// <prefix><id>/<log type>: the id is the first segment
 const firstSegment = (rest: string) => rest.split(SEGMENT_SEPARATOR)[0];
 
-// Chỉ tách tên, không gọi API: resource không còn thì trang đích tự báo not found
+// Name parsing only, no API call: a missing resource shows not found on its own page
 const SOURCES: {
   prefix: string;
   label: LogSource["label"];
@@ -65,10 +65,9 @@ export interface Destination {
   name: string;
 }
 
-// Service nằm ở đoạn thứ 3 của ARN: arn:aws:<service>:…
+// The service is the 3rd ARN segment: arn:aws:<service>:…
 const ARN_SERVICE_INDEX = 2;
 
-// Đích của subscription filter: Lambda / Kinesis có trang để link, đích khác hiện nguyên ARN
 export function destinationOf(arn: string): Destination {
   const service = arn.split(ARN_SEPARATOR)[ARN_SERVICE_INDEX];
   if (service === "lambda") return { kind: "lambda", name: functionNameOfArn(arn) };

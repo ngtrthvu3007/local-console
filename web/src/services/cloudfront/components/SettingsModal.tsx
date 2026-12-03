@@ -22,7 +22,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở; điền từ cấu hình trang đang có, lưu thì đọc lại cấu hình mới nhất (spec 4)
 export function SettingsModal({ id, config, onDismiss }: Props) {
   const update = useUpdateDistribution(id);
   const form = useZodForm(settingsSchema, {

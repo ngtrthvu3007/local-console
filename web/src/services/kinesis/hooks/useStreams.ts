@@ -45,7 +45,7 @@ export function useCreateStream() {
   );
 }
 
-// Data viewer không tự tải lại sau khi gửi: người dùng bấm Get records
+// No invalidation: the Data viewer only reloads when the user clicks Get records
 export function usePutRecord(stream: string) {
   const kinesis = useKinesisService();
 
@@ -67,7 +67,7 @@ export function useStreamsWithTriggers(streams: readonly Pick<StreamRow, "name" 
 export function useDeleteStreams() {
   const kinesis = useKinesisService();
 
-  // Không tải lại chi tiết: stream vừa xóa thành "not found", gỡ modal trước khi kịp về danh sách
+  // Don't refetch the details: the deleted stream turns "not found" and unmounts the modal before it navigates back
   return useInvalidatingMutation(
     (names: readonly string[]) => kinesis.deleteStreams(names),
     streamsQueryKey,

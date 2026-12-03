@@ -11,10 +11,9 @@ interface Props {
   onChange: (items: KeyValue[]) => void;
   keyError: (index: number) => string | undefined;
   valueError?: (index: number) => string | undefined;
-  itemLabel?: string; // tên một dòng trên nút thêm và khi trống, vd: "environment variable"
+  itemLabel?: string;
 }
 
-// Không gắn với form cụ thể: nơi dùng bọc bằng Controller của field mảng (Secrets Manager, KMS)
 export function KeyValueEditor(props: Props) {
   const { items, onChange, keyError, valueError, itemLabel = "row" } = props;
 

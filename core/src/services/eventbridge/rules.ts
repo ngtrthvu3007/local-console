@@ -11,7 +11,6 @@ export interface Rule {
   enabled: boolean;
 }
 
-// Hình chung của một phần tử ListRules và kết quả DescribeRule
 interface RuleLike {
   Name?: string;
   EventBusName?: string;

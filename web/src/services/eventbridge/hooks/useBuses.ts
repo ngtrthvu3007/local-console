@@ -2,18 +2,16 @@ import { useMutation, useQuery, type QueryClient, type QueryKey } from "@tanstac
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useEventBridgeService } from "./useEventBridgeService.ts";
 
-// Mọi query của EventBridge nằm dưới key gốc này
 export const EVENTBRIDGE_QUERY_ROOT = "eventbridge";
 const busesQueryKey = [EVENTBRIDGE_QUERY_ROOT, "buses"];
 
-// Mọi thay đổi của EventBridge kéo theo nhiều nơi (số target ở danh sách rule, khối liên kết ở
-// Lambda / SQS / SNS), nên làm mới cả nhóm
+// EventBridge changes show up in many places (target counts in the rule list, linked blocks in Lambda / SQS / SNS), so refresh the whole group
 export const EVENTBRIDGE_QUERY_KEY = [EVENTBRIDGE_QUERY_ROOT];
 
 const startsWith = (key: QueryKey, prefix: QueryKey) =>
   prefix.every((part, index) => key[index] === part);
 
-// Trừ chi tiết của resource vừa xóa: trang còn mở sẽ gọi lại và nhận 404
+// Except the deleted resource's detail: a still-open page would refetch it and get 404
 export const invalidateExcept = (queryClient: QueryClient, deleted: QueryKey[]) =>
   queryClient.invalidateQueries({
     queryKey: [EVENTBRIDGE_QUERY_ROOT],

@@ -1,6 +1,6 @@
-// Sửa mà giữ function cũ thì không thêm quyền lại: trùng statement Lambda trả 409,
-// trình duyệt ghi console.error dù console bỏ qua lỗi đó.
-// sameTarget = false: SourceArn đổi (route key mới) nên phải cấp lại dù function như cũ
+// Keeping the same function on edit skips the grant: a duplicate statement makes Lambda return 409,
+// which the browser logs as console.error.
+// sameTarget = false: the SourceArn changed (new route key), so grant again even for the same function
 export const grantIfChanged = <T extends { grant: boolean; functionArn: string }>(
   values: T,
   currentArn = "",

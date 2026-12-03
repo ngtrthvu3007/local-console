@@ -25,7 +25,7 @@ export interface CreateBucketInput {
   name: string;
   versioning: boolean;
   tags: KeyValue[];
-  kmsKeyId?: string; // có (kể cả "" = aws/s3) thì đặt mã hóa mặc định SSE-KMS
+  kmsKeyId?: string; // set (even "" = aws/s3) to enable SSE-KMS default encryption
 }
 
 export interface DeleteBucketInput {
@@ -100,7 +100,7 @@ export async function deleteBucket(s3: S3Client, { bucket, emptyFirst }: DeleteB
   await s3.send(new DeleteBucketCommand({ Bucket: bucket }));
 }
 
-// Chỉ đếm bản hiện tại của object, giống "Calculate total size" của AWS
+// Counts current versions only, like AWS "Calculate total size"
 export async function bucketTotals(s3: S3Client, bucket: string): Promise<BucketTotals> {
   const objects = await collectPages(
     paginateListObjectsV2({ client: s3 }, { Bucket: bucket }),

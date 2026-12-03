@@ -12,7 +12,7 @@ export const restInvokeUrl = (base: string, apiId: string, stage: string) =>
   `${base}/${RESTAPIS_SEGMENT}/${apiId}/${stage}/${USER_REQUEST_SEGMENT}/`;
 
 export const webSocketUrl = (publicUrl: string, region: string, apiId: string, stage: string) => {
-  // Cổng mặc định (80 / 443) thì URL.port rỗng, không được để dư ":"
+  // URL.port is empty for default ports (80 / 443); avoid a trailing ":"
   const { port } = new URL(publicUrl);
   return `${WEBSOCKET_SCHEME}${apiId}.${EXECUTE_API_SEGMENT}.${region}.${FLOCI_HOSTNAME}${port && `:${port}`}/${stage}`;
 };
@@ -25,7 +25,7 @@ const PATH_PARAM = /\{([^{}+]+)(\+?)\}/g;
 export const pathParamsOf = (resourcePath: string) =>
   [...resourcePath.matchAll(PATH_PARAM)].map((m) => ({ name: m[1], greedy: m[2] === "+" }));
 
-// {x} mã hóa cả "/"; {x+} giữ "/" làm dấu tách đoạn
+// {x} encodes "/" too; greedy {x+} keeps "/" as a path separator
 export const buildTestPath = (resourcePath: string, params: Record<string, string>) =>
   resourcePath.replace(PATH_PARAM, (_, name: string, greedy: string) => {
     const value = params[name] ?? "";

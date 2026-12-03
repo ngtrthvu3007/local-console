@@ -33,7 +33,7 @@ export const createQueueSchema = z
 
 export type CreateQueueForm = z.input<typeof createQueueSchema>;
 
-// Giá trị ban đầu của form; MCP dùng làm mặc định cho trường agent không gửi
+// Form initial values; MCP uses them as defaults for fields the agent omits
 export const CREATE_QUEUE_DEFAULTS = {
   type: "standard",
   contentBasedDedup: false,
@@ -88,7 +88,7 @@ export const sendMessageSchema = ({ fifo, contentBasedDedup, maxMessageSize }: S
         addIssue("body", `The body must be at most ${formatBytes(maxMessageSize)}.`);
 
       if (!fifo) return;
-      // Chặn trước khi gửi, SQS trả MissingParameter
+      // Check before sending; SQS would return MissingParameter
       if (!values.groupId) addIssue("groupId", "Enter a message group ID.");
       if (!contentBasedDedup && !values.dedupId)
         addIssue("dedupId", "Enter a deduplication ID, or turn on content-based deduplication.");

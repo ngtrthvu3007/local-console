@@ -11,7 +11,6 @@ export interface IndexKeys {
   sortKey?: KeyAttribute;
 }
 
-// Key của bảng, hoặc của GSI/LSI tên indexName; kiểu lấy từ AttributeDefinitions của bảng
 export function keySchemaOf(table: TableDescription, indexName?: string): IndexKeys {
   const indexes = [...(table.GlobalSecondaryIndexes ?? []), ...(table.LocalSecondaryIndexes ?? [])];
 
@@ -35,7 +34,6 @@ export function keySchemaOf(table: TableDescription, indexName?: string): IndexK
   };
 }
 
-// Key của bảng/index theo thứ tự partition key rồi sort key (nếu có)
 export const keyAttributesOf = (keys: IndexKeys) =>
   [keys.partitionKey, keys.sortKey].filter((key) => key !== undefined);
 

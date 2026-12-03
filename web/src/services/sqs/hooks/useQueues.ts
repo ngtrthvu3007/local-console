@@ -20,8 +20,6 @@ export const queueQueryKey = (queue: string, part?: string) =>
 const DETAILS = "details";
 const DLQ_SOURCES = "dlq-sources";
 
-// Nơi khác tham chiếu tới queue (S3 rule, SNS subscription, DLQ…) còn trỏ được không.
-// Query option dùng chung: trang service khác truyền facade SQS của nó
 export const queueExistsQuery = (sqs: Pick<SqsService, "getQueue">, name: string) =>
   existsQuery(queueQueryKey(name, "exists"), () => sqs.getQueue(name), isQueueMissing);
 
@@ -100,7 +98,7 @@ export function useUpdateSettings(queue: Queue) {
 export function useUpdateRedrivePolicy(queue: Queue) {
   const sqs = useSqsService();
 
-  // Khối "DLQ of" của queue đích cũng đổi, nên làm mới mọi query của SQS
+  // The target queue's "DLQ of" block changes too, so refresh every SQS query
   return useInvalidatingMutation(
     (policy?: RedrivePolicy) => sqs.updateRedrivePolicy(queue, policy),
     [SQS_QUERY_ROOT],

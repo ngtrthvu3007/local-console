@@ -25,7 +25,6 @@ import { createQueueSchema, publishSchema } from "@localconsole/core/mq";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 import { z } from "zod";
 
-// Số message peek theo giới hạn trong contract của API RabbitMQ (server)
 const peekSchema = z.object({ count: wholeNumberIn(PEEK_COUNT) });
 
 export const exchangeLabel = (name: string) => name || DEFAULT_EXCHANGE_LABEL;
@@ -36,7 +35,6 @@ interface BrokerProps {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function CreateQueueModal({ broker, authorization, onDismiss }: BrokerProps) {
   const createQueue = useCreateQueue(broker, authorization);
   const form = useZodForm(createQueueSchema, { name: "", durable: true });
@@ -71,7 +69,7 @@ export function CreateQueueModal({ broker, authorization, onDismiss }: BrokerPro
   );
 }
 
-// Chỉ mount khi mở. Mở từ một queue thì gửi thẳng vào queue đó qua exchange mặc định
+// Opened from a queue: publish straight to it via the default exchange
 export function PublishModal({
   broker,
   authorization,
@@ -97,7 +95,7 @@ export function PublishModal({
     publish.mutate(
       values,
       notifyOutcome({
-        // RabbitMQ vẫn nhận message dù không vào queue nào: báo rõ để dev kiểm tra routing key
+        // RabbitMQ accepts messages that reach no queue: say so, so the dev checks the routing key
         success: (result) =>
           result.routed
             ? "Published message"
@@ -156,7 +154,6 @@ function MessageCard({ message, position }: { message: PeekedMessage; position: 
     >
       <ColumnLayout columns={1}>
         <Box variant='code'>
-          {/* Payload JSON thì format để dễ đọc (chỉ xem, không lưu lại nên không đổi dữ liệu) */}
           <pre style={preStyle}>{reformatJson(message.payload)}</pre>
         </Box>
         {Object.keys(message.properties).length > 0 && (
@@ -172,7 +169,7 @@ function MessageCard({ message, position }: { message: PeekedMessage; position: 
   );
 }
 
-// Chỉ mount khi mở. Xem trước: lấy rồi trả lại queue, message không mất
+// Peek gets messages and requeues them, nothing is lost
 export function PeekModal({
   broker,
   authorization,
@@ -182,7 +179,6 @@ export function PeekModal({
   const peek = usePeek(broker, authorization);
   const form = useZodForm(peekSchema, { count: String(PEEK_COUNT.default) });
   const run = form.handleSubmit(({ count }) => peek.mutate({ queue, count }));
-  // Mở modal là xem ngay với số mặc định
   useRunOnMount(() => peek.mutate({ queue, count: PEEK_COUNT.default }));
 
   const messages = peek.data ?? [];

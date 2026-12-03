@@ -16,7 +16,7 @@ export async function listSms(baseUrl: string, region: string) {
   return newestInRegion(body.messages, region);
 }
 
-// DELETE /_aws/sns của Floci chỉ có xóa hết tin của mọi region, không nhận ?id= như SES (spec SMS 7 #2)
+// Floci's DELETE /_aws/sns only clears every region's messages; it doesn't take ?id= like SES
 export const clearSms = (baseUrl: string) =>
   fetchJson(flociUrl(baseUrl, FLOCI_ENDPOINTS.snsSms), { method: "DELETE" });
 

@@ -12,13 +12,11 @@ const EMAIL_EDIT_HINT = "Floci sets email_verified to false and emails a code.";
 interface Props {
   poolId: string;
   username: string;
-  // Sửa: tên cố định. Thêm: chọn trong addableNames
   editing?: { name: string; value: string };
   addableNames: string[];
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function AttributeModal({ poolId, username, editing, addableNames, onDismiss }: Props) {
   const update = useUpdateUserAttributes(poolId, username);
 

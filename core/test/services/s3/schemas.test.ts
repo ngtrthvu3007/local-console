@@ -5,7 +5,7 @@ import {
   uploadEncryptionSchema,
 } from "#services/s3/schemas.ts";
 
-// Metadata đi trong header HTTP: chữ Việt làm trình duyệt ném lỗi trước khi gửi request
+// Metadata travels in HTTP headers: non-Latin-1 text (e.g. Vietnamese) makes the browser throw before sending
 describe("metadataSchema", () => {
   const parse = (key: string, value: string) =>
     metadataSchema.safeParse({ contentType: "text/plain", entries: [{ key, value }] }).success;

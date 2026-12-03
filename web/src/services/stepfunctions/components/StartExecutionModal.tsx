@@ -18,7 +18,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Chạy xong mở thẳng chi tiết execution (spec 3.3)
 export function StartExecutionModal({ machineArn, onDismiss }: Props) {
   const navigate = useNavigate();
   const start = useStartExecution(machineArn);

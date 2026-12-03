@@ -21,7 +21,6 @@ const executionQueryKey = (arn: string, part: string) => [
   part,
 ];
 
-// Còn execution chạy dở thì hỏi lại đều, hết thì thôi
 const pollWhile = (running: boolean | undefined) => (running ? EXECUTION_POLL_INTERVAL_MS : false);
 
 export function useExecutionList(machineArn: string, statusFilter: ExecutionStatus | "") {
@@ -55,7 +54,7 @@ export function useExecutionHistory(arn: string, running: boolean) {
     refetchInterval: pollWhile(running),
   });
 
-  // Lần hỏi history cuối có thể thiếu event cuối, nên hỏi thêm một lần khi execution xong
+  // The last history poll may miss the final event, so fetch once more when the execution ends
   const { refetch } = query;
 
   useEffect(() => {

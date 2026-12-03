@@ -19,7 +19,6 @@ import {
 import { useSecretValue } from "../hooks/useSecrets.ts";
 import { EditSecretValueModal } from "./EditSecretValueModal.tsx";
 
-// Như bảng biến môi trường của Lambda: khung hẹp thành dòng hai tầng, giá trị dài xuống dòng
 const ENTRY_COLUMNS: TableProps.ColumnDefinition<KeyValue>[] = [
   {
     id: "key",
@@ -37,10 +36,9 @@ export function SecretValue({ name }: { name: string }) {
   const value = useSecretValue(name, retrieved);
   const text = value.data?.SecretString;
   const entries = text === undefined ? undefined : keyValueOf(text);
-  // Giá trị không phải key/value phẳng thì chỉ có Plaintext
   const shownView = entries ? view : "plaintext";
 
-  // Một nút nên để nút thường (như ConfigurationTab của Lambda): ActionBar sẽ giấu nó vào menu trên phone
+  // A single plain button (like Lambda's ConfigurationTab): ActionBar would hide it in a menu on phones
   const action = retrieved ? (
     <Button disabled={text === undefined} onClick={() => setEditing(true)}>
       Edit value

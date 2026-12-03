@@ -64,7 +64,6 @@ export function StateMachineList() {
       cell: (machine) => formatDate(machine.createdAt),
     },
   ];
-  // Khung hẹp: tầng 1 là tên, tầng 2 là type · ngày tạo
   const compactColumns: TableProps.ColumnDefinition<StateMachine>[] = [
     {
       ...nameColumn,

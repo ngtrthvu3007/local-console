@@ -12,7 +12,7 @@ interface RecordsPage {
   atEnd: boolean;
 }
 
-// Như Data viewer của AWS: Get records từ vị trí đã chọn, Next records đọc tiếp; không tự tải lại
+// Manual like the AWS Data viewer: no automatic refetch
 export function useRecords(stream: string) {
   const kinesis = useKinesisService();
   const [page, setPage] = useState<RecordsPage>();
@@ -21,8 +21,8 @@ export function useRecords(stream: string) {
     mutationFn: (from: DataViewerForm | string) => kinesis.readRecords(stream, from),
     onSuccess: ({ fresh, records, nextIterator }) =>
       setPage((previous) =>
-        // Next records hết record: giữ trang đang xem, chỉ khóa nút. Lần đọc mới rỗng (vd Latest)
-        // vẫn cho Next records để thấy record gửi tới sau
+        // An exhausted Next records keeps the current page and only disables the button. A fresh empty read
+        // (e.g. Latest) still allows Next records, to catch records sent later
         !fresh && !records.length && previous
           ? { ...previous, atEnd: true }
           : { records, nextIterator, atEnd: !nextIterator },

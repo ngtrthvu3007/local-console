@@ -12,7 +12,7 @@ export function useLogGroups(prefix: string) {
   });
 }
 
-// Key riêng (không dùng chung với danh sách) để khi xóa có thể bỏ qua query của chính group đó
+// Own key, separate from the list, so deleting can skip this group's query
 export function useLogGroup(name: string) {
   const logs = useLogsService();
 
@@ -35,9 +35,9 @@ export function useDeleteLogGroups() {
   return useMutation({
     mutationFn: logs.deleteLogGroups,
     onSuccess: (_result, names) => {
-      // Không tải lại query của chính group vừa xóa (chi tiết, stream, filter, event): Floci trả 400, và
-      // trang chi tiết chuyển sang not found, gỡ modal xóa trước khi kịp quay về danh sách. Chúng vốn
-      // đã cũ (staleTime 0) nên mount lần sau tự tải lại
+      // Skip refetching the deleted group's queries (details, streams, filters, events): Floci returns 400
+      // and the detail page flips to not found, unmounting the delete modal before it navigates back.
+      // They're already stale (staleTime 0), so the next mount refetches
       const ofDeleted = (query: Query) =>
         query.queryKey[1] !== LOGS_KEYS.groups && names.includes(String(query.queryKey[2]));
       return queryClient.invalidateQueries({

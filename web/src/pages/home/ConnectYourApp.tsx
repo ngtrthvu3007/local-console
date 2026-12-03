@@ -7,8 +7,7 @@ import { TerminalBlock } from "@shared/components/TerminalBlock.tsx";
 import { AWS_TEST_CREDENTIALS } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 
-// SDK JS v3 đọc AWS_REGION, boto3 chỉ đọc AWS_DEFAULT_REGION (thiếu là
-// NoRegionError, đã gặp khi chạy code mẫu Python): ghi cả hai
+// SDK v3 reads AWS_REGION but boto3 only AWS_DEFAULT_REGION (NoRegionError otherwise): set both
 const environmentFor = (endpoint: string, region: string) =>
   [
     `AWS_ENDPOINT_URL=${endpoint}`,
@@ -20,8 +19,7 @@ const environmentFor = (endpoint: string, region: string) =>
 
 const COPY_ENVIRONMENT_LABEL = "Copy environment variables";
 
-// Cùng ô terminal với lệnh trên trang Floci tắt; ghi chú nhỏ bên dưới như ở đó.
-// Tab tắt padding nội dung nên tự chừa khoảng dưới thanh tab. Card "Connect your AI agent" dùng chung
+// Tabs have no content padding, so add the gap below the tab bar here
 export function TabCodeBlock({
   code,
   note,

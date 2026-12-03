@@ -16,7 +16,7 @@ export type ApiGatewaySource = { apiId: string; stage: string; method: string; p
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-// Policy do người dùng nhập có thể sai định dạng nên không tin kiểu
+// The policy can be user-written and malformed, so don't trust its shape
 function statementsOf(policy: string): unknown[] {
   let parsed: unknown;
   try {
@@ -58,7 +58,7 @@ export function apiGatewaySourcesOf(policy: string): ApiGatewaySource[] {
       .join(":")
       .split("/");
     const path = rest.length ? `/${rest.join("/")}` : "";
-    // Gộp bản test-invoke-stage CDK thêm vào: stage không nằm trong khóa
+    // Stage is left out of the key to merge the test-invoke-stage copy CDK adds
     const key = `${apiId}|${method}|${path}`;
     if (!found.has(key)) found.set(key, { apiId, stage, method, path });
   }
@@ -76,13 +76,12 @@ const STATEMENT_ID_REPLACEMENT = "_";
 const methodPart = (method: string) => (method === ANY_METHOD ? ARN_WILDCARD : method);
 const pathPart = (path: string) => path.replace(/^\//, "");
 
-// Phần sau "<apiId>/" của SourceArn, cùng dạng AWS console tạo (stage luôn là *)
+// Same shape the AWS console creates (stage is always *)
 function sourcePath(target: PermissionTarget) {
   if (target.kind === "authorizer") return `${AUTHORIZERS_ARN_SEGMENT}/${target.authorizerId}`;
   if (target.kind === "method") {
     return `${ARN_WILDCARD}/${methodPart(target.method)}/${pathPart(target.path)}`;
   }
-  // Route không có dấu cách ($default, $connect, route WebSocket) đứng thay cho method
   const [method, path] = target.routeKey.split(ROUTE_KEY_SEPARATOR);
   return path === undefined
     ? `${ARN_WILDCARD}/${method}`
@@ -92,8 +91,8 @@ function sourcePath(target: PermissionTarget) {
 export const executeApiSourceArn = (region: string, apiId: string, target: PermissionTarget) =>
   `${EXECUTE_API_ARN_PREFIX}${region}:${FLOCI_ACCOUNT_ID}:${apiId}/${sourcePath(target)}`;
 
-// Cùng API + method / route / authorizer ra cùng ID: gắn lại không thêm statement trùng
-// FNV-1a 32 bit: hai SourceArn khác nhau vẫn ra ID khác dù phần đọc được bị thay ký tự / cắt bớt
+// Same API + method / route / authorizer gives the same ID, so re-attaching adds no duplicate statement.
+// FNV-1a keeps IDs distinct even when the readable part is sanitized or truncated
 const FNV_OFFSET = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;
 const HASH_RADIX = 36;

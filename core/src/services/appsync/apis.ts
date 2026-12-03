@@ -29,21 +29,17 @@ import {
 } from "./constants.ts";
 import type { FunctionForm, ResolverForm } from "./schemas.ts";
 
-// Hàm thuần của trang AppSync: endpoint, đọc SDL, operation, lỗi schema, "đang dùng", auth
-
 // ---------- Endpoint ----------
 
-// Floci trả host FLOCI_HOSTNAME (localhost.floci.io); app trên máy dev dùng địa chỉ Floci đã cấu hình
+// Floci returns the FLOCI_HOSTNAME host (localhost.floci.io); apps on the dev machine use the configured Floci address
 export const localEndpoint = (flociPublicUrl: string, graphqlUri: string) =>
   new URL(new URL(graphqlUri).pathname, flociPublicUrl).toString();
 
-// Trình duyệt gửi query qua proxy của console: cùng origin, không CORS (spec 7 #16)
+// Queries go through the console proxy (same origin) to avoid CORS
 export const proxyGraphqlUrl = (proxyBase: string, graphqlUri: string) =>
   `${proxyBase}${new URL(graphqlUri).pathname}`;
 
-// ---------- Đọc schema ----------
-
-// Scalar và directive riêng của AppSync: graphql-js không biết, SDL dùng chúng sẽ không đọc được
+// graphql-js doesn't know AppSync's scalars and directives; SDL using them won't parse without these
 const APPSYNC_PRELUDE = `
 scalar AWSDate
 scalar AWSTime
@@ -73,7 +69,7 @@ const rootOrder = (name: string) => {
   return index < 0 ? ROOT_TYPES.length : index;
 };
 
-// ListTypes của Floci luôn rỗng (spec 7 #2): đọc type / field từ SDL. null = SDL không đọc được
+// Floci's ListTypes is always empty, so read types / fields from the SDL. null = unparseable SDL
 export function readSchema(sdl: string): SchemaType[] | null {
   try {
     const schema = buildSchema(`${APPSYNC_PRELUDE}\n${sdl}`);
@@ -91,7 +87,7 @@ interface WrappedSchema {
   schema?: { definition?: unknown };
 }
 
-// AWS trả SDL trơn; Floci bọc trong JSON {"schema":{"definition":"…"}} nên SDK nhận cả chuỗi JSON
+// AWS returns plain SDL; Floci wraps it in JSON {"schema":{"definition":"…"}}
 export function sdlOfIntrospection(text: string): string {
   try {
     const parsed: WrappedSchema = JSON.parse(text);
@@ -107,7 +103,6 @@ export interface Operation {
   kind: "query" | "mutation" | "subscription";
 }
 
-// Operation trong editor Queries; cú pháp sai → [] (Floci báo lỗi cụ thể khi chạy)
 export function operationsOf(document: string): Operation[] {
   try {
     return parse(document).definitions.flatMap((definition) =>
@@ -125,16 +120,13 @@ export function parseVariables(text: string): { value?: Record<string, unknown>;
   return error ? { error } : { value: JSON.parse(text.trim() || "{}") };
 }
 
-// ---------- Lỗi lưu schema ----------
-
-// "Unknown type Foo [@28:1]": số dòng của Floci lệch ~27 dòng (spec 7 #3) nên bỏ
+// Floci's line numbers in "Unknown type Foo [@28:1]" are off by ~27, so drop them
 const LOCATION_SUFFIX = /\s*\[@\d+:\d+\]/g;
 
 interface SchemaErrorDetails {
   detail?: { codeErrors?: { value?: string }[] };
 }
 
-// details là chuỗi JSON có codeErrors; chuỗi khác hiện nguyên văn
 export function schemaErrors(details?: string): string[] {
   if (!details) return [];
 
@@ -149,8 +141,6 @@ export function schemaErrors(details?: string): string[] {
   }
 }
 
-// ---------- Bảng Resolvers ----------
-
 export interface ResolverRow {
   typeName: string;
   fieldName: string;
@@ -158,8 +148,7 @@ export interface ResolverRow {
   notInSchema: boolean;
 }
 
-// Field của Query / Mutation / Subscription luôn có dòng (để gắn resolver); type khác chỉ dòng có
-// resolver. Resolver trên field không còn trong schema (Floci nhận, spec 7 #7) vẫn hiện
+// Resolvers on fields no longer in the schema (Floci accepts them) still get a row
 export function resolverRows(
   types: readonly SchemaType[],
   resolvers: readonly Resolver[],
@@ -167,7 +156,6 @@ export function resolverRows(
   const byType = (typeName: string) =>
     resolvers.filter((resolver) => resolver.typeName === typeName);
 
-  // Resolver chỉ được tra theo type có trong schema nên không có resolver của type đã xóa
   const rows = types.flatMap(({ name, fields }) => {
     const own = byType(name);
     const find = (field: string) => own.find((resolver) => resolver.fieldName === field);
@@ -196,7 +184,6 @@ export function resolverRows(
 
 type CodeForm = Pick<ResolverForm, "runtime" | "code" | "request" | "response">;
 
-// JS: runtime + code; VTL: hai template (response trống thì không gửi)
 const codeInput = ({ runtime, code, request, response }: CodeForm) =>
   runtime === RUNTIMES.js
     ? { runtime: { ...JS_RUNTIME }, code }
@@ -219,7 +206,6 @@ export function resolverInput(
     typeName,
     fieldName,
     kind: form.kind,
-    // Thứ tự dòng = thứ tự chạy; dòng chưa chọn function thì bỏ
     ...(pipeline
       ? { pipelineConfig: { functions: form.functionIds.filter(Boolean) } }
       : { dataSourceName: form.dataSourceName }),
@@ -247,8 +233,6 @@ export const formOfFunction = (fn: FunctionConfiguration): FunctionForm => ({
   ...codeForm(fn),
 });
 
-// ---------- "Đang dùng" ----------
-
 export const fieldLabel = (resolver: Pick<Resolver, "typeName" | "fieldName">) =>
   `${resolver.typeName}.${resolver.fieldName}`;
 
@@ -256,8 +240,8 @@ const add = (map: Map<string, string[]>, key: string | undefined, label: string)
   if (key) map.set(key, [...(map.get(key) ?? []), label]);
 };
 
-// Floci cho xóa data source / function đang dùng và ListResolversByFunction luôn rỗng (spec 7 #8):
-// console tự dò để chặn xóa
+// Floci lets in-use data sources / functions be deleted and ListResolversByFunction is always empty,
+// so the console finds usage itself
 export function usageOf(
   resolvers: readonly Resolver[],
   functions: readonly FunctionConfiguration[],
@@ -276,9 +260,7 @@ export function usageOf(
   return { dataSources, functions: functionUsers };
 }
 
-// ---------- Sửa API ----------
-
-// UpdateGraphqlApi ghi đè cả cấu hình: gửi lại mọi field đang có để không mất thứ console không sửa
+// UpdateGraphqlApi overwrites the whole config: resend every field so nothing the console doesn't edit is lost
 export const baseUpdate = (api: GraphqlApi): UpdateGraphqlApiRequest => ({
   apiId: api.apiId,
   name: api.name,
@@ -301,14 +283,12 @@ export interface AuthorizationChange {
   region: string;
 }
 
-// Pool Cognito console quản lý: của auth mặc định, không thì auth phụ Cognito đầu tiên
 export const managedPoolOf = (api: GraphqlApi) =>
   api.userPoolConfig?.userPoolId ??
   api.additionalAuthenticationProviders?.find(
     (provider) => provider.authenticationType === AUTH_TYPES.cognito,
   )?.userPoolConfig?.userPoolId;
 
-// Giữ nguyên auth phụ console không sửa: OIDC, Lambda authorizer, pool Cognito thứ hai trở đi
 export function withAuthorization(
   api: GraphqlApi,
   { defaultType, additional, userPoolId, region }: AuthorizationChange,
@@ -320,7 +300,7 @@ export function withAuthorization(
       (authenticationType === AUTH_TYPES.cognito && userPoolConfig?.userPoolId !== managedPool),
   );
   const pool = userPoolId ? { userPoolId, awsRegion: region } : undefined;
-  // Cùng pool thì giữ cấu hình CDK đặt (defaultAction DENY, appIdClientRegex…)
+  // Same pool keeps the config IaC set (defaultAction DENY, appIdClientRegex…)
   const samePool = <T extends { userPoolId?: string }>(config?: T) =>
     config?.userPoolId === userPoolId ? config : undefined;
   const currentAdditional = api.additionalAuthenticationProviders?.find(
@@ -345,7 +325,6 @@ export function withAuthorization(
   };
 }
 
-// Kiểu auth console gọi được mà API bật, mặc định trước (Queries, Connect, Settings)
 export function authTypesOf(api: GraphqlApi): AuthType[] {
   const types = [
     api.authenticationType,
@@ -358,11 +337,9 @@ export function authTypesOf(api: GraphqlApi): AuthType[] {
 
 // ---------- API key ----------
 
-// Hạn API key theo giây epoch, tính từ bây giờ
+// AppSync expects epoch seconds
 export const apiKeyExpires = (days: number, nowMs: number) =>
   Math.floor(nowMs / MILLISECONDS_PER_SECOND) + days * SECONDS_PER_DAY;
-
-// ---------- Nhãn ----------
 
 export const authLabel = (type?: string) => (type ? (AUTH_LABELS[type] ?? type) : NOT_AVAILABLE);
 
@@ -374,11 +351,9 @@ export const runtimeLabel = (source?: Pick<Resolver, "runtime">) => {
 export const dataSourceOptions = (dataSources: readonly DataSource[]) =>
   dataSources.flatMap(({ name }) => (name ? [{ value: name, label: name }] : []));
 
-// ---------- Kết quả query ----------
-
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_BAD_GATEWAY = 502;
-// Floci trả 502 + lỗi này khi API chưa có schema (spec 7 #5)
+// Floci returns 502 with this error when the API has no schema
 const NO_SCHEMA_ERROR = "GraphQLSchemaException";
 
 export function queryAlert(status: number, body: string): string | undefined {
@@ -387,10 +362,8 @@ export function queryAlert(status: number, body: string): string | undefined {
   return undefined;
 }
 
-// Đổi chỗ function trong pipeline (thứ tự = thứ tự chạy)
 export { moveAt } from "#shared/utils/array.ts";
 
-// Token Cognito trong tab Queries hết hạn (khoảng 1 giờ) hoặc hỏng: phải đăng nhập lại
 export function tokenExpired(idToken: string, nowMs: number): boolean {
   try {
     const { exp } = decodeJwt(idToken).payload;
@@ -400,6 +373,5 @@ export function tokenExpired(idToken: string, nowMs: number): boolean {
   }
 }
 
-// Key còn hạn (expires là giây epoch)
 export const isValidKey = (key: Pick<ApiKey, "expires">, nowMs: number) =>
   (key.expires ?? 0) * MILLISECONDS_PER_SECOND > nowMs;

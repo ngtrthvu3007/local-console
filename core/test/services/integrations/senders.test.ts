@@ -15,7 +15,7 @@ const QUEUE = "arn:aws:sqs:r:0:orders";
 const TOPIC = "arn:aws:sns:r:0:alerts";
 const FUNCTION = "arn:aws:lambda:r:0:function:target";
 
-// Client giả: paginator đòi đúng instance của SDK, nên mượn prototype rồi thay send theo tên command
+// Fake client: paginators require a real SDK instance, so borrow the prototype and stub send by command name
 const fakeClient = <T extends object>(
   Client: { prototype: T },
   responses: Record<string, (input: never) => object>,
@@ -74,7 +74,6 @@ const ses = fakeClient(SESv2Client, {
   }),
 });
 
-// Facade thật dựng trên client giả; Logs / Secrets không được gọi trong các lượt quét này
 const lambdaService = (client: LambdaClient) =>
   createLambdaService(client, {
     logs: createLogsService(new CloudWatchLogsClient({})),

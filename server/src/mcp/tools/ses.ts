@@ -46,11 +46,11 @@ const optionalText = (text?: string) => {
   return { text: short.text, ...(short.truncated && { truncated: true }) };
 };
 
-// Như useMimeFields của UI: mail SendRawEmail chỉ có subject / người nhận sau khi đọc MIME
+// Like the UI's useMimeFields: SendRawEmail mail only has subject / recipients after parsing the MIME
 const withListFields = async (ses: SesService, email: Email) =>
   needsMimeFields(email) ? withMimeFields(email, await ses.readEmail(email)) : email;
 
-// Danh sách giống cột của hộp thư: bỏ RawData / Body / Headers (đọc bằng method get)
+// Same fields as the mailbox columns; RawData / Body / Headers come from the get method
 const emailSummary = ({ RawData: _raw, Body: _body, Headers: _headers, ...summary }: Email) =>
   summary;
 
@@ -78,7 +78,7 @@ const readEmail = defineTool({
 
     const email = emails.find((candidate) => candidate.Id === id);
     if (!email) throw new Error(`Email ${id} doesn't exist.`);
-    // Mail bị chặn không có nội dung, UI cũng chỉ hiện lý do
+    // Blocked mail has no content; the UI also shows only the reason
     if (email.RejectReason) return ok(emailSummary(email), emailUrl(context, id));
     const { html, text, attachments, ...content } = await ses.readEmail(email);
 
@@ -191,7 +191,7 @@ const deleteEmail = defineTool({
   annotations: DESTROYS,
   handler: async ({ id }, context) => {
     const { ses } = context.services;
-    // Như "Delete all" của UI: xóa từng mail của region (DELETE không id xóa cả region khác)
+    // Delete this region's mail one by one: DELETE without an id also wipes other regions
     const ids = id ? [id] : (await ses.listEmails()).map((email) => email.Id);
     return bulkResult(await ses.deleteEmails(ids), emailUrl(context));
   },

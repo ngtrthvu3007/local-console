@@ -15,14 +15,12 @@ import {
 import { useTestPattern } from "../hooks/useRules.ts";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
-// Thử pattern với một event mẫu trước khi lưu rule
 export function TestPatternSection({ pattern }: { pattern: string }) {
   const { region } = useLoadedConfig();
   const test = useTestPattern();
   const [sample, setSample] = useState(DEFAULT_SAMPLE_EVENT);
   const [problem, setProblem] = useState<string>();
 
-  // Kết quả cũ không còn đúng khi pattern hoặc event mẫu đã đổi
   const { reset } = test;
   useEffect(() => {
     reset();

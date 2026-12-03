@@ -33,7 +33,6 @@ const PHONE_NUMBER_STYLE = { whiteSpace: "nowrap" } as const;
 function PhoneNumber({ phoneNumber }: { phoneNumber: string }) {
   return <span style={PHONE_NUMBER_STYLE}>{formatPhoneNumber(phoneNumber)}</span>;
 }
-// SMS ngắn, hiện đủ nội dung và giữ xuống dòng
 const MESSAGE_STYLE = { whiteSpace: "pre-wrap" } as const;
 
 function MessageText({ sms }: { sms: Sms }) {
@@ -88,7 +87,6 @@ export function SmsInbox() {
     { id: "message", header: "Message", cell: (sms) => <MessageText sms={sms} /> },
     { id: "sent", header: "Sent", cell: (sms) => formatDate(sentAt(sms)) },
   ];
-  // Khung hẹp: nội dung ở trên, số điện thoại và giờ gửi ở dòng xám dưới
   const compactColumns: TableProps.ColumnDefinition<Sms>[] = [
     {
       id: "message",
@@ -111,7 +109,6 @@ export function SmsInbox() {
 
   const barActions: BarAction[] = [
     refreshAction(inbox),
-    // Chỉ có "xóa hết": Floci không xóa được từng tin
     {
       id: "deleteAll",
       text: "Delete all",

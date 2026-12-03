@@ -3,7 +3,7 @@ import { SECRET_ARN_MARKER, SECRET_ARN_SUFFIX_LENGTH } from "./constants.ts";
 
 export const SECRETS_SERVICE_ID = "secretsmanager";
 
-// Tên secret có thể có "/" nên đưa vào query string (như ?key= của S3)
+// Secret names may contain "/", so they go in the query string (like S3's ?key=)
 export const SEARCH_PARAMS = { name: "name" } as const;
 
 export const SECRETS_ROUTE_PATTERNS = {
@@ -24,6 +24,6 @@ export const secretsRoutes = {
   secrets: fullPath(SECRETS_ROUTE_PATTERNS.secrets),
   createSecret: fullPath(SECRETS_ROUTE_PATTERNS.createSecret),
   secret,
-  // CloudFormation (physical ID) và RDS (secret rds!…) chỉ có ARN
+  // CloudFormation (physical ID) and RDS (rds!… secrets) only provide ARNs
   secretOfArn: (arn: string) => secret(secretNameOfArn(arn)),
 };

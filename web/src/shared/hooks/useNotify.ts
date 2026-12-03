@@ -18,12 +18,9 @@ function notify(message: Omit<Message, "id" | "dismissible" | "onDismiss">) {
   if (message.type === "success") setTimeout(remove, SUCCESS_MESSAGE_LIFETIME_MS);
 }
 
-// `action`: nút/link đi kèm, vd: "Upload a file" sau khi thêm trigger S3
 export const notifySuccess = (content: string, action?: ReactNode) =>
   notify({ type: "success", content, action });
 
-// Thông báo cập nhật liên tục (vd: tiến trình upload): cùng id thì thay tại chỗ, null thì gỡ.
-// Không có nút đóng, nơi tạo tự gỡ khi xong.
 export function setLiveMessage(id: string, message: Omit<Message, "id"> | null) {
   const messages = store.get();
   if (!message) return store.set(messages.filter((existing) => existing.id !== id));
@@ -42,7 +39,6 @@ export const notifyInfo = (content: string) => notify({ type: "info", content })
 export const notifyError = (error: unknown, header?: string) =>
   notify({ type: "error", header, content: errorMessage(error) });
 
-// Kết quả hàng loạt: thành công, hoặc cảnh báo kèm vài mục lỗi đầu
 export function notifyBulkResult(doneMessage: string, failures: string[]) {
   if (!failures.length) return notifySuccess(doneMessage);
 
@@ -58,8 +54,6 @@ const dismissErrors = (header: string) =>
     store.get().filter((message) => !(message.type === "error" && message.header === header)),
   );
 
-// Option cho mutation.mutate: báo thành công/lỗi rồi chạy tiếp.
-// Thành công thì đóng lỗi cũ của cùng thao tác (vd: lần thử trước thất bại).
 export function notifyOutcome<TResult>(options: {
   success: string | ((result: TResult) => string);
   successAction?: ReactNode;
@@ -81,7 +75,6 @@ export function notifyOutcome<TResult>(options: {
   };
 }
 
-// Như notifyOutcome, cho thao tác hàng loạt có thể lỗi một phần
 export function notifyBulkOutcome<TResult extends { failures: string[] }>(options: {
   success: (result: TResult) => string;
   errorHeader: string;

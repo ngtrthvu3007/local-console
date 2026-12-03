@@ -81,7 +81,6 @@ export function ClientsTab({ poolId }: { poolId: string }) {
     { id: "secret", header: "Secret", cell: secret },
   ];
 
-  // Khung hẹp: tên ở tầng 1, ID và secret ở tầng 2
   const compactColumns: TableProps.ColumnDefinition<UserPoolClientType>[] = [
     {
       ...wideColumns[0],

@@ -25,6 +25,6 @@ export function useCreateCluster() {
 export function useDeleteClusters() {
   const ecs = useEcsService();
 
-  // Không tải lại query chi tiết: xóa từ trang chi tiết thì trang sẽ thành "not found" trước khi về danh sách
+  // Don't refetch the detail query: deleting from the detail page would show "not found" before returning to the list
   return useInvalidatingMutation(ecs.deleteClusters, clustersQueryKey);
 }

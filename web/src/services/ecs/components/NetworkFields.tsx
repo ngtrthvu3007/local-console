@@ -8,9 +8,7 @@ interface Props<TValues extends FieldValues> {
   names: { subnets: Path<TValues>; securityGroups: Path<TValues> };
 }
 
-// Subnet + security group cho task Fargate (awsvpc): Run task, Create service, target ECS của EventBridge.
-// Form mới (cả hai ô trống) thì chọn sẵn subnet / group mặc định một lần khi danh sách tải xong;
-// đang sửa target có sẵn thì giữ nguyên, không tự thêm group
+// New form (both fields empty): preselect the default subnet / group once the lists load; an existing target keeps its values
 export function NetworkFields<TValues extends FieldValues>({ control, names }: Props<TValues>) {
   const network = useNetworkOptions().data;
   const subnets = useController({ control, name: names.subnets }).field;

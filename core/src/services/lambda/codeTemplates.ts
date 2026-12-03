@@ -1,6 +1,5 @@
 import type { EditorLanguage } from "#shared/types/editorLanguage.ts";
 
-// Ngôn ngữ sửa được ngay trên trang (runtime biên dịch như Java, .NET thì không)
 type InlineLanguage = Extract<EditorLanguage, "javascript" | "python">;
 
 const NODEJS_RUNTIME_PREFIX = "nodejs";

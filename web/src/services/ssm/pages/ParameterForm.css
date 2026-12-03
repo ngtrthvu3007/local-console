@@ -1,4 +1,4 @@
-/* SecureString: che giá trị mà vẫn giữ xuống dòng (ô password nuốt \n, vd: private key PEM) */
+/* SecureString: mask the value but keep line breaks (a password input drops \n, e.g. PEM keys) */
 .ssm-masked-value textarea {
   -webkit-text-security: disc;
 }

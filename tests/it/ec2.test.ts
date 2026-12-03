@@ -13,10 +13,8 @@ import {
 } from "@aws-sdk/client-ec2";
 import { consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Đúng các lệnh trang EC2 dùng, qua proxy /aws của console. Instance là container do Floci bật
-
 const instanceName = uniqueName("ec2");
-// Có tiếng Việt: console mã hóa UTF-8 trước khi base64
+// Non-ASCII on purpose: the console UTF-8 encodes before base64
 const USER_DATA = "#!/bin/bash\necho 'xin chào' > /tmp/hello";
 const NAME_TAG = {
   ResourceType: "instance" as const,

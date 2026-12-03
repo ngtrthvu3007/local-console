@@ -41,7 +41,6 @@ export function CreateCluster() {
   const submit = form.handleSubmit((values) =>
     createCluster.mutate(
       values,
-      // Instance lỗi thì vẫn mở trang cluster (đã tạo), cảnh báo kèm instance lỗi
       notifyBulkOutcome({
         success: () => `Created cluster ${values.identifier}`,
         errorHeader: `Couldn't create ${values.identifier}`,

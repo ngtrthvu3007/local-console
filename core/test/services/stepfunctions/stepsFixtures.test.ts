@@ -9,8 +9,8 @@ import nested from "./fixtures/nested.json" with { type: "json" };
 import retry from "./fixtures/retry.json" with { type: "json" };
 import sync from "./fixtures/sync.json" with { type: "json" };
 
-// History thật của Floci 2.4.0 (GetExecutionHistory, ngày 2026-11-22), mỗi file một dạng workflow.
-// Ghi lại bằng: tạo state machine, StartExecution, lưu `events` và status.
+// Real Floci 2.4.0 histories (GetExecutionHistory), one file per workflow shape.
+// Recorded by creating a state machine, calling StartExecution, then saving `events` and status.
 interface Fixture {
   status: string;
   events: unknown[];
@@ -22,7 +22,7 @@ const dump = (rows: StepRow[], depth = 0): string[] =>
     ...dump(row.children, depth + 1),
   ]);
 
-// JSON có timestamp dạng chuỗi; SDK trả Date
+// The JSON has string timestamps; the SDK returns Date
 const eventsOf = (events: readonly unknown[]) =>
   events.map((event) => ({
     ...(event as HistoryEvent),

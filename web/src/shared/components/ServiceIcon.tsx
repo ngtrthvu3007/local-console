@@ -1,7 +1,7 @@
 import type { ServiceDefinition } from "../../registry.ts";
 import { SERVICE_CATEGORIES, SERVICE_GLYPH_SIZE_PX } from "../constants.ts";
 
-// Ô màu theo danh mục (Compute cam, Database xanh…) với glyph trắng; chỉ để trang trí, tên đứng cạnh
+// Decorative only: the service name always sits next to it
 export function ServiceIcon({
   service,
 }: {

@@ -3,7 +3,7 @@ import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { statusGroup } from "@localconsole/core/cloudformation";
 import "./StackStatus.css";
 
-// Chỉ dùng phần tử inline: Header của Cloudscape đặt description trong <p>
+// Inline elements only: Cloudscape's Header puts the description inside a <p>
 export function StackStatus({ status, reason }: { status?: string; reason?: string }) {
   return (
     <span>

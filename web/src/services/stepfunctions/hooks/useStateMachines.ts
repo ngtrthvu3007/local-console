@@ -3,7 +3,6 @@ import { isStateMachineMissing } from "@localconsole/core/stepfunctions";
 import { existsQuery } from "@shared/aws.ts";
 import { useStepFunctionsService } from "./useStepFunctionsService.ts";
 
-// Mọi query của Step Functions nằm dưới key gốc này
 export const STEPFUNCTIONS_QUERY_ROOT = "stepfunctions";
 const stateMachinesQueryKey = [STEPFUNCTIONS_QUERY_ROOT, "state-machines"];
 const stateMachineQueryKey = (name: string, part?: string) =>
@@ -27,7 +26,6 @@ export function useStateMachine(name: string) {
   });
 }
 
-// Nơi khác tham chiếu tới state machine (bước Task, target EventBridge) còn trỏ được không
 export function useStateMachineExists(name: string) {
   const sfn = useStepFunctionsService();
 

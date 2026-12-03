@@ -16,8 +16,7 @@ interface ActionTarget {
   enabled: boolean;
 }
 
-// Menu Actions dùng chung cho danh sách (dòng đang chọn) và trang chi tiết (như EC2).
-// CloudFront chỉ xóa distribution đã tắt: khóa Delete kèm lý do, không gộp "tắt rồi xóa" (user chốt)
+// CloudFront deletes only disabled distributions: lock Delete with a reason instead of combining disable and delete
 export function useDistributionActions(target: ActionTarget | undefined, onDeleted?: () => void) {
   const id = target?.id ?? "";
   const update = useUpdateDistribution(id);

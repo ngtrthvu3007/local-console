@@ -6,8 +6,8 @@ export const STACK_TABS = { events: "events", resources: "resources", outputs: "
 
 export const CLOUDFORMATION_ROUTE_PATTERNS = {
   stacks: "stacks",
-  // Hai đoạn sau stacks/ để không trùng trang chi tiết của stack tên "create"; vẫn dưới stacks/
-  // nên sidebar còn chọn CloudFormation (giống AWS console)
+  // Two segments after stacks/ so it can't clash with a stack named "create"; staying under stacks/
+  // keeps CloudFormation selected in the sidebar
   createStack: "stacks/create/template",
   stack: "stacks/:stack",
   editStack: "stacks/:stack/edit",

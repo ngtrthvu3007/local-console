@@ -14,7 +14,7 @@ import { topicArn } from "./topics.ts";
 
 interface SnsDeps {
   flociUrl: string;
-  region: string; // ARN topic ghép từ region + account của Floci
+  region: string; // topic ARNs are built from region + Floci's account
 }
 
 export const createSnsService = (sns: SNSClient, deps: SnsDeps) => ({

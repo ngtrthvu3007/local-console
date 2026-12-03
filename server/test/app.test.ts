@@ -5,7 +5,6 @@ import request from "supertest";
 import { createApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 
-// Floci giả: trả 200 cho /_floci/health, path khác thì echo method + path
 let fakeFloci: http.Server;
 let flociUrl: string;
 
@@ -31,7 +30,7 @@ describe("GET /api/health", () => {
     expect(response.body).toEqual({ status: "ok", endpoint: flociUrl });
   });
 
-  // Cổng vừa mở rồi đóng: chắc chắn không ai nghe (cổng 1 bị fetch chặn: "bad port")
+  // A port just opened then closed: nobody listens on it (fetch blocks port 1 as a "bad port")
   const closedPort = async () => {
     const server = http.createServer();
     await new Promise<void>((resolve) => server.listen(0, resolve));

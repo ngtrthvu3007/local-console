@@ -27,7 +27,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
   const follow = useFollow();
   const createUser = useCreateUser(poolId, signInWithEmail);

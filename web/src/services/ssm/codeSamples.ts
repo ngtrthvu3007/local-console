@@ -4,7 +4,7 @@ import { SECURE_STRING, STRING_LIST } from "@localconsole/core/ssm";
 
 const LIST_SEPARATOR = literal(",");
 
-// SecureString cần WithDecryption (Floci trả dạng rõ cả khi thiếu, AWS thì không); StringList tách theo dấu phẩy
+// SecureString needs WithDecryption (Floci returns plaintext without it, AWS doesn't); StringList splits on commas
 export function parameterSample(name: string, type?: string): CodeSample {
   const secure = type === SECURE_STRING;
   const list = type === STRING_LIST;

@@ -19,7 +19,6 @@ const DETAILS_COLUMNS = 3;
 
 export function RuleDetailsTab({ rule }: { rule: Rule }) {
   const follow = useFollow();
-  // Điện thoại: khối có ARN dài để một cột, giống SNS
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
 
   const items: KeyValuePairsProps.Item[] = [

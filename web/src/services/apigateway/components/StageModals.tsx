@@ -21,7 +21,6 @@ interface StageProps {
 
 const NAME_RULE = "Letters, numbers, hyphens (-) and underscores (_).";
 
-// Chỉ mount khi mở
 export function CreateStageModal({
   version,
   apiId,
@@ -35,7 +34,7 @@ export function CreateStageModal({
 
   const submit = form.handleSubmit(({ name }) =>
     createStage.mutate(
-      // HTTP API tự deploy như AWS console; REST / WebSocket Floci luôn chạy cấu hình mới nhất
+      // HTTP APIs auto-deploy like the AWS console; Floci always runs the latest config for REST / WebSocket
       { name, autoDeploy: http },
       notifyOutcome({
         success: `Created stage ${name}`,
@@ -65,7 +64,6 @@ export function CreateStageModal({
   );
 }
 
-// Chỉ mount khi mở
 export function DeleteStageModal({
   version,
   apiId,
@@ -94,7 +92,7 @@ export function DeleteStageModal({
       onConfirm={submit}
       onDismiss={onDismiss}
     >
-      {/* v2 trên Floci bỏ qua stage (spec gốc 7 #3): chỉ REST mất invoke URL */}
+      {/* Floci ignores stages for v2 APIs: only REST loses its invoke URLs */}
       {version === API_VERSIONS.rest && "Its invoke URLs stop working."}
     </ConfirmModal>
   );

@@ -19,7 +19,7 @@ import {
   rotationRate,
 } from "./constants.ts";
 
-// Không trim key: lưu lại phải giữ đúng tên key app đang đọc
+// Keys aren't trimmed: saving must keep the exact key name the app reads
 const entrySchema = z.object({ key: z.string(), value: z.string() });
 
 const addKeyIssues = (entries: readonly { key: string }[], context: z.RefinementCtx) => {
@@ -93,7 +93,7 @@ export const rotationSchema = z
 
 type RotationForm = z.input<typeof rotationSchema>;
 
-// Lịch đang lưu: ScheduleExpression, hoặc AutomaticallyAfterDays (CDK) đổi về rate(N days)
+// Saved schedule: ScheduleExpression, or AutomaticallyAfterDays (CDK) converted to rate(N days)
 export function scheduleOf(rules: RotationRulesType = {}): string | undefined {
   if (rules.ScheduleExpression) return rules.ScheduleExpression;
   return rules.AutomaticallyAfterDays ? rotationRate(rules.AutomaticallyAfterDays) : undefined;

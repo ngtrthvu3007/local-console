@@ -17,8 +17,7 @@ import { DeleteParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { ACCOUNT_ID, consoleConfig, createTestFunction, viaConsole } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Chọn key KMS khi tạo resource ở service khác, rồi thấy link sang trang key (spec KMS 3.6).
-// Một key có alias tạo bằng SDK dùng chung cho mọi test
+// One aliased key created via the SDK is shared by every test
 
 const alias = `alias/${uniqueName("kmsint")}`;
 const secretName = uniqueName("kmssecret");
@@ -92,11 +91,10 @@ test.afterAll(async () => {
   );
 });
 
-// Ô chọn key là Select của Cloudscape: mở theo nhãn field rồi chọn alias
 const chooseKey = (page: Page, field: RegExp) =>
   choose(page, page.locator("body"), field, { name: alias });
 
-// Resource lưu ARN key nên link mang key ID; mở ra là trang key có alias
+// Resources store the key ARN, so the link carries the key ID; it opens the key page with the alias
 async function followKeyLink(page: Page) {
   await page.getByRole("link", { name: keyId }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${alias} (${keyId})`);
@@ -179,7 +177,7 @@ test("an encrypted topic links to its key", async ({ page }) => {
   await page.getByRole("button", { name: "Create topic" }).click();
   await expect(flash(page)).toContainText(topicName);
 
-  // Trang topic mở ở tab Subscriptions; mã hóa nằm ở tab Details
+  // The topic page opens on the Subscriptions tab; encryption is on the Details tab
   await page.getByRole("tab", { name: "Details" }).click();
   await followKeyLink(page);
 });
@@ -206,7 +204,7 @@ test("a function's environment encryption key links to it", async ({ page }) => 
   });
 
   await page.goto(`/lambda/functions/${functionName}?tab=configuration`);
-  // Tab Configuration có hai nút Edit: lấy nút của khối Environment variables
+  // The Configuration tab has two Edit buttons: take the Environment variables one
   await page
     .getByRole("heading", { name: "Environment variables" })
     .locator("xpath=ancestor::*[.//button][1]")
@@ -227,7 +225,7 @@ test("a database with encrypted storage links to its key", async ({ page }) => {
   await page.getByText("Encrypt storage").click();
   await chooseKey(page, /^Encryption key/);
   await page.getByRole("button", { name: "Create database" }).click();
-  // Floci tạo DB đồng bộ: trả về khi container chạy (lần đầu kéo image lâu hơn)
+  // Floci creates the DB synchronously: it returns once the container runs (the first image pull takes longer)
   await expect(page.getByRole("heading", { level: 1, name: databaseId })).toBeVisible({
     timeout: 180_000,
   });
@@ -236,7 +234,6 @@ test("a database with encrypted storage links to its key", async ({ page }) => {
   await followKeyLink(page);
 });
 
-// Review 2026-11-25: ARN gõ dở rồi đổi sang lựa chọn không dùng KMS thì form vẫn phải gửi được
 test("a key typed then hidden doesn't block creating the queue", async ({ page }) => {
   await page.goto("/sqs/queues/create");
   await page.getByRole("textbox", { name: "Name", exact: true }).fill(plainQueueName);

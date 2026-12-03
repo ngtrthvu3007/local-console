@@ -14,7 +14,6 @@ import {
 import { useBuses, usePutEvent } from "../hooks/useBuses.ts";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
-// Chỉ mount khi mở. Gửi xong vẫn giữ modal và nội dung để gửi tiếp
 export function SendEventsModal({ onDismiss }: { onDismiss: () => void }) {
   const buses = useBuses();
   const putEvent = usePutEvent();
@@ -35,7 +34,7 @@ export function SendEventsModal({ onDismiss }: { onDismiss: () => void }) {
     ),
   );
 
-  // Event gửi tới bus không có thì Floci vẫn trả Event ID rồi bỏ event, nên chỉ cho chọn bus có thật
+  // Floci returns an Event ID for a missing bus and drops the event, so only real buses are offered
   const busOptions = (buses.data ?? []).map(({ name }) => ({ value: name }));
 
   return (

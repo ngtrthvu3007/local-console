@@ -42,7 +42,6 @@ export function BrokerDetail() {
 
   useBreadcrumbs(brokerCrumbs(brokerId, name));
 
-  // Sai user/pass: bỏ thông tin đã lưu, quay lại form đăng nhập kèm lỗi
   const signOutWithError = useCallback(() => {
     setAuthorization(undefined);
     setSignInError(WRONG_CREDENTIALS);
@@ -70,7 +69,6 @@ export function BrokerDetail() {
       }}
     />
   );
-  // Queue và exchange chỉ xem được khi broker chạy và đã đăng nhập
   const rabbitContent = (content: (authorization: string) => ReactNode) => {
     if (!running) {
       return (
@@ -122,7 +120,6 @@ export function BrokerDetail() {
     </ResponsiveActions>
   );
 
-  // Trạng thái chỉ hiện khi khác RUNNING
   const description = [
     `${ENGINE_LABEL} ${broker.EngineVersion ?? ""}`.trim(),
     running ? undefined : broker.BrokerState,

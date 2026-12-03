@@ -39,10 +39,10 @@ export const createDatabaseSchema = z
     secretKmsKeyId: kmsKeyIdSchema,
   })
   .superRefine((form, context) => {
-    // Secrets Manager tự sinh password: không kiểm hai ô password
+    // Secrets Manager generates the password: skip the two password fields
     if (form.credentials !== "selfManaged") return;
 
-    // Floci nhận cả password AWS từ chối (đã kiểm 2026-11-23) nên console tự chặn theo luật AWS
+    // Floci accepts passwords AWS rejects, so the console enforces the AWS rules
     const maxLength = PASSWORD_MAX_LENGTHS[form.engine];
     const passwordError =
       form.password.length < PASSWORD_MIN_LENGTH || form.password.length > maxLength

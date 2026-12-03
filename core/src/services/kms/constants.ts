@@ -36,13 +36,12 @@ export const KEY_SPECS = {
 } as const;
 export type KeySpecValue = (typeof KEY_SPECS)[keyof typeof KEY_SPECS][number];
 
-// AWS: chờ xóa 7–30 ngày, mặc định 30; Floci nhận cả 6 và 31 nên form tự chặn
+// AWS allows a 7–30 day deletion wait (default 30); Floci also accepts 6 and 31, so the form enforces it
 export const PENDING_WINDOW_DAYS = { min: 7, max: 30, default: 30 } as const;
 
 export const ALIAS_PREFIX = "alias/";
 export const KEY_ARN_PREFIX = "arn:aws:kms:";
 export const AWS_ALIAS_PREFIX = "alias/aws/";
-// Giới hạn của AWS cho plaintext Encrypt, message Sign / MAC
 export const CRYPTO_INPUT_MAX_BYTES = 4096;
-// Floci báo key không có bằng lỗi này kèm HTTP 400, không phải 404
+// Floci reports a missing key with this error and HTTP 400, not 404
 export const KMS_NOT_FOUND_ERROR = "NotFoundException";

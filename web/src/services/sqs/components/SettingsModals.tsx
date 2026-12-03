@@ -17,11 +17,8 @@ import {
 } from "@localconsole/core/sqs";
 import { useQueues, useUpdateRedrivePolicy, useUpdateSettings } from "../hooks/useQueues.ts";
 
-// "0–900 seconds (up to 15m 0s)": cùng số với lỗi validate, kèm thời lượng dễ đọc khi số lớn
 const secondsRange = ({ min, max }: { min: number; max: number }) =>
   `${min}–${max} seconds${max >= SECONDS_PER_MINUTE ? ` (up to ${formatDuration(max)})` : ""}.`;
-
-// Các modal chỉ mount khi mở
 
 interface Props {
   queue: Queue;
@@ -118,7 +115,7 @@ export function EditDeadLetterModal({ queue, onDismiss }: Props) {
     maxReceiveCount: String(current?.maxReceiveCount ?? MAX_RECEIVE_COUNT.default),
   });
   const enabled = useWatch({ control: form.control, name: "enabled" });
-  // SQS bắt DLQ cùng loại với queue nguồn: FIFO chỉ chọn được queue FIFO
+  // SQS requires the DLQ to match the source type: FIFO can only pick FIFO queues
   const options = (queues.data ?? [])
     .filter((candidate) => candidate.fifo === queue.fifo && candidate.arn !== queue.arn)
     .map((candidate) => ({ value: candidate.arn, label: candidate.name }));

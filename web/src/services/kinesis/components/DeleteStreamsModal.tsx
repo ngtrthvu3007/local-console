@@ -6,10 +6,9 @@ import { useDeleteStreams, useStreamsWithTriggers, type StreamRow } from "../hoo
 interface Props {
   streams: readonly Pick<StreamRow, "name" | "arn">[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteStreamsModal({ streams, onDismiss, onDone }: Props) {
   const deleteStreams = useDeleteStreams();
   const withTriggers = useStreamsWithTriggers(streams).data ?? [];

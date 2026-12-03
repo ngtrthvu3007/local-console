@@ -1,7 +1,7 @@
 import { useState } from "react";
 import ace from "ace-builds";
 import type { EditorLanguage } from "@localconsole/core/shared";
-// CodeEditor bật autocomplete nên cần extension này
+// Needed because CodeEditor enables autocomplete
 import "ace-builds/src-noconflict/ext-language_tools";
 import "ace-builds/src-noconflict/mode-graphqlschema";
 import "ace-builds/src-noconflict/mode-javascript";
@@ -11,7 +11,7 @@ import "ace-builds/src-noconflict/mode-velocity";
 import "ace-builds/src-noconflict/mode-yaml";
 import "ace-builds/src-noconflict/theme-dawn";
 import "ace-builds/src-noconflict/theme-cloud_editor_dark";
-// Autocomplete tự tải snippet theo đường dẫn tương đối (404 trên Vite): nạp sẵn
+// Autocomplete loads snippets by relative path (404 under Vite), so preload them
 import "ace-builds/src-noconflict/snippets/graphqlschema";
 import "ace-builds/src-noconflict/snippets/javascript";
 import "ace-builds/src-noconflict/snippets/json";
@@ -24,27 +24,26 @@ import CloudscapeCodeEditor, {
   type CodeEditorProps,
 } from "@cloudscape-design/components/code-editor";
 
-// Để Cloudscape tự chọn theme theo chế độ sáng / tối; cloud_editor_dark cùng tông nền với trang
+// Cloudscape picks by color mode; cloud_editor_dark matches the page background
 const EDITOR_THEMES = { light: ["dawn"], dark: ["cloud_editor_dark"] };
 const DEFAULT_HEIGHT_PX = 320;
 
 ace.config.setModuleUrl("ace/mode/json_worker", jsonWorkerUrl);
 ace.config.setModuleUrl("ace/mode/javascript_worker", javascriptWorkerUrl);
 
-// Ace nhầm dấu ` đóng ngay sau `${...}` là dấu mở nên chèn thừa ``. Bỏ tự đóng
-// cặp cho `, các dấu nháy và ngoặc khác vẫn tự đóng
+// Ace mistakes a closing ` right after `${...}` for an opening one and inserts an extra ``.
+// Disable auto-pairing for ` only
 const JAVASCRIPT_PAIRED_QUOTES = { '"': '"', "'": "'" };
 ace.require("ace/mode/javascript").Mode.prototype.$quotes = JAVASCRIPT_PAIRED_QUOTES;
 
-// Worker YAML không hiểu tag của CloudFormation (!Ref, !Sub…) nên báo warning sai trên
-// template đúng. Tắt nó: lỗi YAML thật do Floci báo khi deploy
+// The YAML worker doesn't know CloudFormation tags (!Ref, !Sub…) and flags valid templates.
+// Disabled: Floci reports real YAML errors on deploy
 ace.require("ace/mode/yaml").Mode.prototype.createWorker = () => null;
 
-// Vạch cột 80 (print margin): theme tối vẽ thành đường sáng cắt ngang chữ, mà editor tự xuống dòng
+// The dark theme draws the print margin as a bright line through the text, and lines wrap anyway
 ace.config.setDefaultValue("renderer", "showPrintMargin", false);
 
-// "text": chế độ chữ thường có sẵn trong ace, không cần nạp thêm
-// graphqlschema, velocity: schema / query và mapping template của AppSync
+// "text" mode is built into ace, so it needs no import
 export type { EditorLanguage };
 
 interface Props {
@@ -54,14 +53,13 @@ interface Props {
   height?: number;
 }
 
-// Nạp bằng React.lazy vì ace khá nặng
+// Default export for React.lazy: ace is heavy
 export default function CodeEditor({
   value,
   onChange,
   language = "json",
   height = DEFAULT_HEIGHT_PX,
 }: Props) {
-  // Người dùng kéo được khung editor cao lên
   const [contentHeight, setContentHeight] = useState(height);
 
   const [preferences, setPreferences] = useState<Partial<CodeEditorProps.Preferences>>({

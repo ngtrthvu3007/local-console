@@ -34,14 +34,14 @@ export interface ItemSearchInput {
 
 export interface PutItemInput {
   item: Item;
-  createOnly: boolean; // tạo mới / nhân bản: không ghi đè item có sẵn
+  createOnly: boolean;
   partitionKeyName: string;
 }
 
 const DUPLICATE_KEY_MESSAGE = "An item with this key already exists.";
 
-// Mỗi trang là một lần gọi API với Limit: đúng cách DynamoDB phân trang,
-// nên khi có filter một trang có thể ít item hoặc trống mà vẫn còn trang sau
+// One API call with Limit per page, as DynamoDB paginates; with a filter a page can be short or empty
+// and still have a next page
 export async function searchItems(
   dynamodb: DynamoDBClient,
   table: string,
@@ -70,7 +70,7 @@ export async function searchItems(
 const requestItem = (request: WriteRequest): Item =>
   request.PutRequest?.Item ?? request.DeleteRequest?.Key ?? {};
 
-// Gửi lại UnprocessedItems vài lần. Lỗi giữa chừng: chỉ phần còn chờ lúc đó tính là lỗi
+// Retry UnprocessedItems a few times. On a mid-way error only what is still pending counts as failed
 async function writeUntilProcessed(
   dynamodb: DynamoDBClient,
   table: string,
@@ -93,7 +93,6 @@ async function writeUntilProcessed(
   return { pending };
 }
 
-// BatchWriteItem tối đa 25 yêu cầu; lỗi tính theo item để đếm đúng
 async function batchWrite(
   dynamodb: DynamoDBClient,
   table: string,
@@ -169,7 +168,6 @@ export const importItems = (
     onProgress,
   );
 
-// null: item đã bị xóa
 export const getItem = async (
   dynamodb: DynamoDBClient,
   table: string,

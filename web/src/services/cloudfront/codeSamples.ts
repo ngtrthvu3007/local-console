@@ -4,7 +4,6 @@ import { DEFAULT_INVALIDATION_PATH } from "@localconsole/core/cloudfront";
 
 const NO_CACHE_NOTE = "Floci doesn't cache: the invalidation completes at once";
 
-// Bước cuối của script deploy frontend: invalidate cả distribution sau khi upload lên S3
 export function distributionSample(id: string): CodeSample {
   const path = literal(DEFAULT_INVALIDATION_PATH);
 

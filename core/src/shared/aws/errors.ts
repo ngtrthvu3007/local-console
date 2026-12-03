@@ -1,7 +1,7 @@
 const HTTP_NOT_FOUND = 404;
-// Lỗi "chưa cấu hình" của AWS: NoSuchTagSet, NoSuchBucketPolicy, NoSuchCORSConfiguration…
+// AWS "not configured" errors: NoSuchTagSet, NoSuchBucketPolicy, NoSuchCORSConfiguration…
 const NOT_CONFIGURED_ERROR_PREFIX = "NoSuch";
-// CloudWatch Logs báo không tồn tại bằng mã 400 kèm tên lỗi này
+// CloudWatch Logs reports not found with 400 and this error name
 const RESOURCE_NOT_FOUND_ERROR = "ResourceNotFoundException";
 
 interface AwsError {
@@ -19,7 +19,7 @@ export function isNotFoundError(error: unknown): boolean {
   );
 }
 
-// false = resource không còn, lỗi khác vẫn ném. isMissing: service báo thiếu bằng mã khác (SQS trả 400)
+// false = resource gone; other errors still throw. isMissing: for services reporting missing with another code (SQS returns 400)
 export async function existsUnlessMissing(
   request: () => Promise<unknown>,
   isMissing: (error: unknown) => boolean = isNotFoundError,
@@ -33,7 +33,7 @@ export async function existsUnlessMissing(
   }
 }
 
-// Cấu hình chưa từng đặt thì AWS trả lỗi, coi như rỗng
+// AWS returns an error for config never set: treat it as empty
 export async function orEmptyWhenNotFound<T>(request: () => Promise<T>, emptyValue: T): Promise<T> {
   try {
     return await request();

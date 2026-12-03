@@ -26,8 +26,6 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Đúng các lệnh trang Secrets Manager / Parameter Store dùng, qua proxy /aws của console
-
 const secretName = `${uniqueName("secret")}/db`;
 const rotatedName = uniqueName("rotated");
 const functionName = uniqueName("rotate");
@@ -113,7 +111,7 @@ describe("secrets", () => {
     expect(RotationEnabled).toBe(true);
     expect(LastRotatedDate).toBeDefined();
 
-    // Tab Triggers của Lambda tìm secret theo RotationLambdaARN trong ListSecrets, không DescribeSecret
+    // Lambda's Triggers tab finds secrets by RotationLambdaARN in ListSecrets, not DescribeSecret
     const { SecretList = [] } = await secrets.send(new ListSecretsCommand({}));
     const listed = SecretList.find((secret) => secret.Name === rotatedName);
     expect(listed?.RotationLambdaARN).toBe(functionArn);

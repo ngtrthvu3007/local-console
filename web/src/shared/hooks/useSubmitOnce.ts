@@ -1,7 +1,7 @@
 import { useRef } from "react";
 
-// Form kiểm tra bất đồng bộ nên isPending chưa kịp bật khi lần bấm thứ hai tới: không chặn thì bấm đúp
-// tạo hai resource (đã gặp ở E2E Launch instance của EC2)
+// Async validation means isPending isn't set yet when a second click lands;
+// without this guard a double click creates two resources
 export function useSubmitOnce(submit: () => Promise<unknown>) {
   const submitting = useRef(false);
 

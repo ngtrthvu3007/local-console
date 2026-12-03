@@ -5,8 +5,7 @@ import { CopyButton } from "./CopyButton.tsx";
 const COPY_CODE_LABEL = "Copy code";
 const CODE_LABEL = "Code";
 
-// Mọi khối code của console: nút Copy dạng icon ở góc trên phải (như AWS Console), một kiểu duy nhất.
-// wrap: dòng dài xuống dòng; không wrap thì cuộn ngang trong khung, trang không cuộn
+// The one code block style in the console: use it for every code block
 export function CodeSnippet({
   code,
   wrap = false,

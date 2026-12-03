@@ -128,7 +128,7 @@ export function SecretDetail() {
 
   const state = pageState(details, {
     ready: Boolean(details.data),
-    // Secret chờ xóa vẫn trả về nhưng không đọc / sửa được nữa: coi như không có
+    // Secrets pending deletion are still returned but can't be read or edited: treat as missing
     notFound: isNotFoundError(details.error) || Boolean(details.data?.DeletedDate),
     description: details.data?.DeletedDate ? SCHEDULED_FOR_DELETION : undefined,
     title: `Secret ${name} not found`,

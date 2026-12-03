@@ -17,8 +17,8 @@ import {
 } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của Secrets Manager trên UI. Tên có "/" để kiểm ?name=. Dọn bằng SDK ở afterAll
-// (ForceDeleteWithoutRecovery: secret chờ xóa vẫn giữ tên)
+// The name has "/" to exercise ?name=. afterAll cleans up via the SDK with ForceDeleteWithoutRecovery
+// (secrets pending deletion keep their name)
 
 const keyValueSecret = `${uniqueName("secret")}/app`;
 const plaintextSecret = uniqueName("plain");
@@ -106,7 +106,6 @@ test("lists secrets and deletes one with a recovery window", async ({ page }) =>
   const { DeletedDate } = await secrets.send(new DescribeSecretCommand({ SecretId: doomedSecret }));
   expect(DeletedDate).toBeDefined();
 
-  // Link cũ tới secret đang chờ xóa: không mở như secret còn dùng được
   await page.goto(`/secretsmanager/secrets/detail?${new URLSearchParams({ name: doomedSecret })}`);
   await expect(page.getByText(`Secret ${doomedSecret} not found`)).toBeVisible();
   await expect(page.getByText("It's scheduled for deletion.")).toBeVisible();
@@ -128,7 +127,7 @@ test.describe("errors from Secrets Manager", () => {
   });
 });
 
-// Trang chi tiết: secret seed bằng SDK để không phụ thuộc test tạo ở trên
+// Detail page: the secret is seeded via the SDK so it doesn't depend on the create test above
 test.describe("secret detail", () => {
   const credentials = `${uniqueName("creds")}/db`;
   const numeric = uniqueName("numeric");
@@ -236,7 +235,6 @@ test.describe("secret detail", () => {
   });
 });
 
-// Lambda thứ hai luôn lỗi: kiểm console chỉ báo "chạy nền"
 const BROKEN_SOURCE = `export const handler = async () => { throw new Error("lc-e2e broken rotation"); };`;
 
 test.describe("rotation", () => {
@@ -307,7 +305,7 @@ test.describe("rotation", () => {
       "href",
       new RegExp(`/lambda/functions/${rotateFunction}\\?tab=monitor`),
     );
-    // Lưu cấu hình không xoay giá trị (Floci chỉ gọi testSecret, spec 7 #3)
+    // Saving the config doesn't rotate the value (Floci only calls testSecret)
     expect(await secretValue(rotating)).toBe("before");
   });
 
@@ -334,7 +332,7 @@ test.describe("rotation", () => {
   test("the rotation function lists the secret and warns before it is deleted", async ({
     page,
   }) => {
-    // Tab Triggers cũng có nút Delete (xóa trigger): mở modal xóa function từ tab mặc định
+    // The Triggers tab also has a Delete button (for triggers): open the function delete modal from the default tab
     await page.goto(`/lambda/functions/${brokenFunction}`);
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     const dialog = page.getByRole("dialog");

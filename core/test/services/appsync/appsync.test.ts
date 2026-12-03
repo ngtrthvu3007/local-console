@@ -350,7 +350,7 @@ describe("appsync", () => {
     });
     expect(cognito.headers.authorization).toBe("Bearer t");
 
-    // Ký theo host / path của endpoint Floci (spec 7 #16); trình duyệt không gửi được header host
+    // Signed for the Floci endpoint's host / path; browsers can't send a host header
     const iam = await graphqlRequest({ ...input, auth: { type: "AWS_IAM", region: REGION } });
     expect(iam.headers.authorization).toMatch(/^AWS4-HMAC-SHA256 /);
     expect(iam.headers.authorization).toContain(`/${REGION}/appsync/aws4_request`);

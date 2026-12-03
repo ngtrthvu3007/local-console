@@ -5,7 +5,7 @@ import type { Services } from "./services.ts";
 
 export interface ToolContext {
   services: Services;
-  consoleUrl: (path: string) => string; // origin theo Host của request: user đổi cổng vẫn đúng
+  consoleUrl: (path: string) => string; // origin from the request's Host header, so it stays right when the user changes the port
 }
 
 export interface McpTool {
@@ -26,7 +26,7 @@ interface ToolDefinition<S extends z.ZodType> extends Omit<McpTool, "inputSchema
   handler: (input: z.output<S>, context: ToolContext) => Promise<CallToolResult>;
 }
 
-// SDK kiểm input bằng inputSchema trước khi gọi handler; lỗi trong handler thành isError, không 500
+// The SDK validates input against inputSchema before calling the handler; handler errors become isError, not 500
 export function defineTool<S extends z.ZodType>({ handler, ...tool }: ToolDefinition<S>): McpTool {
   const inputSchema: z.ZodType = tool.inputSchema;
 
@@ -38,7 +38,7 @@ export function defineTool<S extends z.ZodType>({ handler, ...tool }: ToolDefini
         { description: tool.description, inputSchema, annotations: tool.annotations },
         async (input) => {
           try {
-            // SDK đã parse input bằng chính inputSchema nên input đúng là output của S
+            // The SDK already parsed input with this inputSchema, so it is S's output
             return await handler(input as z.output<S>, context);
           } catch (error) {
             return fail(error);
@@ -50,6 +50,5 @@ export function defineTool<S extends z.ZodType>({ handler, ...tool }: ToolDefini
 
 export const READ_ONLY: ToolAnnotations = { readOnlyHint: true };
 export const CREATES: ToolAnnotations = { readOnlyHint: false, destructiveHint: false };
-// Gửi lại cùng input cho cùng kết quả: client có thể tự chạy lại
 export const UPDATES: ToolAnnotations = { ...CREATES, idempotentHint: true };
 export const DESTROYS: ToolAnnotations = { readOnlyHint: false, destructiveHint: true };

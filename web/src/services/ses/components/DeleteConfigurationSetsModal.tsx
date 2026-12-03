@@ -4,13 +4,12 @@ import { useDeleteConfigurationSets } from "../hooks/useConfigurationSets.ts";
 
 interface Props {
   names: string[];
-  // Identity đang dùng từng set làm mặc định: xóa set thì identity đó gửi mail lỗi
+  // Identities using each set as default: deleting the set makes their sends fail
   usedBy: Map<string, string[]>;
   onDismiss: () => void;
   onDone: (names: string[]) => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteConfigurationSetsModal({ names, usedBy, onDismiss, onDone }: Props) {
   const remove = useDeleteConfigurationSets();
   const identities = [...new Set(names.flatMap((name) => usedBy.get(name) ?? []))];

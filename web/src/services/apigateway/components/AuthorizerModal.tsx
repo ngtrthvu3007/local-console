@@ -67,11 +67,10 @@ interface Props {
   apiId: string;
   apiType: ApiType;
   existingNames: readonly string[];
-  current?: AuthorizerRow; // có thì là sửa
+  current?: AuthorizerRow;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function AuthorizerModal(props: Props) {
   const { version, apiId, apiType, existingNames, current, onDismiss } = props;
   const saveAuthorizer = useSaveAuthorizer(version, apiId, apiType);
@@ -84,7 +83,7 @@ export function AuthorizerModal(props: Props) {
   const lambda = isLambdaAuthorizer(type);
   const single = readsOneSource(type);
   const query = identityKind === "querystring";
-  // Form tạo REST / HTTP chỉ có header (spec 3.7); authorizer có sẵn đọc query string thì vẫn sửa được
+  // The create form only offers header sources; existing authorizers that read the query string stay editable
   const readsQueryString =
     apiType === API_TYPES.websocket || initial.identityKind === "querystring";
   const identityLabel = query ? "Query string parameters" : "Headers";

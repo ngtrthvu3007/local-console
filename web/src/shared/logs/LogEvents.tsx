@@ -27,7 +27,7 @@ interface Props {
   filterPlaceholder: string;
   empty: ReactNode;
   streamHref?: (stream: string) => string;
-  actions?: ReactNode; // vd: link View in CloudWatch Logs của Lambda › Monitor
+  actions?: ReactNode;
 }
 
 export function LogEvents({
@@ -43,7 +43,6 @@ export function LogEvents({
   const follow = useFollow();
   const [rangeId, setRangeId] = useState<LogRangeId>(DEFAULT_LOG_RANGE);
   const [filterText, setFilterText] = useState("");
-  // Chỉ tải lại khi ngừng gõ, không gọi API theo từng phím
   const [filterPattern, setFilterPattern] = useState("");
   const [autoRefresh, setAutoRefresh] = useState(false);
   const logs = useLogEvents(logGroupName, { rangeId, filterPattern, autoRefresh });
@@ -74,7 +73,7 @@ export function LogEvents({
       <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>
         Auto refresh
       </Toggle>
-      {/* Tự làm mới thì không quay spinner mỗi 5 giây */}
+      {/* Auto refresh shouldn't spin the button every 5 seconds */}
       <Button
         iconName='refresh'
         ariaLabel='Refresh'

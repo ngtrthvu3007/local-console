@@ -10,7 +10,7 @@ import { collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
 import { findLogGroup } from "./events.ts";
 
-// Floci bỏ qua logGroupNamePattern nên lọc ở server theo prefix (spec 7 #2)
+// Floci ignores logGroupNamePattern, so filter by prefix here
 export const listLogGroups = (logs: CloudWatchLogsClient, prefix: string) =>
   collectPages(
     paginateDescribeLogGroups({ client: logs }, { logGroupNamePrefix: prefix || undefined }),
@@ -25,7 +25,7 @@ export async function createLogGroup(
   { name, days }: { name: string; days?: number },
 ) {
   await logs.send(new CreateLogGroupCommand({ logGroupName: name }));
-  // Group đã tạo xong: retention lỗi thì vẫn trả group (để mở trang của nó) kèm lỗi, không ném
+  // The group is created: if retention fails, still return it (so its page opens) with the error instead of throwing
   const retentionError =
     days === undefined
       ? undefined
@@ -44,7 +44,7 @@ export const deleteLogGroup = (logs: CloudWatchLogsClient, name: string) =>
 export const deleteLogGroups = (logs: CloudWatchLogsClient, names: readonly string[]) =>
   runEach(names, String, (name) => logs.send(new DeleteLogGroupCommand({ logGroupName: name })));
 
-// undefined = Never expire: AWS bỏ retention bằng DeleteRetentionPolicy
+// undefined = Never expire: AWS removes retention via DeleteRetentionPolicy
 export async function putRetention(
   logs: CloudWatchLogsClient,
   { name, days }: { name: string; days: number | undefined },

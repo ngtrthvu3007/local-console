@@ -15,9 +15,7 @@ import {
 import { ACCOUNT_ID, consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "../e2e/fixtures.ts";
 
-// Các trang chi tiết của Step Functions (cần dữ liệu thật nên không nằm trong responsive.spec.ts)
-// trên 4 khung 1440 · 1024 · 768 · 390: không tràn ngang, một h1, control có tên; panel bước trên
-// điện thoại; giao diện tối. Chạy ở các project ui-*.
+// Step Functions detail pages (they need real data, so they're not in responsive.spec.ts)
 
 const flow = uniqueName("uiflow");
 const express = uniqueName("uiexpress");
@@ -120,7 +118,7 @@ test.afterAll(async () => {
   await sqs.send(new DeleteQueueCommand({ QueueUrl }));
 });
 
-// Hàm, vì ARN của execution chỉ có sau beforeAll
+// A function, because the execution ARN only exists after beforeAll
 const PAGES: Record<string, () => { path: string; ready: string }> = {
   "machine-executions": () => ({ path: `/stepfunctions/statemachines/${flow}`, ready: "ok-run" }),
   "machine-definition": () => ({
@@ -198,7 +196,6 @@ test("opening a step shows its panel inside the screen, and closing it works", a
   );
   expect(overflow, "no horizontal scroll with the panel open").toBeLessThanOrEqual(1);
   if (viewport.width <= PHONE_MAX_WIDTH_PX) {
-    // Điện thoại: panel nằm dưới bảng, không phủ cả trang
     expect(box.y, "panel sits below the top bar").toBeGreaterThan(0);
   }
   await page.screenshot({

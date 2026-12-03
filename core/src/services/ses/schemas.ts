@@ -13,7 +13,6 @@ export const addEmailSchema = z.object({
 
 export type AddEmailForm = z.infer<typeof addEmailSchema>;
 
-// Tên configuration set và tên event destination chung một luật
 const nameSchema = (label: string) =>
   nameText(
     `a ${label} name`,
@@ -32,11 +31,10 @@ export const addDestinationSchema = z.object({
   enabled: z.boolean(),
 });
 
-// Giá trị ban đầu của form; MCP dùng làm mặc định cho trường agent không gửi
+// Form initial values; MCP uses them as defaults for fields the agent omits
 export const ADD_DESTINATION_DEFAULTS = {
   kind: "sns",
   enabled: true,
 } satisfies Pick<z.input<typeof addDestinationSchema>, "kind" | "enabled">;
 
-// Modal "Set configuration set" của identity; rỗng = gỡ
 export const setConfigurationSetSchema = z.object({ configurationSet: z.string() });

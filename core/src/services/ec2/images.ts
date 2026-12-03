@@ -1,7 +1,6 @@
 import type { Image } from "@aws-sdk/client-ec2";
 
-// AMI mà Floci chạy không như tên gọi hoặc có thể không khởi động được (đã đo ở khảo sát 2026-11-19;
-// arm64 trên máy Intel chưa thử nên chỉ nói "may")
+// AMIs that Floci doesn't run as named or that may not boot (arm64 on Intel is untested, hence "may")
 const AMI_WARNINGS: { applies: (image: Image) => boolean; message: string }[] = [
   {
     applies: (image) => image.Architecture === "arm64",

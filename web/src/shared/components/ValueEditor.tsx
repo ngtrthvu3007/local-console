@@ -6,7 +6,6 @@ import { LazyCodeEditor } from "./LazyCodeEditor.tsx";
 
 const EDITOR_HEIGHT_PX = 360;
 
-// JSON object/array thì tô màu JSON, còn lại là chữ thường (không báo lỗi cú pháp)
 function editorLanguageOf(value: string): EditorLanguage {
   try {
     const parsed: unknown = JSON.parse(value);
@@ -20,13 +19,12 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   height?: number;
-  language?: EditorLanguage; // bỏ trống thì đoán theo giá trị ban đầu
+  language?: EditorLanguage;
 }
 
-// Editor cho giá trị do dev nhập (Redis value, payload message).
-// Hiện đúng giá trị thô, không tự format JSON: format rồi lưu sẽ đổi dữ liệu mà BE đã ghi
+// Shows the raw value, no JSON formatting: saving formatted text would change what the backend wrote
 export function ValueEditor({ value, onChange, height = EDITOR_HEIGHT_PX, language }: Props) {
-  // Chọn chế độ một lần theo giá trị ban đầu, để gõ dở không làm editor đổi chế độ liên tục
+  // Pick the mode once from the initial value so typing doesn't keep switching it
   const [guessed] = useState(() => editorLanguageOf(value));
 
   return (

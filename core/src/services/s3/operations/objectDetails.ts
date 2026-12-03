@@ -53,7 +53,7 @@ export async function getObjectHistory(
   const versions = (page.Versions ?? []).map((version) => ({ ...version, isDeleteMarker: false }));
   const markers = (page.DeleteMarkers ?? []).map((marker) => ({ ...marker, isDeleteMarker: true }));
 
-  // Prefix khớp cả key dài hơn (notes.txt khớp notes.txt.bak)
+  // Prefix also matches longer keys (notes.txt matches notes.txt.bak)
   return [...versions, ...markers].filter((entry) => entry.Key === key).sort(newestFirst);
 }
 
@@ -69,7 +69,7 @@ export const putObjectTags = (s3: S3Client, bucket: string, { key, tags }: Objec
     }),
   );
 
-// S3 không sửa metadata tại chỗ: copy object lên chính nó với REPLACE
+// S3 can't edit metadata in place: copy the object onto itself with REPLACE
 export const editMetadata = (
   s3: S3Client,
   bucket: string,
@@ -86,7 +86,6 @@ export const editMetadata = (
     }),
   );
 
-// Đưa version cũ thành bản mới nhất
 export const restoreVersion = (
   s3: S3Client,
   bucket: string,

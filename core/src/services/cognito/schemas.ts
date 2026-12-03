@@ -158,7 +158,6 @@ export const createGroupSchema = z.object({
       GROUP_DESCRIPTION_MAX_LENGTH,
       `Must be at most ${GROUP_DESCRIPTION_MAX_LENGTH} characters.`,
     ),
-  // Precedence tùy chọn: rỗng thì bỏ qua, có giá trị thì phải là số nguyên hợp lệ
   precedence: z
     .string()
     .trim()
@@ -198,7 +197,7 @@ export const clientSchema = z
     providers: z.array(z.string()),
   })
   .superRefine((form, context) => {
-    // Floci từ chối URL khi tắt OAuth, AWS từ chối trộn client_credentials với code / implicit
+    // Floci rejects URLs when OAuth is off; AWS rejects mixing client_credentials with code / implicit
     const addIssue = issueAdder(context);
     if (!form.oauthFlows.length && (form.callbackUrls.length || form.logoutUrls.length))
       addIssue("callbackUrls", CLIENT_FORM_ERRORS.urlsNeedFlow);
@@ -238,7 +237,7 @@ export function toClientFields(form: ClientForm): ClientFields {
   };
 }
 
-// Giữ nguyên flow / scope của client kể cả giá trị form không có ô (vd client_credentials), để Edit không âm thầm gỡ
+// Keep the client's flows / scopes even without a form field (e.g. client_credentials) so Edit doesn't silently drop them
 export function clientFormOf(client?: UserPoolClientType): ClientForm {
   if (!client)
     return {
@@ -264,7 +263,6 @@ export function clientFormOf(client?: UserPoolClientType): ClientForm {
   };
 }
 
-// Mỗi loại trigger một ô; "" = None
 export const triggersSchema = z.record(z.enum(LAMBDA_TRIGGERS.map(({ key }) => key)), z.string());
 
 export const emailSchema = z.discriminatedUnion("source", [
@@ -285,7 +283,7 @@ export const emailSchema = z.discriminatedUnion("source", [
 
 export type EmailForm = z.input<typeof emailSchema>;
 
-// Luôn điền đủ ô SES kể cả khi đang Cognito default, để chuyển tile sang SES không gặp giá trị undefined
+// Fill every SES field even on Cognito default so switching to SES never sees undefined
 export function emailFormOf(email?: EmailConfigurationType) {
   return {
     source:
@@ -306,7 +304,7 @@ export type DomainForm = z.input<typeof domainSchema>;
 
 const OIDC_URL_FIELDS = ["issuer", "authorizeUrl", "tokenUrl", "attributesUrl", "jwksUri"] as const;
 
-// Một object phẳng để đổi tile không mất giá trị đã gõ; Edit không kiểm tên vì provider tạo bằng IaC có thể ngoài pattern
+// Flat object so switching tiles keeps typed values; Edit skips the name check since IaC-made providers may not match the pattern
 export const providerEditSchema = z
   .object({
     type: z.enum(PROVIDER_TYPES),
@@ -371,7 +369,7 @@ export function toProviderFields(form: ProviderForm) {
 
 const DEFAULT_ATTRIBUTE_MAPPING = { poolAttribute: EMAIL_ATTRIBUTE, idpClaim: EMAIL_ATTRIBUTE };
 
-// Điền đủ mọi ô cho cả hai loại: ô undefined trông như rỗng nhưng zod báo "expected string"
+// Fill every field for both types: undefined looks empty but zod reports "expected string"
 export function providerFormOf(provider?: IdentityProviderType): ProviderForm {
   const details = provider?.ProviderDetails ?? {};
 

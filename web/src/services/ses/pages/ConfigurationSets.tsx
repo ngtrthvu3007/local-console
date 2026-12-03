@@ -50,7 +50,6 @@ export function ConfigurationSets() {
     { kind: "add" } | { kind: "delete"; destination: string } | null
   >(null);
 
-  // Set → các identity dùng nó làm mặc định
   const usedBy = new Map<string, string[]>();
   for (const [identity, set] of defaults)
     if (set) usedBy.set(set, [...(usedBy.get(set) ?? []), identity]);

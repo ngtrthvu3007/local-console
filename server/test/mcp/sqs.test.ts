@@ -33,7 +33,7 @@ describe("SQS tools", () => {
       "sqs_delete_message",
       "sqs_purge_queue",
     ]);
-    // Poll đổi visibility và receive count: ghi nhưng không xóa gì
+    // Poll changes visibility and receive count: it writes but deletes nothing
     expect(tool("sqs_poll_message").annotations).toMatchObject({
       readOnlyHint: false,
       destructiveHint: false,

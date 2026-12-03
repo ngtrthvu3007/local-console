@@ -5,7 +5,7 @@ import { useLogsService } from "./useLogsService.ts";
 
 interface LogEventsOptions {
   rangeId: LogRangeId;
-  filterPattern: string; // cú pháp filter pattern của CloudWatch Logs, vd: ERROR
+  filterPattern: string;
   autoRefresh: boolean;
 }
 

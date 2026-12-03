@@ -6,7 +6,6 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { resourceSchema, type ResourceNode } from "@localconsole/core/apigateway";
 import { useCreateResource, useDeleteMethod, useDeleteResource } from "../hooks/useApiDetail.ts";
 
-// Chỉ mount khi mở. onCreated nhận ID resource mới để chọn luôn
 export function CreateResourceModal({
   apiId,
   parent,
@@ -62,7 +61,6 @@ interface DeleteProps {
   onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteResourceModal({ apiId, resource, onDismiss, onDone }: DeleteProps) {
   const deleteResource = useDeleteResource(apiId);
 
@@ -89,7 +87,6 @@ export function DeleteResourceModal({ apiId, resource, onDismiss, onDone }: Dele
   );
 }
 
-// Chỉ mount khi mở
 export function DeleteMethodModal({
   apiId,
   resource,

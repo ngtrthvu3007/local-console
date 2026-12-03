@@ -12,7 +12,7 @@ export interface NetworkOption {
   label: string;
 }
 
-// Floci bắt buộc subnet có thật (spec ECS 7 #11); có sẵn subnet mặc định mỗi AZ và group "default"
+// Floci requires a real subnet; there is a default subnet per AZ and a "default" group
 export async function listNetworkOptions(ec2: EC2Client) {
   const [{ Subnets = [] }, { SecurityGroups = [] }] = await Promise.all([
     ec2.send(new DescribeSubnetsCommand({})),

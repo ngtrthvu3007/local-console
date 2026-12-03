@@ -24,11 +24,10 @@ const NAME_FIELD = "serviceName";
 
 interface Props {
   cluster: string;
-  // Cluster đã chắc có: ListServices với cluster lạ trả 400, "default" thì bị Floci tạo (spec 7 #13)
+  // The cluster must be confirmed first: ListServices on an unknown cluster returns 400, and Floci creates "default"
   enabled: boolean;
 }
 
-// Bảng service của cluster
 export function ServicesTab({ cluster, enabled }: Props) {
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
@@ -97,7 +96,6 @@ export function ServicesTab({ cluster, enabled }: Props) {
       cell: (service) => <TaskDefinitionLink arn={service.taskDefinition} />,
     },
   ];
-  // Khung hẹp: tầng 2 là running / desired, màu xám
   const compactColumns: TableProps.ColumnDefinition<Service>[] = [
     {
       ...nameColumn,

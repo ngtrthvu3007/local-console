@@ -5,13 +5,10 @@ import {
   LambdaClient,
   ListEventSourceMappingsCommand,
 } from "@aws-sdk/client-lambda";
-// Có sẵn qua mọi client AWS SDK (phụ thuộc chung), không khai báo riêng trong package.json
+// Available through every AWS SDK client (shared dependency), not declared in package.json
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { consoleConfig, createTestFunction, viaConsole } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
-
-// Trigger Kinesis trên UI (spec Kinesis 3.1, 3.6, 3.7): Add / Edit ở Lambda › Triggers, Add ở trang
-// stream, cảnh báo khi xóa stream còn trigger, trigger của stream đã xóa hiện "(not found)"
 
 const fn = uniqueName("kinesis-fn");
 const fromLambda = uniqueName("kinesis-lambda");
@@ -34,7 +31,7 @@ const mappingsOf = async (streamName: string) => {
 
 test.beforeAll(async () => {
   const config = viaConsole((await consoleConfig()).region);
-  // SDK Kinesis trên Node mặc định HTTP/2, proxy /aws của console chỉ nói HTTP/1.1 (spec 7 #13)
+  // The Node Kinesis SDK defaults to HTTP/2; the console's /aws proxy only speaks HTTP/1.1
   kinesis = new KinesisClient({ ...config, requestHandler: new NodeHttpHandler() });
   lambda = new LambdaClient(config);
 
@@ -65,11 +62,10 @@ test.afterAll(async () => {
 
 test("adds a Kinesis trigger from Lambda › Triggers", async ({ page }) => {
   await page.goto(`/lambda/functions/${fn}?tab=triggers`);
-  // Bảng rỗng có thêm nút Add trigger ở EmptyState
+  // An empty table has an extra Add trigger button in its EmptyState
   await page.getByRole("button", { name: "Add trigger" }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("radio", { name: "Kinesis" }).click();
-  // Chưa chọn stream thì form chặn
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(dialog.getByText("Choose a data stream.")).toBeVisible();
 

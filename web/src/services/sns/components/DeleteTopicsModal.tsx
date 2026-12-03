@@ -9,10 +9,9 @@ import type { Topic } from "@localconsole/core/sns";
 interface Props {
   topics: readonly Topic[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteTopicsModal({ topics, onDismiss, onDone }: Props) {
   const deleteTopics = useDeleteTopics();
   const lostSubscriptions = topics.reduce((total, topic) => total + topic.subscriptions, 0);

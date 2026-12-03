@@ -12,10 +12,8 @@ const store = createStore<SplitPanelContent | null>(null);
 
 export const useSplitPanelContent = store.use;
 
-// Trang khai báo panel, Layout hiển thị (AppLayout nằm ở Layout, trang render qua Outlet).
-// null = không có panel. Rời trang thì gỡ panel.
 export function useSplitPanel(content: SplitPanelContent | null) {
-  // Cập nhật sau mọi render vì nội dung là element mới; không lặp vì Layout render lại không kéo trang theo
+  // Runs after every render since content is a new element; no loop, as a Layout re-render doesn't re-render the page
   useEffect(() => store.set(content));
   useEffect(() => () => store.set(null), []);
 }

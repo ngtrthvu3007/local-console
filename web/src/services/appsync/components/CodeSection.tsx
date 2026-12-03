@@ -15,7 +15,6 @@ interface Props<TValues extends FieldValues> {
   names: { code: Path<TValues>; request: Path<TValues>; response: Path<TValues> };
 }
 
-// Khối Code của trang resolver / function: JS một editor, VTL hai template
 export function CodeSection<TValues extends FieldValues>({
   control,
   runtime,
@@ -62,7 +61,7 @@ export function CodeSection<TValues extends FieldValues>({
   );
 }
 
-// Đổi data source / runtime / loại resolver: code còn là mẫu cũ hoặc trống thì thay bằng mẫu mới
+// Swap in the new template only if the code is still the old template or empty, so user edits survive
 export function useCodeTemplate(
   template: ResolverCode,
   read: () => ResolverCode,

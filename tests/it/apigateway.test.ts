@@ -276,7 +276,7 @@ describe("stages invoke URLs", () => {
     );
     await v2.send(new CreateStageCommand({ ApiId: api.ApiId, StageName: STAGE }));
     const socket = new WebSocket(webSocketUrl(publicUrl, region, api.ApiId!, STAGE));
-    // Chờ một sự kiện, quá hạn thì lỗi rõ ràng thay vì treo tới timeout của vitest
+    // Wait for one event; on timeout fail with a clear error instead of hanging until vitest's timeout
     const next = (type: "open" | "message", what: string) =>
       new Promise<Event>((resolve, reject) => {
         const timer = setTimeout(
@@ -411,7 +411,6 @@ describe("testing a REST method through _user_request_", () => {
   const HEADER_VALUE = "1";
   const BODY = '{"a":1}';
   const PASSWORD = "Passw0rd!Passw0rd!";
-  // Trả lại phần Floci chuyển cho Lambda để so với những gì client đã gửi
   const ECHO_HANDLER = `export const handler = async (event) => ({
     statusCode: 200,
     body: JSON.stringify({
@@ -435,7 +434,6 @@ describe("testing a REST method through _user_request_", () => {
   const strandedFn = uniqueName("gone");
   const failingFn = uniqueName("fail");
   const authFn = uniqueName("auth");
-  // Lambda TOKEN authorizer: token "allow" → Allow, còn lại → Deny
   const AUTH_HANDLER = `export const handler = async (event) => ({
     principalId: "user",
     policyDocument: {
@@ -457,7 +455,6 @@ describe("testing a REST method through _user_request_", () => {
   const createFunction = (name: string, source: string) =>
     createTestFunction(lambda, { name, source });
 
-  // Một method trên resource `pathPart` (dưới root), tích hợp Lambda proxy, deploy lên STAGE
   const createApi = async (
     pathPart: string,
     httpMethod: string,

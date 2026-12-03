@@ -22,14 +22,13 @@ export function useDeleteIdentities() {
 
   return useMutation({
     mutationFn: (names: string[]) => ses.deleteIdentities(names),
-    // exact: không đọc lại GetEmailIdentity của identity vừa xóa (404)
+    // exact: don't refetch GetEmailIdentity of the deleted identity (404)
     onSuccess: () => queryClient.invalidateQueries({ queryKey: identitiesQueryKey, exact: true }),
   });
 }
 
 const identityKey = (name: string) => [...identitiesQueryKey, name];
 
-// Dùng chung cho cột ở Identities và cột "Used by" ở Configuration sets
 export function useIdentityConfigurationSets() {
   const ses = useSesService();
   const identities = useIdentities();

@@ -53,7 +53,7 @@ describe("launchInstanceSchema", () => {
   it("limits user data to 16 KB counted in bytes, not characters", () => {
     expect(messages({ userData: "a".repeat(USER_DATA_MAX_BYTES) })).toEqual([]);
     expect(messages({ userData: "a".repeat(USER_DATA_MAX_BYTES + 1) })).toHaveLength(1);
-    // "à" là 2 byte: đủ ký tự nhưng vượt giới hạn byte
+    // A 2-byte character: within the character count but over the byte limit
     expect(messages({ userData: "à".repeat(USER_DATA_MAX_BYTES / 2 + 1) })).toHaveLength(1);
   });
 });

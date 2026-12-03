@@ -20,8 +20,6 @@ export const topicQueryKey = (topic: string, part?: string) =>
   part ? [...anyTopicQueryKey, topic, part] : [...anyTopicQueryKey, topic];
 const DETAILS = "details";
 
-// Nơi khác tham chiếu tới topic (S3 rule, trigger…) còn trỏ được không.
-// Query option dùng chung: trang service khác truyền facade SNS của nó
 export const topicExistsQuery = (sns: Pick<SnsService, "getTopic">, arn: string) =>
   existsQuery(
     topicQueryKey(lastArnPart(arn), "exists"),
@@ -74,7 +72,7 @@ export function useCreateTopic() {
 export function useDeleteTopics() {
   const sns = useSnsService();
 
-  // Xóa topic kéo theo subscription của nó, kể cả khối SNS ở trang queue / function
+  // Deleting a topic removes its subscriptions, including the SNS blocks on queue / function pages
   return useInvalidatingMutation(
     (topics: readonly Topic[]) => sns.deleteTopics(topics),
     [SNS_QUERY_ROOT],

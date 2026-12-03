@@ -57,7 +57,6 @@ function StubAlert({ stack, running }: { stack: string; running: boolean }) {
   );
 }
 
-// Stack kẹt DELETE_FAILED: nêu từng resource lỗi kèm lý do và link để người dùng tự gỡ
 function DeleteFailedAlert({ stack }: { stack: string }) {
   const events = useStackEvents(stack, false);
   const resources = useStackResources(stack, false);
@@ -91,7 +90,6 @@ function StackView({ stack, query }: { stack: Stack; query: ReturnType<typeof us
   const name = stack.StackName ?? "";
   const running = isRunning(stack.StackStatus);
   const description = useStackDescription(name);
-  // Dùng chung query với tab Resources nên không gọi thêm API
   const resources = useStackResources(name, running);
   const lockReason = editLockReason(stack, resources.data);
 

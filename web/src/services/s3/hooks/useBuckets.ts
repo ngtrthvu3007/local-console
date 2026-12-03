@@ -6,7 +6,6 @@ import { objectsQueryKey } from "./useObjects.ts";
 import { useS3Service } from "./useS3Service.ts";
 
 const bucketsQueryKey = ["s3", "buckets"];
-// Mọi query về một bucket (tồn tại, cấu hình…) nằm dưới key này
 export const bucketQueryKey = (bucket: string, part: string) => ["s3", "bucket", bucket, part];
 
 export function useBuckets() {

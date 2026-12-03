@@ -11,7 +11,6 @@ const NEW_TAB_FEATURES = "noopener";
 
 const toOption = (value: string) => ({ value });
 
-// Chỉ mount khi mở; ClientDetail đã khóa nút khi thiếu domain / callback / code flow
 export function OpenHostedUiModal({
   client,
   onDismiss,
@@ -23,7 +22,6 @@ export function OpenHostedUiModal({
   const providers = client.SupportedIdentityProviders ?? [];
   const callbackUrls = client.CallbackURLs ?? [];
 
-  // Select luôn có giá trị hợp lệ nên không cần schema
   const form = useForm({
     defaultValues: { provider: providers[0] ?? "", callbackUrl: callbackUrls[0] ?? "" },
   });
@@ -36,7 +34,7 @@ export function OpenHostedUiModal({
         redirectUri: callbackUrl,
         scopes: client.AllowedOAuthScopes ?? [],
         state: crypto.randomUUID(),
-        // Cognito form: không gửi identity_provider, Floci hiện form đăng nhập của pool
+        // Cognito form: omit identity_provider so Floci shows the pool's sign-in form
         identityProvider: provider === COGNITO_PROVIDER ? undefined : provider,
       }),
       NEW_TAB_TARGET,

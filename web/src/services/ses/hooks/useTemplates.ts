@@ -26,7 +26,7 @@ export function useDeleteTemplates() {
 
   return useMutation({
     mutationFn: (names: string[]) => ses.deleteTemplates(names),
-    // exact: không đọc lại chi tiết template vừa xóa (404)
+    // exact: don't refetch the deleted template's details (404)
     onSuccess: () => queryClient.invalidateQueries({ queryKey: templatesQueryKey, exact: true }),
   });
 }

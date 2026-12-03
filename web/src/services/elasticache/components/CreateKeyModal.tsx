@@ -10,7 +10,7 @@ import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 interface Props {
   cluster: string;
   onDismiss: () => void;
-  onCreated: (name: string) => void; // mở key vừa tạo trong panel
+  onCreated: (name: string) => void;
 }
 
 const INITIAL_VALUES: CreateKeyForm = {
@@ -23,7 +23,6 @@ const INITIAL_VALUES: CreateKeyForm = {
 };
 const EDITOR_HEIGHT_PX = 160;
 
-// Chỉ mount khi mở. Tạo key với phần tử đầu tiên; thêm tiếp trong panel
 export function CreateKeyModal({ cluster, onDismiss, onCreated }: Props) {
   const createKey = useCreateKey(cluster);
   const form = useZodForm(createKeySchema, INITIAL_VALUES);
@@ -72,7 +71,7 @@ export function CreateKeyModal({ cluster, onDismiss, onCreated }: Props) {
         <FormInput control={form.control} name='value' label='Member' />
       ) : (
         <FormValueEditor
-          // Đổi kiểu thì editor mới, để chọn lại chế độ JSON/chữ theo giá trị
+          // Remount on type change so JSON / text mode is re-detected from the value
           key={type}
           control={form.control}
           name='value'

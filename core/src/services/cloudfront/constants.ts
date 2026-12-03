@@ -1,12 +1,12 @@
 import { FLOCI_HOSTNAME } from "#shared/constants.ts";
 
-// ID cố định của cache policy managed (AWS và Floci): CDK và AWS console mặc định dùng nó
+// Managed cache policy with the same fixed ID on AWS and Floci; CDK and the AWS console default to it
 export const MANAGED_CACHING_OPTIMIZED_ID = "658327ea-f89d-4fab-a63d-7e88639e58f6";
-// Floci không áp viewer protocol (spec 7 #8): giữ mặc định ít chặn nhất để URL local http chạy
+// Floci doesn't apply the viewer protocol policy; use the least restrictive default so local http URLs work
 export const VIEWER_PROTOCOL_POLICY = "allow-all";
 export const DEFAULT_ROOT_OBJECT = "index.html";
 
-// SPA: S3 trả 403 / 404 cho route của client, CloudFront trả root object với 200
+// SPA: S3 returns 403 / 404 for client routes; CloudFront serves the root object with 200 instead
 export const SPA_ERROR_CODES = [403, 404];
 export const SPA_RESPONSE_CODE = "200";
 
@@ -28,5 +28,5 @@ export const DEFAULT_BEHAVIOR_LABEL = "Default (*)";
 export const DEFAULT_INVALIDATION_PATH = "/*";
 export const INVALIDATION_COMPLETED = "Completed";
 
-// URL local: Floci phục vụ distribution theo host <id>.cloudfront.<bất kỳ> (spec 7 #2)
+// Floci serves a distribution on host <id>.cloudfront.<anything>
 export const LOCAL_HOST_SUFFIX = `cloudfront.${FLOCI_HOSTNAME}`;

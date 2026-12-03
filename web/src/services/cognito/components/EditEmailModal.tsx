@@ -27,7 +27,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function EditEmailModal({ pool, poolId, onDismiss }: Props) {
   const { region } = useLoadedConfig();
   const follow = useFollow();
@@ -41,13 +40,13 @@ export function EditEmailModal({ pool, poolId, onDismiss }: Props) {
     type === IdentityType.EMAIL_ADDRESS && IdentityName ? [IdentityName] : [],
   );
 
-  // Identity hiện tại luôn là option (kể cả đã bị xoá) để select không trống
+  // Keep the current identity as an option (even if deleted) so the select isn't empty
   const options = [...new Set([...(initial.identity ? [initial.identity] : []), ...names])].map(
     (value) => ({ value }),
   );
 
   const submit = form.handleSubmit((values) =>
-    // ConfigurationSet lấy từ Describe mới nhất, không từ cache
+    // ConfigurationSet comes from the latest Describe, not the cache
     update.mutate(
       (fresh) => ({
         EmailConfiguration: toEmailConfiguration(

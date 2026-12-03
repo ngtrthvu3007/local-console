@@ -15,7 +15,7 @@ const revision = z.string().min(1, "Choose a revision.");
 export const createClusterSchema = z.object({ name: resourceName });
 export type CreateClusterForm = z.input<typeof createClusterSchema>;
 
-// Chỉ kiểm phần console cần để đăng ký; trường còn lại để Floci báo lỗi
+// Only validate what the console needs to register; Floci reports the rest
 const taskDefinitionShape = z.looseObject({
   family: resourceName,
   containerDefinitions: z.array(z.looseObject({})).min(1, "Add at least one container definition."),
@@ -30,7 +30,6 @@ export const taskDefinitionFormSchema = z.object({ json: taskDefinitionJsonSchem
 
 const commandArray = z.array(z.string());
 
-// Command override là mảng JSON (như containerDefinitions.command); trống = giữ command cũ
 export function parseCommand(text: string): string[] | undefined {
   if (!text.trim()) return undefined;
   try {

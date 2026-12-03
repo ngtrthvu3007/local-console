@@ -1,7 +1,7 @@
 import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
 import { jsonObjectError } from "#shared/utils/json.ts";
 
-// Event pattern phải là object JSON; Floci nhận cả chuỗi không phải JSON nên phải tự kiểm
+// Floci accepts non-JSON patterns, so validate here
 export function patternError(text: string): string | undefined {
   return text.trim()
     ? jsonObjectError(text, "An event pattern is a JSON object.")
@@ -10,7 +10,7 @@ export function patternError(text: string): string | undefined {
 
 const S3_SOURCE = JSON.stringify("aws.s3");
 
-// So chuỗi JSON có ngoặc kép để tên bucket không khớp nhầm đoạn con; chưa nhận toán tử (prefix…)
+// Match the quoted JSON string so a bucket name doesn't match a substring; operators (prefix…) aren't handled
 export function matchesS3Bucket(eventPattern: string | undefined, bucket: string): boolean {
   const pattern = eventPattern ?? "";
 
@@ -20,7 +20,7 @@ export function matchesS3Bucket(eventPattern: string | undefined, bucket: string
   );
 }
 
-// TestEventPattern đòi event đủ trường của envelope; dev chỉ viết source, detail-type, detail
+// TestEventPattern needs a full event envelope; devs only write source, detail-type, detail
 export function wrapSampleEvent(text: string, region: string): string {
   const sample = JSON.parse(text) as Record<string, unknown>;
 

@@ -31,9 +31,6 @@ import {
 import { ACCOUNT_ID, consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { choose, expect, test, uniqueName } from "./fixtures.ts";
 
-// ECS nối với service khác trên UI (spec 3.7, 3.8): target ECS của rule thêm từ form và chạy task thật,
-// bước ecs:runTask của Step Functions link sang cluster, stack CloudFormation link sang trang ECS
-
 const cluster = uniqueName("ecs-int");
 const family = uniqueName("ecs-int-td");
 const rule = uniqueName("ecs-int-rule");
@@ -43,7 +40,7 @@ const stack = uniqueName("ecs-int-stack");
 const stackCluster = uniqueName("ecs-int-stackcl");
 const stackFamily = uniqueName("ecs-int-stacktd");
 const stackService = uniqueName("ecs-int-stacksvc");
-// Thời gian task busybox chạy xong (image có sẵn sau lần đầu)
+// Time for a busybox task to finish (image cached after the first run)
 const TASK_TIMEOUT_MS = 60_000;
 const BUSYBOX = "public.ecr.aws/docker/library/busybox:latest";
 
@@ -110,7 +107,6 @@ test.afterAll(async () => {
   await ecs.send(new DeleteClusterCommand({ cluster })).catch(() => undefined);
 });
 
-// Mở tab Tasks › Stopped của cluster, làm mới tới khi thấy task do `startedBy` chạy
 async function expectStoppedTask(
   page: import("@playwright/test").Page,
   startedBy: string | RegExp,
@@ -130,7 +126,7 @@ test("adds an ECS task target to a rule, and a matching event runs the task", as
   await choose(page, dialog, /^Type/, { name: "ECS task" });
   await choose(page, dialog, /^ECS task/, { name: cluster });
   await choose(page, dialog, /^Task definition/, { name: family });
-  // Subnet mặc định chọn sẵn: Floci bắt buộc network config cho Fargate (spec 7 #5)
+  // The default subnet is preselected: Floci requires a network config for Fargate
   await expect(dialog.getByText(/subnet-default-/)).toBeVisible();
   await dialog.getByRole("button", { name: "Add target" }).click();
 
@@ -173,7 +169,7 @@ test("a Step Functions step that runs a task links to its cluster", async ({ pag
     }),
   ));
   const { executionArn = "" } = await sfn.send(new StartExecutionCommand({ stateMachineArn }));
-  // .sync chờ task dừng; busybox thoát 0 nên execution thành công
+  // .sync waits for the task to stop; busybox exits 0, so the execution succeeds
   await waitFor("execution to finish", async () => {
     const { status } = await sfn.send(new DescribeExecutionCommand({ executionArn }));
     return status === "RUNNING" ? undefined : status;
@@ -201,7 +197,7 @@ test("a CloudFormation stack's ECS resources link to their pages", async ({ page
           ContainerDefinitions: [{ Name: "main", Image: BUSYBOX, Essential: true }],
         },
       },
-      // Desired 0: không để lại task khi xóa stack (Floci không dừng task của service đã xóa, spec 7 #10)
+      // Desired 0: leave no tasks when the stack is deleted (Floci doesn't stop tasks of deleted services)
       Service: {
         Type: "AWS::ECS::Service",
         Properties: {
@@ -236,7 +232,7 @@ test("a CloudFormation stack's ECS resources link to their pages", async ({ page
 
   // Stack → trang ECS
   await page.goto(`/cloudformation/stacks/${stack}?tab=resources`);
-  // exact: tên cluster cũng nằm trong ARN của service
+  // exact: the cluster name is also in the service ARN
   await expect(page.getByRole("link", { name: stackCluster, exact: true })).toHaveAttribute(
     "href",
     `/ecs/clusters/${stackCluster}`,

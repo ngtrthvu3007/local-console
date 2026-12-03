@@ -34,7 +34,6 @@ export function ConnectivityTab({ database }: { database: DBInstance }) {
   const machine = machineAddress(flociPublicUrl, endpoint?.port);
   const engine = isSupportedEngine(database.Engine) ? database.Engine : undefined;
   const secretArn = database.MasterUserSecret?.SecretArn;
-  // URL dài: xuống dòng sau dấu phân cách thay vì cắt giữa chữ (như Outputs của CloudFormation)
   const urlFor = (label: string, address?: Address) => {
     const url = engine && address && connectionUrl(engine, database, address);
     if (!url) return NOT_AVAILABLE;
@@ -47,7 +46,7 @@ export function ConnectivityTab({ database }: { database: DBInstance }) {
     );
   };
 
-  // Password không API nào trả: chỉ chỗ lấy (secret rds!… hoặc password đã đặt khi tạo)
+  // No API returns the password: point to where it lives (rds!… secret or the one set at creation)
   const password = secretArn ? (
     <Link href={secretsRoutes.secretOfArn(secretArn)} onFollow={follow}>
       Retrieve in Secrets Manager
@@ -68,7 +67,6 @@ export function ConnectivityTab({ database }: { database: DBInstance }) {
           </Header>
         }
       >
-        {/* URL dài nên nằm hàng riêng, ít cột hơn: điện thoại không bị bóp còn nửa ô */}
         <SpaceBetween size='l'>
           <KeyValuePairs
             columns={3}
@@ -152,7 +150,6 @@ export function ConfigurationTab({ database }: { database: DBInstance }) {
   );
 }
 
-// Tên group là link sang trang CloudWatch Logs, kèm nút copy để dán vào code / CLI
 export function LogsTab({ id }: { id: string }) {
   return (
     <Container

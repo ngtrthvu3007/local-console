@@ -48,7 +48,7 @@ const PROTOCOL_ITEMS = Object.entries(ORIGIN_PROTOCOL_LABELS).map(([value, label
   label,
 }));
 
-// Floci chặn host private trừ khi được cho phép (spec 7 #6); website endpoint S3 đi ra AWS thật
+// Floci blocks private hosts unless allowed; S3 website endpoints go out to real AWS
 const DOMAIN_DESCRIPTION =
   "An app on your machine: use host.docker.internal, and start Floci with FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS=host.docker.internal. For buckets in Floci, choose S3 bucket: a custom origin is fetched as is.";
 
@@ -82,11 +82,11 @@ function initialValues(origin?: Origin): OriginForm {
 interface Props {
   distributionId: string;
   config: DistributionConfig;
-  origin?: Origin; // có = sửa
+  origin?: Origin;
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở. Sửa chỉ gửi field trong form, withOrigin giữ OAC, timeout, header (spec 3.4)
+// Edit sends only the form's fields; withOrigin keeps OAC, timeouts and headers
 export function OriginModal({ distributionId, config, origin, onDismiss }: Props) {
   const { region } = useLoadedConfig();
   const buckets = useBuckets();
@@ -101,7 +101,6 @@ export function OriginModal({ distributionId, config, origin, onDismiss }: Props
   const originDomain =
     type === ORIGIN_TYPES.s3 ? (bucket ? s3OriginDomain(bucket, region) : "") : domain;
 
-  // Origin ID mặc định là domain (như AWS console), tới khi người dùng tự sửa
   useEffect(() => {
     if (!editing && !form.getFieldState("id").isDirty) form.setValue("id", originDomain);
   }, [editing, form, originDomain]);
@@ -157,7 +156,6 @@ export function OriginModal({ distributionId, config, origin, onDismiss }: Props
               label='Protocol'
               items={PROTOCOL_ITEMS}
               onChange={(value) => {
-                // Port theo protocol, tới khi người dùng tự sửa
                 if (!form.getFieldState("port").isDirty && isOriginProtocol(value)) {
                   form.setValue("port", String(ORIGIN_PORTS[value]));
                 }

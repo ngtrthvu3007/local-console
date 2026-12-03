@@ -10,12 +10,12 @@ import { basicAuthorization, signInSchema } from "@localconsole/core/mq";
 
 interface Props {
   brokerName: string;
-  error?: string; // lần đăng nhập trước sai user/pass
-  username?: string; // user của lần trước: form mount lại sau khi sai, không bắt gõ lại
+  error?: string;
+  username?: string;
   onSignIn: (authorization: string, username: string) => void;
 }
 
-// User/pass chỉ kiểm tra khi gọi RabbitMQ lần đầu; sai thì quay lại form này kèm lỗi
+// Credentials are only checked on the first RabbitMQ call; a failure comes back here with an error
 export function SignIn({ brokerName, error, username = "", onSignIn }: Props) {
   const form = useZodForm(signInSchema, { username, password: "" });
   const submit = form.handleSubmit((values) =>

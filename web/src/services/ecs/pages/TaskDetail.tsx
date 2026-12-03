@@ -38,9 +38,9 @@ export function TaskDetail() {
   const { cluster: clusterName = "", taskId = "" } = useParams();
   const { ref, compact } = useIsCompact();
   const [tab, setTab] = useTabParam(TASK_TABS, TASK_TABS.containers);
-  // Hỏi cluster trước: DescribeTasks với cluster không có trả 400 (spec 7 #13)
+  // Check the cluster first: DescribeTasks on a missing cluster returns 400
   const cluster = useCluster(clusterName);
-  // Cache có thể còn cluster đã xóa: chỉ tin kết quả đã hỏi lại trong lần mount này
+  // The cache may still hold a deleted cluster: trust only a result re-checked during this mount
   const details = useTask(
     clusterName,
     taskId,

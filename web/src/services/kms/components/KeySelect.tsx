@@ -8,9 +8,9 @@ import { KEY_ARN_PREFIX, KEY_PENDING, kmsKeyIdSchema } from "@localconsole/core/
 import { useKeyOptions } from "../hooks/useKeys.ts";
 
 const CUSTOM_VALUE = "custom";
-// Nhãn chung: Lambda chỉ nhận ARN, service khác nhận cả key ID / alias; lỗi của schema nói rõ
+// Generic label: Lambda accepts only ARNs, other services also key IDs / aliases; the schema error says which
 const CUSTOM_OPTION = { value: CUSTOM_VALUE, label: "Enter a key manually" };
-// Floci ghi nhận key nhưng vẫn dùng khi key tắt / xóa (spec KMS 7 #3)
+// Floci records the key but keeps using it when it is disabled / deleted
 const FLOCI_NOTE =
   "Floci records the key but doesn't stop using it when the key is disabled or deleted.";
 
@@ -18,12 +18,10 @@ interface Props<TValues extends FieldValues> {
   control: Control<TValues, unknown, FieldValues>;
   name: Path<TValues>;
   label: ReactNode;
-  defaultLabel: string; // option đầu = key mặc định của service, giá trị ""
+  defaultLabel: string;
   description?: ReactNode;
 }
 
-// Ô chọn key KMS trong form của service khác: giá trị "" (mặc định) hoặc ARN key; vẫn cho nhập ARN tay.
-// Lỗi lấy từ schema của field (kmsKeyIdSchema), hiện như các field khác của form
 export function FormKeySelect<TValues extends FieldValues>(props: Props<TValues>) {
   const { control, name, label, defaultLabel, description = FLOCI_NOTE } = props;
   const options = useKeyOptions();
@@ -31,9 +29,9 @@ export function FormKeySelect<TValues extends FieldValues>(props: Props<TValues>
   const { field, fieldState } = useController({ control, name });
   const choices = [{ value: "", label: defaultLabel }, ...(options.data ?? []), CUSTOM_OPTION];
 
-  // Ô bị ẩn (đổi sang lựa chọn không dùng KMS) mà còn ARN gõ dở: react-hook-form giữ giá trị của field
-  // đã ẩn, form sẽ không gửi được và không hiện lỗi. Chỉ xóa giá trị sai: StrictMode gọi cleanup giả lúc
-  // mount, xóa cả key hợp lệ thì form Edit mất key đang có
+  // Input hidden (switched to a non-KMS option) with a half-typed ARN: react-hook-form keeps the hidden
+  // field's value, so the form can't submit and shows no error. Clear only invalid values: StrictMode runs
+  // a fake cleanup on mount, and clearing a valid key would drop the Edit form's current key
   const latest = useRef(field);
   latest.current = field;
   useEffect(
@@ -45,7 +43,6 @@ export function FormKeySelect<TValues extends FieldValues>(props: Props<TValues>
 
   const value = String(field.value ?? "");
   const known = choices.find((choice) => choice.value === value && choice !== CUSTOM_OPTION);
-  // ARN tay (hoặc key không còn trong danh sách) thì hiện ô nhập
   const custom = typing || !known;
 
   return (

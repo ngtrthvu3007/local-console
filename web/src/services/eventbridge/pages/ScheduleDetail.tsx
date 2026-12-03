@@ -53,7 +53,6 @@ function flexibleWindow(schedule: Schedule): string {
 function ScheduleView({ schedule }: { schedule: Schedule }) {
   const navigate = useNavigate();
   const { ref, compact } = useIsCompact();
-  // Điện thoại: khối có ARN dài để một cột, giống rule
   const { ref: detailsRef, compact: phone } = useIsCompact(ITEM_LIST_WIDTH_PX);
   const [deleting, setDeleting] = useState(false);
   const setEnabled = useSetSchedulesEnabled();

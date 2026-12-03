@@ -23,7 +23,6 @@ import { patternError } from "./pattern.ts";
 import { timingErrors } from "./scheduleExpression.ts";
 import { ADDABLE_TARGET_KINDS } from "./targets.ts";
 
-// Tên bus, rule, schedule và schedule group chung một luật; chỉ khác nhãn và độ dài tối đa
 const nameSchema = (label: string, maxLength: number) =>
   nameText(
     `${label} name`,
@@ -63,7 +62,6 @@ export const ruleSchema = z
       const error = patternError(values.eventPattern);
       if (error) addIssue("eventPattern", error);
     } else if (values.bus !== DEFAULT_BUS_NAME) {
-      // Luật của AWS: rule theo lịch chỉ có trên bus default
       addIssue("type", `Schedule rules only run on the ${DEFAULT_BUS_NAME} bus.`);
     } else if (!SCHEDULE_EXPRESSION_PATTERN.test(values.scheduleExpression)) {
       addIssue("scheduleExpression", "Enter rate(...) or cron(...).");
@@ -72,8 +70,7 @@ export const ruleSchema = z
 
 export type RuleForm = z.input<typeof ruleSchema>;
 
-// Target ECS task: task definition + subnet (Floci bắt buộc subnet có thật, spec ECS 7 #11).
-// Mặc định rỗng để form của loại khác không phải khai báo
+// Floci requires a real subnet. Empty defaults so other target kinds' forms needn't declare them
 const ecsTargetFields = {
   taskFamily: z.string().default(""),
   taskRevision: z.string().default(""),
@@ -90,7 +87,7 @@ function checkEcsTarget(
   if (!values.subnets.length) addIssue("subnets", "Choose at least one subnet.");
 }
 
-// fifoArns: queue FIFO cần message group ID (luật của SQS)
+// FIFO queues need a message group ID (SQS rule)
 export const addTargetSchema = (fifoArns: ReadonlySet<string>) =>
   z
     .object({
@@ -108,7 +105,6 @@ export const addTargetSchema = (fifoArns: ReadonlySet<string>) =>
 
 export type AddTargetForm = z.input<ReturnType<typeof addTargetSchema>>;
 
-// "other": đích form không biểu diễn được (Kinesis…), khóa khi sửa
 const SCHEDULE_TARGET_IDS = [...ADDABLE_TARGET_KINDS, "other"] as const;
 
 const FLEXIBLE_MINUTES = { min: 1, max: 1440 };
@@ -119,7 +115,7 @@ const JSON_INPUT_TARGET_KINDS: ReadonlySet<string> = new Set([
   "stepfunctions",
 ]);
 
-// fifoArns: queue FIFO cần message group ID (luật của SQS)
+// FIFO queues need a message group ID (SQS rule)
 export const scheduleSchema = (fifoArns: ReadonlySet<string>) =>
   z
     .object({
@@ -165,7 +161,7 @@ export const scheduleSchema = (fifoArns: ReadonlySet<string>) =>
         if (!values.detailType) addIssue("detailType", "Enter a detail type.");
       }
 
-      // Luật của Floci: Lambda, event bus và state machine nhận Input là JSON; SQS, SNS nhận text bất kỳ
+      // Floci rule: Lambda, event bus and state machine targets take JSON Input; SQS, SNS take any text
       if (JSON_INPUT_TARGET_KINDS.has(values.targetKind)) {
         const error = jsonError(values.input);
         if (error) addIssue("input", error);

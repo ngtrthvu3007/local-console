@@ -4,7 +4,7 @@ export const STEPFUNCTIONS_SERVICE_ID = "stepfunctions";
 
 export const STATE_MACHINE_TABS = { executions: "executions", definition: "definition" } as const;
 
-// arn: execution đang xem (ARN có dấu ":" nên nằm trên query); step: bước đang mở ở panel
+// arn: the execution being viewed (ARNs contain ":", so it goes in the query); step: the step open in the panel
 export const SEARCH_PARAMS = { arn: "arn", step: "step" } as const;
 
 export const STEPFUNCTIONS_ROUTE_PATTERNS = {

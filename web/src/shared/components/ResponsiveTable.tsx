@@ -14,7 +14,6 @@ export type { TableProps } from "@cloudscape-design/components/table";
 
 type Detail = string | false | null | undefined;
 
-// Ô hai tầng: tầng 2 chữ nhỏ màu xám. Mảng thì bỏ phần trống rồi nối bằng DETAIL_SEPARATOR
 export function TwoLineCell({
   primary,
   secondary,
@@ -38,7 +37,6 @@ function headerText(header: ReactNode): string {
   return "Column";
 }
 
-// Giữ selection, phân trang, phím tắt của Cloudscape; khung hẹp thì mỗi dòng là tiêu đề + các cột có nhãn
 export default function ResponsiveTable<T>(props: TableProps<T>) {
   const { ref, compact: phone } = useIsCompact(ITEM_LIST_WIDTH_PX);
 
@@ -50,7 +48,7 @@ export default function ResponsiveTable<T>(props: TableProps<T>) {
 
   const primary = visibleColumns.find((column) => column.isRowHeader) ?? visibleColumns[0];
   const details = visibleColumns.filter((column) => column !== primary);
-  // Bảng có sửa inline thì giữ dạng bảng: editor cần ô gốc của bảng
+  // Inline-editable tables stay tabular: the editor needs the table's own cells
   const stacked = phone && primary && !visibleColumns.some((column) => column.editConfig);
 
   const columns = stacked

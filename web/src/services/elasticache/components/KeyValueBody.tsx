@@ -20,7 +20,7 @@ function StringEditor({ cluster, value }: { cluster: string; value: StringValue 
   const [text, setText] = useState(value.value ?? "");
   const changed = text !== value.value;
 
-  // Binary hoặc quá lớn: lưu lại chuỗi đã decode sẽ làm hỏng dữ liệu gốc
+  // Binary or too large: saving the decoded string back would corrupt the original data
   if (value.value === null) {
     return (
       <Box color='text-body-secondary'>
@@ -54,10 +54,9 @@ interface Props {
   cluster: string;
   name: string;
   query: KeyValueQuery;
-  value?: KeyValue; // các trang của query đã gộp
+  value?: KeyValue;
 }
 
-// Thân panel: nội dung theo kiểu của key
 export function KeyValueBody({ cluster, name, query, value }: Props) {
   if (query.isLoading) return <PageSpinner />;
   if (isKeyNotFound(query.error)) {
@@ -72,7 +71,6 @@ export function KeyValueBody({ cluster, name, query, value }: Props) {
 
   switch (value.kind) {
     case "string":
-      // Đổi key thì editor mới với giá trị của key đó
       return <StringEditor key={value.name} cluster={cluster} value={value} />;
     case "unsupported":
       return (

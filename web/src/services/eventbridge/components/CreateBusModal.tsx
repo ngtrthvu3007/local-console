@@ -9,7 +9,6 @@ import {
 } from "@localconsole/core/eventbridge";
 import { useCreateBus } from "../hooks/useBuses.ts";
 
-// Chỉ mount khi mở
 export function CreateBusModal({ onDismiss }: { onDismiss: () => void }) {
   const createBus = useCreateBus();
   const form = useZodForm(createBusSchema, { name: "" });

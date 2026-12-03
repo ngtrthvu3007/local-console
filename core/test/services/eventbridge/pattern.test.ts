@@ -94,7 +94,7 @@ describe("addTargetSchema", () => {
     expect(addTargetSchema(fifo).safeParse({ ...input, arn: "" }).success).toBe(false);
   });
 
-  // Thiếu network config thì Floci chỉ ghi lỗi vào log của nó, rule vẫn báo thành công (spec ECS 7 #5)
+  // Without network config Floci only logs the error, and the rule still reports success
   it("needs a task definition and a subnet for an ECS task", () => {
     const ecs = {
       kind: "ecs" as const,
@@ -125,10 +125,10 @@ describe("targets", () => {
   it("builds an id of at most 64 characters", () => {
     expect(targetId("lambda", "arn:aws:lambda:r:0:function:fn")).toBe("lambda-fn");
     expect(targetId("sqs", `arn:aws:sqs:r:0:${"a".repeat(80)}`)).toHaveLength(64);
-    // Bus: lấy tên sau "event-bus/", id target không cho phép dấu /
+    // Bus: the name after "event-bus/"; target ids can't contain "/"
     expect(targetId("eventbus", "arn:aws:events:r:0:event-bus/orders")).toBe("eventbus-orders");
     expect(targetId("ecs", "arn:aws:ecs:r:0:cluster/app")).toBe("ecs-app");
-    // Finding #4: hai target ECS cùng cluster (khác task definition) không được trùng id
+    // Two ECS targets on one cluster (different task definitions) must not share an id
     expect(targetId("ecs", "arn:aws:ecs:r:0:cluster/app", "migrate")).toBe("ecs-app-migrate");
   });
 });

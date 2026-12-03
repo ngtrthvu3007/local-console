@@ -36,7 +36,7 @@ function Editor({ title, initialText, backHref }: EditorProps) {
 
   const submit = form.handleSubmit(({ json }) =>
     register.mutate(
-      // Schema chỉ kiểm family + containerDefinitions; trường còn lại gửi nguyên văn, Floci tự báo lỗi
+      // The schema checks only family + containerDefinitions; other fields pass through and Floci reports errors
       json as RegisterTaskDefinitionCommandInput,
       notifyOutcome({
         success: ({ family, revision }) => `Registered ${family}:${revision}`,
@@ -46,7 +46,6 @@ function Editor({ title, initialText, backHref }: EditorProps) {
       }),
     ),
   );
-  // JSON chưa lưu: rời trang thì hỏi lại; đăng ký xong đi thẳng
   const leaveBlocker = useLeaveGuard(form.formState.isDirty);
 
   return (
@@ -76,7 +75,6 @@ function Editor({ title, initialText, backHref }: EditorProps) {
   );
 }
 
-// ?from=<family:revision>: điền sẵn revision đó, bỏ trường chỉ đọc; không có thì dùng mẫu
 export function TaskDefinitionEditor() {
   const [searchParams] = useSearchParams();
   const from = searchParams.get(SEARCH_PARAMS.from) ?? "";

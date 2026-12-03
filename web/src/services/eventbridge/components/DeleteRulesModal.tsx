@@ -7,10 +7,9 @@ import { useDeleteRules } from "../hooks/useRules.ts";
 interface Props {
   rules: readonly RuleRow[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteRulesModal({ rules, onDismiss, onDone }: Props) {
   const deleteRules = useDeleteRules();
   const lostTargets = rules.reduce((total, rule) => total + rule.targets, 0);

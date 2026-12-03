@@ -9,12 +9,12 @@ import {
 } from "./constants.ts";
 import type { IndexKeys } from "./keys.ts";
 
-// Tên và giá trị luôn qua #placeholder / :placeholder để tên trùng từ khóa DynamoDB (status, name…) vẫn chạy
+// Always use #name / :value placeholders so names that are DynamoDB reserved words (status, name…) work
 
 interface SortKeyCondition {
   operator: SortKeyOperator;
   value: string;
-  secondValue: string; // chỉ dùng cho between
+  secondValue: string;
 }
 
 export interface FilterCondition {
@@ -27,9 +27,9 @@ export interface FilterCondition {
 
 export interface ItemSearch {
   mode: SearchMode;
-  indexName?: string; // không có = bảng
+  indexName?: string;
   partitionKeyValue: string;
-  sortKey?: SortKeyCondition; // không có hoặc value rỗng = không lọc sort key
+  sortKey?: SortKeyCondition;
   filters: FilterCondition[];
   descending: boolean;
 }
@@ -43,7 +43,6 @@ const VALUE_BUILDERS: Record<KeyType | FilterValueType, (text: string) => Attrib
 
 const FUNCTION_OPERATORS: FilterOperator[] = ["begins_with", "contains"];
 
-// "#name <op> :value", hàm hoặc BETWEEN theo phép so sánh
 function comparison(operator: FilterOperator, name: string, value: string, endValue: string) {
   if (operator === "exists") return `attribute_exists(${name})`;
   if (operator === "not_exists") return `attribute_not_exists(${name})`;

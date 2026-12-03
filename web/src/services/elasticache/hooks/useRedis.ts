@@ -18,9 +18,7 @@ import {
 } from "@server/routes/redis/contract.ts";
 import { REDIS_API_PATH, START_CURSOR } from "../constants.ts";
 
-// Mọi dữ liệu Redis của một cluster nằm dưới key này: ghi xong thì làm mới cả nhóm
 const redisQueryKey = (cluster: string) => ["elasticache", "redis", cluster];
-// Giá trị của từng key (panel); không có name = mọi key của cluster
 const keyValuesQueryKey = (cluster: string) => [...redisQueryKey(cluster), "key"];
 
 const keyValueQueryKey = (cluster: string, name: string | undefined) => [
@@ -48,8 +46,7 @@ export interface KeyFilter {
   type?: RedisKeyType;
 }
 
-// runId: bấm Run lần nữa với cùng điều kiện vẫn tải lại từ đầu.
-// enabled: cluster chưa sẵn sàng (đang tạo) thì chưa gọi
+// runId: re-running the same search still reloads from the start.
 export function useKeyPages(cluster: string, filter: KeyFilter, runId: number, enabled: boolean) {
   return useInfiniteQuery({
     queryKey: [...redisQueryKey(cluster), "keys", filter, runId],
@@ -68,11 +65,9 @@ export function useKeyPages(cluster: string, filter: KeyFilter, runId: number, e
   });
 }
 
-// Gộp các trang của một key: thông tin chung lấy từ trang mới nhất, phần tử nối lại
 export function mergeKeyPages(pages: KeyValue[]): KeyValue {
   const latest = pages[pages.length - 1];
   if (!("items" in latest)) return latest;
-  // Mọi trang cùng một kiểu key nên nối thẳng được
   const items = pages.flatMap<unknown>((page) => ("items" in page ? page.items : []));
   return { ...latest, items } as KeyValue;
 }
@@ -100,7 +95,7 @@ export function useServerInfo(cluster: string, enabled: boolean) {
   });
 }
 
-// Làm mới mọi dữ liệu Redis của cluster, trừ key vừa xóa (panel còn mở sẽ nhận 404)
+// Refresh all of the cluster's Redis data except the deleted key (an open panel would get 404)
 function useRedisMutation<TInput>(
   cluster: string,
   request: (input: TInput) => Promise<unknown>,

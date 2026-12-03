@@ -86,7 +86,6 @@ export function TopicList() {
     { id: "type", header: "Type", cell: topicTypeLabel },
     subscriptionsColumn,
   ];
-  // Khung hẹp: tầng 2 là type, màu xám
   const compactColumns: TableProps.ColumnDefinition<Topic>[] = [
     {
       ...nameColumn,

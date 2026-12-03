@@ -15,7 +15,7 @@ export interface AsyncInvocationValues {
   onFailureArn: string;
 }
 
-// Mặc định của AWS khi function chưa có cấu hình
+// AWS defaults when the function has no config
 export const DEFAULT_ASYNC_INVOCATION: AsyncInvocationValues = {
   retryAttempts: String(ASYNC_RETRY_ATTEMPTS.default),
   maxEventAge: String(ASYNC_EVENT_AGE_SECONDS.default),
@@ -25,7 +25,7 @@ export const DEFAULT_ASYNC_INVOCATION: AsyncInvocationValues = {
   onFailureArn: "",
 };
 
-// ARN đích → loại trong form; loại Console chưa hỗ trợ (Step Functions…) coi như không có
+// Destination types the console doesn't support yet (Step Functions…) count as none
 export function destinationKindOf(arn?: string): DestinationKind {
   const kind = arn ? targetKindOfArn(arn) : "none";
   return kind === "sqs" || kind === "sns" || kind === "lambda" || kind === "eventbus"

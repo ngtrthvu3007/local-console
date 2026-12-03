@@ -9,7 +9,6 @@ export function KeyStatus({ meta }: { meta: KeyMetadata }) {
   if (!state) return <>{NOT_AVAILABLE}</>;
 
   const style = KEY_STATE_STYLES[state];
-  // Chờ xóa thì kèm ngày xóa, như AWS
   const deletion =
     state === KEY_STATES.pendingDeletion && meta.DeletionDate
       ? `${DETAIL_SEPARATOR}${formatDate(meta.DeletionDate)}`

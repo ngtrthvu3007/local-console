@@ -24,10 +24,8 @@ import Textarea from "@cloudscape-design/components/textarea";
 import Tiles, { type TilesProps } from "@cloudscape-design/components/tiles";
 import Toggle from "@cloudscape-design/components/toggle";
 
-// Nối react-hook-form với component của Cloudscape: giá trị qua Controller, lỗi zod hiện ở errorText
-
 interface FieldProps<TValues extends FieldValues> {
-  // Field chỉ đọc/ghi giá trị nhập; kiểu sau khi zod transform không liên quan
+  // Fields only read/write input values; the zod-transformed type doesn't matter here
   control: Control<TValues, unknown, FieldValues>;
   name: Path<TValues>;
   label?: ReactNode;
@@ -65,7 +63,7 @@ export function ControlledField<TValues extends FieldValues>(props: ControlledFi
 interface InputProps<TValues extends FieldValues> extends FieldProps<TValues> {
   placeholder?: string;
   autoFocus?: boolean;
-  type?: CloudscapeInputProps.Type; // vd: "password"
+  type?: CloudscapeInputProps.Type;
 }
 
 export function FormInput<TValues extends FieldValues>(props: InputProps<TValues>) {
@@ -91,13 +89,13 @@ export function FormInput<TValues extends FieldValues>(props: InputProps<TValues
 
 interface AutosuggestFieldProps<TValues extends FieldValues> extends InputProps<TValues> {
   options: AutosuggestProps.Options;
-  enteredTextLabel: (value: string) => string; // dòng "Use: …" khi giá trị gõ tay không có trong gợi ý
+  enteredTextLabel: (value: string) => string;
 }
 
 interface TextareaFieldProps<TValues extends FieldValues> extends FieldProps<TValues> {
   placeholder?: string;
   rows?: number;
-  spellcheck?: boolean; // tắt cho giá trị máy đọc (key, host, secret): gạch đỏ vô ích
+  spellcheck?: boolean;
 }
 
 export function FormTextarea<TValues extends FieldValues>(props: TextareaFieldProps<TValues>) {
@@ -121,7 +119,6 @@ export function FormTextarea<TValues extends FieldValues>(props: TextareaFieldPr
   );
 }
 
-// Ô nhập có gợi ý, vẫn gõ tay được giá trị bất kỳ
 export function FormAutosuggest<TValues extends FieldValues>(
   props: AutosuggestFieldProps<TValues>,
 ) {
@@ -145,7 +142,7 @@ export function FormAutosuggest<TValues extends FieldValues>(
 }
 
 interface FileUploadFieldProps<TValues extends FieldValues> extends FieldProps<TValues> {
-  accept?: string; // vd: ".json"
+  accept?: string;
 }
 
 interface FilePickerProps {
@@ -154,7 +151,7 @@ interface FilePickerProps {
   onChange: (files: File[]) => void;
 }
 
-// Không dùng FileUpload của Cloudscape: nó luôn vẽ icon mũi tên, lệch với trang Upload của S3
+// Not Cloudscape's FileUpload: it always draws an arrow icon, unlike S3's Upload page
 function FilePicker({ files, accept, onChange }: FilePickerProps) {
   const input = useRef<HTMLInputElement>(null);
   const tokens = files.map((file) => ({ file }));
@@ -168,7 +165,7 @@ function FilePicker({ files, accept, onChange }: FilePickerProps) {
         hidden
         onChange={(event) => {
           onChange(Array.from(event.target.files ?? []));
-          // Cho phép chọn lại cùng một file sau khi đã bỏ
+          // Lets the same file be picked again after removing it
           event.target.value = "";
         }}
       />
@@ -188,7 +185,6 @@ function FilePicker({ files, accept, onChange }: FilePickerProps) {
   );
 }
 
-// Giá trị là mảng File
 export function FormFileUpload<TValues extends FieldValues>(props: FileUploadFieldProps<TValues>) {
   const { accept, ...fieldProps } = props;
 
@@ -264,7 +260,7 @@ export function FormMultiselect<TValues extends FieldValues>(
 
 interface RadioProps<TValues extends FieldValues> extends FieldProps<TValues> {
   items: RadioGroupProps.RadioButtonDefinition[];
-  onChange?: (value: string) => void; // việc làm thêm khi đổi lựa chọn (vd: đặt lại giá trị mặc định)
+  onChange?: (value: string) => void;
 }
 
 export function FormRadioGroup<TValues extends FieldValues>(props: RadioProps<TValues>) {
@@ -290,7 +286,6 @@ interface TilesFieldProps<TValues extends FieldValues> extends FieldProps<TValue
   items: TilesProps.TilesDefinition[];
 }
 
-// Lựa chọn lớn có mô tả, vd: loại queue Standard / FIFO
 export function FormTiles<TValues extends FieldValues>(props: TilesFieldProps<TValues>) {
   const { items, ...fieldProps } = props;
 
@@ -308,12 +303,12 @@ export function FormTiles<TValues extends FieldValues>(props: TilesFieldProps<TV
 }
 
 interface CheckboxProps<TValues extends FieldValues> extends FieldProps<TValues> {
-  text: ReactNode; // chữ cạnh ô tick
+  text: ReactNode;
   disabled?: boolean;
 }
 
 export function FormCheckbox<TValues extends FieldValues>(props: CheckboxProps<TValues>) {
-  // Mô tả đặt dưới chữ của ô tick (như Cloudscape), không đặt trên như FormField
+  // Description goes under the checkbox text (Cloudscape style), not above like FormField
   const { text, description, disabled, ...fieldProps } = props;
 
   return (
@@ -332,7 +327,6 @@ export function FormCheckbox<TValues extends FieldValues>(props: CheckboxProps<T
   );
 }
 
-// Như FormCheckbox nhưng là công tắc bật / tắt (vd: Automatic rotation)
 export function FormToggle<TValues extends FieldValues>(props: CheckboxProps<TValues>) {
   const { text, description, ...fieldProps } = props;
 

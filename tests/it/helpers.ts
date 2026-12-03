@@ -12,15 +12,15 @@ import {
 } from "@aws-sdk/client-sqs";
 import { strToU8, zipSync } from "fflate";
 
-// Console đang chạy; đổi cổng bằng LOCAL_CONSOLE_URL
+// Console under test; change the port with LOCAL_CONSOLE_URL
 export const CONSOLE_URL = process.env.LOCAL_CONSOLE_URL ?? "http://localhost:3701";
 export const AWS_PROXY_URL = `${CONSOLE_URL}/aws`;
 
-// Floci nhận credential bất kỳ, giống AWS_TEST_CREDENTIALS của console
+// Floci accepts any credentials, like the console's AWS_TEST_CREDENTIALS
 export const TEST_CREDENTIALS = { accessKeyId: "test", secretAccessKey: "test" };
 export const ACCOUNT_ID = "000000000000";
 
-// Hộp thư SES của Floci: endpoint riêng, không có trong SDK
+// Floci's SES mailbox: its own endpoint, not in the SDK
 const MAILBOX_URL = `${AWS_PROXY_URL}/_aws/ses`;
 
 export interface Mail {
@@ -37,12 +37,12 @@ export const mailbox = async (): Promise<Mail[]> =>
 export const deleteMail = (id: string) =>
   fetch(`${MAILBOX_URL}?id=${encodeURIComponent(id)}`, { method: "DELETE" });
 
-// Chỉ xóa theo id, và chỉ mail của test gọi
+// Delete by id only, and only the calling test's mail
 export async function deleteMails(match: (mail: Mail) => boolean) {
   for (const mail of (await mailbox()).filter(match)) await deleteMail(mail.Id);
 }
 
-// Mọi resource test tạo ra đều có tiền tố này để dọn và không đụng dữ liệu khác
+// Every resource tests create has this prefix, for cleanup and to avoid touching other data
 export const uniqueName = (kind: string) =>
   `lc-it-${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -56,14 +56,13 @@ export async function consoleConfig(): Promise<ConsoleConfig> {
   return (await fetch(`${CONSOLE_URL}/api/config`)).json() as Promise<ConsoleConfig>;
 }
 
-// Client SDK đi qua proxy /aws của console, đúng đường trình duyệt dùng
+// SDK clients go through the console's /aws proxy, the same path the browser uses
 export const viaConsole = (region: string) => ({
   region,
   endpoint: AWS_PROXY_URL,
   credentials: TEST_CREDENTIALS,
 });
 
-// Chờ tới khi check trả giá trị khác undefined, hoặc hết giờ
 export async function waitFor<T>(
   description: string,
   check: () => Promise<T | undefined>,
@@ -91,13 +90,13 @@ const FUNCTION_FILE = "index.mjs";
 const FUNCTION_HANDLER = "index.handler";
 const FUNCTION_ACTIVE_TIMEOUT_SECONDS = 120;
 
-// Lambda mặc định 3 giây: không đủ cho function gọi SDK hoặc chạy lần đầu trong container mới
+// Lambda defaults to 3 seconds: not enough for functions that call the SDK or cold-start in a new container
 export const FUNCTION_TIMEOUT_SECONDS = 30;
 
 interface TestFunctionInput {
   name: string;
   source: string;
-  // Tên role IAM, không phải ARN
+  // IAM role name, not ARN
   role?: string;
   runtime?: Runtime;
   file?: string;
@@ -147,7 +146,6 @@ export async function createTestQueue(
   return { url: QueueUrl, arn: Attributes?.QueueArn ?? "" };
 }
 
-// Gọi API riêng của console (/api/...) và đọc JSON
 export async function consoleApi(
   method: string,
   path: string,
@@ -163,7 +161,7 @@ export async function consoleApi(
   return { status: response.status, body: text ? JSON.parse(text) : undefined };
 }
 
-// Lambda rotation theo template AWS: createSecret ghi AWSPENDING, finishSecret chuyển AWSCURRENT
+// Rotation Lambda per the AWS template: createSecret writes AWSPENDING, finishSecret promotes it to AWSCURRENT
 export const ROTATION_LAMBDA_SOURCE = `
 import {
   SecretsManagerClient, PutSecretValueCommand, DescribeSecretCommand, UpdateSecretVersionStageCommand,

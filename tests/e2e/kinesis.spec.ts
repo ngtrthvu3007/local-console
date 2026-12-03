@@ -1,13 +1,11 @@
 import type { Page } from "@playwright/test";
 import { CreateStreamCommand, DeleteStreamCommand, KinesisClient } from "@aws-sdk/client-kinesis";
-// Có sẵn qua mọi client AWS SDK (phụ thuộc chung), không khai báo riêng trong package.json
+// Available through every AWS SDK client (shared dependency), not declared in package.json
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của Kinesis trên UI: Create (on-demand) → Put record (JSON, tiếng Việt) → Data viewer
-// Trim horizon thấy đủ → Next records hết thì khóa → Configuration → Delete.
-// Không mở stream không có: Floci trả 400 → console.error (spec 7 #9). Trigger Lambda kiểm ở IT
+// Don't open a missing stream: Floci returns 400 → console.error
 
 const stream = uniqueName("kinesis");
 const JSON_DATA = '{"event": "click", "page": "/"}';
@@ -17,7 +15,7 @@ const TEXT_DATA = "Xin chào Việt Nam";
 test.describe.configure({ mode: "serial" });
 
 let config: ReturnType<typeof viaConsole>;
-// SDK Kinesis trên Node mặc định HTTP/2, proxy /aws của console chỉ nói HTTP/1.1 (gọi thẳng Floci thì được) (spec 7 #13)
+// The Node Kinesis SDK defaults to HTTP/2; the console's /aws proxy only speaks HTTP/1.1 (calling Floci directly works)
 const kinesisClient = () => new KinesisClient({ ...config, requestHandler: new NodeHttpHandler() });
 
 test.beforeAll(async () => {
@@ -34,7 +32,7 @@ const putRecord = async (page: Page, partitionKey: string, data: string) => {
   await page.getByRole("button", { name: "Put record" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Partition key" }).fill(partitionKey);
-  // Editor là Ace: gõ vào textarea ẩn của nó
+  // The editor is Ace: type into its hidden textarea
   await dialog.locator(".ace_text-input").focus();
   await page.keyboard.type(data);
   await dialog.getByRole("button", { name: "Put record" }).click();
@@ -65,13 +63,12 @@ test("puts records and reads them back in the Data viewer", async ({ page }) => 
   await putRecord(page, "user-1", JSON_DATA);
   await putRecord(page, "user-2", TEXT_DATA);
 
-  // Trim horizon là vị trí mặc định; shard đầu chọn sẵn
+  // Trim horizon is the default position; the first shard is preselected
   await expect(page.getByRole("button", { name: /shardId-000000000000/ })).toBeVisible();
   await page.getByRole("button", { name: "Get records" }).click();
   await expect(page.getByRole("row", { name: /user-1/ })).toContainText(JSON_ONE_LINE);
   await expect(page.getByRole("row", { name: /user-2/ })).toContainText(TEXT_DATA);
 
-  // Đổi vị trí mà chưa Get records lại: Next records không được đọc tiếp iterator cũ
   const next = page.getByRole("button", { name: "Next records" });
   await expect(next).toBeEnabled();
   await page.getByRole("button", { name: /Trim horizon/ }).click();
@@ -81,13 +78,11 @@ test("puts records and reads them back in the Data viewer", async ({ page }) => 
   await page.getByRole("option", { name: "Trim horizon" }).click();
   await expect(next).toBeEnabled();
 
-  // Trang sau rỗng: giữ trang đang xem, khóa Next records
   await page.getByRole("button", { name: "Next records" }).click();
   await expect(page.getByRole("button", { name: "Next records" })).toBeDisabled();
   await expect(page.getByRole("row", { name: /user-1/ })).toBeVisible();
 });
 
-// Review 2026-11-25: Latest rỗng vẫn đọc tiếp được, record gửi sau đó hiện ở Next records
 test("reads records that arrive after a read from Latest", async ({ page }) => {
   await page.goto(`/kinesis/streams/${stream}`);
   await page.getByRole("button", { name: /Trim horizon/ }).click();
@@ -108,11 +103,10 @@ test("shows the configuration and the open shard", async ({ page }) => {
 
 test("refreshes the Lambda triggers of the stream", async ({ page }) => {
   await page.goto(`/kinesis/streams/${stream}?tab=lambda-triggers`);
-  // Một nút của header trang, một nút của bảng trigger
+  // One button in the page header, one in the trigger table
   await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(2);
 });
 
-// Review 2026-11-25: xóa từ trang chi tiết phải báo xong và về danh sách, không kẹt ở "not found"
 test("deletes a stream from its detail page", async ({ page }) => {
   const other = uniqueName("kinesis");
   await kinesisClient().send(

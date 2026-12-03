@@ -10,7 +10,7 @@ import { collectPages } from "#shared/aws/pagination.ts";
 import { logGroupExists, logStreamExists } from "./events.ts";
 
 export async function listLogStreams(logs: CloudWatchLogsClient, group: string) {
-  // Group bị xóa (ở đây hoặc nơi khác) thì Describe trả 400: kiểm trước, như listLogEvents
+  // Describe returns 400 for a deleted group: check first, as listLogEvents does
   if (!(await logGroupExists(logs, group))) return [];
 
   return collectPages(
@@ -24,13 +24,13 @@ export async function listLogStreams(logs: CloudWatchLogsClient, group: string) 
 
 export interface StreamEventsPage {
   missing?: boolean;
-  events: OutputLogEvent[]; // cũ → mới, như API trả
+  events: OutputLogEvent[]; // oldest first, as the API returns them
   requestToken?: string;
   backwardToken?: string;
 }
 
-// Một trang event của stream, đi lùi từ cuối (giống AWS) theo nextBackwardToken.
-// Hết event cũ thì Floci trả lại đúng token vừa gửi
+// One page of a stream's events, going backward from the end (like AWS) via nextBackwardToken.
+// Floci returns the same token once older events run out
 export async function getStreamEventsPage(
   logs: CloudWatchLogsClient,
   { group, stream, token }: { group: string; stream: string; token?: string },
@@ -63,7 +63,7 @@ export async function sendTestEvent(
   );
 }
 
-// chỉ đọc trang đầu của GetLogEvents (tới 10 000 dòng), đủ cho một task chạy ở local
+// Only the first GetLogEvents page (up to 10,000 events), enough for a local task run
 export const readStreamFromHead = async (
   logs: CloudWatchLogsClient,
   group: string,

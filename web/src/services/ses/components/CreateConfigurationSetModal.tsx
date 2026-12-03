@@ -7,10 +7,9 @@ import { createConfigurationSetSchema } from "@localconsole/core/ses";
 
 interface Props {
   onDismiss: () => void;
-  onCreated: (name: string) => void; // mở panel của set vừa tạo
+  onCreated: (name: string) => void;
 }
 
-// Chỉ mount khi mở
 export function CreateConfigurationSetModal({ onDismiss, onCreated }: Props) {
   const create = useCreateConfigurationSet();
   const form = useZodForm(createConfigurationSetSchema, { name: "" });

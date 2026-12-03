@@ -14,14 +14,13 @@ import { collectPages } from "#shared/aws/pagination.ts";
 const STALE_ETAG_ERROR = "InvalidIfMatchVersion";
 const STALE_ETAG_MESSAGE = "The distribution changed while saving. Try again.";
 
-// Summary của Floci có Comment, Enabled, origin (spec 7 #10): một lần gọi, không gọi thêm từng dòng
+// Floci's summary already has Comment, Enabled and origins, so one call is enough
 export const listDistributions = (cloudfront: CloudFrontClient) =>
   collectPages(
     paginateListDistributions({ client: cloudfront }, {}),
     (page) => page.DistributionList?.Items,
   );
 
-// null = không có distribution
 export const getDistribution = (cloudfront: CloudFrontClient, id: string) =>
   orEmptyWhenNotFound(
     async () =>
@@ -37,8 +36,8 @@ async function readConfig(cloudfront: CloudFrontClient, id: string) {
   return { config, etag: ETag };
 }
 
-// CloudFront bắt gửi lại toàn bộ cấu hình + ETag: đọc lại ngay lúc lưu rồi áp thay đổi, nên thay đổi nơi
-// khác (CDK, app) ở phần khác vẫn giữ (spec 4). Hai lần lưu chen nhau thì Floci từ chối ETag cũ
+// CloudFront requires the full config + ETag: re-read right before saving and apply only the change, so
+// edits made elsewhere (CDK, app) survive. Concurrent saves fail on the stale ETag
 export async function updateDistribution(
   cloudfront: CloudFrontClient,
   id: string,

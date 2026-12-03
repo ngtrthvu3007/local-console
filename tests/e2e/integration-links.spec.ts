@@ -37,9 +37,6 @@ import {
 } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Nối thêm hai chỗ: rule gửi sang bus khác (target Event bus) và khối "Other senders" trên trang
-// queue / topic / function (S3, Lambda, SES đang gửi vào resource này)
-
 const fn = uniqueName("fn");
 const caller = uniqueName("caller");
 const queue = uniqueName("queue");
@@ -88,7 +85,6 @@ test.beforeAll(async () => {
   const functionArn = await makeFunction(fn);
   await makeFunction(caller);
 
-  // Ai gửi vào queue: S3 notification và Lambda async; vào topic: S3, SES; vào function: Lambda async
   await s3.send(new CreateBucketCommand({ Bucket: bucket }));
   await s3.send(
     new PutBucketNotificationConfigurationCommand({
@@ -126,7 +122,6 @@ test.beforeAll(async () => {
     }),
   );
 
-  // Hai bus: rule ở bus nguồn sẽ được thêm target Event bus bằng UI
   await events.send(new CreateEventBusCommand({ Name: sourceBus }));
   await events.send(new CreateEventBusCommand({ Name: targetBus }));
   await events.send(
@@ -205,7 +200,7 @@ test("a rule forwards events to another event bus through an Event bus target", 
     .getByRole("button", { name: /^Event bus/ })
     .last()
     .click();
-  // Không cho chọn chính bus của rule (event sẽ quay vòng)
+  // The rule's own bus can't be picked (events would loop)
   await expect(page.getByRole("option", { name: sourceBus, exact: true })).toHaveCount(0);
   await page.getByRole("option", { name: targetBus, exact: true }).click();
   await dialog.getByRole("button", { name: "Add target" }).click();
@@ -260,7 +255,7 @@ test("function page lists the function whose async destination is this function"
   await expect(page.getByRole("row", { name: new RegExp(caller) })).toContainText("On failure");
 });
 
-// Cloudscape thêm padding-right vào body khi mở modal; gutter đã cố định nên nội dung không được co
+// Cloudscape adds padding-right to body when a modal opens; the gutter is fixed, so content must not shrink
 test("opening a modal keeps the page width", async ({ page }) => {
   await page.goto("/eventbridge/buses");
   await expect(page.getByRole("heading", { name: /^Event buses/ })).toBeVisible();

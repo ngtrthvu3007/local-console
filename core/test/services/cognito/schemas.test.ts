@@ -71,20 +71,20 @@ describe("createUserSchema", () => {
   it("requires the right fields by pool type and invitation", () => {
     expect(
       createUserSchema(false).safeParse({ ...base, temporaryPassword: "Passw0rd!" }).success,
-    ).toBe(false); // thiếu username
+    ).toBe(false); // missing username
 
     expect(
       createUserSchema(true).safeParse({ ...base, temporaryPassword: "Passw0rd!" }).success,
-    ).toBe(false); // thiếu email
+    ).toBe(false); // missing email
 
     expect(createUserSchema(true).safeParse({ ...base, email: "an@example.com" }).success).toBe(
       false,
-    ); // không mời, không mật khẩu
+    ); // no invite, no password
 
     expect(
       createUserSchema(true).safeParse({ ...base, email: "an@example.com", inviteSms: true })
         .success,
-    ).toBe(false); // SMS thiếu phone
+    ).toBe(false); // SMS without a phone
 
     expect(
       createUserSchema(true).safeParse({

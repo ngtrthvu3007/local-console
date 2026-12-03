@@ -4,7 +4,7 @@ import { DB_STATUSES, ENGINE_LABELS, FAILED_STATUSES, type Engine } from "./cons
 export const isSupportedEngine = (engine?: string): engine is Engine =>
   Boolean(engine && engine in ENGINE_LABELS);
 
-// "PostgreSQL 16.4"; DB tạo bằng CloudFormation không có version (spec 7 #13)
+// "PostgreSQL 16.4"; DBs created by CloudFormation have no version
 export const engineText = (database: DBInstance) =>
   [
     isSupportedEngine(database.Engine) ? ENGINE_LABELS[database.Engine] : database.Engine,
@@ -22,7 +22,6 @@ export const isTransitional = (database: DBInstance) => {
   );
 };
 
-// "storage-full" → "Storage full", như AWS console
 export const statusLabel = (status: string) =>
   (status.charAt(0).toUpperCase() + status.slice(1)).replaceAll("-", " ");
 
@@ -38,6 +37,6 @@ export const endpointOf = (database: DBInstance): Address | undefined => {
   return host && port ? { host, port } : undefined;
 };
 
-// Endpoint Floci trả là IP trong mạng compose; máy dev vào qua cổng compose mở trên host của Floci
+// Floci returns an IP inside the compose network; the dev machine connects via the port compose exposes on Floci's host
 export const machineAddress = (flociPublicUrl: string, port?: number): Address | undefined =>
   port ? { host: new URL(flociPublicUrl).hostname, port } : undefined;

@@ -28,8 +28,7 @@ export function ClusterDetail() {
   const [tab, setTab] = useTabParam(CLUSTER_TABS, CLUSTER_TABS.services);
   const details = useCluster(name);
   const cluster = details.data ?? undefined;
-  // Dữ liệu cluster trong cache có thể đã cũ (vd: Back sau khi xóa): chỉ gọi ListServices / ListTasks
-  // khi lần mount này đã hỏi lại cluster, tránh 400 và tránh Floci tự tạo "default" (spec 7 #13)
+  // Cached cluster data may be stale (e.g. Back after a delete): call ListServices / ListTasks only after this mount re-checked the cluster, to avoid a 400 and Floci auto-creating "default"
   const confirmed = details.isFetchedAfterMount;
   const [defaultSubnet = ""] = useNetworkOptions().data?.defaults.subnets ?? [];
   const [deleting, setDeleting] = useState(false);

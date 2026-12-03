@@ -1,7 +1,7 @@
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Không test xóa: Floci chỉ xóa được cả hộp thư (mọi region), chạy test sẽ làm mất SMS của người khác.
-// Số giả có tiền tố +8490000 để tìm lại đúng tin của test
+// No delete test: Floci can only delete the whole mailbox (every region), so running it would wipe other people's SMS.
+// Fake numbers use the +8490000 prefix to find the test's own messages
 const phone = `+8490000${Math.floor(Math.random() * 10_000)
   .toString()
   .padStart(4, "0")}`;

@@ -61,7 +61,7 @@ export function ApiList() {
       selection: { trackBy: ID_FIELD },
     });
 
-  // Lấy bản mới nhất của dòng đang chọn
+  // selectedItems keeps the stale row after a refetch; read the fresh one
   const selectedId = collectionProps.selectedItems?.[0]?.apiId;
   const apiActions = useApiActions(apis.data?.find((api) => api.apiId === selectedId));
 
@@ -97,7 +97,6 @@ export function ApiList() {
     },
   ];
 
-  // Khung hẹp: tầng 2 là ID và kiểu auth, màu xám
   const compactColumns: TableProps.ColumnDefinition<GraphqlApi>[] = [
     {
       ...nameColumn,

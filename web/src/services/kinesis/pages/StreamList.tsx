@@ -95,7 +95,6 @@ export function StreamList() {
       cell: (stream) => <Figure>{stream.openShards ?? NOT_AVAILABLE}</Figure>,
     },
   ];
-  // Khung hẹp: tầng 2 là capacity mode · số shard, màu xám
   const compactColumns: TableProps.ColumnDefinition<StreamRow>[] = [
     {
       ...nameColumn,

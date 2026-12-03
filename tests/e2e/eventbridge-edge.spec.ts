@@ -12,14 +12,13 @@ import { DeleteQueueCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/clie
 import { ACCOUNT_ID, consoleConfig, createTestQueue, viaConsole } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Edge case của EventBridge: Floci trả danh sách rỗng (không báo lỗi) cho bus / group không có,
-// rule theo lịch chỉ có trên bus default
+// Floci returns an empty list (no error) for missing buses / groups; scheduled rules only exist on the default bus
 
 const bus = uniqueName("bus");
 const missing = uniqueName("missing");
 const schedule = uniqueName("sched");
 const queue = uniqueName("queue");
-// Trình duyệt chỉ liệt kê Asia/Saigon, không có tên này
+// The browser only lists Asia/Saigon, not this name
 const ALIAS_TIMEZONE = "Asia/Ho_Chi_Minh";
 
 let events: EventBridgeClient;
@@ -55,9 +54,7 @@ test("a bus that doesn't exist is reported, not shown as an empty bus", async ({
   await page.goto(`/eventbridge/rules?bus=${missing}`);
   await expect(page.getByText(`Event bus ${missing} not found`)).toBeVisible();
   await expect(page.getByRole("link", { name: "View event buses" })).toBeVisible();
-  // Ô chọn bus hiện tên đang xem, không để trống
   await expect(page.getByRole("button", { name: new RegExp(missing) })).toBeVisible();
-  // Tạo rule từ đây không mang theo bus không có
   await expect(page.getByRole("link", { name: "Create rule" }).first()).toHaveAttribute(
     "href",
     "/eventbridge/rules/create",
@@ -68,7 +65,6 @@ test("a schedule group that doesn't exist is reported and can't be deleted", asy
   await page.goto(`/eventbridge/schedules?group=${missing}`);
   await expect(page.getByText(`Schedule group ${missing} not found`)).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete group" })).toBeDisabled();
-  // Ô chọn group hiện tên đang xem, không để trống
   await expect(page.getByRole("button", { name: new RegExp(missing) })).toBeVisible();
 });
 

@@ -8,7 +8,6 @@ import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 const s3Client = (region: string, endpoint: string) =>
   new S3Client({ region, credentials: AWS_TEST_CREDENTIALS, ...S3_CLIENT_OPTIONS, endpoint });
 
-// Client gọi API qua proxy của console
 export function useS3Client() {
   const { region } = useLoadedConfig();
 
@@ -19,7 +18,7 @@ export function useS3Service() {
   const s3 = useS3Client();
   const { region, flociPublicUrl } = useLoadedConfig();
 
-  // signer ký URL theo FLOCI_PUBLIC_URL để trình duyệt/app gọi thẳng Floci
+  // Signs URLs for FLOCI_PUBLIC_URL so browsers / apps can call Floci directly
   return useMemo(
     () => createS3Service(s3, { signer: s3Client(region, flociPublicUrl), region }),
     [s3, region, flociPublicUrl],

@@ -17,7 +17,6 @@ import { toScheduleRow, toUpdateInput, type ScheduleRow } from "#services/eventb
 
 export type SaveScheduleInput = Omit<CreateScheduleCommandInput, "ClientToken">;
 
-// group rỗng = mọi group
 export const listSchedules = async (scheduler: SchedulerClient, group?: string) =>
   (
     await collectPages(
@@ -40,18 +39,18 @@ export const getSchedule = (scheduler: SchedulerClient, group: string, name: str
 export const createScheduleGroup = (scheduler: SchedulerClient, name: string) =>
   scheduler.send(new CreateScheduleGroupCommand({ Name: name }));
 
-// Xóa group xóa luôn schedule trong đó (Floci giống AWS)
+// Deleting a group also deletes its schedules (Floci matches AWS)
 export const deleteScheduleGroup = (scheduler: SchedulerClient, name: string) =>
   scheduler.send(new DeleteScheduleGroupCommand({ Name: name }));
 
-// Sửa: UpdateSchedule ghi đè cả schedule nên input đã gộp với dữ liệu hiện có ở form
+// UpdateSchedule overwrites the whole schedule, so the input is already merged with the current data
 export const saveSchedule = (
   scheduler: SchedulerClient,
   input: SaveScheduleInput,
   editing: boolean,
 ) => scheduler.send(editing ? new UpdateScheduleCommand(input) : new CreateScheduleCommand(input));
 
-// API không có lệnh bật / tắt: đọc lại schedule rồi ghi với State mới
+// The API has no enable / disable call: re-read the schedule and write it with the new State
 export const setSchedulesEnabled = (
   scheduler: SchedulerClient,
   rows: readonly ScheduleRow[],

@@ -13,12 +13,10 @@ interface Props<TValues extends FieldValues> {
   kindName: Path<TValues>;
   arnName: Path<TValues>;
   label: string;
-  hint: string; // hiện dưới ô, xem ghi chú ở constraintText
-  // Loại đích cho chọn: stream chỉ SQS / SNS, async thêm Lambda và event bus
+  hint: string;
   kinds: readonly DestinationKind[];
 }
 
-// Cặp ô "loại đích" + "resource" dùng cho On failure / On success
 export function DestinationFields<TValues extends FieldValues>({
   control,
   kindName,
@@ -33,7 +31,6 @@ export function DestinationFields<TValues extends FieldValues>({
   const functions = useFunctions();
   const buses = useBuses();
 
-  // Chỉ dựng danh sách của loại đang chọn
   const resourceOptions = () => {
     switch (kind) {
       case "sqs":
@@ -58,7 +55,7 @@ export function DestinationFields<TValues extends FieldValues>({
         control={control}
         name={kindName}
         label={label}
-        // constraintText thay description để 2 ô chọn cạnh nhau thẳng hàng
+        // constraintText instead of description keeps the two side-by-side selects aligned
         constraintText={hint}
         options={kinds.map((value) => ({ value, label: DESTINATION_KINDS[value] }))}
       />

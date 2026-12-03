@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-// StrictMode chạy effect 2 lần: poll SQS / peek RabbitMQ lần đầu sẽ giữ mất message
+// StrictMode runs effects twice: a second SQS poll / RabbitMQ peek would swallow messages
 export function useRunOnMount(run: () => void) {
   const ran = useRef(false);
 

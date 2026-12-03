@@ -35,7 +35,7 @@ const byQueue = z.object({ queue: queueName });
 const queueUrl = ({ consoleUrl }: ToolContext, name: string, tab?: QueueTab) =>
   consoleUrl(sqsRoutes.queue(name, tab));
 
-// Body dài cắt ở MCP_MAX_TEXT_CHARS, kèm truncated để agent biết mở console xem đủ
+// Long bodies are cut at MCP_MAX_TEXT_CHARS, with truncated so the agent knows to open the console for the rest
 const withShortBody = (message: Message) => {
   const { text, truncated } = truncateText(message.Body ?? "");
   return { ...message, Body: text, ...(truncated && { truncated }) };
@@ -130,7 +130,7 @@ const updateQueue = defineTool({
       });
     }
 
-    // Như modal của UI: tắt DLQ = không gửi policy
+    // Same as the UI modal: DLQ off = send no policy
     if (deadLetter)
       await sqs.updateRedrivePolicy(
         queue,
@@ -171,7 +171,7 @@ const sendMessage = defineTool({
   handler: async ({ queue, ...message }, context) => {
     const { sqs } = context.services;
     const target = await sqs.getQueue(queue);
-    // Luật của form phụ thuộc queue (FIFO, kích thước tối đa) nên kiểm sau khi đọc queue
+    // Form rules depend on the queue (FIFO, max size), so validate after reading the queue
     const values = sendMessageSchema({
       fifo: target.fifo,
       contentBasedDedup: target.settings.contentBasedDedup,
@@ -246,7 +246,7 @@ const addTrigger = defineTool({
   handler: async ({ queue, ...trigger }, context) => {
     const { sqs } = context.services;
     const target = await sqs.getQueue(queue);
-    // UI không cho chọn function đã có trigger từ queue này (AWS từ chối, Floci thì nhận thành hai consumer)
+    // Reject functions this queue already triggers: AWS refuses, but Floci accepts it as a second consumer
     const existing = await sqs.listTriggers(target);
     if (existing.some((mapping) => functionNameOfMapping(mapping) === trigger.functionName))
       throw new Error(`${trigger.functionName}: ${ALREADY_TRIGGERED}.`);

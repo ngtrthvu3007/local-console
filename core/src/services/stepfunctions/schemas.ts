@@ -3,7 +3,7 @@ import { jsonText } from "#shared/validation/schemas.ts";
 import { EXECUTION_NAME_MAX_LENGTH } from "./constants.ts";
 
 export const startExecutionSchema = z.object({
-  // Bỏ trống thì Floci tự sinh UUID
+  // Left empty, Floci generates a UUID
   name: z
     .string()
     .trim()

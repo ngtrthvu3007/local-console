@@ -26,7 +26,7 @@ export interface DatabaseActionInput {
   action: DatabaseAction;
 }
 
-// Instance của cluster Aurora và engine khác không thuộc phạm vi
+// Aurora cluster instances and other engines are out of scope
 export async function listDatabases(rds: RDSClient) {
   const databases = await collectPages(
     paginateDescribeDBInstances({ client: rds }, {}),
@@ -35,7 +35,7 @@ export async function listDatabases(rds: RDSClient) {
   return databases.filter((database) => isSupportedEngine(database.Engine));
 }
 
-// null = không có
+// null = not found
 export async function getDatabase(rds: RDSClient, id: string) {
   const { DBInstances = [] } = await rds.send(
     new DescribeDBInstancesCommand({ DBInstanceIdentifier: id }),
@@ -43,7 +43,7 @@ export async function getDatabase(rds: RDSClient, id: string) {
   return DBInstances[0] ?? null;
 }
 
-// Floci tạo đồng bộ: trả về khi container DB đã chạy (spec 7 #1)
+// Floci creates synchronously: returns once the DB container is running
 export const createDatabase = (rds: RDSClient, database: NewDatabase) =>
   rds.send(
     new CreateDBInstanceCommand({
@@ -58,7 +58,7 @@ export const createDatabase = (rds: RDSClient, database: NewDatabase) =>
             MasterUserSecretKmsKeyId: database.secretKmsKeyId || undefined,
           }
         : { MasterUserPassword: database.password }),
-      // Mặc định không mã hóa; bật thì key trống = aws/rds
+      // Unencrypted by default; when enabled, an empty key means aws/rds
       ...(database.storageEncrypted
         ? { StorageEncrypted: true, KmsKeyId: database.kmsKeyId || undefined }
         : {}),

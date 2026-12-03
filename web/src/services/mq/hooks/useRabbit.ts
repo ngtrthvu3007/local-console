@@ -14,7 +14,6 @@ import { QUEUE_REFRESH_INTERVAL_MS } from "@localconsole/core/mq";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { RABBIT_API_PATH } from "../constants.ts";
 
-// Mọi dữ liệu RabbitMQ của một broker nằm dưới key này: ghi xong thì làm mới cả nhóm
 const rabbitQueryKey = (broker: string) => ["mq", "rabbit", broker];
 
 const rabbitUrl = (broker: string, path: string) =>
@@ -22,7 +21,7 @@ const rabbitUrl = (broker: string, path: string) =>
 
 const segment = encodeURIComponent;
 
-// User/pass đi kèm từng request; backend chuyển nguyên sang RabbitMQ, không lưu
+// Credentials go with each request; the backend forwards them to RabbitMQ without storing them
 function send<T>(url: string, authorization: string, method = "GET", body?: unknown) {
   return fetchJson<T>(url, {
     method,
@@ -34,7 +33,6 @@ function send<T>(url: string, authorization: string, method = "GET", body?: unkn
 const isUnauthorized = (error: unknown) =>
   (error as { code?: string } | null)?.code === RABBIT_ERROR_CODES.unauthorized;
 
-// Sai user/pass: báo để quay lại form đăng nhập
 export function useOnUnauthorized(error: unknown, onUnauthorized: () => void) {
   const unauthorized = isUnauthorized(error);
 
@@ -43,8 +41,8 @@ export function useOnUnauthorized(error: unknown, onUnauthorized: () => void) {
   }, [unauthorized, onUnauthorized]);
 }
 
-// Query key có cả user/pass: đăng nhập lại không đọc nhầm lỗi 401 cũ trong cache
-// (chỉ nằm trong bộ nhớ, không lưu đi đâu)
+// Credentials are part of the query key so signing in again doesn't read a stale cached 401
+// (memory only, never persisted)
 export function useQueues(broker: string, authorization: string, autoRefresh: boolean) {
   return useQuery({
     queryKey: [...rabbitQueryKey(broker), authorization, "queues"],
@@ -97,7 +95,7 @@ export const usePublish = (broker: string, authorization: string) =>
     rabbitQueryKey(broker),
   );
 
-// Xem trước cũng là thao tác ghi (message bị đánh dấu redelivered) nên chạy khi bấm, không cache
+// Peek is a write (messages get marked redelivered): run on click, no cache
 export const usePeek = (broker: string, authorization: string) =>
   useMutation({
     mutationFn: ({ queue, count }: { queue: string; count: number }) =>

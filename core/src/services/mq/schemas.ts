@@ -19,7 +19,6 @@ const usernameSchema = z
   .regex(USERNAME_PATTERN, "Use only letters, numbers, dots, hyphens, underscores and tildes.")
   .refine((name) => name !== RESERVED_USERNAME, `Can't be "${RESERVED_USERNAME}".`);
 
-// Luật password của Amazon MQ
 const passwordSchema = z
   .string()
   .min(PASSWORD_LENGTH.min, `Must be at least ${PASSWORD_LENGTH.min} characters.`)
@@ -46,7 +45,7 @@ export const createBrokerSchema = z.object({
 
 export type CreateBrokerForm = z.input<typeof createBrokerSchema>;
 
-// Đăng nhập không kiểm tra luật đặt password: sai thì RabbitMQ trả 401
+// Login skips the password rules: RabbitMQ returns 401 for a wrong one
 export const signInSchema = z.object({
   username: z.string().trim().min(1, "Enter the username."),
   password: z.string().min(1, "Enter the password."),

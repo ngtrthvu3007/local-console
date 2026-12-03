@@ -27,7 +27,6 @@ export function useProvider(poolId: string, name: string) {
   return useQuery({
     queryKey: providerQueryKey(poolId, name),
     retry: false,
-    // Trang tạo không có tên: không gọi Describe với tên rỗng
     enabled: Boolean(name),
     queryFn: () => cognito.getProvider(poolId, name),
   });

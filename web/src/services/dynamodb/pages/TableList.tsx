@@ -34,7 +34,6 @@ const TABLE_NAME_FIELD = "TableName";
 
 const itemCountText = (table: TableDescription) => (table.ItemCount ?? 0).toLocaleString();
 
-// Chỉ hiện trạng thái khi bảng chưa sẵn sàng; tô xanh "Active" ở mọi dòng chỉ gây nhiễu
 function TableName({
   table,
   follow,
@@ -56,7 +55,6 @@ function TableName({
   );
 }
 
-// Khung hẹp: tầng 2 là key và số index, màu xám
 function compactDetails(table: TableDescription) {
   const keys = keySchemaOf(table);
   const indexCount = indexCountOf(table);

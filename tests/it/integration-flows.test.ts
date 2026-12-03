@@ -42,9 +42,6 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Luồng nối nhiều service: đích async của Lambda (SNS, Lambda, event bus) và record lỗi của stream
-// DynamoDB tới queue / topic. Mỗi test chờ bằng chứng ở service nhận.
-
 const sourceFunction = uniqueName("src");
 const sinkFunction = uniqueName("sink");
 const topicName = uniqueName("dest-topic");
@@ -59,7 +56,6 @@ const ruleName = uniqueName("rule");
 const SINK_MARKER = "LC_IT_SINK";
 const DEFAULT_BUS = "default";
 
-// Lỗi khi event có fail=true hoặc là bản ghi stream; sink ghi log mỗi lần được gọi
 const FAILING_SOURCE = `
 export const handler = async (event) => {
   if (event.fail || event.Records?.[0]?.eventSource === "aws:dynamodb") throw new Error("flow boom");
@@ -148,7 +144,7 @@ beforeAll(async () => {
 
   for (const name of Object.values(queueNames)) await makeQueue(name);
   topicArn = (await sns.send(new CreateTopicCommand({ Name: topicName }))).TopicArn!;
-  // Topic đích gửi tiếp vào queue để đọc ra được
+  // The destination topic forwards to a queue so the result can be read
   await sns.send(
     new SubscribeCommand({
       TopicArn: topicArn,
@@ -159,7 +155,6 @@ beforeAll(async () => {
   sourceArn = await createFunction(sourceFunction, FAILING_SOURCE);
   sinkArn = await createFunction(sinkFunction, SINK_SOURCE);
 
-  // Bus default: bắt event Lambda gửi sang EventBridge
   await events.send(
     new PutRuleCommand({
       Name: ruleName,
@@ -281,7 +276,7 @@ describe("DynamoDB stream failures", () => {
     await dynamodb.send(
       new PutItemCommand({ TableName: tableName, Item: { id: { S: "flow-1" } } }),
     );
-    // Như AWS: queue nhận thông tin lô lỗi (shard, số thứ tự, lý do), không phải nội dung item
+    // Like AWS: the queue gets the failed batch info (shard, sequence numbers, reason), not the item contents
     const body = await waitForBodies("failed record at the queue", queueNames.failure);
     expect(body).toContain("DDBStreamBatchInfo");
     expect(body).toContain("RetryAttemptsExhausted");

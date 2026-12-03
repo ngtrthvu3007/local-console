@@ -7,10 +7,9 @@ import { useDeleteApi } from "../hooks/useApis.ts";
 interface Props {
   api: ApiRow;
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeleteApiModal({ api, onDismiss, onDone }: Props) {
   const deleteApi = useDeleteApi();
 

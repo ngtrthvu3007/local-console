@@ -12,7 +12,6 @@ const SAMPLE_VALUE = "example";
 const SAMPLE_NUMBER = "1";
 const NOTE_ATTRIBUTE = "note";
 
-// Giá trị mẫu cho key theo kiểu: chuỗi, số, binary (mỗi ngôn ngữ viết khác)
 const NODE_VALUES: Record<KeyType, string> = {
   S: literal(SAMPLE_VALUE),
   N: SAMPLE_NUMBER,
@@ -27,8 +26,6 @@ const PYTHON_VALUES: Record<KeyType, string> = {
 const keyObject = (keys: KeyAttribute[], values: Record<KeyType, string>) =>
   `{ ${keys.map((key) => `${literal(key.name)}: ${values[key.type]}`).join(", ")} }`;
 
-// Document client (lib-dynamodb / resource Table): item là object thường, không
-// phải dạng { S: "…" } của API gốc
 export function tableSample(table: string, keys: KeyAttribute[]): CodeSample {
   return {
     node: lines(

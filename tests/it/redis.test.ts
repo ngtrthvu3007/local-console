@@ -6,7 +6,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { consoleApi, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Cluster thật do Floci bật (container Redis/Valkey); console nói chuyện với nó qua /api/redis
+// Real cluster started by Floci (Redis/Valkey container); the console talks to it via /api/redis
 const cluster = uniqueName("redis");
 const api = `/api/redis/${cluster}`;
 let elastiCache: ElastiCacheClient;
@@ -21,7 +21,7 @@ beforeAll(async () => {
       NumCacheNodes: 1,
     }),
   );
-  // Console trả 409 ClusterNotReady cho tới khi cluster có endpoint và Redis nhận lệnh
+  // The console returns 409 ClusterNotReady until the cluster has an endpoint and Redis accepts commands
   await waitFor("Redis cluster to answer through the console", async () => {
     const info = await consoleApi("GET", `${api}/info`);
     return info.status === 200 ? info.body : undefined;
@@ -112,7 +112,7 @@ describe("Redis through /api/redis", () => {
   });
 
   it("validates the request body", async () => {
-    // Hash phải có field: zod chặn trước khi tới Redis
+    // A hash needs a field: zod rejects it before it reaches Redis
     const { status, body } = await consoleApi("POST", `${api}/keys`, {
       body: { name: "bad", type: "hash", value: "x", ttl: null },
     });

@@ -68,7 +68,7 @@ function InvokeResultView({
     );
   }
 
-  // Handler ném lỗi hay hết giờ là kết quả của lần chạy, không phải lỗi của console
+  // A handler error or timeout is the invocation's result, not a console error
   const succeeded = result.status === "succeeded";
 
   const summary = [
@@ -83,7 +83,7 @@ function InvokeResultView({
     >
       <SpaceBetween size='m'>
         <KeyValuePairs columns={RESULT_COLUMNS} items={summary} />
-        {/* Xếp dọc như AWS Console: dòng log và stack trace dài, đặt cạnh nhau thì bị cắt */}
+        {/* Stacked like the AWS Console: long log lines and stack traces get cut off side by side */}
         <FormField label='Response' stretch>
           <CodeSnippet code={result.response} ariaLabel='Response' />
         </FormField>
@@ -101,7 +101,7 @@ export function TestTab({ functionName, logGroup, hasUndeployedChanges, onOpenMo
   const testEvents = useTestEvents(functionName);
   const savedNames = Object.keys(testEvents.events).sort();
   const invoke = useInvoke(functionName, logGroup);
-  // Màn hình phone: nút nằm dưới editor. Đọc lúc render, kéo giãn cửa sổ thì render sau mới đổi
+  // Read at render time: resizing only applies on the next render
   const narrow = window.innerWidth <= PHONE_MAX_WIDTH_PX;
 
   const [savedName, setSavedName] = useState<string>();
@@ -118,7 +118,6 @@ export function TestTab({ functionName, logGroup, hasUndeployedChanges, onOpenMo
     setEventJson(testEvents.events[name]);
   };
 
-  // Có savedName nghĩa là đang sửa event đã lưu
   const chooseMode = (nextMode: EventMode) =>
     nextMode === EVENT_MODES.saved ? openSaved(savedNames[0]) : setSavedName(undefined);
 
@@ -254,7 +253,6 @@ export function TestTab({ functionName, logGroup, hasUndeployedChanges, onOpenMo
           <FormField label='Event JSON' stretch errorText={syntaxError}>
             <LazyCodeEditor value={eventJson} onChange={setEventJson} height={EDITOR_HEIGHT_PX} />
           </FormField>
-          {/* Sửa JSON xong bấm Test luôn, không phải cuộn lên */}
           {narrow && <ResponsiveActions toolbar>{actionButtons}</ResponsiveActions>}
           {invoke.isPending && (
             <Box color='text-body-secondary'>

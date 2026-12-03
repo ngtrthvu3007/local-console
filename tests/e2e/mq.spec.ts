@@ -3,14 +3,13 @@ import { DeleteBrokerCommand, MqClient } from "@aws-sdk/client-mq";
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của Amazon MQ trên UI: tạo broker → đăng nhập → tạo queue → publish → peek → xóa broker.
-// Floci bật một container RabbitMQ thật; console chỉ tới được nó khi chạy trong docker compose
-// (MQ không tải được ở dev mode trên macOS / Windows)
+// Floci starts a real RabbitMQ container; the console only reaches it when running in docker compose
+// (MQ doesn't load in dev mode on macOS / Windows)
 
 const broker = uniqueName("broker");
 const queue = uniqueName("queue");
 const USERNAME = "lce2e";
-const PASSWORD = "lc-e2e-password-1"; // MQ đòi mật khẩu từ 12 ký tự
+const PASSWORD = "lc-e2e-password-1"; // MQ requires a password of at least 12 characters
 const PAYLOAD = '{"order":"xin chào"}';
 
 test.describe.configure({ mode: "serial" });
@@ -22,12 +21,12 @@ test.beforeAll(async () => {
   mq = new MqClient(viaConsole((await consoleConfig()).region));
 });
 
-// Test fail giữa chừng không để lại container RabbitMQ
+// Don't leave RabbitMQ containers behind when a test fails
 test.afterAll(async () => {
   if (brokerId) await mq.send(new DeleteBrokerCommand({ BrokerId: brokerId }));
 });
 
-// Mật khẩu chỉ giữ trong sessionStorage, mỗi test là context mới: luôn phải đăng nhập
+// The password is only kept in sessionStorage and each test gets a new context: always log in
 async function signIn(page: Page, timeout?: number) {
   const username = page.getByRole("textbox", { name: "Username" });
   await expect(username).toBeVisible({ timeout });
@@ -48,17 +47,16 @@ test("creates a broker and signs in once it is running", async ({ page }) => {
   await expect(flash(page)).toContainText(`Creating broker ${broker}`);
   brokerId = page.url().match(/\/mq\/brokers\/([^/?]+)/)?.[1];
 
-  // Lần đầu Floci kéo image RabbitMQ (~270 MB), sau đó RabbitMQ cần vài chục giây để khởi động
+  // On first run Floci pulls the RabbitMQ image (~270 MB), then RabbitMQ needs tens of seconds to start
   await signIn(page, 180_000);
-  // Broker RUNNING trước khi API quản lý trả lời: danh sách queue có thể báo timeout, bấm Retry tới khi tải
-  // được (như IT chờ /api/mq trả 200)
+  // The broker is RUNNING before the management API answers: the queue list may time out, so click Retry until it
+  // loads (like IT waiting for /api/mq to return 200)
   await expect(async () => {
     const retry = page.getByRole("button", { name: "Retry" });
     if (await retry.isVisible()) await retry.click();
     await expect(page.getByText("No queues")).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: 120_000 });
 
-  // Log của broker mở thẳng trang CloudWatch Logs (spec Logs 3.8)
   const generalGroup = `/aws/amazonmq/broker/${brokerId}/general`;
   await page.getByRole("tab", { name: "Details" }).click();
   await expect(page.getByRole("link", { name: generalGroup })).toHaveAttribute(
@@ -77,7 +75,6 @@ test("creates a queue, publishes to it and peeks the message", async ({ page }) 
   await dialog.getByRole("button", { name: "Create queue" }).click();
   await expect(dialog).toBeHidden();
 
-  // Chọn queue thì Publish điền sẵn routing key là tên queue (exchange mặc định)
   await page
     .getByRole("row", { name: new RegExp(queue) })
     .getByRole("checkbox")

@@ -11,14 +11,11 @@ import { GetFunctionCommand, InvokeCommand, LambdaClient } from "@aws-sdk/client
 import { DescribeDBInstancesCommand, RDSClient } from "@aws-sdk/client-rds";
 import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Luồng như app CDK: secret sinh password → DB đọc password qua {{resolve:secretsmanager}} →
-// Lambda nhận GetAtt Endpoint rồi gọi vào DB. Kiểm cả log group và xóa stack dọn DB
-
 const stackName = uniqueName("rdsflow");
 const databaseId = `${stackName}-db`;
 const functionName = `${stackName}-fn`;
 
-// Lambda gửi SSLRequest của Postgres: DB thật trả 1 byte "S" hoặc "N"
+// The Lambda sends a Postgres SSLRequest: a real DB answers one byte, "S" or "N"
 const PROBE_SOURCE = `const net = require("net");
 exports.handler = async () => new Promise((resolve) => {
   const socket = net.connect(Number(process.env.DB_PORT), process.env.DB_HOST, () =>

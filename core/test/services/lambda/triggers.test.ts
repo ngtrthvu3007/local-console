@@ -76,7 +76,6 @@ describe("apigatewayTriggerRows", () => {
   });
 });
 
-// Add trigger › Kinesis (spec Kinesis 3.7): stream bắt buộc, batch size 1–10000
 describe("triggerSchema for Kinesis", () => {
   const kinesisTrigger = {
     source: "kinesis" as const,

@@ -39,9 +39,7 @@ const INITIAL_VALUES = {
   arn: "",
 };
 
-// Luật của AWS: queue FIFO không làm đích S3 notification được
 const FIFO_NOT_SUPPORTED = "FIFO queues can't receive S3 events";
-// Luật của AWS: S3 chỉ gửi tới topic Standard
 const FIFO_TOPIC_NOT_SUPPORTED = "FIFO topics can't receive S3 events";
 
 const exampleArn = (destination: NotificationDestination, region: string) =>
@@ -55,7 +53,6 @@ interface Props {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 export function NotificationModal({
   existingIds,
   existingRules,
@@ -134,7 +131,6 @@ export function NotificationModal({
         label='Destination'
         items={DESTINATION_ITEMS}
       />
-      {/* Lambda có gợi ý chọn function, vẫn gõ ARN tay được; SQS chọn queue; SNS chọn topic */}
       {destination === "lambda" && (
         <FormAutosuggest
           control={form.control}

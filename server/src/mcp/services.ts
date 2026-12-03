@@ -11,15 +11,14 @@ import { awsClient, createFlociService } from "@localconsole/core/shared";
 import { createSqsService } from "@localconsole/core/sqs";
 import type { Config } from "../config.ts";
 
-// Composition root của server: tạo facade một lần lúc khởi động, tool chỉ gọi method của facade.
-// Gọi thẳng Floci (AWS_ENDPOINT_URL), không qua proxy /aws như web
+// Calls Floci directly (AWS_ENDPOINT_URL), not through the /aws proxy like the web UI
 export function createServices(config: Config) {
   const options = { region: config.AWS_REGION, endpoint: config.AWS_ENDPOINT_URL };
   const flociUrl = config.AWS_ENDPOINT_URL;
   const lambda = createLambdaService(awsClient(LambdaClient, options), {
     logs: createLogsService(awsClient(CloudWatchLogsClient, options)),
     secrets: createSecretsService(awsClient(SecretsManagerClient, options)),
-    // Code.Location trỏ host nội bộ của Floci: server tới được nên giữ nguyên
+    // Code.Location points at Floci's internal host, which the server can reach, so keep it as is
     codeUrl: (location) => location,
   });
 

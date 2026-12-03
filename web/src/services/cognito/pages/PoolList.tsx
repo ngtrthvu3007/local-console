@@ -93,7 +93,6 @@ export function PoolList() {
     },
   ];
 
-  // Khung hẹp: tầng 2 là Pool ID, màu xám
   const compactColumns: TableProps.ColumnDefinition<UserPoolDescriptionType>[] = [
     {
       ...nameColumn,

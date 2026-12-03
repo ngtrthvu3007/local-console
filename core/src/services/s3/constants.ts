@@ -10,7 +10,6 @@ const MEBIBYTE = 1024 * 1024;
 
 export const PATH_DELIMITER = "/";
 
-// Giới hạn của S3 API
 export const MAX_KEYS_PER_PAGE = 1000;
 export const MAX_KEYS_PER_DELETE = 1000;
 export const MIN_MULTIPART_PART_BYTES = 5 * MEBIBYTE;
@@ -19,7 +18,6 @@ export const MIN_MULTIPART_PART_BYTES = 5 * MEBIBYTE;
 export const UPLOAD_PARTS_IN_PARALLEL = 4;
 export const UPLOAD_FILES_IN_PARALLEL = 3;
 
-// Xem trước object
 export const TEXT_PREVIEW_MAX_BYTES = 1 * MEBIBYTE;
 export const IMAGE_PREVIEW_MAX_BYTES = 10 * MEBIBYTE;
 export const TEXT_CONTENT_TYPE_PATTERN =
@@ -46,9 +44,8 @@ export const IMAGE_CONTENT_TYPE_PREFIX = "image/";
 export const JSON_CONTENT_TYPE = "application/json";
 export const JSON_FILE_EXTENSION = "json";
 
-// Tải về
 export const DOWNLOAD_URL_LIFETIME_SECONDS = 5 * SECONDS_PER_MINUTE;
-export const DOWNLOAD_SPACING_MS = 0.4 * MILLISECONDS_PER_SECOND; // trình duyệt chặn nếu tải dồn dập
+export const DOWNLOAD_SPACING_MS = 0.4 * MILLISECONDS_PER_SECOND; // browsers block downloads fired too quickly
 
 // Pre-signed URL
 export const PRESIGN_EXPIRY_OPTIONS = [
@@ -69,14 +66,13 @@ export const PRESIGN_METHOD_LABELS: Record<PresignMethod, string> = {
   PUT: "Upload (PUT)",
 };
 
-// Luật đặt tên bucket của AWS
 export const BUCKET_NAME_MIN_LENGTH = 3;
 export const BUCKET_NAME_MAX_LENGTH = 63;
 export const BUCKET_NAME_PATTERN = /^[a-z0-9][a-z0-9.-]*[a-z0-9]$/;
 export const IP_ADDRESS_PATTERN = /^\d+\.\d+\.\d+\.\d+$/;
 export const ADJACENT_DOTS = "..";
 
-// us-east-1 là region duy nhất không được gửi LocationConstraint
+// us-east-1 is the only region that must not send LocationConstraint
 export const REGION_WITHOUT_LOCATION_CONSTRAINT = "us-east-1";
 
 export const VERSIONING_STATUS = {
@@ -123,7 +119,6 @@ export type NotificationDestination = keyof typeof NOTIFICATION_DESTINATIONS;
 export const LIFECYCLE_STATUS = { enabled: "Enabled", disabled: "Disabled" } as const;
 export const MIN_LIFECYCLE_DAYS = 1;
 
-// Mẫu cấu hình chèn sẵn ở tab Permissions
 export const EXAMPLE_CORS_RULES = [
   {
     AllowedHeaders: ["*"],
@@ -147,21 +142,18 @@ export const examplePublicReadPolicy = (bucket: string) => ({
   ],
 });
 
-// Mã hóa phía server: SSE-S3 (mặc định của S3) hoặc SSE-KMS với key chọn được
 export const ENCRYPTION_TYPES = { sseS3: "sse-s3", sseKms: "sse-kms" } as const;
 export const SSE_KMS_ALGORITHM = "aws:kms";
 export const SSE_LABELS: Record<string, string> = { AES256: "SSE-S3", "aws:kms": "SSE-KMS" };
-// Tên service trong alias key AWS managed: alias/aws/s3
 export const S3_KEY_SERVICE = "s3";
-// Floci không áp mã hóa mặc định của bucket cho object mới (spec KMS 7 #3)
+// Floci doesn't apply the bucket's default encryption to new objects
 export const DEFAULT_ENCRYPTION_NOTE =
   "Floci doesn't apply the bucket's default encryption to new objects: choose a key when you upload.";
-// Mã hóa từng object khi upload: theo mặc định của bucket, hoặc SSE-KMS với key chọn được
 export const UPLOAD_ENCRYPTION = { bucketDefault: "bucket-default", sseKms: "sse-kms" } as const;
 
 export const S3_CLIENT_OPTIONS = {
   forcePathStyle: true,
-  // Không tự thêm checksum, để pre-signed PUT bằng curl không cần header checksum
+  // No automatic checksums, so pre-signed PUTs via curl need no checksum header
   requestChecksumCalculation: "WHEN_REQUIRED",
   responseChecksumValidation: "WHEN_REQUIRED",
 } as const;

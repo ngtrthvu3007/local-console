@@ -21,8 +21,6 @@ const STREAM_VIEW_OPTIONS = Object.entries(STREAM_VIEW_TYPES).map(([value, label
   label,
 }));
 
-// Các modal chỉ mount khi mở
-
 interface TtlProps {
   table: string;
   current: TimeToLiveDescription;
@@ -39,7 +37,7 @@ export function TimeToLiveModal({ table, current, onDismiss }: TtlProps) {
 
   const submit = form.handleSubmit((values) =>
     updateTimeToLive.mutate(
-      // Tắt TTL vẫn phải gửi tên attribute đang dùng
+      // Disabling TTL still requires the current attribute name
       {
         enabled: values.enabled,
         attributeName: values.attributeName || current.AttributeName || "",

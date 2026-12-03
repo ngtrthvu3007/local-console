@@ -44,15 +44,15 @@ import {
 } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, setEditor, test, uniqueName } from "../e2e/fixtures.ts";
 
-// Chụp mọi trang và modal mới của đợt integration ở 4 khung và kiểm không cuộn ngang.
-// Ảnh: results/ux/<desktop|laptop|tablet|phone>-<tên>.png
+// Screenshots every new integration page and modal on 4 viewports and checks there's no horizontal scroll.
+// Screenshots: results/ux/<desktop|laptop|tablet|phone>-<name>.png
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
   laptop: { width: 1024, height: 768 },
   tablet: { width: 768, height: 1024 },
   phone: { width: 390, height: 844 },
 } as const;
-const SETTLE_MS = 300; // Cloudscape đổi layout theo khung sau một nhịp
+const SETTLE_MS = 300; // Cloudscape adjusts the layout to the viewport after a tick
 
 async function shot(page: Page, testInfo: TestInfo, name: string, fullPage = false) {
   for (const [label, viewport] of Object.entries(VIEWPORTS)) {
@@ -101,8 +101,8 @@ const makeFunction = async (name: string) =>
     })
   ).arn;
 
-// Hai ô cạnh nhau trong một hàng của modal phải ngang nhau: nhãn một bên có thêm dòng mô tả sẽ làm
-// ô bên đó lệch xuống
+// Two side-by-side fields in a modal row must line up: an extra description line under one label pushes
+// that field down
 async function expectSameRow(left: Locator, right: Locator) {
   const [a, b] = [await left.boundingBox(), await right.boundingBox()];
   expect(Math.abs(a!.y - b!.y), "fields in one row are misaligned").toBeLessThan(1);
@@ -284,7 +284,6 @@ test("Lambda › Triggers: details, add and edit modals, other senders", async (
   await expect(row).toContainText("Filter");
   await expect(page.getByRole("heading", { name: /^Other senders/ })).toBeVisible();
   await shot(page, testInfo, "lambda-triggers-senders", true);
-  // Tóm tắt filter / partial batch phải hiện cả ở điện thoại
   await page.setViewportSize(VIEWPORTS.phone);
   await expect(page.getByRole("row", { name: new RegExp(queue) })).toContainText("Partial batch");
   await page.setViewportSize(VIEWPORTS.desktop);
@@ -346,7 +345,6 @@ test("SES › Configuration sets: page, panel and modals", async ({ page }, test
     .getByRole("row", { name: new RegExp(configurationSet) })
     .getByRole("checkbox")
     .click();
-  // Panel mở thì thanh nút của trang gom Delete vào menu "More actions"
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await shot(page, testInfo, "ses-delete-set-warning");
@@ -356,7 +354,6 @@ test("SES › Identities: configuration set column and action", async ({ page },
   await page.goto("/ses/identities");
   await expect(page.getByRole("row", { name: new RegExp(sender) })).toContainText(configurationSet);
   await shot(page, testInfo, "ses-identities-column");
-  // Khung hẹp không có cột riêng nhưng vẫn phải hiện configuration set của identity
   await page.setViewportSize(VIEWPORTS.tablet);
   await expect(page.getByRole("row", { name: new RegExp(sender) })).toContainText(
     `Set: ${configurationSet}`,

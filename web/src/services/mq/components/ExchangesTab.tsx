@@ -16,7 +16,7 @@ interface Props {
   onUnauthorized: () => void;
 }
 
-// Chỉ xem: exchange thường do BE khai báo khi khởi động
+// Read-only: exchanges are usually declared by the backend on startup
 export function ExchangesTab({ broker, authorization, onUnauthorized }: Props) {
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
   const exchanges = useExchanges(broker, authorization);

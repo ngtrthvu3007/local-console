@@ -14,7 +14,7 @@ import { ssmRoutes } from "@localconsole/core/ssm";
 
 const DETAILS_COLUMNS = 3;
 
-// valueFrom là ARN secret (có thể kèm JSON key) hoặc tên / ARN parameter: trang SSM đọc được cả ARN
+// valueFrom is a secret ARN (optionally with a JSON key) or a parameter name / ARN; the SSM page accepts ARNs too
 function SecretSource({ valueFrom }: { valueFrom: string }) {
   const follow = useFollow();
   const ref = secretRefOf(valueFrom);
@@ -43,7 +43,6 @@ function ContainerDetails({ container }: { container: ContainerDefinition }) {
           { label: "Essential", value: container.essential === false ? "No" : "Yes" },
           { label: "Port mappings", value: ports.join(LIST_SEPARATOR) || NOT_AVAILABLE },
           {
-            // Mảng JSON một dòng, cùng dạng ô ghi đè command ở Run task
             label: "Command",
             value: container.command?.length ? (
               <Box variant='code'>{JSON.stringify(container.command)}</Box>
@@ -91,7 +90,6 @@ function ContainerDetails({ container }: { container: ContainerDefinition }) {
   );
 }
 
-// Mỗi container một khối thay vì bảng nhiều cột: env / secret / command dài, điện thoại vẫn đọc được
 export function ContainersTab({ containers }: { containers: ContainerDefinition[] }) {
   return (
     <SpaceBetween size='l'>

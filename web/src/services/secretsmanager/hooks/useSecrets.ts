@@ -39,7 +39,7 @@ export function useSecret(name: string) {
   });
 }
 
-// Chỉ đọc khi người dùng bấm Retrieve (giống AWS)
+// Fetched only when the user clicks Retrieve, like AWS
 export function useSecretValue(name: string, enabled: boolean) {
   const secrets = useSecretsService();
 

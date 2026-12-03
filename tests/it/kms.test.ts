@@ -25,8 +25,6 @@ import {
 import { strToU8, zipSync } from "fflate";
 import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
-// Hành vi KMS của Floci mà trang KMS dựa vào, qua proxy /aws của console (spec KMS mục 7)
-
 const PLAINTEXT = new TextEncoder().encode("xin chào");
 const MISSING_KEY = "00000000-0000-0000-0000-000000000000";
 const MIN_PENDING_DAYS = 7;
@@ -45,7 +43,7 @@ beforeAll(async () => {
   created.push(keyId);
 });
 
-// Floci không xóa key ngay: lên lịch xóa (tối thiểu 7 ngày) là cách dọn duy nhất
+// Floci doesn't delete keys right away: scheduling deletion (7 days minimum) is the only cleanup
 afterAll(async () => {
   for (const id of created) {
     await kms
@@ -152,7 +150,7 @@ describe("try it", () => {
 });
 
 describe("lambda environment key", () => {
-  // Console gửi KMSKeyArn "" khi người dùng gỡ key: Floci phải nhận và bỏ key
+  // The console sends KMSKeyArn "" when the user removes the key: Floci must accept it and drop the key
   it("clears the key with an empty KMSKeyArn", async () => {
     const lambda = new LambdaClient(viaConsole((await consoleConfig()).region));
     const functionName = uniqueName("kmsfn");

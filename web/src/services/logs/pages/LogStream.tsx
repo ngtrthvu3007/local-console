@@ -20,15 +20,15 @@ export function LogStream() {
   const group = params.get(SEARCH_PARAMS.group) ?? "";
   const stream = params.get(SEARCH_PARAMS.stream) ?? "";
   const [autoRefresh, setAutoRefresh] = useState(false);
-  // Group không có thì DescribeLogStreams trả 400: hỏi group trước
+  // DescribeLogStreams returns 400 when the group is missing: check the group first
   const groupDetails = useLogGroup(group);
   const groupExists = groupDetails.data === undefined ? undefined : groupDetails.data !== null;
   const events = useStreamEvents(group, stream, groupExists, autoRefresh);
 
   useBreadcrumbs([...groupCrumbs(group), { text: stream, href: logsRoutes.stream(group, stream) }]);
 
-  // Hỏi group lỗi (Floci tắt, proxy lỗi) thì query stream không bao giờ chạy: hiện lỗi của group
-  // "Không có" lấy từ cache mà đang tải lại (vd vừa Send test event) thì chờ, không nháy not found
+  // If the group check fails (Floci down, proxy error) the stream query never runs: show the group's error.
+  // Cached "missing" while refetching (e.g. after Send test event): wait, don't flash not found
   const checking = events.data === null && (groupDetails.isFetching || events.isFetching);
   const query = groupDetails.isError ? groupDetails : events;
   const state = pageState(
@@ -65,7 +65,7 @@ export function LogStream() {
               >
                 Auto refresh
               </Toggle>
-              {/* Tự làm mới thì không quay spinner mỗi 5 giây */}
+              {/* No spinner on the 5-second auto-refresh */}
               <Button
                 iconName='refresh'
                 ariaLabel='Refresh'

@@ -6,10 +6,9 @@ import { useDeleteUserPools } from "../hooks/usePools.ts";
 interface Props {
   pools: readonly UserPoolDescriptionType[];
   onDismiss: () => void;
-  onDone: () => void; // gọi khi thành công, thay cho onDismiss
+  onDone: () => void;
 }
 
-// Chỉ mount khi mở
 export function DeletePoolsModal({ pools, onDismiss, onDone }: Props) {
   return (
     <BulkActionModal

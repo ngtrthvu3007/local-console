@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useAppSyncService } from "./useAppSyncService.ts";
 
-// Mọi query của AppSync nằm dưới key gốc này
 export const APPSYNC_QUERY_ROOT = "appsync";
 const apisQueryKey = [APPSYNC_QUERY_ROOT, "apis"];
 export const apiQueryKey = (apiId: string) => [APPSYNC_QUERY_ROOT, "api", apiId];
@@ -31,7 +30,7 @@ export function useUpdateApi() {
   return useInvalidatingMutation(appsync.updateApi, [APPSYNC_QUERY_ROOT]);
 }
 
-// Chỉ làm mới danh sách: tải lại API vừa xóa thì 404, trình duyệt ghi lỗi trước khi trang kịp chuyển
+// Refresh only the list: refetching the deleted API returns 404 and the browser logs an error before the page navigates
 export function useDeleteApi() {
   const appsync = useAppSyncService();
 

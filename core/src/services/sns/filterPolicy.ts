@@ -25,7 +25,7 @@ export function summarizeFilterPolicy(text?: string): string {
   return truncate(summary, FILTER_SUMMARY_MAX_LENGTH);
 }
 
-// Rỗng = bỏ filter. Luật chi tiết của policy do SNS kiểm, lỗi gốc hiện trong modal
+// Empty = no filter. SNS checks the detailed policy rules; its error shows in the modal
 export const filterPolicyError = (text: string) =>
   jsonObjectError(text, "A filter policy is a JSON object.");
 
@@ -34,7 +34,7 @@ export interface FilterPolicyInput {
   filterScope: FilterScope;
 }
 
-// Policy rỗng = bỏ filter, nên không cần đặt scope
+// Empty policy = no filter, so no scope is needed
 export const filterPolicyAttributes = ({ filterPolicy, filterScope }: FilterPolicyInput) => {
   const policy = filterPolicy.trim();
 

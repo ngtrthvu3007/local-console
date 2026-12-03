@@ -48,7 +48,7 @@ export function derToPem(base64Der: string): string {
   return [PEM_HEADER, ...lines, PEM_FOOTER].join("\n");
 }
 
-// Ciphertext / chữ ký dán vào thường có xuống dòng, khoảng trắng
+// Pasted ciphertext / signatures often contain line breaks and spaces
 export function parseBase64(text: string): Uint8Array {
   try {
     return Uint8Array.fromBase64(text.replace(WHITESPACE, ""));
@@ -81,7 +81,7 @@ interface KeyOption {
   description?: string;
 }
 
-// Key có alias alias/aws/… là key AWS managed: đã là option mặc định của service nên bỏ
+// AWS managed keys (alias/aws/…) are already the service's default option, so skip them
 export function keyOptions(
   keys: readonly KeyListEntry[],
   aliases: readonly AliasListEntry[],
@@ -99,7 +99,6 @@ export function keyOptions(
   });
 }
 
-// Encryption context từ các dòng có key; không dòng nào thì không gửi (undefined)
 export function contextOf(entries: readonly KeyValue[]): Record<string, string> | undefined {
   const filled = entries.filter(({ key }) => key.trim());
   return filled.length
@@ -109,7 +108,7 @@ export function contextOf(entries: readonly KeyValue[]): Record<string, string> 
 
 export const defaultKeyLabel = (service: string) => `aws/${service} (default)`;
 
-// Floci trả RSAES_OAEP_SHA_1 trước SHA_256: chọn SHA_256 như khuyến nghị của AWS (Try it và Connect card)
+// Floci lists RSAES_OAEP_SHA_1 before SHA_256; pick SHA_256 as AWS recommends
 const PREFERRED_RSA_ALGORITHM = "RSAES_OAEP_SHA_256";
 export const preferredRsaAlgorithm = <T extends string>(algorithms: readonly T[]) =>
   algorithms.find((algorithm) => algorithm === PREFERRED_RSA_ALGORITHM) ?? algorithms[0];

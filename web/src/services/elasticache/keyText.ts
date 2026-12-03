@@ -10,7 +10,6 @@ import { KEY_TYPE_LABELS } from "./constants.ts";
 
 export const typeLabel = (type: string) => KEY_TYPE_LABELS[type] ?? type;
 
-// Cột TTL: "59m 12s"; không có hạn thì "—"
 export const ttlCell = (ttl: number | null) => (ttl === null ? NOT_AVAILABLE : formatDuration(ttl));
 
 const ttlPhrase = (ttl: number | null) =>
@@ -32,7 +31,6 @@ function sizeText(value: KeyValue) {
   }
 }
 
-// Dòng mô tả của panel: "hash · 3 fields · No expiry"
 export const keySummary = (value: KeyValue) =>
   [typeLabel(value.type), sizeText(value), ttlPhrase(value.ttl)]
     .filter(Boolean)

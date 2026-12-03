@@ -7,7 +7,6 @@ interface EventWithReason {
 
 export const isStubReason = (reason = "") => reason.includes(STUB_REASON_MARKER);
 
-// Events mới nhất trước: lấy lý do gần nhất
 export function latestReasons(events: readonly EventWithReason[]): Map<string, string> {
   const reasons = new Map<string, string>();
 

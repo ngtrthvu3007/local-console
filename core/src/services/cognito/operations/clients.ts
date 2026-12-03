@@ -26,7 +26,7 @@ export async function getClient(
   return UserPoolClient;
 }
 
-// List không có ClientSecret nên Describe từng client song song
+// List has no ClientSecret, so describe each client in parallel
 export async function listClients(cognito: CognitoIdentityProviderClient, poolId: string) {
   const clients = await collectPages(
     paginateListUserPoolClients(
@@ -61,10 +61,10 @@ export async function updateClient(
   clientId: string,
   form: ClientForm,
 ) {
-  // Describe mới để không ghi đè trường ngoài form (token validity...) bằng bản cũ
+  // Fresh Describe so fields outside the form (token validity…) aren't overwritten with stale values
   const current = await getClient(cognito, poolId, clientId);
 
-  // Bỏ hết flow thì phải gửi [] rõ ràng, nếu không giá trị cũ của client được giữ lại
+  // Send [] explicitly to clear all flows; omitting it keeps the client's old value
   await cognito.send(
     new UpdateUserPoolClientCommand(
       toUpdateUserPoolClientInput(current, {

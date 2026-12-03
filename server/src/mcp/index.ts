@@ -33,8 +33,8 @@ function parseMcpQuery(query: Request["query"]): ToolFilter {
   };
 }
 
-// Stateless: mỗi request dựng McpServer mới với đúng các tool đã lọc theo URL. createMcpHandler phục vụ
-// cả client theo spec 2026-07-28 lẫn client 2025 (GET / DELETE của session cũ trả 405)
+// Stateless: each request builds a new McpServer with only the tools the URL selects. createMcpHandler
+// serves both 2026-07-28 and 2025 protocol clients (GET / DELETE of an old session get 405)
 export function mcpRouter(services: Services): Router {
   const router = Router();
 
@@ -47,7 +47,7 @@ export function mcpRouter(services: Services): Router {
         tools = selectTools(parseMcpQuery(request.query));
       } catch (error) {
         if (!(error instanceof McpQueryError)) throw error;
-        // Factory của SDK ném lỗi thì client chỉ nhận "Internal server error": kiểm trước để giữ câu báo
+        // If the SDK factory throws, the client only gets "Internal server error": check first to keep the message
         response.status(HTTP_BAD_REQUEST).json({
           jsonrpc: JSONRPC_VERSION,
           id: request.body?.id ?? null,

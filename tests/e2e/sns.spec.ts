@@ -9,9 +9,6 @@ import { DeleteTopicCommand, ListTopicsCommand, SNSClient } from "@aws-sdk/clien
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
-// Luồng chính của trang SNS trên UI: tạo topic → subscribe queue có filter → publish có attribute
-// → queue chỉ nhận message khớp. Resource dọn bằng SDK ở afterAll để test lỗi giữa chừng vẫn sạch.
-
 const topic = uniqueName("topic");
 const fifoTopic = `${uniqueName("fifo")}.fifo`;
 const queue = uniqueName("queue");
@@ -20,7 +17,7 @@ const SKIPPED = "LC_E2E_SKIPPED";
 
 test.describe.configure({ mode: "serial" });
 
-// Editor là Ace: gõ vào textarea ẩn của nó (editor thứ n trong modal)
+// The editor is Ace: type into its hidden textarea (the nth editor in the modal)
 async function typeInEditor(page: Page, index: number, text: string) {
   await page.getByRole("dialog").locator(".ace_text-input").nth(index).focus();
   await page.keyboard.type(text);
@@ -78,7 +75,7 @@ test("subscribe a queue with a filter policy", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: /^Queue/ }).click();
   await page.getByRole("option", { name: new RegExp(queue) }).click();
-  // Raw: body của message trong queue là chính message; envelope JSON của SNS dài hơn phần bảng peek hiện
+  // Raw: the queued body is the message itself; SNS's JSON envelope is longer than the peek table shows
   await dialog.getByRole("checkbox", { name: "Raw message delivery" }).check();
   await dialog.getByRole("button", { name: "Filter policy (optional)" }).click();
   await typeInEditor(page, 0, '{"type": ["order"]}');
@@ -95,7 +92,6 @@ test("publish with attributes: only the matching message reaches the queue", asy
   await publish(page, SKIPPED, "user");
   await publish(page, MATCHING, "order");
 
-  // Tên queue ở cột Endpoint là link sang trang queue; peek thấy đúng message khớp filter
   await page.getByRole("link", { name: queue, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/sqs/queues/${queue}$`));
   await expect(async () => {

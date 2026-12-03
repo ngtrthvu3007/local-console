@@ -20,9 +20,6 @@ import {
 } from "@aws-sdk/client-s3";
 import { consoleConfig, uniqueName, viaConsole } from "./helpers.ts";
 
-// Hành vi CloudFront của Floci mà trang CloudFront dựa vào (spec CloudFront mục 7): phục vụ file thật ở
-// URL local, SPA, behavior sang origin khác, ETag, invalidation, tắt / xóa
-
 const MANAGED_CACHING_OPTIMIZED_ID = "658327ea-f89d-4fab-a63d-7e88639e58f6";
 const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
@@ -42,7 +39,7 @@ let region = "";
 let flociPublicUrl = "";
 let id = "";
 
-// Như localUrl của console: host cố định, port của Floci
+// Like the console's localUrl: fixed host, Floci's port
 const localUrl = (path = "") => {
   const url = new URL(flociPublicUrl);
   url.hostname = `${id.toLowerCase()}.cloudfront.localhost.floci.io`;

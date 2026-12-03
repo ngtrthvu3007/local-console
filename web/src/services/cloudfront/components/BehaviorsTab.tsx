@@ -24,13 +24,12 @@ import { BehaviorModal } from "./BehaviorModal.tsx";
 
 const MENU = { edit: "edit", up: "up", down: "down", delete: "delete" } as const;
 type Modal = "create" | typeof MENU.edit | typeof MENU.delete;
-// Cấu hình cũ (CDK / CloudFormation còn dùng) thay cho cache policy
 const LEGACY_CACHE = "Legacy cache settings";
 
 const pathLabel = (behavior: CacheBehavior) =>
   behavior.PathPattern === DEFAULT_BEHAVIOR_PATH ? DEFAULT_BEHAVIOR_LABEL : behavior.PathPattern;
 
-// Floci nhận cấu hình nhưng không chạy function gắn vào behavior (spec 7 #7)
+// Floci accepts but doesn't run functions attached to a behavior
 const hasFunctions = (behavior: CacheBehavior) =>
   Boolean(behavior.FunctionAssociations?.Quantity || behavior.LambdaFunctionAssociations?.Quantity);
 
@@ -48,14 +47,13 @@ export function BehaviorsTab({
   const update = useUpdateDistribution(id);
   const [selected, setSelected] = useState<CacheBehavior[]>([]);
   const [modal, setModal] = useState<Modal | null>(null);
-  // Lấy bản mới nhất của dòng đang chọn sau khi trang tải lại
+  // selectedItems keeps the stale row after a refetch; read the fresh one
   const index = behaviors.findIndex(
     (behavior) => behavior.PathPattern === selected[0]?.PathPattern,
   );
   const target = behaviors[index];
   const path = target?.PathPattern ?? "";
   const isDefault = path === DEFAULT_BEHAVIOR_PATH;
-  // Behavior phụ đứng trước Default, Default luôn cuối
   const lastExtra = behaviors.length - 2;
 
   const policyName = (names: Map<string, string> | undefined, policyId?: string) =>
@@ -64,7 +62,7 @@ export function BehaviorsTab({
   const barActions: BarAction[] = [
     { id: "create", text: "Create behavior", primary: true, onClick: () => setModal("create") },
   ];
-  // Khóa khi đang lưu: bấm Move hai lần nhanh thì lần sau đọc cấu hình cũ hoặc đổi chỗ hai lần
+  // Locked while saving: a quick double Move would read stale config or swap twice
   const locked = !target || update.isPending;
   const menuItems: ButtonDropdownProps.Item[] = [
     { id: MENU.edit, text: "Edit", disabled: locked },

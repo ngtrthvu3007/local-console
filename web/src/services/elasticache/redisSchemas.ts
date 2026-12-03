@@ -5,12 +5,10 @@ import { REDIS_KEY_TYPES } from "@server/routes/redis/contract.ts";
 export const TTL_SECONDS = { min: 1 };
 const TTL_MESSAGE = "Enter a whole number of seconds greater than 0.";
 
-// Để trống = không hết hạn (null)
 const ttlText = optionalWholeNumber(TTL_SECONDS, TTL_MESSAGE).transform(
   (seconds) => seconds ?? null,
 );
 
-// Score của sorted set: số bất kỳ (kể cả âm, thập phân)
 const isNumberText = (text: string) => text.trim() !== "" && Number.isFinite(Number(text));
 const NUMBER_MESSAGE = "Enter a number.";
 
@@ -43,12 +41,10 @@ export const ttlSchema = z
     if (form.mode === TTL_MODES.expire && !isWholeNumberIn(form.seconds.trim(), TTL_SECONDS))
       context.addIssue({ code: "custom", path: ["seconds"], message: TTL_MESSAGE });
   })
-  // null = bỏ hạn
   .transform((form) => ({
     seconds: form.mode === TTL_MODES.expire ? Number(form.seconds.trim()) : null,
   }));
 
-// Form thêm / sửa một phần tử; trường không dùng với kiểu key đó thì để trống
 export const LIST_ENDS = { head: "head", tail: "tail" } as const;
 export type CollectionKind = "hash" | "list" | "set" | "zset";
 
@@ -62,7 +58,6 @@ const elementFields = z.object({
 
 export type ElementForm = z.infer<typeof elementFields>;
 
-// Khi sửa, field/member là cố định nên không kiểm tra
 export const elementSchemaFor = (kind: CollectionKind, editing: boolean) =>
   elementFields.superRefine((form, context) => {
     if (!editing && kind === "hash" && !form.field) {

@@ -83,7 +83,6 @@ export function BucketList() {
     sortingField: CREATION_DATE_FIELD,
     cell: (bucket) => formatDate(bucket.CreationDate),
   };
-  // Khung hẹp chỉ giữ tên bucket
   const columns = compact ? [nameColumn] : [nameColumn, createdColumn];
 
   const barActions: BarAction[] = [

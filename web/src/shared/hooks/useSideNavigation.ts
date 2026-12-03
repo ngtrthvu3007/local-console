@@ -8,7 +8,6 @@ import { HOME_PATH, SERVICE_CATEGORIES, type ServiceCategory } from "../constant
 const isWithin = (pathname: string, path: string) =>
   pathname === path || pathname.startsWith(`${path}/`);
 
-// Service chỉ có 1 trang thì là link thẳng; từ 2 trang trở lên mới là nhóm thu gọn được
 function serviceItem(
   service: ServiceDefinition,
 ): SideNavigationProps.Link | SideNavigationProps.ExpandableLinkGroup {
@@ -19,7 +18,7 @@ function serviceItem(
     return { type: "link", text: service.name, href: onlyPage.href, icon };
   }
 
-  // Không đặt defaultExpanded: Cloudscape chỉ mở nhóm chứa trang đang xem, sidebar không dài ra
+  // No defaultExpanded: Cloudscape then opens only the current page's group, keeping the sidebar short
   return {
     type: "expandable-link-group",
     text: service.name,
@@ -29,7 +28,6 @@ function serviceItem(
   };
 }
 
-// Nhóm theo danh mục như AWS console; danh mục chưa có service thì không hiện
 const categoryGroups = (Object.keys(SERVICE_CATEGORIES) as ServiceCategory[])
   .map((category) => ({
     category,
@@ -60,7 +58,6 @@ const byLongestFirst = (left: string, right: string) => right.length - left.leng
 
 export function useSideNavigation() {
   const { pathname } = useLocation();
-  // Khớp đường dẫn dài nhất: /s3/buckets/x vẫn sáng mục của S3
   const activeHref =
     NAVIGABLE_PATHS.filter((path) => isWithin(pathname, path)).sort(byLongestFirst)[0] ?? HOME_PATH;
   return { items: NAVIGATION_ITEMS, activeHref };

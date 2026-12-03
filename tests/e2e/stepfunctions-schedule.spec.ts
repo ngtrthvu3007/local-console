@@ -19,9 +19,6 @@ import {
 import { ACCOUNT_ID, consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
-// Form Schedule với đích là state machine, trên UI: tạo schedule → state machine chạy với input của
-// schedule → queue nhận → trang schedule link sang state machine → form sửa nhớ đúng đích.
-
 const machine = uniqueName("sched-machine");
 const queue = uniqueName("sched-queue");
 const group = uniqueName("sched-group");
@@ -87,13 +84,11 @@ test("a schedule can target a state machine, and the state machine runs with the
   await page.getByRole("button", { name: /Unit/ }).click();
   await page.getByRole("option", { name: "hours" }).click();
 
-  // Loại Step Functions có trong danh sách đích, danh sách resource là các state machine
   await page.getByRole("button", { name: /Target type/ }).click();
   await page.getByRole("option", { name: "Step Functions", exact: true }).click();
   await page.getByRole("button", { name: /Choose a resource/ }).click();
   await page.getByRole("option", { name: machine }).click();
 
-  // Input của state machine phải là JSON: chữ thường bị chặn trước khi gửi
   await setEditor(page, "not json");
   await page.getByRole("button", { name: "Create schedule" }).last().click();
   await expect(page.getByText(/Invalid JSON/)).toBeVisible();
@@ -102,7 +97,6 @@ test("a schedule can target a state machine, and the state machine runs with the
   await page.getByRole("button", { name: "Create schedule" }).last().click();
   await expect(flash(page).getByText(`Created schedule ${schedule}`)).toBeVisible();
 
-  // Schedule chạy ngay: queue nhận đúng input qua state machine
   const { QueueUrl } = await sqs.send(new GetQueueUrlCommand({ QueueName: queue }));
   const body = await waitFor("message from the scheduled execution", async () => {
     const received = await sqs.send(new ReceiveMessageCommand({ QueueUrl, WaitTimeSeconds: 1 }));
@@ -125,7 +119,6 @@ test("the schedule page links to the state machine, whose executions show the ru
 
 test("editing keeps the state machine as the target", async ({ page }) => {
   await page.goto(`/eventbridge/schedules/${group}/${schedule}/edit`);
-  // Ô loại đích và ô resource nhớ đúng giá trị đang lưu
   await expect(page.getByRole("button", { name: /Target type/ })).toContainText("Step Functions");
   await expect(page.getByRole("button", { name: /Step Functions/ }).last()).toContainText(machine);
 

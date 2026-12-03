@@ -82,7 +82,7 @@ export async function listClusters(elasticache: ElastiCacheClient): Promise<Clus
   ]);
   const membersOf = (group: ReplicationGroup) =>
     cacheClusters.filter((cluster) => cluster.ReplicationGroupId === group.ReplicationGroupId);
-  // Node thuộc replication group đã nằm trong group; Memcached không thuộc phạm vi
+  // Replication group nodes are already listed under their group
   const standalone = cacheClusters.filter(
     (cluster) => !cluster.ReplicationGroupId && cluster.Engine !== MEMCACHED_ENGINE,
   );
@@ -93,7 +93,6 @@ export async function listClusters(elasticache: ElastiCacheClient): Promise<Clus
   ];
 }
 
-// Giống AWS Console: replication group tắt cluster mode, một node, không replica
 export const createCluster = (
   elasticache: ElastiCacheClient,
   { name, engine }: CreateClusterInput,

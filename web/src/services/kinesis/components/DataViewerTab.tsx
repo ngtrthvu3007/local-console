@@ -41,7 +41,6 @@ const dataPreview = (record: KinesisRecord) =>
   truncate(recordText(record.Data).text, DATA_PREVIEW_LENGTH);
 const arrivalText = (record: KinesisRecord) => formatDate(record.ApproximateArrivalTimestamp);
 
-// Panel chi tiết: data đầy đủ (JSON thì thụt dòng) và thông tin của record
 function RecordDetails({ record }: { record: KinesisRecord }) {
   const data = recordText(record.Data);
   return (
@@ -69,7 +68,7 @@ export function DataViewerTab({ stream }: { stream: string }) {
     name: ["position", "shardId", "timestamp"],
   });
   const [openSequence, setOpenSequence] = useState<string>();
-  // Shard / vị trí của lần Get records gần nhất: Next records đọc tiếp iterator của lần đó
+  // Next records continues the iterator of the last Get records call, not the current form values
   const [loadedView, setLoadedView] = useState<DataViewerForm>();
   const viewChanged =
     loadedView !== undefined &&
@@ -79,7 +78,6 @@ export function DataViewerTab({ stream }: { stream: string }) {
   const items = records.page?.records ?? [];
   const openRecord = items.find((record) => record.SequenceNumber === openSequence);
 
-  // Chọn sẵn shard đầu khi danh sách tải xong, trừ khi người dùng đã chọn
   const { getValues, setValue } = form;
   useEffect(() => {
     const first = shards.data?.[0]?.ShardId;
@@ -102,7 +100,6 @@ export function DataViewerTab({ stream }: { stream: string }) {
     setLoadedView(values);
     records.load(values);
   });
-  // Đã đọc từ đầu shard mà rỗng thì record (nếu có) nằm ở shard khác, theo partition key
   const emptyHint =
     loadedView?.position === "TRIM_HORIZON"
       ? "This shard has no records. Records go to a shard by partition key: try another shard."
@@ -116,7 +113,6 @@ export function DataViewerTab({ stream }: { stream: string }) {
       }}
       href='#'
     >
-      {/* Record đang mở in đậm, như message đang mở của SQS */}
       {record.SequenceNumber === openSequence ? (
         <strong>{record.SequenceNumber}</strong>
       ) : (
@@ -131,7 +127,6 @@ export function DataViewerTab({ stream }: { stream: string }) {
     { id: "sequence", header: "Sequence number", isRowHeader: true, cell: sequenceLink },
     { id: "data", header: "Data", cell: dataPreview },
   ];
-  // Khung hẹp: tầng 1 là sequence number, tầng 2 là thời điểm · partition key · data, xám
   const compactColumns: TableProps.ColumnDefinition<KinesisRecord>[] = [
     {
       id: "sequence",

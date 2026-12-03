@@ -56,7 +56,6 @@ interface ModalProps {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 function GeneralConfigurationModal({ configuration, onDismiss }: ModalProps) {
   const name = configuration.FunctionName ?? "";
   const update = useUpdateConfiguration(name);
@@ -67,7 +66,7 @@ function GeneralConfigurationModal({ configuration, onDismiss }: ModalProps) {
     runtime: configuration.Runtime ?? "",
     handler: configuration.Handler ?? "",
   });
-  // Function deploy bằng tool khác có thể dùng runtime ngoài danh sách: vẫn giữ được runtime đó
+  // Functions deployed by other tools may use a runtime outside the list: keep it selectable
   const currentRuntime = configuration.Runtime;
   const runtimeOptions =
     currentRuntime && !RUNTIME_OPTIONS.some((option) => option.value === currentRuntime)
@@ -131,7 +130,7 @@ function GeneralConfigurationModal({ configuration, onDismiss }: ModalProps) {
   );
 }
 
-// Lambda API ghi đè cả danh sách biến môi trường, nên luôn gửi đủ
+// The Lambda API replaces the whole variable map, so always send all of them
 function EnvironmentModal({ configuration, onDismiss }: ModalProps) {
   const name = configuration.FunctionName ?? "";
   const update = useUpdateConfiguration(name);
@@ -148,7 +147,7 @@ function EnvironmentModal({ configuration, onDismiss }: ModalProps) {
         Environment: {
           Variables: Object.fromEntries(values.map((entry) => [entry.key, entry.value])),
         },
-        // Chỉ gửi khi đổi key; chuỗi rỗng = gỡ key, về key mặc định aws/lambda (Floci nhận, IT kms)
+        // Send only on change; an empty string removes the key, falling back to aws/lambda (Floci accepts this)
         ...(kmsKeyArn === (configuration.KMSKeyArn ?? "") ? {} : { KMSKeyArn: kmsKeyArn }),
       },
       notifyOutcome({
@@ -201,7 +200,6 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
   const variables = variablesOf(configuration);
   const ephemeralStorage = configuration.EphemeralStorage?.Size;
 
-  // Ephemeral storage, Role, Architecture chỉ để xem
   const generalItems: KeyValuePairsProps.Item[] = [
     { label: "Description", value: configuration.Description || NOT_AVAILABLE },
     { label: "Memory", value: `${configuration.MemorySize} ${MEGABYTE_UNIT}` },

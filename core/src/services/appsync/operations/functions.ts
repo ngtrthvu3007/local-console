@@ -9,17 +9,14 @@ import { collectPages } from "#shared/aws/pagination.ts";
 import { functionInput } from "#services/appsync/apis.ts";
 import type { FunctionForm } from "#services/appsync/schemas.ts";
 
-// functionId có = sửa
 export interface SaveFunctionInput {
   functionId?: string;
   form: FunctionForm;
 }
 
-// Pipeline function của API (khác function Lambda)
 export const listFunctions = (appsync: AppSyncClient, apiId: string) =>
   collectPages(paginateListFunctions({ client: appsync }, { apiId }), (page) => page.functions);
 
-// Trả functionId để mở lại trang
 export async function saveFunction(
   appsync: AppSyncClient,
   apiId: string,

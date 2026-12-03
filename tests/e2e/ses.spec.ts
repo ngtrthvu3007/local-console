@@ -7,7 +7,7 @@ const subject = uniqueName("mail");
 
 const SANDBOX_BLOCKED_LOG = "Blocked script execution";
 
-// Chrome ghi console.error mỗi lần sandbox chặn script: không phải lỗi của trang
+// Chrome logs console.error each time the sandbox blocks a script: not a page error
 const dropSandboxNoise = (errors: string[]) =>
   errors.splice(0, errors.length, ...errors.filter((line) => !line.includes(SANDBOX_BLOCKED_LOG)));
 

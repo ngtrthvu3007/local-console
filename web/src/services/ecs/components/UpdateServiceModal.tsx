@@ -17,7 +17,6 @@ interface Props {
 
 const DEFINITION_NAMES = { family: "family", revision: "revision" } as const;
 
-// Chỉ mount khi mở. Đổi family cũng được (AWS cho phép), mặc định là family đang chạy
 export function UpdateServiceModal({ cluster, service, onDismiss }: Props) {
   const name = service.serviceName ?? "";
   const current = taskDefinitionRefOf(service.taskDefinition ?? "");

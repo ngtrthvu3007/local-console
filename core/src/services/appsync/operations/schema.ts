@@ -9,12 +9,12 @@ import { sleep } from "#shared/utils/bulk.ts";
 import { schemaErrors, sdlOfIntrospection } from "#services/appsync/apis.ts";
 import { SCHEMA_POLL, SCHEMA_STATUS, SCHEMA_TIMEOUT } from "#services/appsync/constants.ts";
 
-// Đọc schema dạng SDL (format JSON của Floci cũng trả SDL, spec 7 #2)
+// Floci returns SDL even for the JSON format
 const SCHEMA_FORMAT = "SDL";
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
-// SDL đã lưu; null = API chưa có schema (Floci trả 404, spec 7 #17)
+// null = no schema yet (Floci returns 404)
 export const getSchema = (appsync: AppSyncClient, apiId: string) =>
   orEmptyWhenNotFound(async () => {
     const { schema } = await appsync.send(
@@ -23,7 +23,7 @@ export const getSchema = (appsync: AppSyncClient, apiId: string) =>
     return schema ? sdlOfIntrospection(textDecoder.decode(schema)) : null;
   }, null);
 
-// Lưu schema bất đồng bộ: hỏi trạng thái tới khi xong (spec 7 #3). FAILED → lỗi gom từ details
+// Schema save is async: poll the status until done. FAILED → errors collected from details
 export async function saveSchema(appsync: AppSyncClient, apiId: string, sdl: string) {
   await appsync.send(
     new StartSchemaCreationCommand({ apiId, definition: textEncoder.encode(sdl) }),

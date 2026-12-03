@@ -41,8 +41,6 @@ export function useFunction(name: string) {
   });
 }
 
-// Nơi khác tham chiếu tới function (S3 rule, SNS subscription…) còn trỏ được không.
-// Query option dùng chung: trang service khác truyền facade Lambda của nó
 export const functionExistsQuery = (lambda: Pick<LambdaService, "getFunction">, name: string) =>
   existsQuery(functionQueryKey(name, "exists"), () => lambda.getFunction(name));
 

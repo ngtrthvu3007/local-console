@@ -41,10 +41,8 @@ interface ModalProps {
   onDismiss: () => void;
 }
 
-// Chỉ mount khi mở
 function VersioningModal({ bucket, status, onDismiss }: ModalProps) {
   const setVersioning = useSetVersioning(bucket);
-  // Bucket đang bật thì mặc định giữ "Enable", còn lại gợi ý "Suspend"
   const form = useZodForm(versioningSchema, {
     status:
       status === VERSIONING_STATUS.enabled
