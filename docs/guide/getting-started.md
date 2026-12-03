@@ -103,7 +103,7 @@ docker run -d --name local-console --network local-aws \
 
 ## Run as Floci's web console
 
-Already running Floci your own way? Local Console follows the [Floci console contract](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md), so Floci can start it for you in place of its built-in UI. Set one variable on Floci and keep the rest of your setup:
+Already running Floci your own way? Local Console follows the [Floci console contract](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md) and is listed as a [known console](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md#known-consoles) in Floci's docs, so Floci can start it for you in place of its built-in UI. Set one variable on Floci and keep the rest of your setup:
 
 ```yaml
 environment:

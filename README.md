@@ -100,6 +100,15 @@ docker compose up -d
 
 More: [Getting started](https://ngtrthvu3007.github.io/local-console/guide/getting-started) · [Configuration](https://ngtrthvu3007.github.io/local-console/guide/configuration).
 
+### Already running Floci?
+
+Local Console is listed as a [known console](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md#known-consoles) in Floci's docs. Set one variable on Floci and open `http://localhost:4566/_floci/ui`:
+
+```yaml
+environment:
+  FLOCI_SERVICES_UI_IMAGE: ghcr.io/ngtrthvu3007/local-console:latest
+```
+
 ## MCP server
 
 The console is also an MCP server at `http://localhost:3701/mcp` (Streamable HTTP, no token).

@@ -8,6 +8,10 @@ Project news: releases, notable changes, deprecations and changes to the support
 
 <!-- Add new entries below this line, newest first: "## vX.Y.Z — Title", a short paragraph, then bullets. -->
 
+## Listed as a known Floci console
+
+Local Console is now listed in the [known consoles](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md#known-consoles) table of Floci's own docs. If you already run Floci, setting `FLOCI_SERVICES_UI_IMAGE: ghcr.io/ngtrthvu3007/local-console:latest` is all it takes. See [Run as Floci's web console](./guide/getting-started#run-as-floci-s-web-console).
+
 ## v1.0.0 — First public release
 
 Local Console is now available as a Docker image: a web UI in the style of the AWS Console, plus an MCP server, for the [Floci](https://github.com/floci-io/floci) local AWS emulator.
