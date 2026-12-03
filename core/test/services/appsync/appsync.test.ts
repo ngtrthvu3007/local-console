@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import {
   apiKeyExpires,
@@ -334,7 +334,12 @@ describe("appsync", () => {
   });
 
   it("sends each auth type the way Floci accepts it", async () => {
-    const input = { graphqlUri: GRAPHQL_URI, proxyBase: "http://localhost:3701/aws", body: "{}" };
+    const input = {
+      graphqlUri: GRAPHQL_URI,
+      proxyBase: "http://localhost:3701/aws",
+      flociInternalUrl: "http://floci:4566",
+      body: "{}",
+    };
     const key = await graphqlRequest({ ...input, auth: { type: "API_KEY", key: "da2-x" } });
     expect(key.url).toBe("http://localhost:3701/aws/v1/apis/a1/graphql");
     expect(key.headers["x-api-key"]).toBe("da2-x");
@@ -351,6 +356,33 @@ describe("appsync", () => {
     expect(iam.headers.authorization).toContain(`/${REGION}/appsync/aws4_request`);
     expect(iam.headers.host).toBeUndefined();
     expect(iam.headers["x-amz-date"]).toBeDefined();
+  });
+
+  it("signs IAM queries for the host the proxy forwards to, not the host in uris.GRAPHQL", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 3) });
+    const authorization = async (graphqlUri: string, flociInternalUrl: string) => {
+      const { headers } = await graphqlRequest({
+        graphqlUri,
+        flociInternalUrl,
+        proxyBase: "http://localhost:4500/aws",
+        body: "{}",
+        auth: { type: "AWS_IAM", region: REGION },
+      });
+      return headers.authorization;
+    };
+
+    try {
+      const signed = await authorization(GRAPHQL_URI, "http://localhost.floci.io:4566");
+      expect(
+        await authorization(
+          "http://localhost:4566/v1/apis/a1/graphql",
+          "http://localhost.floci.io:4566",
+        ),
+      ).toBe(signed);
+      expect(await authorization(GRAPHQL_URI, "http://172.28.0.2:4566")).not.toBe(signed);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("explains 401 and the no-schema 502, other errors stay in the response", () => {

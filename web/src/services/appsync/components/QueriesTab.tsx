@@ -159,7 +159,7 @@ interface Props {
 
 export function QueriesTab({ api, draft, onDraftChange }: Props) {
   const follow = useFollow();
-  const { region } = useLoadedConfig();
+  const { region, flociInternalUrl } = useLoadedConfig();
   const apiId = api.apiId ?? "";
   const keys = useApiKeys(apiId);
   const authTypes = authTypesOf(api);
@@ -227,6 +227,7 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
       const { url, headers } = await graphqlRequest({
         graphqlUri: api.uris?.GRAPHQL ?? "",
         proxyBase: proxyEndpoint(),
+        flociInternalUrl,
         auth: requestAuth,
         body,
       });

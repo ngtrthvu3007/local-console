@@ -1,7 +1,7 @@
 import { Sha256 } from "@aws-crypto/sha256-js";
 import { SignatureV4 } from "@smithy/signature-v4";
 import { AWS_TEST_CREDENTIALS } from "#shared/constants.ts";
-import { proxyGraphqlUrl } from "./apis.ts";
+import { localEndpoint, proxyGraphqlUrl } from "./apis.ts";
 import { AUTH_TYPES } from "./constants.ts";
 
 const SIGNING_SERVICE = "appsync";
@@ -16,14 +16,13 @@ export type QueryAuth =
 interface RequestInput {
   graphqlUri: string;
   proxyBase: string;
+  flociInternalUrl: string;
   auth: QueryAuth;
   body: string;
 }
 
-// IAM: Floci kiểm chữ ký theo host / path của endpoint nó trả (localhost.floci.io:4566/v1/…), không
-// theo URL của proxy (spec 7 #16). Bỏ header host: trình duyệt không cho đặt, proxy tự gửi host của Floci
-async function signedHeaders(graphqlUri: string, region: string, body: string) {
-  const url = new URL(graphqlUri);
+async function signedHeaders(endpoint: string, region: string, body: string) {
+  const url = new URL(endpoint);
   const signer = new SignatureV4({
     service: SIGNING_SERVICE,
     region,
@@ -47,6 +46,7 @@ async function signedHeaders(graphqlUri: string, region: string, body: string) {
 export async function graphqlRequest({
   graphqlUri,
   proxyBase,
+  flociInternalUrl,
   auth,
   body,
 }: RequestInput): Promise<{ url: string; headers: Record<string, string> }> {
@@ -56,5 +56,6 @@ export async function graphqlRequest({
   if (auth.type === AUTH_TYPES.apiKey) return { url, headers: { ...base, "x-api-key": auth.key } };
   if (auth.type === AUTH_TYPES.cognito)
     return { url, headers: { ...base, authorization: `Bearer ${auth.token}` } };
-  return { url, headers: { ...base, ...(await signedHeaders(graphqlUri, auth.region, body)) } };
+  const endpoint = localEndpoint(flociInternalUrl, graphqlUri);
+  return { url, headers: { ...base, ...(await signedHeaders(endpoint, auth.region, body)) } };
 }
