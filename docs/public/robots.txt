@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ngtrthvu3007.github.io/local-console/sitemap.xml
