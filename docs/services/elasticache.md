@@ -3,7 +3,7 @@ title: "Amazon ElastiCache"
 description: "Local Amazon ElastiCache console for Floci. Create Valkey / Redis OSS caches in Floci, copy their endpoints into your app, and browse and edit the keys your app writes."
 ---
 
-# ⚡ Amazon ElastiCache
+# ![](/icons/services/elasticache.svg) Amazon ElastiCache
 
 Create Valkey / Redis OSS caches in Floci, copy their endpoints into your app, and browse and edit the keys your app writes.
 

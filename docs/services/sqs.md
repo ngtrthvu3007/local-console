@@ -3,7 +3,7 @@ title: "Amazon SQS"
 description: "Local Amazon SQS console for Floci. Create queues, see what your app sent and act as a consumer, so you can test producers, workers and dead-letter handling locally."
 ---
 
-# 📬 Amazon SQS
+# ![](/icons/services/sqs.svg) Amazon SQS
 
 Create queues, see what your app sent and act as a consumer, so you can test producers, workers and dead-letter handling locally.
 

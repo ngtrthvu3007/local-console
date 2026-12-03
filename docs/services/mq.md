@@ -3,7 +3,7 @@ title: "Amazon MQ"
 description: "Local Amazon MQ console for Floci. Create RabbitMQ brokers in Floci, then manage queues, publish test messages and peek at what your app sent, without opening the RabbitMQ management UI."
 ---
 
-# 🐇 Amazon MQ
+# ![](/icons/services/mq.svg) Amazon MQ
 
 Create RabbitMQ brokers in Floci, then manage queues, publish test messages and peek at what your app sent, without opening the RabbitMQ management UI.
 

@@ -3,7 +3,7 @@ title: "AWS Step Functions"
 description: "Local AWS Step Functions console for Floci. Run the state machines you deployed to Floci with CDK or the AWS CLI, follow each execution step by step and stop a stuck run."
 ---
 
-# 🔀 AWS Step Functions
+# ![](/icons/services/stepfunctions.svg) AWS Step Functions
 
 Run the state machines you deployed to Floci with CDK or the AWS CLI, follow each execution step by step and stop a stuck run.
 

@@ -3,7 +3,7 @@ title: "AWS KMS"
 description: "Local AWS KMS console for Floci. Create keys and aliases in Floci, try encryption, signing and MACs on them, and pick them as the encryption key of other services' resources."
 ---
 
-# 🗝️ AWS KMS
+# ![](/icons/services/kms.svg) AWS KMS
 
 Create keys and aliases in Floci, try encryption, signing and MACs on them, and pick them as the encryption key of other services' resources.
 

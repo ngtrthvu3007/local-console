@@ -1,0 +1,46 @@
+:root {
+  --vp-c-brand-1: #c2410c;
+  --vp-c-brand-2: #ea580c;
+  --vp-c-brand-3: #c2410c;
+  --vp-c-brand-soft: rgba(234, 88, 12, 0.14);
+
+  --vp-button-brand-bg: #c2410c;
+  --vp-button-brand-hover-bg: #9a3412;
+  --vp-button-brand-active-bg: #7c2d12;
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #ea580c 30%, #c2410c);
+  --vp-home-hero-image-background-image: linear-gradient(-45deg, #ff9900 50%, #e8590c 50%);
+  --vp-home-hero-image-filter: blur(72px);
+}
+
+.dark {
+  --vp-c-brand-1: #fb923c;
+  --vp-c-brand-2: #fdba74;
+  --vp-c-brand-soft: rgba(251, 146, 60, 0.16);
+  --vp-home-hero-name-background: linear-gradient(120deg, #ff9900 30%, #f97316);
+}
+
+.home-screenshot {
+  margin: 0 auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  box-shadow: var(--vp-shadow-3);
+}
+
+.VPHero .image-src {
+  width: 60%;
+  height: auto;
+}
+
+.VPFeature .icon {
+  background-color: var(--vp-c-brand-soft);
+}
+
+.vp-doc h1 img {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.3em;
+  vertical-align: -0.12em;
+}

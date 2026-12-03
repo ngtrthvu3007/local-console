@@ -3,7 +3,7 @@ title: "Amazon CloudWatch Logs"
 description: "Local CloudWatch Logs console for Floci. Read and search the logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon MQ and your own apps write to Floci, and forward matching events to a Lambda function or a Kinesis stream."
 ---
 
-# 📜 Amazon CloudWatch Logs
+# ![](/icons/services/logs.svg) Amazon CloudWatch Logs
 
 Read and search the logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon MQ and your own apps write to Floci, and forward matching events to a Lambda function or a Kinesis stream.
 

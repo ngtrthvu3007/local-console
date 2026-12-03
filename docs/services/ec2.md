@@ -3,7 +3,7 @@ title: "Amazon EC2"
 description: "Local Amazon EC2 console for Floci. Launch instances that Floci runs as Docker containers, pass them user data, and stop, start, reboot or terminate them, to test scripts and apps that expect an EC2 host."
 ---
 
-# 🖥️ Amazon EC2
+# ![](/icons/services/ec2.svg) Amazon EC2
 
 Launch instances that Floci runs as Docker containers, pass them user data, and stop, start, reboot or terminate them, to test scripts and apps that expect an EC2 host.
 

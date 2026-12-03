@@ -3,7 +3,7 @@ title: "Amazon EventBridge"
 description: "Local Amazon EventBridge console for Floci. Send events through buses, route them with rules, and run targets on a schedule with EventBridge Scheduler, so you can test event-driven flows locally against Floci."
 ---
 
-# 📅 Amazon EventBridge
+# ![](/icons/services/eventbridge.svg) Amazon EventBridge
 
 Send events through buses, route them with rules, and run targets on a schedule with EventBridge Scheduler, so you can test event-driven flows locally against Floci.
 

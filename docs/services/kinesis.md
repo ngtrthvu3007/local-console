@@ -3,7 +3,7 @@ title: "Amazon Kinesis Data Streams"
 description: "Local Amazon Kinesis console for Floci. Create data streams, put test records and read them shard by shard, to test producers and the Lambda functions that consume them."
 ---
 
-# 🌊 Amazon Kinesis Data Streams
+# ![](/icons/services/kinesis.svg) Amazon Kinesis Data Streams
 
 Create data streams, put test records and read them shard by shard, to test producers and the Lambda functions that consume them.
 

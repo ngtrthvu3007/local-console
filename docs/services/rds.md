@@ -3,7 +3,7 @@ title: "Amazon RDS"
 description: "Local Amazon RDS console for Floci. Run real PostgreSQL and MySQL databases in Floci and connect to them from your machine, from Lambda functions or from apps in the same Docker Compose."
 ---
 
-# 🐘 Amazon RDS
+# ![](/icons/services/rds.svg) Amazon RDS
 
 Run real PostgreSQL and MySQL databases in Floci and connect to them from your machine, from Lambda functions or from apps in the same Docker Compose.
 

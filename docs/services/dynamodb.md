@@ -3,7 +3,7 @@ title: "Amazon DynamoDB"
 description: "Local Amazon DynamoDB console for Floci. Create tables in Floci, browse and edit their items, and turn on TTL and streams so your Lambda functions react to item changes."
 ---
 
-# 🗄️ Amazon DynamoDB
+# ![](/icons/services/dynamodb.svg) Amazon DynamoDB
 
 Create tables in Floci, browse and edit their items, and turn on TTL and streams so your Lambda functions react to item changes.
 

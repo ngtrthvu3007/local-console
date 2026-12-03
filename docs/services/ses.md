@@ -3,7 +3,7 @@ title: "Amazon SES"
 description: "Local Amazon SES console for Floci. Floci keeps every email your app sends instead of delivering it; the console shows them in a local mailbox, with sender identities, templates and configuration sets."
 ---
 
-# ✉️ Amazon SES
+# ![](/icons/services/ses.svg) Amazon SES
 
 Floci keeps every email your app sends instead of delivering it; the console shows them in a local mailbox, with sender identities, templates and configuration sets.
 

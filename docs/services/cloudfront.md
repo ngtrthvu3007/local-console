@@ -3,7 +3,7 @@ title: "Amazon CloudFront"
 description: "Local Amazon CloudFront console for Floci. Put a distribution in front of an S3 bucket or your local API and open it at a local URL, to test a static site, a single-page app or path-based routing before deploying."
 ---
 
-# 🌐 Amazon CloudFront
+# ![](/icons/services/cloudfront.svg) Amazon CloudFront
 
 Put a distribution in front of an S3 bucket or your local API and open it at a local URL, to test a static site, a single-page app or path-based routing before deploying.
 

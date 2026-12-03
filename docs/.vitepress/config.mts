@@ -77,6 +77,7 @@ export default defineConfig({
   base: "/local-console/",
   sitemap: { hostname: siteUrl },
   head: [
+    ["link", { rel: "icon", type: "image/svg+xml", href: "/local-console/logo.svg" }],
     ["meta", { name: "keywords", content: keywords }],
     ["meta", { property: "og:type", content: "website" }],
     ["meta", { property: "og:site_name", content: "Local Console" }],
@@ -97,6 +98,7 @@ export default defineConfig({
   // Link tới console chạy trên máy user
   ignoreDeadLinks: "localhostLinks",
   themeConfig: {
+    logo: "/logo.svg",
     nav: [
       { text: "Guide", link: "/guide/getting-started" },
       { text: "Services", link: "/services/" },

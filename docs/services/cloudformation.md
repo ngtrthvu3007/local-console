@@ -3,7 +3,7 @@ title: "AWS CloudFormation"
 description: "Local AWS CloudFormation console for Floci. See what CDK, SAM or the AWS CLI deployed to Floci, why a deploy failed and which resources Floci only stubbed. Small stacks can be created and edited from a YAML template right here."
 ---
 
-# 📚 AWS CloudFormation
+# ![](/icons/services/cloudformation.svg) AWS CloudFormation
 
 See what CDK, SAM or the AWS CLI deployed to Floci, why a deploy failed and which resources Floci only stubbed. Small stacks can be created and edited from a YAML template right here.
 

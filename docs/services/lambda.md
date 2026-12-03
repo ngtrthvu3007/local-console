@@ -2,7 +2,7 @@
 description: "Local AWS Lambda console for Floci. Write, deploy and test functions on Floci without a build pipeline: edit Node.js or Python code on the page, invoke it with a test event, read its logs and wire it to S3, SQS, DynamoDB and Kinesis."
 ---
 
-# λ AWS Lambda
+# ![](/icons/services/lambda.svg) AWS Lambda
 
 Write, deploy and test functions on Floci without a build pipeline: edit Node.js or Python code on the page, invoke it with a test event, read its logs and wire it to S3, SQS, DynamoDB and Kinesis.
 

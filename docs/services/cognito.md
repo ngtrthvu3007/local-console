@@ -3,7 +3,7 @@ title: "Amazon Cognito"
 description: "Local Amazon Cognito console for Floci. Create user pools in Floci, add users and app clients, and test sign-in, Lambda triggers and federated sign-in against your app without a real AWS account."
 ---
 
-# 🔐 Amazon Cognito
+# ![](/icons/services/cognito.svg) Amazon Cognito
 
 Create user pools in Floci, add users and app clients, and test sign-in, Lambda triggers and federated sign-in against your app without a real AWS account.
 
