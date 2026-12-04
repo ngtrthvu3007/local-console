@@ -74,6 +74,20 @@ describe("apigatewayTriggerRows", () => {
 
     expect(row).toMatchObject({ resource: "orders-rest", details: "Authorizer au7" });
   });
+
+  it("shows a permission without a source ARN as any API", () => {
+    expect(
+      apigatewayTriggerRows([{ apiId: "*", stage: "*", method: "*", path: "" }], [...apis]),
+    ).toEqual([
+      {
+        id: "apigateway:*:*:",
+        source: "apigateway",
+        resource: "Any API",
+        details: "Permission has no source ARN",
+        href: undefined,
+      },
+    ]);
+  });
 });
 
 describe("triggerSchema for Kinesis", () => {

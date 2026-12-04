@@ -9,7 +9,7 @@ Local Console shows what Floci does, so most limits below are Floci behaviour. T
 ## Local development only
 
 - No authentication and no IAM. Floci doesn't check permissions either.
-- The console only answers requests addressed to `localhost`, `127.0.0.1` or `[::1]`, and rejects calls from other websites. Keep its port published on `127.0.0.1`; never expose it on a network.
+- The API (`/api`), the AWS proxy (`/aws`) and the MCP server (`/mcp`) only answer requests addressed to `localhost`, `127.0.0.1` or `[::1]`, and reject calls from other websites. Other websites can't embed the console in a frame. Keep its port published on `127.0.0.1`; never expose it on a network.
 - Floci's own port (`4566`) is not protected by the console.
 - A service or option Floci doesn't emulate isn't in the console either.
 
@@ -32,7 +32,7 @@ Local Console shows what Floci does, so most limits below are Floci behaviour. T
 
 ## Compute
 
-- **EC2** instances are containers, not VMs. After a Floci restart they still show **Running** while their containers are stopped: Stop, then Start. User data runs, but its output is only in Floci's logs, and it doesn't run again after a restart. Terminated instances stay in the list.
+- **EC2** instances are containers, not VMs. After a Floci restart they still show **Running** while their containers are stopped: Stop, then Start. User data runs, but its output is only in Floci's logs, and it doesn't run again after a restart. Terminated instances stay in the list. Floci publishes each instance's SSH port on all interfaces (`0.0.0.0`), so other machines on your network can reach it.
 - **ECS:** Floci forgets running standalone tasks and every stopped task when it restarts (clusters, task definitions and services stay). Deleting a service doesn't stop its tasks: scale to 0 first. Fargate task ports aren't published to your machine.
 - **Lambda:** Floci creates an `awslambda-<region>-tasks` bucket with the first function; it shows in the S3 bucket list.
 
@@ -48,7 +48,7 @@ Local Console shows what Floci does, so most limits below are Floci behaviour. T
 - **SES** configuration sets send events to the default event bus only (as on AWS): catch them with a rule on `default` for source `aws.ses`.
 - **Kinesis:** Floci keeps a deleted stream's Lambda triggers (they show as "(not found)"), and accepts stream names AWS rejects (the form checks them).
 - **EventBridge** patterns with `numeric`, `wildcard` or array values never match. Kinesis and CloudWatch Logs targets are accepted but never receive events.
-- **Amazon MQ:** reboot reports success without restarting the broker. Floci publishes the RabbitMQ ports on all interfaces (`0.0.0.0`).
+- **Amazon MQ:** reboot reports success without restarting the broker. Floci publishes the RabbitMQ ports on all interfaces (`0.0.0.0`). A Floci restart removes the RabbitMQ container while the broker still shows **Running**: delete and recreate the broker.
 
 ## Integration services
 

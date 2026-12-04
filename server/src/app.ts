@@ -5,7 +5,13 @@ import { ElastiCacheClient } from "@aws-sdk/client-elasticache";
 import { MqClient } from "@aws-sdk/client-mq";
 import { awsClient } from "@localconsole/core/shared";
 import type { Config } from "./config.ts";
-import { HTTP_NOT_FOUND, NOT_FOUND_ERROR_CODE, ROUTES, SPA_INDEX_FILE } from "./constants.ts";
+import {
+  FRAME_PROTECTION_HEADERS,
+  HTTP_NOT_FOUND,
+  NOT_FOUND_ERROR_CODE,
+  ROUTES,
+  SPA_INDEX_FILE,
+} from "./constants.ts";
 import { mcpRouter } from "./mcp/index.ts";
 import { createServices } from "./mcp/services.ts";
 import { errorHandler } from "./middleware/error.ts";
@@ -18,6 +24,11 @@ import { redisRouter } from "./routes/redis/router.ts";
 
 export function createApp(config: Config) {
   const app = express();
+
+  app.use((_request, response, next) => {
+    response.set(FRAME_PROTECTION_HEADERS);
+    next();
+  });
 
   // Health goes before localOnly: Floci calls health via the container name, not localhost
   app.use(healthRouter(config.AWS_ENDPOINT_URL));

@@ -124,7 +124,7 @@ Open **<http://localhost:3701>**. Console Home shows:
 If Floci is not running, every page shows the command to start it and comes back by itself once Floci is up.
 
 ::: warning Open it through localhost
-The console answers only requests addressed to `localhost`, `127.0.0.1` or `[::1]`. Any other hostname gets `403`.
+The API (`/api`), the AWS proxy (`/aws`) and the MCP server (`/mcp`) answer only requests addressed to `localhost`, `127.0.0.1` or `[::1]`; any other hostname gets `403`.
 :::
 
 ## Region

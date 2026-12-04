@@ -32,6 +32,12 @@ export const formatDateMs = (date?: Date | string | number) =>
     ? `${formatDate(date)}.${String(new Date(date).getMilliseconds()).padStart(MILLISECOND_DIGITS, "0")}`
     : NOT_AVAILABLE;
 
+const TIME_ZONE_LOCALE = "en-US";
+export const timeZoneLabel = (date = new Date(), timeZone?: string) =>
+  new Intl.DateTimeFormat(TIME_ZONE_LOCALE, { timeZone, timeZoneName: "shortOffset" })
+    .formatToParts(date)
+    .find((part) => part.type === "timeZoneName")?.value ?? "";
+
 export function formatTime(timestamp: number): string {
   if (!timestamp) return NOT_AVAILABLE;
   return new Date(timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });

@@ -9,7 +9,6 @@ import { ServiceIcon } from "./ServiceIcon.tsx";
 const SEARCH_LABEL = "Search services";
 const NO_MATCH_TEXT = "No matching services";
 
-// No description: Cloudscape highlights matches in it too, but search only matches names
 const toOption = (service: ServiceDefinition): AutosuggestProps.Option => ({
   value: servicePath(service),
   label: service.fullName,
@@ -57,8 +56,8 @@ export function ServiceSearch() {
     .filter(({ options }) => options.length > 0);
 
   const onSelect = ({ detail }: { detail: AutosuggestProps.SelectDetail }) => {
-    const firstMatch = value.trim() ? groups[0]?.options[0]?.value : undefined;
-    const path = detail.selectedOption?.value ?? firstMatch;
+    const [firstMatch] = value.trim() ? matchServices([...recent, ...services], value) : [];
+    const path = detail.selectedOption?.value ?? (firstMatch && servicePath(firstMatch));
     if (!path) return;
     setValue("");
 

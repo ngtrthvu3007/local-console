@@ -55,7 +55,7 @@ Put a distribution in front of an S3 bucket or your local API and open it at a l
 
 - Floci serves distributions for real but never caches: invalidations complete at once, cache policies have no effect, and Floci reports every distribution as deployed, so the list shows only Enabled / Disabled.
 - Floci doesn't run CloudFront Functions or Lambda@Edge attached to behaviors.
-- Floci returns only the `*.cloudfront.net` domain; use the local URL (`*.cloudfront.localhost.floci.io`) instead. It needs public DNS, so it doesn't work offline, and containers in the compose can't resolve it.
+- Floci returns only the `*.cloudfront.net` domain; use the local URL (`http://<distribution-id>.cloudfront.localhost.floci.io:4566/`, on Floci's port) instead. It needs public DNS, so it doesn't work offline, and containers in the compose can't resolve it.
 - A custom origin on your machine (`host.docker.internal`) answers 502 until Floci starts with `FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS=host.docker.internal` ([Configuration](../guide/configuration#cloudfront-origins-on-your-machine)).
 - An S3 website endpoint used as a custom origin is fetched from real AWS; choose **S3 bucket** for buckets in Floci.
 - Floci accepts settings AWS rejects (duplicate origin IDs or path patterns, behaviors pointing at a missing origin); the console blocks them.

@@ -55,6 +55,7 @@ const PAGES = [
 
 // Cloudscape collapses the side navigation below this width (the console's PHONE_MAX_WIDTH_PX)
 const PHONE_MAX_WIDTH_PX = 688;
+const SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX = 1100;
 
 // Aria snapshot line for an unnamed interactive element: "- button" or "- button [disabled]"
 const UNNAMED_CONTROL =
@@ -100,7 +101,7 @@ test("side navigation fits the screen size", async ({ page }) => {
     .getByRole("navigation", { name: "Side navigation" })
     .getByRole("link", { name: "S3", exact: true });
   const width = page.viewportSize()!.width;
-  if (width > PHONE_MAX_WIDTH_PX) {
+  if (width > SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX) {
     await expect(navigationLink).toBeVisible();
     return;
   }
@@ -108,4 +109,5 @@ test("side navigation fits the screen size", async ({ page }) => {
   await page.getByRole("button", { name: "Open side navigation" }).click();
   await navigationLink.click();
   await expect(page).toHaveURL(/\/s3\/buckets$/);
+  if (width > PHONE_MAX_WIDTH_PX) await expect(navigationLink).toBeVisible();
 });

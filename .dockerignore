@@ -1,4 +1,9 @@
+*
+!package.json
+!package-lock.json
+!core/
+!server/
+!web/
 **/node_modules
 **/dist
-.git
-docs
+**/*.tsbuildinfo

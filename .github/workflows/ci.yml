@@ -23,3 +23,29 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose up -d --build
+      - name: Wait for health
+        run: |
+          timeout 60 sh -c 'until curl -fs localhost:3701/api/health | grep -q "\"status\":\"ok\""; do sleep 2; done'
+      - name: Serve the web UI
+        run: curl -fs localhost:3701/ | grep -q 'id="root"'
+      - name: Refuse framing
+        run: |
+          curl -fsI localhost:3701/ | grep -qi '^x-frame-options: DENY'
+      - name: Call MCP
+        run: |
+          response=$(curl -fs localhost:3701/mcp \
+            -H 'content-type: application/json' \
+            -H 'accept: application/json, text/event-stream' \
+            -H 'mcp-protocol-version: 2025-06-18' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"floci_read_status","arguments":{}}}')
+          echo "$response"
+          echo "$response" | grep -q '"result"'
+          if echo "$response" | grep -q '"isError":true'; then exit 1; fi
+      - if: failure()
+        run: docker compose logs

@@ -12,10 +12,12 @@ const TRUSTED_FETCH_SITES = new Set(["same-origin", "none"]);
 // browser must not call it (CSRF), e.g. POST flush Redis
 export const localOnly: RequestHandler = (request, _response, next) => {
   const fetchSite = request.get("sec-fetch-site");
+  const origin = request.get("origin");
 
   if (
     !LOCAL_HOSTNAMES.has(request.hostname) ||
-    (fetchSite && !TRUSTED_FETCH_SITES.has(fetchSite))
+    (fetchSite && !TRUSTED_FETCH_SITES.has(fetchSite)) ||
+    (origin && URL.parse(origin)?.host !== request.get("host"))
   ) {
     next(
       new HttpError(HTTP_FORBIDDEN, FORBIDDEN_ERROR_CODE, "Only Local Console can call this API"),

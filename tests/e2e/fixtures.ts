@@ -17,10 +17,14 @@ const isExpectedNotFound = (text: string, url: string) =>
   text.includes("404") &&
   (NOT_CONFIGURED_S3_QUERY.test(url) || NOT_CONFIGURED_LAMBDA_POLICY.test(url));
 
+const isAwsRequest = (url: string) => new URL(url).pathname.startsWith("/aws/");
+
 // Tests that deliberately leave a dangling reference (queue deleted while a rule still targets it): the console's Link
 // probes the deleted resource, so the browser logs a 400/404 console.error for /aws/. Enable only with test.use({ danglingProbes: true })
 const isDanglingProbe = (text: string, url: string) =>
-  /status of (400|404)/.test(text) && new URL(url).pathname.startsWith("/aws/");
+  /status of (400|404)/.test(text) && isAwsRequest(url);
+const isFlociOutage = (text: string, url: string) =>
+  /status of 504/.test(text) && isAwsRequest(url);
 
 // The API Gateway Test tab deliberately calls methods that return 4xx (missing token, deleted Lambda): the browser still
 // logs console.error. Enable only with test.use({ userRequestErrors: true })
@@ -33,11 +37,13 @@ export const test = base.extend<{
   pageErrors: string[];
   danglingProbes: boolean;
   userRequestErrors: boolean;
+  flociOutage: boolean;
 }>({
   danglingProbes: [false, { option: true }],
   userRequestErrors: [false, { option: true }],
+  flociOutage: [false, { option: true }],
   pageErrors: [
-    async ({ page, danglingProbes, userRequestErrors }, use) => {
+    async ({ page, danglingProbes, userRequestErrors, flociOutage }, use) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
       page.on("console", (message) => {
@@ -45,6 +51,7 @@ export const test = base.extend<{
         if (isExpectedNotFound(message.text(), message.location().url)) return;
         if (danglingProbes && isDanglingProbe(message.text(), message.location().url)) return;
         if (userRequestErrors && isUserRequestError(message.text(), message.location().url)) return;
+        if (flociOutage && isFlociOutage(message.text(), message.location().url)) return;
         errors.push(`console.error: ${message.text()} @ ${message.location().url}`);
       });
       await use(errors);

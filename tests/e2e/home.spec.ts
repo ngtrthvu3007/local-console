@@ -52,6 +52,7 @@ test("home lists recently visited services, newest first", async ({ page }) => {
 test("search opens a service by name, '/' focuses it", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Console Home" })).toBeVisible();
+  await expect(page).toHaveTitle("Local Console");
   await page.keyboard.press("/");
   const search = page.getByRole("combobox", { name: "Search services" });
   await expect(search).toBeFocused();
@@ -61,8 +62,32 @@ test("search opens a service by name, '/' focuses it", async ({ page }) => {
   await search.fill("sqs");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
+  await expect(page).toHaveTitle("Queues · Amazon SQS · Local Console");
   await expect(search).toHaveValue("");
   await expect(search).not.toBeFocused();
+
+  await search.fill("lambda");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: /^Functions/ })).toBeVisible();
+});
+
+test("the region menu explains where the region comes from", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Region: / }).click();
+  await expect(page.getByRole("menuitem", { name: /Set by AWS_REGION/ })).toHaveAttribute(
+    "href",
+    "https://ngtrthvu3007.github.io/local-console/guide/troubleshooting#lists-are-empty-but-my-app-created-resources",
+  );
+});
+
+test("a skip link jumps past the navigation", async ({ page }) => {
+  await page.goto("/sqs/queues");
+  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+  await expect(page).toHaveURL(/\/sqs\/queues$/);
 });
 
 test("'/' typed in a page field stays in the field", async ({ page }) => {
@@ -78,7 +103,7 @@ test("an unknown page keeps the console layout", async ({ page }) => {
   await page.goto("/s3/does-not-exist/at-all");
   await expect(page.getByRole("navigation", { name: "Side navigation" })).toBeVisible();
   await expect(page.getByText("Unexpected Application Error!")).toHaveCount(0);
-  await expect(page.getByText("Page not found", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
   await page.getByRole("link", { name: "Back to Console Home" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
@@ -111,6 +136,37 @@ test("a page asks to start Floci while it is down, and comes back once it answer
   await page.unroute("**/api/health");
   await page.getByRole("button", { name: "Check again" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
+});
+
+test.describe(() => {
+  test.use({ flociOutage: true });
+
+  test("a list that failed as Floci went down reloads by itself once Floci answers", async ({
+    page,
+  }) => {
+    const toFloci = (url: URL) => url.pathname.startsWith("/aws/");
+    await page.route(toFloci, (route) => route.fulfill({ status: 504, body: "" }));
+    await page.goto("/sqs/queues");
+    await expect(page.getByText("Floci didn't answer (HTTP 504)")).toBeVisible();
+
+    await page.route("**/api/health", (route) =>
+      route.fulfill({
+        json: {
+          status: "unavailable",
+          endpoint: "http://localhost.floci.io:4566",
+          error: "down",
+        },
+      }),
+    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Floci isn't running" }),
+    ).toBeVisible();
+
+    await page.unroute(toFloci);
+    await page.unroute("**/api/health");
+    await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
+    await expect(page.getByText("Floci didn't answer")).toHaveCount(0);
+  });
 });
 
 test("reset asks to type 'reset', then calls Floci's reset", async ({ page }) => {
