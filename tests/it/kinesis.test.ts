@@ -6,6 +6,7 @@ import {
   DescribeStreamSummaryCommand,
   GetRecordsCommand,
   GetShardIteratorCommand,
+  type GetShardIteratorCommandInput,
   KinesisClient,
   ListStreamsCommand,
   PutRecordCommand,
@@ -43,6 +44,7 @@ const BATCH_MARKER = "LC_IT_KINESIS_BATCH";
 // Floci on-demand streams have one shard
 const FIRST_SHARD = "shardId-000000000000";
 const PAGE_LIMIT = 2;
+const ARRIVAL_PRECISION_MS = 1;
 
 const CONSUMER_SOURCE = `
 export const handler = async (event) => {
@@ -179,14 +181,17 @@ describe("records", () => {
       new PutRecordCommand({ StreamName: onDemand, PartitionKey: "pk", Data: strToU8(data) }),
     );
 
-  const iterator = async (type: "TRIM_HORIZON" | "LATEST" | "AT_TIMESTAMP", timestamp?: Date) =>
+  const iterator = async (
+    type: "TRIM_HORIZON" | "LATEST" | "AT_TIMESTAMP" | "AT_SEQUENCE_NUMBER",
+    position: Pick<GetShardIteratorCommandInput, "Timestamp" | "StartingSequenceNumber"> = {},
+  ) =>
     (
       await kinesis.send(
         new GetShardIteratorCommand({
           StreamName: onDemand,
           ShardId: FIRST_SHARD,
           ShardIteratorType: type,
-          Timestamp: timestamp,
+          ...position,
         }),
       )
     ).ShardIterator ?? "";
@@ -197,7 +202,11 @@ describe("records", () => {
     const { Records = [], NextShardIterator } = await kinesis.send(
       new GetRecordsCommand({ ShardIterator: shardIterator, Limit: PAGE_LIMIT }),
     );
-    return { data: Records.map((record) => strFromBytes(record.Data)), next: NextShardIterator };
+    return {
+      data: Records.map((record) => strFromBytes(record.Data)),
+      arrivals: Records.map((record) => record.ApproximateArrivalTimestamp),
+      next: NextShardIterator,
+    };
   };
 
   it("pages from Trim horizon with Limit and NextShardIterator", async () => {
@@ -223,9 +232,16 @@ describe("records", () => {
   });
 
   it("reads from a timestamp only the records that arrived after it", async () => {
-    const since = new Date();
+    const { SequenceNumber } = await put("before-timestamp");
+    const {
+      arrivals: [arrival],
+    } = await read(
+      await iterator("AT_SEQUENCE_NUMBER", { StartingSequenceNumber: SequenceNumber }),
+    );
+    const since = new Date(Number(arrival) + ARRIVAL_PRECISION_MS);
+
     await put("after-timestamp");
-    const { data } = await read(await iterator("AT_TIMESTAMP", since));
+    const { data } = await read(await iterator("AT_TIMESTAMP", { Timestamp: since }));
     expect(data).toEqual(["after-timestamp"]);
   });
 });

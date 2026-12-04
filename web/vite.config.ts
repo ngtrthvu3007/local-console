@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-const server = "http://localhost:3701";
+const server = { target: "http://localhost:3701" };
 
 export default defineConfig({
   plugins: [react()],

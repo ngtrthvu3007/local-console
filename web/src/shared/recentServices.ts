@@ -27,15 +27,19 @@ export function parseRecent(raw: string | null, ids: readonly string[]): string[
   }
 }
 
-export function matchServices<T extends { name: string; fullName: string }>(
+export function matchServices<T extends { name: string; fullName: string; description: string }>(
   items: T[],
   text: string,
 ) {
   const query = text.trim().toLowerCase();
+  const matches = (...values: string[]) =>
+    values.some((value) => value.toLowerCase().includes(query));
+  const byName = items.filter((item) => matches(item.name, item.fullName));
 
-  return items.filter((item) =>
-    [item.name, item.fullName].some((value) => value.toLowerCase().includes(query)),
-  );
+  return [
+    ...byName,
+    ...items.filter((item) => !byName.includes(item) && matches(item.description)),
+  ];
 }
 
 const readRaw = () => readStorage(STORAGE_KEY);

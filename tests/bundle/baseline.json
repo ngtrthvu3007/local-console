@@ -1,29 +1,29 @@
 {
-  "chunks": 373,
+  "chunks": 344,
   "index": {
-    "raw": 784216,
-    "gzip": 219170
+    "raw": 1241015,
+    "gzip": 344445
   },
   "initialLoad": {
-    "raw": 1252646,
-    "gzip": 357928
+    "raw": 1241015,
+    "gzip": 344445
   },
   "total": {
-    "raw": 5903466,
-    "gzip": 1685422
+    "raw": 5891237,
+    "gzip": 1659341
   },
   "pages": {
     "QueueList": {
-      "raw": 2118498,
-      "gzip": 636053
+      "raw": 2024797,
+      "gzip": 597734
     },
     "QueueDetail": {
-      "raw": 2369325,
-      "gzip": 723622
+      "raw": 2423156,
+      "gzip": 724938
     },
     "FunctionList": {
-      "raw": 2043229,
-      "gzip": 612262
+      "raw": 2069948,
+      "gzip": 609038
     }
   },
   "sdkInInitialLoad": []

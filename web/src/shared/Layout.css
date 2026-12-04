@@ -52,6 +52,21 @@ body.awsui-dark-mode {
   --focus-ring-color: #42b4ff;
 }
 
+.console-skip-link {
+  position: fixed;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--terminal-background);
+}
+.console-skip-link:not(:focus-within) {
+  clip-path: inset(50%);
+}
+.console-main-content:focus {
+  outline: none;
+}
+
 .console-loading-bar {
   position: absolute;
   inset-inline: 0;

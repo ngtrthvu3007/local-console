@@ -2,7 +2,7 @@ import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
 import { DETAIL_SEPARATOR } from "#shared/constants.ts";
 import { isArnOrQualified, lastArnPart } from "#shared/utils/arn.ts";
 import type { ApiRow } from "#services/apigateway/apis.ts";
-import { AUTHORIZERS_ARN_SEGMENT } from "#services/apigateway/constants.ts";
+import { ARN_WILDCARD, AUTHORIZERS_ARN_SEGMENT } from "#services/apigateway/constants.ts";
 import type { ApiGatewaySource } from "#services/apigateway/lambdaPermissions.ts";
 import { apigatewayRoutes } from "#services/apigateway/paths.ts";
 import type { PoolTrigger } from "#services/cognito/operations/pools.ts";
@@ -18,6 +18,8 @@ import { mappingSourceOf } from "./helpers.ts";
 import { mappingDetails } from "./mappingOptions.ts";
 
 const ROTATION_DETAILS = "Rotation";
+export const ANY_API_RESOURCE = "Any API";
+export const ANY_API_DETAILS = "Permission has no source ARN";
 
 export interface TriggerRow {
   id: string;
@@ -110,10 +112,16 @@ function triggerDetailsOf({ stage, method, path }: ApiGatewaySource): string {
 export function apigatewayTriggerRows(sources: ApiGatewaySource[], apis: ApiRow[]): TriggerRow[] {
   return sources.map((source): TriggerRow => {
     const { apiId, method, path } = source;
-    const api = apis.find(({ id }) => id === apiId);
+    const id = `apigateway:${apiId}:${method}:${path}`;
+
+    if (apiId === ARN_WILDCARD) {
+      return { id, source: "apigateway", resource: ANY_API_RESOURCE, details: ANY_API_DETAILS };
+    }
+
+    const api = apis.find((row) => row.id === apiId);
 
     return {
-      id: `apigateway:${apiId}:${method}:${path}`,
+      id,
       source: "apigateway",
       resource: api?.name ?? apiId,
       details: triggerDetailsOf(source),

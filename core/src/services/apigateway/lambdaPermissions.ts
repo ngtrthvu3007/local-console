@@ -42,6 +42,24 @@ function sourceArnOf(statement: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
+const ANY_API_SOURCE: ApiGatewaySource = {
+  apiId: ARN_WILDCARD,
+  stage: ARN_WILDCARD,
+  method: ARN_WILDCARD,
+  path: "",
+};
+
+// arn:aws:execute-api:<region>:<account>:<apiId>/<stage>/<method>/<path...>
+function sourceOfArn(arn: string): ApiGatewaySource {
+  const [apiId, stage = ARN_WILDCARD, method = ARN_WILDCARD, ...rest] = arn
+    .split(":")
+    .slice(5)
+    .join(":")
+    .split("/");
+  const path = rest.length ? `/${rest.join("/")}` : "";
+  return { apiId, stage, method, path };
+}
+
 export function apiGatewaySourcesOf(policy: string): ApiGatewaySource[] {
   const found = new Map<string, ApiGatewaySource>();
   for (const statement of statementsOf(policy)) {
@@ -50,17 +68,11 @@ export function apiGatewaySourcesOf(policy: string): ApiGatewaySource[] {
     const services = Array.isArray(Service) ? Service : [Service];
     if (!services.includes(APIGATEWAY_PRINCIPAL)) continue;
     const arn = sourceArnOf(statement);
-    if (!arn?.startsWith(EXECUTE_API_ARN_PREFIX)) continue;
-    // arn:aws:execute-api:<region>:<account>:<apiId>/<stage>/<method>/<path...>
-    const [apiId, stage = ARN_WILDCARD, method = ARN_WILDCARD, ...rest] = arn
-      .split(":")
-      .slice(5)
-      .join(":")
-      .split("/");
-    const path = rest.length ? `/${rest.join("/")}` : "";
+    if (arn !== undefined && !arn.startsWith(EXECUTE_API_ARN_PREFIX)) continue;
+    const source = arn === undefined ? ANY_API_SOURCE : sourceOfArn(arn);
     // Stage is left out of the key to merge the test-invoke-stage copy CDK adds
-    const key = `${apiId}|${method}|${path}`;
-    if (!found.has(key)) found.set(key, { apiId, stage, method, path });
+    const key = `${source.apiId}|${source.method}|${source.path}`;
+    if (!found.has(key)) found.set(key, source);
   }
   return [...found.values()];
 }

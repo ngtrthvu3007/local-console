@@ -43,5 +43,6 @@ Launch instances that Floci runs as Docker containers, pass them user data, and 
 - User data needs internet access, runs about 40–80 seconds after the instance starts, and its output is only in Floci's logs. It doesn't run again after Stop and Start.
 - Stopping an instance takes about 30 seconds.
 - After a Floci restart, instances still show **Running** while their containers are stopped, and **Reboot** doesn't bring them back: Stop, then Start.
+- Floci publishes each instance's SSH port on all interfaces (`0.0.0.0`, for example `0.0.0.0:2200->22`), so other machines on your network can reach it.
 - Floci keeps terminated instances in the list; filter by state to hide them.
 - Keep `FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"` on Floci. With VPC networks on, a Floci restart after a launch leaves Lambda functions unable to reach Floci (`ECONNREFUSED 127.0.0.1:4566`). See [Troubleshooting](../guide/troubleshooting#lambda-functions-fail-with-econnrefused-127-0-0-1-4566).

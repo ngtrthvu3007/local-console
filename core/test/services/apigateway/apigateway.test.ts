@@ -142,6 +142,7 @@ describe("apigateway helpers", () => {
     });
     expect(apiGatewaySourcesOf(policy)).toEqual([
       { apiId: "a1", stage: "*", method: "GET", path: "/items/*" },
+      { apiId: "*", stage: "*", method: "*", path: "" },
       { apiId: "k9", stage: "*", method: "*", path: "" },
     ]);
     expect(apiGatewaySourcesOf("{}")).toEqual([]);
@@ -171,6 +172,16 @@ describe("apigateway helpers", () => {
     expect(apiGatewaySourcesOf(policy)).toEqual([
       { apiId: "a1", stage: "*", method: "*", path: "" },
       { apiId: "a2", stage: "dev", method: "GET", path: "/x" },
+    ]);
+  });
+  it("treats a permission without a source ARN as any API", () => {
+    const policy = JSON.stringify({
+      Statement: [
+        { Principal: { Service: "apigateway.amazonaws.com" }, Action: "lambda:InvokeFunction" },
+      ],
+    });
+    expect(apiGatewaySourcesOf(policy)).toEqual([
+      { apiId: "*", stage: "*", method: "*", path: "" },
     ]);
   });
   it("reads the permission of a Lambda authorizer", () => {

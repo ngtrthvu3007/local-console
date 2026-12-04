@@ -5,6 +5,7 @@ import {
   formatDuration,
   nounFor,
   pluralize,
+  timeZoneLabel,
   usedByText,
 } from "#shared/utils/format.ts";
 
@@ -72,5 +73,15 @@ describe("usedByText", () => {
     expect(usedByText(["A", "B"])).toBe("Used by A and B.");
     expect(usedByText(["A", "B", "C"])).toBe("Used by A, B, and C.");
     expect(usedByText([])).toBeUndefined();
+  });
+});
+
+describe("timeZoneLabel", () => {
+  it("names the offset from GMT", () => {
+    const date = new Date("2026-01-01T00:00:00Z");
+
+    expect(timeZoneLabel(date, "Asia/Ho_Chi_Minh")).toBe("GMT+7");
+    expect(timeZoneLabel(date, "Asia/Kolkata")).toBe("GMT+5:30");
+    expect(timeZoneLabel(date, "UTC")).toMatch(/^GMT(\+0)?$/);
   });
 });
