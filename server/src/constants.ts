@@ -25,6 +25,11 @@ export const ROUTES = {
 
 export const SPA_INDEX_FILE = "index.html";
 
+export const FRAME_PROTECTION_HEADERS = {
+  "Content-Security-Policy": "frame-ancestors 'none'",
+  "X-Frame-Options": "DENY",
+} as const;
+
 export const HTTP_CREATED = 201;
 export const HTTP_BAD_REQUEST = 400;
 export const HTTP_UNAUTHORIZED = 401;

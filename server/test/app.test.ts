@@ -68,7 +68,43 @@ describe("/aws proxy", () => {
   });
 });
 
+describe("frame protection", () => {
+  it("forbids framing on every response", async () => {
+    const app = appFor(flociUrl);
+    const responses = await Promise.all([
+      request(app).get("/api/health"),
+      request(app).get("/api/config"),
+      request(app).put("/aws/b/a.txt"),
+    ]);
+    for (const response of responses) {
+      expect(response.headers["content-security-policy"]).toBe("frame-ancestors 'none'");
+      expect(response.headers["x-frame-options"]).toBe("DENY");
+    }
+  });
+});
+
 describe("localOnly", () => {
+  it("blocks a foreign Origin even without Sec-Fetch-Site", async () => {
+    const app = appFor(flociUrl);
+    const responses = await Promise.all(
+      ["http://evil.test", "http://localhost:8080", "null"].map((origin) =>
+        request(app).post("/aws/my-bucket").set("host", "localhost:3701").set("origin", origin),
+      ),
+    );
+    for (const response of responses) {
+      expect(response.status).toBe(403);
+      expect(response.body.code).toBe("Forbidden");
+    }
+  });
+
+  it("allows an Origin that matches the Host", async () => {
+    const response = await request(appFor(flociUrl))
+      .get("/api/config")
+      .set("host", "localhost:5173")
+      .set("origin", "http://localhost:5173");
+    expect(response.status).toBe(200);
+  });
+
   it("blocks a request sent by another site (CSRF)", async () => {
     const response = await request(appFor(flociUrl))
       .post("/aws/my-bucket")
