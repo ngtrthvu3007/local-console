@@ -63,6 +63,7 @@ Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP back
 
 ## Limitations
 
+- `CreateApi` returns an `ApiEndpoint` on `*.execute-api.<region>.amazonaws.com`, which doesn't reach Floci. Call the local URL from the **Stages** tab instead: `http://localhost:4566/restapis/<apiId>/<stage>/_user_request_/<path>` (HTTP APIs use the `$default` stage). The `$default` stage also answers at `http://<apiId>.execute-api.localhost.floci.io:4566/<path>`, which needs public DNS.
 - Floci serves the latest configuration on every stage; deployments have no effect.
 - Floci replies to a WebSocket client only when the route is set to send the function's response. Once on, it can't be turned off: delete the route and create it again.
 - Floci leaves child resources behind when a resource is deleted, so the console deletes only resources without children.

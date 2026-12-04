@@ -50,6 +50,7 @@ Create RabbitMQ brokers in Floci, then manage queues, publish test messages and 
 ## Limitations
 
 - Floci's **Reboot** reports success without restarting the broker.
+- A Floci restart removes the RabbitMQ container while the broker still shows **Running**: delete and recreate the broker.
 - The endpoints Floci returns only work from containers in the same Docker Compose. From your machine use `localhost` on a port in 5672–5699 (management 15672–15699); run `docker ps` to see each broker's port.
 - Floci publishes the RabbitMQ ports on all interfaces (`0.0.0.0`), not only `127.0.0.1`.
 - Neither AWS nor Floci returns the broker user's password, so you sign in once per browser tab.
