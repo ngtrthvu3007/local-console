@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FLOCI_SERVICE_RUNNING, fetchJson, formatTime } from "@localconsole/core/shared";
 import { ROUTES } from "@server/constants.ts";
@@ -49,4 +50,20 @@ export function useFlociStatus() {
     checking: health.isFetching,
     refresh: () => queryClient.invalidateQueries(),
   };
+}
+
+export function useRefetchFailedWhenFlociReturns(state: FlociState) {
+  const queryClient = useQueryClient();
+  const previous = useRef(state);
+
+  useEffect(() => {
+    if (previous.current === "down" && state === "running") {
+      queryClient.refetchQueries({
+        type: "active",
+        predicate: (query) => query.state.status === "error",
+      });
+    }
+
+    previous.current = state;
+  }, [state, queryClient]);
 }

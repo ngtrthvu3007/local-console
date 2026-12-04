@@ -44,8 +44,8 @@ describe("parseRecent", () => {
 
 describe("matchServices", () => {
   const items = [
-    { name: "SQS", fullName: "Amazon SQS" },
-    { name: "SES", fullName: "Amazon SES" },
+    { name: "SQS", fullName: "Amazon SQS", description: "" },
+    { name: "SES", fullName: "Amazon SES", description: "" },
   ];
 
   it("matches name or full name, trimmed and case-insensitive", () => {
@@ -55,5 +55,18 @@ describe("matchServices", () => {
 
   it("returns everything for empty text", () => {
     expect(matchServices(items, "")).toEqual(items);
+  });
+
+  it("matches the description too, after name matches", () => {
+    const sqs = {
+      name: "SQS",
+      fullName: "Amazon SQS",
+      description: "Queues: send messages, Lambda triggers",
+    };
+    const lambda = { name: "Lambda", fullName: "AWS Lambda", description: "Functions: edit code" };
+    const mq = { name: "MQ", fullName: "Amazon MQ", description: "RabbitMQ brokers: queues" };
+
+    expect(matchServices([sqs, lambda, mq], "queue")).toEqual([sqs, mq]);
+    expect(matchServices([sqs, lambda, mq], "lambda")).toEqual([lambda, sqs]);
   });
 });

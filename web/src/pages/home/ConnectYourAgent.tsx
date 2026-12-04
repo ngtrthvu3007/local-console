@@ -56,7 +56,7 @@ export function ConnectYourAgent() {
   const header = (
     <Header
       variant='h2'
-      description='Let your AI agent create, read and delete resources here. Add ?services=sqs,ses to the URL for fewer tools, or ?read_only=true to only read. Upload and download files in the console.'
+      description='Let your AI agent create, read and delete resources here. Add ?services=sqs to the URL for fewer tools, or ?read_only=true to only read. Upload and download files in the console.'
     >
       Connect your AI agent
     </Header>

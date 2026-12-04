@@ -16,6 +16,7 @@ export function NotFound({ title, description, backHref, backText }: Props) {
     <Container>
       <EmptyState
         title={title}
+        titleTag='h1'
         description={description}
         action={
           <Button href={backHref} onFollow={follow}>

@@ -3,6 +3,12 @@ import { MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
 export const APP_NAME = "Local Console";
 export const LOGO_PATH = "/mark.svg";
 export const HOME_PATH = "/";
+export const MAIN_CONTENT_ID = "main-content";
+export const SKIP_LINK_TEXT = "Skip to main content";
+
+export const DOCS_URL = "https://ngtrthvu3007.github.io/local-console";
+export const REGION_HELP_URL = `${DOCS_URL}/guide/troubleshooting#lists-are-empty-but-my-app-created-resources`;
+export const REGION_HELP_TEXT = "Set by AWS_REGION when the console starts: how to change it";
 
 export const FLOCI_RESTART_COMMAND = "docker compose restart floci";
 export const DEV_SERVER_START_COMMAND = "npm run dev:server";
@@ -25,6 +31,7 @@ export const COPY_TEXTS = {
 export const COMPACT_WIDTH_PX = 900;
 // Cloudscape's phone breakpoint: below it the split panel always docks at the bottom. CSS hardcodes it in @media
 export const PHONE_MAX_WIDTH_PX = 688;
+export const SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX = 1100;
 export const SPLIT_PANEL_SIDE_WIDTH_PX = 480;
 export const SPLIT_PANEL_PHONE_HEIGHT_RATIO = 2 / 3;
 // Icon tile size lives in --service-icon-size (Layout.css)

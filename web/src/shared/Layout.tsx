@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigation } from "react-router";
 import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import AppLayout, { type AppLayoutProps } from "@cloudscape-design/components/app-layout";
 import BreadcrumbGroup from "@cloudscape-design/components/breadcrumb-group";
 import Flashbar from "@cloudscape-design/components/flashbar";
+import Link from "@cloudscape-design/components/link";
 import SideNavigation from "@cloudscape-design/components/side-navigation";
 import SplitPanel from "@cloudscape-design/components/split-panel";
 import TopNavigation, {
@@ -16,7 +17,12 @@ import {
   HOME_PATH,
   LOADING_PLACEHOLDER,
   LOGO_PATH,
+  MAIN_CONTENT_ID,
   PHONE_MAX_WIDTH_PX,
+  REGION_HELP_TEXT,
+  REGION_HELP_URL,
+  SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX,
+  SKIP_LINK_TEXT,
   SPLIT_PANEL_PHONE_HEIGHT_RATIO,
   SPLIT_PANEL_SIDE_WIDTH_PX,
 } from "./constants.ts";
@@ -29,9 +35,13 @@ import {
 import { PageSpinner } from "./components/PageState.tsx";
 import { ServiceSearch } from "./components/ServiceSearch.tsx";
 import { FlociDown, ServerDown } from "./components/Unavailable.tsx";
-import { useBreadcrumbItems } from "./hooks/useBreadcrumbs.ts";
+import { pageTitle, useBreadcrumbItems } from "./hooks/useBreadcrumbs.ts";
 import { useConfig } from "./hooks/useConfig.ts";
-import { useFlociStatus, type FlociState } from "./hooks/useFlociStatus.ts";
+import {
+  useFlociStatus,
+  useRefetchFailedWhenFlociReturns,
+  type FlociState,
+} from "./hooks/useFlociStatus.ts";
 import { useFollow } from "./hooks/useFollow.ts";
 import { useNotifications } from "./hooks/useNotify.ts";
 import { useSideNavigation } from "./hooks/useSideNavigation.ts";
@@ -48,6 +58,8 @@ const topNavigationStyle = {
   zIndex: TOP_NAVIGATION_LAYER,
 } as const;
 
+const skipLinkStyle = { zIndex: TOP_NAVIGATION_LAYER + 1 };
+
 const FLOCI_STATUS: Record<
   FlociState,
   { text: string; icon: TopNavigationProps.Utility["iconName"] }
@@ -58,6 +70,8 @@ const FLOCI_STATUS: Record<
 };
 
 const COLOR_MODE_TITLE = "Appearance";
+const REGION_TITLE = "Region";
+const REGION_HELP_ID = "region-help";
 
 // Only first loads and writes; background refetches (auto refresh, Floci checks) don't count
 function LoadingBar() {
@@ -77,21 +91,38 @@ export function Layout({ children }: { children?: ReactNode }) {
   const follow = useFollow();
   const navigation = useSideNavigation();
   const { pathname } = useLocation();
+  const mainContent = useRef<HTMLDivElement>(null);
 
   const [navigationOpen, setNavigationOpen] = useState(
-    () => window.innerWidth > PHONE_MAX_WIDTH_PX,
+    () => window.innerWidth > SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX,
   );
 
   useEffect(() => {
     if (window.innerWidth <= PHONE_MAX_WIDTH_PX) setNavigationOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    const narrow = window.matchMedia(`(max-width: ${SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX}px)`);
+    const closeWhenNarrow = (event: MediaQueryListEvent) => {
+      if (event.matches) setNavigationOpen(false);
+    };
+
+    narrow.addEventListener("change", closeWhenNarrow);
+    return () => narrow.removeEventListener("change", closeWhenNarrow);
+  }, []);
+
   useRecordRecentService(pathname);
   const floci = useFlociStatus();
+  useRefetchFailedWhenFlociReturns(floci.state);
   const [colorPreference, setColorPreference] = useColorPreference();
   const configQuery = useConfig();
   const config = configQuery.data;
   const breadcrumbs = useBreadcrumbItems();
+
+  useEffect(() => {
+    document.title = pageTitle(breadcrumbs);
+  }, [breadcrumbs]);
+
   const messages = useNotifications();
   const panel = useSplitPanelContent();
   const [panelSize, setPanelSize] = useState(defaultPanelSize);
@@ -101,6 +132,7 @@ export function Layout({ children }: { children?: ReactNode }) {
   });
 
   const down = floci.state === "down";
+  const region = config ? config.region : LOADING_PLACEHOLDER;
 
   const identity: TopNavigationProps.Identity = {
     href: HOME_PATH,
@@ -119,10 +151,14 @@ export function Layout({ children }: { children?: ReactNode }) {
       onFollow: follow,
     },
     {
-      type: "button",
-      text: config ? config.region : LOADING_PLACEHOLDER,
+      type: "menu-dropdown",
+      text: region,
+      ariaLabel: `${REGION_TITLE}: ${region}`,
       iconName: "globe",
       disableUtilityCollapse: false,
+      items: [
+        { id: REGION_HELP_ID, text: REGION_HELP_TEXT, href: REGION_HELP_URL, external: true },
+      ],
     },
     {
       type: "menu-dropdown",
@@ -192,14 +228,26 @@ export function Layout({ children }: { children?: ReactNode }) {
   const page = config && <div hidden={Boolean(unavailable)}>{children ?? <Outlet />}</div>;
 
   const content = (
-    <>
+    <div id={MAIN_CONTENT_ID} ref={mainContent} tabIndex={-1} className='console-main-content'>
       {unavailable}
       {page || (!unavailable && <PageSpinner logo />)}
-    </>
+    </div>
   );
 
   return (
     <div className='local-console'>
+      <div className='console-skip-link' style={skipLinkStyle}>
+        <Link
+          color='inverted'
+          href={`#${MAIN_CONTENT_ID}`}
+          onFollow={(event) => {
+            event.preventDefault();
+            mainContent.current?.focus();
+          }}
+        >
+          {SKIP_LINK_TEXT}
+        </Link>
+      </div>
       <div id={TOP_NAVIGATION_ID} style={topNavigationStyle}>
         <TopNavigation identity={identity} search={<ServiceSearch />} utilities={utilities} />
         <LoadingBar />

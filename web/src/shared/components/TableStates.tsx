@@ -9,15 +9,17 @@ export function EmptyState({
   title,
   description,
   action,
+  titleTag,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
+  titleTag?: string;
 }) {
   return (
     <Box textAlign='center' color='inherit' padding={{ vertical: "s" }}>
       <SpaceBetween size='xs'>
-        <Box variant='strong' color='inherit'>
+        <Box variant='strong' color='inherit' tagOverride={titleTag} margin='n'>
           {title}
         </Box>
         {description && <Box color='text-body-secondary'>{description}</Box>}
