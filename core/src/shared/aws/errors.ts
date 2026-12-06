@@ -3,6 +3,8 @@ const HTTP_NOT_FOUND = 404;
 const NOT_CONFIGURED_ERROR_PREFIX = "NoSuch";
 // CloudWatch Logs reports not found with 400 and this error name
 const RESOURCE_NOT_FOUND_ERROR = "ResourceNotFoundException";
+// Bucket không tồn tại là lỗi thật, không phải "chưa cấu hình" dù cũng là 404 + tiền tố NoSuch
+const MISSING_BUCKET_ERROR = "NoSuchBucket";
 
 interface AwsError {
   name?: string;
@@ -38,6 +40,7 @@ export async function orEmptyWhenNotFound<T>(request: () => Promise<T>, emptyVal
   try {
     return await request();
   } catch (error) {
+    if ((error as AwsError)?.name === MISSING_BUCKET_ERROR) throw error;
     if (isNotFoundError(error)) return emptyValue;
     throw error;
   }

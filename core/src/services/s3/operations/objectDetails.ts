@@ -4,12 +4,14 @@ import {
   GetObjectTaggingCommand,
   HeadObjectCommand,
   ListObjectVersionsCommand,
+  PutObjectCommand,
   PutObjectTaggingCommand,
   type DeleteMarkerEntry,
   type ObjectVersion,
   type S3Client,
 } from "@aws-sdk/client-s3";
 import type { KeyValue } from "#shared/types/keyValue.ts";
+import { SSE_KMS_ALGORITHM } from "#services/s3/constants.ts";
 import { copySource, fromS3TagSet, toS3TagSet } from "#services/s3/helpers.ts";
 
 export type VersionEntry = (ObjectVersion | DeleteMarkerEntry) & {
@@ -33,13 +35,49 @@ export interface VersionReference {
   versionId: string;
 }
 
-export const headObject = (s3: S3Client, bucket: string, key: string) =>
-  s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+export interface PutObjectInput {
+  key: string;
+  body: Uint8Array;
+  contentType?: string;
+  kmsKeyId?: string; // có (kể cả "" = aws/s3) thì mã hóa SSE-KMS, như upload của UI
+}
+
+export const headObject = (s3: S3Client, bucket: string, key: string, versionId?: string) =>
+  s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key, VersionId: versionId }));
 
 export async function getObjectText(s3: S3Client, bucket: string, key: string) {
   const response = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
   return response.Body!.transformToString();
 }
+
+export async function getObjectBytes(
+  s3: S3Client,
+  bucket: string,
+  key: string,
+  versionId?: string,
+) {
+  const response = await s3.send(
+    new GetObjectCommand({ Bucket: bucket, Key: key, VersionId: versionId }),
+  );
+  return response.Body!.transformToByteArray();
+}
+
+export const putObject = (
+  s3: S3Client,
+  bucket: string,
+  { key, body, contentType, kmsKeyId }: PutObjectInput,
+) =>
+  s3.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      ...(kmsKeyId === undefined
+        ? {}
+        : { ServerSideEncryption: SSE_KMS_ALGORITHM, SSEKMSKeyId: kmsKeyId || undefined }),
+    }),
+  );
 
 const newestFirst = (left: VersionEntry, right: VersionEntry) =>
   (right.LastModified?.getTime() ?? 0) - (left.LastModified?.getTime() ?? 0);

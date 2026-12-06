@@ -1,4 +1,6 @@
 import type { Bucket, Tag as S3Tag } from "@aws-sdk/client-s3";
+import type { CreateBucketInput } from "./operations/buckets.ts";
+import type { CreateBucketValues } from "./schemas.ts";
 import type { KeyValue } from "#shared/types/keyValue.ts";
 import { NOT_AVAILABLE } from "#shared/constants.ts";
 import {
@@ -10,6 +12,8 @@ import {
   TEXT_CONTENT_TYPE_PATTERN,
   TEXT_FILE_EXTENSIONS,
   TEXT_PREVIEW_MAX_BYTES,
+  ENCRYPTION_TYPES,
+  VERSIONING_STATUS,
 } from "./constants.ts";
 
 const EXTENSION_SEPARATOR = ".";
@@ -70,3 +74,16 @@ export function previewKind(key: string, contentType = "", size = 0): PreviewKin
 
 export const bucketOptions = (buckets: readonly Bucket[] = []) =>
   buckets.flatMap(({ Name }) => (Name ? [{ value: Name, label: Name }] : []));
+
+export const toCreateBucketInput = ({
+  name,
+  versioning,
+  tags,
+  encryption,
+  kmsKeyId,
+}: CreateBucketValues): CreateBucketInput => ({
+  name,
+  versioning: versioning === VERSIONING_STATUS.enabled,
+  tags,
+  kmsKeyId: encryption === ENCRYPTION_TYPES.sseKms ? kmsKeyId : undefined,
+});

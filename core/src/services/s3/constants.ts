@@ -115,6 +115,27 @@ export const NOTIFICATION_DESTINATIONS = {
 
 export type NotificationDestination = keyof typeof NOTIFICATION_DESTINATIONS;
 
+// Giá trị mặc định của form notification; arn do người dùng chọn nên không có ở đây
+export const NOTIFICATION_DEFAULTS: {
+  id: string;
+  events: NotificationEvent[];
+  prefix: string;
+  suffix: string;
+  destination: NotificationDestination;
+} = {
+  id: "",
+  events: DEFAULT_NOTIFICATION_EVENTS,
+  prefix: "",
+  suffix: "",
+  destination: "lambda",
+};
+
+// Luật của AWS: S3 chỉ gửi tới queue / topic Standard
+export const FIFO_NOTIFICATION_MESSAGES = {
+  sqs: "FIFO queues can't receive S3 events",
+  sns: "FIFO topics can't receive S3 events",
+} as const;
+
 // Lifecycle
 export const LIFECYCLE_STATUS = { enabled: "Enabled", disabled: "Disabled" } as const;
 export const MIN_LIFECYCLE_DAYS = 1;
@@ -157,3 +178,19 @@ export const S3_CLIENT_OPTIONS = {
   requestChecksumCalculation: "WHEN_REQUIRED",
   responseChecksumValidation: "WHEN_REQUIRED",
 } as const;
+
+export const CREATE_BUCKET_DEFAULTS = {
+  versioning: VERSIONING_STATUS.disabled,
+  encryption: ENCRYPTION_TYPES.sseS3,
+  kmsKeyId: "",
+} as const;
+export const UPLOAD_ENCRYPTION_DEFAULTS = {
+  encryption: UPLOAD_ENCRYPTION.bucketDefault,
+  kmsKeyId: "",
+} as const;
+
+// Giới hạn tag của S3
+export const TAG_KEY_MAX_LENGTH = 128;
+export const TAG_VALUE_MAX_LENGTH = 256;
+export const BUCKET_TAG_LIMIT = 50;
+export const AWS_TAG_KEY_PREFIX = "aws:";

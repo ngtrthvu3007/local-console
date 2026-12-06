@@ -1,13 +1,19 @@
 import { z } from "zod";
+import type { KeyValue } from "#shared/types/keyValue.ts";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
 import { enumOfKeys, issueAdder, optionalWholeNumber } from "#shared/validation/schemas.ts";
 import {
+  AWS_TAG_KEY_PREFIX,
+  BUCKET_TAG_LIMIT,
+  TAG_KEY_MAX_LENGTH,
+  TAG_VALUE_MAX_LENGTH,
   ENCRYPTION_TYPES,
   UPLOAD_ENCRYPTION,
   ADJACENT_DOTS,
   BUCKET_NAME_MAX_LENGTH,
   BUCKET_NAME_MIN_LENGTH,
   BUCKET_NAME_PATTERN,
+  FIFO_NOTIFICATION_MESSAGES,
   IP_ADDRESS_PATTERN,
   LIFECYCLE_STATUS,
   MIN_LIFECYCLE_DAYS,
@@ -17,6 +23,7 @@ import {
   PRESIGN_METHODS,
   VERSIONING_STATUS,
 } from "./constants.ts";
+import { FIFO_SUFFIX } from "#services/sqs/constants.ts";
 import { asFolderKey } from "./helpers.ts";
 import { overlapMessage, overlappingRule, type NotificationRule } from "./notificationRules.ts";
 
@@ -45,6 +52,30 @@ const tagSchema = z.object({
   existing: z.boolean(),
   markedForRemoval: z.boolean().optional(),
 });
+
+// Cùng luật với TagEditor của console; MCP không có TagEditor nên cần schema riêng
+export const bucketTagsSchema = z
+  .array(
+    z.object({
+      key: z
+        .string()
+        .trim()
+        .min(1, "Enter a tag key.")
+        .max(TAG_KEY_MAX_LENGTH, `Tag keys can have up to ${TAG_KEY_MAX_LENGTH} characters.`)
+        .refine(
+          (key) => !key.toLowerCase().startsWith(AWS_TAG_KEY_PREFIX),
+          `Tag keys can't start with ${AWS_TAG_KEY_PREFIX}.`,
+        ),
+      value: z
+        .string()
+        .max(TAG_VALUE_MAX_LENGTH, `Tag values can have up to ${TAG_VALUE_MAX_LENGTH} characters.`),
+    }),
+  )
+  .max(BUCKET_TAG_LIMIT, `A bucket can have up to ${BUCKET_TAG_LIMIT} tags.`)
+  .refine(
+    (tags) => new Set(tags.map(({ key }) => key)).size === tags.length,
+    "Tag keys must be unique.",
+  );
 
 export const createBucketSchema = z.object({
   name: bucketNameSchema,
@@ -109,8 +140,12 @@ export const notificationSchema = (existingIds: string[], existingRules: Notific
       const overlap = overlappingRule(existingRules, { events, prefix, suffix });
       if (overlap) addIssue("prefix", overlapMessage(overlap));
       const target = NOTIFICATION_DESTINATIONS[destination];
-      if (!target.arnPattern.test(arn))
+      if (!target.arnPattern.test(arn)) {
         addIssue("arn", `Enter the ARN of a ${target.label.toLowerCase()}.`);
+        return;
+      }
+      if (destination !== "lambda" && arn.endsWith(FIFO_SUFFIX))
+        addIssue("arn", FIFO_NOTIFICATION_MESSAGES[destination]);
     });
 
 const optionalDays = optionalWholeNumber(
@@ -190,3 +225,7 @@ export const uploadEncryptionSchema = z.object({
   encryption: z.enum([UPLOAD_ENCRYPTION.bucketDefault, UPLOAD_ENCRYPTION.sseKms]),
   kmsKeyId: kmsKeyIdSchema,
 });
+
+export type CreateBucketValues = Omit<z.output<typeof createBucketSchema>, "tags" | "tagsValid"> & {
+  tags: KeyValue[];
+};

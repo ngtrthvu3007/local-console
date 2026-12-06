@@ -11,10 +11,12 @@ import {
 } from "./operations/buckets.ts";
 import {
   editMetadata,
+  getObjectBytes,
   getObjectHistory,
   getObjectTags,
   getObjectText,
   headObject,
+  putObject,
   putObjectTags,
   restoreVersion,
 } from "./operations/objectDetails.ts";
@@ -84,7 +86,9 @@ export const createS3Service = (s3: S3Client, { signer, region }: S3Deps) => ({
     transferObjects,
 
     headObject,
+    getObjectBytes,
     getObjectText,
+    putObject,
     getObjectHistory,
     getObjectTags,
     putObjectTags,

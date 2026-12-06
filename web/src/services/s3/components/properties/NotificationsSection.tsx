@@ -15,6 +15,7 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import {
   NOTIFICATION_DESTINATIONS,
+  notificationRuleId,
   toNotificationConfiguration,
   toNotificationRules,
   type NotificationRule,
@@ -34,8 +35,6 @@ import { RulesSection } from "./RulesSection.tsx";
 
 const FILTER_SEPARATOR = " … ";
 const SAVE_ERROR_HEADER = "Couldn't save event notifications";
-
-const ruleId = (rule: NotificationRule) => rule.id || rule.arn;
 
 function DestinationCell({ rule }: { rule: NotificationRule }) {
   if (rule.destination === "sqs") return <QueueLink name={lastArnPart(rule.arn)} />;
@@ -171,7 +170,7 @@ export function NotificationsSection({ bucket }: { bucket: string }) {
         }}
         rules={rules}
         query={notifications}
-        ruleId={ruleId}
+        ruleId={notificationRuleId}
         columns={COLUMNS}
         saving={saveNotifications.isPending}
         save={save}

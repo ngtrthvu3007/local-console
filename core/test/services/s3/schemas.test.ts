@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  bucketTagsSchema,
   createBucketSchema,
   metadataSchema,
+  notificationSchema,
   uploadEncryptionSchema,
 } from "#services/s3/schemas.ts";
+import { FIFO_NOTIFICATION_MESSAGES, NOTIFICATION_DEFAULTS } from "#services/s3/constants.ts";
 
 // Metadata travels in HTTP headers: non-Latin-1 text (e.g. Vietnamese) makes the browser throw before sending
 describe("metadataSchema", () => {
@@ -45,5 +48,58 @@ describe("uploadEncryptionSchema", () => {
     expect(
       uploadEncryptionSchema.safeParse({ encryption: "sse-kms", kmsKeyId: "k1" }).success,
     ).toBe(false);
+  });
+});
+
+describe("bucketTagsSchema", () => {
+  const messages = (tags: unknown) =>
+    bucketTagsSchema.safeParse(tags).error?.issues.map((issue) => issue.message);
+  it("accepts unique keys", () => expect(messages([{ key: "env", value: "" }])).toBeUndefined());
+  it("refuses an empty key, an aws: key and duplicate keys", () => {
+    expect(messages([{ key: " ", value: "x" }])).toEqual(["Enter a tag key."]);
+    expect(messages([{ key: "aws:stack", value: "x" }])).toEqual([
+      "Tag keys can't start with aws:.",
+    ]);
+    expect(messages([{ key: "AWS:stack", value: "x" }])).toEqual([
+      "Tag keys can't start with aws:.",
+    ]);
+    expect(
+      messages([
+        { key: "env", value: "a" },
+        { key: "env", value: "b" },
+      ]),
+    ).toEqual(["Tag keys must be unique."]);
+  });
+  it("refuses long keys, long values and more than 50 tags", () => {
+    expect(messages([{ key: "k".repeat(129), value: "" }])).toEqual([
+      "Tag keys can have up to 128 characters.",
+    ]);
+    expect(messages([{ key: "k", value: "v".repeat(257) }])).toEqual([
+      "Tag values can have up to 256 characters.",
+    ]);
+    const many = Array.from({ length: 51 }, (_, i) => ({ key: `k${i}`, value: "" }));
+    expect(messages(many)).toEqual(["A bucket can have up to 50 tags."]);
+  });
+});
+
+describe("notificationSchema FIFO targets", () => {
+  const arnMessages = (destination: string, arn: string) =>
+    notificationSchema([], [])
+      .safeParse({ ...NOTIFICATION_DEFAULTS, destination, arn })
+      .error?.issues.filter((issue) => issue.path[0] === "arn")
+      .map((issue) => issue.message);
+
+  it("refuses FIFO queues and topics", () => {
+    expect(arnMessages("sqs", "arn:aws:sqs:us-east-1:000000000000:jobs.fifo")).toEqual([
+      FIFO_NOTIFICATION_MESSAGES.sqs,
+    ]);
+    expect(arnMessages("sns", "arn:aws:sns:us-east-1:000000000000:news.fifo")).toEqual([
+      FIFO_NOTIFICATION_MESSAGES.sns,
+    ]);
+  });
+
+  it("still accepts standard queues and topics", () => {
+    expect(arnMessages("sqs", "arn:aws:sqs:us-east-1:000000000000:jobs")).toBeUndefined();
+    expect(arnMessages("sns", "arn:aws:sns:us-east-1:000000000000:news")).toBeUndefined();
   });
 });

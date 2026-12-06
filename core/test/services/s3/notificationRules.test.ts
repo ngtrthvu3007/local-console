@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FilterRuleName, NotificationConfiguration } from "@aws-sdk/client-s3";
 import {
+  notificationRuleId,
   overlappingRule,
   toNotificationConfiguration,
   toNotificationRules,
@@ -168,5 +169,19 @@ describe("overlappingRule", () => {
     ).toBeUndefined();
     expect(add({ events: ["s3:ObjectCreated:*"], prefix: "videos/" })).toBeUndefined();
     expect(add({ events: ["s3:ObjectRemoved:*"], prefix: "images/" })).toBeUndefined();
+  });
+});
+
+describe("notificationRuleId", () => {
+  const unnamed: NotificationRule = {
+    id: "",
+    destination: "sqs",
+    arn: QUEUE_ARN,
+    events: ["s3:ObjectCreated:*"],
+  };
+
+  it("uses the name, else the ARN", () => {
+    expect(notificationRuleId({ ...unnamed, id: "on-upload" })).toBe("on-upload");
+    expect(notificationRuleId(unnamed)).toBe(QUEUE_ARN);
   });
 });

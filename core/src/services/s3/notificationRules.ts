@@ -16,6 +16,8 @@ export interface NotificationRule {
   suffix?: string;
 }
 
+export const notificationRuleId = (rule: NotificationRule) => rule.id || rule.arn;
+
 const filterValue = (filter: NotificationConfigurationFilter | undefined, name: string) =>
   filter?.Key?.FilterRules?.find((rule) => rule.Name?.toLowerCase() === name)?.Value;
 

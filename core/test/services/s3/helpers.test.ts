@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  CREATE_BUCKET_DEFAULTS,
+  ENCRYPTION_TYPES,
+  VERSIONING_STATUS,
+} from "#services/s3/constants.ts";
+import {
   asFolderKey,
   bucketArn,
   bucketOptions,
@@ -11,6 +16,7 @@ import {
   prefixSegments,
   previewKind,
   s3Uri,
+  toCreateBucketInput,
   toS3TagSet,
   withoutTrailingDelimiter,
 } from "#services/s3/helpers.ts";
@@ -107,5 +113,25 @@ describe("previewKind", () => {
 
   it("does not preview other files", () => {
     expect(previewKind("app.zip", "application/zip", 10)).toBe("none");
+  });
+});
+
+describe("toCreateBucketInput", () => {
+  const base = { name: "orders", tags: [{ key: "env", value: "dev" }], ...CREATE_BUCKET_DEFAULTS };
+  it("maps versioning to a boolean and sets no KMS key for SSE-S3", () => {
+    expect(toCreateBucketInput(base)).toEqual({
+      name: "orders",
+      versioning: false,
+      tags: base.tags,
+      kmsKeyId: undefined,
+    });
+  });
+  it("keeps the KMS key, even empty (aws/s3), only for SSE-KMS", () => {
+    expect(
+      toCreateBucketInput({ ...base, encryption: ENCRYPTION_TYPES.sseKms, kmsKeyId: "" }).kmsKeyId,
+    ).toBe("");
+    expect(toCreateBucketInput({ ...base, versioning: VERSIONING_STATUS.enabled }).versioning).toBe(
+      true,
+    );
   });
 });
