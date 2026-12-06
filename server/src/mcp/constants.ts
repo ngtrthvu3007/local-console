@@ -12,6 +12,8 @@ export const RESET_GROUP = "reset";
 // Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that
 export const MCP_PAGE_SIZE = 50;
 export const MCP_MAX_TEXT_CHARS = 20_000;
+// Byte gốc của file đi qua MCP dạng base64: 15k byte = 20k ký tự base64 = MCP_MAX_TEXT_CHARS
+export const MCP_MAX_FILE_BYTES = 15_000;
 
 export const LIST_METHOD = "list";
 export const CONSOLE_HOME_PATH = "/";

@@ -1,0 +1,441 @@
+import { z } from "zod";
+import {
+  BUCKET_TABS,
+  type BucketTab,
+  bucketTagsSchema,
+  CREATE_BUCKET_DEFAULTS,
+  createBucketSchema,
+  DEFAULT_ENCRYPTION_NOTE,
+  describeLifecycleActions,
+  ENCRYPTION_TYPES,
+  metadataSchema,
+  NOTIFICATION_DEFAULTS,
+  NOTIFICATION_DESTINATIONS,
+  notificationRuleId,
+  notificationSchema,
+  PATH_DELIMITER,
+  previewKind,
+  S3_SERVICE_ID,
+  s3Routes,
+  type S3Service,
+  toCreateBucketInput,
+  toNotificationConfiguration,
+  toNotificationRules,
+  UPLOAD_ENCRYPTION,
+  UPLOAD_ENCRYPTION_DEFAULTS,
+  uploadEncryptionSchema,
+} from "@localconsole/core/s3";
+import { FLOCI_ACCOUNT_ID, isNotFoundError } from "@localconsole/core/shared";
+import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_FILE_BYTES } from "../constants.ts";
+import { formInput, pageShape, requiredUnlessList } from "../input.ts";
+import { bulkResult, ok, page, truncateText } from "../result.ts";
+import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup } from "../tool.ts";
+
+const bucketName = z.string().trim().min(1, "Enter a bucket name.").describe("Bucket name.");
+// Key S3 có thể có khoảng trắng ở đầu / cuối nên không trim
+const objectKey = z.string().min(1, "Enter an object key.").describe("Full object key.");
+
+const NOTIFICATION_ARN_EXAMPLES = Object.entries(NOTIFICATION_DESTINATIONS)
+  .map(
+    ([destination, { arnExample }]) =>
+      `arn:aws:${destination}:<region>:${FLOCI_ACCOUNT_ID}:${arnExample}`,
+  )
+  .join(", ");
+
+interface ObjectLocation {
+  bucket: string;
+  key: string;
+}
+
+// HEAD 404 không có body nên SDK chỉ báo "NotFound: UnknownError": nói rõ object nào thiếu
+async function whenObjectExists<T>(
+  { bucket, key }: ObjectLocation,
+  request: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    if (isNotFoundError(error)) throw new Error(`Object ${key} doesn't exist in bucket ${bucket}.`);
+    throw error;
+  }
+}
+
+// Chỉ MCP chặn: form UI giữ kmsKeyId ẩn khi user đổi lại encryption. Không chặn thì key bị bỏ im lặng
+const kmsKeyNeedsSseKms =
+  (sseKms: string) =>
+  (
+    { encryption, kmsKeyId }: { encryption: string; kmsKeyId: string },
+    context: z.RefinementCtx,
+  ) => {
+    if (kmsKeyId && encryption !== sseKms)
+      context.addIssue({
+        code: "custom",
+        path: ["kmsKeyId"],
+        message: `Set encryption to ${sseKms} to use kmsKeyId.`,
+      });
+  };
+
+// Tool ghi dùng schema strict: trường kiểu AWS (VersionId, ServerSideEncryption...) bị bỏ im lặng
+// thì S3 làm khác ý agent mà vẫn báo thành công
+
+// File quá MCP_MAX_FILE_BYTES đi qua console (trang object hoặc trang upload)
+const fileTooLarge = (consoleUrl: string) =>
+  new Error(`File is too large for MCP, use the console: ${consoleUrl}`);
+
+// -- s3_read_bucket --
+
+interface Paging {
+  limit?: number;
+  nextToken?: string;
+}
+
+interface BucketRead {
+  tab: BucketTab; // tab của console hiện dữ liệu này
+  read: (s3: S3Service, bucket: string, paging: Paging) => Promise<object>;
+}
+
+const BUCKET_METHODS = [
+  LIST_METHOD,
+  "get",
+  "totals",
+  "policy",
+  "cors",
+  "lifecycle",
+  "notifications",
+  "multipart",
+] as const;
+type BucketDetailMethod = Exclude<(typeof BUCKET_METHODS)[number], typeof LIST_METHOD>;
+
+const BUCKET_READS: Record<BucketDetailMethod, BucketRead> = {
+  get: {
+    tab: BUCKET_TABS.properties,
+    read: async (s3, bucket) => {
+      const [region, encryption, versioning, tags] = await Promise.all([
+        s3.getBucketRegion(bucket),
+        s3.getBucketEncryption(bucket),
+        s3.getVersioning(bucket),
+        s3.getBucketTags(bucket),
+      ]);
+      return { name: bucket, region, encryption, versioning, tags };
+    },
+  },
+  totals: { tab: BUCKET_TABS.properties, read: (s3, bucket) => s3.bucketTotals(bucket) },
+  policy: {
+    tab: BUCKET_TABS.permissions,
+    read: async (s3, bucket) => ({ policy: await s3.getBucketPolicy(bucket) }),
+  },
+  cors: {
+    tab: BUCKET_TABS.permissions,
+    read: async (s3, bucket) => ({ cors: await s3.getBucketCors(bucket) }),
+  },
+  lifecycle: {
+    tab: BUCKET_TABS.properties,
+    read: async (s3, bucket) => ({
+      rules: (await s3.getLifecycleRules(bucket)).map((rule) => ({
+        ...rule,
+        actions: describeLifecycleActions(rule),
+      })),
+    }),
+  },
+  notifications: {
+    tab: BUCKET_TABS.properties,
+    read: async (s3, bucket) => {
+      const configuration = await s3.getBucketNotifications(bucket);
+      return {
+        rules: toNotificationRules(configuration).map((rule) => ({
+          ...rule,
+          id: notificationRuleId(rule),
+        })),
+        eventBridge: Boolean(configuration.EventBridgeConfiguration),
+      };
+    },
+  },
+  multipart: {
+    tab: BUCKET_TABS.properties,
+    read: async (s3, bucket, { limit, nextToken }) =>
+      page(await s3.listMultipartUploads(bucket), limit, nextToken),
+  },
+};
+
+const readBucket = defineTool({
+  name: "s3_read_bucket",
+  description:
+    "Reads S3 buckets. method list: every bucket; get: region, default encryption, versioning and tags; totals: object count and total bytes; policy; cors; lifecycle: rules with their actions; notifications: event notification rules (id = rule name, or its ARN when unnamed) and whether EventBridge is on; multipart: incomplete multipart uploads.",
+  inputSchema: z
+    .object({
+      method: z.enum(BUCKET_METHODS),
+      bucket: z.string().trim().optional().describe("Bucket name. Required unless method is list."),
+      ...pageShape,
+    })
+    .superRefine(requiredUnlessList("bucket")),
+  annotations: READ_ONLY,
+  handler: async ({ method, bucket, limit, nextToken }, context) => {
+    const { s3 } = context.services;
+    if (method === LIST_METHOD)
+      return ok(
+        page(await s3.listBuckets(), limit, nextToken),
+        context.consoleUrl(s3Routes.buckets),
+      );
+
+    const { tab, read } = BUCKET_READS[method];
+    return ok(
+      await read(s3, bucket!, { limit, nextToken }),
+      context.consoleUrl(s3Routes.bucket(bucket!, { tab })),
+    );
+  },
+});
+
+// -- s3_read_object --
+
+const readObject = defineTool({
+  name: "s3_read_object",
+  description: `Reads the objects of an S3 bucket. method list: folders and objects under prefix whose name starts with search (showVersions adds every version and delete marker); get: metadata and tags of one object; history: every version and delete marker of one key, newest first. To read the content, use s3_get_object. ${APP_DATA_WARNING}`,
+  inputSchema: z
+    .object({
+      method: z.enum([LIST_METHOD, "get", "history"]),
+      bucket: bucketName,
+      key: z.string().optional().describe("Full object key. Required unless method is list."),
+      prefix: z
+        .string()
+        .default("")
+        .describe("Folder to list, ending with /. Empty = bucket root."),
+      search: z.string().default("").describe("Names under prefix that start with this text."),
+      showVersions: z.boolean().default(false).describe("List every version and delete marker."),
+      ...pageShape,
+    })
+    .superRefine(requiredUnlessList("key")),
+  annotations: READ_ONLY,
+  handler: async (
+    { method, bucket, key, prefix, search, showVersions, limit, nextToken },
+    context,
+  ) => {
+    const { s3 } = context.services;
+    if (method === LIST_METHOD) {
+      const listInput = { bucket, prefix, search };
+      const listing = showVersions
+        ? await s3.listVersionRows(listInput)
+        : await s3.listObjectRows(listInput);
+      // Chỉ đọc trang S3 đầu (tối đa MAX_KEYS_PER_PAGE key): còn nữa thì báo để agent thu hẹp prefix / search
+      const hasMore = Boolean("nextMarker" in listing ? listing.nextMarker : listing.nextToken);
+
+      return ok(
+        { ...page(listing.rows, limit, nextToken), ...(hasMore && { truncated: true }) },
+        context.consoleUrl(s3Routes.bucket(bucket, { prefix })),
+      );
+    }
+
+    const location = { bucket, key: key! };
+    const objectUrl = context.consoleUrl(s3Routes.object(bucket, location.key));
+    if (method === "get") {
+      const [{ $metadata: _metadata, ...head }, tags] = await whenObjectExists(location, () =>
+        Promise.all([s3.headObject(bucket, location.key), s3.getObjectTags(bucket, location.key)]),
+      );
+      return ok({ ...head, tags }, objectUrl);
+    }
+
+    const history = await whenObjectExists(location, () =>
+      s3.getObjectHistory(bucket, location.key),
+    );
+    return ok(page(history, limit, nextToken), objectUrl);
+  },
+});
+
+// -- s3_get_object --
+
+const getObject = defineTool({
+  name: "s3_get_object",
+  description: `Reads the content of an S3 object. Text and JSON come back as text (cut with truncated: true when long); other files come back as base64, up to ${MCP_MAX_FILE_BYTES} bytes. A bigger file is refused with a console link. ${APP_DATA_WARNING}`,
+  inputSchema: z.object({
+    bucket: bucketName,
+    key: objectKey,
+    versionId: z.string().min(1).optional().describe("Version to read. Omit for the latest."),
+  }),
+  annotations: READ_ONLY,
+  handler: async ({ bucket, key, versionId }, context) => {
+    const { s3 } = context.services;
+    const objectUrl = context.consoleUrl(s3Routes.object(bucket, key));
+
+    return whenObjectExists({ bucket, key }, async () => {
+      const head = await s3.headObject(bucket, key, versionId);
+      const size = head.ContentLength ?? 0;
+      const file = { key, contentType: head.ContentType, size };
+      const kind = previewKind(key, head.ContentType, size);
+      const isText = kind === "text" || kind === "json";
+      // Từ chối trước khi đọc body: file lớn không bao giờ vào bộ nhớ server
+      if (!isText && size > MCP_MAX_FILE_BYTES) throw fileTooLarge(objectUrl);
+
+      const bytes = await s3.getObjectBytes(bucket, key, versionId);
+      if (!isText) return ok({ ...file, base64: Buffer.from(bytes).toString("base64") }, objectUrl);
+
+      const { text, truncated } = truncateText(new TextDecoder().decode(bytes));
+      return ok({ ...file, text, ...(truncated && { truncated }) }, objectUrl);
+    });
+  },
+});
+
+// -- s3_put_object --
+
+const putObject = defineTool({
+  name: "s3_put_object",
+  description: `Uploads a file to an S3 bucket, like Upload in the console; an object with the same key is replaced. contentBase64 is the file content in base64, up to ${MCP_MAX_FILE_BYTES} bytes before encoding. A bigger file is refused with a console link. encryption sse-kms encrypts it with kmsKeyId (empty = the AWS managed key aws/s3).`,
+  inputSchema: formInput(uploadEncryptionSchema.strict(), UPLOAD_ENCRYPTION_DEFAULTS, {
+    bucket: bucketName,
+    key: objectKey,
+    contentBase64: z.base64().describe("File content in base64."),
+    // Luật header của form metadata: AWS chỉ nhận ASCII (Node chỉ chặn ký tự ngoài Latin-1, lỗi khó hiểu)
+    contentType: metadataSchema.shape.contentType
+      .optional()
+      .describe("Content-Type, e.g. application/json."),
+  }).superRefine(kmsKeyNeedsSseKms(UPLOAD_ENCRYPTION.sseKms)),
+  annotations: DESTROYS,
+  handler: async ({ bucket, key, contentBase64, contentType, encryption, kmsKeyId }, context) => {
+    const body = Uint8Array.fromBase64(contentBase64);
+    if (body.byteLength > MCP_MAX_FILE_BYTES)
+      throw fileTooLarge(context.consoleUrl(s3Routes.upload(bucket)));
+
+    const { VersionId, ETag } = await context.services.s3.putObject(bucket, {
+      key,
+      body,
+      contentType,
+      kmsKeyId: encryption === UPLOAD_ENCRYPTION.sseKms ? kmsKeyId : undefined,
+    });
+    return ok(
+      { key, versionId: VersionId, eTag: ETag },
+      context.consoleUrl(s3Routes.object(bucket, key)),
+    );
+  },
+});
+
+// -- s3_delete_object --
+
+const deleteObject = defineTool({
+  name: "s3_delete_object",
+  description: `Deletes objects from an S3 bucket. A key ending in ${PATH_DELIMITER} is a folder: it deletes every object under it. With versionId, deletes only that version or delete marker; without it, a versioned bucket keeps the old versions behind a delete marker.`,
+  inputSchema: z.strictObject({
+    bucket: bucketName,
+    objects: z
+      .array(
+        // Strict: VersionId kiểu AWS bị bỏ im lặng thì xóa nhầm bản mới nhất
+        z.strictObject({
+          key: objectKey,
+          versionId: z.string().min(1).optional().describe("Version to delete."),
+        }),
+      )
+      .min(1),
+  }),
+  annotations: DESTROYS,
+  handler: async ({ bucket, objects }, context) => {
+    const rows = objects.map(({ key, versionId }) => ({
+      key,
+      name: key,
+      isFolder: key.endsWith(PATH_DELIMITER),
+      versionId,
+    }));
+    return bulkResult(
+      await context.services.s3.deleteObjectRows(bucket, rows),
+      context.consoleUrl(s3Routes.bucket(bucket)),
+    );
+  },
+});
+
+// -- s3_create_bucket --
+
+const createBucket = defineTool({
+  name: "s3_create_bucket",
+  description: `Creates an S3 bucket, like Create bucket in the console. encryption sse-kms sets SSE-KMS as the default encryption with kmsKeyId (empty = the AWS managed key aws/s3). ${DEFAULT_ENCRYPTION_NOTE}`,
+  // Form UI có tags của TagEditor và cờ tagsValid; MCP kiểm tag bằng bucketTagsSchema thay cho TagEditor
+  inputSchema: formInput(
+    createBucketSchema.omit({ tags: true, tagsValid: true }).strict(),
+    CREATE_BUCKET_DEFAULTS,
+    { tags: bucketTagsSchema.default([]) },
+  ).superRefine(kmsKeyNeedsSseKms(ENCRYPTION_TYPES.sseKms)),
+  annotations: CREATES,
+  handler: async (values, context) => {
+    await context.services.s3.createBucket(toCreateBucketInput(values));
+    return ok({ name: values.name }, context.consoleUrl(s3Routes.bucket(values.name)));
+  },
+});
+
+// -- s3_delete_bucket --
+
+const deleteBucket = defineTool({
+  name: "s3_delete_bucket",
+  description:
+    "Deletes an S3 bucket. S3 refuses a bucket that still has objects unless emptyFirst is true, which first deletes every object, version and delete marker in it.",
+  inputSchema: z.strictObject({
+    bucket: bucketName,
+    emptyFirst: z.boolean().default(false).describe("Delete everything in the bucket first."),
+  }),
+  annotations: DESTROYS,
+  handler: async ({ bucket, emptyFirst }, context) => {
+    await context.services.s3.deleteBucket({ bucket, emptyFirst });
+    return ok({ deleted: bucket }, context.consoleUrl(s3Routes.buckets));
+  },
+});
+
+// -- s3_create_notification --
+
+const createNotification = defineTool({
+  name: "s3_create_notification",
+  description: `Creates an S3 event notification rule, like Create event notification in the console. destination lambda, sqs or sns sends to the ARN, for example ${NOTIFICATION_ARN_EXAMPLES}, where <region> is the bucket region that s3_read_bucket method get returns. The target must exist, and S3 refuses every notification rule create or delete on the bucket while a rule that stays has a missing target: recreate every missing target with the same name first, then delete the rules you no longer need with s3_delete_notification. FIFO (*.fifo) queues and topics are refused. id is the rule name (empty = unnamed, then its ARN is its id). Rules of the same event type can't have overlapping prefix and suffix.`,
+  inputSchema: formInput(notificationSchema([], []).strict(), NOTIFICATION_DEFAULTS, {
+    bucket: bucketName,
+  }),
+  annotations: CREATES,
+  handler: async ({ bucket, ...values }, context) => {
+    const { s3 } = context.services;
+    const current = await s3.getBucketNotifications(bucket);
+    const rules = toNotificationRules(current);
+    // Parse lại với rule thật của bucket: kiểm tên trùng và chồng chéo như form UI
+    const rule = notificationSchema(rules.map(notificationRuleId), rules).parse(values);
+    await s3.saveBucketNotifications(
+      bucket,
+      toNotificationConfiguration([...rules, rule], current),
+    );
+    return ok(
+      { id: notificationRuleId(rule) },
+      context.consoleUrl(s3Routes.bucket(bucket, { tab: BUCKET_TABS.properties })),
+    );
+  },
+});
+
+// -- s3_delete_notification --
+
+const deleteNotification = defineTool({
+  name: "s3_delete_notification",
+  description:
+    "Deletes S3 event notification rules. id is the rule name, or its ARN when the rule is unnamed; an ARN removes every unnamed rule that sends to it.",
+  inputSchema: z.strictObject({
+    bucket: bucketName,
+    id: z.string().min(1).describe("Rule name, or its ARN when unnamed."),
+  }),
+  annotations: DESTROYS,
+  handler: async ({ bucket, id }, context) => {
+    const { s3 } = context.services;
+    const current = await s3.getBucketNotifications(bucket);
+    const rules = toNotificationRules(current);
+    const kept = rules.filter((rule) => notificationRuleId(rule) !== id);
+    if (kept.length === rules.length) throw new Error(`Notification ${id} doesn't exist.`);
+
+    await s3.saveBucketNotifications(bucket, toNotificationConfiguration(kept, current));
+    return ok(
+      { removed: rules.length - kept.length },
+      context.consoleUrl(s3Routes.bucket(bucket, { tab: BUCKET_TABS.properties })),
+    );
+  },
+});
+
+export const S3_TOOLS: ToolGroup = {
+  id: S3_SERVICE_ID,
+  tools: [
+    readBucket,
+    readObject,
+    getObject,
+    putObject,
+    deleteObject,
+    createBucket,
+    deleteBucket,
+    createNotification,
+    deleteNotification,
+  ],
+};

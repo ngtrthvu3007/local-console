@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { GetQueueAttributesCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { DeleteEmailIdentityCommand, SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
 import { CONSOLE_URL, consoleConfig, deleteMails, uniqueName, viaConsole } from "./helpers.ts";
@@ -7,6 +8,17 @@ import { CONSOLE_URL, consoleConfig, deleteMails, uniqueName, viaConsole } from 
 const PROTOCOL_VERSION = "2025-06-18";
 const LONG_HTML_LENGTH = 25_000;
 const MAX_TEXT_CHARS = 20_000;
+const MAX_FILE_BYTES = 15_000;
+const PNG_BYTES = 20_000;
+const BYTE_VALUES = 256;
+const POLL_TIMEOUT_MS = 30_000;
+const FILTER_PREFIX = "in/";
+const FILTER_SUFFIX = ".json";
+const MISSED_PREFIX_KEY = "out/order.json";
+const MISSED_SUFFIX_KEY = "in/order.txt";
+const MATCHING_KEY = "in/match.json";
+const BROKEN_PREFIX = "a/";
+const NEXT_PREFIX = "b/";
 
 interface ToolResult {
   isError?: boolean;
@@ -57,7 +69,7 @@ beforeAll(async () => {
 describe("tools/list", () => {
   it("has every tool of the first batch, without reset", async () => {
     const names = await toolNames();
-    expect(names).toHaveLength(1 + 11 + 13);
+    expect(names).toHaveLength(1 + 11 + 13 + 9);
     expect(names).toContain("floci_read_status");
     expect(names).not.toContain("floci_reset_data");
   });
@@ -71,6 +83,9 @@ describe("tools/list", () => {
       "ses_read_identity",
       "ses_read_template",
       "ses_read_configuration_set",
+      "s3_read_bucket",
+      "s3_read_object",
+      "s3_get_object",
     ]);
   });
 
@@ -195,5 +210,233 @@ describe("SES lifecycle", () => {
     expect(missing.content[0].text).toContain("doesn't exist");
 
     expect((await data("ses_delete_identity", { names: [sender] })).count).toBe(1);
+  });
+});
+
+describe("S3 lifecycle", () => {
+  const bucket = uniqueName("mcp");
+  const queue = uniqueName("mcp-s3");
+  const s3 = () => new S3Client({ ...viaConsole(region), forcePathStyle: true });
+  const tooLarge = `File is too large for MCP, use the console: ${CONSOLE_URL}/s3/buckets/${bucket}/object?key=big.bin`;
+  const jsonBody = JSON.stringify({ order: 1 });
+  let queueArn: string;
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+    await call("sqs_delete_queue", { names: [queue] });
+  });
+
+  it("runs the S3 → SQS loop", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    await data("sqs_create_queue", { name: queue });
+    queueArn = (await data("sqs_read_queue", { method: "get", name: queue })).arn;
+    await data("s3_create_notification", { bucket, destination: "sqs", arn: queueArn });
+    await data("s3_put_object", {
+      bucket,
+      key: "in/order.json",
+      contentBase64: Buffer.from(jsonBody).toString("base64"),
+      contentType: "application/json",
+    });
+
+    await expect
+      .poll(
+        async () =>
+          (await data("sqs_peek_message", { queue })).items.some(
+            (message: { Body: string }) =>
+              message.Body.includes("ObjectCreated:Put") && message.Body.includes("in/order.json"),
+          ),
+        { timeout: POLL_TIMEOUT_MS },
+      )
+      .toBe(true);
+
+    const object = await data("s3_get_object", { bucket, key: "in/order.json" });
+    expect(object.text).toBe(jsonBody);
+  });
+
+  it("round-trips binary bytes", async () => {
+    const bytes = Buffer.from(Array.from({ length: BYTE_VALUES }, (_, index) => index));
+    await data("s3_put_object", {
+      bucket,
+      key: "bytes.bin",
+      contentBase64: bytes.toString("base64"),
+      contentType: "application/octet-stream",
+    });
+    const object = await data("s3_get_object", { bucket, key: "bytes.bin" });
+    expect(Buffer.from(object.base64, "base64").equals(bytes)).toBe(true);
+  });
+
+  it("enforces the file limit both ways", async () => {
+    const put = (size: number) =>
+      call("s3_put_object", {
+        bucket,
+        key: "limit.bin",
+        contentBase64: Buffer.alloc(size).toString("base64"),
+        contentType: "application/octet-stream",
+      });
+    expect((await put(MAX_FILE_BYTES)).isError).toBeFalsy();
+    const over = await put(MAX_FILE_BYTES + 1);
+    expect(over.isError).toBe(true);
+    expect(over.content[0].text).toBe(
+      `File is too large for MCP, use the console: ${CONSOLE_URL}/s3/buckets/${bucket}/upload`,
+    );
+
+    await s3().send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: "big.bin",
+        Body: Buffer.alloc(MAX_FILE_BYTES + 1),
+        ContentType: "application/octet-stream",
+      }),
+    );
+    const big = await call("s3_get_object", { bucket, key: "big.bin" });
+    expect(big.isError).toBe(true);
+    expect(big.content[0].text).toBe(tooLarge);
+  });
+
+  it("refuses an image over the file limit as text", async () => {
+    await s3().send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: "big.png",
+        Body: Buffer.alloc(PNG_BYTES),
+        ContentType: "image/png",
+      }),
+    );
+    const result = await call("s3_get_object", { bucket, key: "big.png" });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(
+      `File is too large for MCP, use the console: ${CONSOLE_URL}/s3/buckets/${bucket}/object?key=big.png`,
+    );
+    expect(result.structuredContent?.text).toBeUndefined();
+  });
+
+  it("says which object is missing", async () => {
+    const result = await call("s3_get_object", { bucket, key: "nope.json" });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(`Object nope.json doesn't exist in bucket ${bucket}.`);
+  });
+
+  it("refuses an overlapping notification", async () => {
+    const result = await call("s3_create_notification", {
+      bucket,
+      destination: "sqs",
+      arn: queueArn,
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(/Overlaps/);
+  });
+
+  it("deletes a notification by ARN and refuses an unknown id", async () => {
+    await data("s3_delete_notification", { bucket, id: queueArn });
+    expect((await data("s3_read_bucket", { method: "notifications", bucket })).rules).toEqual([]);
+    const again = await call("s3_delete_notification", { bucket, id: queueArn });
+    expect(again.isError).toBe(true);
+    expect(again.content[0].text).toBe(`Notification ${queueArn} doesn't exist.`);
+  });
+
+  it("deletes a folder key with everything under it", async () => {
+    for (const key of ["in/a.json", "in/b.json"])
+      await data("s3_put_object", {
+        bucket,
+        key,
+        contentBase64: Buffer.from("{}").toString("base64"),
+      });
+    const deleted = await data("s3_delete_object", { bucket, objects: [{ key: "in/" }] });
+    expect(deleted.count).toBeGreaterThanOrEqual(2);
+    const listing = await data("s3_read_object", { method: "list", bucket, prefix: "in/" });
+    expect(listing.items).toEqual([]);
+  });
+
+  it("deletes the bucket", async () => {
+    await data("s3_delete_bucket", { bucket, emptyFirst: true });
+    expect((await call("s3_read_bucket", { method: "get", bucket })).isError).toBe(true);
+  });
+});
+
+describe("S3 notification filter", () => {
+  const bucket = uniqueName("mcp-flt");
+  const queue = uniqueName("mcp-flt");
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+    await call("sqs_delete_queue", { names: [queue] });
+  });
+
+  it("keeps a key that misses the prefix or the suffix out of the queue", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    await data("sqs_create_queue", { name: queue });
+    const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
+    await data("s3_create_notification", {
+      bucket,
+      destination: "sqs",
+      arn,
+      prefix: FILTER_PREFIX,
+      suffix: FILTER_SUFFIX,
+    });
+    for (const key of [MISSED_PREFIX_KEY, MISSED_SUFFIX_KEY, MATCHING_KEY])
+      await data("s3_put_object", {
+        bucket,
+        key,
+        contentBase64: Buffer.from("{}").toString("base64"),
+      });
+
+    const bodies = async (): Promise<string[]> =>
+      (await data("sqs_peek_message", { queue })).items.map(
+        (message: { Body: string }) => message.Body,
+      );
+    await expect
+      .poll(async () => (await bodies()).some((body) => body.includes(MATCHING_KEY)), {
+        timeout: POLL_TIMEOUT_MS,
+      })
+      .toBe(true);
+
+    const all = (await bodies()).join("\n");
+    expect(all).not.toContain(MISSED_PREFIX_KEY);
+    expect(all).not.toContain(MISSED_SUFFIX_KEY);
+  });
+});
+
+describe("S3 notification with a missing target", () => {
+  const bucket = uniqueName("mcp-brk");
+  const queue = uniqueName("mcp-brk");
+  const nextQueue = uniqueName("mcp-brk");
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+    for (const name of [queue, nextQueue]) await call("sqs_delete_queue", { names: [name] });
+  });
+
+  it("refuses a new rule until the broken rule is deleted by ARN", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    await data("sqs_create_queue", { name: queue });
+    await data("sqs_create_queue", { name: nextQueue });
+    const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
+    const next = await data("sqs_read_queue", { method: "get", name: nextQueue });
+    await data("s3_create_notification", {
+      bucket,
+      destination: "sqs",
+      arn,
+      prefix: BROKEN_PREFIX,
+    });
+    await data("sqs_delete_queue", { names: [queue] });
+
+    const refused = await call("s3_create_notification", {
+      bucket,
+      destination: "sqs",
+      arn: next.arn,
+      prefix: NEXT_PREFIX,
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toBe(
+      "InvalidArgument: Unable to validate the following destination configurations",
+    );
+
+    expect(await data("s3_delete_notification", { bucket, id: arn })).toMatchObject({ removed: 1 });
+    await data("s3_create_notification", {
+      bucket,
+      destination: "sqs",
+      arn: next.arn,
+      prefix: NEXT_PREFIX,
+    });
   });
 });
