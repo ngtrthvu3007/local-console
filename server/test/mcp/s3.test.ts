@@ -4,18 +4,19 @@ import {
   CREATE_BUCKET_DEFAULTS,
   DEFAULT_ENCRYPTION_NOTE,
   FIFO_NOTIFICATION_MESSAGES,
+  LIFECYCLE_DEFAULTS,
   UPLOAD_ENCRYPTION_DEFAULTS,
 } from "@localconsole/core/s3";
 import { APP_DATA_WARNING } from "../../src/mcp/constants.ts";
 import { S3_TOOLS } from "../../src/mcp/tools/s3.ts";
-import type { ToolContext } from "../../src/mcp/tool.ts";
+import { CREATES, type ToolContext } from "../../src/mcp/tool.ts";
 
 const QUEUE_ARN = "arn:aws:sqs:us-east-1:000000000000:orders";
 const TOPIC_ARN = "arn:aws:sns:us-east-1:000000000000:orders";
 const BUCKET = "invoices";
 
 // Chạy handler thật: register vào server giả, bắt callback rồi gọi với input đã parse
-async function run(name: string, input: unknown, current: object) {
+async function run(name: string, input: unknown, current: object, s3Fake: object = {}) {
   const saved: object[] = [];
   let callback: (input: unknown) => Promise<{ isError?: boolean; content: { text: string }[] }>;
   const server = {
@@ -27,9 +28,11 @@ async function run(name: string, input: unknown, current: object) {
     services: {
       s3: {
         getBucketNotifications: async () => current,
+        getVersioning: async () => "Enabled",
         saveBucketNotifications: async (_bucket: string, configuration: object) => {
           saved.push(configuration);
         },
+        ...s3Fake,
       },
     },
     consoleUrl: (path: string) => path,
@@ -109,8 +112,10 @@ describe("S3 tools", () => {
     expect(namesWith("destructiveHint")).toEqual([
       "s3_put_object",
       "s3_delete_object",
+      "s3_transfer_object",
       "s3_delete_bucket",
       "s3_delete_notification",
+      "s3_delete_lifecycle_rule",
     ]);
     expect(tool("s3_create_bucket").annotations).toMatchObject({
       readOnlyHint: false,
@@ -223,6 +228,58 @@ describe("S3 tools", () => {
     ]);
   });
 
+  it("refuses a transfer the console form refuses", async () => {
+    const refusal = async (input: object) =>
+      (await run("s3_transfer_object", { bucket: BUCKET, ...input }, {})).result.content[0].text;
+
+    expect(
+      await refusal({
+        keys: ["a/b.txt"],
+        prefix: "a/",
+        destinationBucket: BUCKET,
+        destinationFolder: "a",
+      }),
+    ).toContain("Pick a different destination.");
+    expect(await refusal({ keys: ["a/b.txt"] })).toContain("Choose a bucket.");
+    expect(await refusal({ keys: ["a/b.txt"], prefix: "c/", destinationBucket: "x" })).toBe(
+      "Key a/b.txt isn't under prefix c/.",
+    );
+    expect(await refusal({ keys: ["a/b.txt"], prefix: "a/", newName: "b.txt" })).toContain(
+      "Enter a different name.",
+    );
+    expect(await refusal({ keys: ["a", "b"], newName: "c" })).toBe(
+      "newName needs exactly one key.",
+    );
+  });
+
+  it("refuses newName together with a destination or move", async () => {
+    const refusal = async (input: object) =>
+      (
+        await run(
+          "s3_transfer_object",
+          { bucket: BUCKET, keys: ["a.txt"], newName: "b.txt", ...input },
+          {},
+        )
+      ).result.content[0].text;
+
+    const message =
+      "newName renames in place: leave destinationBucket, destinationFolder and move out.";
+    expect(await refusal({ destinationBucket: "other" })).toBe(message);
+    expect(await refusal({ destinationFolder: "dest" })).toBe(message);
+    expect(await refusal({ move: false })).toBe(message);
+    expect(await refusal({ move: true })).toBe(message);
+  });
+
+  it("refuses newName on a key that isn't a direct child of prefix", async () => {
+    const refusal = async (input: object) =>
+      (await run("s3_transfer_object", { bucket: BUCKET, newName: "b.txt", ...input }, {})).result
+        .content[0].text;
+
+    const message = "newName renames one item directly under prefix.";
+    expect(await refusal({ keys: ["src/a.txt"] })).toBe(message);
+    expect(await refusal({ keys: ["src/"], prefix: "src/" })).toBe(message);
+  });
+
   it("checks contentType with the console header rule", () => {
     expect(
       messagesOf("s3_put_object", {
@@ -234,18 +291,44 @@ describe("S3 tools", () => {
     ).toEqual(["Use ASCII characters only: S3 sends metadata as HTTP headers."]);
   });
 
-  it("has the 9 tools in order", () => {
+  it("has the tools in order", () => {
     expect(S3_TOOLS.tools.map((item) => item.name)).toEqual([
       "s3_read_bucket",
       "s3_read_object",
       "s3_get_object",
       "s3_put_object",
+      "s3_create_folder",
       "s3_delete_object",
+      "s3_transfer_object",
+      "s3_update_object",
+      "s3_restore_version",
       "s3_create_bucket",
       "s3_delete_bucket",
+      "s3_update_bucket",
       "s3_create_notification",
       "s3_delete_notification",
+      "s3_create_lifecycle_rule",
+      "s3_delete_lifecycle_rule",
     ]);
+  });
+
+  it("needs a setting and a valid versioning status on s3_update_bucket", () => {
+    expect(messagesOf("s3_update_bucket", { bucket: "orders" })).toEqual([
+      "Send at least one setting to change.",
+    ]);
+    expect(
+      tool("s3_update_bucket").inputSchema.safeParse({
+        bucket: "orders",
+        versioning: { status: "Disabled" },
+      }).success,
+    ).toBe(false);
+    expect(
+      tool("s3_update_bucket").inputSchema.safeParse({
+        bucket: "orders",
+        versioning: { status: "Enabled" },
+      }).success,
+    ).toBe(true);
+    expect(tool("s3_update_bucket").annotations).toMatchObject({ idempotentHint: true });
   });
 
   it("refuses a FIFO target and unknown keys on the notification tools", () => {
@@ -351,5 +434,393 @@ describe("S3 tools", () => {
       content: [{ text: "Notification nope doesn't exist." }],
     });
     expect(saved).toBeUndefined();
+  });
+});
+
+describe("s3_create_folder", () => {
+  it("creates the folder key under the prefix and links to that prefix", async () => {
+    const created: string[] = [];
+    let callback: (input: unknown) => Promise<{ structuredContent?: unknown; content: unknown[] }>;
+    const server = {
+      registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
+        callback = handler;
+      },
+    } as unknown as McpServer;
+    const context = {
+      services: { s3: { createFolder: async (_bucket: string, key: string) => created.push(key) } },
+      consoleUrl: (path: string) => path,
+    } as unknown as ToolContext;
+    const found = tool("s3_create_folder");
+    found.register(server, context);
+
+    const result = await callback!(
+      found.inputSchema.parse({ bucket: BUCKET, prefix: "in/", name: "2026" }),
+    );
+
+    expect(created).toEqual(["in/2026/"]);
+    expect(JSON.stringify(result)).toContain("in/2026/");
+    created.length = 0;
+    const bare = await callback!(
+      found.inputSchema.parse({ bucket: BUCKET, prefix: "in", name: "2026" }),
+    );
+    expect(created).toEqual(["in/2026/"]);
+    expect(bare.structuredContent).toEqual({
+      key: "in/2026/",
+      consoleUrl: "/s3/buckets/invoices?prefix=in%2F",
+    });
+    const root = await callback!(
+      found.inputSchema.parse({ bucket: BUCKET, prefix: "", name: "2026" }),
+    );
+    expect(root.structuredContent).toEqual({
+      key: "2026/",
+      consoleUrl: "/s3/buckets/invoices",
+    });
+    expect(messagesOf("s3_create_folder", { bucket: BUCKET, name: "a/b" })).toEqual([
+      `Names can't contain "/".`,
+    ]);
+  });
+});
+
+describe("s3_update_object", () => {
+  it("needs at least one change", () => {
+    expect(messagesOf("s3_update_object", { bucket: BUCKET, key: "a" })).toEqual([
+      "Set at least one of tags, contentType or metadata.",
+    ]);
+  });
+
+  it("accepts an empty tags list or an empty contentType as a change", () => {
+    expect(messagesOf("s3_update_object", { bucket: BUCKET, key: "a", tags: [] })).toBeUndefined();
+    expect(
+      messagesOf("s3_update_object", { bucket: BUCKET, key: "a", contentType: "" }),
+    ).toBeUndefined();
+  });
+});
+
+describe("s3_update_object tags", () => {
+  it("refuses an 11th tag", () => {
+    const tags = Array.from({ length: 11 }, (_, i) => ({ key: `k${i}`, value: "" }));
+    expect(messagesOf("s3_update_object", { bucket: BUCKET, key: "a", tags })).toEqual([
+      "An object can have up to 10 tags.",
+    ]);
+  });
+});
+
+describe("s3_restore_version", () => {
+  it("needs a version ID", () => {
+    const input = { bucket: BUCKET, key: "a", versionId: "" };
+    expect(messagesOf("s3_restore_version", input)).toEqual(["Enter a version ID."]);
+  });
+
+  it("is not destructive", () => {
+    expect(tool("s3_restore_version").annotations).toEqual(CREATES);
+  });
+});
+
+describe("s3_update_bucket cors", () => {
+  const rule = { AllowedMethods: ["GET"], AllowedOrigins: ["*"] };
+
+  it("refuses an invalid rule with the console message", () => {
+    expect(
+      messagesOf("s3_update_bucket", { bucket: BUCKET, cors: [{ ...rule, AllowedMethods: [] }] }),
+    ).toEqual(['"AllowedMethods" can\'t be empty.']);
+    expect(messagesOf("s3_update_bucket", { bucket: BUCKET, cors: [] })).toEqual([
+      "Add at least one rule.",
+    ]);
+    expect(
+      messagesOf("s3_update_bucket", {
+        bucket: BUCKET,
+        cors: [{ ...rule, ExposeHeaders: "ETag" }],
+      }),
+    ).toEqual(['"ExposeHeaders" must be a list of strings.']);
+  });
+
+  it("accepts null to clear", () => {
+    const input = { bucket: BUCKET, cors: null };
+    expect(tool("s3_update_bucket").inputSchema.safeParse(input).success).toBe(true);
+  });
+});
+
+describe("lifecycle rule tools", () => {
+  const expireLogs = { ID: "expire-logs", Status: "Enabled", Expiration: { Days: 30 } };
+  const abortUploads = {
+    ID: "abort-uploads",
+    Status: "Enabled",
+    AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
+  };
+
+  async function runLifecycle(name: string, input: unknown, rules: object[]) {
+    const saved: object[][] = [];
+    let callback: (input: unknown) => Promise<{ isError?: boolean; content: { text: string }[] }>;
+    const server = {
+      registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
+        callback = handler;
+      },
+    } as unknown as McpServer;
+    const context = {
+      services: {
+        s3: {
+          getLifecycleRules: async () => rules,
+          saveLifecycleRules: async (_bucket: string, next: object[]) => saved.push(next),
+        },
+      },
+      consoleUrl: (path: string) => path,
+    } as unknown as ToolContext;
+    const found = tool(name);
+    found.register(server, context);
+    const result = await callback!(found.inputSchema.parse(input));
+    return { result, saved: saved[0] };
+  }
+
+  it("fills the console defaults and refuses what the console refuses", () => {
+    expect(
+      tool("s3_create_lifecycle_rule").inputSchema.parse({
+        bucket: BUCKET,
+        id: "tmp",
+        expireDays: "1",
+      }),
+    ).toEqual({
+      bucket: BUCKET,
+      id: "tmp",
+      prefix: LIFECYCLE_DEFAULTS.prefix,
+      status: LIFECYCLE_DEFAULTS.status,
+      expireDays: 1,
+      deleteExpiredMarkers: LIFECYCLE_DEFAULTS.deleteExpiredMarkers,
+    });
+    expect(messagesOf("s3_create_lifecycle_rule", { bucket: BUCKET, expireDays: "1" })).toEqual([
+      "Enter a rule name.",
+    ]);
+    expect(messagesOf("s3_create_lifecycle_rule", { bucket: BUCKET, id: "tmp" })).toEqual([
+      "Set at least one action.",
+    ]);
+    expect(
+      messagesOf("s3_create_lifecycle_rule", { bucket: BUCKET, id: "tmp", abortDays: "0" }),
+    ).toEqual(["Enter a whole number of days, 1 or more."]);
+    expect(
+      messagesOf("s3_create_lifecycle_rule", {
+        bucket: BUCKET,
+        id: "tmp",
+        expireDays: "30",
+        deleteExpiredMarkers: true,
+      }),
+    ).toEqual(["Can't be combined with expiring current versions."]);
+    expect(
+      messagesOf("s3_create_lifecycle_rule", {
+        bucket: BUCKET,
+        id: "tmp",
+        expireDays: "30",
+        Expiration: { Days: 30 },
+      }),
+    ).toEqual(['Unrecognized key: "Expiration"']);
+    expect(messagesOf("s3_delete_lifecycle_rule", { bucket: BUCKET, id: "a", force: 1 })).toEqual([
+      'Unrecognized key: "force"',
+    ]);
+  });
+
+  it("adds the rule after the rules the bucket already has", async () => {
+    const { result, saved } = await runLifecycle(
+      "s3_create_lifecycle_rule",
+      { bucket: BUCKET, id: "expire-tmp", prefix: "tmp/", expireDays: "1" },
+      [expireLogs],
+    );
+
+    expect(JSON.parse(result.content[0].text).id).toBe("expire-tmp");
+    expect(saved).toEqual([
+      expireLogs,
+      {
+        ID: "expire-tmp",
+        Status: "Enabled",
+        Filter: { Prefix: "tmp/" },
+        Expiration: { Days: 1 },
+        NoncurrentVersionExpiration: undefined,
+        AbortIncompleteMultipartUpload: undefined,
+      },
+    ]);
+  });
+
+  it("refuses a name the bucket already uses, with the console message", async () => {
+    const { result, saved } = await runLifecycle(
+      "s3_create_lifecycle_rule",
+      { bucket: BUCKET, id: "expire-logs", abortDays: "7" },
+      [expireLogs],
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("A rule with this name already exists.");
+    expect(saved).toBeUndefined();
+  });
+
+  it("deletes by name and saves an empty list for the last rule", async () => {
+    const one = await runLifecycle(
+      "s3_delete_lifecycle_rule",
+      { bucket: BUCKET, id: "expire-logs" },
+      [expireLogs, abortUploads],
+    );
+    const last = await runLifecycle(
+      "s3_delete_lifecycle_rule",
+      { bucket: BUCKET, id: "expire-logs" },
+      [expireLogs],
+    );
+
+    expect(JSON.parse(one.result.content[0].text).deleted).toBe("expire-logs");
+    expect(one.saved).toEqual([abortUploads]);
+    expect(last.saved).toEqual([]);
+  });
+
+  it("refuses to delete an unknown name", async () => {
+    const { result, saved } = await runLifecycle(
+      "s3_delete_lifecycle_rule",
+      { bucket: BUCKET, id: "nope" },
+      [expireLogs],
+    );
+
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ text: "Lifecycle rule nope doesn't exist." }],
+    });
+    expect(saved).toBeUndefined();
+  });
+});
+
+describe("per-bucket queue", () => {
+  const rule = (id: string) => ({ bucket: BUCKET, id, expireDays: "1" });
+
+  function sharedLifecycle(failFirstSave = false) {
+    let stored: { ID?: string }[] = [];
+    let saves = 0;
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 1));
+    return {
+      get stored() {
+        return stored;
+      },
+      fake: {
+        getLifecycleRules: async () => {
+          const snapshot = stored;
+          await tick();
+          return snapshot;
+        },
+        saveLifecycleRules: async (_bucket: string, rules: { ID?: string }[]) => {
+          await tick();
+          if (failFirstSave && saves++ === 0) throw new Error("S3 down");
+          stored = rules;
+        },
+      },
+    };
+  }
+
+  it("keeps both rules when two creates run in parallel on one bucket", async () => {
+    const s3 = sharedLifecycle();
+    await Promise.all([
+      run("s3_create_lifecycle_rule", rule("a"), {}, s3.fake),
+      run("s3_create_lifecycle_rule", rule("b"), {}, s3.fake),
+    ]);
+
+    expect(s3.stored.map((item) => item.ID)).toEqual(["a", "b"]);
+  });
+
+  it("lets the next call save after a call failed, and returns the first error", async () => {
+    const s3 = sharedLifecycle(true);
+    const [first, second] = await Promise.all([
+      run("s3_create_lifecycle_rule", rule("a"), {}, s3.fake),
+      run("s3_create_lifecycle_rule", rule("b"), {}, s3.fake),
+    ]);
+
+    expect(first.result.content[0].text).toContain("S3 down");
+    expect(second.result.isError).toBeUndefined();
+    expect(s3.stored.map((item) => item.ID)).toEqual(["b"]);
+  });
+
+  it("keeps both changes when two updates of one object run in parallel", async () => {
+    let stored = { ContentType: "text/plain", Metadata: {} as Record<string, string> };
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 1));
+    const fake = {
+      headObject: async () => {
+        const snapshot = stored;
+        await tick();
+        return snapshot;
+      },
+      editMetadata: async (
+        _bucket: string,
+        input: { contentType: string; metadata: Record<string, string> },
+      ) => {
+        await tick();
+        stored = { ContentType: input.contentType, Metadata: input.metadata };
+      },
+    };
+    await Promise.all([
+      run("s3_update_object", { bucket: BUCKET, key: "a", contentType: "image/png" }, {}, fake),
+      run(
+        "s3_update_object",
+        { bucket: BUCKET, key: "a", metadata: [{ key: "owner", value: "me" }] },
+        {},
+        fake,
+      ),
+    ]);
+
+    expect(stored).toEqual({ ContentType: "image/png", Metadata: { owner: "me" } });
+  });
+});
+
+describe("s3_update_bucket eventBridge", () => {
+  it("turns EventBridge on and keeps the rules", async () => {
+    const { result, saved } = await run(
+      "s3_update_bucket",
+      { bucket: BUCKET, eventBridge: true },
+      { QueueConfigurations: [queueRule("a")] },
+    );
+
+    expect(saved).toMatchObject({
+      QueueConfigurations: [{ Id: "a", QueueArn: QUEUE_ARN }],
+      EventBridgeConfiguration: {},
+    });
+    expect(JSON.parse(result.content[0].text).eventBridge).toBe(true);
+  });
+
+  it("turns EventBridge off and keeps the rules", async () => {
+    const { result, saved } = await run(
+      "s3_update_bucket",
+      { bucket: BUCKET, eventBridge: false },
+      { QueueConfigurations: [queueRule("a")], EventBridgeConfiguration: {} },
+    );
+
+    expect(saved).toMatchObject({ QueueConfigurations: [{ Id: "a", QueueArn: QUEUE_ARN }] });
+    expect(saved).not.toHaveProperty("EventBridgeConfiguration");
+    expect(JSON.parse(result.content[0].text).eventBridge).toBe(false);
+  });
+
+  it("saves nothing when EventBridge is already in the requested state", async () => {
+    const { saved } = await run(
+      "s3_update_bucket",
+      { bucket: BUCKET, eventBridge: true },
+      { EventBridgeConfiguration: {} },
+    );
+
+    expect(saved).toBeUndefined();
+  });
+});
+
+describe("s3_update_bucket tags and policy", () => {
+  const bucket = "orders";
+  const messages = (input: object) => messagesOf("s3_update_bucket", { bucket, ...input });
+
+  it("refuses an aws: tag key and a duplicate key", () => {
+    expect(messages({ tags: [{ key: "aws:team", value: "a" }] })).toEqual([
+      "Tag keys can't start with aws:.",
+    ]);
+    expect(
+      messages({
+        tags: [
+          { key: "env", value: "a" },
+          { key: "env", value: "b" },
+        ],
+      }),
+    ).toEqual(["Tag keys must be unique."]);
+  });
+
+  it("refuses a non-object policy and accepts null", () => {
+    expect(messages({ policy: "not json" })).toEqual([
+      "Invalid input: expected object, received string",
+    ]);
+    expect(messages({ policy: [] })).toEqual(["Invalid input: expected object, received array"]);
+    expect(messages({ policy: null })).toBeUndefined();
   });
 });

@@ -14,7 +14,12 @@ import {
 } from "@aws-sdk/client-s3";
 import { chunks, collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
-import { MAX_KEYS_PER_DELETE, MAX_KEYS_PER_PAGE, PATH_DELIMITER } from "#services/s3/constants.ts";
+import {
+  MAX_KEYS_PER_DELETE,
+  MAX_KEYS_PER_PAGE,
+  PATH_DELIMITER,
+  TRANSFER_INTO_SOURCE_MESSAGE,
+} from "#services/s3/constants.ts";
 import { asFolderKey, copySource } from "#services/s3/helpers.ts";
 
 export interface ObjectReference {
@@ -281,9 +286,13 @@ async function copyObjects(
 
 // S3 has no rename / move: copy, then delete the original
 export async function transferObjects(s3: S3Client, bucket: string, input: TransferInput) {
-  const pairs = (await planCopies(s3, bucket, input)).filter(
+  const planned = await planCopies(s3, bucket, input);
+  const pairs = planned.filter(
     (pair) => pair.from !== pair.to || input.destinationBucket !== bucket,
   );
+  const sources = new Set(planned.map((pair) => pair.from));
+  if (input.destinationBucket === bucket && pairs.some((pair) => sources.has(pair.to)))
+    throw new Error(TRANSFER_INTO_SOURCE_MESSAGE);
   const failures = await copyObjects(s3, bucket, input.destinationBucket, pairs);
 
   if (input.move) {

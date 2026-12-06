@@ -139,6 +139,15 @@ export const FIFO_NOTIFICATION_MESSAGES = {
 // Lifecycle
 export const LIFECYCLE_STATUS = { enabled: "Enabled", disabled: "Disabled" } as const;
 export const MIN_LIFECYCLE_DAYS = 1;
+export const LIFECYCLE_DEFAULTS = {
+  id: "",
+  prefix: "",
+  status: LIFECYCLE_STATUS.enabled,
+  expireDays: "",
+  noncurrentDays: "",
+  abortDays: "",
+  deleteExpiredMarkers: false,
+};
 
 export const EXAMPLE_CORS_RULES = [
   {
@@ -167,6 +176,7 @@ export const ENCRYPTION_TYPES = { sseS3: "sse-s3", sseKms: "sse-kms" } as const;
 export const SSE_KMS_ALGORITHM = "aws:kms";
 export const SSE_LABELS: Record<string, string> = { AES256: "SSE-S3", "aws:kms": "SSE-KMS" };
 export const S3_KEY_SERVICE = "s3";
+export const TRANSFER_INTO_SOURCE_MESSAGE = "Pick a destination outside the selected folders.";
 // Floci doesn't apply the bucket's default encryption to new objects
 export const DEFAULT_ENCRYPTION_NOTE =
   "Floci doesn't apply the bucket's default encryption to new objects: choose a key when you upload.";
@@ -192,4 +202,5 @@ export const UPLOAD_ENCRYPTION_DEFAULTS = {
 export const TAG_KEY_MAX_LENGTH = 128;
 export const TAG_VALUE_MAX_LENGTH = 256;
 export const BUCKET_TAG_LIMIT = 50;
+export const OBJECT_TAG_LIMIT = 10;
 export const AWS_TAG_KEY_PREFIX = "aws:";

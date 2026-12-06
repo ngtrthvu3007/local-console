@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   bucketTagsSchema,
+  corsRulesSchema,
   createBucketSchema,
   metadataSchema,
   notificationSchema,
+  objectTagsSchema,
   uploadEncryptionSchema,
 } from "#services/s3/schemas.ts";
 import { FIFO_NOTIFICATION_MESSAGES, NOTIFICATION_DEFAULTS } from "#services/s3/constants.ts";
@@ -79,6 +81,45 @@ describe("bucketTagsSchema", () => {
     ]);
     const many = Array.from({ length: 51 }, (_, i) => ({ key: `k${i}`, value: "" }));
     expect(messages(many)).toEqual(["A bucket can have up to 50 tags."]);
+  });
+});
+
+describe("objectTagsSchema", () => {
+  const tags = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ key: `k${i}`, value: "" }));
+
+  it("allows 10 tags and refuses 11", () => {
+    expect(objectTagsSchema.safeParse(tags(10)).success).toBe(true);
+    expect(
+      objectTagsSchema.safeParse(tags(11)).error?.issues.map((issue) => issue.message),
+    ).toEqual(["An object can have up to 10 tags."]);
+  });
+});
+
+describe("corsRulesSchema", () => {
+  const rule = { AllowedMethods: ["GET"], AllowedOrigins: ["*"] };
+  const maxAge = '"MaxAgeSeconds" must be a whole number, 0 or more.';
+  const messages = (extra: object) =>
+    corsRulesSchema.safeParse([{ ...rule, ...extra }]).error?.issues.map((issue) => issue.message);
+
+  it("refuses unknown keys and wrong types", () => {
+    expect(messages({ AllowedHeader: ["*"] })).toEqual(['Unrecognized key: "AllowedHeader"']);
+    expect(messages({ ExposeHeaders: "ETag" })).toEqual([
+      '"ExposeHeaders" must be a list of strings.',
+    ]);
+    expect(messages({ MaxAgeSeconds: -1 })).toEqual([maxAge]);
+    expect(messages({ MaxAgeSeconds: 1.5 })).toEqual([maxAge]);
+  });
+
+  it("accepts a rule with every key", () => {
+    const full = {
+      ID: "a",
+      ...rule,
+      AllowedHeaders: ["*"],
+      ExposeHeaders: ["ETag"],
+      MaxAgeSeconds: 0,
+    };
+    expect(corsRulesSchema.safeParse([full]).success).toBe(true);
   });
 });
 

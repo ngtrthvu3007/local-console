@@ -5,6 +5,7 @@ import { enumOfKeys, issueAdder, optionalWholeNumber } from "#shared/validation/
 import {
   AWS_TAG_KEY_PREFIX,
   BUCKET_TAG_LIMIT,
+  OBJECT_TAG_LIMIT,
   TAG_KEY_MAX_LENGTH,
   TAG_VALUE_MAX_LENGTH,
   ENCRYPTION_TYPES,
@@ -53,29 +54,33 @@ const tagSchema = z.object({
   markedForRemoval: z.boolean().optional(),
 });
 
+const tagRulesSchema = z.object({
+  key: z
+    .string()
+    .trim()
+    .min(1, "Enter a tag key.")
+    .max(TAG_KEY_MAX_LENGTH, `Tag keys can have up to ${TAG_KEY_MAX_LENGTH} characters.`)
+    .refine(
+      (key) => !key.toLowerCase().startsWith(AWS_TAG_KEY_PREFIX),
+      `Tag keys can't start with ${AWS_TAG_KEY_PREFIX}.`,
+    ),
+  value: z
+    .string()
+    .max(TAG_VALUE_MAX_LENGTH, `Tag values can have up to ${TAG_VALUE_MAX_LENGTH} characters.`),
+});
+
+const tagsSchema = (limit: number, owner: string) =>
+  z
+    .array(tagRulesSchema)
+    .max(limit, `${owner} can have up to ${limit} tags.`)
+    .refine(
+      (tags) => new Set(tags.map(({ key }) => key)).size === tags.length,
+      "Tag keys must be unique.",
+    );
+
 // Cùng luật với TagEditor của console; MCP không có TagEditor nên cần schema riêng
-export const bucketTagsSchema = z
-  .array(
-    z.object({
-      key: z
-        .string()
-        .trim()
-        .min(1, "Enter a tag key.")
-        .max(TAG_KEY_MAX_LENGTH, `Tag keys can have up to ${TAG_KEY_MAX_LENGTH} characters.`)
-        .refine(
-          (key) => !key.toLowerCase().startsWith(AWS_TAG_KEY_PREFIX),
-          `Tag keys can't start with ${AWS_TAG_KEY_PREFIX}.`,
-        ),
-      value: z
-        .string()
-        .max(TAG_VALUE_MAX_LENGTH, `Tag values can have up to ${TAG_VALUE_MAX_LENGTH} characters.`),
-    }),
-  )
-  .max(BUCKET_TAG_LIMIT, `A bucket can have up to ${BUCKET_TAG_LIMIT} tags.`)
-  .refine(
-    (tags) => new Set(tags.map(({ key }) => key)).size === tags.length,
-    "Tag keys must be unique.",
-  );
+export const bucketTagsSchema = tagsSchema(BUCKET_TAG_LIMIT, "A bucket");
+export const objectTagsSchema = tagsSchema(OBJECT_TAG_LIMIT, "An object");
 
 export const createBucketSchema = z.object({
   name: bucketNameSchema,
@@ -196,17 +201,31 @@ export const bucketPolicySchema = z.looseObject({
   ),
 });
 
+const optionalList = (key: string) =>
+  z.array(z.string(), { error: `"${key}" must be a list of strings.` }).optional();
+
+const MAX_AGE_MESSAGE = '"MaxAgeSeconds" must be a whole number, 0 or more.';
+
 // Minimal check: S3 requires AllowedMethods and AllowedOrigins in every rule
 const requiredList = (key: string) =>
   z
     .array(z.string(), { error: `Each rule needs "${key}": [...].` })
     .min(1, `"${key}" can't be empty.`);
 
+/** Strict: the SDK drops unknown keys and writes a string as letters, so both are refused. */
 export const corsRulesSchema = z
   .array(
-    z.looseObject({
+    z.strictObject({
+      ID: z.string({ error: '"ID" must be a string.' }).optional(),
       AllowedMethods: requiredList("AllowedMethods"),
       AllowedOrigins: requiredList("AllowedOrigins"),
+      AllowedHeaders: optionalList("AllowedHeaders"),
+      ExposeHeaders: optionalList("ExposeHeaders"),
+      MaxAgeSeconds: z
+        .number({ error: MAX_AGE_MESSAGE })
+        .int(MAX_AGE_MESSAGE)
+        .min(0, MAX_AGE_MESSAGE)
+        .optional(),
     }),
     { error: "CORS rules are a JSON array." },
   )

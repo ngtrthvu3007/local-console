@@ -83,11 +83,18 @@ describe("POST /mcp", () => {
 
     expect(writeTools.map((tool: { name: string }) => tool.name)).toEqual([
       "s3_put_object",
+      "s3_create_folder",
       "s3_delete_object",
+      "s3_transfer_object",
+      "s3_update_object",
+      "s3_restore_version",
       "s3_create_bucket",
       "s3_delete_bucket",
+      "s3_update_bucket",
       "s3_create_notification",
       "s3_delete_notification",
+      "s3_create_lifecycle_rule",
+      "s3_delete_lifecycle_rule",
     ]);
     for (const { inputSchema } of writeTools)
       expect(inputSchema).toMatchObject({

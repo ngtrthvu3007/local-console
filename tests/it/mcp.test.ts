@@ -2,7 +2,22 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { GetQueueAttributesCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { DeleteEmailIdentityCommand, SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
-import { CONSOLE_URL, consoleConfig, deleteMails, uniqueName, viaConsole } from "./helpers.ts";
+import { DeleteFunctionCommand, GetPolicyCommand, LambdaClient } from "@aws-sdk/client-lambda";
+import {
+  CloudWatchLogsClient,
+  DeleteLogGroupCommand,
+  FilterLogEventsCommand,
+} from "@aws-sdk/client-cloudwatch-logs";
+import {
+  CONSOLE_URL,
+  FUNCTION_TIMEOUT_SECONDS,
+  consoleConfig,
+  createTestFunction,
+  deleteMails,
+  uniqueName,
+  viaConsole,
+  waitFor,
+} from "./helpers.ts";
 
 // Calls the console's MCP with JSON-RPC over fetch, like a 2025 protocol client (the SDK's stateless path)
 const PROTOCOL_VERSION = "2025-06-18";
@@ -69,7 +84,7 @@ beforeAll(async () => {
 describe("tools/list", () => {
   it("has every tool of the first batch, without reset", async () => {
     const names = await toolNames();
-    expect(names).toHaveLength(1 + 11 + 13 + 9);
+    expect(names).toHaveLength(1 + 11 + 13 + 16);
     expect(names).toContain("floci_read_status");
     expect(names).not.toContain("floci_reset_data");
   });
@@ -438,5 +453,445 @@ describe("S3 notification with a missing target", () => {
       arn: next.arn,
       prefix: NEXT_PREFIX,
     });
+  });
+});
+
+describe("S3 versioning", () => {
+  const bucket = uniqueName("mcp-ver");
+  const key = "versions/a.txt";
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+  });
+
+  it("enables versioning, keeps two versions and suspends", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    await data("s3_update_bucket", { bucket, versioning: { status: "Enabled" } });
+    expect((await data("s3_read_bucket", { method: "get", bucket })).versioning).toBe("Enabled");
+
+    await data("s3_put_object", { bucket, key, contentBase64: "djE=" });
+    await data("s3_put_object", { bucket, key, contentBase64: "djI=" });
+    const listing = await data("s3_read_object", {
+      method: "list",
+      bucket,
+      prefix: "versions/",
+      showVersions: true,
+    });
+    expect(listing.items.filter((row: { key: string }) => row.key === key)).toHaveLength(2);
+
+    await data("s3_update_bucket", { bucket, versioning: { status: "Suspended" } });
+    expect((await data("s3_read_bucket", { method: "get", bucket })).versioning).toBe("Suspended");
+  });
+});
+
+describe("S3 to Lambda notification", () => {
+  const bucket = uniqueName("mcp-lmb");
+  const functionName = uniqueName("mcp-lmb");
+  const logGroupName = `/aws/lambda/${functionName}`;
+  const objectKey = `${uniqueName("obj")}.txt`;
+  const invokedMarker = "LC_IT_S3_EVENT";
+  const source = `
+export const handler = async (event) => {
+  console.log("${invokedMarker}", JSON.stringify(event));
+  return { ok: true };
+};`;
+  let lambda: LambdaClient;
+  let logs: CloudWatchLogsClient;
+
+  const functionLogs = async () =>
+    (
+      (
+        await logs.send(
+          new FilterLogEventsCommand({
+            logGroupName,
+            filterPattern: invokedMarker,
+          }),
+        )
+      ).events ?? []
+    )
+      .map((entry) => entry.message ?? "")
+      .join("\n");
+
+  beforeAll(() => {
+    lambda = new LambdaClient(viaConsole(region));
+    logs = new CloudWatchLogsClient(viaConsole(region));
+  });
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+    await lambda.send(new DeleteFunctionCommand({ FunctionName: functionName })).catch(() => {});
+    await logs.send(new DeleteLogGroupCommand({ logGroupName })).catch(() => {});
+  });
+
+  it("invokes the function for the key of the put object without lambda:AddPermission", async () => {
+    const { arn } = await createTestFunction(lambda, {
+      name: functionName,
+      source,
+      timeout: FUNCTION_TIMEOUT_SECONDS,
+    });
+    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_notification", { bucket, destination: "lambda", arn });
+    await data("s3_put_object", {
+      bucket,
+      key: objectKey,
+      contentBase64: Buffer.from("{}").toString("base64"),
+    });
+
+    const logged = await waitFor("the function to log the object key", async () => {
+      const found = await functionLogs();
+      return found.includes(objectKey) ? found : undefined;
+    });
+    expect(logged).toContain("ObjectCreated:Put");
+    await expect(
+      lambda.send(new GetPolicyCommand({ FunctionName: functionName })),
+    ).rejects.toMatchObject({ $metadata: { httpStatusCode: 404 } });
+  });
+});
+
+describe("S3 create folder", () => {
+  const bucket = uniqueName("mcp-fld");
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+  });
+
+  it("creates a folder that the listing shows and refuses a bad name", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    const created = await data("s3_create_folder", { bucket, prefix: "in/", name: "2026" });
+    expect(created.key).toBe("in/2026/");
+    const listing = await data("s3_read_object", { method: "list", bucket, prefix: "in/" });
+    expect(listing.items).toHaveLength(1);
+
+    const refused = await call("s3_create_folder", { bucket, name: "a/b" });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain(`Names can't contain "/".`);
+  });
+});
+
+describe("S3 object update", () => {
+  const bucket = uniqueName("mcp-upd");
+  const key = "notes/a.txt";
+  const body = "hello";
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+  });
+
+  it("updates tags, then contentType and metadata, one without losing the other", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    await data("s3_put_object", {
+      bucket,
+      key,
+      contentBase64: Buffer.from(body).toString("base64"),
+      contentType: "text/plain",
+    });
+    const read = () => data("s3_read_object", { method: "get", bucket, key });
+
+    await data("s3_update_object", { bucket, key, tags: [{ key: "env", value: "dev" }] });
+    expect(await read()).toMatchObject({
+      tags: [{ key: "env", value: "dev" }],
+      ContentType: "text/plain",
+    });
+
+    await data("s3_update_object", { bucket, key, metadata: [{ key: "Owner", value: "qa" }] });
+    expect(await read()).toMatchObject({
+      ContentType: "text/plain",
+      Metadata: { owner: "qa" },
+      tags: [{ key: "env", value: "dev" }],
+    });
+
+    await data("s3_update_object", { bucket, key, contentType: "application/json" });
+    expect(await read()).toMatchObject({
+      ContentType: "application/json",
+      Metadata: { owner: "qa" },
+    });
+    expect(await data("s3_get_object", { bucket, key })).toMatchObject({ text: body });
+
+    await data("s3_update_object", { bucket, key, metadata: [] });
+    const cleared = await read();
+    expect(cleared.Metadata).toEqual({});
+    expect(cleared.ContentType).toBe("application/json");
+
+    const refused = await call("s3_update_object", { bucket, key });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain("Set at least one of tags, contentType or metadata.");
+  });
+});
+
+describe("S3 transfer", () => {
+  const bucket = uniqueName("mcp-xfer");
+  const otherBucket = uniqueName("mcp-xfer");
+  const body = "transfer me";
+  const put = (target: string, key: string) =>
+    data("s3_put_object", {
+      bucket: target,
+      key,
+      contentBase64: Buffer.from(body).toString("base64"),
+    });
+  const keysIn = async (target: string, prefix = "") =>
+    (await data("s3_read_object", { method: "list", bucket: target, prefix })).items
+      .map((row: { key: string }) => row.key)
+      .sort();
+  const transfer = (args: object) => call("s3_transfer_object", { bucket, ...args });
+
+  beforeAll(async () => {
+    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_bucket", { name: otherBucket });
+    await put(bucket, "src/a.txt");
+    await put(bucket, "src/dir/b.txt");
+  });
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+    await call("s3_delete_bucket", { bucket: otherBucket, emptyFirst: true });
+  });
+
+  it("copies to another prefix and keeps the source", async () => {
+    const result = await transfer({
+      prefix: "src/",
+      keys: ["src/a.txt", "src/dir/"],
+      destinationBucket: bucket,
+      destinationFolder: "copy",
+    });
+    expect(result.isError, result.content[0].text).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({ count: 2 });
+    expect(await keysIn(bucket, "copy/")).toEqual(["copy/a.txt", "copy/dir/"]);
+    expect(await keysIn(bucket, "copy/dir/")).toEqual(["copy/dir/b.txt"]);
+    expect(await keysIn(bucket, "src/")).toEqual(["src/a.txt", "src/dir/"]);
+  });
+
+  it("copies to another bucket", async () => {
+    const result = await transfer({
+      prefix: "src/",
+      keys: ["src/a.txt"],
+      destinationBucket: otherBucket,
+    });
+    expect(result.isError, result.content[0].text).toBeFalsy();
+    expect(await keysIn(otherBucket)).toEqual(["a.txt"]);
+    expect((await data("s3_get_object", { bucket: otherBucket, key: "a.txt" })).text).toBe(body);
+  });
+
+  it("moves: the source is gone and the target is there", async () => {
+    const result = await transfer({
+      prefix: "src/",
+      keys: ["src/dir/"],
+      destinationBucket: otherBucket,
+      destinationFolder: "moved",
+      move: true,
+    });
+    expect(result.isError, result.content[0].text).toBeFalsy();
+    expect(await keysIn(otherBucket, "moved/dir/")).toEqual(["moved/dir/b.txt"]);
+    expect(await keysIn(bucket, "src/dir/")).toEqual([]);
+  });
+
+  it("refuses the same place with the console message", async () => {
+    const result = await transfer({
+      prefix: "src/",
+      keys: ["src/a.txt"],
+      destinationBucket: bucket,
+      destinationFolder: "src",
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("Pick a different destination.");
+  });
+
+  it("renames with newName", async () => {
+    const result = await transfer({ prefix: "src/", keys: ["src/a.txt"], newName: "renamed.txt" });
+    expect(result.isError, result.content[0].text).toBeFalsy();
+    const keys = await keysIn(bucket, "src/");
+    expect(keys).toContain("src/renamed.txt");
+    expect(keys).not.toContain("src/a.txt");
+  });
+
+  it("takes a prefix without the trailing slash as a folder", async () => {
+    await put(bucket, "pre/f.txt");
+    const result = await transfer({
+      prefix: "pre",
+      keys: ["pre/f.txt"],
+      destinationBucket: bucket,
+      destinationFolder: "slashless",
+    });
+    expect(result.isError, result.content[0].text).toBeFalsy();
+    expect(await keysIn(bucket, "slashless/")).toEqual(["slashless/f.txt"]);
+  });
+
+  it("move with a missing key returns isError and keeps the source", async () => {
+    await put(bucket, "keep/stay.txt");
+    const result = await transfer({
+      prefix: "keep/",
+      keys: ["keep/missing.txt"],
+      destinationBucket: otherBucket,
+      move: true,
+    });
+    expect(result.isError).toBe(true);
+    expect(await keysIn(bucket, "keep/")).toEqual(["keep/stay.txt"]);
+  });
+});
+
+describe("S3 lifecycle rules", () => {
+  const bucket = uniqueName("mcp-lcr");
+  const rule = { bucket, id: "expire-tmp", prefix: "tmp/", expireDays: "1" };
+  const readRules = async () =>
+    (await data("s3_read_bucket", { method: "lifecycle", bucket })).rules;
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+  });
+
+  it("creates a rule, refuses its name again, then deletes it", async () => {
+    await data("s3_create_bucket", { name: bucket });
+
+    expect(await data("s3_create_lifecycle_rule", rule)).toMatchObject({ id: rule.id });
+    expect(await readRules()).toEqual([
+      expect.objectContaining({
+        ID: rule.id,
+        Status: "Enabled",
+        Filter: { Prefix: rule.prefix },
+        Expiration: expect.objectContaining({ Days: 1 }),
+        actions: ["Expire current versions after 1 day"],
+      }),
+    ]);
+
+    const duplicate = await call("s3_create_lifecycle_rule", { ...rule, abortDays: "7" });
+    expect(duplicate.isError).toBe(true);
+    expect(duplicate.content[0].text).toContain("A rule with this name already exists.");
+    expect(await readRules()).toHaveLength(1);
+
+    expect(await data("s3_delete_lifecycle_rule", { bucket, id: rule.id })).toMatchObject({
+      deleted: rule.id,
+    });
+    expect(await readRules()).toEqual([]);
+  });
+});
+
+describe("S3 restore version", () => {
+  const bucket = uniqueName("mcp-rst");
+  const key = "versions/a.txt";
+  const put = (text: string) =>
+    data("s3_put_object", { bucket, key, contentBase64: Buffer.from(text).toString("base64") });
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+  });
+
+  it("restores the first version so get returns its body", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    await data("s3_update_bucket", { bucket, versioning: { status: "Enabled" } });
+    await put("v1");
+    await put("v2");
+    const history = await data("s3_read_object", { method: "history", bucket, key });
+    expect(history.items).toHaveLength(2);
+    const first = history.items.find((row: { IsLatest: boolean }) => !row.IsLatest);
+
+    await data("s3_restore_version", { bucket, key, versionId: first.VersionId });
+    expect(await data("s3_get_object", { bucket, key })).toMatchObject({ text: "v1" });
+
+    const after = await data("s3_read_object", { method: "history", bucket, key });
+    expect(after.items).toHaveLength(3);
+
+    const missing = await call("s3_restore_version", { bucket, key, versionId: "nope" });
+    expect(missing.isError).toBe(true);
+    expect(JSON.stringify(missing)).toContain("NoSuchVersion");
+  });
+});
+
+describe("S3 EventBridge toggle", () => {
+  const bucket = uniqueName("mcp-eb");
+  const queue = uniqueName("mcp-eb");
+  const readNotifications = () => data("s3_read_bucket", { method: "notifications", bucket });
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+    await call("sqs_delete_queue", { names: [queue] });
+  });
+
+  it("turns EventBridge on and off and keeps the existing rule", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    await data("sqs_create_queue", { name: queue });
+    const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
+    await data("s3_create_notification", {
+      bucket,
+      destination: "sqs",
+      arn,
+      id: "keep",
+      prefix: FILTER_PREFIX,
+      suffix: FILTER_SUFFIX,
+    });
+    const before = await readNotifications();
+
+    await data("s3_update_bucket", { bucket, eventBridge: true });
+    expect(await readNotifications()).toEqual({ ...before, eventBridge: true });
+
+    await data("s3_update_bucket", { bucket, eventBridge: false });
+    expect(await readNotifications()).toEqual({ ...before, eventBridge: false });
+  });
+});
+
+describe("S3 CORS", () => {
+  const bucket = uniqueName("mcp-cors");
+  const origin = "http://localhost:3000";
+  const cors = [{ AllowedMethods: ["GET"], AllowedOrigins: [origin], AllowedHeaders: ["*"] }];
+  const readCors = async () => (await data("s3_read_bucket", { method: "cors", bucket })).cors;
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+  });
+
+  it("sets, reads back, gets a preflight answer from Floci and clears", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    const updated = await data("s3_update_bucket", { bucket, cors });
+    expect(updated.consoleUrl).toBe(`${CONSOLE_URL}/s3/buckets/${bucket}?tab=permissions`);
+    expect(await readCors()).toMatchObject(cors);
+
+    const preflight = await fetch(`${(await consoleConfig()).flociPublicUrl}/${bucket}/a.txt`, {
+      method: "OPTIONS",
+      headers: { Origin: origin, "Access-Control-Request-Method": "GET" },
+    });
+    expect(preflight.headers.get("access-control-allow-origin")).toBe(origin);
+
+    await data("s3_update_bucket", { bucket, cors: null });
+    expect(await readCors()).toBeNull();
+  });
+});
+
+describe("S3 bucket tags and policy", () => {
+  const bucket = uniqueName("mcp-tags");
+  const policy = {
+    Version: "2012-10-17",
+    Statement: [
+      {
+        Effect: "Allow",
+        Principal: "*",
+        Action: "s3:GetObject",
+        Resource: `arn:aws:s3:::${bucket}/*`,
+      },
+    ],
+  };
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+  });
+
+  it("sets and removes tags", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    const tags = [{ key: "env", value: "dev" }];
+    expect(await data("s3_update_bucket", { bucket, tags })).toMatchObject({ tags });
+    expect(await data("s3_read_bucket", { method: "get", bucket })).toMatchObject({ tags });
+    await data("s3_update_bucket", { bucket, tags: [] });
+    expect(await data("s3_read_bucket", { method: "get", bucket })).toMatchObject({ tags: [] });
+  });
+
+  it("sets and deletes the policy", async () => {
+    const updated = await data("s3_update_bucket", { bucket, policy });
+    expect(JSON.parse(updated.policy)).toEqual(policy);
+    expect(updated.consoleUrl).toBe(`${CONSOLE_URL}/s3/buckets/${bucket}?tab=permissions`);
+    const saved = await data("s3_read_bucket", { method: "policy", bucket });
+    expect(JSON.stringify(saved)).toContain("s3:GetObject");
+    expect(await data("s3_update_bucket", { bucket, policy: null })).toMatchObject({
+      policy: null,
+    });
+    expect(
+      JSON.stringify(await data("s3_read_bucket", { method: "policy", bucket })),
+    ).not.toContain("s3:GetObject");
   });
 });

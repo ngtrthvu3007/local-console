@@ -17,6 +17,7 @@ import {
   previewKind,
   s3Uri,
   toCreateBucketInput,
+  toMetadataRecord,
   toS3TagSet,
   withoutTrailingDelimiter,
 } from "#services/s3/helpers.ts";
@@ -88,6 +89,16 @@ describe("tags", () => {
     expect(toS3TagSet(tags)).toEqual([{ Key: "env", Value: "dev" }]);
     expect(fromS3TagSet(toS3TagSet(tags))).toEqual(tags);
     expect(fromS3TagSet(undefined)).toEqual([]);
+  });
+
+  it("turns metadata entries into a record with lowercase keys and no empty keys", () => {
+    expect(
+      toMetadataRecord([
+        { key: "Owner", value: "qa" },
+        { key: "", value: "x" },
+      ]),
+    ).toEqual({ owner: "qa" });
+    expect(toMetadataRecord([])).toEqual({});
   });
 });
 

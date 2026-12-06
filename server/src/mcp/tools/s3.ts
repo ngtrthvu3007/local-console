@@ -1,35 +1,48 @@
 import { z } from "zod";
 import {
+  asFolderKey,
   BUCKET_TABS,
   type BucketTab,
+  bucketPolicySchema,
   bucketTagsSchema,
+  corsRulesSchema,
   CREATE_BUCKET_DEFAULTS,
   createBucketSchema,
+  createFolderSchema,
   DEFAULT_ENCRYPTION_NOTE,
   describeLifecycleActions,
   ENCRYPTION_TYPES,
+  LIFECYCLE_DEFAULTS,
+  lifecycleSchema,
   metadataSchema,
   NOTIFICATION_DEFAULTS,
   NOTIFICATION_DESTINATIONS,
   notificationRuleId,
   notificationSchema,
+  objectTagsSchema,
   PATH_DELIMITER,
   previewKind,
+  renameSchema,
   S3_SERVICE_ID,
   s3Routes,
   type S3Service,
   toCreateBucketInput,
+  toLifecycleRule,
+  toMetadataRecord,
   toNotificationConfiguration,
   toNotificationRules,
+  transferSchema,
   UPLOAD_ENCRYPTION,
   UPLOAD_ENCRYPTION_DEFAULTS,
   uploadEncryptionSchema,
+  versioningSchema,
+  withoutTrailingDelimiter,
 } from "@localconsole/core/s3";
 import { FLOCI_ACCOUNT_ID, isNotFoundError } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_FILE_BYTES } from "../constants.ts";
 import { formInput, pageShape, requiredUnlessList } from "../input.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
-import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup } from "../tool.ts";
+import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup, UPDATES } from "../tool.ts";
 
 const bucketName = z.string().trim().min(1, "Enter a bucket name.").describe("Bucket name.");
 // Key S3 có thể có khoảng trắng ở đầu / cuối nên không trim
@@ -57,6 +70,23 @@ async function whenObjectExists<T>(
   } catch (error) {
     if (isNotFoundError(error)) throw new Error(`Object ${key} doesn't exist in bucket ${bucket}.`);
     throw error;
+  }
+}
+
+const bucketQueues = new Map<string, Promise<void>>();
+
+/** Parallel read-then-save calls on one bucket would both read the old config, and the second save would drop the first rule. */
+async function inBucketQueue<T>(bucket: string, task: () => Promise<T>): Promise<T> {
+  const result = (bucketQueues.get(bucket) ?? Promise.resolve()).then(task);
+  const tail = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  bucketQueues.set(bucket, tail);
+  try {
+    return await result;
+  } finally {
+    if (bucketQueues.get(bucket) === tail) bucketQueues.delete(bucket);
   }
 }
 
@@ -306,6 +336,29 @@ const putObject = defineTool({
   },
 });
 
+// -- s3_create_folder --
+
+const createFolder = defineTool({
+  name: "s3_create_folder",
+  description: `Creates an empty folder marker in an S3 bucket, like Create folder in the console, so the console shows the prefix. prefix is the folder to create it in (ending with ${PATH_DELIMITER}); name can't contain ${PATH_DELIMITER}.`,
+  inputSchema: createFolderSchema
+    .safeExtend({
+      bucket: bucketName,
+      prefix: z
+        .string()
+        .default("")
+        .describe("Folder to create it in, ending with /. Empty = bucket root."),
+    })
+    .strict(),
+  annotations: CREATES,
+  handler: async ({ bucket, prefix, name }, context) => {
+    const folder = prefix && asFolderKey(prefix);
+    const key = asFolderKey(folder + name);
+    await context.services.s3.createFolder(bucket, key);
+    return ok({ key }, context.consoleUrl(s3Routes.bucket(bucket, { prefix: folder })));
+  },
+});
+
 // -- s3_delete_object --
 
 const deleteObject = defineTool({
@@ -334,6 +387,146 @@ const deleteObject = defineTool({
     return bulkResult(
       await context.services.s3.deleteObjectRows(bucket, rows),
       context.consoleUrl(s3Routes.bucket(bucket)),
+    );
+  },
+});
+
+// -- s3_transfer_object --
+
+const RENAME_WITH_DESTINATION_MESSAGE =
+  "newName renames in place: leave destinationBucket, destinationFolder and move out.";
+const RENAME_NOT_DIRECT_CHILD_MESSAGE = "newName renames one item directly under prefix.";
+
+const transferObject = defineTool({
+  name: "s3_transfer_object",
+  description: `Copies or moves S3 objects to another folder or bucket, like Copy and Move in the console. keys are full keys under prefix; a key ending in ${PATH_DELIMITER} is a folder and goes with everything inside it. Each object lands in destinationFolder (empty = bucket root) of destinationBucket, under its path relative to prefix. An object with the same key at the destination is replaced. move true deletes the originals after they copy. With newName, renames the single key in place (S3 copies it, then deletes the original); send it without destinationBucket, destinationFolder and move.`,
+  inputSchema: z.strictObject({
+    bucket: bucketName,
+    prefix: z
+      .string()
+      .default("")
+      .describe("Folder the keys are under, ending with /. Empty = bucket root."),
+    keys: z.array(objectKey).min(1),
+    destinationBucket: bucketName
+      .optional()
+      .describe("Destination bucket. Required unless newName."),
+    destinationFolder: z.string().default("").describe("Destination folder. Empty = bucket root."),
+    move: z.boolean().optional().describe("Delete the originals after copying."),
+    newName: z.string().optional().describe("New name of the single key, in the same folder."),
+  }),
+  annotations: DESTROYS,
+  handler: async (
+    { bucket, prefix: givenPrefix, keys, destinationBucket, destinationFolder, move, newName },
+    context,
+  ) => {
+    const prefix = givenPrefix && asFolderKey(givenPrefix);
+    const outsidePrefix = keys.find((key) => !key.startsWith(prefix));
+    if (outsidePrefix !== undefined)
+      throw new Error(`Key ${outsidePrefix} isn't under prefix ${prefix}.`);
+    const rows = keys.map((key) => ({
+      key,
+      name: key.slice(prefix.length),
+      isFolder: key.endsWith(PATH_DELIMITER),
+    }));
+
+    let destination = { destinationBucket: bucket, destinationPrefix: prefix, move: true };
+    let renamedTo: string | undefined;
+    if (newName !== undefined) {
+      if (destinationBucket !== undefined || destinationFolder.trim() || move !== undefined)
+        throw new Error(RENAME_WITH_DESTINATION_MESSAGE);
+      if (rows.length !== 1) throw new Error("newName needs exactly one key.");
+      const currentName = withoutTrailingDelimiter(rows[0].name);
+      if (!currentName || currentName.includes(PATH_DELIMITER))
+        throw new Error(RENAME_NOT_DIRECT_CHILD_MESSAGE);
+      renamedTo = renameSchema(currentName).parse({ newName }).newName;
+    } else {
+      const form = transferSchema(bucket, prefix).parse({
+        destinationBucket: destinationBucket ?? "",
+        destinationFolder,
+      });
+      destination = {
+        destinationBucket: form.destinationBucket,
+        destinationPrefix: form.destinationFolder ? asFolderKey(form.destinationFolder) : "",
+        move: move === true,
+      };
+    }
+
+    const result = await context.services.s3.transferObjects(bucket, {
+      rows,
+      sourcePrefix: prefix,
+      newName: renamedTo,
+      ...destination,
+    });
+    return bulkResult(
+      result,
+      context.consoleUrl(
+        s3Routes.bucket(destination.destinationBucket, { prefix: destination.destinationPrefix }),
+      ),
+    );
+  },
+});
+
+// -- s3_update_object --
+
+const updateObject = defineTool({
+  name: "s3_update_object",
+  description:
+    "Changes the tags and/or the metadata of one S3 object, like Edit tags and Edit metadata in the console. tags replaces all tags of the object. contentType and metadata (user-defined entries, keys lowercased) replace the current ones; one you omit keeps its current value. A metadata edit rewrites the object: S3 copies it onto itself, so it gets a new LastModified and, on a versioned bucket, a new version. A tag edit doesn't touch the object. Set at least one of tags, contentType, metadata.",
+  inputSchema: z
+    .strictObject({
+      bucket: bucketName,
+      key: objectKey,
+      tags: objectTagsSchema.optional().describe("All tags of the object. [] removes them all."),
+      contentType: metadataSchema.shape.contentType
+        .optional()
+        .describe(
+          "Content-Type, e.g. application/json. An empty string sends no Content-Type, like clearing the field in the console; Floci then keeps the current type.",
+        ),
+      metadata: metadataSchema.shape.entries
+        .optional()
+        .describe("All user-defined metadata of the object. [] removes it all."),
+    })
+    .refine(
+      ({ tags, contentType, metadata }) =>
+        [tags, contentType, metadata].some((value) => value !== undefined),
+      "Set at least one of tags, contentType or metadata.",
+    ),
+  annotations: UPDATES,
+  handler: async ({ bucket, key, tags, contentType, metadata }, context) => {
+    const { s3 } = context.services;
+    await whenObjectExists({ bucket, key }, async () => {
+      if (tags) await s3.putObjectTags(bucket, { key, tags });
+      if (contentType === undefined && !metadata) return;
+      await inBucketQueue(bucket, async () => {
+        const head = await s3.headObject(bucket, key);
+        await s3.editMetadata(bucket, {
+          key,
+          contentType: contentType ?? head.ContentType ?? "",
+          metadata: metadata ? toMetadataRecord(metadata) : (head.Metadata ?? {}),
+        });
+      });
+    });
+    return ok({ key }, context.consoleUrl(s3Routes.object(bucket, key)));
+  },
+});
+
+// -- s3_restore_version --
+
+const restoreVersion = defineTool({
+  name: "s3_restore_version",
+  description:
+    "Restores an old version of an S3 object, like Restore in the console: S3 copies that version on top, so it becomes the latest version as a new version. With versioning Enabled nothing is deleted; with versioning Suspended the copy overwrites the key's null version. Get versionId from s3_read_object method history.",
+  inputSchema: z.strictObject({
+    bucket: bucketName,
+    key: objectKey,
+    versionId: z.string().min(1, "Enter a version ID.").describe("Version to restore."),
+  }),
+  annotations: CREATES,
+  handler: async ({ bucket, key, versionId }, context) => {
+    const { VersionId } = await context.services.s3.restoreVersion(bucket, { key, versionId });
+    return ok(
+      { key, restoredVersionId: versionId, versionId: VersionId },
+      context.consoleUrl(s3Routes.object(bucket, key)),
     );
   },
 });
@@ -373,6 +566,62 @@ const deleteBucket = defineTool({
   },
 });
 
+// -- s3_update_bucket --
+
+const updateBucket = defineTool({
+  name: "s3_update_bucket",
+  description:
+    "Changes the settings of an S3 bucket, like the Properties and Permissions tabs in the console. Only the fields sent change. versioning turns versioning on (Enabled) or suspends it (Suspended); a bucket can't go back to never versioned. cors replaces the CORS rules; null deletes them. tags replaces all tags of the bucket ([] removes them all). policy sets the bucket policy as a JSON object with Version and Statement; null deletes it. Floci only stores the policy and doesn't enforce it. eventBridge true or false turns Amazon EventBridge notifications on or off and keeps the notification rules; like s3_create_notification, S3 refuses a change while a rule has a missing target.",
+  inputSchema: z
+    .strictObject({
+      bucket: bucketName,
+      versioning: versioningSchema.strict().optional(),
+      cors: corsRulesSchema.nullable().optional(),
+      tags: bucketTagsSchema.optional().describe("All tags of the bucket. [] removes them all."),
+      policy: bucketPolicySchema.nullable().optional().describe("Bucket policy. null deletes it."),
+      eventBridge: z.boolean().optional().describe("Send the bucket events to Amazon EventBridge."),
+    })
+    .refine(
+      ({ bucket: _bucket, ...settings }) =>
+        Object.values(settings).some((value) => value !== undefined),
+      "Send at least one setting to change.",
+    ),
+  annotations: UPDATES,
+  handler: async ({ bucket, versioning, cors, tags, policy, eventBridge }, context) => {
+    const { s3 } = context.services;
+    if (eventBridge !== undefined) {
+      await inBucketQueue(bucket, async () => {
+        const current = await s3.getBucketNotifications(bucket);
+        if (Boolean(current.EventBridgeConfiguration) !== eventBridge)
+          await s3.saveBucketNotifications(
+            bucket,
+            toNotificationConfiguration(toNotificationRules(current), current, eventBridge),
+          );
+      });
+    }
+    if (versioning !== undefined) await s3.setVersioning(bucket, versioning.status);
+    if (cors !== undefined) await s3.saveBucketCors(bucket, cors);
+    if (tags !== undefined) await s3.saveBucketTags(bucket, tags);
+    if (policy !== undefined) await s3.saveBucketPolicy(bucket, policy && JSON.stringify(policy));
+    const propertiesSent = [versioning, tags, eventBridge].some((value) => value !== undefined);
+    return ok(
+      {
+        name: bucket,
+        versioning: await s3.getVersioning(bucket),
+        ...(cors !== undefined && { cors: await s3.getBucketCors(bucket) }),
+        ...(tags !== undefined && { tags: await s3.getBucketTags(bucket) }),
+        ...(policy !== undefined && { policy: await s3.getBucketPolicy(bucket) }),
+        ...(eventBridge !== undefined && { eventBridge }),
+      },
+      context.consoleUrl(
+        s3Routes.bucket(bucket, {
+          tab: propertiesSent ? BUCKET_TABS.properties : BUCKET_TABS.permissions,
+        }),
+      ),
+    );
+  },
+});
+
 // -- s3_create_notification --
 
 const createNotification = defineTool({
@@ -384,14 +633,17 @@ const createNotification = defineTool({
   annotations: CREATES,
   handler: async ({ bucket, ...values }, context) => {
     const { s3 } = context.services;
-    const current = await s3.getBucketNotifications(bucket);
-    const rules = toNotificationRules(current);
-    // Parse lại với rule thật của bucket: kiểm tên trùng và chồng chéo như form UI
-    const rule = notificationSchema(rules.map(notificationRuleId), rules).parse(values);
-    await s3.saveBucketNotifications(
-      bucket,
-      toNotificationConfiguration([...rules, rule], current),
-    );
+    const rule = await inBucketQueue(bucket, async () => {
+      const current = await s3.getBucketNotifications(bucket);
+      const rules = toNotificationRules(current);
+      // Parse lại với rule thật của bucket: kiểm tên trùng và chồng chéo như form UI
+      const parsed = notificationSchema(rules.map(notificationRuleId), rules).parse(values);
+      await s3.saveBucketNotifications(
+        bucket,
+        toNotificationConfiguration([...rules, parsed], current),
+      );
+      return parsed;
+    });
     return ok(
       { id: notificationRuleId(rule) },
       context.consoleUrl(s3Routes.bucket(bucket, { tab: BUCKET_TABS.properties })),
@@ -412,14 +664,68 @@ const deleteNotification = defineTool({
   annotations: DESTROYS,
   handler: async ({ bucket, id }, context) => {
     const { s3 } = context.services;
-    const current = await s3.getBucketNotifications(bucket);
-    const rules = toNotificationRules(current);
-    const kept = rules.filter((rule) => notificationRuleId(rule) !== id);
-    if (kept.length === rules.length) throw new Error(`Notification ${id} doesn't exist.`);
+    const removed = await inBucketQueue(bucket, async () => {
+      const current = await s3.getBucketNotifications(bucket);
+      const rules = toNotificationRules(current);
+      const kept = rules.filter((rule) => notificationRuleId(rule) !== id);
+      if (kept.length === rules.length) throw new Error(`Notification ${id} doesn't exist.`);
 
-    await s3.saveBucketNotifications(bucket, toNotificationConfiguration(kept, current));
+      await s3.saveBucketNotifications(bucket, toNotificationConfiguration(kept, current));
+      return rules.length - kept.length;
+    });
     return ok(
-      { removed: rules.length - kept.length },
+      { removed },
+      context.consoleUrl(s3Routes.bucket(bucket, { tab: BUCKET_TABS.properties })),
+    );
+  },
+});
+
+// -- s3_create_lifecycle_rule --
+
+const createLifecycleRule = defineTool({
+  name: "s3_create_lifecycle_rule",
+  description:
+    'Creates an S3 lifecycle rule, like Create lifecycle rule in the console. id is the rule name, unique in the bucket. prefix limits the rule to keys starting with it (empty = whole bucket). expireDays, noncurrentDays and abortDays are whole numbers of days as text, e.g. "30" (empty = skip): expire current versions (with versioning on, S3 adds a delete marker instead), permanently delete noncurrent versions, abort incomplete multipart uploads. deleteExpiredMarkers can\'t be combined with expireDays. Set at least one action. Floci applies rules about once a minute; day counts round up to the next midnight UTC.',
+  inputSchema: formInput(lifecycleSchema([]).strict(), LIFECYCLE_DEFAULTS, { bucket: bucketName }),
+  annotations: CREATES,
+  handler: async ({ bucket, ...values }, context) => {
+    const { s3 } = context.services;
+    await inBucketQueue(bucket, async () => {
+      const rules = await s3.getLifecycleRules(bucket);
+      const existingIds = rules.flatMap((rule) => rule.ID ?? []);
+      lifecycleSchema(existingIds).shape.id.parse(values.id);
+
+      await s3.saveLifecycleRules(bucket, [...rules, toLifecycleRule(values)]);
+    });
+    return ok(
+      { id: values.id },
+      context.consoleUrl(s3Routes.bucket(bucket, { tab: BUCKET_TABS.properties })),
+    );
+  },
+});
+
+// -- s3_delete_lifecycle_rule --
+
+const deleteLifecycleRule = defineTool({
+  name: "s3_delete_lifecycle_rule",
+  description:
+    "Deletes an S3 lifecycle rule by its name. Deleting the last rule removes the lifecycle configuration of the bucket.",
+  inputSchema: z.strictObject({
+    bucket: bucketName,
+    id: z.string().min(1).describe("Rule name."),
+  }),
+  annotations: DESTROYS,
+  handler: async ({ bucket, id }, context) => {
+    const { s3 } = context.services;
+    await inBucketQueue(bucket, async () => {
+      const rules = await s3.getLifecycleRules(bucket);
+      const kept = rules.filter((rule) => rule.ID !== id);
+      if (kept.length === rules.length) throw new Error(`Lifecycle rule ${id} doesn't exist.`);
+
+      await s3.saveLifecycleRules(bucket, kept);
+    });
+    return ok(
+      { deleted: id },
       context.consoleUrl(s3Routes.bucket(bucket, { tab: BUCKET_TABS.properties })),
     );
   },
@@ -432,10 +738,17 @@ export const S3_TOOLS: ToolGroup = {
     readObject,
     getObject,
     putObject,
+    createFolder,
     deleteObject,
+    transferObject,
+    updateObject,
+    restoreVersion,
     createBucket,
     deleteBucket,
+    updateBucket,
     createNotification,
     deleteNotification,
+    createLifecycleRule,
+    deleteLifecycleRule,
   ],
 };
