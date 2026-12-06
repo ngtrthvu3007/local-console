@@ -189,7 +189,6 @@ export const UPLOAD_ENCRYPTION_DEFAULTS = {
   kmsKeyId: "",
 } as const;
 
-// Giới hạn tag của S3
 export const TAG_KEY_MAX_LENGTH = 128;
 export const TAG_VALUE_MAX_LENGTH = 256;
 export const BUCKET_TAG_LIMIT = 50;
