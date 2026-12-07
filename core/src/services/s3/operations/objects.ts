@@ -14,7 +14,12 @@ import {
 } from "@aws-sdk/client-s3";
 import { chunks, collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
-import { MAX_KEYS_PER_DELETE, MAX_KEYS_PER_PAGE, PATH_DELIMITER } from "#services/s3/constants.ts";
+import {
+  MAX_KEYS_PER_DELETE,
+  MAX_KEYS_PER_PAGE,
+  PATH_DELIMITER,
+  TRANSFER_INTO_SOURCE_MESSAGE,
+} from "#services/s3/constants.ts";
 import { asFolderKey, copySource } from "#services/s3/helpers.ts";
 
 export interface ObjectReference {
@@ -62,7 +67,7 @@ const folderRow = (entry: CommonPrefix, currentPrefix: string): ObjectRow => ({
   isFolder: true,
 });
 
-// Delete markers have no Size
+/** Delete markers have no Size. */
 const objectRow = (
   entry: _Object | ObjectVersion | DeleteMarkerEntry,
   currentPrefix: string,
@@ -98,7 +103,7 @@ export async function listObjectRows(
   );
   const folders = (page.CommonPrefixes ?? []).map((entry) => folderRow(entry, prefix));
   const files = (page.Contents ?? [])
-    .filter((object) => object.Key !== prefix) // the empty object that marks the folder itself
+    .filter((object) => object.Key !== prefix)
     .map((object) => objectRow(object, prefix));
 
   return {
@@ -138,7 +143,7 @@ export async function listVersionRows(
 
 const EMPTY_OBJECT_BODY = "";
 
-// Folders are empty objects; declare length 0 so the SDK doesn't warn about an unknown body size
+/** Folders are empty objects; declare length 0 so the SDK doesn't warn about an unknown body size. */
 export const createFolder = (s3: S3Client, bucket: string, key: string) =>
   s3.send(
     new PutObjectCommand({
@@ -186,7 +191,7 @@ async function deleteObjects(
   return failures;
 }
 
-// Delete every version and delete marker (unversioned buckets have version "null")
+/** Unversioned buckets have version "null", so they are cleared too. */
 export async function deleteAllVersions(s3: S3Client, bucket: string): Promise<number> {
   let deleted = 0;
   let keyMarker: string | undefined;
@@ -256,7 +261,7 @@ async function planCopies(
   return pairs;
 }
 
-// Errors look like "from: …": transfer relies on this prefix to delete only originals that copied
+/** Errors look like "from: …": transfer relies on this prefix to delete only originals that copied. */
 async function copyObjects(
   s3: S3Client,
   sourceBucket: string,
@@ -279,11 +284,15 @@ async function copyObjects(
   return failures;
 }
 
-// S3 has no rename / move: copy, then delete the original
+/** S3 has no rename / move: copy, then delete the original. */
 export async function transferObjects(s3: S3Client, bucket: string, input: TransferInput) {
-  const pairs = (await planCopies(s3, bucket, input)).filter(
+  const planned = await planCopies(s3, bucket, input);
+  const pairs = planned.filter(
     (pair) => pair.from !== pair.to || input.destinationBucket !== bucket,
   );
+  const sources = new Set(planned.map((pair) => pair.from));
+  if (input.destinationBucket === bucket && pairs.some((pair) => sources.has(pair.to)))
+    throw new Error(TRANSFER_INTO_SOURCE_MESSAGE);
   const failures = await copyObjects(s3, bucket, input.destinationBucket, pairs);
 
   if (input.move) {

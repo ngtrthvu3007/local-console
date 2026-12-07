@@ -3,22 +3,17 @@ import type { RadioGroupProps } from "@cloudscape-design/components/radio-group"
 import { FormCheckbox, FormInput, FormRadioGroup } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { LIFECYCLE_STATUS, lifecycleSchema, type LifecycleFormOutput } from "@localconsole/core/s3";
+import {
+  LIFECYCLE_DEFAULTS,
+  LIFECYCLE_STATUS,
+  lifecycleSchema,
+  type LifecycleFormOutput,
+} from "@localconsole/core/s3";
 
 const STATUS_ITEMS: RadioGroupProps.RadioButtonDefinition[] = [
   { value: LIFECYCLE_STATUS.enabled, label: "Enabled" },
   { value: LIFECYCLE_STATUS.disabled, label: "Disabled" },
 ];
-
-const INITIAL_VALUES = {
-  id: "",
-  prefix: "",
-  status: LIFECYCLE_STATUS.enabled,
-  expireDays: "",
-  noncurrentDays: "",
-  abortDays: "",
-  deleteExpiredMarkers: false,
-};
 
 const DAYS_PLACEHOLDER = "Days, e.g. 30";
 const SKIP_HINT = "Leave empty to skip.";
@@ -31,7 +26,7 @@ interface Props {
 }
 
 export function LifecycleModal({ existingIds, saving, onSave, onDismiss }: Props) {
-  const form = useZodForm(lifecycleSchema(existingIds), INITIAL_VALUES);
+  const form = useZodForm(lifecycleSchema(existingIds), LIFECYCLE_DEFAULTS);
   const submit = form.handleSubmit(onSave);
 
   return (

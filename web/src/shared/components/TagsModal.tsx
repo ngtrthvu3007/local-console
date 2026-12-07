@@ -8,20 +8,22 @@ export interface Tag {
   value: string;
 }
 
-// TagEditor only marks removed tags, it doesn't drop them
+/** TagEditor only marks removed tags, it doesn't drop them. */
 export const activeTags = (tags: readonly TagEditorProps.Tag[]): Tag[] =>
   tags.filter((tag) => !tag.markedForRemoval).map(({ key, value }) => ({ key, value }));
 
 interface Props {
   header: string;
-  tags: Tag[]; // saved tags; must be loaded before mounting
+  /** Saved tags; must be loaded before mounting. */
+  tags: Tag[];
   saving?: boolean;
+  tagLimit?: number;
   onSave: (tags: Tag[]) => void;
   onDismiss: () => void;
 }
 
-// Mount only while open: the draft is seeded from tags at open time
-export function TagsModal({ header, tags, saving, onSave, onDismiss }: Props) {
+/** Mount only while open: the draft is seeded from tags at open time. */
+export function TagsModal({ header, tags, saving, tagLimit, onSave, onDismiss }: Props) {
   const [draft, setDraft] = useState<TagEditorProps.Tag[]>(() =>
     tags.map((tag) => ({ ...tag, existing: true })),
   );
@@ -45,6 +47,7 @@ export function TagsModal({ header, tags, saving, onSave, onDismiss }: Props) {
     >
       <TagEditor
         tags={draft}
+        tagLimit={tagLimit}
         onChange={({ detail }) => {
           setDraft([...detail.tags]);
           setValid(detail.valid);

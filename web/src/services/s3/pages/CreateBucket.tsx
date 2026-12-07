@@ -20,7 +20,9 @@ import {
   BUCKET_NAME_MIN_LENGTH,
   VERSIONING_DESCRIPTION,
   VERSIONING_STATUS,
+  CREATE_BUCKET_DEFAULTS,
   createBucketSchema,
+  toCreateBucketInput,
 } from "@localconsole/core/s3";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
@@ -46,26 +48,19 @@ export function CreateBucket() {
   const createBucket = useCreateBucket();
   const form = useZodForm(createBucketSchema, {
     name: "",
-    versioning: VERSIONING_STATUS.disabled,
+    ...CREATE_BUCKET_DEFAULTS,
     tags: [],
     tagsValid: true,
-    encryption: ENCRYPTION_TYPES.sseS3,
-    kmsKeyId: "",
   });
   const encryption = useWatch({ control: form.control, name: "encryption" });
 
-  const submit = form.handleSubmit(({ name, versioning, tags, encryption: type, kmsKeyId }) =>
+  const submit = form.handleSubmit((values) =>
     createBucket.mutate(
-      {
-        name,
-        versioning: versioning === VERSIONING_STATUS.enabled,
-        tags: activeTags(tags),
-        kmsKeyId: type === ENCRYPTION_TYPES.sseKms ? kmsKeyId : undefined,
-      },
+      toCreateBucketInput({ ...values, tags: activeTags(values.tags) }),
       notifyOutcome({
-        success: `Created bucket ${name}`,
-        errorHeader: `Couldn't create ${name}`,
-        then: () => navigate(s3Routes.bucket(name)),
+        success: `Created bucket ${values.name}`,
+        errorHeader: `Couldn't create ${values.name}`,
+        then: () => navigate(s3Routes.bucket(values.name)),
       }),
     ),
   );

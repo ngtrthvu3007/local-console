@@ -11,10 +11,12 @@ import {
 } from "./operations/buckets.ts";
 import {
   editMetadata,
+  getObjectBytes,
   getObjectHistory,
   getObjectTags,
   getObjectText,
   headObject,
+  putObject,
   putObjectTags,
   restoreVersion,
 } from "./operations/objectDetails.ts";
@@ -47,7 +49,8 @@ import {
 } from "./operations/settings.ts";
 
 interface S3Deps {
-  signer: S3Client; // signs URLs for FLOCI_PUBLIC_URL so browsers / apps call Floci directly
+  /** Signs URLs for FLOCI_PUBLIC_URL so browsers / apps call Floci directly. */
+  signer: S3Client;
   region: string;
 }
 
@@ -84,7 +87,9 @@ export const createS3Service = (s3: S3Client, { signer, region }: S3Deps) => ({
     transferObjects,
 
     headObject,
+    getObjectBytes,
     getObjectText,
+    putObject,
     getObjectHistory,
     getObjectTags,
     putObjectTags,
