@@ -226,7 +226,7 @@ export function RenameModal({
 
 type MetadataModalProps = ModalProps & { objectKey: string };
 
-// Wait for the current metadata before opening the form so the initial values are right
+/** Waits for the current metadata before opening the form so the initial values are right. */
 export function EditMetadataModal(props: MetadataModalProps) {
   const head = useHeadObject(props.bucket, props.objectKey);
   if (!head.data) return null;

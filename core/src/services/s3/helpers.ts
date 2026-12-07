@@ -19,7 +19,7 @@ import {
 const EXTENSION_SEPARATOR = ".";
 const ENCODED_DELIMITER = /%2F/g;
 
-// Encode the key for URLs but keep "/" so the path stays readable
+/** Keeps "/" so the path stays readable. */
 const encodeKey = (key: string) =>
   encodeURIComponent(key).replace(ENCODED_DELIMITER, PATH_DELIMITER);
 
@@ -44,7 +44,6 @@ export const asFolderKey = (key: string) =>
   key.endsWith(PATH_DELIMITER) ? key : `${key}${PATH_DELIMITER}`;
 export const withoutTrailingDelimiter = (name: string) => name.replace(/\/$/, "");
 
-// "images/2026/" → [{ name: "images", prefix: "images/" }, { name: "2026", prefix: "images/2026/" }]
 export function prefixSegments(prefix: string) {
   const names = prefix.split(PATH_DELIMITER).filter(Boolean);
   return names.map((name, index) => ({

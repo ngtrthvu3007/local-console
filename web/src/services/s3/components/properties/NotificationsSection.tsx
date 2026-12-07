@@ -70,6 +70,7 @@ const DESCRIPTION =
 const EVENTBRIDGE_DESCRIPTION =
   "Send every event of this bucket to Amazon EventBridge, where rules match them by source aws.s3.";
 
+/** Turning EventBridge off while rules still catch bucket events silently stops them, so it asks to confirm first. */
 export function NotificationsSection({ bucket }: { bucket: string }) {
   const follow = useFollow();
   const notifications = useBucketNotifications(bucket);
@@ -130,7 +131,6 @@ export function NotificationsSection({ bucket }: { bucket: string }) {
           <Toggle
             checked={eventBridgeOn}
             disabled={!notifications.data || saveNotifications.isPending}
-            // Turning it off while rules still catch bucket events silently stops them: confirm first
             onChange={({ detail }) =>
               !detail.checked && s3Rules.length
                 ? setConfirmingOff(true)

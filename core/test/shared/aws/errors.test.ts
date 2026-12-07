@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { orEmptyWhenNotFound } from "#shared/aws/errors.ts";
 
-// Lỗi giả có dạng lỗi AWS SDK: chỉ cần name và mã HTTP
 const awsError = (name: string, httpStatusCode: number) => ({
   name,
   $metadata: { httpStatusCode },

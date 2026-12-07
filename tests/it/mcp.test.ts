@@ -19,7 +19,7 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Calls the console's MCP with JSON-RPC over fetch, like a 2025 protocol client (the SDK's stateless path)
+/** 2025 protocol client: the SDK serves it on the stateless path. */
 const PROTOCOL_VERSION = "2025-06-18";
 const LONG_HTML_LENGTH = 25_000;
 const MAX_TEXT_CHARS = 20_000;
@@ -54,7 +54,6 @@ async function rpc(method: string, params: object, query = "") {
     body: JSON.stringify({ jsonrpc: "2.0", id: ++requestId, method, params }),
   });
   const text = await response.text();
-  // The SDK returns SSE (one data: line) or JSON depending on the request
   const data = text.split("\n").find((line) => line.startsWith("data: "));
   return JSON.parse(data ? data.slice("data: ".length) : text);
 }

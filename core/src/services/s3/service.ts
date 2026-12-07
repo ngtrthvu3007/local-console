@@ -49,7 +49,8 @@ import {
 } from "./operations/settings.ts";
 
 interface S3Deps {
-  signer: S3Client; // signs URLs for FLOCI_PUBLIC_URL so browsers / apps call Floci directly
+  /** Signs URLs for FLOCI_PUBLIC_URL so browsers / apps call Floci directly. */
+  signer: S3Client;
   region: string;
 }
 

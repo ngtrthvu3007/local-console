@@ -19,7 +19,6 @@ describe("toNotificationRules", () => {
   });
 
   it("merges the three S3 lists into one list", () => {
-    // S3 returns capitalized filter names ("Prefix"), the console writes lowercase: both must be read
     const configuration: NotificationConfiguration = {
       LambdaFunctionConfigurations: [
         {

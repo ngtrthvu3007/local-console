@@ -15,7 +15,6 @@ const QUEUE_ARN = "arn:aws:sqs:us-east-1:000000000000:orders";
 const TOPIC_ARN = "arn:aws:sns:us-east-1:000000000000:orders";
 const BUCKET = "invoices";
 
-// Chạy handler thật: register vào server giả, bắt callback rồi gọi với input đã parse
 async function run(name: string, input: unknown, current: object, s3Fake: object = {}) {
   const saved: object[] = [];
   let callback: (input: unknown) => Promise<{ isError?: boolean; content: { text: string }[] }>;

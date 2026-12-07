@@ -39,7 +39,7 @@ export interface PutObjectInput {
   key: string;
   body: Uint8Array;
   contentType?: string;
-  kmsKeyId?: string; // có (kể cả "" = aws/s3) thì mã hóa SSE-KMS, như upload của UI
+  kmsKeyId?: string;
 }
 
 export const headObject = (s3: S3Client, bucket: string, key: string, versionId?: string) =>
@@ -82,6 +82,7 @@ export const putObject = (
 const newestFirst = (left: VersionEntry, right: VersionEntry) =>
   (right.LastModified?.getTime() ?? 0) - (left.LastModified?.getTime() ?? 0);
 
+/** The Prefix filter also matches longer keys (notes.txt matches notes.txt.bak), so entries are filtered by exact key. */
 export async function getObjectHistory(
   s3: S3Client,
   bucket: string,
@@ -91,7 +92,6 @@ export async function getObjectHistory(
   const versions = (page.Versions ?? []).map((version) => ({ ...version, isDeleteMarker: false }));
   const markers = (page.DeleteMarkers ?? []).map((marker) => ({ ...marker, isDeleteMarker: true }));
 
-  // Prefix also matches longer keys (notes.txt matches notes.txt.bak)
   return [...versions, ...markers].filter((entry) => entry.Key === key).sort(newestFirst);
 }
 
@@ -107,7 +107,7 @@ export const putObjectTags = (s3: S3Client, bucket: string, { key, tags }: Objec
     }),
   );
 
-// S3 can't edit metadata in place: copy the object onto itself with REPLACE
+/** S3 can't edit metadata in place: copy the object onto itself with REPLACE. */
 export const editMetadata = (
   s3: S3Client,
   bucket: string,

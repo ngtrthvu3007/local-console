@@ -11,12 +11,11 @@ const FLOCI_ANSWERS: Record<string, unknown> = {
   "/_floci/info": { version: "2.4.0" },
   "/_floci/health": { services: { sqs: "running" } },
 };
-// 2025 protocol client (no 2026-07-28 envelope): the SDK serves it on the stateless path
+/** 2025 protocol client (no 2026-07-28 envelope): the SDK serves it on the stateless path. */
 const PROTOCOL_VERSION = "2025-06-18";
 const S3_BUCKET = "invoices";
 const BIG_BINARY_KEY = "scans/2026-11.zip";
 const MISSING_KEY = "scans/2026-10.zip";
-// Vượt giới hạn 1 byte: file nhị phân này phải bị từ chối
 const BIG_BINARY_BYTES = MCP_MAX_FILE_BYTES + 1;
 const PUT_KEY = "scans/2026-12.zip";
 const PUT_ETAG = '"5d41402abc4b2a76b9719d911017c592"';
@@ -36,7 +35,7 @@ afterAll(() => fakeFloci.close());
 
 const appFor = (endpoint = flociUrl) => createApp(loadConfig({ AWS_ENDPOINT_URL: endpoint }));
 
-// The JSON-RPC result is in the SSE "data:" line (or is the whole body when the SDK returns JSON)
+/** The JSON-RPC result is in the SSE "data:" line (or is the whole body when the SDK returns JSON). */
 const rpcBody = (response: request.Response) => {
   const data = response.text.split("\n").find((line) => line.startsWith("data: "));
   return JSON.parse(data ? data.slice("data: ".length) : response.text);
@@ -151,9 +150,7 @@ describe("POST /mcp", () => {
 describe("S3 tools through the S3 wiring", () => {
   let fakeS3: http.Server;
   let s3Url: string;
-  // "METHOD /bucket/key" của mọi request tới S3 giả: chứng minh body không bị đọc
   const s3Requests: string[] = [];
-  // Header của PUT gần nhất: kiểm mã hóa và Content-Type thật sự gửi tới S3
   let putHeaders: http.IncomingHttpHeaders = {};
 
   beforeAll(async () => {
@@ -171,8 +168,6 @@ describe("S3 tools through the S3 wiring", () => {
         outgoing.end();
         return;
       }
-      // GET cũng trả đủ body: nếu tool đọc body trước khi kiểm tra size thì vẫn bị từ chối,
-      // chỉ còn danh sách request bắt được lỗi
       outgoing.setHeader("content-type", "application/octet-stream");
       outgoing.setHeader("content-length", BIG_BINARY_BYTES);
       outgoing.end(Buffer.alloc(BIG_BINARY_BYTES));
@@ -264,7 +259,6 @@ describe("S3 tools through the S3 wiring", () => {
     });
   });
 
-  // SDK coi "" như không có Content-Type: gửi mặc định, không gửi header rỗng
   it("sends the SDK default Content-Type for an empty contentType", async () => {
     await putObject(1, { contentType: "" });
 

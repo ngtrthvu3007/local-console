@@ -77,6 +77,7 @@ interface HiddenInputProps {
   onPick: (files: FileList | null) => void;
 }
 
+/** Resets the value after each pick so the same file can be picked again. */
 function HiddenInput({ inputRef, folder, onPick }: HiddenInputProps) {
   const folderProps = folder ? { webkitdirectory: "" } : {};
   return (
@@ -88,7 +89,7 @@ function HiddenInput({ inputRef, folder, onPick }: HiddenInputProps) {
       {...folderProps}
       onChange={(event) => {
         onPick(event.target.files);
-        event.target.value = ""; // allows picking the same file again
+        event.target.value = "";
       }}
     />
   );
@@ -119,7 +120,7 @@ export function UploadPage() {
   const allUploaded = items.length > 0 && items.every((item) => item.status === "done");
   const backToBucket = () => navigate(s3Routes.bucket(bucket, { prefix }));
 
-  // FileDropzone doesn't return dropped folder contents, so read them here
+  /** FileDropzone doesn't return dropped folder contents, so they are read here. */
   const handleDrop = async (event: DragEvent) => {
     event.preventDefault();
     event.stopPropagation();

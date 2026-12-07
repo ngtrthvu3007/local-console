@@ -78,7 +78,6 @@ const tagsSchema = (limit: number, owner: string) =>
       "Tag keys must be unique.",
     );
 
-// Cùng luật với TagEditor của console; MCP không có TagEditor nên cần schema riêng
 export const bucketTagsSchema = tagsSchema(BUCKET_TAG_LIMIT, "A bucket");
 export const objectTagsSchema = tagsSchema(OBJECT_TAG_LIMIT, "An object");
 
@@ -112,7 +111,6 @@ export const transferSchema = (sourceBucket: string, sourcePrefix: string) =>
       { message: "Pick a different destination.", path: ["destinationFolder"] },
     );
 
-// Metadata travels in headers: browsers only accept Latin-1, AWS requires US-ASCII; keys must be header tokens
 const HEADER_VALUE = /^[\x20-\x7E]*$/;
 const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]*$/;
 const ASCII_ONLY = "Use ASCII characters only: S3 sends metadata as HTTP headers.";
@@ -178,23 +176,21 @@ export const lifecycleSchema = (existingIds: string[]) =>
       const addIssue = issueAdder(context);
       if (!expireDays && !noncurrentDays && !abortDays && !deleteExpiredMarkers)
         addIssue("expireDays", "Set at least one action.");
-      // S3 doesn't allow these two actions in the same rule
       if (expireDays && deleteExpiredMarkers)
         addIssue("deleteExpiredMarkers", "Can't be combined with expiring current versions.");
     });
 
 export type LifecycleFormOutput = z.output<ReturnType<typeof lifecycleSchema>>;
 
-// Minimal check: Floci accepts any policy, but real AWS rejects one missing these parts
 const POLICY_EFFECTS = ["Allow", "Deny"] as const;
 
 const policyStatement = z.looseObject({
   Effect: z.enum(POLICY_EFFECTS, { error: 'Each statement needs "Effect": "Allow" or "Deny".' }),
 });
 
+/** Minimal check: Floci accepts any policy, but real AWS rejects one without these parts. */
 export const bucketPolicySchema = z.looseObject({
   Version: z.string({ error: 'Add "Version": "2012-10-17".' }),
-  // Statement may be an object or an array
   Statement: z.preprocess(
     (statement) => (statement === undefined ? [] : [statement].flat()),
     z.array(policyStatement).min(1, "Add at least one statement."),
@@ -206,7 +202,6 @@ const optionalList = (key: string) =>
 
 const MAX_AGE_MESSAGE = '"MaxAgeSeconds" must be a whole number, 0 or more.';
 
-// Minimal check: S3 requires AllowedMethods and AllowedOrigins in every rule
 const requiredList = (key: string) =>
   z
     .array(z.string(), { error: `Each rule needs "${key}": [...].` })

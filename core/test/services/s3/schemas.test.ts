@@ -10,7 +10,6 @@ import {
 } from "#services/s3/schemas.ts";
 import { FIFO_NOTIFICATION_MESSAGES, NOTIFICATION_DEFAULTS } from "#services/s3/constants.ts";
 
-// Metadata travels in HTTP headers: non-Latin-1 text (e.g. Vietnamese) makes the browser throw before sending
 describe("metadataSchema", () => {
   const parse = (key: string, value: string) =>
     metadataSchema.safeParse({ contentType: "text/plain", entries: [{ key, value }] }).success;

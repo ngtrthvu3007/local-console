@@ -1,9 +1,8 @@
 const HTTP_NOT_FOUND = 404;
-// AWS "not configured" errors: NoSuchTagSet, NoSuchBucketPolicy, NoSuchCORSConfiguration…
 const NOT_CONFIGURED_ERROR_PREFIX = "NoSuch";
-// CloudWatch Logs reports not found with 400 and this error name
+/** CloudWatch Logs reports not found with 400 and this error name. */
 const RESOURCE_NOT_FOUND_ERROR = "ResourceNotFoundException";
-// Bucket không tồn tại là lỗi thật, không phải "chưa cấu hình" dù cũng là 404 + tiền tố NoSuch
+/** A missing bucket is a real error, not "not configured", though it is also a 404 with a NoSuch prefix. */
 const MISSING_BUCKET_ERROR = "NoSuchBucket";
 
 interface AwsError {
@@ -21,7 +20,7 @@ export function isNotFoundError(error: unknown): boolean {
   );
 }
 
-// false = resource gone; other errors still throw. isMissing: for services reporting missing with another code (SQS returns 400)
+/** false = resource gone; other errors still throw. isMissing: for services reporting missing with another code (SQS returns 400). */
 export async function existsUnlessMissing(
   request: () => Promise<unknown>,
   isMissing: (error: unknown) => boolean = isNotFoundError,
@@ -35,7 +34,6 @@ export async function existsUnlessMissing(
   }
 }
 
-// AWS returns an error for config never set: treat it as empty
 export async function orEmptyWhenNotFound<T>(request: () => Promise<T>, emptyValue: T): Promise<T> {
   try {
     return await request();

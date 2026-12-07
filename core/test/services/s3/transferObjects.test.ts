@@ -5,7 +5,6 @@ import { TRANSFER_INTO_SOURCE_MESSAGE } from "#services/s3/constants.ts";
 
 const BUCKET = "invoices";
 
-// Fake S3: lists the given keys under a folder, records every command name
 function fakeClient(keys: string[]) {
   const sent: string[] = [];
   const client = new S3Client({ region: "us-east-1" });

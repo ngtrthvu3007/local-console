@@ -14,7 +14,6 @@ export const MAX_KEYS_PER_PAGE = 1000;
 export const MAX_KEYS_PER_DELETE = 1000;
 export const MIN_MULTIPART_PART_BYTES = 5 * MEBIBYTE;
 
-// Upload
 export const UPLOAD_PARTS_IN_PARALLEL = 4;
 export const UPLOAD_FILES_IN_PARALLEL = 3;
 
@@ -45,9 +44,9 @@ export const JSON_CONTENT_TYPE = "application/json";
 export const JSON_FILE_EXTENSION = "json";
 
 export const DOWNLOAD_URL_LIFETIME_SECONDS = 5 * SECONDS_PER_MINUTE;
-export const DOWNLOAD_SPACING_MS = 0.4 * MILLISECONDS_PER_SECOND; // browsers block downloads fired too quickly
+/** Browsers block downloads fired too quickly. */
+export const DOWNLOAD_SPACING_MS = 0.4 * MILLISECONDS_PER_SECOND;
 
-// Pre-signed URL
 export const PRESIGN_EXPIRY_OPTIONS = [
   { value: String(SECONDS_PER_MINUTE), label: "1 minute" },
   { value: String(15 * SECONDS_PER_MINUTE), label: "15 minutes" },
@@ -72,7 +71,6 @@ export const BUCKET_NAME_PATTERN = /^[a-z0-9][a-z0-9.-]*[a-z0-9]$/;
 export const IP_ADDRESS_PATTERN = /^\d+\.\d+\.\d+\.\d+$/;
 export const ADJACENT_DOTS = "..";
 
-// us-east-1 is the only region that must not send LocationConstraint
 export const REGION_WITHOUT_LOCATION_CONSTRAINT = "us-east-1";
 
 export const VERSIONING_STATUS = {
@@ -87,7 +85,6 @@ export const VERSIONING_DESCRIPTION =
 
 export const BUCKET_LIST_PAGE_SIZE = 50;
 
-// Event notification
 export const NOTIFICATION_EVENT_TYPES = [
   "s3:ObjectCreated:*",
   "s3:ObjectCreated:Put",
@@ -115,7 +112,6 @@ export const NOTIFICATION_DESTINATIONS = {
 
 export type NotificationDestination = keyof typeof NOTIFICATION_DESTINATIONS;
 
-// Giá trị mặc định của form notification; arn do người dùng chọn nên không có ở đây
 export const NOTIFICATION_DEFAULTS: {
   id: string;
   events: NotificationEvent[];
@@ -130,13 +126,11 @@ export const NOTIFICATION_DEFAULTS: {
   destination: "lambda",
 };
 
-// Luật của AWS: S3 chỉ gửi tới queue / topic Standard
 export const FIFO_NOTIFICATION_MESSAGES = {
   sqs: "FIFO queues can't receive S3 events",
   sns: "FIFO topics can't receive S3 events",
 } as const;
 
-// Lifecycle
 export const LIFECYCLE_STATUS = { enabled: "Enabled", disabled: "Disabled" } as const;
 export const MIN_LIFECYCLE_DAYS = 1;
 export const LIFECYCLE_DEFAULTS = {
@@ -177,14 +171,13 @@ export const SSE_KMS_ALGORITHM = "aws:kms";
 export const SSE_LABELS: Record<string, string> = { AES256: "SSE-S3", "aws:kms": "SSE-KMS" };
 export const S3_KEY_SERVICE = "s3";
 export const TRANSFER_INTO_SOURCE_MESSAGE = "Pick a destination outside the selected folders.";
-// Floci doesn't apply the bucket's default encryption to new objects
 export const DEFAULT_ENCRYPTION_NOTE =
   "Floci doesn't apply the bucket's default encryption to new objects: choose a key when you upload.";
 export const UPLOAD_ENCRYPTION = { bucketDefault: "bucket-default", sseKms: "sse-kms" } as const;
 
 export const S3_CLIENT_OPTIONS = {
   forcePathStyle: true,
-  // No automatic checksums, so pre-signed PUTs via curl need no checksum header
+  /** No automatic checksums, so pre-signed PUTs via curl need no checksum header. */
   requestChecksumCalculation: "WHEN_REQUIRED",
   responseChecksumValidation: "WHEN_REQUIRED",
 } as const;

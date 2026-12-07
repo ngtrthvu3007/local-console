@@ -18,6 +18,7 @@ export interface NotificationRule {
 
 export const notificationRuleId = (rule: NotificationRule) => rule.id || rule.arn;
 
+/** S3 returns filter names capitalized ("Prefix") though the SDK type and the console use lowercase, so both are read. */
 const filterValue = (filter: NotificationConfigurationFilter | undefined, name: string) =>
   filter?.Key?.FilterRules?.find((rule) => rule.Name?.toLowerCase() === name)?.Value;
 
@@ -62,7 +63,7 @@ export function toNotificationRules(
   ];
 }
 
-// Floci holds few buckets, so read every bucket's notifications in parallel
+/** Floci holds few buckets, so every bucket's notifications are read in parallel. */
 export async function listBucketRules(
   s3: Pick<S3Service, "listBuckets" | "getBucketNotifications">,
 ) {
@@ -80,7 +81,7 @@ export async function listBucketRules(
   return perBucket.flat();
 }
 
-// current is required: overwriting without it drops the EventBridgeConfiguration that CDK / apps enable. Empty eventBridge = unchanged
+/** current is required: overwriting without it drops the EventBridgeConfiguration that CDK / apps enable. Empty eventBridge = unchanged. */
 export function toNotificationConfiguration(
   rules: NotificationRule[],
   current: NotificationConfiguration = {},
@@ -112,13 +113,13 @@ export function toNotificationConfiguration(
   };
 }
 
-// AWS (not Floci) rejects two rules for the same event type with overlapping prefix / suffix, whatever the destination
 const WILDCARD = "*";
 const coversEvent = (wide: string, event: string) =>
   wide === event || (wide.endsWith(WILDCARD) && event.startsWith(wide.slice(0, -WILDCARD.length)));
 const nested = (a = "", b = "", contains: (outer: string, inner: string) => boolean) =>
   contains(a, b) || contains(b, a);
 
+/** AWS (not Floci) rejects two rules for the same event type with overlapping prefix / suffix, whatever the destination. */
 export const overlappingRule = (
   rules: readonly NotificationRule[],
   rule: Pick<NotificationRule, "events" | "prefix" | "suffix">,

@@ -5,19 +5,20 @@ import { S3_TOOLS } from "./tools/s3.ts";
 import { SES_TOOLS } from "./tools/ses.ts";
 import { SQS_TOOLS } from "./tools/sqs.ts";
 
-// Adding a service = one file in tools/ + one line here
+/** Adding a service = one file in tools/ + one line here + a client in createServices. */
 const TOOL_GROUPS: ToolGroup[] = [FLOCI_TOOLS, RESET_TOOLS, SQS_TOOLS, SES_TOOLS, S3_TOOLS];
 
 export class McpQueryError extends Error {}
 
 export interface ToolFilter {
-  services?: string[]; // absent = every group except reset
+  /** Absent = every group except reset. */
+  services?: string[];
   readOnly: boolean;
 }
 
+/** Fails on an unknown id instead of ignoring it: a typo like "sqs,sse" would hide the SES tools with no explanation. */
 export function selectTools({ services, readOnly }: ToolFilter) {
   const ids = TOOL_GROUPS.map((group) => group.id);
-  // Fail instead of silently ignoring: a typo like "sqs,sse" would hide the SES tools with no explanation
   const unknown = (services ?? []).filter((id) => !ids.includes(id));
   if (unknown.length)
     throw new McpQueryError(

@@ -6,7 +6,6 @@ const BUCKET = "invoices";
 const KEY = "scans/2026-11.json";
 const KMS_KEY_ARN = "arn:aws:kms:us-east-1:000000000000:key/0b6c5e3a-7f1d-4c2b-9a8e-3d5f6a7b8c9d";
 
-// Gửi PutObject với kmsKeyId cho trước, trả input mà S3 nhận được
 async function sentInput(kmsKeyId?: string): Promise<PutObjectCommandInput> {
   const sent: PutObjectCommandInput[] = [];
   const client = {
@@ -26,7 +25,6 @@ async function sentInput(kmsKeyId?: string): Promise<PutObjectCommandInput> {
 }
 
 describe("putObject", () => {
-  // Cùng luật với upload của UI (uploadQueue.tsx): không có kmsKeyId = để bucket tự quyết
   it("sends no SSE fields when kmsKeyId is not given", async () => {
     const input = await sentInput();
     expect(input).toMatchObject({ Bucket: BUCKET, Key: KEY, ContentType: "application/json" });

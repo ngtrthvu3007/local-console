@@ -13,24 +13,21 @@ import { AWS_TEST_CREDENTIALS, awsClient, createFlociService } from "@localconso
 import { createSqsService } from "@localconsole/core/sqs";
 import type { Config } from "../config.ts";
 
-// Calls Floci directly (AWS_ENDPOINT_URL), not through the /aws proxy like the web UI
+/** Calls Floci directly (AWS_ENDPOINT_URL), not through the /aws proxy. Code.Location points at Floci's internal host, which the server can reach, so codeUrl keeps it as is. */
 export function createServices(config: Config) {
   const options = { region: config.AWS_REGION, endpoint: config.AWS_ENDPOINT_URL };
   const flociUrl = config.AWS_ENDPOINT_URL;
   const lambda = createLambdaService(awsClient(LambdaClient, options), {
     logs: createLogsService(awsClient(CloudWatchLogsClient, options)),
     secrets: createSecretsService(awsClient(SecretsManagerClient, options)),
-    // Code.Location points at Floci's internal host, which the server can reach, so keep it as is
     codeUrl: (location) => location,
   });
-  // Như useS3 của web: awsClient bỏ mất S3_CLIENT_OPTIONS (path-style, checksum)
   const s3Options = {
     region: config.AWS_REGION,
     credentials: AWS_TEST_CREDENTIALS,
     ...S3_CLIENT_OPTIONS,
   };
   const s3 = new S3Client({ ...s3Options, endpoint: config.AWS_ENDPOINT_URL });
-  // URL ký phải mở được từ máy agent nên dùng địa chỉ public của Floci
   const signer = new S3Client({ ...s3Options, endpoint: config.FLOCI_PUBLIC_URL });
 
   return {

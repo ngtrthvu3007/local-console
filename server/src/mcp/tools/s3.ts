@@ -45,7 +45,7 @@ import { bulkResult, ok, page, truncateText } from "../result.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup, UPDATES } from "../tool.ts";
 
 const bucketName = z.string().trim().min(1, "Enter a bucket name.").describe("Bucket name.");
-// Key S3 có thể có khoảng trắng ở đầu / cuối nên không trim
+/** Not trimmed: an S3 key can start or end with a space. */
 const objectKey = z.string().min(1, "Enter an object key.").describe("Full object key.");
 
 const NOTIFICATION_ARN_EXAMPLES = Object.entries(NOTIFICATION_DESTINATIONS)
@@ -60,7 +60,7 @@ interface ObjectLocation {
   key: string;
 }
 
-// HEAD 404 không có body nên SDK chỉ báo "NotFound: UnknownError": nói rõ object nào thiếu
+/** A HEAD 404 has no body, so the SDK says only "NotFound: UnknownError"; name the missing object. */
 async function whenObjectExists<T>(
   { bucket, key }: ObjectLocation,
   request: () => Promise<T>,
@@ -75,7 +75,7 @@ async function whenObjectExists<T>(
 
 const bucketQueues = new Map<string, Promise<void>>();
 
-/** Parallel read-then-save calls on one bucket would both read the old config, and the second save would drop the first rule. */
+/** Parallel read-then-save calls on one bucket (config, rules, object metadata) would both read the old state, and the second save would drop the first change. */
 async function inBucketQueue<T>(bucket: string, task: () => Promise<T>): Promise<T> {
   const result = (bucketQueues.get(bucket) ?? Promise.resolve()).then(task);
   const tail = result.then(
@@ -90,7 +90,6 @@ async function inBucketQueue<T>(bucket: string, task: () => Promise<T>): Promise
   }
 }
 
-// Chỉ MCP chặn: form UI giữ kmsKeyId ẩn khi user đổi lại encryption. Không chặn thì key bị bỏ im lặng
 const kmsKeyNeedsSseKms =
   (sseKms: string) =>
   (
@@ -105,10 +104,6 @@ const kmsKeyNeedsSseKms =
       });
   };
 
-// Tool ghi dùng schema strict: trường kiểu AWS (VersionId, ServerSideEncryption...) bị bỏ im lặng
-// thì S3 làm khác ý agent mà vẫn báo thành công
-
-// File quá MCP_MAX_FILE_BYTES đi qua console (trang object hoặc trang upload)
 const fileTooLarge = (consoleUrl: string) =>
   new Error(`File is too large for MCP, use the console: ${consoleUrl}`);
 
@@ -120,7 +115,7 @@ interface Paging {
 }
 
 interface BucketRead {
-  tab: BucketTab; // tab của console hiện dữ liệu này
+  tab: BucketTab;
   read: (s3: S3Service, bucket: string, paging: Paging) => Promise<object>;
 }
 
@@ -245,7 +240,6 @@ const readObject = defineTool({
       const listing = showVersions
         ? await s3.listVersionRows(listInput)
         : await s3.listObjectRows(listInput);
-      // Chỉ đọc trang S3 đầu (tối đa MAX_KEYS_PER_PAGE key): còn nữa thì báo để agent thu hẹp prefix / search
       const hasMore = Boolean("nextMarker" in listing ? listing.nextMarker : listing.nextToken);
 
       return ok(
@@ -291,7 +285,6 @@ const getObject = defineTool({
       const file = { key, contentType: head.ContentType, size };
       const kind = previewKind(key, head.ContentType, size);
       const isText = kind === "text" || kind === "json";
-      // Từ chối trước khi đọc body: file lớn không bao giờ vào bộ nhớ server
       if (!isText && size > MCP_MAX_FILE_BYTES) throw fileTooLarge(objectUrl);
 
       const bytes = await s3.getObjectBytes(bucket, key, versionId);
@@ -312,7 +305,6 @@ const putObject = defineTool({
     bucket: bucketName,
     key: objectKey,
     contentBase64: z.base64().describe("File content in base64."),
-    // Luật header của form metadata: AWS chỉ nhận ASCII (Node chỉ chặn ký tự ngoài Latin-1, lỗi khó hiểu)
     contentType: metadataSchema.shape.contentType
       .optional()
       .describe("Content-Type, e.g. application/json."),
@@ -368,7 +360,6 @@ const deleteObject = defineTool({
     bucket: bucketName,
     objects: z
       .array(
-        // Strict: VersionId kiểu AWS bị bỏ im lặng thì xóa nhầm bản mới nhất
         z.strictObject({
           key: objectKey,
           versionId: z.string().min(1).optional().describe("Version to delete."),
@@ -536,7 +527,6 @@ const restoreVersion = defineTool({
 const createBucket = defineTool({
   name: "s3_create_bucket",
   description: `Creates an S3 bucket, like Create bucket in the console. encryption sse-kms sets SSE-KMS as the default encryption with kmsKeyId (empty = the AWS managed key aws/s3). ${DEFAULT_ENCRYPTION_NOTE}`,
-  // Form UI có tags của TagEditor và cờ tagsValid; MCP kiểm tag bằng bucketTagsSchema thay cho TagEditor
   inputSchema: formInput(
     createBucketSchema.omit({ tags: true, tagsValid: true }).strict(),
     CREATE_BUCKET_DEFAULTS,
@@ -636,7 +626,6 @@ const createNotification = defineTool({
     const rule = await inBucketQueue(bucket, async () => {
       const current = await s3.getBucketNotifications(bucket);
       const rules = toNotificationRules(current);
-      // Parse lại với rule thật của bucket: kiểm tên trùng và chồng chéo như form UI
       const parsed = notificationSchema(rules.map(notificationRuleId), rules).parse(values);
       await s3.saveBucketNotifications(
         bucket,
