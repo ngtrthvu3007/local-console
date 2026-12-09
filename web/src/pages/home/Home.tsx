@@ -1,3 +1,4 @@
+import Alert from "@cloudscape-design/components/alert";
 import Button from "@cloudscape-design/components/button";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Grid, { type GridProps } from "@cloudscape-design/components/grid";
@@ -5,14 +6,19 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
+import { CONSOLE_IMAGE, MIN_FLOCI_VERSION, OLDER_FLOCI_IMAGE_TAG } from "@shared/constants.ts";
+import { isOlderVersion } from "@shared/version.ts";
 import { ConnectYourAgent } from "./ConnectYourAgent.tsx";
 import { ConnectYourApp } from "./ConnectYourApp.tsx";
 import { FlociCard } from "./FlociCard.tsx";
+import { HomeHelp } from "./help.tsx";
 import { RecentServices } from "./RecentServices.tsx";
 
 const FULL_WIDTH = 12;
 const MAIN_COLUMN = 8;
 const SIDE_COLUMN = 4;
+const OLDER_FLOCI_IMAGE = `${CONSOLE_IMAGE}:${OLDER_FLOCI_IMAGE_TAG}`;
 
 // Grid breakpoints follow the content width (~1110px on a 1440 screen), hence "s"
 const TWO_COLUMNS: GridProps.ElementDefinition[] = [
@@ -23,6 +29,7 @@ const TWO_COLUMNS: GridProps.ElementDefinition[] = [
 export function Home() {
   const floci = useFlociStatus();
   const config = useLoadedConfig();
+  useHelpPanel(HomeHelp);
 
   const sublines = {
     checking: "Checking Floci…",
@@ -40,14 +47,22 @@ export function Home() {
 
   return (
     <ContentLayout header={header}>
-      <Grid gridDefinition={TWO_COLUMNS}>
-        <SpaceBetween size='l'>
-          <RecentServices />
-          <ConnectYourApp />
-          <ConnectYourAgent />
-        </SpaceBetween>
-        <FlociCard />
-      </Grid>
+      <SpaceBetween size='l'>
+        {isOlderVersion(floci.version, MIN_FLOCI_VERSION) && (
+          <Alert type='warning'>
+            This console needs Floci {MIN_FLOCI_VERSION} or newer (you run {floci.version}). Upgrade
+            Floci, or use the {OLDER_FLOCI_IMAGE_TAG} image ({OLDER_FLOCI_IMAGE}).
+          </Alert>
+        )}
+        <Grid gridDefinition={TWO_COLUMNS}>
+          <SpaceBetween size='l'>
+            <RecentServices />
+            <ConnectYourApp />
+            <ConnectYourAgent />
+          </SpaceBetween>
+          <FlociCard />
+        </Grid>
+      </SpaceBetween>
     </ContentLayout>
   );
 }

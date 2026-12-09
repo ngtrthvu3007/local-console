@@ -93,6 +93,7 @@ export const test = base.extend<{ mockConsole: void }>({
                   region: "ap-southeast-1",
                   flociPublicUrl: "http://localhost:4566",
                   flociInternalUrl: "http://floci:4566",
+                  version: "dev",
                 }
               : path === "/api/health"
                 ? { status: "ok", endpoint: "http://floci:4566" }
@@ -140,7 +141,7 @@ export const test = base.extend<{ mockConsole: void }>({
           if (path.startsWith("/_aws/sns")) return route.fulfill({ json: smsInbox });
           if (path.startsWith("/_floci"))
             return route.fulfill({
-              json: { version: "2.4.0", edition: "community", services: { s3: "running" } },
+              json: { version: "2.6.0", edition: "community", services: { s3: "running" } },
             });
           if (target) {
             const payloads: Record<string, unknown> = {

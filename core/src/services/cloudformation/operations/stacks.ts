@@ -97,7 +97,6 @@ export async function listStacksWithResources(
   );
 }
 
-// Floci runs CreateStack synchronously: when it returns, the stack is in its final state
 export function deployStack(
   cloudformation: CloudFormationClient,
   { name, template }: StackTemplateInput,

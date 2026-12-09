@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -9,7 +9,14 @@ import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { KinesisClient, ListStreamsCommand } from "@aws-sdk/client-kinesis";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -28,6 +35,14 @@ const NAME_FIELD = "name";
 const openShardsText = (stream: StreamRow) =>
   stream.openShards === undefined ? NOT_AVAILABLE : pluralize(stream.openShards, "open shard");
 
+const streamsElsewhere: OtherRegions = {
+  noun: "data stream",
+  count: countIn(
+    KinesisClient,
+    async (kinesis) => (await kinesis.send(new ListStreamsCommand({}))).StreamNames?.length ?? 0,
+  ),
+};
+
 export function StreamList() {
   useBreadcrumbs(kinesisBaseCrumbs);
   const follow = useFollow();
@@ -43,12 +58,13 @@ export function StreamList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<StreamRow>(streams.data ?? [], {
+    useCollectionParams<StreamRow>(streams.data ?? [], {
       filtering: {
         empty: emptyOrError(
           streams,
           <EmptyState
             title='No data streams'
+            otherRegions={streamsElsewhere}
             description={`You don't have any data streams in ${region}.`}
             action={createButton}
           />,
@@ -143,6 +159,7 @@ export function StreamList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find data streams by name'
+            filteringAriaLabel='Find data streams by name'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

@@ -55,7 +55,7 @@ const AT_DESCRIPTION =
   "Local time in the time zone below. A time that has passed runs right away in Floci.";
 const INPUT_DESCRIPTION =
   "Placeholders like <aws.scheduler.scheduled-time> are replaced on each run.";
-const FLEXIBLE_DESCRIPTION = "Floci always fires on time.";
+const FLEXIBLE_DESCRIPTION = "Floci ignores the flexible window and fires at the scheduled time.";
 const LOCKED_TARGET_NOTE = "This target type can't be edited here.";
 const FALLBACK_TIMEZONE = "UTC";
 

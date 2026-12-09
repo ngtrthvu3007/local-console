@@ -270,7 +270,6 @@ for await (const page of paginateDescribeDBInstances({ client: rds }, {})) {
     ...mine((page.DBInstances ?? []).map((database) => database.DBInstanceIdentifier)),
   );
 }
-// Floci 2.4.0 returns everything at once, no paging needed (REST: the default limit is 25, so set it high)
 const API_LIST_LIMIT = 500;
 const restApis = (
   (await apigateway.send(new GetRestApisCommand({ limit: API_LIST_LIMIT }))).items ?? []

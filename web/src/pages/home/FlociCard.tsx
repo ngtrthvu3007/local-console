@@ -9,6 +9,7 @@ import KeyValuePairs, {
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
 import { ResetFlociModal } from "./ResetFlociModal.tsx";
 
@@ -17,6 +18,7 @@ const valueOrDash = (value?: string) =>
 
 export function FlociCard() {
   const floci = useFlociStatus();
+  const config = useLoadedConfig();
   const [resetting, setResetting] = useState(false);
 
   const statuses = {
@@ -44,6 +46,7 @@ export function FlociCard() {
     { label: "Version", value: valueOrDash(floci.version) },
     { label: "Edition", value: valueOrDash(floci.edition) },
     { label: "Services running", value: valueOrDash(servicesRunning) },
+    { label: "Console version", value: config.version },
   ];
 
   const resetButton = (

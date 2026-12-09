@@ -2,6 +2,7 @@ import {
   CloudFormationClient,
   CreateStackCommand,
   DeleteStackCommand,
+  DescribeStacksCommand,
   ListStackResourcesCommand,
 } from "@aws-sdk/client-cloudformation";
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
@@ -27,6 +28,7 @@ const names = {
 };
 const ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-e2e-cfn`;
 const EVENT_SOURCE = "lc.e2e.cfn";
+const CREATE_COMPLETE = "CREATE_COMPLETE";
 
 const template = {
   AWSTemplateFormatVersion: "2010-09-09",
@@ -127,6 +129,10 @@ test.beforeAll(async () => {
   await cloudformation.send(
     new CreateStackCommand({ StackName: stack, TemplateBody: JSON.stringify(template) }),
   );
+  await waitFor(`stack ${stack} created`, async () => {
+    const { Stacks } = await cloudformation.send(new DescribeStacksCommand({ StackName: stack }));
+    return Stacks?.[0]?.StackStatus === CREATE_COMPLETE ? true : undefined;
+  });
   const { StackResourceSummaries = [] } = await cloudformation.send(
     new ListStackResourcesCommand({ StackName: stack }),
   );
@@ -145,7 +151,7 @@ test("the stack created every resource and none was stubbed", async ({ page }) =
   }
   await page.goto(`/cloudformation/stacks/${stack}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(stack);
-  await expect(page.getByText("CREATE_COMPLETE").first()).toBeVisible();
+  await expect(page.getByText(CREATE_COMPLETE).first()).toBeVisible();
   await expect(page.getByText(/stubbed by Floci/)).toHaveCount(0);
 });
 

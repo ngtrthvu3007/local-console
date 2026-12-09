@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
@@ -10,6 +10,7 @@ import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
@@ -20,12 +21,14 @@ import { TemplatePanel } from "../components/TemplatePanel.tsx";
 import { useTemplate, useTemplates } from "../hooks/useTemplates.ts";
 import { SEARCH_PARAMS, sesRoutes } from "@localconsole/core/ses";
 import { sesBaseCrumbs } from "../routes.ts";
+import { SesHelp } from "../help.tsx";
 
 const NAME_FIELD = "TemplateName";
 const crumbs = [...sesBaseCrumbs, { text: "Templates", href: sesRoutes.templates }];
 
 export function Templates() {
   useBreadcrumbs(crumbs);
+  useHelpPanel(SesHelp);
   const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
   const templates = useTemplates();
@@ -45,15 +48,13 @@ export function Templates() {
     />,
   );
 
-  const { items, collectionProps, paginationProps, actions } = useCollection<EmailTemplateMetadata>(
-    templates.data ?? [],
-    {
+  const { items, collectionProps, paginationProps, actions } =
+    useCollectionParams<EmailTemplateMetadata>(templates.data ?? [], {
       filtering: { empty: emptyState },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: NAME_FIELD },
-    },
-  );
+    });
 
   const selected = collectionProps.selectedItems ?? [];
   const finishDelete = (names: string[]) => {

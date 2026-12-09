@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { UserPoolDescriptionType } from "@aws-sdk/client-cognito-identity-provider";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -8,7 +8,15 @@ import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
+import { createCognitoService } from "@localconsole/core/cognito";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -24,6 +32,14 @@ import { cognitoBaseCrumbs } from "../routes.ts";
 const POOL_ID_FIELD = "Id";
 const POOL_NAME_FIELD = "Name";
 
+const poolsElsewhere: OtherRegions = {
+  noun: "user pool",
+  count: countIn(
+    CognitoIdentityProviderClient,
+    async (cognito) => (await createCognitoService(cognito).listUserPools()).length,
+  ),
+};
+
 export function PoolList() {
   useBreadcrumbs(cognitoBaseCrumbs);
   const follow = useFollow();
@@ -36,13 +52,14 @@ export function PoolList() {
     pools,
     <EmptyState
       title='No user pools'
+      otherRegions={poolsElsewhere}
       description='Create a user pool to add users and test sign-in.'
       action={<Button onClick={() => setCreating(true)}>Create user pool</Button>}
     />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<UserPoolDescriptionType>(pools.data ?? [], {
+    useCollectionParams<UserPoolDescriptionType>(pools.data ?? [], {
       filtering: {
         empty: emptyState,
         noMatch: noMatchState(() => actions.setFiltering("")),
@@ -120,6 +137,7 @@ export function PoolList() {
     <TextFilter
       {...filterProps}
       filteringPlaceholder='Find user pools by name'
+      filteringAriaLabel='Find user pools by name'
       countText={`${filteredItemsCount ?? 0} matches`}
     />
   );

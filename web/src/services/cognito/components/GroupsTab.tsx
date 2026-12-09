@@ -132,6 +132,7 @@ export function GroupsTab({ poolId }: { poolId: string }) {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find by name or description'
+            filteringAriaLabel='Find by name or description'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

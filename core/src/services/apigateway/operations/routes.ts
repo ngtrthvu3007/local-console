@@ -61,9 +61,6 @@ async function createIntegration(
   return IntegrationId;
 }
 
-// Floci 2.4.0 only returns the function result to WebSocket clients when the route has both
-// RouteResponseSelectionExpression and a $default route response.
-// It can't be turned off again (Floci keeps replying after both are deleted), so only ever enable it
 const isTwoWay = (apiType: ApiType, values: RouteValues) =>
   apiType === API_TYPES.websocket && values.twoWay;
 

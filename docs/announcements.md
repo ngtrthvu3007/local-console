@@ -6,11 +6,26 @@ description: "Project news: releases, notable changes, deprecations and changes 
 
 Project news: releases, notable changes, deprecations and changes to the supported Floci version. Newest first.
 
-<!-- Add new entries below this line, newest first: "## vX.Y.Z — Title", a short paragraph, then bullets. -->
+## v1.1.0 — Floci 2.6.0, region switch and Terraform
+
+This minor release moves the console to Floci 2.6.0, finishes the 1.0.0 review and fixes what came up in the 1.0.1 trial. You'll need Floci 2.6.0 or newer; if you're staying on Floci 2.4.0, keep the `1.0` image tag (see [Supported Floci versions](./versioning#supported-floci-versions)).
+
+- **Floci 2.6.0:** notes about gaps that 2.6.0 fixed are gone (S3 default encryption, EventBridge numeric and wildcard patterns, SSM SecureString, EC2 user data output, DocumentDB restart and more). Buckets created in another region open normally. See [Limitations](./guide/limitations).
+- **Region switch:** pick a region from the top bar to browse it in this browser; your app and the MCP server keep using `AWS_REGION`. An empty list tells you when the resources live in another region.
+- **Lambda:** more test events (S3, SQS, API Gateway v1 and v2, DynamoDB Stream, SNS, EventBridge, Kinesis), "Parse body as JSON" for API Gateway style responses, environment variables on Create function, an async retry hint on Monitor, and a Triggers tab that also finds API Gateway integrations and Step Functions states.
+- **Logs:** error lines get an Error badge, "Errors only" filters to them, and JSON at the end of a line is pretty-printed.
+- **More in the services:** re-run a Step Functions execution with the same input, delete all items of a DynamoDB table (indexes, stream and TTL stay), SQS shows the original message inside an SNS envelope, KMS "Decrypt this" after Encrypt, and a warning on resources a CloudFormation stack manages.
+- **Lists:** filter, sort and page live in the URL; DynamoDB items, the SES mailbox and SQS messages let you pick the page size (and DynamoDB items the columns); the sidebar remembers its state, and data-heavy pages use the full width.
+- **Help panel:** Home and the S3, Lambda, SQS, SES and DynamoDB pages explain what they're for and how Floci differs from AWS.
+- **Terraform and OpenTofu:** a tab in "Connect your app" and a new [Terraform & OpenTofu](./guide/terraform) guide.
+- **Console version:** shown on Home and in `/api/health`.
+- **Fixes from the 1.0.1 trial:** EC2 Details show the private IP and security groups, the API Gateway Test tab no longer shows the console's own headers, Step Functions show Parameters and name Parallel branches, schedule snippets carry the time zone, input and flexible window, Escape closes the SQS Poll panel after Delete, and creating a queue, topic or function with a name in use says so instead of "Created".
+- **Delete confirmation:** deletes that ask you to type a confirmation now all take `delete`; only Reset Floci keeps `reset`.
+- **Supported Floci version:** 2.6.0 and newer (tested with 2.6.0).
 
 ## v1.0.1 — Fixes and security hardening
 
-A patch release with fixes from day-to-day use of 1.0.0, two security hardenings and a smaller image. Nothing to change in your setup.
+A patch release with fixes from day-to-day use of 1.0.0, two security hardenings and a smaller image. Nothing to change in your setup: pull the new image and you're done.
 
 - **Security:** other websites can't embed the console in a frame, and requests whose `Origin` isn't the console are rejected, also in browsers that don't send `Sec-Fetch-Site`.
 - **Fix:** search finds services by what they do (`queue`, `redis`, `bucket`), not only by name.

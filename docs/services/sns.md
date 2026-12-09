@@ -1,22 +1,22 @@
 ---
 title: "Amazon SNS"
-description: "Local Amazon SNS console for Floci. Create topics, wire them to queues, functions and HTTP endpoints, and publish test messages; text messages your app sends land in a local SMS inbox."
+description: "Local Amazon SNS console for Floci. Create topics, wire them to queues, functions and HTTP endpoints, and publish test messages. Any text messages your app sends land in a local SMS inbox."
 ---
 
 # ![](/icons/services/sns.svg) Amazon SNS
 
-Create topics, wire them to queues, functions and HTTP endpoints, and publish test messages; text messages your app sends land in a local SMS inbox.
+Create topics, wire them to queues, functions and HTTP endpoints, and publish test messages. Any text messages your app sends land in a local SMS inbox.
 
 ## Features
 
 ### Topics
 
-- List topics with type and subscription count; find them by name.
-- Create a Standard or FIFO topic, with content-based deduplication for FIFO.
+- List topics with type and subscription count; find by name.
+- Create a Standard or FIFO topic, with content-based deduplication for FIFO. A name that's taken shows an error with a link to the existing topic.
 - Encrypt messages with a KMS key you choose.
 - Delete one or several topics; the dialog warns about subscriptions that stop delivering and S3 notifications or EventBridge rules that point at them.
 - **Publish message** with a subject, body, message attributes (String or Number) and, for FIFO, message group ID and deduplication ID; the dialog stays open to publish more.
-- **Copy ARN** and a **Stack:** link to the CloudFormation stack that created the topic.
+- **Copy ARN** and a **Stack: X** link to the CloudFormation stack that created the topic.
 
 ### Subscriptions
 
@@ -37,20 +37,20 @@ Create topics, wire them to queues, functions and HTTP endpoints, and publish te
 
 - Inbox of the text messages your app sent: phone number, message and time; find by phone number or message.
 - **Auto refresh** shows new messages as they arrive.
-- **Publish text message** to any phone number, as Transactional or Promotional.
+- **Publish text message** to an E.164 phone number, as Transactional or Promotional.
 - **Delete all** text messages.
 
 ## Typical workflow
 
 1. Open **Topics** and choose **Create topic**.
-2. On the **Subscriptions** tab, choose **Create subscription** and pick a queue or function; add a filter policy if needed.
-3. Choose **Publish message**, add message attributes your filter matches, and publish.
-4. Check delivery on the queue's **Messages** tab or the function's logs.
+2. On the **Subscriptions** tab, choose **Create subscription** and pick a queue or function. Add a filter policy if you need one.
+3. Choose **Publish message**, add the message attributes your filter matches, and publish.
+4. Check that the message arrived on the queue's **Messages** tab or in the function's logs.
 
 ## Works with
 
 - [Amazon SQS](./sqs): queues subscribe to topics; the queue page lists its subscriptions.
-- [AWS Lambda](./lambda): functions subscribe to topics; topics can be async and on-failure destinations.
+- [AWS Lambda](./lambda): functions subscribe to topics; topics can be async and on-failure destinations. A function that fails is called again up to 2 times, about 1 and 2 minutes apart (checked on Floci 2.6.0); the function's **Monitor** tab says so.
 - [Amazon S3](./s3): event notifications can publish to a Standard topic.
 - [Amazon SES](./ses): configuration sets send mail events to a topic.
 - [Amazon EventBridge](./eventbridge): rules and schedules can target a topic.
@@ -61,10 +61,10 @@ Create topics, wire them to queues, functions and HTTP endpoints, and publish te
 
 ## Limitations
 
-- Floci never delivers email and SMS subscriptions (they stay pending), so the console offers SQS, Lambda and HTTP(S) subscriptions only.
-- SMS published to a topic isn't captured; publishing straight to a phone number is.
-- The SMS inbox is shared by every region, and Floci can only clear it all at once: **Delete all** deletes every text message in every region.
-- Floci calls HTTP(S) endpoints from its container, where `localhost` is Floci itself. For an app on your machine use `host.docker.internal`.
-- Floci accepts standard topic → FIFO queue and FIFO topic → Lambda or HTTP(S) subscriptions, which AWS rejects; the console blocks them.
-- Floci stores the KMS key of a topic but ignores its state: a disabled key keeps working.
-- The **Other senders** list scans every bucket, function and SES configuration set when the page opens, so it is slow with hundreds of them.
+- Floci never delivers email and SMS subscriptions (they stay pending), so the console offers only SQS, Lambda and HTTP(S) subscriptions.
+- SMS published to a topic isn't captured. Publishing straight to a phone number is.
+- The SMS inbox is shared by every region, and Floci can only clear it all at once. **Delete all** deletes every text message in every region.
+- Floci calls HTTP(S) endpoints from its container, where `localhost` is Floci itself. To reach an app on your machine, use `host.docker.internal`.
+- Floci accepts standard topic → FIFO queue and FIFO topic → Lambda or HTTP(S) subscriptions, which AWS rejects, so the console blocks them.
+- Floci stores the KMS key of a topic but ignores its state, so a disabled key keeps working.
+- The **Other senders** list scans every bucket, function and SES configuration set when the page opens, so it gets slow once you have hundreds of them.

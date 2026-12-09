@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { ParameterMetadata } from "@aws-sdk/client-ssm";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -9,7 +9,15 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { SSMClient } from "@aws-sdk/client-ssm";
+import { createSsmService } from "@localconsole/core/ssm";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -26,6 +34,11 @@ const NAME_FIELD = "Name";
 
 const nameOf = (parameter: ParameterMetadata) => parameter.Name ?? "";
 
+const parametersElsewhere: OtherRegions = {
+  noun: "parameter",
+  count: countIn(SSMClient, async (ssm) => (await createSsmService(ssm).listParameters()).length),
+};
+
 export function ParameterList() {
   useBreadcrumbs(ssmBaseCrumbs);
   const follow = useFollow();
@@ -41,12 +54,13 @@ export function ParameterList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<ParameterMetadata>(parameters.data ?? [], {
+    useCollectionParams<ParameterMetadata>(parameters.data ?? [], {
       filtering: {
         empty: emptyOrError(
           parameters,
           <EmptyState
             title='No parameters'
+            otherRegions={parametersElsewhere}
             description={`You don't have any parameters in ${region}.`}
             action={createButton}
           />,
@@ -133,6 +147,7 @@ export function ParameterList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find parameters by name or path'
+            filteringAriaLabel='Find parameters by name or path'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

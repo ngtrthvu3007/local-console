@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { Stack } from "@aws-sdk/client-cloudformation";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -8,7 +8,15 @@ import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { CloudFormationClient } from "@aws-sdk/client-cloudformation";
+import { createCloudFormationService } from "@localconsole/core/cloudformation";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -24,6 +32,15 @@ import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 
 const NAME_FIELD = "StackName";
 
+const stacksElsewhere: OtherRegions = {
+  noun: "stack",
+  count: countIn(
+    CloudFormationClient,
+    async (cloudformation) =>
+      (await createCloudFormationService(cloudformation).listStacks()).length,
+  ),
+};
+
 export function StackList() {
   useBreadcrumbs(stacksCrumbs);
   const follow = useFollow();
@@ -33,12 +50,13 @@ export function StackList() {
   const [deleting, setDeleting] = useState(false);
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<Stack>(stacks.data ?? [], {
+    useCollectionParams<Stack>(stacks.data ?? [], {
       filtering: {
         empty: emptyOrError(
           stacks,
           <EmptyState
             title='No stacks'
+            otherRegions={stacksElsewhere}
             description={`You don't have any stacks in ${region}. Deploy one with CDK or the AWS CLI, or create one here.`}
             action={
               <Button href={cloudformationRoutes.createStack} onFollow={follow}>
@@ -122,6 +140,7 @@ export function StackList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find stacks by name'
+            filteringAriaLabel='Find stacks by name'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

@@ -34,6 +34,7 @@ import {
   type RuleForm as RuleFormValues,
   SEARCH_PARAMS,
   eventbridgeRoutes,
+  usedPatternLimits,
 } from "@localconsole/core/eventbridge";
 import { useBuses } from "../hooks/useBuses.ts";
 import { usePutRule, useRule } from "../hooks/useRules.ts";
@@ -42,9 +43,6 @@ import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
 const SCHEDULE_DESCRIPTION =
   "For new schedules, EventBridge Scheduler offers time zones and one-time runs.";
-// Floci 2.4.0 doesn't match these pattern types
-const PATTERN_LIMITS =
-  "Floci 2.4.0 does not match numeric, wildcard, or array values in events. These patterns never match locally.";
 
 function initialValues(bus: string, existing?: Rule): RuleFormValues {
   return {
@@ -162,7 +160,11 @@ function RuleFormView({ bus, existing }: FormProps) {
                 label='Event pattern'
                 height={SHORT_EDITOR_HEIGHT_PX}
               />
-              <Alert type='info'>{PATTERN_LIMITS}</Alert>
+              {usedPatternLimits(eventPattern).map((limit) => (
+                <Alert key={limit} type='info'>
+                  {limit}
+                </Alert>
+              ))}
               <TestPatternSection pattern={eventPattern} />
             </SpaceBetween>
           ) : (

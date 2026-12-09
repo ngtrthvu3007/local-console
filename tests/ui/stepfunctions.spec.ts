@@ -217,11 +217,11 @@ test("opening a step shows its panel inside the screen, and closing it works", a
 
 test("the Steps table expands and collapses by keyboard", async ({ page }) => {
   await page.goto(executionPath(executionArns.ok!));
-  await expect(page.getByText("Branch #0")).toBeVisible();
+  await expect(page.getByText("Branch: First")).toBeVisible();
   const toggle = page.getByRole("button", { name: /collapse|expand/i }).first();
   await toggle.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Branch #0")).toBeHidden();
+  await expect(page.getByText("Branch: First")).toBeHidden();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Branch #0")).toBeVisible();
+  await expect(page.getByText("Branch: First")).toBeVisible();
 });

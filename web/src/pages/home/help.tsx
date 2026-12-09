@@ -1,0 +1,49 @@
+import HelpPanel from "@cloudscape-design/components/help-panel";
+import Link from "@cloudscape-design/components/link";
+import { GETTING_STARTED_URL } from "@shared/constants.ts";
+
+export function HomeHelp() {
+  return (
+    <HelpPanel
+      header={<h2>Console Home</h2>}
+      footer={
+        <Link href={GETTING_STARTED_URL} external>
+          Learn more
+        </Link>
+      }
+    >
+      <p>
+        Check that Floci is running and grab the settings your app needs to reach it. Everything in
+        the console lives in Floci, on your machine.
+      </p>
+      <h3>Common tasks</h3>
+      <ul>
+        <li>
+          Look at the <b>Floci</b> card for its status, version and how many services run.
+        </li>
+        <li>
+          Copy the environment from <b>Connect your app</b>: on host, in Docker, or for Terraform.
+        </li>
+        <li>
+          Point your coding assistant at the MCP server with <b>Connect your AI agent</b>.
+        </li>
+        <li>
+          Jump back to a service from <b>Recently visited</b>.
+        </li>
+      </ul>
+      <h3>Good to know</h3>
+      <ul>
+        <li>No sign-in and no IAM. Floci doesn't check permissions.</li>
+        <li>
+          The region chip only switches this browser. Your app and the MCP server keep{" "}
+          <code>AWS_REGION</code>.
+        </li>
+        <li>
+          <b>Reset data</b> wipes every service in every region. Run{" "}
+          <code>docker compose restart floci</code> after it to stop leftover cache, broker and
+          database containers.
+        </li>
+      </ul>
+    </HelpPanel>
+  );
+}

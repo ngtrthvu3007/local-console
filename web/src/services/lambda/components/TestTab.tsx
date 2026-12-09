@@ -13,6 +13,7 @@ import RadioGroup from "@cloudscape-design/components/radio-group";
 import SegmentedControl from "@cloudscape-design/components/segmented-control";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import Toggle from "@cloudscape-design/components/toggle";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { NOT_AVAILABLE, jsonError, prettyJson } from "@localconsole/core/shared";
@@ -27,6 +28,7 @@ import {
   type InvocationType,
   testEventNameSchema,
   type InvokeResult,
+  withParsedBody,
 } from "@localconsole/core/lambda";
 import { useInvoke } from "../hooks/useInvoke.ts";
 import { useTestEvents } from "../hooks/useTestEvents.ts";
@@ -45,7 +47,6 @@ const EMPTY_EVENT = "{}";
 
 interface Props {
   functionName: string;
-  logGroup: string;
   hasUndeployedChanges: boolean;
   onOpenMonitor: () => void;
 }
@@ -57,6 +58,8 @@ function InvokeResultView({
   result: InvokeResult;
   onOpenMonitor: () => void;
 }) {
+  const [parseBody, setParseBody] = useState(true);
+
   if (result.status === "accepted") {
     return (
       <Alert type='info' header='Invocation accepted (202)'>
@@ -70,6 +73,7 @@ function InvokeResultView({
 
   // A handler error or timeout is the invocation's result, not a console error
   const succeeded = result.status === "succeeded";
+  const parsedResponse = withParsedBody(result.response ?? "");
 
   const summary = [
     { label: "Duration", value: `${result.durationMs} ms (measured in the browser)` },
@@ -85,7 +89,17 @@ function InvokeResultView({
         <KeyValuePairs columns={RESULT_COLUMNS} items={summary} />
         {/* Stacked like the AWS Console: long log lines and stack traces get cut off side by side */}
         <FormField label='Response' stretch>
-          <CodeSnippet code={result.response} ariaLabel='Response' />
+          <SpaceBetween size='xs'>
+            {parsedResponse && (
+              <Toggle checked={parseBody} onChange={({ detail }) => setParseBody(detail.checked)}>
+                Parse body as JSON
+              </Toggle>
+            )}
+            <CodeSnippet
+              code={parsedResponse && parseBody ? parsedResponse : result.response}
+              ariaLabel='Response'
+            />
+          </SpaceBetween>
         </FormField>
         <FormField label='Log output' stretch>
           <CodeSnippet code={result.logs || "No log output."} wrap ariaLabel='Log output' />
@@ -95,12 +109,12 @@ function InvokeResultView({
   );
 }
 
-export function TestTab({ functionName, logGroup, hasUndeployedChanges, onOpenMonitor }: Props) {
+export function TestTab({ functionName, hasUndeployedChanges, onOpenMonitor }: Props) {
   const { region } = useLoadedConfig();
   const templates = eventTemplates(region);
   const testEvents = useTestEvents(functionName);
   const savedNames = Object.keys(testEvents.events).sort();
-  const invoke = useInvoke(functionName, logGroup);
+  const invoke = useInvoke(functionName);
   // Read at render time: resizing only applies on the next render
   const narrow = window.innerWidth <= PHONE_MAX_WIDTH_PX;
 

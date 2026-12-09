@@ -1,6 +1,6 @@
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -13,6 +13,7 @@ import { ActionBar, refreshAction, type BarAction } from "@shared/components/Act
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -21,12 +22,14 @@ import { BUCKET_LIST_PAGE_SIZE } from "@localconsole/core/s3";
 import { useBuckets } from "../hooks/useBuckets.ts";
 import { s3Routes } from "@localconsole/core/s3";
 import { s3BaseCrumbs } from "../routes.ts";
+import { S3Help } from "../help.tsx";
 
 const BUCKET_NAME_FIELD = "Name";
 const CREATION_DATE_FIELD = "CreationDate";
 
 export function BucketList() {
   useBreadcrumbs(s3BaseCrumbs);
+  useHelpPanel(S3Help);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();
@@ -49,7 +52,7 @@ export function BucketList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<Bucket>(buckets.data ?? [], {
+    useCollectionParams<Bucket>(buckets.data ?? [], {
       filtering: {
         empty: emptyState,
         noMatch: noMatchState(() => actions.setFiltering("")),
@@ -121,6 +124,7 @@ export function BucketList() {
     <TextFilter
       {...filterProps}
       filteringPlaceholder='Find buckets by name'
+      filteringAriaLabel='Find buckets by name'
       countText={`${filteredItemsCount ?? 0} matches`}
     />
   );

@@ -29,4 +29,31 @@ describe("scheduleSample", () => {
       expect(code).toContain('"arn:aws:sqs:r:0:q"');
     }
   });
+
+  it("copies the flexible window, timezone and input of the schedule", () => {
+    const { node, python } = scheduleSample({
+      ...schedule,
+      FlexibleTimeWindow: { Mode: "FLEXIBLE", MaximumWindowInMinutes: 15 },
+      ScheduleExpressionTimezone: "Asia/Tokyo",
+      Target: { ...schedule.Target!, Input: '{"a":1}' },
+    });
+    expect(node).toContain('FlexibleTimeWindow: { Mode: "FLEXIBLE", MaximumWindowInMinutes: 15 },');
+    expect(python).toContain(
+      'FlexibleTimeWindow={"Mode": "FLEXIBLE", "MaximumWindowInMinutes": 15},',
+    );
+    expect(node).toContain('ScheduleExpressionTimezone: "Asia/Tokyo",');
+    expect(python).toContain('ScheduleExpressionTimezone="Asia/Tokyo",');
+    expect(node).toContain('Input: "{\\"a\\":1}"');
+    expect(python).toContain('"Input": "{\\"a\\":1}"');
+  });
+
+  it("leaves out the timezone and input when the schedule has none", () => {
+    const { node, python } = scheduleSample({ ...schedule, FlexibleTimeWindow: { Mode: "OFF" } });
+    for (const code of [node, python]) {
+      expect(code).not.toContain("ScheduleExpressionTimezone");
+      expect(code).not.toContain("Input");
+    }
+    expect(node).toContain('FlexibleTimeWindow: { Mode: "OFF" },');
+    expect(python).toContain('FlexibleTimeWindow={"Mode": "OFF"},');
+  });
 });

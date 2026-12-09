@@ -10,6 +10,7 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useCreateUser } from "../hooks/useUsers.ts";
 import { mailboxHref } from "../routes.ts";
 import { createUserSchema, type CreateUserForm } from "@localconsole/core/cognito";
+import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
 
 const INITIAL_VALUES: CreateUserForm = {
   username: "",
@@ -68,7 +69,7 @@ export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
         control={form.control}
         name='phone'
         label='Phone number'
-        description="Floci doesn't send real SMS. Any number works."
+        description={SMS_NUMBER_NOTE}
         placeholder='+84901234567'
       />
       <FormInput
@@ -83,6 +84,7 @@ export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
         name='inviteEmail'
         label='Send invitation'
         text='Email'
+        description='Leave both unticked to create the user without an invitation.'
       />
       <FormCheckbox control={form.control} name='inviteSms' text='SMS' />
     </FormModal>

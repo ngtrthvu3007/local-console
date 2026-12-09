@@ -1,5 +1,5 @@
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
-import { consoleConfig, viaConsole } from "../it/helpers.ts";
+import { consoleConfig, deleteMails, viaConsole } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "./fixtures.ts";
 
 const sender = `${uniqueName("sender")}@example.com`;
@@ -58,6 +58,44 @@ test("open a sent mail: scripts stay off, links open a new tab", async ({
   await expect(popup).toHaveURL(/\/ses\/identities$/);
   await popup.close();
   dropSandboxNoise(pageErrors);
+});
+
+test("pages the mailbox and remembers the page size and search", async ({ page }) => {
+  const MAIL_COUNT = 60;
+  const batch = uniqueName("batch");
+  const ses = new SESv2Client(viaConsole((await consoleConfig()).region));
+
+  try {
+    for (let index = 0; index < MAIL_COUNT; index++)
+      await ses.send(
+        new SendEmailCommand({
+          FromEmailAddress: sender,
+          Destination: { ToAddresses: ["to@example.com"] },
+          Content: {
+            Simple: { Subject: { Data: `${batch} ${index}` }, Body: { Text: { Data: "hi" } } },
+          },
+        }),
+      );
+
+    await page.goto(`/ses/mailbox?search=${batch}`);
+    const search = page.getByRole("searchbox", { name: "Find by recipient, sender or subject" });
+    await expect(page.getByText(`${MAIL_COUNT} matches`).first()).toBeVisible();
+    const nextPage = page.getByRole("button", { name: "Next page" });
+    await expect(nextPage).toBeEnabled();
+
+    await page.getByRole("button", { name: "Preferences" }).click();
+    const preferences = page.getByRole("dialog", { name: "Preferences" });
+    await preferences.getByText("100 items").click();
+    await preferences.getByRole("button", { name: "Confirm" }).click();
+    await expect(nextPage).toBeDisabled();
+
+    await page.reload();
+    await expect(search).toHaveValue(batch);
+    await expect(page.getByText(`${MAIL_COUNT} matches`).first()).toBeVisible();
+    await expect(nextPage).toBeDisabled();
+  } finally {
+    await deleteMails((mail) => Boolean(mail.Subject?.startsWith(batch)));
+  }
 });
 
 test("delete the mail and the identity", async ({ page, pageErrors }) => {

@@ -9,8 +9,6 @@ import nested from "./fixtures/nested.json" with { type: "json" };
 import retry from "./fixtures/retry.json" with { type: "json" };
 import sync from "./fixtures/sync.json" with { type: "json" };
 
-// Real Floci 2.4.0 histories (GetExecutionHistory), one file per workflow shape.
-// Recorded by creating a state machine, calling StartExecution, then saving `events` and status.
 interface Fixture {
   status: string;
   events: unknown[];
@@ -35,13 +33,13 @@ describe("buildSteps on real Floci histories", () => {
   it("nests a Map inside a Parallel branch", () => {
     expect(tree(nested)).toEqual([
       "Par succeeded",
-      "  Branch #0 succeeded",
+      "  Branch: M succeeded",
       "    M succeeded",
       "      Iteration #0 succeeded",
       "        In succeeded",
       "      Iteration #1 succeeded",
       "        In succeeded",
-      "  Branch #1 succeeded",
+      "  Branch: Solo succeeded",
       "    Solo succeeded",
     ]);
   });
@@ -53,9 +51,9 @@ describe("buildSteps on real Floci histories", () => {
       "M succeeded",
       "  Iteration #0 succeeded",
       "    Par succeeded",
-      "      Branch #0 succeeded",
+      "      Branch: A succeeded",
       "        A succeeded",
-      "      Branch #1 succeeded",
+      "      Branch: B succeeded",
     ]);
     expect(lines.filter((line) => line.includes("Iteration"))).toHaveLength(2);
   });

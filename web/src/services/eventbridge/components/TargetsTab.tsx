@@ -30,6 +30,7 @@ const columns: TableProps.ColumnDefinition<Target>[] = [
       <TargetResource
         arn={target.Arn ?? ""}
         ecsTaskDefinition={target.EcsParameters?.TaskDefinitionArn}
+        rule
       />
     ),
   },

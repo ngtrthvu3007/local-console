@@ -14,12 +14,14 @@ import { useFamilies, useRevisions } from "../hooks/useTaskDefinitions.ts";
 interface Props<TValues extends FieldValues> {
   control: Control<TValues, unknown, FieldValues>;
   names: { family: Path<TValues>; revision: Path<TValues> };
+  description?: string;
 }
 
 // An Inactive revision already in use stays in the list (editing an existing service / schedule)
 export function TaskDefinitionFields<TValues extends FieldValues>({
   control,
   names,
+  description,
 }: Props<TValues>) {
   const families = useFamilies(STATUS.active);
   const family: string = useWatch({ control, name: names.family }) ?? "";
@@ -44,6 +46,7 @@ export function TaskDefinitionFields<TValues extends FieldValues>({
         control={control}
         name={names.family}
         label='Task definition'
+        description={description}
         placeholder='Choose a task definition'
         empty='No active task definitions'
         options={(families.data ?? []).map((name) => ({ value: name }))}

@@ -31,11 +31,11 @@ features:
   - icon:
       src: /icons/features/wired.svg
     title: Wired like AWS
-    details: S3 notifications, queue and stream triggers, SNS fan-out. Connected resources link to each other, and references to deleted resources are flagged.
+    details: S3 notifications, queue and stream triggers, SNS fan-out. Connected resources link to each other, and you'll see when something points at a resource that's gone.
   - icon:
       src: /icons/features/errors.svg
     title: Error paths you can see
-    details: A mailbox of every email sent, peek at queue messages without consuming them, dead-letter queues and redrive, stack resources Floci stubbed.
+    details: Read every email your app sent, peek at queue messages without consuming them, redrive dead-letter queues and spot stack resources Floci only stubbed.
   - icon:
       src: /icons/features/mcp.svg
     title: MCP server built in
@@ -47,7 +47,7 @@ features:
   - icon:
       src: /icons/features/news.svg
     title: Announcements
-    details: Releases, notable changes and the supported Floci version.
+    details: What's new in each release, and which Floci version to run.
     link: /announcements
     linkText: Read the news
 ---

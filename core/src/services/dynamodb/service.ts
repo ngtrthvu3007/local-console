@@ -1,6 +1,7 @@
 import type { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { bindClient } from "#shared/utils/bindClient.ts";
 import {
+  deleteAllItems,
   deleteItems,
   getItem,
   importItems,
@@ -24,6 +25,7 @@ export const createDynamoDbService = (dynamodb: DynamoDBClient) =>
     getItem,
     putItem,
     deleteItems,
+    deleteAllItems,
     importItems,
     scanAllItems,
   });

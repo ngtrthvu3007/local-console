@@ -28,7 +28,7 @@ const brokerParams = z.object({ broker: z.string().min(1) });
 const nameParams = brokerParams.extend({ name: z.string().min(1) });
 
 // Bridge to the RabbitMQ management API: the browser is blocked by CORS and needs credentials
-export function rabbitRouter(callRabbit: CallRabbit): Router {
+export function rabbitRouter(callRabbitFor: (request: Request) => CallRabbit): Router {
   const router = Router();
   router.use(express.json({ limit: BODY_LIMIT }));
 
@@ -44,6 +44,7 @@ export function rabbitRouter(callRabbit: CallRabbit): Router {
       );
     }
 
+    const callRabbit = callRabbitFor(request);
     return (path, init) => callRabbit(broker, authorization, path, init);
   }
 

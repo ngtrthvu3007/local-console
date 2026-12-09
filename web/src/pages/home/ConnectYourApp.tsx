@@ -6,6 +6,7 @@ import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { TerminalBlock } from "@shared/components/TerminalBlock.tsx";
 import { AWS_TEST_CREDENTIALS } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { terraformSnippet } from "./terraform.ts";
 
 // SDK v3 reads AWS_REGION but boto3 only AWS_DEFAULT_REGION (NoRegionError otherwise): set both
 const environmentFor = (endpoint: string, region: string) =>
@@ -18,6 +19,7 @@ const environmentFor = (endpoint: string, region: string) =>
   ].join("\n");
 
 const COPY_ENVIRONMENT_LABEL = "Copy environment variables";
+const COPY_TERRAFORM_LABEL = "Copy Terraform snippet";
 
 // Tabs have no content padding, so add the gap below the tab bar here
 export function TabCodeBlock({
@@ -62,6 +64,17 @@ export function ConnectYourApp() {
         <TabCodeBlock
           code={environmentFor(config.flociInternalUrl, config.region)}
           note='The service must be on the same Compose network as Floci.'
+        />
+      ),
+    },
+    {
+      id: "terraform",
+      label: "Terraform / OpenTofu",
+      content: (
+        <TabCodeBlock
+          code={terraformSnippet(config.region, config.flociPublicUrl)}
+          copyLabel={COPY_TERRAFORM_LABEL}
+          note='OpenTofu reads the same settings; run tofu apply instead.'
         />
       ),
     },

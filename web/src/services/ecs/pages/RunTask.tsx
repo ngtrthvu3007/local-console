@@ -163,7 +163,7 @@ export function RunTask() {
   return (
     <FormPage
       title='Run task'
-      description='Floci runs each task as Docker containers on Fargate. The first run of an image waits for the pull.'
+      description='Floci runs each task as Docker containers on Fargate. A task whose image fails to pull stops with the reason shown on the task page.'
       cancelHref={backHref}
       actionText='Run task'
       loading={runTask.isPending}

@@ -17,6 +17,7 @@ import { expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 const rule = uniqueName("rule");
 const queue = uniqueName("queue");
 const SOURCE = "lc.e2e";
+const ANYTHING_BUT_WILDCARD_NOTE = /never matches anything-but with wildcard/;
 
 test.describe.configure({ mode: "serial" });
 
@@ -50,7 +51,11 @@ test("create a rule, reject a bad pattern, test the pattern", async ({ page }) =
   await page.getByRole("button", { name: "Create rule" }).click();
   await expect(page.getByText(/Invalid JSON/).first()).toBeVisible();
 
+  await setEditor(page, `{"source": [{"anything-but": {"wildcard": "lc.*"}}]}`);
+  await expect(page.getByText(ANYTHING_BUT_WILDCARD_NOTE)).toBeVisible();
+
   await setEditor(page, `{"source": ["${SOURCE}"]}`);
+  await expect(page.getByText(ANYTHING_BUT_WILDCARD_NOTE)).toHaveCount(0);
   await page.getByText("Test pattern").click();
   await setEditor(page, `{"source": "${SOURCE}", "detail-type": "OrderCreated", "detail": {}}`, 1);
   await page.getByRole("button", { name: "Test", exact: true }).click();

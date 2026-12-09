@@ -5,7 +5,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CONFIRM_PERMANENT_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatBytes, formatDate } from "@localconsole/core/shared";
@@ -137,7 +137,7 @@ export function ObjectVersions({ bucket, objectKey }: { bucket: string; objectKe
       <ConfirmModal
         visible={confirmingDelete}
         header='Permanently delete this version?'
-        confirmText={CONFIRM_PERMANENT_DELETE}
+        confirmText={CONFIRM_DELETE}
         actionText='Delete'
         loading={deleteVersions.isPending}
         onDismiss={() => setConfirmingDelete(false)}

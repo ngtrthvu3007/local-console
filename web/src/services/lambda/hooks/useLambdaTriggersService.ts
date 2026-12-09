@@ -6,6 +6,7 @@ import { useEventBridgeService } from "../../eventbridge/hooks/useEventBridgeSer
 import { useS3Service } from "../../s3/hooks/useS3Service.ts";
 import { useSecretsService } from "../../secretsmanager/hooks/useSecretsService.ts";
 import { useSnsService } from "../../sns/hooks/useSnsService.ts";
+import { useStepFunctionsService } from "../../stepfunctions/hooks/useStepFunctionsService.ts";
 import { useLambdaService } from "./useLambdaService.ts";
 
 export function useLambdaTriggersService() {
@@ -16,10 +17,20 @@ export function useLambdaTriggersService() {
   const cognito = useCognitoService();
   const apigateway = useApiGatewayService();
   const secrets = useSecretsService();
+  const stepfunctions = useStepFunctionsService();
 
   return useMemo(
     () =>
-      createLambdaTriggersService({ lambda, s3, sns, eventbridge, cognito, apigateway, secrets }),
-    [lambda, s3, sns, eventbridge, cognito, apigateway, secrets],
+      createLambdaTriggersService({
+        lambda,
+        s3,
+        sns,
+        eventbridge,
+        cognito,
+        apigateway,
+        secrets,
+        stepfunctions,
+      }),
+    [lambda, s3, sns, eventbridge, cognito, apigateway, secrets, stepfunctions],
   );
 }

@@ -7,18 +7,35 @@ import {
   DisableRuleCommand,
   EnableRuleCommand,
   EventBridgeClient,
+  PutEventsCommand,
   PutRuleCommand,
+  PutTargetsCommand,
+  RemoveTargetsCommand,
   TestEventPatternCommand,
 } from "@aws-sdk/client-eventbridge";
-import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole } from "./helpers.ts";
+import {
+  CreateStreamCommand,
+  DeleteStreamCommand,
+  DescribeStreamCommand,
+  GetRecordsCommand,
+  GetShardIteratorCommand,
+  KinesisClient,
+} from "@aws-sdk/client-kinesis";
+import { NodeHttpHandler } from "@smithy/node-http-handler";
+import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
 const ruleName = uniqueName("rule");
 const scheduleRuleName = uniqueName("sched");
 const busName = uniqueName("rbus");
+const kinesisRuleName = uniqueName("kin-rule");
+const streamName = uniqueName("kin-stream");
+const KINESIS_SOURCE = "lc.it.kinesis";
+const KINESIS_TARGET_ID = "stream";
 const ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-role`;
 
 let region: string;
 let events: EventBridgeClient;
+let kinesis: KinesisClient;
 
 // Same as the console's wrapSampleEvent: TestEventPattern requires every envelope field
 const envelope = (event: object) =>
@@ -44,6 +61,7 @@ const test = async (pattern: object, event: object) =>
 beforeAll(async () => {
   region = (await consoleConfig()).region;
   events = new EventBridgeClient(viaConsole(region));
+  kinesis = new KinesisClient({ ...viaConsole(region), requestHandler: new NodeHttpHandler() });
   await events.send(new CreateEventBusCommand({ Name: busName }));
 });
 
@@ -54,6 +72,11 @@ afterAll(async () => {
     .send(new DeleteRuleCommand({ Name: ruleName, EventBusName: busName }))
     .catch(() => {});
   await events.send(new DeleteEventBusCommand({ Name: busName })).catch(() => {});
+  await events
+    .send(new RemoveTargetsCommand({ Rule: kinesisRuleName, Ids: [KINESIS_TARGET_ID] }))
+    .catch(() => {});
+  await events.send(new DeleteRuleCommand({ Name: kinesisRuleName })).catch(() => {});
+  await kinesis.send(new DeleteStreamCommand({ StreamName: streamName })).catch(() => {});
 });
 
 describe("TestEventPattern", () => {
@@ -72,10 +95,18 @@ describe("TestEventPattern", () => {
     expect(await test({ detail: { order: { status: ["new"] } } }, event)).toBe(false);
   });
 
-  // Floci 2.4.0 doesn't do numeric matching
-  it("never matches numeric operators on Floci 2.4.0", async () => {
-    const event = { source: "lc.it", "detail-type": "X", detail: { amount: 150 } };
-    expect(await test({ detail: { amount: [{ numeric: [">", 100] }] } }, event)).toBe(false);
+  it("matches numeric operators", async () => {
+    const pattern = { detail: { n: [{ numeric: [">", 0, "<=", 5] }] } };
+    const event = (n: number) => ({ source: "lc.it", "detail-type": "X", detail: { n } });
+    expect(await test(pattern, event(3))).toBe(true);
+    expect(await test(pattern, event(6))).toBe(false);
+  });
+
+  it("matches wildcard patterns", async () => {
+    const pattern = { detail: { name: [{ wildcard: "a*" }] } };
+    const event = (name: string) => ({ source: "lc.it", "detail-type": "X", detail: { name } });
+    expect(await test(pattern, event("abc"))).toBe(true);
+    expect(await test(pattern, event("xbc"))).toBe(false);
   });
 });
 
@@ -139,5 +170,50 @@ describe("rule on a custom bus", () => {
       new DescribeRuleCommand({ Name: ruleName, EventBusName: busName }),
     );
     expect(rule.Name).toBe(ruleName);
+  });
+});
+
+describe("rule with a Kinesis target", () => {
+  it("delivers a matching event to the stream", async () => {
+    await kinesis.send(new CreateStreamCommand({ StreamName: streamName, ShardCount: 1 }));
+    const stream = await waitFor("stream active", async () => {
+      const { StreamDescription } = await kinesis.send(
+        new DescribeStreamCommand({ StreamName: streamName }),
+      );
+      return StreamDescription?.StreamStatus === "ACTIVE" ? StreamDescription : undefined;
+    });
+    await events.send(
+      new PutRuleCommand({
+        Name: kinesisRuleName,
+        EventPattern: JSON.stringify({ source: [KINESIS_SOURCE] }),
+      }),
+    );
+    await events.send(
+      new PutTargetsCommand({
+        Rule: kinesisRuleName,
+        Targets: [{ Id: KINESIS_TARGET_ID, Arn: stream.StreamARN }],
+      }),
+    );
+
+    const marker = uniqueName("evt");
+    await events.send(
+      new PutEventsCommand({
+        Entries: [{ Source: KINESIS_SOURCE, DetailType: "X", Detail: JSON.stringify({ marker }) }],
+      }),
+    );
+
+    const { ShardIterator } = await kinesis.send(
+      new GetShardIteratorCommand({
+        StreamName: streamName,
+        ShardId: stream.Shards?.[0]?.ShardId,
+        ShardIteratorType: "TRIM_HORIZON",
+      }),
+    );
+    const data = await waitFor("event in the stream", async () => {
+      const { Records = [] } = await kinesis.send(new GetRecordsCommand({ ShardIterator }));
+      const texts = Records.map((record) => new TextDecoder().decode(record.Data));
+      return texts.find((text) => text.includes(marker));
+    });
+    expect(JSON.parse(data)).toMatchObject({ source: KINESIS_SOURCE, detail: { marker } });
   });
 });

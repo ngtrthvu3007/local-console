@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router";
-import { useCollection } from "@cloudscape-design/collection-hooks";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
+import CollectionPreferences from "@cloudscape-design/components/collection-preferences";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
@@ -13,19 +12,30 @@ import Toggle from "@cloudscape-design/components/toggle";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { SESv2Client } from "@aws-sdk/client-sesv2";
+import { proxyEndpoint, countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
+import { useFullWidth } from "@shared/hooks/useFullWidth.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
+import { useTablePreferences } from "@shared/hooks/useTablePreferences.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteEmailsModal } from "../components/DeleteEmailsModal.tsx";
 import { EmailPanel } from "../components/EmailPanel.tsx";
 import {
   ADDRESS_SEPARATOR,
+  createSesService,
   NO_SUBJECT,
   matchesSearch,
   recipientsOf,
@@ -36,9 +46,11 @@ import {
 } from "@localconsole/core/ses";
 import { useEmailContent, useMailbox, useMimeFields } from "../hooks/useMailbox.ts";
 import { sesBaseCrumbs } from "../routes.ts";
+import { SesHelp } from "../help.tsx";
 
 const ID_FIELD = "Id";
 const ATTACHMENT_ICON = "📎";
+const PREFERENCES_KEY = "ses-mailbox";
 type DeleteTarget = { emails: readonly Email[]; all: boolean };
 
 const crumbs = [...sesBaseCrumbs, { text: "Mailbox", href: sesRoutes.mailbox }];
@@ -73,11 +85,22 @@ function SubjectCell({ email }: { email: Email }) {
   );
 }
 
+const emailsElsewhere: OtherRegions = {
+  noun: "email",
+  count: countIn(
+    SESv2Client,
+    async (ses, region) =>
+      (await createSesService(ses, { flociUrl: proxyEndpoint(), region }).listEmails()).length,
+  ),
+};
+
 export function Mailbox() {
   useBreadcrumbs(crumbs);
+  useHelpPanel(SesHelp);
+  useFullWidth();
   const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const preferences = useTablePreferences(PREFERENCES_KEY);
   const opened = useOpenParam(SEARCH_PARAMS.email);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const mailbox = useMailbox(autoRefresh);
@@ -91,36 +114,27 @@ export function Mailbox() {
     mailbox,
     <EmptyState
       title='No emails yet'
+      otherRegions={emailsElsewhere}
       description='Emails your app sends through SES show up here.'
     />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<Email>(emails ?? [], {
-      filtering: {
-        defaultFilteringText: searchParams.get(SEARCH_PARAMS.search) ?? "",
-        empty: emptyState,
-        noMatch: noMatchState(() => {
-          actions.setFiltering("");
-          deleteParam(SEARCH_PARAMS.search);
-        }),
-        filteringFunction: matchesSearch,
+    useCollectionParams<Email>(
+      emails ?? [],
+      {
+        filtering: {
+          empty: emptyState,
+          noMatch: noMatchState(() => actions.setFiltering("")),
+          filteringFunction: matchesSearch,
+        },
+        pagination: { pageSize: preferences.pageSize },
+        selection: { trackBy: ID_FIELD },
       },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
-      selection: { trackBy: ID_FIELD },
-    });
+      SEARCH_PARAMS.search,
+    );
 
   const selected = collectionProps.selectedItems ?? [];
-
-  const deleteParam = (name: string) =>
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete(name);
-        return next;
-      },
-      { replace: true },
-    );
 
   const finishDelete = (deleted: readonly Email[]) => {
     setDeleteTarget(null);
@@ -275,10 +289,12 @@ export function Mailbox() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find by recipient, sender or subject'
+            filteringAriaLabel='Find by recipient, sender or subject'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }
         pagination={<Pagination {...paginationProps} />}
+        preferences={<CollectionPreferences {...preferences.preferencesProps()} />}
       />
       {deleteTarget && (
         <DeleteEmailsModal

@@ -259,6 +259,7 @@ export function KeysTab({ cluster, keyCount }: Props) {
   ) : (
     <EmptyState
       title='This database is empty.'
+      description="Floci doesn't keep cache data across restarts."
       action={<Button onClick={() => setModal("create")}>Create key</Button>}
     />
   );
@@ -352,7 +353,7 @@ export function KeysTab({ cluster, keyCount }: Props) {
       <ConfirmModal
         visible={modal === "flush"}
         header={`Flush ${clusterId}?`}
-        confirmText={clusterId}
+        confirmText={CONFIRM_DELETE}
         actionText='Flush'
         loading={flush.isPending}
         onConfirm={confirmFlush}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -8,7 +8,14 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { ListTopicsCommand, SNSClient } from "@aws-sdk/client-sns";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -22,6 +29,14 @@ import { snsRoutes, topicTypeLabel, type Topic } from "@localconsole/core/sns";
 import { snsBaseCrumbs } from "../routes.ts";
 
 const TOPIC_NAME_FIELD = "name";
+
+const topicsElsewhere: OtherRegions = {
+  noun: "topic",
+  count: countIn(
+    SNSClient,
+    async (sns) => (await sns.send(new ListTopicsCommand({}))).Topics?.length ?? 0,
+  ),
+};
 
 export function TopicList() {
   useBreadcrumbs(snsBaseCrumbs);
@@ -41,13 +56,14 @@ export function TopicList() {
     topics,
     <EmptyState
       title='No topics'
+      otherRegions={topicsElsewhere}
       description={`You don't have any topics in ${region}.`}
       action={createButton}
     />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<Topic>(topics.data ?? [], {
+    useCollectionParams<Topic>(topics.data ?? [], {
       filtering: {
         empty: emptyState,
         noMatch: noMatchState(() => actions.setFiltering("")),
@@ -119,6 +135,7 @@ export function TopicList() {
     <TextFilter
       {...filterProps}
       filteringPlaceholder='Find topics by name'
+      filteringAriaLabel='Find topics by name'
       countText={`${filteredItemsCount ?? 0} matches`}
     />
   );

@@ -24,6 +24,8 @@ import {
 } from "@localconsole/core/ses";
 import { useAddDestination } from "../hooks/useConfigurationSets.ts";
 
+const EVENT_TYPES_DESCRIPTION =
+  "Reject and delivery delay events are not emitted locally. Floci sends Delivery and Bounce events only for SES simulator addresses such as success@simulator.amazonses.com.";
 const EVENT_TYPE_OPTIONS = Object.entries(EVENT_TYPE_LABELS).map(([value, label]) => ({
   value,
   label,
@@ -96,7 +98,7 @@ export function AddDestinationModal({ set, onDismiss }: Props) {
         name='eventTypes'
         label='Event types'
         placeholder='Choose event types'
-        description='Reject and delivery delay events are not emitted locally.'
+        description={EVENT_TYPES_DESCRIPTION}
         options={EVENT_TYPE_OPTIONS}
       />
       <FormTiles control={form.control} name='kind' label='Send events to' items={KIND_ITEMS} />

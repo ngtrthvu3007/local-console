@@ -52,6 +52,8 @@ export const INTEGRATION_LABELS = {
 // fetch rejects a body on GET / HEAD
 export const BODYLESS_METHODS = ["GET", "HEAD"];
 export const NO_STAGE_HINT = "Create a stage to test this method.";
+export const AUTHORIZER_TEST_NOTE =
+  "The method's authorizer runs: add the Authorization header it expects.";
 export const LAMBDA_LOGS_LABEL = "Lambda logs: ";
 export const MONITOR_SUFFIX = " › Monitor";
 export const EMPTY_BODY_TEXT = "No body.";
@@ -59,7 +61,6 @@ export const EMPTY_BODY_TEXT = "No body.";
 export const AUTH_NONE = "NONE";
 export const AUTH_IAM = "AWS_IAM";
 export const AUTH_CUSTOM = "CUSTOM";
-// Floci 2.4.0 returns 403 MissingAuthenticationToken for unsigned calls
 export const IAM_NOTE =
   "Floci checks the signature, not IAM policies. Test sends unsigned requests.";
 export const AUTHORIZER_TYPE_LABELS: Partial<Record<string, string>> = {
@@ -136,13 +137,16 @@ export const CONNECT_ROUTE = "$connect";
 export const DISCONNECT_ROUTE = "$disconnect";
 export const TWO_WAY_LOCKED =
   "Floci keeps replying once this is on. To stop, delete the route and create it again.";
+export const SELECTION_EXPRESSION_REPLIES =
+  "Floci 2.6.0 also replies when the route only has a route selection expression.";
 export const AUTHORIZER_TYPES_BY_API = {
   REST: [AUTHORIZER_TYPES.token, AUTHORIZER_TYPES.request, AUTHORIZER_TYPES.cognito],
   HTTP: [AUTHORIZER_TYPES.request, AUTHORIZER_TYPES.jwt],
   WebSocket: [AUTHORIZER_TYPES.request],
 } as const;
-// Floci 2.4.0 rejects patching /providerARNs
 export const POOL_LOCKED = "Floci can't change the user pool. Create a new authorizer instead.";
+export const ACCESS_TOKEN_NOTE =
+  "Floci 2.6.0 also accepts access tokens; AWS accepts only ID tokens unless the method has OAuth scopes.";
 // Route key HTTP: "<METHOD> <path>"
 export const ROUTE_KEY_SEPARATOR = " ";
 export const MISSING_AUTHORIZER = "This authorizer no longer exists. Choose another one.";

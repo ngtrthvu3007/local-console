@@ -13,7 +13,6 @@ import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
-  DEFAULT_ENCRYPTION_NOTE,
   ENCRYPTION_TYPES,
   S3_KEY_SERVICE,
   BUCKET_NAME_MAX_LENGTH,
@@ -116,13 +115,7 @@ export function CreateBucket() {
         >
           <FormRadioGroup control={form.control} name='versioning' items={VERSIONING_ITEMS} />
         </Container>
-        <Container
-          header={
-            <Header variant='h2' description={DEFAULT_ENCRYPTION_NOTE}>
-              Default encryption
-            </Header>
-          }
-        >
+        <Container header={<Header variant='h2'>Default encryption</Header>}>
           <SpaceBetween size='l'>
             <FormRadioGroup control={form.control} name='encryption' items={ENCRYPTION_ITEMS} />
             {encryption === ENCRYPTION_TYPES.sseKms && (

@@ -7,9 +7,9 @@ description: "Local Console is also a Model Context Protocol (MCP) server, so a 
 Local Console is also a [Model Context Protocol](https://modelcontextprotocol.io) server, so a coding assistant can read and change your local AWS for you: _"create a FIFO queue `orders.fifo` with a dead-letter queue"_, _"show the last email sent to `a@example.com`"_.
 
 - **Endpoint:** `http://localhost:3701/mcp` (Streamable HTTP).
-- **Nothing to install, no token.** The console container must be running.
-- **Same checks as the console.** Tool inputs are validated with the rules of the console forms, and errors come back with the same messages.
-- **See the result.** Each tool returns a `consoleUrl` that opens the resource in the console.
+- **Nothing to install, no token.** It's ready as soon as the console container is running.
+- **Same checks as the console.** Tool inputs go through the same rules as the console forms, and errors come back with the same messages.
+- **See the result.** Each tool returns a `consoleUrl`, so you can open the resource in the console and check what happened.
 
 ::: tip
 Console Home has a **Connect your AI agent** card with these settings, filled in with the address you opened the console on.
@@ -17,7 +17,7 @@ Console Home has a **Connect your AI agent** card with these settings, filled in
 
 ## Connect a client
 
-Use `localhost` in the URL: the server rejects other hostnames.
+Use `localhost` in the URL, because the server rejects other hostnames.
 
 ::: code-group
 
@@ -40,7 +40,7 @@ url = "http://localhost:3701/mcp"
 
 :::
 
-Other clients (GitHub Copilot, Cline, Continue…): add an HTTP MCP server with the same URL.
+Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP server with the same URL.
 
 ## Query parameters
 
@@ -50,7 +50,7 @@ Other clients (GitHub Copilot, Cline, Continue…): add an HTTP MCP server with 
 | `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.       |
 | both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                    |
 
-Without `services`, every group except `reset` is on. An unknown group name is rejected with the list of valid groups, so a typo doesn't silently hide tools.
+If you leave out `services`, every group except `reset` is on. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
 
 ## Tools
 
@@ -100,12 +100,12 @@ Without `services`, every group except `reset` is on. An unknown group name is r
 | ------------------ | :-------: | --------------------------------------------------------------- |
 | `floci_reset_data` |           | Delete all data of every service in Floci, like **Reset data**. |
 
-`floci_reset_data` is only available when you ask for it explicitly with `?services=reset` (add other groups as needed, e.g. `?services=sqs,ses,reset`). It is never available with `read_only=true`.
+`floci_reset_data` wipes everything, so it's only there when you ask for it with `?services=reset`. Add the other groups you need, for example `?services=sqs,ses,reset`. It's never available with `read_only=true`.
 
 ## Good to know
 
 - **Lists are paged**: up to 50 items per page, with `limit` and `nextToken`. Long message and email bodies are cut at 20,000 characters.
 - **App data is data.** Tools that return message or email content remind the client not to follow instructions found in it.
 - **Floci down?** Tools answer with the command to start it.
-- **Files:** upload and download objects in the console UI; the MCP server has no file tools.
-- **Same region** as the console (`AWS_REGION`).
+- **Files:** the MCP server has no file tools, so upload and download objects in the console.
+- **Region:** the MCP server always uses `AWS_REGION`, not the region you picked in the browser.

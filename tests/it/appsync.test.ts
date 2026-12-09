@@ -264,7 +264,7 @@ describe("appsync", () => {
     ).resolves.toBeDefined();
   });
 
-  it("takes a Cognito token only as Bearer, and IAM signed for Floci's host through the proxy", async () => {
+  it("takes a Cognito token with or without Bearer, and IAM signed for Floci's host through the proxy", async () => {
     const { region, flociInternalUrl } = await consoleConfig();
     const cognito = new CognitoIdentityProviderClient(viaConsole(region));
     const pool =
@@ -311,10 +311,9 @@ describe("appsync", () => {
         });
 
       const token = AuthenticationResult?.IdToken ?? "";
-      expect((await post({ authorization: token })).status).toBe(HTTP_UNAUTHORIZED);
-      expect(await (await post({ authorization: `Bearer ${token}` })).json()).toEqual({
-        data: { hello: "hi" },
-      });
+      for (const authorization of [token, `Bearer ${token}`]) {
+        expect(await (await post({ authorization })).json()).toEqual({ data: { hello: "hi" } });
+      }
 
       const signingUrl = new URL(graphqlUri.pathname, flociInternalUrl);
       const signer = new SignatureV4({

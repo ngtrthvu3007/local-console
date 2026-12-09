@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { Instance } from "@aws-sdk/client-ec2";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -11,7 +11,15 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { EC2Client } from "@aws-sdk/client-ec2";
+import { createEc2Service } from "@localconsole/core/ec2";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -40,6 +48,11 @@ const matchesText = (instance: Instance, text: string) => {
   );
 };
 
+const instancesElsewhere: OtherRegions = {
+  noun: "instance",
+  count: countIn(EC2Client, async (ec2) => (await createEc2Service(ec2).listInstances()).length),
+};
+
 export function InstanceList() {
   useBreadcrumbs(ec2BaseCrumbs);
   const follow = useFollow();
@@ -55,12 +68,13 @@ export function InstanceList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<Instance>(instances.data ?? [], {
+    useCollectionParams<Instance>(instances.data ?? [], {
       filtering: {
         empty: emptyOrError(
           instances,
           <EmptyState
             title='No instances'
+            otherRegions={instancesElsewhere}
             description='Launch an instance, or create one with CDK, then refresh.'
             action={launchButton}
           />,
@@ -171,6 +185,7 @@ export function InstanceList() {
             <TextFilter
               {...filterProps}
               filteringPlaceholder='Find instances by name or ID'
+              filteringAriaLabel='Find instances by name or ID'
               countText={`${filteredItemsCount ?? 0} matches`}
             />
             <Select
