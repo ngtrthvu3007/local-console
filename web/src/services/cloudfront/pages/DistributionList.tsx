@@ -8,7 +8,7 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import { containsText, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -28,12 +28,8 @@ const ORIGIN_SEPARATOR = ", ";
 const originDomains = (summary: DistributionSummary) =>
   (summary.Origins?.Items ?? []).map((origin) => origin.DomainName ?? "");
 
-const matchesText = (summary: DistributionSummary, text: string) => {
-  const query = text.toLowerCase();
-  return [summary.Id ?? "", summary.Comment ?? "", ...originDomains(summary)].some((value) =>
-    value.toLowerCase().includes(query),
-  );
-};
+const matchesText = (summary: DistributionSummary, text: string) =>
+  containsText([summary.Id, summary.Comment, ...originDomains(summary)], text);
 
 export function DistributionList() {
   useBreadcrumbs(cloudfrontBaseCrumbs);

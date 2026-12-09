@@ -13,7 +13,7 @@ import { ActionBar, refreshAction, type BarAction } from "@shared/components/Act
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -68,14 +68,9 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
           setStatus(ANY_STATUS);
         }),
         // Filter status here, not beforehand: Cloudscape shows noMatch instead of empty only while the source list has rows
-        filteringFunction: (user, text) => {
-          const needle = text.toLowerCase();
-
-          return (
-            (status === ANY_STATUS || user.UserStatus === status) &&
-            [user.Username, emailOf(user)].some((value) => value?.toLowerCase().includes(needle))
-          );
-        },
+        filteringFunction: (user, text) =>
+          (status === ANY_STATUS || user.UserStatus === status) &&
+          containsText([user.Username, emailOf(user)], text),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: USERNAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },

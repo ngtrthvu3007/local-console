@@ -30,15 +30,14 @@ import {
   keyUsageLabel,
   kmsRoutes,
 } from "@localconsole/core/kms";
+import { containsText } from "@localconsole/core/shared";
 import { useKeys, type KeyRow } from "../hooks/useKeys.ts";
 import { kmsBaseCrumbs } from "../routes.ts";
 
 const keyIdOfRow = (row: KeyRow) => row.meta.KeyId ?? "";
 
-const matchesText = (row: KeyRow, text: string) => {
-  const query = text.toLowerCase();
-  return [keyIdOfRow(row), ...row.aliases].some((value) => value.toLowerCase().includes(query));
-};
+const matchesText = (row: KeyRow, text: string) =>
+  containsText([keyIdOfRow(row), ...row.aliases], text);
 
 const PAGES: Record<KeyManager, { title: string; description: string; crumb: string }> = {
   CUSTOMER: {

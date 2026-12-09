@@ -10,7 +10,7 @@ import { ActionBar, refreshAction, type BarAction } from "@shared/components/Act
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -45,9 +45,7 @@ export function ClientsTab({ poolId }: { poolId: string }) {
         ),
         noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: (client, text) =>
-          [client.ClientName, client.ClientId].some((value) =>
-            value?.toLowerCase().includes(text.toLowerCase()),
-          ),
+          containsText([client.ClientName, client.ClientId], text),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
