@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
@@ -70,7 +70,7 @@ export function ScheduleList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<ScheduleRow>(schedules.data ?? [], {
+    useCollectionParams<ScheduleRow>(schedules.data ?? [], {
       filtering: {
         empty: emptyOrError(
           schedules,
@@ -232,6 +232,7 @@ export function ScheduleList() {
       <TextFilter
         {...filterProps}
         filteringPlaceholder='Find schedules by name'
+        filteringAriaLabel='Find schedules by name'
         countText={`${filteredItemsCount ?? 0} matches`}
       />
     </SpaceBetween>

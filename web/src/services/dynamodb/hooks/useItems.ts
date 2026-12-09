@@ -21,7 +21,7 @@ export function useItemPages(table: string, request?: SearchRequest) {
   const dynamodb = useDynamoDbService();
 
   return useInfiniteQuery({
-    queryKey: [...itemsQueryKey(table), request?.runId, request?.search],
+    queryKey: [...itemsQueryKey(table), request?.runId, request?.search, request?.limit],
     enabled: Boolean(request),
     initialPageParam: undefined as Item | undefined,
     queryFn: ({ pageParam }) => dynamodb.searchItems(table, request!, pageParam),
@@ -56,6 +56,20 @@ export function useDeleteItems(table: string, keys: IndexKeys) {
 
   return useMutation({
     mutationFn: (items: Item[]) => dynamodb.deleteItems(table, keys, items),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteAllItems(
+  table: string,
+  keys: IndexKeys,
+  onProgress: (done: number) => void,
+) {
+  const dynamodb = useDynamoDbService();
+  const invalidate = useInvalidateItems(table);
+
+  return useMutation({
+    mutationFn: () => dynamodb.deleteAllItems(table, keys, onProgress),
     onSuccess: invalidate,
   });
 }

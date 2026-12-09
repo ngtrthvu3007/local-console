@@ -3,7 +3,6 @@ import type { HistoryEvent } from "@aws-sdk/client-sfn";
 import { buildSteps, formatElapsed, type StepRow } from "#services/stepfunctions/steps.ts";
 import { taskResourceOf } from "#services/stepfunctions/taskResource.ts";
 
-// Events trimmed from Floci 2.4.0 GetExecutionHistory (id, previousEventId, type, details)
 const START = new Date("2026-11-22T10:00:00.000Z").getTime();
 const at = (offsetMs: number) => new Date(START + offsetMs);
 let nextId = 0;
@@ -55,6 +54,10 @@ describe("buildSteps", () => {
     expect(rows[1]?.durationMs).toBe(1200);
     expect(rows[1]?.output).toBe('{"MessageId":"1"}');
     expect(rows[1]?.resource).toEqual({ kind: "sqs", name: "orders" });
+    expect(rows[1]?.parameters).toBe(
+      '{"QueueUrl":"http://localhost.floci.io:4566/000000000000/orders"}',
+    );
+    expect(rows[0]?.parameters).toBeUndefined();
   });
 
   it("marks the state that never exited as Failed, with the execution's error", () => {
@@ -121,6 +124,7 @@ describe("buildSteps", () => {
       event(5, "LambdaFunctionScheduled", {
         lambdaFunctionScheduledEventDetails: {
           resource: "arn:aws:lambda:ap-southeast-1:000000000000:function:flaky",
+          input: '{"try":2}',
         },
       }),
       event(6, "LambdaFunctionStarted"),
@@ -128,8 +132,29 @@ describe("buildSteps", () => {
       exited(8, "TaskStateExited", "Call"),
     );
     const [row] = buildSteps(events, "RUNNING");
-    expect(row).toMatchObject({ status: "succeeded", resource: { kind: "lambda", name: "flaky" } });
+    expect(row).toMatchObject({
+      status: "succeeded",
+      resource: { kind: "lambda", name: "flaky" },
+      parameters: '{"try":2}',
+    });
     expect(row?.error).toBeUndefined();
+  });
+
+  it("keeps the truncated flag of a legacy Lambda input shown as Parameters", () => {
+    reset();
+    const events = history(
+      event(0, "ExecutionStarted"),
+      event(0, "TaskStateEntered", { stateEnteredEventDetails: { name: "Call", input: "{}" } }),
+      event(2, "LambdaFunctionScheduled", {
+        lambdaFunctionScheduledEventDetails: {
+          resource: "arn:aws:lambda:ap-southeast-1:000000000000:function:big",
+          input: '{"items":[',
+          inputDetails: { truncated: true },
+        },
+      }),
+    );
+    const [row] = buildSteps(events, "RUNNING");
+    expect(row).toMatchObject({ parameters: '{"items":[', parametersTruncated: true });
   });
 
   it("nests the states of each Parallel branch under Branch rows", () => {
@@ -138,22 +163,43 @@ describe("buildSteps", () => {
       event(0, "ExecutionStarted"),
       event(0, "ParallelStateEntered", { stateEnteredEventDetails: { name: "Par", input: "{}" } }),
       event(2, "ParallelStateStarted"),
-      entered(3, "B1"),
-      exited(4, "PassStateExited", "B1"),
-      entered(3, "B2"),
-      exited(6, "PassStateExited", "B2"),
+      entered(3, "Notify"),
+      exited(4, "PassStateExited", "Notify"),
+      entered(3, "SaveRun"),
+      exited(6, "PassStateExited", "SaveRun"),
       event(7, "ParallelStateSucceeded"),
       exited(7, "ParallelStateExited", "Par"),
       event(9, "ExecutionSucceeded"),
     );
     const rows = buildSteps(events, "SUCCEEDED");
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.children.map((branch) => branch.name)).toEqual(["Branch #0", "Branch #1"]);
+    expect(rows[0]?.children.map((branch) => branch.name)).toEqual([
+      "Branch: Notify",
+      "Branch: SaveRun",
+    ]);
     expect(rows[0]?.children.map((branch) => branch.children.map((step) => step.name))).toEqual([
-      ["B1"],
-      ["B2"],
+      ["Notify"],
+      ["SaveRun"],
     ]);
     expect(flat(rows).every((row) => row.status === "succeeded")).toBe(true);
+  });
+
+  it("names Branch rows the same whichever branch runs first", () => {
+    reset();
+    const events = history(
+      event(0, "ExecutionStarted"),
+      event(0, "ParallelStateEntered", { stateEnteredEventDetails: { name: "Par", input: "{}" } }),
+      event(2, "ParallelStateStarted"),
+      entered(3, "SaveRun"),
+      exited(4, "PassStateExited", "SaveRun"),
+      entered(3, "Notify"),
+      exited(6, "PassStateExited", "Notify"),
+      event(7, "ParallelStateSucceeded"),
+      exited(7, "ParallelStateExited", "Par"),
+      event(9, "ExecutionSucceeded"),
+    );
+    const names = buildSteps(events, "SUCCEEDED")[0]?.children.map((branch) => branch.name);
+    expect(names?.toSorted()).toEqual(["Branch: Notify", "Branch: SaveRun"]);
   });
 
   it("nests Map states under Iteration rows in index order", () => {

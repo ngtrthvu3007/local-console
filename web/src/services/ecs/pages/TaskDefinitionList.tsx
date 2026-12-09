@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -43,7 +43,7 @@ export function TaskDefinitionList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<FamilyRow>(rows, {
+    useCollectionParams<FamilyRow>(rows, {
       filtering: {
         empty: emptyOrError(
           families,
@@ -109,6 +109,7 @@ export function TaskDefinitionList() {
             <TextFilter
               {...filterProps}
               filteringPlaceholder='Find task definitions by family'
+              filteringAriaLabel='Find task definitions by family'
               countText={`${filteredItemsCount ?? 0} matches`}
             />
             <SegmentedControl

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { consoleConfig } from "../it/helpers.ts";
 import { expect, test } from "../e2e/fixtures.ts";
 
 // Each page runs on 4 viewports (projects ui-desktop / ui-laptop / ui-tablet / ui-phone)
@@ -95,6 +96,11 @@ for (const { slug, path } of PAGES) {
   });
 }
 
+test("list search boxes have an accessible name", async ({ page }) => {
+  await page.goto("/lambda/functions");
+  await expect(page.getByRole("searchbox")).toHaveAttribute("aria-label", "Find functions by name");
+});
+
 test("side navigation fits the screen size", async ({ page }) => {
   await page.goto("/");
   const navigationLink = page
@@ -110,4 +116,60 @@ test("side navigation fits the screen size", async ({ page }) => {
   await navigationLink.click();
   await expect(page).toHaveURL(/\/s3\/buckets$/);
   if (width > PHONE_MAX_WIDTH_PX) await expect(navigationLink).toBeVisible();
+});
+
+test("the region chip switches the region, inside the More menu on phones", async ({ page }) => {
+  const OTHER_REGION = "us-east-1";
+  const { region: serverRegion } = await consoleConfig();
+  test.skip(serverRegion === OTHER_REGION, "the console must run in another region");
+
+  await page.goto("/sqs/queues");
+  if (page.viewportSize()!.width > PHONE_MAX_WIDTH_PX) {
+    await page.getByRole("button", { name: `Region: ${serverRegion}` }).click();
+    await page.getByRole("menuitem", { name: OTHER_REGION, exact: true }).click();
+    await expect(page.getByRole("button", { name: `Region: ${OTHER_REGION}` })).toBeVisible();
+  } else {
+    await expect(page.getByRole("button", { name: /^Region: / })).toBeHidden();
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("button", { name: serverRegion, exact: true }).click();
+    await page.getByRole("button", { name: "Region", exact: true }).click();
+    await page.getByRole("button", { name: OTHER_REGION, exact: true }).click();
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await expect(page.getByRole("button", { name: OTHER_REGION, exact: true })).toBeVisible();
+  }
+
+  await expect(
+    page.getByText(`Browsing ${OTHER_REGION}. Your app and the MCP server use ${serverRegion}.`),
+  ).toBeVisible();
+});
+
+test("the help panel opens and closes without hiding the page", async ({ page }, testInfo) => {
+  await page.goto("/sqs/queues");
+  const heading = page.getByRole("heading", { level: 1, name: /^Queues/ });
+  await expect(heading).toBeVisible();
+
+  await page.getByRole("button", { name: "Open help panel" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeVisible();
+
+  const overflow = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    viewport: document.documentElement.clientWidth,
+  }));
+  expect.soft(overflow.page, "no horizontal scroll").toBeLessThanOrEqual(overflow.viewport + 1);
+
+  await page.screenshot({
+    path: join(
+      testInfo.project.testDir,
+      "..",
+      "results",
+      "screens",
+      testInfo.project.name,
+      "sqs-queues-help.png",
+    ),
+    fullPage: true,
+  });
+
+  await page.getByRole("button", { name: "Close help panel" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeHidden();
+  await expect(heading).toBeVisible();
 });

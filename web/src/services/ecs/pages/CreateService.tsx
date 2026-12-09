@@ -69,7 +69,11 @@ export function CreateService() {
               constraintText={RESOURCE_NAME_RULE}
               placeholder='api'
             />
-            <TaskDefinitionFields control={form.control} names={DEFINITION_NAMES} />
+            <TaskDefinitionFields
+              control={form.control}
+              names={DEFINITION_NAMES}
+              description='The service replaces any task that stops. The sample task definition exits at once, so use a long-running command.'
+            />
             <FormInput control={form.control} name='desiredCount' label='Desired tasks' />
           </SpaceBetween>
         </Container>

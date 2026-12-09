@@ -29,7 +29,6 @@ export interface RotationInput {
 export const listSecrets = (secrets: SecretsManagerClient) =>
   collectPages(paginateListSecrets({ client: secrets }, {}), (page) => page.SecretList);
 
-// Floci 2.4.0 ListSecrets returns RotationLambdaARN, so no DescribeSecret per secret is needed
 export const listRotatedSecrets = async (secrets: SecretsManagerClient, functionArn: string) =>
   (await listSecrets(secrets)).flatMap(({ Name, RotationEnabled, RotationLambdaARN }) =>
     Name && RotationEnabled && RotationLambdaARN && isArnOrQualified(RotationLambdaARN, functionArn)

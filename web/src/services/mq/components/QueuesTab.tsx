@@ -14,7 +14,7 @@ import Toggle from "@cloudscape-design/components/toggle";
 import type { Queue } from "@server/routes/rabbitmq/contract.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
@@ -142,7 +142,7 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
   const header = (
     <Header
       counter={queues.data ? `(${queues.data.length})` : undefined}
-      description='Message counts update about every 5 seconds.'
+      description='RabbitMQ updates message counts about every 5 seconds.'
       actions={
         <ResponsiveActions>
           <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>
@@ -190,6 +190,7 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find queues by name'
+            filteringAriaLabel='Find queues by name'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }
@@ -202,7 +203,7 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
       <ConfirmModal
         visible={modal?.id === "purge"}
         header={modal?.id === "purge" ? `Purge ${modal.queue}?` : ""}
-        confirmText={modal?.id === "purge" ? modal.queue : undefined}
+        confirmText={CONFIRM_DELETE}
         actionText='Purge'
         loading={purge.isPending}
         onConfirm={() => modal?.id === "purge" && confirmPurge(modal.queue)}

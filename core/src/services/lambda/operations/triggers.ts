@@ -1,5 +1,12 @@
+import type { ApiRow } from "#services/apigateway/apis.ts";
+import { ARN_WILDCARD, ROUTE_KEY_SEPARATOR } from "#services/apigateway/constants.ts";
+import { functionArnOfUri } from "#services/apigateway/integration.ts";
+import {
+  apiGatewaySourcesOf,
+  type ApiGatewaySource,
+} from "#services/apigateway/lambdaPermissions.ts";
+import { API_VERSIONS } from "#services/apigateway/paths.ts";
 import type { ApiGatewayService } from "#services/apigateway/service.ts";
-import { apiGatewaySourcesOf } from "#services/apigateway/lambdaPermissions.ts";
 import type { CognitoService } from "#services/cognito/service.ts";
 import type { EventBridgeService } from "#services/eventbridge/service.ts";
 import {
@@ -13,6 +20,7 @@ import {
 import type { S3Service } from "#services/s3/service.ts";
 import type { SecretsService } from "#services/secretsmanager/service.ts";
 import type { SnsService } from "#services/sns/service.ts";
+import type { StepFunctionsService } from "#services/stepfunctions/service.ts";
 import { isArnOrQualified } from "#shared/utils/arn.ts";
 import type { TriggerFormOutput } from "#services/lambda/schemas.ts";
 import type { LambdaService } from "#services/lambda/service.ts";
@@ -25,6 +33,8 @@ import {
   s3Row,
   sameRule,
   snsRow,
+  stateMachineRow,
+  statesInvoking,
   targetsFunction,
   type TriggerRow,
 } from "#services/lambda/triggerRows.ts";
@@ -37,6 +47,7 @@ export interface TriggerServices {
   cognito: CognitoService;
   apigateway: ApiGatewayService;
   secrets: SecretsService;
+  stepfunctions: StepFunctionsService;
 }
 
 export type AddTriggerInput = TriggerFormOutput & { streamArn?: string };
@@ -64,25 +75,77 @@ const listS3Triggers = async (s3: S3Service, functionArn: string) =>
     .filter(({ rule }) => targetsFunction(rule, functionArn))
     .map(({ bucket, rule }, index) => s3Row(bucket, rule, index));
 
+async function apiIntegrations(
+  apigateway: ApiGatewayService,
+  api: ApiRow,
+  functionArn: string,
+): Promise<ApiGatewaySource[]> {
+  const callsFunction = (uri?: string) => {
+    const arn = functionArnOfUri(uri);
+    return arn !== undefined && isArnOrQualified(arn, functionArn);
+  };
+  const source = (method: string, path: string) => ({
+    apiId: api.id,
+    stage: ARN_WILDCARD,
+    method,
+    path,
+  });
+
+  if (api.version === API_VERSIONS.rest) {
+    const resources = await apigateway.listResources(api.id);
+
+    return resources.flatMap((resource) =>
+      Object.entries(resource.resourceMethods ?? {})
+        .filter(([, method]) => callsFunction(method.methodIntegration?.uri))
+        .map(([method]) => source(method, resource.path ?? "")),
+    );
+  }
+
+  const routes = await apigateway.listRoutes(api.id);
+
+  return routes
+    .filter((route) => callsFunction(route.integrationUri))
+    .map((route) => {
+      const [method, path = ""] = route.key.split(ROUTE_KEY_SEPARATOR);
+      return source(method, path);
+    });
+}
+
 async function listApiGatewayTriggers(
   lambda: LambdaService,
   apigateway: ApiGatewayService,
-  functionName: string,
+  { name, arn }: FunctionRef,
 ) {
-  const sources = apiGatewaySourcesOf(await lambda.getPolicy(functionName));
-  if (sources.length === 0) return [];
+  const [policy, { rows }] = await Promise.all([
+    lambda.getPolicy(name),
+    apigateway.listApis().catch(() => ({ rows: [] })),
+  ]);
+  const permissions = apiGatewaySourcesOf(policy);
+  const integrations = await Promise.all(
+    rows.map((api) => apiIntegrations(apigateway, api, arn).catch(() => [])),
+  );
 
-  const { rows, failures } = await apigateway.listApis();
-  const hasUnknownApi = sources.some(({ apiId }) => !rows.some(({ id }) => id === apiId));
-  // A missing API may belong to the half that failed: surface the error instead of wrongly showing it as deleted
-  if (hasUnknownApi && failures.length > 0) throw failures[0].error;
+  return apigatewayTriggerRows(permissions, integrations.flat(), rows);
+}
 
-  return apigatewayTriggerRows(sources, rows);
+async function listStepFunctionsTriggers(
+  stepfunctions: StepFunctionsService,
+  { name, arn }: FunctionRef,
+) {
+  const machines = await stepfunctions.listStateMachines();
+  const rowsOf = async (machine: string) => {
+    const { definition } = await stepfunctions.getStateMachine(machine);
+    const states = statesInvoking(definition, name, arn);
+    return states.length ? [stateMachineRow(machine, states)] : [];
+  };
+  const rows = await Promise.all(machines.map((machine) => rowsOf(machine.name).catch(() => [])));
+
+  return rows.flat();
 }
 
 // Includes ARNs with a version / alias
 export async function listTriggers(
-  { lambda, s3, sns, eventbridge, cognito, apigateway, secrets }: TriggerServices,
+  { lambda, s3, sns, eventbridge, cognito, apigateway, secrets, stepfunctions }: TriggerServices,
   { name, arn }: FunctionRef,
 ): Promise<TriggerRow[]> {
   const matches = (target: string) => isArnOrQualified(target, arn);
@@ -93,7 +156,8 @@ export async function listTriggers(
     eventbridge.listEventSources(matches).then(eventSourceRows),
     cognito.listPoolTriggers(arn).then((triggers) => triggers.map(cognitoRow)),
     secrets.listRotatedSecrets(arn).then((names) => names.map(rotationRow)),
-    listApiGatewayTriggers(lambda, apigateway, name),
+    listApiGatewayTriggers(lambda, apigateway, { name, arn }),
+    listStepFunctionsTriggers(stepfunctions, { name, arn }).catch(() => []),
   ]);
   return rows.flat();
 }

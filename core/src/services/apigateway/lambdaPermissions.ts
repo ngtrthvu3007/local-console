@@ -1,4 +1,5 @@
 import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
+import { isRecord } from "#shared/utils/json.ts";
 import {
   ANY_METHOD,
   APIGATEWAY_PRINCIPAL,
@@ -12,9 +13,6 @@ import {
 } from "./constants.ts";
 
 export type ApiGatewaySource = { apiId: string; stage: string; method: string; path: string };
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 // The policy can be user-written and malformed, so don't trust its shape
 function statementsOf(policy: string): unknown[] {

@@ -1,6 +1,6 @@
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -10,7 +10,15 @@ import Table, { TwoLineCell, type TableProps } from "@shared/components/Responsi
 import TextFilter from "@cloudscape-design/components/text-filter";
 import type { BrokerSummary } from "@aws-sdk/client-mq";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { MqClient } from "@aws-sdk/client-mq";
+import { createMqService } from "@localconsole/core/mq";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -43,6 +51,11 @@ function BrokerName({
   );
 }
 
+const brokersElsewhere: OtherRegions = {
+  noun: "broker",
+  count: countIn(MqClient, async (mq) => (await createMqService(mq).listBrokers()).length),
+};
+
 export function BrokerList() {
   useBreadcrumbs(mqBaseCrumbs);
   const follow = useFollow();
@@ -58,12 +71,13 @@ export function BrokerList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<BrokerSummary>(brokers.data ?? [], {
+    useCollectionParams<BrokerSummary>(brokers.data ?? [], {
       filtering: {
         empty: emptyOrError(
           brokers,
           <EmptyState
             title='No brokers'
+            otherRegions={brokersElsewhere}
             description={`You don't have any brokers in ${region}.`}
             action={createButton}
           />,
@@ -143,6 +157,7 @@ export function BrokerList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find brokers by name'
+            filteringAriaLabel='Find brokers by name'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

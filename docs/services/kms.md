@@ -1,11 +1,11 @@
 ---
 title: "AWS KMS"
-description: "Local AWS KMS console for Floci. Create keys and aliases in Floci, try encryption, signing and MACs on them, and pick them as the encryption key of other services' resources."
+description: "Local AWS KMS console for Floci. Create keys and aliases in Floci and try encryption, signing and MACs on them. You can then pick them as the encryption key for other services' resources."
 ---
 
 # ![](/icons/services/kms.svg) AWS KMS
 
-Create keys and aliases in Floci, try encryption, signing and MACs on them, and pick them as the encryption key of other services' resources.
+Create keys and aliases in Floci and try encryption, signing and MACs on them. You can then pick them as the encryption key for other services' resources.
 
 ## Features
 
@@ -20,15 +20,16 @@ Create keys and aliases in Floci, try encryption, signing and MACs on them, and 
 ### Key page
 
 - **Details** tab: key ID, ARN, status, key type, key usage, algorithms, origin, creation date and description; **Edit description**.
-- Connect card with Node.js and Python code for the key's usage: encrypt / decrypt, sign / verify, or generate / verify a MAC.
+- **Connect** card with Node.js and Python code for the key's usage: encrypt / decrypt, sign / verify, or generate / verify a MAC.
 - **Aliases** tab: create and delete aliases. Creating an alias that belongs to another key asks before pointing it to this key.
 - **Key policy** tab: view the key policy.
 - **Try it** tab: run operations against the key; nothing is saved.
   - Symmetric keys: encrypt and decrypt with an optional encryption context, and generate a data key.
   - Asymmetric encryption keys: encrypt and decrypt with a chosen algorithm.
+  - **Decrypt this** copies the ciphertext (and the encryption context) into **Decrypt**.
   - Signing keys: sign and verify a message with a chosen algorithm, and view the public key (PEM).
   - HMAC keys: generate and verify a MAC.
-- "Stack: X" link when the key was created by CloudFormation.
+- **Stack: X** link when the key was created by CloudFormation.
 
 ### Keys in other services
 
@@ -39,8 +40,8 @@ Create keys and aliases in Floci, try encryption, signing and MACs on them, and 
 
 1. Open **Customer managed keys** and choose **Create key**.
 2. Keep **Symmetric**, enter an alias such as `alias/orders` and choose **Create key**.
-3. On the key page, open **Try it**, type some text under **Encrypt** and choose **Encrypt**; paste the ciphertext under **Decrypt** to get it back.
-4. Copy the code from the Connect card on the **Details** tab, or choose the key when you create a secret, queue or table.
+3. On the key page, open **Try it**, type some text under **Encrypt** and choose **Encrypt**. Then choose **Decrypt this** and **Decrypt** to get your text back.
+4. Copy the code from the **Connect** card on the **Details** tab, or choose the key when you create a secret, queue or table.
 
 ## Works with
 
@@ -56,7 +57,8 @@ Create keys and aliases in Floci, try encryption, signing and MACs on them, and 
 
 ## Limitations
 
-- Other services store the key ID but ignore the key state: a disabled or pending-deletion key keeps working for secrets, parameters, buckets, queues, topics, tables, functions and databases. The disable and delete dialogs remind you.
+- Other services store the key ID but ignore the key state. A disabled or pending-deletion key keeps working for secrets, parameters, buckets, queues, topics, tables, functions and databases. The disable and delete dialogs remind you of this.
 - Floci doesn't enforce key policies, so the **Key policy** tab is read only.
-- **Cancel deletion** leaves the key Enabled in Floci (AWS leaves it Disabled).
-- Floci accepts a deletion window of 6 or 31 days and a duplicate alias name; the console blocks both.
+- **Cancel deletion** leaves the key Enabled in Floci, while AWS leaves it Disabled.
+- Floci 2.6.0 reports `Enabled: true` for a key pending deletion, so check `KeyState` instead.
+- Floci accepts a deletion window of 6 or 31 days, but the console blocks it.

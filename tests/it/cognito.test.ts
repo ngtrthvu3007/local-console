@@ -319,7 +319,7 @@ describe("Cognito user pools through /aws", () => {
 
       const { Users = [] } = await cognito.send(new ListUsersCommand({ UserPoolId: poolId }));
       const federated = Users.find((user) => user.Username?.startsWith(`${PROVIDER_NAME}_`));
-      expect(federated?.UserStatus).toBe("CONFIRMED");
+      expect(federated?.UserStatus).toBe("EXTERNAL_PROVIDER");
       expect(federated?.Attributes?.map((attribute) => attribute.Name)).toContain("identities");
     } finally {
       await idp.close();

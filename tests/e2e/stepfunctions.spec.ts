@@ -140,11 +140,13 @@ test("a run shows every step, nests branches and iterations, and opens a step", 
   for (const step of ["Check", "Send", "Par", "First", "Second", "Each", "Item", "Done"]) {
     await expect(page.getByRole("link", { name: step, exact: true }).first()).toBeVisible();
   }
-  await expect(page.getByText("Branch #0")).toBeVisible();
+  await expect(page.getByText("Branch: First")).toBeVisible();
   await expect(page.getByText("Iteration #1")).toBeVisible();
   await expect(page.getByRole("link", { name: queue })).toBeVisible();
 
   await page.getByRole("link", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Parameters" })).toBeVisible();
+  await expect(page.getByText('"MessageBody": "from-e2e"')).toBeVisible();
   await expect(page.getByRole("heading", { name: "Input" }).nth(1)).toBeVisible();
   await expect(
     page.getByText('"msg": "hello"').or(page.getByText('"msg": "from-e2e"')).first(),
@@ -177,11 +179,30 @@ test("the Status filter narrows the executions list", async ({ page }) => {
   await expect(rows.getByText("Failed", { exact: true })).toHaveCount(1);
 });
 
+test("starts a new execution with the same input", async ({ page }) => {
+  await page.goto(`/stepfunctions/statemachines/${flow}`);
+  await startExecution(page, { n: 7 });
+  await expect(page).toHaveURL(/\/stepfunctions\/execution\?/);
+  await expect(page.getByText('"n": 7').first()).toBeVisible();
+  const firstUrl = page.url();
+
+  await page.getByRole("button", { name: "Actions" }).click();
+  await page.getByRole("menuitem", { name: "New execution with same input" }).click();
+  const dialog = page.getByRole("dialog", { name: "Start execution" });
+  await expect(dialog.getByText('"n": 7')).toBeVisible();
+  await dialog.getByRole("button", { name: "Start execution" }).click();
+
+  await expect(flash(page)).toContainText("Started execution");
+  await expect(dialog).toBeHidden();
+  await expect(page).not.toHaveURL(firstUrl);
+  await expect(page).toHaveURL(/\/stepfunctions\/execution\?/);
+  await expect(page.getByText('"n": 7').first()).toBeVisible();
+});
+
 test("a running execution can be stopped", async ({ page }) => {
   await page.goto(`/stepfunctions/statemachines/${waiter}`);
   await startExecution(page, {});
 
-  // exact: the top bar also says "Floci 2.4.0 · Running"
   await expect(page.getByText("Running", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Stop execution" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Stop execution" }).click();

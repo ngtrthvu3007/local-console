@@ -77,6 +77,19 @@ test("launches an instance with user data and reads it back", async ({ page }) =
     timeout: 120_000,
   });
 
+  const { Reservations = [] } = await ec2.send(
+    new DescribeInstancesCommand({ Filters: [{ Name: "tag:Name", Values: [instanceName] }] }),
+  );
+
+  const launched = Reservations[0]?.Instances?.[0];
+  const groupIds = (launched?.SecurityGroups ?? []).map((group) => group.GroupId).join(", ");
+  expect(launched?.PrivateIpAddress).toBeTruthy();
+  expect(groupIds).toBeTruthy();
+  await expect(page.getByText("Private IP")).toBeVisible();
+  await expect(page.getByText(launched!.PrivateIpAddress!, { exact: true })).toBeVisible();
+  await expect(page.getByText("Security groups")).toBeVisible();
+  await expect(page.getByText(groupIds, { exact: true })).toBeVisible();
+
   await page.getByRole("tab", { name: "User data" }).click();
   await expect(page).toHaveURL(/\?tab=user-data$/);
   await expect(page.getByText("xin chào")).toBeVisible();

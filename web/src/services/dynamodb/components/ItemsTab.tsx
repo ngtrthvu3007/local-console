@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
+import CollectionPreferences from "@cloudscape-design/components/collection-preferences";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
@@ -16,7 +17,9 @@ import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
+import { useFullWidth } from "@shared/hooks/useFullWidth.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { useTablePreferences } from "@shared/hooks/useTablePreferences.ts";
 import {
   ITEMS_PAGE_SIZE,
   RESULT_SEPARATOR,
@@ -39,12 +42,14 @@ import {
   type SearchRequest,
 } from "../hooks/useItems.ts";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
+import { DeleteAllItemsModal } from "./DeleteAllItemsModal.tsx";
 import { ImportModal } from "./ImportModal.tsx";
 import { ItemEditorModal, type ItemEditorMode } from "./ItemEditorModal.tsx";
 import { EMPTY_SEARCH, SearchForm, toItemSearch } from "./SearchForm.tsx";
 
-type ModalId = "edit" | "duplicate" | "create" | "delete" | "import";
+type ModalId = "edit" | "duplicate" | "create" | "delete" | "deleteAll" | "import";
 const COMPACT_PREVIEW_ATTRIBUTES = 3;
+const PREFERENCES_KEY_PREFIX = "dynamodb-items:";
 
 const keyNamesOf = (keys: IndexKeys) => keyAttributesOf(keys).map((key) => key.name);
 
@@ -73,15 +78,17 @@ export function ItemsTab({ table }: Props) {
   const tableName = table.TableName!;
   const tableKeys = keySchemaOf(table);
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
+  useFullWidth();
   const [searchForm, setSearchForm] = useState<ItemSearchForm>(EMPTY_SEARCH);
   const [runId, setRunId] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [selected, setSelected] = useState<Item[]>([]);
   const [modal, setModal] = useState<{ id: ModalId; item?: Item } | null>(null);
 
+  const preferences = useTablePreferences(`${PREFERENCES_KEY_PREFIX}${tableName}`, ITEMS_PAGE_SIZE);
   const search = toItemSearch(searchForm);
   const searchKeys = keySchemaOf(table, search.indexName);
-  const request: SearchRequest = { search, keys: searchKeys, runId };
+  const request: SearchRequest = { search, keys: searchKeys, runId, limit: preferences.pageSize };
   const pages = useItemPages(tableName, request);
   const exportTable = useExportTable(tableName);
   const deleteItems = useDeleteItems(tableName, tableKeys);
@@ -142,6 +149,12 @@ export function ItemsTab({ table }: Props) {
     };
   });
 
+  const columnOptions = names.map((name) => ({
+    id: name,
+    label: name,
+    alwaysVisible: keyNamesOf(tableKeys).includes(name),
+  }));
+
   const otherNames = names.filter((name) => !keyNamesOf(tableKeys).includes(name));
   const compactColumns: TableProps.ColumnDefinition<Item>[] = [
     {
@@ -182,6 +195,7 @@ export function ItemsTab({ table }: Props) {
     { id: "edit", text: "Edit", disabled: !single },
     { id: "duplicate", text: "Duplicate", disabled: !single },
     { id: "delete", text: "Delete", disabled: !selected.length },
+    { id: "deleteAll", text: "Delete all items" },
   ];
   const onMenuItemClick = (id: string) => setModal({ id: id as ModalId, item: single });
 
@@ -207,7 +221,7 @@ export function ItemsTab({ table }: Props) {
 
   const loadMoreButton = (
     <Button loading={pages.isFetchingNextPage} onClick={() => pages.fetchNextPage()}>
-      Load {ITEMS_PAGE_SIZE} more
+      Load {preferences.pageSize} more
     </Button>
   );
   const emptyContent = pages.hasNextPage ? (
@@ -272,12 +286,18 @@ export function ItemsTab({ table }: Props) {
           loading={pages.isLoading}
           loadingText='Loading items'
           columnDefinitions={compact ? compactColumns : wideColumns}
+          columnDisplay={compact ? undefined : preferences.columnDisplay(names)}
           stickyColumns={compact ? undefined : { first: 1 }}
           stickyHeader
           wrapLines={compact}
           empty={emptyOrError(pages, emptyContent)}
           header={header}
           footer={footer}
+          preferences={
+            <CollectionPreferences
+              {...preferences.preferencesProps(compact ? undefined : columnOptions)}
+            />
+          }
         />
       </SpaceBetween>
 
@@ -303,6 +323,17 @@ export function ItemsTab({ table }: Props) {
         >
           <Alert type='warning'>This can&apos;t be undone.</Alert>
         </BulkActionModal>
+      )}
+      {modal?.id === "deleteAll" && (
+        <DeleteAllItemsModal
+          table={tableName}
+          keys={tableKeys}
+          onDismiss={closeModal}
+          onDone={() => {
+            closeModal();
+            setSelected([]);
+          }}
+        />
       )}
       {modal?.id === "import" && <ImportModal table={table} onDismiss={closeModal} />}
     </div>

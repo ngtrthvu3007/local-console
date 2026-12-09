@@ -5,6 +5,9 @@ export const DEFAULTS = {
   region: "ap-southeast-1",
 } as const;
 
+export const CONSOLE_NAME = "Local Console";
+export const DEV_VERSION = "dev";
+
 export const MIN_PORT = 1;
 export const MAX_PORT = 65535;
 
@@ -23,12 +26,46 @@ export const ROUTES = {
   spaFallback: "/{*path}",
 } as const;
 
-export const SPA_INDEX_FILE = "index.html";
+export const REGION_HEADER = "x-console-region";
 
-export const FRAME_PROTECTION_HEADERS = {
-  "Content-Security-Policy": "frame-ancestors 'none'",
-  "X-Frame-Options": "DENY",
-} as const;
+export const REGIONS = [
+  "us-east-1",
+  "us-east-2",
+  "us-west-1",
+  "us-west-2",
+  "af-south-1",
+  "ap-east-1",
+  "ap-east-2",
+  "ap-south-1",
+  "ap-south-2",
+  "ap-southeast-1",
+  "ap-southeast-2",
+  "ap-southeast-3",
+  "ap-southeast-4",
+  "ap-southeast-5",
+  "ap-southeast-6",
+  "ap-southeast-7",
+  "ap-northeast-1",
+  "ap-northeast-2",
+  "ap-northeast-3",
+  "ca-central-1",
+  "ca-west-1",
+  "eu-central-1",
+  "eu-central-2",
+  "eu-west-1",
+  "eu-west-2",
+  "eu-west-3",
+  "eu-south-1",
+  "eu-south-2",
+  "eu-north-1",
+  "il-central-1",
+  "me-south-1",
+  "me-central-1",
+  "mx-central-1",
+  "sa-east-1",
+] as const;
+
+export const SPA_INDEX_FILE = "index.html";
 
 export const HTTP_CREATED = 201;
 export const HTTP_BAD_REQUEST = 400;

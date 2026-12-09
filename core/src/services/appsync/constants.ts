@@ -21,8 +21,7 @@ export const AUTH_LABELS: Record<string, string> = {
 // AppSync rule: extra auth modes can only call fields with the matching directive
 export const AUTH_DIRECTIVES: Record<string, string> = {
   API_KEY: "@aws_api_key",
-  // Floci rejects this directive without cognito_groups
-  AMAZON_COGNITO_USER_POOLS: "@aws_cognito_user_pools(cognito_groups: [...])",
+  AMAZON_COGNITO_USER_POOLS: "@aws_cognito_user_pools",
   AWS_IAM: "@aws_iam",
 };
 
@@ -33,7 +32,6 @@ export const QUERY_ALERTS = {
   signInExpired: "Your sign-in expired: sign in again.",
 };
 
-// Floci creates HTTP / RDS data sources but can't run them in queries
 export const DATA_SOURCE_TYPES = {
   none: "NONE",
   dynamodb: "AMAZON_DYNAMODB",

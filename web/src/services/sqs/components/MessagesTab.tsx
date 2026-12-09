@@ -1,8 +1,12 @@
 import { useState } from "react";
+import { useCollection } from "@cloudscape-design/collection-hooks";
+import CollectionPreferences from "@cloudscape-design/components/collection-preferences";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
+import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import Box from "@cloudscape-design/components/box";
 import Toggle from "@cloudscape-design/components/toggle";
 import type { Message } from "@aws-sdk/client-sqs";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -15,6 +19,9 @@ import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
+import { useTablePreferences } from "@shared/hooks/useTablePreferences.ts";
+import { lastArnPart, reformatJson } from "@localconsole/core/shared";
+import { TopicLink } from "../../sns/components/TopicLink.tsx";
 import { usePeek } from "../hooks/useMessages.ts";
 import {
   bodyPreview,
@@ -25,10 +32,13 @@ import {
   sentText,
   systemAttributeText,
   messageCountsText,
+  unwrapSnsEnvelope,
   type Queue,
   SEARCH_PARAMS,
 } from "@localconsole/core/sqs";
-import { PollModal } from "./MessageModals.tsx";
+import { BodyPreview, PollModal } from "./MessageModals.tsx";
+
+const PREFERENCES_KEY = "sqs-messages";
 
 function MessageDetails({ message }: { message: Message }) {
   const systemAttributes = Object.entries(message.Attributes ?? {}).map(([label, value]) => ({
@@ -38,9 +48,23 @@ function MessageDetails({ message }: { message: Message }) {
   const messageAttributes = Object.entries(message.MessageAttributes ?? {}).map(
     ([label, value]) => ({ label, value: messageAttributeText(value) }),
   );
+  const sns = unwrapSnsEnvelope(message.Body ?? "");
+  const [showEnvelope, setShowEnvelope] = useState(false);
+  const code = sns && !showEnvelope ? reformatJson(sns.message) : bodyText(message);
+
   return (
     <SpaceBetween size='l'>
-      <CodeSnippet code={bodyText(message)} wrap />
+      {sns && (
+        <SpaceBetween size='s' direction='horizontal' alignItems='center'>
+          <Box>
+            From topic <TopicLink name={lastArnPart(sns.topicArn)} />
+          </Box>
+          <Toggle checked={showEnvelope} onChange={({ detail }) => setShowEnvelope(detail.checked)}>
+            Show SNS envelope
+          </Toggle>
+        </SpaceBetween>
+      )}
+      <CodeSnippet code={code} wrap />
       {messageAttributes.length > 0 && (
         <SpaceBetween size='s'>
           <Header variant='h3'>Message attributes</Header>
@@ -67,6 +91,10 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
   const opened = useOpenParam(SEARCH_PARAMS.message);
   const [polling, setPolling] = useState(false);
   const messages = peek.data ?? [];
+  const preferences = useTablePreferences(PREFERENCES_KEY);
+  const { items, paginationProps } = useCollection(messages, {
+    pagination: { pageSize: preferences.pageSize },
+  });
   const openMessage = messages.find((message) => message.MessageId === opened.openId);
 
   useSplitPanel(
@@ -75,7 +103,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
           header: openMessage.MessageId!,
           description: sentText(openMessage),
           onClose: opened.close,
-          body: <MessageDetails message={openMessage} />,
+          body: <MessageDetails key={openMessage.MessageId} message={openMessage} />,
         }
       : null,
   );
@@ -105,7 +133,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
     { id: "id", header: "Message ID", isRowHeader: true, cell: idLink },
     { id: "sent", header: "Sent", cell: sentText },
     receivedColumn,
-    { id: "body", header: "Body", cell: bodyPreview },
+    { id: "body", header: "Body", cell: (message) => <BodyPreview message={message} /> },
   ];
   const compactColumns: TableProps.ColumnDefinition<Message>[] = [
     {
@@ -153,7 +181,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
       <Table
         variant='container'
         trackBy='MessageId'
-        items={messages}
+        items={items}
         loading={peek.isLoading}
         loadingText='Loading messages'
         columnDefinitions={compact ? compactColumns : wideColumns}
@@ -163,6 +191,8 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
           <EmptyState title='No messages' description='Send a message to try a consumer.' />,
         )}
         header={header}
+        pagination={<Pagination {...paginationProps} />}
+        preferences={<CollectionPreferences {...preferences.preferencesProps()} />}
       />
       {polling && <PollModal queue={queue} onDismiss={() => setPolling(false)} />}
     </div>

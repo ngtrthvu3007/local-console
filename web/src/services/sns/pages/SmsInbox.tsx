@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Box from "@cloudscape-design/components/box";
 import Header from "@cloudscape-design/components/header";
 import Pagination from "@cloudscape-design/components/pagination";
@@ -52,28 +51,30 @@ export function SmsInbox() {
   useBreadcrumbs(smsCrumbs);
   const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
-  const [searchParams] = useSearchParams();
   const [autoRefresh, setAutoRefresh] = useState(false);
   const inbox = useSmsInbox(autoRefresh);
   const [clearing, setClearing] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<Sms>(inbox.data ?? [], {
-      filtering: {
-        defaultFilteringText: searchParams.get(SEARCH_PARAMS.phone) ?? "",
-        empty: emptyOrError(
-          inbox,
-          <EmptyState
-            title='No text messages yet'
-            description='SMS your app sends through SNS shows up here.'
-          />,
-        ),
-        noMatch: noMatchState(() => actions.setFiltering("")),
-        filteringFunction: matchesSearch,
+    useCollectionParams<Sms>(
+      inbox.data ?? [],
+      {
+        filtering: {
+          empty: emptyOrError(
+            inbox,
+            <EmptyState
+              title='No text messages yet'
+              description='SMS your app sends through SNS shows up here.'
+            />,
+          ),
+          noMatch: noMatchState(() => actions.setFiltering("")),
+          filteringFunction: matchesSearch,
+        },
+        pagination: { pageSize: TABLE_PAGE_SIZE },
       },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
-    });
+      SEARCH_PARAMS.phone,
+    );
 
   const messages = inbox.data ?? [];
 
@@ -157,6 +158,7 @@ export function SmsInbox() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find by phone number or message'
+            filteringAriaLabel='Find by phone number or message'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

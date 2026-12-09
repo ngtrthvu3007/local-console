@@ -16,6 +16,7 @@ import {
   isDeadLetterQueue,
   listDeadLetterSources,
   listQueues,
+  queueExists,
   updateRedrivePolicy,
   updateSettings,
 } from "./operations/queues.ts";
@@ -33,6 +34,7 @@ export type AddQueueTriggerInput = Omit<QueueTriggerInput, "queueArn">;
 export const createSqsService = (sqs: SQSClient, deps: SqsDeps) => ({
   ...bindClient(sqs, {
     listQueues,
+    queueExists,
     getQueue,
     listDeadLetterSources,
     createQueue,

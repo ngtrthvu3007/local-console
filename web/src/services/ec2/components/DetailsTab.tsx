@@ -6,7 +6,12 @@ import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import {
+  DETAIL_SEPARATOR,
+  LIST_SEPARATOR,
+  NOT_AVAILABLE,
+  formatDate,
+} from "@localconsole/core/shared";
 import { INSTANCE_STATES, instanceId, stateOf } from "@localconsole/core/ec2";
 import { INSTANCE_STATE_STYLES } from "../constants.ts";
 import { OsIcon } from "./OsIcon.tsx";
@@ -51,6 +56,15 @@ export function DetailsTab({ instance, image }: Props) {
               ),
             },
             { label: "Launch time", value: formatDate(instance.LaunchTime) },
+            { label: "Private IP", value: copyable(instance.PrivateIpAddress) },
+            {
+              label: "Security groups",
+              value:
+                (instance.SecurityGroups ?? [])
+                  .map((group) => group.GroupId)
+                  .filter(Boolean)
+                  .join(LIST_SEPARATOR) || NOT_AVAILABLE,
+            },
           ]}
         />
       </Container>

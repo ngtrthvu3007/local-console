@@ -16,7 +16,6 @@ export const TARGET_KINDS = {
   other: "Other",
 } as const;
 type TargetKind = keyof typeof TARGET_KINDS;
-// No Kinesis: Floci 2.4.0 accepts the target but never delivers events to the stream
 export const ADDABLE_TARGET_KINDS = [
   "lambda",
   "sqs",

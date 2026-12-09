@@ -110,6 +110,7 @@ export function EventsTab({ stack, running }: { stack: string; running: boolean 
             <TextFilter
               {...filterProps}
               filteringPlaceholder='Find events'
+              filteringAriaLabel='Find events'
               countText={`${filteredItemsCount ?? 0} matches`}
             />
             <Toggle

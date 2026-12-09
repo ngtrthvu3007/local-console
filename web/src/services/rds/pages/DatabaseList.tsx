@@ -1,4 +1,4 @@
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { DBInstance } from "@aws-sdk/client-rds";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -7,7 +7,15 @@ import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { RDSClient } from "@aws-sdk/client-rds";
+import { createRdsService } from "@localconsole/core/rds";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -25,6 +33,11 @@ const ID_FIELD = "DBInstanceIdentifier";
 
 const idOf = (database: DBInstance) => database.DBInstanceIdentifier ?? "";
 
+const databasesElsewhere: OtherRegions = {
+  noun: "database",
+  count: countIn(RDSClient, async (rds) => (await createRdsService(rds).listDatabases()).length),
+};
+
 export function DatabaseList() {
   useBreadcrumbs(rdsBaseCrumbs);
   const follow = useFollow();
@@ -39,12 +52,13 @@ export function DatabaseList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<DBInstance>(databases.data ?? [], {
+    useCollectionParams<DBInstance>(databases.data ?? [], {
       filtering: {
         empty: emptyOrError(
           databases,
           <EmptyState
             title='No databases'
+            otherRegions={databasesElsewhere}
             description='Create a database with CDK or your IaC, then refresh.'
             action={createButton}
           />,
@@ -142,6 +156,7 @@ export function DatabaseList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find databases by identifier'
+            filteringAriaLabel='Find databases by identifier'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

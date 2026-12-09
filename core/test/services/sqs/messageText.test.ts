@@ -15,6 +15,15 @@ describe("messageText", () => {
     expect(bodyText(message)).toBe('{\n  "a": 1\n}');
   });
 
+  it("previews the message inside an SNS envelope", () => {
+    const Body = JSON.stringify({
+      Type: "Notification",
+      TopicArn: "arn:aws:sns:ap-southeast-1:000000000000:orders",
+      Message: "order created",
+    });
+    expect(bodyPreview({ Body })).toBe("order created");
+  });
+
   it("formats timestamp attributes and leaves the rest as SQS sent them", () => {
     expect(systemAttributeText("SentTimestamp", "1794787200000")).toBe(formatDate(1794787200000));
     expect(systemAttributeText("ApproximateReceiveCount", "3")).toBe("3");

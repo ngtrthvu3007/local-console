@@ -85,7 +85,6 @@ export async function createAuthorizer(
   return AuthorizerId;
 }
 
-// Floci 2.4.0 rejects patching /providerARNs (Unsupported path), so the Cognito pool is locked on edit
 function restPatch(values: AuthorizerValues, fields: ReturnType<typeof fieldsOf>) {
   const operations: PatchOperation[] = [
     { op: "replace", path: "/name", value: values.name },

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -10,6 +10,7 @@ import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
@@ -24,6 +25,7 @@ import { toInput, DESTINATION_KIND_LABELS, SEARCH_PARAMS, sesRoutes } from "@loc
 import { useAllEventDestinations, useConfigurationSets } from "../hooks/useConfigurationSets.ts";
 import { useIdentityConfigurationSets } from "../hooks/useIdentities.ts";
 import { sesBaseCrumbs } from "../routes.ts";
+import { SesHelp } from "../help.tsx";
 
 interface SetRow {
   name: string;
@@ -37,6 +39,7 @@ const ITEM_SEPARATOR = "; ";
 
 export function ConfigurationSets() {
   useBreadcrumbs(crumbs);
+  useHelpPanel(SesHelp);
   const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
   const opened = useOpenParam(SEARCH_PARAMS.configurationSet);
@@ -64,7 +67,7 @@ export function ConfigurationSets() {
       action={<Button onClick={() => setCreating(true)}>Create configuration set</Button>}
     />,
   );
-  const { items, collectionProps, paginationProps, actions } = useCollection<SetRow>(rows, {
+  const { items, collectionProps, paginationProps, actions } = useCollectionParams<SetRow>(rows, {
     filtering: { empty: emptyState },
     sorting: { defaultState: { sortingColumn: { sortingField: "name" } } },
     pagination: { pageSize: TABLE_PAGE_SIZE },

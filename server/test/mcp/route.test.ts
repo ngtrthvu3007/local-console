@@ -7,7 +7,7 @@ import { loadConfig } from "../../src/config.ts";
 import { FLOCI_DOWN_MESSAGE } from "../../src/mcp/result.ts";
 
 const FLOCI_ANSWERS: Record<string, unknown> = {
-  "/_floci/info": { version: "2.4.0" },
+  "/_floci/info": { version: "2.6.0" },
   "/_floci/health": { services: { sqs: "running" } },
 };
 // 2025 protocol client (no 2026-07-28 envelope): the SDK serves it on the stateless path
@@ -79,7 +79,7 @@ describe("POST /mcp", () => {
       { host: "127.0.0.1:4000" },
     );
     const { structuredContent } = rpcBody(response).result;
-    expect(structuredContent).toMatchObject({ version: "2.4.0", services: { sqs: "running" } });
+    expect(structuredContent).toMatchObject({ version: "2.6.0", services: { sqs: "running" } });
     expect(structuredContent.consoleUrl).toBe("http://127.0.0.1:4000/");
   });
 

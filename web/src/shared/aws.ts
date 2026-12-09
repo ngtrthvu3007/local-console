@@ -11,6 +11,14 @@ export function useAwsClient<T>(Client: new (config: AwsClientConfig) => T): T {
   return useMemo(() => awsClient(Client, { region, endpoint: proxyEndpoint() }), [Client, region]);
 }
 
+export const countIn =
+  <T>(
+    Client: new (config: AwsClientConfig) => T,
+    count: (client: T, region: string) => Promise<number>,
+  ) =>
+  (region: string) =>
+    count(awsClient(Client, { region, endpoint: proxyEndpoint() }), region);
+
 // `create` is module-level, so memoizing on the client alone is enough
 export function useCoreService<T, S>(
   Client: new (config: AwsClientConfig) => T,

@@ -1,12 +1,8 @@
-import { InvokeCommand, type LambdaClient } from "@aws-sdk/client-lambda";
-import { orEmptyWhenNotFound } from "#shared/aws/errors.ts";
+import { InvokeCommand, LogType, type LambdaClient } from "@aws-sdk/client-lambda";
+import { base64ToUtf8 } from "#shared/utils/encoding.ts";
 import { reformatJson } from "#shared/utils/json.ts";
-import type { LogsService } from "#services/logs/service.ts";
-import {
-  INVOCATION_TYPES,
-  LOG_CLOCK_SKEW_MS,
-  type InvocationType,
-} from "#services/lambda/constants.ts";
+import { logMessageText } from "#services/logs/format.ts";
+import { INVOCATION_TYPES, type InvocationType } from "#services/lambda/constants.ts";
 
 type InvokeStatus = "succeeded" | "failed" | "accepted";
 
@@ -20,45 +16,33 @@ export interface InvokeResult {
 
 export interface InvokeInput {
   functionName: string;
-  logGroupName: string;
   payload: string;
   invocationType: InvocationType;
 }
 
 export async function invoke(
   lambda: LambdaClient,
-  logs: Pick<LogsService, "readLogMessages">,
-  { functionName, logGroupName, payload, invocationType }: InvokeInput,
+  { functionName, payload, invocationType }: InvokeInput,
 ): Promise<InvokeResult> {
   const startedAt = Date.now();
+  const sync = invocationType === INVOCATION_TYPES.sync;
 
   const result = await lambda.send(
     new InvokeCommand({
       FunctionName: functionName,
       InvocationType: invocationType,
+      LogType: sync ? LogType.Tail : undefined,
       Payload: new TextEncoder().encode(payload),
     }),
   );
 
-  const finishedAt = Date.now();
-  const common = { durationMs: finishedAt - startedAt, requestId: result.$metadata.requestId };
-  if (invocationType === INVOCATION_TYPES.async) return { ...common, status: "accepted" };
-
-  // Floci returns no LogResult / request ID, so fetch logs by the run's time window (may include trigger logs)
-  const functionLogs = await orEmptyWhenNotFound(
-    () =>
-      logs.readLogMessages({
-        logGroupName,
-        startTime: startedAt - LOG_CLOCK_SKEW_MS,
-        endTime: finishedAt + LOG_CLOCK_SKEW_MS,
-      }),
-    "",
-  );
+  const common = { durationMs: Date.now() - startedAt, requestId: result.$metadata.requestId };
+  if (!sync) return { ...common, status: "accepted" };
 
   return {
     ...common,
     status: result.FunctionError ? "failed" : "succeeded",
     response: reformatJson(result.Payload?.transformToString() ?? ""),
-    logs: functionLogs,
+    logs: logMessageText(result.LogResult && base64ToUtf8(result.LogResult)),
   };
 }

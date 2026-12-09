@@ -1,8 +1,17 @@
+import {
+  CreateBucketCommand,
+  DeleteBucketCommand,
+  DeleteObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
+import { viaConsole } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "./fixtures.ts";
 
 const bucket = uniqueName("bucket");
 const fileName = "ghi-chu.txt";
 const fileText = "xin chào từ e2e";
+const OTHER_REGION = "us-west-2";
 
 test.describe.configure({ mode: "serial" });
 
@@ -73,7 +82,28 @@ test("delete the bucket with its objects", async ({ page }) => {
     .click();
   await page.getByRole("button", { name: "Delete" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox").fill(bucket);
+  await dialog.getByRole("textbox").fill("delete");
   await dialog.getByRole("button", { name: "Empty and delete" }).click();
   await expect(page.getByRole("row", { name: new RegExp(bucket) })).toHaveCount(0);
+});
+
+test("open a bucket created in another region and preview its object", async ({ page }) => {
+  const otherBucket = uniqueName("bucket");
+  const s3 = new S3Client({ ...viaConsole(OTHER_REGION), forcePathStyle: true });
+  await s3.send(
+    new CreateBucketCommand({
+      Bucket: otherBucket,
+      CreateBucketConfiguration: { LocationConstraint: OTHER_REGION },
+    }),
+  );
+  await s3.send(new PutObjectCommand({ Bucket: otherBucket, Key: fileName, Body: fileText }));
+  try {
+    await page.goto(`/s3/buckets/${otherBucket}`);
+    await page.getByRole("link", { name: fileName }).click();
+    await page.getByRole("tab", { name: "Preview" }).click();
+    await expect(page.getByText(fileText)).toBeVisible();
+  } finally {
+    await s3.send(new DeleteObjectCommand({ Bucket: otherBucket, Key: fileName }));
+    await s3.send(new DeleteBucketCommand({ Bucket: otherBucket }));
+  }
 });

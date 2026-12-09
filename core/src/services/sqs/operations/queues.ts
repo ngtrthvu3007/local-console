@@ -59,6 +59,14 @@ export async function listQueues(sqs: SQSClient) {
   return Promise.all(urls.map((url) => describeQueue(sqs, url)));
 }
 
+export async function queueExists(sqs: SQSClient, name: string) {
+  const urls = await collectPages(
+    paginateListQueues({ client: sqs }, { QueueNamePrefix: name }),
+    (page) => page.QueueUrls,
+  );
+  return urls.some((url) => queueNameOfUrl(url) === name);
+}
+
 // Paths use the queue name; the URL comes from GetQueueUrl instead of building the host
 export async function getQueue(sqs: SQSClient, name: string) {
   const { QueueUrl } = await sqs.send(new GetQueueUrlCommand({ QueueName: name }));

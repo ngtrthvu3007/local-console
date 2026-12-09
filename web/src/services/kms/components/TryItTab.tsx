@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type {
   EncryptionAlgorithmSpec,
   KeyMetadata,
@@ -13,7 +13,7 @@ import Header from "@cloudscape-design/components/header";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Textarea from "@cloudscape-design/components/textarea";
+import Textarea, { type TextareaProps } from "@cloudscape-design/components/textarea";
 import type { ZodType } from "zod";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { KeyValueEditor, type KeyValue } from "@shared/components/KeyValueEditor.tsx";
@@ -73,6 +73,7 @@ function Operation(props: {
 function useTextInput(schema: ZodType<string> = tryItInputSchema) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string>();
+  const ref = useRef<TextareaProps.Ref>(null);
 
   const valid = () => {
     const parsed = schema.safeParse(value);
@@ -83,6 +84,7 @@ function useTextInput(schema: ZodType<string> = tryItInputSchema) {
   const field = (label: string) => (
     <FormField label={label} errorText={error} stretch>
       <Textarea
+        ref={ref}
         value={value}
         rows={TEXTAREA_ROWS}
         onChange={({ detail }) => setValue(detail.value)}
@@ -90,7 +92,12 @@ function useTextInput(schema: ZodType<string> = tryItInputSchema) {
     </FormField>
   );
 
-  return { value, valid, field };
+  const fill = (text: string) => {
+    setValue(text);
+    ref.current?.focus();
+  };
+
+  return { value, valid, field, fill };
 }
 
 function ContextField({
@@ -157,6 +164,7 @@ function EncryptPanels({ meta }: { meta: KeyMetadata }) {
   const encrypt = useEncrypt(keyId, algorithm);
   const decrypt = useDecrypt(keyId, algorithm);
   const dataKey = useGenerateDataKey(keyId);
+  const encrypted = encrypt.data;
 
   return (
     <>
@@ -173,7 +181,19 @@ function EncryptPanels({ meta }: { meta: KeyMetadata }) {
           plaintext.valid() && encrypt.mutate({ input: plaintext.value, context: encryptContext })
         }
         result={
-          encrypt.data !== undefined && <Result label='Ciphertext (base64)' code={encrypt.data} />
+          encrypted !== undefined && (
+            <SpaceBetween size='m'>
+              <Result label='Ciphertext (base64)' code={encrypted} />
+              <Button
+                onClick={() => {
+                  setDecryptContext(encryptContext);
+                  ciphertext.fill(encrypted);
+                }}
+              >
+                Decrypt this
+              </Button>
+            </SpaceBetween>
+          )
         }
       >
         {plaintext.field("Plaintext")}

@@ -1,6 +1,7 @@
 import { MILLISECONDS_PER_SECOND } from "#shared/constants.ts";
 
 export const TOPIC_NAME_MAX_LENGTH = 256;
+export const topicExistsMessage = (name: string) => `A topic named ${name} already exists.`;
 export { FIFO_SUFFIX } from "#shared/constants.ts";
 
 export const TOPIC_TYPES = { standard: "Standard", fifo: "FIFO" } as const;
@@ -47,6 +48,8 @@ export const DEFAULT_SMS_TYPE: SmsType = "Transactional";
 // E.164: +, first digit not 0, up to 15 digits
 export const PHONE_NUMBER_PATTERN = /^\+[1-9]\d{1,14}$/;
 export const PHONE_NUMBER_EXAMPLE = "+84900000111";
+export const SMS_NUMBER_NOTE =
+  "Floci doesn't send real SMS. Use an E.164 number such as +15555550100.";
 export const VIETNAM_MOBILE_NUMBER_PATTERN = /^\+84(\d{3})(\d{3})(\d{3})$/;
 export const VIETNAM_MOBILE_NUMBER_FORMAT = "+84 $1 $2 $3";
 

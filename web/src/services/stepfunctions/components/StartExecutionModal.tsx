@@ -15,13 +15,18 @@ import { useStartExecution } from "../hooks/useExecutions.ts";
 
 interface Props {
   machineArn: string;
+  initialInput?: string;
   onDismiss: () => void;
 }
 
-export function StartExecutionModal({ machineArn, onDismiss }: Props) {
+export function StartExecutionModal({
+  machineArn,
+  initialInput = DEFAULT_EXECUTION_INPUT,
+  onDismiss,
+}: Props) {
   const navigate = useNavigate();
   const start = useStartExecution(machineArn);
-  const form = useZodForm(startExecutionSchema, { name: "", input: DEFAULT_EXECUTION_INPUT });
+  const form = useZodForm(startExecutionSchema, { name: "", input: initialInput });
 
   const submit = form.handleSubmit((values) =>
     start.mutate(

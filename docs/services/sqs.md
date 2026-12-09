@@ -1,26 +1,27 @@
 ---
 title: "Amazon SQS"
-description: "Local Amazon SQS console for Floci. Create queues, see what your app sent and act as a consumer, so you can test producers, workers and dead-letter handling locally."
+description: "Local Amazon SQS console for Floci. Create queues, see what your app sent and act as a consumer yourself. Handy when you want to test producers, workers and dead-letter handling locally."
 ---
 
 # ![](/icons/services/sqs.svg) Amazon SQS
 
-Create queues, see what your app sent and act as a consumer, so you can test producers, workers and dead-letter handling locally.
+Create queues, see what your app sent and act as a consumer yourself. Handy when you want to test producers, workers and dead-letter handling locally.
 
 ## Features
 
 ### Queues
 
-- List queues with type, available and in-flight message counts and creation date; find them by name.
-- Create a Standard or FIFO queue, with content-based deduplication for FIFO.
+- List queues with type, available and in-flight message counts and creation date; find by name.
+- Create a Standard or FIFO queue, with content-based deduplication for FIFO. A name that's taken shows an error with a link to the existing queue.
 - Encryption: SSE-SQS or SSE-KMS with a key you choose.
 - Delete one or several queues; the dialog warns about Lambda triggers, dead-letter queues and SNS subscriptions, S3 notifications or EventBridge rules that point at them.
-- Shows the CloudFormation stack that created the queue (**Stack:** link).
+- **Stack: X** link to the CloudFormation stack that created the queue.
 
 ### Messages
 
 - **Messages** tab: peek every message, in-flight ones included, without receiving it (receive count and visibility stay the same).
 - Open a message to see its full body, message attributes and system attributes (group ID, deduplication ID, sequence number for FIFO).
+- A message from an SNS subscription without raw delivery shows the message inside the SNS envelope, with an **SNS** badge and its topic; **Show SNS envelope** shows the whole envelope.
 - **Auto refresh** keeps the list and the counts up to date.
 - **Send message** with a body, plus message group ID and deduplication ID for FIFO queues; the dialog stays open to send more.
 - **Poll for messages**: receive messages as a consumer would, then delete the ones you handled. Messages you leave come back after the visibility timeout.
@@ -43,11 +44,11 @@ Create queues, see what your app sent and act as a consumer, so you can test pro
 
 ## Typical workflow
 
-1. Open **Queues** and choose **Create queue**; pick **Standard** or **FIFO** and a name.
+1. Open **Queues** and choose **Create queue**. Pick **Standard** or **FIFO** and enter a name.
 2. Copy the queue URL or the code from the **Connect** card on the **Settings** tab into your app.
-3. Run your app, then check the **Messages** tab (turn on **Auto refresh**) to see what it sent.
-4. Use **Send message** to feed your worker, or **Poll for messages** to read and delete as a consumer.
-5. To process messages with a function, add one on the **Lambda triggers** tab.
+3. Run your app, then check the **Messages** tab to see what it sent. Turn on **Auto refresh** to keep the list up to date.
+4. Use **Send message** to feed your worker, or **Poll for messages** to read and delete messages as a consumer would.
+5. To process messages with a function, add it on the **Lambda triggers** tab.
 
 ## Works with
 
@@ -79,8 +80,8 @@ See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
-- Queue URLs use `localhost.floci.io`, which resolves to `127.0.0.1` through public DNS. Offline, add `127.0.0.1 localhost.floci.io` to `/etc/hosts`.
-- Deleting a dead-letter queue makes Floci drop the source queue's failed messages for good.
-- Floci accepts a second trigger for the same queue and function; the console blocks it.
-- Floci stores the KMS key of a queue but ignores its state: a disabled key keeps working.
-- The **Other senders** list scans every bucket, function and SES configuration set when the page opens, so it is slow with hundreds of them.
+- Queue URLs use `localhost.floci.io`, which resolves to `127.0.0.1` through public DNS. If you work offline, add `127.0.0.1 localhost.floci.io` to `/etc/hosts`.
+- If you delete a dead-letter queue, Floci drops the source queue's failed messages for good.
+- Floci accepts a second trigger for the same queue and function, but the console blocks it.
+- Floci stores the KMS key of a queue but ignores its state, so a disabled key keeps working.
+- The **Other senders** list scans every bucket, function and SES configuration set when the page opens, so it gets slow once you have hundreds of them.

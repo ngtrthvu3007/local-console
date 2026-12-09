@@ -1,6 +1,7 @@
 import { MILLISECONDS_PER_SECOND, SECONDS_PER_DAY, SECONDS_PER_HOUR } from "#shared/constants.ts";
 
 export const QUEUE_NAME_MAX_LENGTH = 80;
+export const queueExistsMessage = (name: string) => `A queue named ${name} already exists.`;
 export { FIFO_SUFFIX } from "#shared/constants.ts";
 
 export const QUEUE_TYPES = { standard: "Standard", fifo: "FIFO" } as const;

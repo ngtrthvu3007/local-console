@@ -4,6 +4,8 @@ import { cloudformationRoutes } from "@localconsole/core/cloudformation";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useFollow } from "./hooks/useFollow.ts";
 
+const OVERWRITE_WARNING = "Changes made here are overwritten on the stack's next deploy.";
+
 interface Props {
   type: string;
   physicalId: string;
@@ -20,6 +22,7 @@ export function StackLink({ type, physicalId, separated }: Props) {
       <Link href={cloudformationRoutes.stack(stack)} onFollow={follow}>
         {stack}
       </Link>
+      . {OVERWRITE_WARNING}
     </span>
   );
 }

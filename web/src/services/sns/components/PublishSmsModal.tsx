@@ -8,6 +8,7 @@ import {
   SMS_TYPES,
   type SmsType,
   publishSmsSchema,
+  SMS_NUMBER_NOTE,
 } from "@localconsole/core/sns";
 import { usePublishSms } from "../hooks/useSms.ts";
 
@@ -54,7 +55,7 @@ export function PublishSmsModal({ onDismiss }: { onDismiss: () => void }) {
         control={form.control}
         name='phoneNumber'
         label='Phone number'
-        description="Floci doesn't send real SMS. Any number works."
+        description={SMS_NUMBER_NOTE}
         placeholder={PHONE_NUMBER_EXAMPLE}
         autoFocus
       />

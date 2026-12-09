@@ -1,10 +1,6 @@
 import type { Runtime } from "@aws-sdk/client-lambda";
-import {
-  FLOCI_ACCOUNT_ID,
-  KIBIBYTE,
-  MEBIBYTE,
-  MILLISECONDS_PER_SECOND,
-} from "#shared/constants.ts";
+import { FLOCI_ACCOUNT_ID, KIBIBYTE, MEBIBYTE } from "#shared/constants.ts";
+import { utf8ToBase64 } from "#shared/utils/encoding.ts";
 
 // Only runtimes editable inline, newest first. Functions on other runtimes (deployed by other tools)
 // can still be viewed, tested and configured
@@ -17,7 +13,7 @@ export const RUNTIMES = [
   "python3.11",
 ] as const satisfies readonly Runtime[];
 
-export const DEFAULT_RUNTIME: Runtime = "nodejs22.x";
+export const DEFAULT_RUNTIME: (typeof RUNTIMES)[number] = "nodejs22.x";
 export const RUNTIME_OPTIONS = RUNTIMES.map((runtime) => ({ value: runtime, label: runtime }));
 
 export const FUNCTION_NAME_MAX_LENGTH = 64;
@@ -61,8 +57,6 @@ export const RESERVED_ENVIRONMENT_KEYS = [
 
 export const INVOCATION_TYPES = { sync: "RequestResponse", async: "Event" } as const;
 export type InvocationType = (typeof INVOCATION_TYPES)[keyof typeof INVOCATION_TYPES];
-// Floci's container clock and the browser clock can drift slightly
-export const LOG_CLOCK_SKEW_MS = MILLISECONDS_PER_SECOND;
 
 export const TRIGGER_SOURCES = {
   s3: "S3",
@@ -79,6 +73,7 @@ const DISPLAY_ONLY_SOURCES = {
   cognito: "Cognito",
   apigateway: "API Gateway",
   secretsmanager: "Secrets Manager",
+  stepfunctions: "Step Functions",
 } as const;
 
 export const SOURCE_LABELS = { ...TRIGGER_SOURCES, ...DISPLAY_ONLY_SOURCES };
@@ -90,6 +85,7 @@ export const VIEW_ONLY_SOURCES: readonly TriggerRowSource[] = [
   "cognito",
   "apigateway",
   "secretsmanager",
+  "stepfunctions",
 ];
 
 export const KINESIS_ARN_PATTERN = /^arn:aws:kinesis:/;
@@ -114,6 +110,12 @@ export const EVENT_SOURCE_STATES = { enabled: "Enabled", disabled: "Disabled" } 
 
 const EXAMPLE_BUCKET = "example-bucket";
 const EXAMPLE_QUEUE = "my-queue";
+const EXAMPLE_TABLE = "ExampleTable";
+const EXAMPLE_TOPIC = "ExampleTopic";
+const EXAMPLE_STREAM = "example-stream";
+const EXAMPLE_RULE = "example-rule";
+const EXAMPLE_TIME = "1970-01-01T00:00:00Z";
+const EXAMPLE_EPOCH_SECONDS = 1428537600;
 
 export const eventTemplates = (region: string) => ({
   "Hello world": { key1: "value1", key2: "value2", key3: "value3" },
@@ -154,7 +156,7 @@ export const eventTemplates = (region: string) => ({
       },
     ],
   },
-  "API Gateway": {
+  "API Gateway REST (v1)": {
     resource: "/{proxy+}",
     path: "/hello/world",
     httpMethod: "POST",
@@ -169,6 +171,105 @@ export const eventTemplates = (region: string) => ({
     },
     body: '{"test":"body"}',
     isBase64Encoded: false,
+  },
+  "API Gateway HTTP API (v2)": {
+    version: "2.0",
+    routeKey: "POST /hello/{name}",
+    rawPath: "/hello/world",
+    rawQueryString: "foo=bar",
+    headers: { "content-type": "application/json", accept: "*/*" },
+    queryStringParameters: { foo: "bar" },
+    pathParameters: { name: "world" },
+    requestContext: {
+      accountId: FLOCI_ACCOUNT_ID,
+      apiId: "api-id",
+      domainName: `id.execute-api.${region}.amazonaws.com`,
+      http: {
+        method: "POST",
+        path: "/hello/world",
+        protocol: "HTTP/1.1",
+        sourceIp: "192.0.2.1",
+        userAgent: "agent",
+      },
+      requestId: "id",
+      routeKey: "POST /hello/{name}",
+      stage: "$default",
+      time: "01/Jan/1970:00:00:00 +0000",
+      timeEpoch: 0,
+    },
+    body: '{"test":"body"}',
+    isBase64Encoded: false,
+  },
+  "DynamoDB Stream": {
+    Records: [
+      {
+        eventID: "1",
+        eventVersion: "1.1",
+        eventName: "INSERT",
+        eventSource: "aws:dynamodb",
+        awsRegion: region,
+        dynamodb: {
+          ApproximateCreationDateTime: EXAMPLE_EPOCH_SECONDS,
+          Keys: { Id: { N: "101" } },
+          NewImage: { Message: { S: "New item!" }, Id: { N: "101" } },
+          SequenceNumber: "111",
+          SizeBytes: 26,
+          StreamViewType: "NEW_AND_OLD_IMAGES",
+        },
+        eventSourceARN: `arn:aws:dynamodb:${region}:${FLOCI_ACCOUNT_ID}:table/${EXAMPLE_TABLE}/stream/${EXAMPLE_TIME}`,
+      },
+    ],
+  },
+  SNS: {
+    Records: [
+      {
+        EventSource: "aws:sns",
+        EventVersion: "1.0",
+        EventSubscriptionArn: `arn:aws:sns:${region}:${FLOCI_ACCOUNT_ID}:${EXAMPLE_TOPIC}:2bcfbf39-05c3-41de-beaa-fcfcc21c8f55`,
+        Sns: {
+          Type: "Notification",
+          MessageId: "95df01b4-ee98-5cb9-9903-4c221d41eb5e",
+          TopicArn: `arn:aws:sns:${region}:${FLOCI_ACCOUNT_ID}:${EXAMPLE_TOPIC}`,
+          Subject: "example subject",
+          Message: "example message",
+          Timestamp: EXAMPLE_TIME,
+          MessageAttributes: {
+            Test: { Type: "String", Value: "TestString" },
+          },
+        },
+      },
+    ],
+  },
+  "EventBridge (scheduled)": {
+    version: "0",
+    id: "53dc4d37-cffa-4f76-80c9-8b7d4a4d2eaa",
+    "detail-type": "Scheduled Event",
+    source: "aws.events",
+    account: FLOCI_ACCOUNT_ID,
+    time: EXAMPLE_TIME,
+    region,
+    resources: [`arn:aws:events:${region}:${FLOCI_ACCOUNT_ID}:rule/${EXAMPLE_RULE}`],
+    detail: {},
+  },
+  Kinesis: {
+    Records: [
+      {
+        kinesis: {
+          kinesisSchemaVersion: "1.0",
+          partitionKey: "1",
+          sequenceNumber: "49590338271490256608559692538361571095921575989136588898",
+          data: utf8ToBase64(JSON.stringify({ message: "Hello from Kinesis!" })),
+          approximateArrivalTimestamp: EXAMPLE_EPOCH_SECONDS,
+        },
+        eventSource: "aws:kinesis",
+        eventVersion: "1.0",
+        eventID: "shardId-000000000006:49590338271490256608559692538361571095921575989136588898",
+        eventName: "aws:kinesis:record",
+        invokeIdentityArn: `arn:aws:iam::${FLOCI_ACCOUNT_ID}:role/lambda-role`,
+        awsRegion: region,
+        eventSourceARN: `arn:aws:kinesis:${region}:${FLOCI_ACCOUNT_ID}:stream/${EXAMPLE_STREAM}`,
+      },
+    ],
   },
 });
 
@@ -208,3 +309,4 @@ export const LAMBDA_KEY_SERVICE = "lambda";
 
 export const INVOKE_FUNCTION_ACTION = "lambda:InvokeFunction";
 export const RESOURCE_CONFLICT_ERROR = "ResourceConflictException";
+export const functionExistsMessage = (name: string) => `A function named ${name} already exists.`;
