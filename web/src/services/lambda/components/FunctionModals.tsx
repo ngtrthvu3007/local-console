@@ -4,6 +4,7 @@ import Checkbox from "@cloudscape-design/components/checkbox";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import { ReferencedWarning } from "@shared/components/ReferencedWarning.tsx";
 import { LIST_SEPARATOR } from "@localconsole/core/shared";
+import { DELETE_WARNINGS } from "@localconsole/core/lambda";
 import { useReferencedNames } from "../../s3/hooks/useReferencedNames.ts";
 import {
   useCognitoTriggerUses,
@@ -59,27 +60,14 @@ export function DeleteFunctionsModal({ functions, onDismiss, onDone }: Props) {
         </Checkbox>
       )}
       {withTriggers.length > 0 && !deleteTriggers && (
-        <Alert type='warning'>
-          The triggers stay and point at a deleted function. They run again if a function with the
-          same name is created.
-        </Alert>
+        <Alert type='warning'>{DELETE_WARNINGS.triggersKept}</Alert>
       )}
       <ReferencedWarning names={referenced} />
       {cognitoUses.length > 0 && (
-        <Alert type='warning'>
-          Cognito user pools call{" "}
-          {cognitoUses
-            .map(({ poolName, label, fn }) => `${fn} as ${poolName}'s ${label} trigger`)
-            .join(LIST_SEPARATOR)}
-          . Sign-ups and sign-ins in those pools fail until their triggers are changed.
-        </Alert>
+        <Alert type='warning'>{DELETE_WARNINGS.cognito(cognitoUses)}</Alert>
       )}
       {rotationUses.length > 0 && (
-        <Alert type='warning'>
-          Secrets Manager rotates{" "}
-          {rotationUses.map(({ secret, fn }) => `${secret} with ${fn}`).join(LIST_SEPARATOR)}. Their
-          next rotation fails until the rotation function is changed.
-        </Alert>
+        <Alert type='warning'>{DELETE_WARNINGS.rotation(rotationUses)}</Alert>
       )}
       <Alert type='warning'>This can't be undone.</Alert>
     </BulkActionModal>

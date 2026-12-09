@@ -1,5 +1,10 @@
+import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
+import { LAMBDA_SERVICE_ID } from "@localconsole/core/lambda";
+import { S3_SERVICE_ID } from "@localconsole/core/s3";
+import { SES_SERVICE_ID } from "@localconsole/core/ses";
+import { SQS_SERVICE_ID } from "@localconsole/core/sqs";
+
 export const MCP_SERVER_NAME = "local-console";
-export const MCP_SERVER_VERSION = "1.0.0";
 
 export const MCP_QUERY = { services: "services", readOnly: "read_only" } as const;
 export const QUERY_TRUE = "true";
@@ -8,6 +13,21 @@ export const GROUP_SEPARATOR = ",";
 export const FLOCI_GROUP = "floci";
 /** Reset wipes every service, so it is not part of "all": it must be requested with ?services=reset. */
 export const RESET_GROUP = "reset";
+export const ALL_GROUPS = "all";
+export const DEFAULT_GROUPS: readonly string[] = [
+  FLOCI_GROUP,
+  S3_SERVICE_ID,
+  LAMBDA_SERVICE_ID,
+  SQS_SERVICE_ID,
+  DYNAMODB_SERVICE_ID,
+  SES_SERVICE_ID,
+];
+export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
+  [S3_SERVICE_ID]: "s3",
+  [LAMBDA_SERVICE_ID]: "lambda",
+  [SQS_SERVICE_ID]: "sqs",
+  [SES_SERVICE_ID]: "email",
+};
 
 /** Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that. */
 export const MCP_PAGE_SIZE = 50;

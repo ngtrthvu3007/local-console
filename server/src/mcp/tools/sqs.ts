@@ -1,6 +1,5 @@
 import type { Message } from "@aws-sdk/client-sqs";
 import { z } from "zod";
-import { ALREADY_TRIGGERED, functionNameOfMapping } from "@localconsole/core/lambda";
 import {
   CREATE_QUEUE_DEFAULTS,
   createQueueSchema,
@@ -102,7 +101,7 @@ const createQueue = defineTool({
 const updateQueue = defineTool({
   name: "sqs_update_queue",
   description:
-    "Changes the settings and / or the dead-letter queue of an SQS queue, like Edit settings and Edit dead-letter queue in the console. Settings not sent keep their current value. deadLetter.enabled false turns the dead-letter queue off.",
+    "Changes the settings and / or the dead-letter queue of an SQS queue, like Edit settings and Edit dead-letter queue in the console. Settings not sent keep their current value. deadLetter.enabled false turns the dead-letter queue off. maxMessageSizeKiB is in KiB; sqs_read_queue returns maxMessageSize in bytes.",
   inputSchema: z
     .object({
       name: queueName,
@@ -240,16 +239,12 @@ const startRedrive = defineTool({
 const addTrigger = defineTool({
   name: "sqs_add_trigger",
   description:
-    "Makes a Lambda function run when messages arrive in an SQS queue (an event source mapping), like Add trigger in the console.",
+    'Makes a Lambda function run when messages arrive in an SQS queue (an event source mapping), like Add trigger in the console. Example: {"queue":"orders","functionName":"process-order","batchSize":10,"filterPatterns":[{"pattern":"{\\"body\\":{\\"level\\":[\\"high\\"]}}"}]}',
   inputSchema: formInput(queueTriggerSchema, QUEUE_TRIGGER_DEFAULTS, { queue: queueName }),
   annotations: CREATES,
   handler: async ({ queue, ...trigger }, context) => {
     const { sqs } = context.services;
     const target = await sqs.getQueue(queue);
-    // Reject functions this queue already triggers: AWS refuses, but Floci accepts it as a second consumer
-    const existing = await sqs.listTriggers(target);
-    if (existing.some((mapping) => functionNameOfMapping(mapping) === trigger.functionName))
-      throw new Error(`${trigger.functionName}: ${ALREADY_TRIGGERED}.`);
     const { UUID } = await sqs.addTrigger(target, trigger);
 
     return ok({ uuid: UUID }, queueUrl(context, target.name, QUEUE_TABS.triggers));

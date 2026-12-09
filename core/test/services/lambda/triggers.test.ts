@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ADD_TRIGGER_DEFAULTS } from "#services/lambda/schemas.ts";
+import { DEFAULT_BATCH_SIZES } from "#services/lambda/constants.ts";
+import { addTrigger } from "#services/lambda/operations/triggers.ts";
 import {
   NO_INVOKE_PERMISSION,
   apigatewayTriggerRows,
@@ -211,5 +214,42 @@ describe("triggerSchema for Kinesis", () => {
   it("rejects a batch size outside 1–10000", () => {
     expect(issuePaths({ ...kinesisTrigger, batchSize: "0" })).toEqual(["batchSize"]);
     expect(issuePaths({ ...kinesisTrigger, batchSize: "10001" })).toEqual(["batchSize"]);
+  });
+});
+
+describe("addTrigger for a DynamoDB table", () => {
+  const STREAM_ARN = "arn:aws:dynamodb:us-east-1:000000000000:table/orders/stream/1";
+  const values = triggerSchema.parse({
+    ...ADD_TRIGGER_DEFAULTS,
+    source: "dynamodb",
+    table: "orders",
+    batchSize: String(DEFAULT_BATCH_SIZES.dynamodb),
+  });
+  const servicesWith = (table: object) => {
+    const createStreamTrigger = vi.fn().mockResolvedValue({ UUID: "new" });
+    const services = {
+      lambda: { createStreamTrigger },
+      s3: {},
+      dynamodb: { getTable: vi.fn().mockResolvedValue(table) },
+    } as unknown as Parameters<typeof addTrigger>[0];
+    return { services, createStreamTrigger };
+  };
+  const fn = { name: "fn", arn: "arn:aws:lambda:us-east-1:000000000000:function:fn" };
+
+  it("refuses a table whose stream is off", async () => {
+    const { services, createStreamTrigger } = servicesWith({ TableName: "orders" });
+    await expect(addTrigger(services, fn, values)).rejects.toThrow("orders: Stream is off.");
+    expect(createStreamTrigger).not.toHaveBeenCalled();
+  });
+
+  it("triggers on the table's latest stream", async () => {
+    const { services, createStreamTrigger } = servicesWith({
+      LatestStreamArn: STREAM_ARN,
+      StreamSpecification: { StreamEnabled: true },
+    });
+    await addTrigger(services, fn, values);
+    expect(createStreamTrigger).toHaveBeenCalledWith(
+      expect.objectContaining({ functionName: "fn", streamArn: STREAM_ARN, batchSize: 100 }),
+    );
   });
 });

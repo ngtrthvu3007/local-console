@@ -9,7 +9,7 @@ import {
   CREATE_BUCKET_DEFAULTS,
   createBucketSchema,
   createFolderSchema,
-  DEFAULT_ENCRYPTION_NOTE,
+  BLOCK_PUBLIC_ACCESS_NOTE,
   describeLifecycleActions,
   ENCRYPTION_TYPES,
   LIFECYCLE_DEFAULTS,
@@ -38,11 +38,14 @@ import {
   versioningSchema,
   withoutTrailingDelimiter,
 } from "@localconsole/core/s3";
-import { FLOCI_ACCOUNT_ID, isNotFoundError } from "@localconsole/core/shared";
+import { errorMessage, FLOCI_ACCOUNT_ID, isNotFoundError } from "@localconsole/core/shared";
+import { inBucketQueue } from "../bucketQueue.ts";
 import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_FILE_BYTES } from "../constants.ts";
 import { formInput, pageShape, requiredUnlessList } from "../input.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup, UPDATES } from "../tool.ts";
+
+const ACCESS_DENIED_ERROR = "AccessDenied";
 
 const bucketName = z.string().trim().min(1, "Enter a bucket name.").describe("Bucket name.");
 /** Not trimmed: an S3 key can start or end with a space. */
@@ -70,23 +73,6 @@ async function whenObjectExists<T>(
   } catch (error) {
     if (isNotFoundError(error)) throw new Error(`Object ${key} doesn't exist in bucket ${bucket}.`);
     throw error;
-  }
-}
-
-const bucketQueues = new Map<string, Promise<void>>();
-
-/** Parallel read-then-save calls on one bucket (config, rules, object metadata) would both read the old state, and the second save would drop the first change. */
-async function inBucketQueue<T>(bucket: string, task: () => Promise<T>): Promise<T> {
-  const result = (bucketQueues.get(bucket) ?? Promise.resolve()).then(task);
-  const tail = result.then(
-    () => undefined,
-    () => undefined,
-  );
-  bucketQueues.set(bucket, tail);
-  try {
-    return await result;
-  } finally {
-    if (bucketQueues.get(bucket) === tail) bucketQueues.delete(bucket);
   }
 }
 
@@ -526,7 +512,7 @@ const restoreVersion = defineTool({
 
 const createBucket = defineTool({
   name: "s3_create_bucket",
-  description: `Creates an S3 bucket, like Create bucket in the console. encryption sse-kms sets SSE-KMS as the default encryption with kmsKeyId (empty = the AWS managed key aws/s3). ${DEFAULT_ENCRYPTION_NOTE}`,
+  description: `Creates an S3 bucket, like Create bucket in the console. encryption sse-kms sets SSE-KMS as the default encryption with kmsKeyId (empty = the AWS managed key aws/s3).`,
   inputSchema: formInput(
     createBucketSchema.omit({ tags: true, tagsValid: true }).strict(),
     CREATE_BUCKET_DEFAULTS,
@@ -560,8 +546,7 @@ const deleteBucket = defineTool({
 
 const updateBucket = defineTool({
   name: "s3_update_bucket",
-  description:
-    "Changes the settings of an S3 bucket, like the Properties and Permissions tabs in the console. Only the fields sent change. versioning turns versioning on (Enabled) or suspends it (Suspended); a bucket can't go back to never versioned. cors replaces the CORS rules; null deletes them. tags replaces all tags of the bucket ([] removes them all). policy sets the bucket policy as a JSON object with Version and Statement; null deletes it. Floci only stores the policy and doesn't enforce it. eventBridge true or false turns Amazon EventBridge notifications on or off and keeps the notification rules; like s3_create_notification, S3 refuses a change while a rule has a missing target.",
+  description: `Changes the settings of an S3 bucket, like the Properties and Permissions tabs in the console. Only the fields sent change. versioning turns versioning on (Enabled) or suspends it (Suspended); a bucket can't go back to never versioned. cors replaces the CORS rules; null deletes them. tags replaces all tags of the bucket ([] removes them all). policy sets the bucket policy as a JSON object with Version and Statement; null deletes it. ${BLOCK_PUBLIC_ACCESS_NOTE} eventBridge true or false turns Amazon EventBridge notifications on or off and keeps the notification rules; like s3_create_notification, S3 refuses a change while a rule has a missing target.`,
   inputSchema: z
     .strictObject({
       bucket: bucketName,
@@ -592,7 +577,11 @@ const updateBucket = defineTool({
     if (versioning !== undefined) await s3.setVersioning(bucket, versioning.status);
     if (cors !== undefined) await s3.saveBucketCors(bucket, cors);
     if (tags !== undefined) await s3.saveBucketTags(bucket, tags);
-    if (policy !== undefined) await s3.saveBucketPolicy(bucket, policy && JSON.stringify(policy));
+    if (policy !== undefined)
+      await s3.saveBucketPolicy(bucket, policy && JSON.stringify(policy)).catch((error) => {
+        if ((error as Error).name !== ACCESS_DENIED_ERROR) throw error;
+        throw new Error(`${errorMessage(error)}. ${BLOCK_PUBLIC_ACCESS_NOTE}`);
+      });
     const propertiesSent = [versioning, tags, eventBridge].some((value) => value !== undefined);
     return ok(
       {

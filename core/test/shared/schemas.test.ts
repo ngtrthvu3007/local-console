@@ -29,6 +29,24 @@ describe("whole number fields", () => {
   });
 });
 
+describe("whole number fields from MCP", () => {
+  const range = wholeNumberIn({ min: 1, max: 10 });
+  const message = "Enter a whole number from 1 to 10.";
+
+  it("takes a number as well as text", () => {
+    expect(range.parse(5)).toBe(5);
+    expect(range.parse("5")).toBe(5);
+    expect(range.safeParse(5.5).error?.issues[0]?.message).toBe(message);
+    expect(range.safeParse(11).error?.issues[0]?.message).toBe(message);
+  });
+
+  it("keeps empty text as no value when optional", () => {
+    const optional = optionalWholeNumber({ min: 0 }, "x");
+    expect(optional.parse(3)).toBe(3);
+    expect(optional.parse("")).toBeUndefined();
+  });
+});
+
 describe("jsonObjectText", () => {
   it("accepts blank text and JSON objects only", () => {
     expect(jsonObjectText.safeParse("").success).toBe(true);

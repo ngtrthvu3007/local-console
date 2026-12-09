@@ -11,14 +11,12 @@ import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { EmptyState, ErrorState } from "@shared/components/TableStates.tsx";
-import { formatBytes } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import {
+  canEditInline,
   editorLanguageOf,
   handlerModuleOf,
-  inlineLanguageOf,
-  INLINE_EDIT_MAX_BYTES,
-  PACKAGE_TYPE_ZIP,
+  INLINE_EDIT_UNAVAILABLE,
   textFilesOf,
   zipPackage,
   type CodeEdits,
@@ -31,12 +29,6 @@ const MODIFIED_TAG = "Modified";
 const MODULE_EXTENSION_SEPARATOR = ".";
 const fileRowStyle = { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" } as const;
 const fileSelectStyle = { flex: "1 1 180px", minWidth: 0 } as const;
-
-// Like the AWS Console: inline editing only for .zip packages, Node.js / Python, and not too large
-const canEditInline = (configuration: FunctionConfiguration) =>
-  configuration.PackageType === PACKAGE_TYPE_ZIP &&
-  Boolean(inlineLanguageOf(configuration.Runtime)) &&
-  (configuration.CodeSize ?? 0) <= INLINE_EDIT_MAX_BYTES;
 
 interface Props {
   configuration: FunctionConfiguration;
@@ -89,7 +81,7 @@ export function CodeTab(props: Props) {
       <Container header={<Header variant='h2'>Code source</Header>}>
         <EmptyState
           title="Inline editing isn't available for this function"
-          description={`Only Node.js and Python functions packaged as .zip, up to ${formatBytes(INLINE_EDIT_MAX_BYTES)}, can be edited here. Deploy this function with your project's tools.`}
+          description={INLINE_EDIT_UNAVAILABLE}
         />
       </Container>
     );
