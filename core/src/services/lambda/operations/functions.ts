@@ -33,6 +33,7 @@ export interface CreateFunctionInput {
   memory: number;
   timeout: number;
   zipFile: Uint8Array;
+  environment?: Record<string, string>;
 }
 
 export interface FunctionToDelete {
@@ -52,6 +53,9 @@ export type ConfigurationChanges = Omit<UpdateFunctionConfigurationCommandInput,
 export const listFunctions = (lambda: LambdaClient) =>
   collectPages(paginateListFunctions({ client: lambda }, {}), (page) => page.Functions);
 
+export const functionExists = async (lambda: LambdaClient, name: string) =>
+  (await listFunctions(lambda)).some((fn) => fn.FunctionName === name);
+
 export const getFunction = (lambda: LambdaClient, name: string) =>
   lambda.send(new GetFunctionCommand({ FunctionName: name }));
 
@@ -65,6 +69,7 @@ export const createFunction = (lambda: LambdaClient, input: CreateFunctionInput)
       MemorySize: input.memory,
       Timeout: input.timeout,
       Code: { ZipFile: input.zipFile },
+      Environment: input.environment && { Variables: input.environment },
     }),
   );
 

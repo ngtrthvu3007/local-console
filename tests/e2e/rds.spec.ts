@@ -120,7 +120,7 @@ test("links a managed database to its rds! secret", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: /^rds!db-/ })).toBeVisible();
 });
 
-test("deletes from the list after typing delete me", async ({ page }) => {
+test("deletes from the list after typing delete", async ({ page }) => {
   await page.goto("/rds/databases");
   await page.getByRole("radio", { name: createdId }).check();
   await runAction(page, "Delete");
@@ -128,7 +128,7 @@ test("deletes from the list after typing delete me", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   const confirm = dialog.getByRole("button", { name: "Delete" });
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole("textbox").fill("delete me");
+  await dialog.getByRole("textbox").fill("delete");
   await confirm.click();
 
   await expect(page.getByRole("link", { name: createdId })).toHaveCount(0);

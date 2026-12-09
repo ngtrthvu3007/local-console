@@ -134,6 +134,7 @@ export function ResourcesTab({ stack, running }: { stack: string; running: boole
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find resources'
+            filteringAriaLabel='Find resources'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

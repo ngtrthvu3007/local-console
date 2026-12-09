@@ -69,6 +69,18 @@ test("create a standard topic", async ({ page }) => {
   await expect(page.getByText("No subscriptions")).toBeVisible();
 });
 
+test("blocks a duplicate topic name instead of creating it", async ({ page }) => {
+  await page.goto("/sns/topics/create");
+  await page.getByRole("textbox", { name: "Name" }).fill(topic);
+  await page.getByRole("button", { name: "Create topic" }).click();
+
+  await expect(page.getByText(`A topic named ${topic} already exists.`)).toBeVisible();
+  await expect(page).toHaveURL(/\/sns\/topics\/create$/);
+  await expect(flash(page).getByText("Created")).toHaveCount(0);
+  await page.getByRole("link", { name: "Open the existing topic" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: topic })).toBeVisible();
+});
+
 test("subscribe a queue with a filter policy", async ({ page }) => {
   await page.goto(`/sns/topics/${topic}`);
   await page.getByRole("button", { name: "Create subscription" }).click();

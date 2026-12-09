@@ -6,7 +6,6 @@ import {
 } from "@aws-sdk/client-cloudwatch-logs";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { LOG_RANGES, type LogRangeId } from "#services/logs/constants.ts";
-import { logMessageText } from "#services/logs/format.ts";
 
 // Check first: reading a missing group / stream makes Floci return 400 and the browser log console.error.
 // Filter by prefix, then match the exact name: /aws/lambda/demo also matches /aws/lambda/demo-consumer
@@ -56,18 +55,4 @@ export async function listLogEvents(
   );
 
   return (await collectPages(paginator, (page) => page.events)).reverse();
-}
-
-export async function readLogMessages(
-  logs: CloudWatchLogsClient,
-  {
-    logGroupName,
-    startTime,
-    endTime,
-  }: { logGroupName: string; startTime: number; endTime: number },
-) {
-  const paginator = paginateFilterLogEvents({ client: logs }, { logGroupName, startTime, endTime });
-  const events = await collectPages(paginator, (page) => page.events);
-
-  return events.map((event) => logMessageText(event.message)).join("\n");
 }

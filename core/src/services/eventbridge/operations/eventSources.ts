@@ -20,7 +20,6 @@ export interface EventSources {
   schedules: ScheduleSource[];
 }
 
-// Floci 2.4.0 has no ListRuleNamesByTarget, so scan bus → rule → target (few locally, in parallel)
 export async function listRuleTargets(client: EventBridgeClient) {
   const perBus = await Promise.all(
     (await listBuses(client)).map(async ({ name: bus }) =>

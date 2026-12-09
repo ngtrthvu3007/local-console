@@ -51,7 +51,11 @@ export function TableDetail() {
 
   const table = details.data;
   const tabs: TabsProps.Tab[] = [
-    { id: TABLE_TABS.items, label: "Items", content: <ItemsTab table={table} /> },
+    {
+      id: TABLE_TABS.items,
+      label: "Items",
+      content: <ItemsTab key={tableName} table={table} />,
+    },
     { id: TABLE_TABS.settings, label: "Settings", content: <SettingsTab table={table} /> },
   ];
 

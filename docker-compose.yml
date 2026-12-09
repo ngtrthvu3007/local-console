@@ -1,6 +1,6 @@
 services:
   floci:
-    image: floci/floci:2.4.0
+    image: floci/floci:2.6.0
     ports:
       - "127.0.0.1:4566:4566"
       - "127.0.0.1:6379-6399:6379-6399" # ElastiCache Redis, for a backend running outside Docker

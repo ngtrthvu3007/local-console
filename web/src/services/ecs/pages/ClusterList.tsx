@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -8,7 +8,14 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { ECSClient, ListClustersCommand } from "@aws-sdk/client-ecs";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -24,6 +31,14 @@ import { ecsClusterCrumbs } from "../routes.ts";
 
 const NAME_FIELD = "name";
 
+const clustersElsewhere: OtherRegions = {
+  noun: "cluster",
+  count: countIn(
+    ECSClient,
+    async (ecs) => (await ecs.send(new ListClustersCommand({}))).clusterArns?.length ?? 0,
+  ),
+};
+
 export function ClusterList() {
   useBreadcrumbs(ecsClusterCrumbs);
   const follow = useFollow();
@@ -35,12 +50,13 @@ export function ClusterList() {
   const createButton = <Button onClick={() => setModal("create")}>Create cluster</Button>;
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<ClusterRow>(clusters.data ?? [], {
+    useCollectionParams<ClusterRow>(clusters.data ?? [], {
       filtering: {
         empty: emptyOrError(
           clusters,
           <EmptyState
             title='No clusters'
+            otherRegions={clustersElsewhere}
             description={`You don't have any clusters in ${region}.`}
             action={createButton}
           />,
@@ -137,6 +153,7 @@ export function ClusterList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find clusters by name'
+            filteringAriaLabel='Find clusters by name'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

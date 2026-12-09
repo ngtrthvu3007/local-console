@@ -370,8 +370,6 @@ describe("REST AWS integrations deliver to the target service", () => {
     expect(await response.json()).toEqual({ got: { x: 1 } });
   });
 
-  // Floci 2.4.0 doesn't run S3 integrations: it hands the request to its query-style handler,
-  // which returns MissingAction; the status follows the integration response (200 by default, as CDK creates it)
   it("S3 (Floci doesn't run it): nothing is written and Floci's MissingAction error comes back", async () => {
     const s3 = new S3Client({ ...viaConsole(region), forcePathStyle: true });
     const bucket = uniqueName("apigw-b");
@@ -392,8 +390,7 @@ describe("REST AWS integrations deliver to the target service", () => {
 });
 
 describe("HTTP API service integrations", () => {
-  // Floci 2.4.0 doesn't store IntegrationSubtype: the call returns 500 and the queue gets nothing
-  it("an SQS-SendMessage subtype (Floci doesn't run it) answers 500", async () => {
+  it("an SQS-SendMessage subtype sends the request body to the queue", async () => {
     const queue = await createQueue();
     const { ApiId } = await v2.send(
       new CreateApiCommand({ Name: uniqueName("apigw-sub"), ProtocolType: "HTTP" }),
@@ -420,11 +417,11 @@ describe("HTTP API service integrations", () => {
 
     const response = await call(ApiId!, "/send", '{"via":"subtype"}');
 
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(200);
     const { Messages } = await sqs.send(
       new ReceiveMessageCommand({ QueueUrl: queue.url, WaitTimeSeconds: 1 }),
     );
-    expect(Messages ?? []).toHaveLength(0);
+    expect(Messages?.map((message) => message.Body)).toEqual(['{"via":"subtype"}']);
   });
 });
 

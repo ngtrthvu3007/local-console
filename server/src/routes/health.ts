@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { FLOCI_ENDPOINTS } from "@localconsole/core/shared";
-import { HEALTH_TIMEOUT_MS, ROUTES } from "../constants.ts";
+import { CONSOLE_NAME, HEALTH_TIMEOUT_MS, ROUTES } from "../constants.ts";
 
 const NO_RESPONSE = "No response";
 
@@ -10,17 +10,23 @@ type NetworkError = Error & { cause?: Error & { code?: string } };
 const reasonOf = (error: NetworkError) =>
   error.cause?.message || error.cause?.code || error.message || NO_RESPONSE;
 
-export function healthRouter(endpoint: string): Router {
+export function healthRouter(endpoint: string, version: string): Router {
   const router = Router();
+  const consoleInfo = { name: CONSOLE_NAME, version };
   router.get(ROUTES.health, async (_request, response) => {
     try {
       const flociResponse = await fetch(new URL(FLOCI_ENDPOINTS.health, endpoint), {
         signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
       });
       if (!flociResponse.ok) throw new Error(`Floci responded with HTTP ${flociResponse.status}`);
-      response.json({ status: "ok", endpoint });
+      response.json({ status: "ok", endpoint, console: consoleInfo });
     } catch (error) {
-      response.json({ status: "unavailable", endpoint, error: reasonOf(error as NetworkError) });
+      response.json({
+        status: "unavailable",
+        endpoint,
+        console: consoleInfo,
+        error: reasonOf(error as NetworkError),
+      });
     }
   });
   return router;

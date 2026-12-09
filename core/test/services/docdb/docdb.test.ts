@@ -33,12 +33,12 @@ describe("groupClusters", () => {
 describe("connection", () => {
   // Pin the whole command: one wrong character in the docker inspect part and devs can't forward
   it("builds the exact socat command: 127.0.0.1, --rm, network and target from the cluster container", () => {
-    expect(socatCommand("orders-db")).toBe(
+    expect(socatCommand("orders-db", "ap-southeast-1")).toBe(
       [
         "docker run --rm -d --name docdb-forward-orders-db \\",
-        `  --network "$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' floci-aws-docdb-orders-db)" \\`,
+        `  --network "$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' floci-aws-docdb-000000000000-ap-southeast-1-orders-db)" \\`,
         "  -p 127.0.0.1:27017:27017 alpine/socat:1.8.0.3 \\",
-        "  tcp-listen:27017,fork,reuseaddr tcp-connect:floci-aws-docdb-orders-db:27017",
+        "  tcp-listen:27017,fork,reuseaddr tcp-connect:floci-aws-docdb-000000000000-ap-southeast-1-orders-db:27017",
       ].join("\n"),
     );
   });

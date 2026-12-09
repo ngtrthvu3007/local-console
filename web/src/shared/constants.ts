@@ -7,13 +7,23 @@ export const MAIN_CONTENT_ID = "main-content";
 export const SKIP_LINK_TEXT = "Skip to main content";
 
 export const DOCS_URL = "https://ngtrthvu3007.github.io/local-console";
+export const SERVICE_DOCS_URL = `${DOCS_URL}/services`;
+export const GETTING_STARTED_URL = `${DOCS_URL}/guide/getting-started`;
 export const REGION_HELP_URL = `${DOCS_URL}/guide/troubleshooting#lists-are-empty-but-my-app-created-resources`;
-export const REGION_HELP_TEXT = "Set by AWS_REGION when the console starts: how to change it";
+export const REGION_HELP_TEXT =
+  "Only this browser switches. Your app and the MCP server use AWS_REGION";
+export const CONFIG_QUERY_KEY = ["config"];
 
 export const FLOCI_RESTART_COMMAND = "docker compose restart floci";
 export const DEV_SERVER_START_COMMAND = "npm run dev:server";
 
+export const MIN_FLOCI_VERSION = "2.6.0";
+export const CONSOLE_IMAGE = "ghcr.io/ngtrthvu3007/local-console";
+export const OLDER_FLOCI_IMAGE_TAG = "1.0";
+
 export const TABLE_PAGE_SIZE = 50;
+export const TABLE_PAGE_SIZE_OPTIONS = [TABLE_PAGE_SIZE, 100, 200, 500];
+export const NAME_TAKEN_ERROR = "taken";
 
 export const HEALTH_REFRESH_INTERVAL_MS = 10 * MILLISECONDS_PER_SECOND;
 export const SUCCESS_MESSAGE_LIFETIME_MS = 5 * MILLISECONDS_PER_SECOND;

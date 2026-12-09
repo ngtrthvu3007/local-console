@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { LogGroup } from "@aws-sdk/client-cloudwatch-logs";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -8,7 +8,15 @@ import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
+import { createLogsService } from "@localconsole/core/logs";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { formatBytes, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -26,6 +34,14 @@ const ID_FIELD = "logGroupName";
 
 const nameOf = (group: LogGroup) => group.logGroupName ?? "";
 
+const logGroupsElsewhere: OtherRegions = {
+  noun: "log group",
+  count: countIn(
+    CloudWatchLogsClient,
+    async (logs) => (await createLogsService(logs).listLogGroups("")).length,
+  ),
+};
+
 export function LogGroupList() {
   useBreadcrumbs(logsBaseCrumbs);
   const follow = useFollow();
@@ -37,11 +53,14 @@ export function LogGroupList() {
   const groups = useLogGroups(prefix);
   const [modal, setModal] = useState<"create" | "delete">();
 
-  const { items, collectionProps, paginationProps, actions } = useCollection(groups.data ?? [], {
-    sorting: { defaultState: { sortingColumn: { sortingField: ID_FIELD } } },
-    pagination: { pageSize: TABLE_PAGE_SIZE },
-    selection: { trackBy: ID_FIELD },
-  });
+  const { items, collectionProps, paginationProps, actions } = useCollectionParams(
+    groups.data ?? [],
+    {
+      sorting: { defaultState: { sortingColumn: { sortingField: ID_FIELD } } },
+      pagination: { pageSize: TABLE_PAGE_SIZE },
+      selection: { trackBy: ID_FIELD },
+    },
+  );
   const selected = collectionProps.selectedItems ?? [];
 
   const empty = prefix
@@ -53,6 +72,7 @@ export function LogGroupList() {
         groups,
         <EmptyState
           title='No log groups'
+          otherRegions={logGroupsElsewhere}
           description={`Services and apps haven't written logs in ${region} yet.`}
           action={<Button onClick={() => setModal("create")}>Create log group</Button>}
         />,
@@ -134,6 +154,7 @@ export function LogGroupList() {
           <TextFilter
             filteringText={filterText}
             filteringPlaceholder='Filter by prefix, e.g. /aws/lambda/'
+            filteringAriaLabel='Filter by prefix, e.g. /aws/lambda/'
             onChange={({ detail }) => setFilterText(detail.filteringText)}
             onDelayedChange={({ detail }) => setPrefix(detail.filteringText.trim())}
           />

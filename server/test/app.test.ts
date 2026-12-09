@@ -7,9 +7,11 @@ import { loadConfig } from "../src/config.ts";
 
 let fakeFloci: http.Server;
 let flociUrl: string;
+let lastAuthorization: string | undefined;
 
 beforeAll(async () => {
   fakeFloci = http.createServer((incomingRequest, outgoingResponse) => {
+    lastAuthorization = incomingRequest.headers.authorization;
     if (incomingRequest.url === "/_floci/health")
       return outgoingResponse.end('{"status":"running"}');
     outgoingResponse.setHeader("content-type", "application/json");
@@ -27,7 +29,11 @@ const appFor = (endpoint: string) => createApp(loadConfig({ AWS_ENDPOINT_URL: en
 describe("GET /api/health", () => {
   it("is ok when Floci answers", async () => {
     const response = await request(appFor(flociUrl)).get("/api/health");
-    expect(response.body).toEqual({ status: "ok", endpoint: flociUrl });
+    expect(response.body).toEqual({
+      status: "ok",
+      endpoint: flociUrl,
+      console: { name: "Local Console", version: "dev" },
+    });
   });
 
   // A port just opened then closed: nobody listens on it (fetch blocks port 1 as a "bad port")
@@ -46,6 +52,7 @@ describe("GET /api/health", () => {
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
       status: "unavailable",
+      console: { name: "Local Console", version: "dev" },
       error: expect.stringMatching(/ECONNREFUSED/),
     });
   });
@@ -68,8 +75,8 @@ describe("/aws proxy", () => {
   });
 });
 
-describe("frame protection", () => {
-  it("forbids framing on every response", async () => {
+describe("response headers", () => {
+  it("forbid framing and don't advertise Express on every response", async () => {
     const app = appFor(flociUrl);
     const responses = await Promise.all([
       request(app).get("/api/health"),
@@ -79,6 +86,7 @@ describe("frame protection", () => {
     for (const response of responses) {
       expect(response.headers["content-security-policy"]).toBe("frame-ancestors 'none'");
       expect(response.headers["x-frame-options"]).toBe("DENY");
+      expect(response.headers["x-powered-by"]).toBeUndefined();
     }
   });
 });
@@ -139,13 +147,61 @@ describe("API", () => {
       region: "ap-southeast-1",
       flociPublicUrl: "http://localhost:4566",
       flociInternalUrl: flociUrl,
+      version: "dev",
     });
+  });
+
+  it("reports the console version", async () => {
+    const app = createApp(loadConfig({ AWS_ENDPOINT_URL: flociUrl, CONSOLE_VERSION: "1.1.0" }));
+    const [health, config] = await Promise.all([
+      request(app).get("/api/health"),
+      request(app).get("/api/config"),
+    ]);
+    expect(health.body.console).toEqual({ name: "Local Console", version: "1.1.0" });
+    expect(config.body.version).toBe("1.1.0");
   });
 
   it("answers unknown /api routes with a 404 JSON", async () => {
     const response = await request(appFor(flociUrl)).get("/api/nope");
     expect(response.status).toBe(404);
     expect(response.body.code).toBe("NotFound");
+  });
+});
+
+describe("/api region", () => {
+  const signedRegion = () => lastAuthorization?.match(/Credential=[^/]+\/\d+\/([^/]+)\//)?.[1];
+  const basicAuth = `Basic ${Buffer.from("admin:admin").toString("base64")}`;
+
+  it("looks Redis clusters and RabbitMQ brokers up in the region the browser sends", async () => {
+    const app = appFor(flociUrl);
+    await request(app).get("/api/redis/c1/info").set("x-console-region", "us-east-1");
+    expect(signedRegion()).toBe("us-east-1");
+    await request(app)
+      .get("/api/mq/b-1/queues")
+      .set("authorization", basicAuth)
+      .set("x-console-region", "eu-west-1");
+    expect(signedRegion()).toBe("eu-west-1");
+  });
+
+  it("uses AWS_REGION without the header", async () => {
+    await request(appFor(flociUrl)).get("/api/redis/c1/info");
+    expect(signedRegion()).toBe("ap-southeast-1");
+  });
+
+  it("rejects a malformed or unknown region", async () => {
+    const app = appFor(flociUrl);
+    const responses = await Promise.all([
+      request(app).get("/api/redis/c1/info").set("x-console-region", "../evil"),
+      request(app).get("/api/redis/c1/info").set("x-console-region", "zz-aa-1"),
+      request(app)
+        .get("/api/mq/b-1/queues")
+        .set("authorization", basicAuth)
+        .set("x-console-region", "US-EAST-1"),
+    ]);
+    for (const response of responses) {
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("ValidationError");
+    }
   });
 });
 

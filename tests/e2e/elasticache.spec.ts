@@ -65,6 +65,7 @@ test("deletes the key", async ({ page }) => {
   await confirmDelete(page.getByRole("dialog"));
 
   await expect(page.getByText("This database is empty.")).toBeVisible();
+  await expect(page.getByText("Floci doesn't keep cache data across restarts.")).toBeVisible();
 });
 
 test("deletes the cluster from the list", async ({ page }) => {

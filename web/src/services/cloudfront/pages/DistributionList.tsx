@@ -1,4 +1,4 @@
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { DistributionSummary } from "@aws-sdk/client-cloudfront";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -48,7 +48,7 @@ export function DistributionList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<DistributionSummary>(distributions.data ?? [], {
+    useCollectionParams<DistributionSummary>(distributions.data ?? [], {
       filtering: {
         empty: emptyOrError(
           distributions,
@@ -182,6 +182,7 @@ export function DistributionList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find distributions by ID, description or origin'
+            filteringAriaLabel='Find distributions by ID, description or origin'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

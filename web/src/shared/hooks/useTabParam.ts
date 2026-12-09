@@ -17,7 +17,7 @@ export function useTabParam<T extends string>(
       if (value !== null) params.set(name, value);
     }
     if (next !== defaultTab) params.set(TAB_PARAM, next);
-    setSearchParams(params);
+    setSearchParams(params, { replace: true });
   };
 
   return [tab, setTab] as const;

@@ -348,7 +348,7 @@ describe("appsync", () => {
       ...input,
       auth: { type: "AMAZON_COGNITO_USER_POOLS", token: "t" },
     });
-    expect(cognito.headers.authorization).toBe("Bearer t");
+    expect(cognito.headers.authorization).toBe("t");
 
     // Signed for the Floci endpoint's host / path; browsers can't send a host header
     const iam = await graphqlRequest({ ...input, auth: { type: "AWS_IAM", region: REGION } });

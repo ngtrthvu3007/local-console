@@ -1,4 +1,3 @@
-import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
@@ -6,6 +5,7 @@ import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
+import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import {
@@ -22,9 +22,10 @@ import { LogGroupLink } from "../../logs/components/LogGroupLink.tsx";
 const DETAILS_COLUMNS = 4;
 
 export function ConnectivityTab({ cluster }: { cluster: ClusterRow }) {
+  const { region } = useLoadedConfig();
+
   return (
     <SpaceBetween size='l'>
-      <Alert type='info'>{TEXT.restart}</Alert>
       <Container header={<Header variant='h2'>Endpoints</Header>}>
         <KeyValuePairs
           columns={DETAILS_COLUMNS}
@@ -58,7 +59,11 @@ export function ConnectivityTab({ cluster }: { cluster: ClusterRow }) {
         }
       >
         <SpaceBetween size='m'>
-          <CodeSnippet code={socatCommand(cluster.id)} ariaLabel='Port forward command' wrap />
+          <CodeSnippet
+            code={socatCommand(cluster.id, region)}
+            ariaLabel='Port forward command'
+            wrap
+          />
           <Box variant='p'>Then connect Compass or mongosh to:</Box>
           <CodeSnippet
             code={localConnectionString(cluster.username)}

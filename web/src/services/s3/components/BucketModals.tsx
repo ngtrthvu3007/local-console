@@ -1,7 +1,7 @@
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Spinner from "@cloudscape-design/components/spinner";
-import { CONFIRM_PERMANENT_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useBucketHasObjects, useDeleteBucket, useEmptyBucket } from "../hooks/useBuckets.ts";
 
@@ -43,7 +43,7 @@ export function DeleteBucketModal({
     <ConfirmModal
       visible={visible}
       header={`Delete bucket ${bucket}?`}
-      confirmText={bucket}
+      confirmText={CONFIRM_DELETE}
       actionText={emptyFirst ? "Empty and delete" : "Delete bucket"}
       loading={deleteBucket.isPending}
       onConfirm={submit}
@@ -71,7 +71,7 @@ export function EmptyBucketModal({ bucket, visible, onDismiss }: Props) {
     <ConfirmModal
       visible={visible}
       header={`Empty bucket ${bucket}?`}
-      confirmText={CONFIRM_PERMANENT_DELETE}
+      confirmText={CONFIRM_DELETE}
       actionText='Empty'
       loading={emptyBucket.isPending}
       onConfirm={submit}

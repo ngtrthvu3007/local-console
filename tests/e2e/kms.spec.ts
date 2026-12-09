@@ -80,6 +80,19 @@ test("encrypts and decrypts in Try it, opened by alias", async ({ page }) => {
   await expect(page.locator('[aria-label="Plaintext"]:not(textarea)')).toHaveText("xin chào");
 });
 
+test("Decrypt this fills the ciphertext into Decrypt", async ({ page }) => {
+  await openKey(page, aliasName, "try-it");
+  await page.getByRole("textbox", { name: "Plaintext" }).fill("hello");
+  await page.getByRole("button", { name: "Encrypt", exact: true }).click();
+  await page.getByRole("button", { name: "Decrypt this" }).click();
+
+  const ciphertextField = page.getByRole("textbox", { name: "Ciphertext (base64)" });
+  await expect(ciphertextField).toBeFocused();
+  await expect(ciphertextField).not.toHaveValue("");
+  await page.getByRole("button", { name: "Decrypt", exact: true }).click();
+  await expect(page.locator('[aria-label="Plaintext"]:not(textarea)')).toHaveText("hello");
+});
+
 test("disables, enables, schedules and cancels deletion", async ({ page }) => {
   await openKey(page, aliasName);
   await runAction(page, "Disable");
@@ -91,9 +104,14 @@ test("disables, enables, schedules and cancels deletion", async ({ page }) => {
 
   await runAction(page, "Schedule deletion");
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("spinbutton").fill(String(MIN_PENDING_DAYS));
   const confirm = dialog.getByRole("textbox");
   await confirm.fill((await confirm.getAttribute("placeholder")) ?? "");
+  await dialog.getByRole("spinbutton").fill(String(MIN_PENDING_DAYS - 1));
+  await dialog.getByRole("button", { name: "Schedule deletion" }).click();
+  const daysError = dialog.getByText(`Must be at least ${MIN_PENDING_DAYS} days.`);
+  await expect(daysError).toBeVisible();
+  await dialog.getByRole("spinbutton").fill(String(MIN_PENDING_DAYS));
+  await expect(daysError).toBeHidden();
   await dialog.getByRole("button", { name: "Schedule deletion" }).click();
   await expect(status(page)).toContainText("Pending deletion");
 

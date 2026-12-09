@@ -3,6 +3,7 @@ import { literal, NODE_AWS_NOTE, PYTHON_AWS_NOTE, type CodeSample } from "@share
 import {
   DEFAULT_BUS_NAME,
   DEFAULT_EVENT_SOURCE,
+  FLEXIBLE_MODES,
   type Rule,
   type Schedule,
 } from "@localconsole/core/eventbridge";
@@ -50,6 +51,11 @@ export function scheduleSample(schedule: Schedule): CodeSample {
   const expression = literal(schedule.ScheduleExpression ?? "");
   const target = literal(schedule.Target?.Arn ?? "");
   const role = literal(schedule.Target?.RoleArn ?? "");
+  const mode = literal(schedule.FlexibleTimeWindow?.Mode ?? FLEXIBLE_MODES.off);
+  const minutes = schedule.FlexibleTimeWindow?.MaximumWindowInMinutes;
+  const timezone = schedule.ScheduleExpressionTimezone;
+  const input = schedule.Target?.Input;
+
   return {
     node: lines(
       NODE_AWS_NOTE,
@@ -60,8 +66,9 @@ export function scheduleSample(schedule: Schedule): CodeSample {
       `  Name: ${name},`,
       `  GroupName: ${group},`,
       `  ScheduleExpression: ${expression},`,
-      '  FlexibleTimeWindow: { Mode: "OFF" },',
-      `  Target: { Arn: ${target}, RoleArn: ${role} },`,
+      ...(timezone ? [`  ScheduleExpressionTimezone: ${literal(timezone)},`] : []),
+      `  FlexibleTimeWindow: { Mode: ${mode}${minutes ? `, MaximumWindowInMinutes: ${minutes}` : ""} },`,
+      `  Target: { Arn: ${target}, RoleArn: ${role}${input ? `, Input: ${literal(input)}` : ""} },`,
       "}));",
     ),
     python: lines(
@@ -73,8 +80,9 @@ export function scheduleSample(schedule: Schedule): CodeSample {
       `    Name=${name},`,
       `    GroupName=${group},`,
       `    ScheduleExpression=${expression},`,
-      '    FlexibleTimeWindow={"Mode": "OFF"},',
-      `    Target={"Arn": ${target}, "RoleArn": ${role}},`,
+      ...(timezone ? [`    ScheduleExpressionTimezone=${literal(timezone)},`] : []),
+      `    FlexibleTimeWindow={"Mode": ${mode}${minutes ? `, "MaximumWindowInMinutes": ${minutes}` : ""}},`,
+      `    Target={"Arn": ${target}, "RoleArn": ${role}${input ? `, "Input": ${literal(input)}` : ""}},`,
       ")",
     ),
   };

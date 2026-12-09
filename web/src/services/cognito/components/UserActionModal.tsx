@@ -32,7 +32,7 @@ const ACTION_COPY: Record<
     verb: "Reset",
     done: "Reset password of",
     description:
-      "The user is moved to RESET_REQUIRED and must use forgot password; the code arrives in the SES mailbox. Floci 2.4.0 doesn't email a code at this step.",
+      "The user is moved to RESET_REQUIRED and must use forgot password; the code arrives in the SES mailbox. Floci 2.6.0 doesn't email a code at this step.",
   },
   signOut: {
     header: "Sign out everywhere",

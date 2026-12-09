@@ -247,7 +247,6 @@ describe("subscription filters", () => {
     expect(messages).toEqual(["ERROR to kinesis"]);
   });
 
-  // Differs from AWS: AWS allows at most 2 filters per group, Floci 2.4.0 accepts a third
   it("accepts a third subscription filter AWS refuses", async () => {
     const { FunctionArn = "" } = await lambda
       .send(new GetFunctionCommand({ FunctionName: receiver }))

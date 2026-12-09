@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Alert from "@cloudscape-design/components/alert";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -7,7 +7,15 @@ import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { APIGatewayClient, GetRestApisCommand } from "@aws-sdk/client-api-gateway";
+import { ApiGatewayV2Client, GetApisCommand } from "@aws-sdk/client-apigatewayv2";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { errorMessage, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -24,6 +32,25 @@ const NAME_FIELD = "name";
 // REST and HTTP APIs can share an ID, so the selection key includes the version
 const rowKey = (api: ApiRow) => `${api.version}/${api.id}`;
 
+const countRestApis = countIn(
+  APIGatewayClient,
+  async (v1) => (await v1.send(new GetRestApisCommand({}))).items?.length ?? 0,
+);
+const countHttpApis = countIn(
+  ApiGatewayV2Client,
+  async (v2) => (await v2.send(new GetApisCommand({}))).Items?.length ?? 0,
+);
+
+const apisElsewhere: OtherRegions = {
+  noun: "API",
+  count: async (region) => {
+    const [rest, http] = await Promise.all(
+      [countRestApis, countHttpApis].map((count) => count(region).catch(() => 0)),
+    );
+    return rest + http;
+  },
+};
+
 export function ApiList() {
   useBreadcrumbs(apigatewayBaseCrumbs);
   const follow = useFollow();
@@ -34,11 +61,15 @@ export function ApiList() {
 
   const emptyState = emptyOrError(
     apis,
-    <EmptyState title='No APIs' description={`You don't have any APIs in ${region}.`} />,
+    <EmptyState
+      title='No APIs'
+      otherRegions={apisElsewhere}
+      description={`You don't have any APIs in ${region}.`}
+    />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<ApiRow>(apis.data?.rows ?? [], {
+    useCollectionParams<ApiRow>(apis.data?.rows ?? [], {
       filtering: {
         empty: emptyState,
         noMatch: noMatchState(() => actions.setFiltering("")),
@@ -123,6 +154,7 @@ export function ApiList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find APIs by name'
+            filteringAriaLabel='Find APIs by name'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

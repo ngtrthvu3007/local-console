@@ -1,6 +1,6 @@
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -9,9 +9,17 @@ import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { LambdaClient, ListFunctionsCommand } from "@aws-sdk/client-lambda";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { formatBytes, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -20,11 +28,21 @@ import { MEGABYTE_UNIT, logGroupOf, lambdaRoutes } from "@localconsole/core/lamb
 import { useFunctions } from "../hooks/useFunctions.ts";
 import { lambdaBaseCrumbs } from "../routes.ts";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { LambdaHelp } from "../help.tsx";
 
 const FUNCTION_NAME_FIELD = "FunctionName";
 
+const functionsElsewhere: OtherRegions = {
+  noun: "function",
+  count: countIn(
+    LambdaClient,
+    async (lambda) => (await lambda.send(new ListFunctionsCommand({}))).Functions?.length ?? 0,
+  ),
+};
+
 export function FunctionList() {
   useBreadcrumbs(lambdaBaseCrumbs);
+  useHelpPanel(LambdaHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();
@@ -41,13 +59,14 @@ export function FunctionList() {
     functions,
     <EmptyState
       title='No functions'
+      otherRegions={functionsElsewhere}
       description={`You don't have any functions in ${region}.`}
       action={createButton}
     />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<FunctionConfiguration>(functions.data ?? [], {
+    useCollectionParams<FunctionConfiguration>(functions.data ?? [], {
       filtering: {
         empty: emptyState,
         noMatch: noMatchState(() => actions.setFiltering("")),
@@ -125,6 +144,7 @@ export function FunctionList() {
     <TextFilter
       {...filterProps}
       filteringPlaceholder='Find functions by name'
+      filteringAriaLabel='Find functions by name'
       countText={`${filteredItemsCount ?? 0} matches`}
     />
   );

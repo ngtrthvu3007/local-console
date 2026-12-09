@@ -1,6 +1,6 @@
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -9,10 +9,18 @@ import Table, { TwoLineCell, type TableProps } from "@shared/components/Responsi
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { ListQueuesCommand, SQSClient } from "@aws-sdk/client-sqs";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -20,11 +28,21 @@ import { DeleteQueuesModal } from "../components/DeleteQueuesModal.tsx";
 import { useQueues } from "../hooks/useQueues.ts";
 import { queueTypeLabel, type Queue, sqsRoutes } from "@localconsole/core/sqs";
 import { sqsBaseCrumbs } from "../routes.ts";
+import { SqsHelp } from "../help.tsx";
 
 const QUEUE_NAME_FIELD = "name";
 
+const queuesElsewhere: OtherRegions = {
+  noun: "queue",
+  count: countIn(
+    SQSClient,
+    async (sqs) => (await sqs.send(new ListQueuesCommand({}))).QueueUrls?.length ?? 0,
+  ),
+};
+
 export function QueueList() {
   useBreadcrumbs(sqsBaseCrumbs);
+  useHelpPanel(SqsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();
@@ -41,13 +59,14 @@ export function QueueList() {
     queues,
     <EmptyState
       title='No queues'
+      otherRegions={queuesElsewhere}
       description={`You don't have any queues in ${region}.`}
       action={createButton}
     />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<Queue>(queues.data ?? [], {
+    useCollectionParams<Queue>(queues.data ?? [], {
       filtering: {
         empty: emptyState,
         noMatch: noMatchState(() => actions.setFiltering("")),
@@ -127,6 +146,7 @@ export function QueueList() {
     <TextFilter
       {...filterProps}
       filteringPlaceholder='Find queues by name'
+      filteringAriaLabel='Find queues by name'
       countText={`${filteredItemsCount ?? 0} matches`}
     />
   );

@@ -82,7 +82,7 @@ test("S3 components", async ({ page }, testInfo) => {
     .click();
   await page.getByRole("button", { name: "Delete" }).click();
   await shot(page, testInfo, "s3-delete-modal");
-  await page.getByRole("dialog").getByRole("textbox").fill(bucket);
+  await page.getByRole("dialog").getByRole("textbox").fill("delete");
   await page.getByRole("button", { name: "Empty and delete" }).click();
   await expect(page.getByRole("row", { name: new RegExp(bucket) })).toHaveCount(0);
 });

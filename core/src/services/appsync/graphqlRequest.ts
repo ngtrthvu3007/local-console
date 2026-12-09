@@ -42,7 +42,6 @@ async function signedHeaders(endpoint: string, region: string, body: string) {
   return headers;
 }
 
-// Cognito auth must be "Bearer <token>"
 export async function graphqlRequest({
   graphqlUri,
   proxyBase,
@@ -55,7 +54,7 @@ export async function graphqlRequest({
 
   if (auth.type === AUTH_TYPES.apiKey) return { url, headers: { ...base, "x-api-key": auth.key } };
   if (auth.type === AUTH_TYPES.cognito)
-    return { url, headers: { ...base, authorization: `Bearer ${auth.token}` } };
+    return { url, headers: { ...base, authorization: auth.token } };
   const endpoint = localEndpoint(flociInternalUrl, graphqlUri);
   return { url, headers: { ...base, ...(await signedHeaders(endpoint, auth.region, body)) } };
 }

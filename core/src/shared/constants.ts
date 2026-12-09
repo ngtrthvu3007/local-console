@@ -25,3 +25,8 @@ export const NOT_AVAILABLE = "—";
 
 export const DETAIL_SEPARATOR = " · ";
 export const LIST_SEPARATOR = ", ";
+
+export const FRAME_PROTECTION_HEADERS = {
+  "Content-Security-Policy": "frame-ancestors 'none'",
+  "X-Frame-Options": "DENY",
+} as const;

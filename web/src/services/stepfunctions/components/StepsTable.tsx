@@ -57,6 +57,13 @@ function StepDetails({ step }: { step: StepRow }) {
           <CodeSnippet code={[step.error, step.cause].filter(Boolean).join("\n")} wrap />
         </SpaceBetween>
       )}
+      {step.parameters !== undefined && (
+        <PayloadBlock
+          title='Parameters'
+          json={step.parameters}
+          truncated={step.parametersTruncated}
+        />
+      )}
       <PayloadBlock title='Input' json={step.input} truncated={step.inputTruncated} />
       <PayloadBlock title='Output' json={step.output} truncated={step.outputTruncated} />
     </SpaceBetween>

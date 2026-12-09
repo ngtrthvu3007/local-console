@@ -174,6 +174,7 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
               <TextFilter
                 {...filterProps}
                 filteringPlaceholder='Find by username or email'
+                filteringAriaLabel='Find by username or email'
                 countText={`${filteredItemsCount ?? 0} matches`}
               />
             }

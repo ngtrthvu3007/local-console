@@ -3,7 +3,6 @@ import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { CONFIRM_PERMANENT_DELETE } from "@shared/components/ConfirmModal.tsx";
 import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
@@ -99,7 +98,6 @@ export function DeleteObjectsModal({
       ))}
       noun='object'
       header={`Delete ${pluralize(rows.length, "item")}?`}
-      confirmText={permanent ? CONFIRM_PERMANENT_DELETE : undefined}
       onDismiss={onDismiss}
       onDone={onDone}
     >

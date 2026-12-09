@@ -15,9 +15,10 @@ import { BusLink } from "./BusLink.tsx";
 interface Props {
   arn: string;
   ecsTaskDefinition?: string;
+  rule?: boolean;
 }
 
-export function TargetResource({ arn, ecsTaskDefinition }: Props) {
+export function TargetResource({ arn, ecsTaskDefinition, rule }: Props) {
   const kind = targetKindOfArn(arn);
   if (kind === "lambda") {
     const qualifier = qualifierOfArn(arn);
@@ -46,13 +47,14 @@ export function TargetResource({ arn, ecsTaskDefinition }: Props) {
     );
   }
   if (kind === "kinesis") {
-    // Targets created by CDK / CLI: Floci 2.4.0 accepts them but doesn't deliver events to the stream, so say so
     return (
       <>
         <StreamLink name={streamNameOfArn(arn)} />{" "}
-        <Box variant='small' display='inline' color='text-status-warning'>
-          (Floci doesn&apos;t deliver to Kinesis)
-        </Box>
+        {!rule && (
+          <Box variant='small' display='inline' color='text-status-warning'>
+            (Floci doesn&apos;t deliver to Kinesis)
+          </Box>
+        )}
       </>
     );
   }

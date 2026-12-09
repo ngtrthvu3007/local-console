@@ -1,11 +1,18 @@
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { ListStateMachinesCommand, SFNClient } from "@aws-sdk/client-sfn";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -19,6 +26,14 @@ import { STATE_MACHINE_TYPE_LABELS } from "../constants.ts";
 
 const NAME_FIELD = "name";
 
+const stateMachinesElsewhere: OtherRegions = {
+  noun: "state machine",
+  count: countIn(
+    SFNClient,
+    async (sfn) => (await sfn.send(new ListStateMachinesCommand({}))).stateMachines?.length ?? 0,
+  ),
+};
+
 export function StateMachineList() {
   useBreadcrumbs(stateMachinesCrumbs);
   const follow = useFollow();
@@ -27,12 +42,13 @@ export function StateMachineList() {
   const machines = useStateMachines();
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<StateMachine>(machines.data ?? [], {
+    useCollectionParams<StateMachine>(machines.data ?? [], {
       filtering: {
         empty: emptyOrError(
           machines,
           <EmptyState
             title='No state machines'
+            otherRegions={stateMachinesElsewhere}
             description={`You don't have any state machines in ${region}. Deploy one with CDK or the AWS CLI.`}
           />,
         ),
@@ -103,6 +119,7 @@ export function StateMachineList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find state machines by name'
+            filteringAriaLabel='Find state machines by name'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

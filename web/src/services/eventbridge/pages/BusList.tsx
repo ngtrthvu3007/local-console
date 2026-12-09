@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
@@ -34,7 +34,7 @@ export function BusList() {
   const [modal, setModal] = useState<Modal>(null);
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<Bus>(buses.data ?? [], {
+    useCollectionParams<Bus>(buses.data ?? [], {
       filtering: {
         empty: emptyOrError(buses, <EmptyState title='No event buses' />),
         noMatch: noMatchState(() => actions.setFiltering("")),
@@ -116,6 +116,7 @@ export function BusList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find event buses by name'
+            filteringAriaLabel='Find event buses by name'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

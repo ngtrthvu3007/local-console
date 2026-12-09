@@ -33,3 +33,13 @@ export function wrapSampleEvent(text: string, region: string): string {
     ...sample,
   });
 }
+
+export const PATTERN_LIMITS = {
+  anythingButWildcard:
+    "Floci 2.6.0 never matches anything-but with wildcard, in Test pattern and in real routing. AWS does.",
+} as const;
+
+const ANYTHING_BUT_WILDCARD = /"anything-but"\s*:\s*\{[^}]*"wildcard"/;
+
+export const usedPatternLimits = (pattern: string): string[] =>
+  ANYTHING_BUT_WILDCARD.test(pattern) ? [PATTERN_LIMITS.anythingButWildcard] : [];

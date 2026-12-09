@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
@@ -60,7 +60,7 @@ export function RuleList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<RuleRow>(rules.data ?? [], {
+    useCollectionParams<RuleRow>(rules.data ?? [], {
       filtering: {
         empty: emptyOrError(
           rules,
@@ -201,6 +201,7 @@ export function RuleList() {
       <TextFilter
         {...filterProps}
         filteringPlaceholder='Find rules by name'
+        filteringAriaLabel='Find rules by name'
         countText={`${filteredItemsCount ?? 0} matches`}
       />
     </SpaceBetween>
