@@ -17,7 +17,13 @@ import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
 import { EventBridgeClient } from "@aws-sdk/client-eventbridge";
 import { AddPermissionCommand, DeleteFunctionCommand, LambdaClient } from "@aws-sdk/client-lambda";
-import { S3Client } from "@aws-sdk/client-s3";
+import {
+  CreateBucketCommand,
+  DeleteBucketCommand,
+  GetBucketNotificationConfigurationCommand,
+  PutBucketNotificationConfigurationCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { SchedulerClient } from "@aws-sdk/client-scheduler";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import {
@@ -30,9 +36,12 @@ import { createApiGatewayService, lambdaInvocationUri } from "@localconsole/core
 import { createCognitoService } from "@localconsole/core/cognito";
 import { createEventBridgeService } from "@localconsole/core/eventbridge";
 import {
+  DEFAULT_MAPPING_OPTIONS,
+  DEFAULT_STARTING_POSITION,
   NO_INVOKE_PERMISSION,
   createLambdaService,
   createLambdaTriggersService,
+  triggerSchema,
   type TriggerRow,
 } from "@localconsole/core/lambda";
 import { createLogsService } from "@localconsole/core/logs";
@@ -59,12 +68,14 @@ const httpApiName = uniqueName("trig-http-api");
 const restApiName = uniqueName("trig-rest-api");
 const arnMachine = uniqueName("trig-sm-arn");
 const nameMachine = uniqueName("trig-sm-name");
+const bucket = uniqueName("trig-bucket");
 
 let region: string;
 let lambda: LambdaClient;
 let v1: APIGatewayClient;
 let v2: ApiGatewayV2Client;
 let sfn: SFNClient;
+let s3: S3Client;
 let triggers: ReturnType<typeof createLambdaTriggersService>;
 let httpArn: string;
 let restArn: string;
@@ -82,7 +93,7 @@ beforeAll(async () => {
   v1 = new APIGatewayClient(config);
   v2 = new ApiGatewayV2Client(config);
   sfn = new SFNClient(config);
-  const s3 = new S3Client({ ...config, ...S3_CLIENT_OPTIONS });
+  s3 = new S3Client({ ...config, ...S3_CLIENT_OPTIONS });
   const lambdaService = createLambdaService(lambda, {
     logs: createLogsService(new CloudWatchLogsClient(config)),
     secrets: createSecretsService(new SecretsManagerClient(config)),
@@ -196,6 +207,15 @@ afterAll(async () => {
     .catch(ignore);
   if (httpApiId) await v2.send(new DeleteApiCommand({ ApiId: httpApiId })).catch(ignore);
   if (restApiId) await v1.send(new DeleteRestApiCommand({ restApiId })).catch(ignore);
+  await s3
+    .send(
+      new PutBucketNotificationConfigurationCommand({
+        Bucket: bucket,
+        NotificationConfiguration: {},
+      }),
+    )
+    .catch(ignore);
+  await s3.send(new DeleteBucketCommand({ Bucket: bucket })).catch(ignore);
   for (const FunctionName of [httpFunction, restFunction])
     await lambda.send(new DeleteFunctionCommand({ FunctionName })).catch(ignore);
 });
@@ -233,5 +253,42 @@ describe("Lambda Triggers", () => {
     expect(stepFunctionsRows(byName)).toEqual([
       expect.objectContaining({ resource: nameMachine, details: "Report" }),
     ]);
+  });
+
+  it("keeps an S3 trigger's id when another one on the bucket is deleted", async () => {
+    await s3.send(new CreateBucketCommand({ Bucket: bucket }));
+    const fn = { name: restFunction, arn: restArn };
+    const s3Trigger = (prefix: string) =>
+      triggerSchema.parse({
+        source: "s3",
+        bucket,
+        events: ["s3:ObjectCreated:*"],
+        prefix,
+        suffix: "",
+        queueArn: "",
+        table: "",
+        stream: "",
+        startingPosition: DEFAULT_STARTING_POSITION,
+        batchSize: "10",
+        enabled: true,
+        ...DEFAULT_MAPPING_OPTIONS,
+      });
+    const s3Rows = async () =>
+      (await triggers.listTriggers(fn)).filter((row) => row.resource === bucket);
+    await triggers.addTrigger(fn, s3Trigger("first/"));
+    await triggers.addTrigger(fn, s3Trigger("second/"));
+    const { LambdaFunctionConfigurations = [] } = await s3.send(
+      new GetBucketNotificationConfigurationCommand({ Bucket: bucket }),
+    );
+    const ids = LambdaFunctionConfigurations.map((rule) => rule.Id);
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(2);
+    const [first, second] = await s3Rows();
+    expect([first.id, second.id]).toEqual(ids.map((id) => `s3:${bucket}:${id}`));
+
+    await triggers.deleteTrigger(first);
+    expect((await s3Rows()).map((row) => row.id)).toEqual([second.id]);
+    await triggers.deleteTrigger(second);
+    expect(await s3Rows()).toEqual([]);
   });
 });

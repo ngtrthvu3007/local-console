@@ -235,6 +235,7 @@ describe("S3 lifecycle", () => {
   const tooLarge = `File is too large for MCP, use the console: ${CONSOLE_URL}/s3/buckets/${bucket}/object?key=big.bin`;
   const jsonBody = JSON.stringify({ order: 1 });
   let queueArn: string;
+  let ruleId: string;
 
   afterAll(async () => {
     await call("s3_delete_bucket", { bucket, emptyFirst: true });
@@ -245,7 +246,12 @@ describe("S3 lifecycle", () => {
     await data("s3_create_bucket", { name: bucket });
     await data("sqs_create_queue", { name: queue });
     queueArn = (await data("sqs_read_queue", { method: "get", name: queue })).arn;
-    await data("s3_create_notification", { bucket, destination: "sqs", arn: queueArn });
+    ({ id: ruleId } = await data("s3_create_notification", {
+      bucket,
+      destination: "sqs",
+      arn: queueArn,
+    }));
+    expect(ruleId).not.toBe(queueArn);
     await data("s3_put_object", {
       bucket,
       key: "in/order.json",
@@ -341,12 +347,12 @@ describe("S3 lifecycle", () => {
     expect(result.content[0].text).toMatch(/Overlaps/);
   });
 
-  it("deletes a notification by ARN and refuses an unknown id", async () => {
-    await data("s3_delete_notification", { bucket, id: queueArn });
+  it("deletes a notification by its generated id and refuses an unknown id", async () => {
+    await data("s3_delete_notification", { bucket, id: ruleId });
     expect((await data("s3_read_bucket", { method: "notifications", bucket })).rules).toEqual([]);
-    const again = await call("s3_delete_notification", { bucket, id: queueArn });
+    const again = await call("s3_delete_notification", { bucket, id: ruleId });
     expect(again.isError).toBe(true);
-    expect(again.content[0].text).toBe(`Notification ${queueArn} doesn't exist.`);
+    expect(again.content[0].text).toBe(`Notification ${ruleId} doesn't exist.`);
   });
 
   it("deletes a folder key with everything under it", async () => {
@@ -421,13 +427,13 @@ describe("S3 notification with a missing target", () => {
     for (const name of [queue, nextQueue]) await call("sqs_delete_queue", { names: [name] });
   });
 
-  it("refuses a new rule until the broken rule is deleted by ARN", async () => {
+  it("refuses a new rule until the broken rule is deleted", async () => {
     await data("s3_create_bucket", { name: bucket });
     await data("sqs_create_queue", { name: queue });
     await data("sqs_create_queue", { name: nextQueue });
     const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
     const next = await data("sqs_read_queue", { method: "get", name: nextQueue });
-    await data("s3_create_notification", {
+    const { id } = await data("s3_create_notification", {
       bucket,
       destination: "sqs",
       arn,
@@ -446,7 +452,7 @@ describe("S3 notification with a missing target", () => {
       "InvalidArgument: Unable to validate the following destination configurations",
     );
 
-    expect(await data("s3_delete_notification", { bucket, id: arn })).toMatchObject({ removed: 1 });
+    expect(await data("s3_delete_notification", { bucket, id })).toMatchObject({ removed: 1 });
     await data("s3_create_notification", {
       bucket,
       destination: "sqs",
