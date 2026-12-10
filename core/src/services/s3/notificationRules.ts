@@ -18,6 +18,9 @@ export interface NotificationRule {
 
 export const notificationRuleId = (rule: NotificationRule) => rule.id || rule.arn;
 
+export const withRuleId = (rule: NotificationRule): NotificationRule =>
+  rule.id ? rule : { ...rule, id: crypto.randomUUID() };
+
 /** S3 returns filter names capitalized ("Prefix") though the SDK type and the console use lowercase, so both are read. */
 const filterValue = (filter: NotificationConfigurationFilter | undefined, name: string) =>
   filter?.Key?.FilterRules?.find((rule) => rule.Name?.toLowerCase() === name)?.Value;

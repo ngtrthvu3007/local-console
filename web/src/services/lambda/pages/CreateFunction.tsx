@@ -16,9 +16,7 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
-  CODE_TEMPLATES,
-  inlineLanguageOf,
-  DEFAULT_RUNTIME,
+  CREATE_FUNCTION_DEFAULTS,
   ENVIRONMENT_MAX_BYTES,
   FUNCTION_NAME_MAX_LENGTH,
   MEMORY_LIMITS_MB,
@@ -27,12 +25,11 @@ import {
   TIMEOUT_LIMITS_SECONDS,
   createFunctionSchema,
   functionExistsMessage,
-  zipPackage,
   lambdaRoutes,
+  toCreateFunctionInput,
 } from "@localconsole/core/lambda";
 import { formatBytes } from "@localconsole/core/shared";
 import { useCreateFunction } from "../hooks/useFunctions.ts";
-import { useLambdaService } from "../hooks/useLambdaService.ts";
 import { lambdaBaseCrumbs } from "../routes.ts";
 
 const NAME_CONSTRAINT = `1–${FUNCTION_NAME_MAX_LENGTH} characters: letters, numbers, hyphens and underscores.`;
@@ -47,15 +44,8 @@ export function CreateFunction() {
   ]);
   const navigate = useNavigate();
   const follow = useFollow();
-  const lambda = useLambdaService();
   const createFunction = useCreateFunction();
-  const form = useZodForm(createFunctionSchema, {
-    name: "",
-    runtime: DEFAULT_RUNTIME,
-    memory: String(MEMORY_LIMITS_MB.default),
-    timeout: String(TIMEOUT_LIMITS_SECONDS.default),
-    environment: [],
-  });
+  const form = useZodForm(createFunctionSchema, { ...CREATE_FUNCTION_DEFAULTS, name: "" });
   const nameTaken = form.formState.errors.name?.type === NAME_TAKEN_ERROR;
   const environmentError =
     form.formState.errors.environment?.root?.message ?? form.formState.errors.environment?.message;
@@ -63,34 +53,19 @@ export function CreateFunction() {
   const rejectTakenName = (name: string) =>
     form.setError("name", { type: NAME_TAKEN_ERROR, message: functionExistsMessage(name) });
 
-  const submit = form.handleSubmit(async ({ name, runtime, memory, timeout, environment }) => {
-    if (await lambda.functionExists(name).catch(() => false)) return rejectTakenName(name);
-
-    const template = CODE_TEMPLATES[inlineLanguageOf(runtime) ?? "javascript"];
+  const submit = form.handleSubmit((values) => {
+    const { name } = values;
     const notify = notifyOutcome({
       success: `Created function ${name}`,
       errorHeader: `Couldn't create ${name}`,
       then: () => navigate(lambdaRoutes.function(name)),
     });
 
-    createFunction.mutate(
-      {
-        name,
-        runtime,
-        memory,
-        timeout,
-        handler: template.handler,
-        zipFile: zipPackage({}, { [template.fileName]: template.code }),
-        environment: environment.length
-          ? Object.fromEntries(environment.map((entry) => [entry.key, entry.value]))
-          : undefined,
-      },
-      {
-        ...notify,
-        onError: (error) =>
-          error.name === RESOURCE_CONFLICT_ERROR ? rejectTakenName(name) : notify.onError(error),
-      },
-    );
+    createFunction.mutate(toCreateFunctionInput(values), {
+      ...notify,
+      onError: (error) =>
+        error.name === RESOURCE_CONFLICT_ERROR ? rejectTakenName(name) : notify.onError(error),
+    });
   });
 
   const basicInformation = (

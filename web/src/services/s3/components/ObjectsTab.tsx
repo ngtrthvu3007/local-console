@@ -13,7 +13,7 @@ import Toggle from "@cloudscape-design/components/toggle";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE, formatBytes, formatDate } from "@localconsole/core/shared";
+import { NOT_AVAILABLE, formatBytes, formatDate, sleep } from "@localconsole/core/shared";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DOWNLOAD_SPACING_MS, extensionOf, s3Uri } from "@localconsole/core/s3";
@@ -45,9 +45,6 @@ const MODALS = {
   presign: "presign",
 } as const;
 type ModalId = (typeof MODALS)[keyof typeof MODALS];
-
-const waitBetweenDownloads = () =>
-  new Promise((resolve) => setTimeout(resolve, DOWNLOAD_SPACING_MS));
 
 const rowId = (row: ObjectRow) => row.key + (row.versionId ?? "");
 
@@ -135,7 +132,7 @@ export function ObjectsTab({ bucket, prefix, onOpenFolder }: Props) {
   const downloadSelected = async () => {
     for (const row of selectedFiles) {
       await downloadObject(s3, bucket, row.key, row.versionId);
-      await waitBetweenDownloads();
+      await sleep(DOWNLOAD_SPACING_MS);
     }
   };
 

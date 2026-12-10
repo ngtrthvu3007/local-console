@@ -117,14 +117,14 @@ export function LaunchInstance() {
             control={form.control}
             name='instanceType'
             label='Instance type'
-            description="Floci doesn't change the container's resources by type."
+            description="Floci limits the container's CPU and memory to this type."
             options={INSTANCE_TYPE_OPTIONS}
           />
           <FormValueEditor
             control={form.control}
             name='userData'
             label='User data'
-            description='Optional. User data needs internet access: Floci installs SSH in the container before running it. To reach an RDS database, use its endpoint from the RDS page.'
+            description='Optional. Floci runs it after installing SSH in the container, about a minute after start. To reach an RDS database, use its endpoint from the RDS page.'
             height={SHORT_EDITOR_HEIGHT_PX}
             language='text'
           />

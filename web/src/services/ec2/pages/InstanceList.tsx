@@ -20,7 +20,7 @@ import {
   noMatchState,
   type OtherRegions,
 } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import { containsText, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -41,12 +41,8 @@ const FILTER_GRID: GridProps.ElementDefinition[] = [
   { colspan: { default: 12, xs: 4 } },
 ];
 
-const matchesText = (instance: Instance, text: string) => {
-  const query = text.toLowerCase();
-  return [instanceName(instance), instanceId(instance)].some((value) =>
-    value.toLowerCase().includes(query),
-  );
-};
+const matchesText = (instance: Instance, text: string) =>
+  containsText([instanceName(instance), instanceId(instance)], text);
 
 const instancesElsewhere: OtherRegions = {
   noun: "instance",

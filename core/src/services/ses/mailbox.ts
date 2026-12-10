@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sentAt } from "#shared/floci/inbox.ts";
 import { base64ToUtf8 } from "#shared/utils/encoding.ts";
+import { containsText } from "#shared/utils/format.ts";
 import { ADDRESS_SEPARATOR, UNNAMED_ATTACHMENT } from "./constants.ts";
 
 export { sentAt };
@@ -53,11 +54,7 @@ export function recipientsOf(email: Email): string[] {
 export function matchesSearch(email: Email, search: string): boolean {
   // An empty search must keep mail without searchable fields (blocked mail only has RejectReason)
   if (!search) return true;
-  const searchText = search.toLowerCase();
-
-  return [...recipientsOf(email), email.Source, email.Subject].some((text) =>
-    text?.toLowerCase().includes(searchText),
-  );
+  return containsText([...recipientsOf(email), email.Source, email.Subject], search);
 }
 
 export interface HeaderLine {

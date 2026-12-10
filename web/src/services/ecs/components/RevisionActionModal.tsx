@@ -13,7 +13,7 @@ const TEXT = {
   deregister: {
     verb: "Deregister",
     done: "Deregistered",
-    body: "Deregistered revisions can't start new tasks or services. Running tasks keep running.",
+    body: "On AWS, deregistered revisions can't start new tasks or services (Floci still allows it). Running tasks keep running.",
   },
   delete: {
     verb: "Delete",

@@ -74,4 +74,4 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 - Floci checks resolver and function code only when a query runs, not when you save. After saving, run a query in **Queries** to catch errors early.
 - Floci passes arguments to Lambda only through an `Invoke` request, so a Lambda resolver without code gets an empty event.
 - The console can't run queries for APIs that use OpenID Connect or Lambda authorization, and can't edit that authorization. Change it with your IaC instead.
-- The first query starts two helper containers. They publish ports on `0.0.0.0` and keep running even after you delete every API, so stop them by hand when you're done.
+- Saving the first schema starts a GraphQL helper container, and the first JS resolver run starts another. They publish ports on `0.0.0.0` and keep running even after you delete every API, so stop them by hand when you're done.

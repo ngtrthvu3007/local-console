@@ -41,7 +41,7 @@ export function DynamoDbHelp() {
           Changing the stream's record data gives the stream a new ARN. Add its Lambda triggers
           again.
         </li>
-        <li>You can only add indexes when you create the table.</li>
+        <li>The console only adds indexes when you create the table.</li>
       </ul>
     </HelpPanel>
   );

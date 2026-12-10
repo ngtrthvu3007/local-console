@@ -113,7 +113,7 @@ export function BehaviorsTab({
         header={
           <Header
             counter={`(${behaviors.length})`}
-            description="Floci doesn't cache, so cache policies have no effect locally."
+            description="Floci doesn't cache; cache policies only choose the headers, cookies and query strings sent to a custom origin."
             actions={
               <ActionBar
                 compact={compact}

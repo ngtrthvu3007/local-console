@@ -61,7 +61,7 @@ export function GeneralTab({
         header={
           <Header
             variant='h2'
-            description="URL for your app, on your machine. Works from your machine (browser, curl, your app). Containers in compose can't resolve this name."
+            description="URL for your app, on your machine. Works from your machine (browser, curl, your app). Containers in compose can't reach it: the name points at 127.0.0.1."
           >
             Connect
           </Header>

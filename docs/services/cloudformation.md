@@ -60,7 +60,7 @@ Most other services also show a **Stack: X** link on their resource pages.
 ## Limitations
 
 - Floci stubs resource types it doesn't support (for example `AWS::AmazonMQ::Broker`, `AWS::Glue::*`). The stack ends `CREATE_COMPLETE`, but nothing is created. A stack that works on Floci may still not deploy on AWS.
-- A `Ref` to an undeclared parameter becomes a literal string. `OnFailure`, `DisableRollback` and `RetainResources` are ignored.
+- A `Ref` to an undeclared parameter becomes a literal string. `OnFailure` and `DisableRollback` are ignored: a failed create always rolls back.
 - CDK Node.js custom resources (`autoDeleteObjects`, `BucketDeployment`, `AwsCustomResource`, `logRetention`) fail with `ECONNREFUSED …:443`. To fix it, run Floci with `FLOCI_TLS_ENABLED=true` (see [Configuration](../guide/configuration#floci-settings)).
 - If you delete a stack's resource by hand, the stack stays `CREATE_COMPLETE`. Recreate the resource with the same name before you delete the stack, or `DeleteStack` can end in `DELETE_FAILED`.
 - If a bucket in the stack still has objects, `DeleteStack` ends in `DELETE_FAILED`.

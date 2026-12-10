@@ -144,7 +144,7 @@ export function BrokerDetail() {
         onConfirm={rebootBroker}
         onDismiss={() => setRebooting(false)}
       >
-        Apps connected to the broker are disconnected while it restarts.
+        Floci reports success but doesn&apos;t restart the broker, so apps stay connected.
       </ConfirmModal>
       {deleting && (
         <DeleteBrokersModal

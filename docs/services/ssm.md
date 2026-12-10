@@ -39,5 +39,5 @@ Create, edit and read the configuration values your apps load at run time. Your 
 
 ## Limitations
 
-- A `SecureString` written by Floci before 2.6.0 stays in plain text, so reading it without `WithDecryption` still returns the value. To fix it, write the parameter again on 2.6.0.
+- A `SecureString` written by Floci before 2.5.0, or with a disabled or pending-deletion key, stays in plain text, so reading it without `WithDecryption` still returns the value. To fix it, write the parameter again with an enabled key.
 - Floci stores the KMS key of a `SecureString` but ignores its state, so a disabled key keeps working.

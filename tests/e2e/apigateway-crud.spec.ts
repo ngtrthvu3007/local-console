@@ -17,6 +17,11 @@ import {
   CreateRouteCommand,
   DeleteApiCommand,
 } from "@aws-sdk/client-apigatewayv2";
+import {
+  CognitoIdentityProviderClient,
+  CreateUserPoolCommand,
+  DeleteUserPoolCommand,
+} from "@aws-sdk/client-cognito-identity-provider";
 import { DeleteFunctionCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { testInvokeUrl, webSocketUrl } from "../../core/src/services/apigateway/invokeUrl.ts";
 import { FUNCTION_TABS, lambdaRoutes } from "../../core/src/services/lambda/paths.ts";
@@ -522,6 +527,43 @@ test.describe("authorizers", () => {
       .getByRole("button", { name: "Delete" })
       .click();
     await expect(page.getByText("No authorizers")).toBeVisible();
+  });
+
+  test("moves a Cognito authorizer to another user pool", async ({ page }) => {
+    const cognito = new CognitoIdentityProviderClient(viaConsole(region));
+    const pools = await Promise.all(
+      ["pool-a", "pool-b"].map(
+        async (kind) =>
+          (await cognito.send(new CreateUserPoolCommand({ PoolName: uniqueName(kind) }))).UserPool!,
+      ),
+    );
+    const [first, second] = pools;
+    try {
+      const apiId = await restApi();
+      await v1.send(
+        new CreateAuthorizerCommand({
+          restApiId: apiId,
+          name: "pool-auth",
+          type: "COGNITO_USER_POOLS",
+          providerARNs: [first.Arn!],
+          identitySource: "method.request.header.Authorization",
+        }),
+      );
+
+      await page.goto(`/apigateway/v1/${apiId}?tab=authorizers`);
+      await page.getByRole("radio", { name: "Select authorizer pool-auth" }).check();
+      await authorizersPanel(page).getByRole("button", { name: "Edit", exact: true }).click();
+      const edit = page.getByRole("dialog", { name: "Edit authorizer" });
+      await choose(page, edit, /User pool/, { name: second.Name! });
+      await edit.getByRole("button", { name: "Save" }).click();
+      await expect(edit).toBeHidden();
+      const row = page.getByRole("row").filter({ hasText: "pool-auth" });
+      await expect(row.getByRole("link", { name: second.Id })).toBeVisible();
+      await expect(row.getByRole("link", { name: first.Id })).toBeHidden();
+    } finally {
+      for (const pool of pools)
+        await cognito.send(new DeleteUserPoolCommand({ UserPoolId: pool.Id })).catch(() => {});
+    }
   });
 
   test("edits a REQUEST authorizer that reads a query string", async ({ page }) => {

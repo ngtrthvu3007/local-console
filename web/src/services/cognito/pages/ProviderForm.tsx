@@ -40,13 +40,13 @@ const TYPE_ITEMS = [
   { value: PROVIDER_TYPES.Google, label: "Google" },
 ];
 
-// Floci calls these 3 URLs from inside its container; the authorize URL opens in the browser, so localhost works there
+// Floci calls the token and userinfo URLs from inside its container; the authorize URL opens in the browser, so localhost works there
 const OIDC_URL_FIELDS = [
   { name: "issuer", label: "Issuer URL", calledFromContainer: false },
   { name: "authorizeUrl", label: "Authorize URL", calledFromContainer: false },
   { name: "tokenUrl", label: "Token URL", calledFromContainer: true },
   { name: "attributesUrl", label: "Userinfo URL", calledFromContainer: true },
-  { name: "jwksUri", label: "JWKS URL", calledFromContainer: true },
+  { name: "jwksUri", label: "JWKS URL", calledFromContainer: false },
 ] as const;
 
 const EMPTY_MAPPING = { poolAttribute: "", idpClaim: "" };
@@ -216,7 +216,7 @@ function ProviderFormView({
             header={
               <Header
                 variant='h2'
-                description={`Floci calls the token, userinfo and JWKS URLs from inside its container. For an IdP on your machine use http://${HOST_FROM_CONTAINER}:<port>; the authorize URL opens in your browser, so localhost works there.`}
+                description={`Floci calls the token and userinfo URLs from inside its container. For an IdP on your machine use http://${HOST_FROM_CONTAINER}:<port>; the authorize URL opens in your browser, so localhost works there.`}
               >
                 OIDC endpoints
               </Header>

@@ -6,8 +6,10 @@ import { DeleteFunctionCommand, GetPolicyCommand, LambdaClient } from "@aws-sdk/
 import {
   CloudWatchLogsClient,
   DeleteLogGroupCommand,
+  DescribeLogGroupsCommand,
   FilterLogEventsCommand,
 } from "@aws-sdk/client-cloudwatch-logs";
+import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   ACCOUNT_ID,
   CONSOLE_URL,
@@ -84,7 +86,7 @@ beforeAll(async () => {
 describe("tools/list", () => {
   it("has every tool of the first batch, without reset", async () => {
     const names = await toolNames();
-    expect(names).toHaveLength(1 + 11 + 13 + 16);
+    expect(names).toHaveLength(1 + 11 + 13 + 16 + 9);
     expect(names).toContain("floci_read_status");
     expect(names).not.toContain("floci_reset_data");
   });
@@ -101,6 +103,7 @@ describe("tools/list", () => {
       "s3_read_bucket",
       "s3_read_object",
       "s3_get_object",
+      "lambda_read_function",
     ]);
   });
 
@@ -114,6 +117,8 @@ describe("floci", () => {
   it("reads Floci status", async () => {
     const status = await data("floci_read_status");
     expect(status.services.sqs).toBeDefined();
+    for (const group of ["sqs", "ses", "s3", "lambda"])
+      expect(status.groups[group]).toBe("running");
     expect(status.consoleUrl).toBe(`${CONSOLE_URL}/`);
   });
 });
@@ -161,7 +166,7 @@ describe("SQS lifecycle", () => {
   it("updates settings, purges and deletes the queue", async () => {
     const updated = await data("sqs_update_queue", {
       name,
-      settings: { visibilityTimeout: "45" },
+      settings: { visibilityTimeout: 45 },
     });
     expect(updated.settings.visibilityTimeout).toBe(45);
 
@@ -235,6 +240,7 @@ describe("S3 lifecycle", () => {
   const tooLarge = `File is too large for MCP, use the console: ${CONSOLE_URL}/s3/buckets/${bucket}/object?key=big.bin`;
   const jsonBody = JSON.stringify({ order: 1 });
   let queueArn: string;
+  let ruleId: string;
 
   afterAll(async () => {
     await call("s3_delete_bucket", { bucket, emptyFirst: true });
@@ -245,7 +251,12 @@ describe("S3 lifecycle", () => {
     await data("s3_create_bucket", { name: bucket });
     await data("sqs_create_queue", { name: queue });
     queueArn = (await data("sqs_read_queue", { method: "get", name: queue })).arn;
-    await data("s3_create_notification", { bucket, destination: "sqs", arn: queueArn });
+    ({ id: ruleId } = await data("s3_create_notification", {
+      bucket,
+      destination: "sqs",
+      arn: queueArn,
+    }));
+    expect(ruleId).not.toBe(queueArn);
     await data("s3_put_object", {
       bucket,
       key: "in/order.json",
@@ -341,12 +352,12 @@ describe("S3 lifecycle", () => {
     expect(result.content[0].text).toMatch(/Overlaps/);
   });
 
-  it("deletes a notification by ARN and refuses an unknown id", async () => {
-    await data("s3_delete_notification", { bucket, id: queueArn });
+  it("deletes a notification by its generated id and refuses an unknown id", async () => {
+    await data("s3_delete_notification", { bucket, id: ruleId });
     expect((await data("s3_read_bucket", { method: "notifications", bucket })).rules).toEqual([]);
-    const again = await call("s3_delete_notification", { bucket, id: queueArn });
+    const again = await call("s3_delete_notification", { bucket, id: ruleId });
     expect(again.isError).toBe(true);
-    expect(again.content[0].text).toBe(`Notification ${queueArn} doesn't exist.`);
+    expect(again.content[0].text).toBe(`Notification ${ruleId} doesn't exist.`);
   });
 
   it("deletes a folder key with everything under it", async () => {
@@ -421,13 +432,13 @@ describe("S3 notification with a missing target", () => {
     for (const name of [queue, nextQueue]) await call("sqs_delete_queue", { names: [name] });
   });
 
-  it("refuses a new rule until the broken rule is deleted by ARN", async () => {
+  it("refuses a new rule until the broken rule is deleted", async () => {
     await data("s3_create_bucket", { name: bucket });
     await data("sqs_create_queue", { name: queue });
     await data("sqs_create_queue", { name: nextQueue });
     const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
     const next = await data("sqs_read_queue", { method: "get", name: nextQueue });
-    await data("s3_create_notification", {
+    const { id } = await data("s3_create_notification", {
       bucket,
       destination: "sqs",
       arn,
@@ -446,7 +457,7 @@ describe("S3 notification with a missing target", () => {
       "InvalidArgument: Unable to validate the following destination configurations",
     );
 
-    expect(await data("s3_delete_notification", { bucket, id: arn })).toMatchObject({ removed: 1 });
+    expect(await data("s3_delete_notification", { bucket, id })).toMatchObject({ removed: 1 });
     await data("s3_create_notification", {
       bucket,
       destination: "sqs",
@@ -856,17 +867,18 @@ describe("S3 CORS", () => {
 
 describe("S3 bucket tags and policy", () => {
   const bucket = uniqueName("mcp-tags");
-  const policy = {
+  const policyFor = (principal: object | string) => ({
     Version: "2012-10-17",
     Statement: [
       {
         Effect: "Allow",
-        Principal: { AWS: `arn:aws:iam::${ACCOUNT_ID}:root` },
+        Principal: principal,
         Action: "s3:GetObject",
         Resource: `arn:aws:s3:::${bucket}/*`,
       },
     ],
-  };
+  });
+  const policy = policyFor({ AWS: `arn:aws:iam::${ACCOUNT_ID}:root` });
 
   afterAll(async () => {
     await call("s3_delete_bucket", { bucket, emptyFirst: true });
@@ -893,5 +905,251 @@ describe("S3 bucket tags and policy", () => {
     expect(
       JSON.stringify(await data("s3_read_bucket", { method: "policy", bucket })),
     ).not.toContain("s3:GetObject");
+  });
+
+  it("refuses a public policy while Block Public Access is on", async () => {
+    const result = await call("s3_update_bucket", { bucket, policy: policyFor("*") });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("DeletePublicAccessBlock");
+  });
+});
+
+describe("Lambda", () => {
+  const name = uniqueName("mcp-fn");
+  const orphan = uniqueName("mcp-orphan");
+  const queue = uniqueName("mcp-fnq");
+  const bucket = uniqueName("mcp-fnb");
+  const table = uniqueName("mcp-fnt");
+  const marker = uniqueName("event");
+  const lambda = () => new LambdaClient(viaConsole(region));
+  const logs = () => new CloudWatchLogsClient(viaConsole(region));
+  const v2Code = `export const handler = async (event) => {
+  console.log("Got", JSON.stringify(event));
+  return { statusCode: 200, body: JSON.stringify(event.echo ?? "v2") };
+};
+`;
+  const read = (method: string, extra: object = {}) =>
+    data("lambda_read_function", { method, name, ...extra });
+  const triggers = async () =>
+    (await read("triggers")).triggers as { id: string; source: string; mapping?: any }[];
+
+  afterAll(async () => {
+    await call("sqs_delete_queue", { names: [queue] });
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+    await new DynamoDBClient(viaConsole(region))
+      .send(new DeleteTableCommand({ TableName: table }))
+      .catch(() => {});
+    for (const fn of [name, orphan]) {
+      await lambda()
+        .send(new DeleteFunctionCommand({ FunctionName: fn }))
+        .catch(() => {});
+      await logs()
+        .send(new DeleteLogGroupCommand({ logGroupName: `/aws/lambda/${fn}` }))
+        .catch(() => {});
+    }
+  });
+
+  it("creates a function once and reads it", async () => {
+    const created = await data("lambda_create_function", { name, environment: { STAGE: "it" } });
+    expect(created.consoleUrl).toBe(`${CONSOLE_URL}/lambda/functions/${name}`);
+    const again = await call("lambda_create_function", { name });
+    expect(again.isError).toBe(true);
+    expect(again.content[0].text).toContain(`A function named ${name} already exists.`);
+
+    await waitFor("function active", async () =>
+      (await read("get")).configuration.State === "Active" ? true : undefined,
+    );
+    const list = await data("lambda_read_function", { method: "list" });
+    expect(list.items.map((fn: { FunctionName: string }) => fn.FunctionName)).toContain(name);
+    const got = await read("get");
+    expect(got.configuration.Environment.Variables).toEqual({ STAGE: "it" });
+    expect(got).toHaveProperty("asyncInvocation");
+    expect(await triggers()).toEqual([]);
+  });
+
+  it("reads the code and its files", async () => {
+    const { files } = await read("code");
+    expect(files).toContainEqual(expect.objectContaining({ path: "index.mjs", text: true }));
+    const file = await read("code", { path: "index.mjs" });
+    expect(file.text).toContain("export const handler");
+  });
+
+  it("invokes with a template and finds the log line", async () => {
+    const result = await data("lambda_invoke_function", { name, template: "Hello world" });
+    expect(result).toMatchObject({ status: "succeeded" });
+    expect(result.durationMs).toBeGreaterThanOrEqual(0);
+    expect(result.response).toContain("Hello from Lambda!");
+    expect(result.consoleUrl).toBe(`${CONSOLE_URL}/lambda/functions/${name}?tab=test`);
+
+    const line = await waitFor("log line", async () => {
+      const { items } = await read("logs", { filterPattern: "value1" });
+      return items.length ? items : undefined;
+    });
+    expect(line[0].message).toContain("value1");
+    const errors = await read("logs", { filterPattern: "value1", errorsOnly: true });
+    expect(errors.items).toEqual([]);
+  });
+
+  it("deploys new code and refuses unknown or too large files", async () => {
+    const deployed = await data("lambda_deploy_code", { name, files: { "index.mjs": v2Code } });
+    expect(deployed.deployed).toEqual(["index.mjs"]);
+    await waitFor("new code", async () => {
+      const { response } = await data("lambda_invoke_function", { name, payload: "{}" });
+      return response.includes("v2") ? true : undefined;
+    });
+
+    const missing = await call("lambda_deploy_code", { name, files: { "nope.mjs": "x" } });
+    expect(missing.isError).toBe(true);
+    expect(missing.content[0].text).toContain("nope.mjs");
+    const big = await call("lambda_deploy_code", {
+      name,
+      files: { "index.mjs": "x".repeat(MAX_TEXT_CHARS + 1) },
+    });
+    expect(big.isError).toBe(true);
+    expect(big.content[0].text).toContain("too large for MCP");
+    expect((await read("code", { path: "index.mjs" })).text).toBe(v2Code);
+  });
+
+  it("cuts a long response and leaves out parsedBody", async () => {
+    const payload = JSON.stringify({ echo: "x".repeat(MAX_TEXT_CHARS) });
+    const result = await data("lambda_invoke_function", { name, payload });
+    expect(result).toMatchObject({ status: "succeeded", truncated: true });
+    expect(result.response).toHaveLength(MAX_TEXT_CHARS);
+    expect(result).not.toHaveProperty("parsedBody");
+  });
+
+  it("updates configuration, environment and async invocation", async () => {
+    await data("lambda_update_function", { name, general: { memory: 256 } });
+    const { configuration } = await read("get");
+    expect(configuration).toMatchObject({ MemorySize: 256, Timeout: 3 });
+
+    await data("lambda_update_function", { name, environment: { A: "1" } });
+    expect((await read("get")).configuration.Environment.Variables).toEqual({ A: "1" });
+
+    await data("lambda_update_function", { name, asyncInvocation: { retryAttempts: 0 } });
+    expect((await read("get")).asyncInvocation).toMatchObject({ MaximumRetryAttempts: 0 });
+    await data("lambda_update_function", { name, asyncInvocation: null });
+    expect((await read("get")).asyncInvocation).toBeNull();
+  });
+
+  it("invokes async and links to Monitor", async () => {
+    const result = await data("lambda_invoke_function", { name, invocationType: "async" });
+    expect(result.status).toBe("accepted");
+    expect(result.consoleUrl).toBe(`${CONSOLE_URL}/lambda/functions/${name}?tab=monitor`);
+  });
+
+  it("adds, edits and deletes an SQS trigger", async () => {
+    const { arn } = await data("sqs_create_queue", { name: queue });
+    const added = await data("lambda_add_trigger", {
+      functionName: name,
+      source: "sqs",
+      queueArn: arn,
+    });
+    expect(added.id).toMatch(/^mapping:/);
+    const twice = await call("lambda_add_trigger", {
+      functionName: name,
+      source: "sqs",
+      queueArn: arn,
+    });
+    expect(twice.content[0].text).toContain("Already has a trigger for this source");
+    expect((await triggers())[0].mapping.BatchSize).toBe(10);
+
+    await data("sqs_send_message", { queue, body: marker });
+    await waitFor("SQS event in the logs", async () => {
+      const { items } = await read("logs", { filterPattern: `"${marker}"` });
+      return items.length ? true : undefined;
+    });
+
+    await data("lambda_update_trigger", {
+      functionName: name,
+      id: added.id,
+      batchSize: 5,
+      enabled: false,
+    });
+    const [row] = await triggers();
+    expect(row.mapping).toMatchObject({ BatchSize: 5 });
+    expect(row.mapping.State).toMatch(/^Disabl/);
+
+    const wrong = await call("lambda_delete_trigger", {
+      functionName: uniqueName("mcp-other"),
+      id: added.id,
+    });
+    expect(wrong.content[0].text).toBe(`Trigger ${added.id} not found; read the triggers again.`);
+    expect(await triggers()).toHaveLength(1);
+
+    await data("lambda_delete_trigger", { functionName: name, id: added.id });
+    expect(await triggers()).toEqual([]);
+  });
+
+  it("adds an S3 trigger next to another notification on the same bucket", async () => {
+    const { arn: queueArn } = await data("sqs_read_queue", { method: "get", name: queue });
+    await data("s3_create_bucket", { name: bucket });
+    const [trigger, notification] = await Promise.all([
+      call("lambda_add_trigger", { functionName: name, source: "s3", bucket, prefix: "a/" }),
+      call("s3_create_notification", {
+        bucket,
+        id: "to-queue",
+        events: ["s3:ObjectCreated:*"],
+        prefix: "b/",
+        destination: "sqs",
+        arn: queueArn,
+      }),
+    ]);
+    expect(trigger.isError, trigger.content[0].text).toBeFalsy();
+    expect(notification.isError, notification.content[0].text).toBeFalsy();
+    expect((await data("s3_read_bucket", { method: "notifications", bucket })).rules).toHaveLength(
+      2,
+    );
+
+    const stale = await call("lambda_delete_trigger", { functionName: name, id: `s3:${bucket}:9` });
+    expect(stale.content[0].text).toBe(
+      `Trigger s3:${bucket}:9 not found; read the triggers again.`,
+    );
+
+    const s3Row = (await triggers()).find((row) => row.source === "s3")!;
+    await data("lambda_delete_trigger", { functionName: name, id: s3Row.id });
+    const { rules } = await data("s3_read_bucket", { method: "notifications", bucket });
+    expect(rules).toEqual([expect.objectContaining({ id: "to-queue" })]);
+  });
+
+  it("refuses a DynamoDB table whose stream is off", async () => {
+    await new DynamoDBClient(viaConsole(region)).send(
+      new CreateTableCommand({
+        TableName: table,
+        AttributeDefinitions: [{ AttributeName: "id", AttributeType: "S" }],
+        KeySchema: [{ AttributeName: "id", KeyType: "HASH" }],
+        BillingMode: "PAY_PER_REQUEST",
+      }),
+    );
+    const result = await call("lambda_add_trigger", {
+      functionName: name,
+      source: "dynamodb",
+      table,
+    });
+    expect(result.content[0].text).toContain(`${table}: Stream is off.`);
+  });
+
+  it("deletes the trigger a deleted function kept", async () => {
+    await data("lambda_create_function", { name: orphan });
+    const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
+    const { id } = await data("lambda_add_trigger", {
+      functionName: orphan,
+      source: "sqs",
+      queueArn: arn,
+    });
+    await data("lambda_delete_function", { names: [orphan], deleteTriggers: false });
+
+    await data("lambda_delete_trigger", { functionName: orphan, id });
+    expect((await data("sqs_read_queue", { method: "triggers", name: queue })).triggers).toEqual(
+      [],
+    );
+  });
+
+  it("deletes the function with its log group", async () => {
+    expect(await data("lambda_delete_function", { names: [name] })).toMatchObject({ count: 1 });
+    const { logGroups = [] } = await logs().send(
+      new DescribeLogGroupsCommand({ logGroupNamePrefix: `/aws/lambda/${name}` }),
+    );
+    expect(logGroups.filter((group) => group.logGroupName === `/aws/lambda/${name}`)).toEqual([]);
   });
 });

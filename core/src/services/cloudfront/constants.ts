@@ -2,6 +2,8 @@ import { FLOCI_HOSTNAME } from "#shared/constants.ts";
 
 // Managed cache policy with the same fixed ID on AWS and Floci; CDK and the AWS console default to it
 export const MANAGED_CACHING_OPTIMIZED_ID = "658327ea-f89d-4fab-a63d-7e88639e58f6";
+export const MANAGED_CACHING_DISABLED_ID = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad";
+export const MANAGED_ALL_VIEWER_EXCEPT_HOST_HEADER_ID = "b689b0a8-53d0-40ab-baf2-68738e2966ac";
 // Floci doesn't apply the viewer protocol policy; use the least restrictive default so local http URLs work
 export const VIEWER_PROTOCOL_POLICY = "allow-all";
 export const DEFAULT_ROOT_OBJECT = "index.html";

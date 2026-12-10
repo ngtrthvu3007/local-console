@@ -36,10 +36,12 @@ export function SesHelp() {
       <ul>
         <li>Nothing is delivered. Every email stays in the mailbox.</li>
         <li>
-          Domain identities stay pending, so mail from them is rejected. Send from an email identity
-          instead.
+          Domain identities stay pending until their DKIM records exist in Route 53, so mail from
+          them is rejected. Send from an email identity instead.
         </li>
-        <li>Reject and delivery delay events are never sent.</li>
+        <li>
+          Delivery delay events are never sent; Reject only for mail with the EICAR test string.
+        </li>
       </ul>
     </HelpPanel>
   );

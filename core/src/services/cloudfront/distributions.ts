@@ -11,6 +11,8 @@ import {
   DEFAULT_BEHAVIOR_LABEL,
   DEFAULT_BEHAVIOR_PATH,
   LOCAL_HOST_SUFFIX,
+  MANAGED_ALL_VIEWER_EXCEPT_HOST_HEADER_ID,
+  MANAGED_CACHING_DISABLED_ID,
   MANAGED_CACHING_OPTIMIZED_ID,
   ORIGIN_PORTS,
   ORIGIN_PROTOCOLS,
@@ -214,6 +216,19 @@ export function withoutOrigin(config: DistributionConfig, id: string): Distribut
   return { ...config, Origins: listOf(origins.filter((origin) => origin.Id !== id)) };
 }
 
+const S3_ORIGIN_POLICIES = { CachePolicyId: MANAGED_CACHING_OPTIMIZED_ID };
+const CUSTOM_ORIGIN_POLICIES = {
+  CachePolicyId: MANAGED_CACHING_DISABLED_ID,
+  OriginRequestPolicyId: MANAGED_ALL_VIEWER_EXCEPT_HOST_HEADER_ID,
+};
+
+function policiesFor(config: DistributionConfig, originId: string) {
+  const origin = originsOf(config).find((candidate) => candidate.Id === originId);
+  return origin && originTypeOf(origin) === ORIGIN_TYPES.custom
+    ? CUSTOM_ORIGIN_POLICIES
+    : S3_ORIGIN_POLICIES;
+}
+
 export interface BehaviorChange {
   originalPath?: string;
   path: string;
@@ -239,7 +254,7 @@ export function withBehavior(
       PathPattern: path,
       TargetOriginId: originId,
       ViewerProtocolPolicy: VIEWER_PROTOCOL_POLICY,
-      CachePolicyId: MANAGED_CACHING_OPTIMIZED_ID,
+      ...policiesFor(config, originId),
     };
     return { ...config, CacheBehaviors: listOf([...behaviors, added]) };
   }

@@ -5,6 +5,7 @@ import {
   overlappingRule,
   toNotificationConfiguration,
   toNotificationRules,
+  withRuleId,
   type NotificationRule,
 } from "#services/s3/notificationRules.ts";
 
@@ -182,5 +183,12 @@ describe("notificationRuleId", () => {
   it("uses the name, else the ARN", () => {
     expect(notificationRuleId({ ...unnamed, id: "on-upload" })).toBe("on-upload");
     expect(notificationRuleId(unnamed)).toBe(QUEUE_ARN);
+  });
+
+  it("withRuleId keeps a name and gives an unnamed rule a unique one", () => {
+    expect(withRuleId({ ...unnamed, id: "on-upload" }).id).toBe("on-upload");
+    const first = withRuleId(unnamed);
+    expect(first).toMatchObject({ ...unnamed, id: expect.stringMatching(/.+/) });
+    expect(withRuleId(unnamed).id).not.toBe(first.id);
   });
 });

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { fail, FLOCI_DOWN_MESSAGE, ok, page, truncateText } from "../../src/mcp/result.ts";
+import {
+  fail,
+  FLOCI_DOWN_MESSAGE,
+  FLOCI_TIMEOUT_MESSAGE,
+  ok,
+  page,
+  truncateText,
+} from "../../src/mcp/result.ts";
 
 const textOf = (result: ReturnType<typeof fail>) =>
   result.content.map((block) => (block.type === "text" ? block.text : "")).join();
@@ -46,6 +53,12 @@ describe("ok", () => {
 });
 
 describe("fail", () => {
+  it("says Floci is busy when the request times out", () => {
+    const result = fail(new DOMException("x", "TimeoutError"));
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(FLOCI_TIMEOUT_MESSAGE);
+  });
+
   it("tells how to start Floci when the SDK can't connect", () => {
     const result = fail(Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }));
     expect(result.isError).toBe(true);

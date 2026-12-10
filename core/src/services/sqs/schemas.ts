@@ -96,7 +96,10 @@ export const sendMessageSchema = ({ fifo, contentBasedDedup, maxMessageSize }: S
 
 export const queueTriggerSchema = z
   .object({
-    functionName: z.string().min(1, "Choose a function."),
+    functionName: z
+      .string()
+      .min(1, "Choose a function.")
+      .describe("Name of the Lambda function to run."),
     batchSize: wholeNumberIn(SQS_BATCH_SIZE, "messages"),
     enabled: z.boolean(),
     ...mappingOptionsShape,

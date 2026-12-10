@@ -44,13 +44,14 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                  |
-| ---------------- | ---------------------------------- | ----------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `sqs`, `ses`, `reset`. |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.       |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                    |
+| Parameter        | Example                            | Effect                                                                                  |
+| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                             |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                       |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                    |
 
-If you leave out `services`, every group except `reset` is on. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
+If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
 
 ## Tools
 
@@ -59,6 +60,22 @@ If you leave out `services`, every group except `reset` is on. An unknown group 
 | Tool                | Read only | What it does                                                         |
 | ------------------- | :-------: | -------------------------------------------------------------------- |
 | `floci_read_status` |    ✅     | Whether Floci is running, its version and the state of each service. |
+
+### Lambda (`lambda`)
+
+| Tool                     | Read only | What it does                                                                          |
+| ------------------------ | :-------: | ------------------------------------------------------------------------------------- |
+| `lambda_read_function`   |    ✅     | List functions, get one's configuration, read its code files, triggers or logs.       |
+| `lambda_create_function` |           | Create a Node.js or Python function with Hello world code.                            |
+| `lambda_update_function` |           | Change memory, timeout, runtime, handler, environment variables and async invocation. |
+| `lambda_deploy_code`     |           | Change text files of the package and deploy, like the Code tab.                       |
+| `lambda_invoke_function` |           | Invoke with a JSON event or a sample event, sync or async.                            |
+| `lambda_add_trigger`     |           | Run the function on S3 events, an SQS queue, a DynamoDB stream or a Kinesis stream.   |
+| `lambda_update_trigger`  |           | Change a queue or stream trigger, or turn it on or off.                               |
+| `lambda_delete_trigger`  |           | Delete a trigger: queue or stream, S3 notification or SNS subscription.               |
+| `lambda_delete_function` |           | Delete functions with their log groups and queue / stream triggers.                   |
+
+The first invocation downloads the runtime image (~440 MB), so it can take minutes. Code is read and changed only for Node.js and Python `.zip` packages up to 3 MB, like the Code tab.
 
 ### SQS (`sqs`)
 
@@ -85,7 +102,7 @@ If you leave out `services`, every group except `reset` is on. An unknown group 
 | `ses_read_template`                  |    ✅     | List or get email templates.                                                   |
 | `ses_read_configuration_set`         |    ✅     | List or get configuration sets with their event destinations.                  |
 | `ses_delete_email`                   |           | Delete one email, or every email of the region.                                |
-| `ses_create_identity`                |           | Add a sender identity (verified at once on Floci).                             |
+| `ses_create_identity`                |           | Add an email identity (verified at once on Floci).                             |
 | `ses_set_identity_configuration_set` |           | Set or remove an identity's default configuration set.                         |
 | `ses_delete_identity`                |           | Delete identities.                                                             |
 | `ses_delete_template`                |           | Delete templates.                                                              |

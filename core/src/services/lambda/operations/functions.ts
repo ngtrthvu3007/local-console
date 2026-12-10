@@ -21,6 +21,7 @@ import type { SecretsService } from "#services/secretsmanager/service.ts";
 import { APIGATEWAY_PRINCIPAL } from "#services/apigateway/constants.ts";
 import {
   DEFAULT_ROLE_ARN,
+  functionExistsMessage,
   INVOKE_FUNCTION_ACTION,
   RESOURCE_CONFLICT_ERROR,
 } from "#services/lambda/constants.ts";
@@ -59,19 +60,25 @@ export const functionExists = async (lambda: LambdaClient, name: string) =>
 export const getFunction = (lambda: LambdaClient, name: string) =>
   lambda.send(new GetFunctionCommand({ FunctionName: name }));
 
-export const createFunction = (lambda: LambdaClient, input: CreateFunctionInput) =>
-  lambda.send(
-    new CreateFunctionCommand({
-      FunctionName: input.name,
-      Runtime: input.runtime,
-      Handler: input.handler,
-      Role: DEFAULT_ROLE_ARN,
-      MemorySize: input.memory,
-      Timeout: input.timeout,
-      Code: { ZipFile: input.zipFile },
-      Environment: input.environment && { Variables: input.environment },
-    }),
-  );
+const functionExistsError = (name: string) =>
+  Object.assign(new Error(functionExistsMessage(name)), { name: RESOURCE_CONFLICT_ERROR });
+
+export async function createFunction(lambda: LambdaClient, input: CreateFunctionInput) {
+  if (await functionExists(lambda, input.name)) throw functionExistsError(input.name);
+  const command = new CreateFunctionCommand({
+    FunctionName: input.name,
+    Runtime: input.runtime,
+    Handler: input.handler,
+    Role: DEFAULT_ROLE_ARN,
+    MemorySize: input.memory,
+    Timeout: input.timeout,
+    Code: { ZipFile: input.zipFile },
+    Environment: input.environment && { Variables: input.environment },
+  });
+  return lambda.send(command).catch((error: Error) => {
+    throw error.name === RESOURCE_CONFLICT_ERROR ? functionExistsError(input.name) : error;
+  });
+}
 
 // Floci doesn't delete triggers with the function, so warn first; only presence matters, so read the first page
 export async function listFunctionsWithTriggers(lambda: LambdaClient, names: readonly string[]) {

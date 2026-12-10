@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { McpServer } from "@modelcontextprotocol/server";
 import {
   CREATE_BUCKET_DEFAULTS,
+  BLOCK_PUBLIC_ACCESS_NOTE,
   FIFO_NOTIFICATION_MESSAGES,
   LIFECYCLE_DEFAULTS,
   UPLOAD_ENCRYPTION_DEFAULTS,
@@ -83,7 +84,8 @@ describe("S3 tools", () => {
     expect(tool("s3_get_object").description).toContain(APP_DATA_WARNING);
   });
 
-  it("states the notification ARN rules", () => {
+  it("states the Block Public Access note and the notification ARN rules", () => {
+    expect(tool("s3_update_bucket").description).toContain(BLOCK_PUBLIC_ACCESS_NOTE);
     for (const arn of [
       "arn:aws:lambda:<region>:000000000000:function:my-function",
       "arn:aws:sqs:<region>:000000000000:my-queue",
@@ -369,7 +371,9 @@ describe("S3 tools", () => {
       EventBridgeConfiguration: {},
     });
     const unnamed = await run("s3_create_notification", create, {});
-    expect(JSON.parse(unnamed.result.content[0].text).id).toBe(QUEUE_ARN);
+    const { id } = JSON.parse(unnamed.result.content[0].text);
+    expect(id).not.toBe(QUEUE_ARN);
+    expect(unnamed.saved).toMatchObject({ QueueConfigurations: [{ Id: id }] });
   });
 
   it("checks a new rule against the real rules of the bucket", async () => {

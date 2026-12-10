@@ -11,7 +11,6 @@ import {
   DEFAULT_IDENTITY_HEADER,
   IDENTITY_SEPARATOR,
   LOCAL_ISSUER_POPOVER,
-  POOL_LOCKED,
   ACCESS_TOKEN_NOTE,
   authorizerSchema,
   authorizerTypeLabel,
@@ -133,14 +132,13 @@ export function AuthorizerModal(props: Props) {
           control={form.control}
           name='poolId'
           label='User pool'
-          description={current ? `${POOL_LOCKED} ${ACCESS_TOKEN_NOTE}` : ACCESS_TOKEN_NOTE}
+          description={ACCESS_TOKEN_NOTE}
           placeholder='Choose a user pool'
           empty='No user pools'
           options={(pools.data ?? []).map((pool) => ({
             value: pool.Id ?? "",
             label: pool.Name ?? pool.Id,
           }))}
-          disabled={Boolean(current)}
         />
       )}
       {type === AUTHORIZER_TYPES.jwt && (

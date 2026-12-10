@@ -16,7 +16,7 @@ import {
   noMatchState,
   type OtherRegions,
 } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -31,10 +31,7 @@ import { appsyncBaseCrumbs } from "../routes.ts";
 const ID_FIELD = "apiId";
 const NAME_FIELD = "name";
 
-const matchesText = (api: GraphqlApi, text: string) => {
-  const query = text.toLowerCase();
-  return [api.name ?? "", api.apiId ?? ""].some((value) => value.toLowerCase().includes(query));
-};
+const matchesText = (api: GraphqlApi, text: string) => containsText([api.name, api.apiId], text);
 
 const apisElsewhere: OtherRegions = {
   noun: "API",
