@@ -47,6 +47,8 @@ export const DOWNLOAD_URL_LIFETIME_SECONDS = 5 * SECONDS_PER_MINUTE;
 /** Browsers block downloads fired too quickly. */
 export const DOWNLOAD_SPACING_MS = 0.4 * MILLISECONDS_PER_SECOND;
 
+export const PRESIGN_SIGNATURE_NOTE =
+  "Floci checks the expiry but not the signature, unless it runs with FLOCI_AUTH_VALIDATE_SIGNATURES=true.";
 export const PRESIGN_EXPIRY_OPTIONS = [
   { value: String(SECONDS_PER_MINUTE), label: "1 minute" },
   { value: String(15 * SECONDS_PER_MINUTE), label: "15 minutes" },
@@ -171,12 +173,12 @@ export const SSE_KMS_ALGORITHM = "aws:kms";
 export const SSE_LABELS: Record<string, string> = { AES256: "SSE-S3", "aws:kms": "SSE-KMS" };
 export const S3_KEY_SERVICE = "s3";
 export const TRANSFER_INTO_SOURCE_MESSAGE = "Pick a destination outside the selected folders.";
-export const DEFAULT_ENCRYPTION_NOTE =
-  "Floci doesn't apply the bucket's default encryption to new objects: choose a key when you upload.";
 export const UPLOAD_ENCRYPTION = { bucketDefault: "bucket-default", sseKms: "sse-kms" } as const;
 
 export const S3_CLIENT_OPTIONS = {
   forcePathStyle: true,
+  followRegionRedirects: true,
+  requestHandler: { cache: "no-store" },
   /** No automatic checksums, so pre-signed PUTs via curl need no checksum header. */
   requestChecksumCalculation: "WHEN_REQUIRED",
   responseChecksumValidation: "WHEN_REQUIRED",

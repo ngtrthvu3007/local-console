@@ -89,7 +89,6 @@ export function FunctionDetail() {
       content: (
         <TestTab
           functionName={name}
-          logGroup={logGroup}
           hasUndeployedChanges={hasUndeployedChanges}
           onOpenMonitor={() => setTab(FUNCTION_TABS.monitor)}
         />
@@ -98,7 +97,13 @@ export function FunctionDetail() {
     {
       id: FUNCTION_TABS.monitor,
       label: "Monitor",
-      content: <MonitorTab logGroup={logGroup} />,
+      content: (
+        <MonitorTab
+          functionName={name}
+          logGroup={logGroup}
+          onOpenConfiguration={() => setTab(FUNCTION_TABS.configuration)}
+        />
+      ),
     },
     {
       id: FUNCTION_TABS.configuration,

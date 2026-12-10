@@ -1,4 +1,6 @@
 :root {
+  --vp-layout-max-width: 1680px;
+
   --vp-c-brand-1: #c2410c;
   --vp-c-brand-2: #ea580c;
   --vp-c-brand-3: #c2410c;

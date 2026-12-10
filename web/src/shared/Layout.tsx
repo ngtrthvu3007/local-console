@@ -4,12 +4,14 @@ import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import AppLayout, { type AppLayoutProps } from "@cloudscape-design/components/app-layout";
 import BreadcrumbGroup from "@cloudscape-design/components/breadcrumb-group";
 import Flashbar from "@cloudscape-design/components/flashbar";
+import Box from "@cloudscape-design/components/box";
 import Link from "@cloudscape-design/components/link";
 import SideNavigation from "@cloudscape-design/components/side-navigation";
 import SplitPanel from "@cloudscape-design/components/split-panel";
 import TopNavigation, {
   type TopNavigationProps,
 } from "@cloudscape-design/components/top-navigation";
+import { REGIONS } from "@server/constants.ts";
 import {
   APP_NAME,
   FLASHBAR_STACK_THRESHOLD,
@@ -43,10 +45,14 @@ import {
   type FlociState,
 } from "./hooks/useFlociStatus.ts";
 import { useFollow } from "./hooks/useFollow.ts";
+import { useFullWidthContent } from "./hooks/useFullWidth.ts";
+import { useHelpPanelContent } from "./hooks/useHelpPanel.ts";
 import { useNotifications } from "./hooks/useNotify.ts";
+import { useChosenRegion, useSwitchRegion } from "./hooks/useRegion.ts";
 import { useSideNavigation } from "./hooks/useSideNavigation.ts";
 import { useSplitPanelContent } from "./hooks/useSplitPanel.ts";
 import { useRecordRecentService } from "./recentServices.ts";
+import { readStorage, writeStorage } from "./storage.ts";
 import "./Layout.css";
 
 const TOP_NAVIGATION_ID = "top-nav";
@@ -72,6 +78,17 @@ const FLOCI_STATUS: Record<
 const COLOR_MODE_TITLE = "Appearance";
 const REGION_TITLE = "Region";
 const REGION_HELP_ID = "region-help";
+const REGION_RESET_ID = "region-reset";
+const REGION_LIST_ID = "region-list";
+const SIDEBAR_STORAGE_KEY = "localconsole:sidebar-open";
+const SIDEBAR_OPEN_VALUE = String(true);
+
+const initialNavigationOpen = () => {
+  const saved = readStorage(SIDEBAR_STORAGE_KEY);
+  return saved === null
+    ? window.innerWidth > SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX
+    : saved === SIDEBAR_OPEN_VALUE;
+};
 
 // Only first loads and writes; background refetches (auto refresh, Floci checks) don't count
 function LoadingBar() {
@@ -93,9 +110,7 @@ export function Layout({ children }: { children?: ReactNode }) {
   const { pathname } = useLocation();
   const mainContent = useRef<HTMLDivElement>(null);
 
-  const [navigationOpen, setNavigationOpen] = useState(
-    () => window.innerWidth > SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX,
-  );
+  const [navigationOpen, setNavigationOpen] = useState(initialNavigationOpen);
 
   useEffect(() => {
     if (window.innerWidth <= PHONE_MAX_WIDTH_PX) setNavigationOpen(false);
@@ -124,7 +139,11 @@ export function Layout({ children }: { children?: ReactNode }) {
   }, [breadcrumbs]);
 
   const messages = useNotifications();
+  const fullWidth = useFullWidthContent();
   const panel = useSplitPanelContent();
+  const Help = useHelpPanelContent();
+  const [helpOpenOn, setHelpOpenOn] = useState<string | null>(null);
+  if (helpOpenOn !== null && helpOpenOn !== pathname) setHelpOpenOn(null);
   const [panelSize, setPanelSize] = useState(defaultPanelSize);
 
   const [panelPreferences, setPanelPreferences] = useState<AppLayoutProps.SplitPanelPreferences>({
@@ -132,7 +151,10 @@ export function Layout({ children }: { children?: ReactNode }) {
   });
 
   const down = floci.state === "down";
-  const region = config ? config.region : LOADING_PLACEHOLDER;
+  const chosenRegion = useChosenRegion();
+  const serverRegion = config ? config.region : LOADING_PLACEHOLDER;
+  const switchRegion = useSwitchRegion(serverRegion);
+  const region = config ? (chosenRegion ?? config.region) : LOADING_PLACEHOLDER;
 
   const identity: TopNavigationProps.Identity = {
     href: HOME_PATH,
@@ -153,12 +175,31 @@ export function Layout({ children }: { children?: ReactNode }) {
     {
       type: "menu-dropdown",
       text: region,
+      title: REGION_TITLE,
       ariaLabel: `${REGION_TITLE}: ${region}`,
       iconName: "globe",
       disableUtilityCollapse: false,
       items: [
+        {
+          id: REGION_RESET_ID,
+          text: `Reset to AWS_REGION (${serverRegion})`,
+          disabled: region === serverRegion,
+        },
+        {
+          id: REGION_LIST_ID,
+          text: REGION_TITLE,
+          items: REGIONS.map((id) => ({
+            id,
+            text: id,
+            iconName: id === region ? "check" : undefined,
+          })),
+        },
         { id: REGION_HELP_ID, text: REGION_HELP_TEXT, href: REGION_HELP_URL, external: true },
       ],
+      onItemClick: ({ detail }) => {
+        if (detail.id === REGION_RESET_ID) switchRegion(null);
+        else if (detail.id !== REGION_HELP_ID) switchRegion(detail.id);
+      },
     },
     {
       type: "menu-dropdown",
@@ -225,10 +266,14 @@ export function Layout({ children }: { children?: ReactNode }) {
     <FlociDown endpoint={floci.endpoint} checking={floci.checking} onCheck={floci.refresh} />
   ) : null;
 
-  const page = config && <div hidden={Boolean(unavailable)}>{children ?? <Outlet />}</div>;
+  const page = config && (
+    <div key={region} hidden={Boolean(unavailable)}>
+      {children ?? <Outlet />}
+    </div>
+  );
 
   const content = (
-    <div id={MAIN_CONTENT_ID} ref={mainContent} tabIndex={-1} className='console-main-content'>
+    <div id={MAIN_CONTENT_ID} ref={mainContent} tabIndex={-1} className='console-focus-target'>
       {unavailable}
       {page || (!unavailable && <PageSpinner logo />)}
     </div>
@@ -250,17 +295,31 @@ export function Layout({ children }: { children?: ReactNode }) {
       </div>
       <div id={TOP_NAVIGATION_ID} style={topNavigationStyle}>
         <TopNavigation identity={identity} search={<ServiceSearch />} utilities={utilities} />
+        {region !== serverRegion && (
+          <div className='console-region-banner'>
+            <Box variant='small' color='inherit'>
+              Browsing {region}. Your app and the MCP server use {serverRegion}.
+            </Box>
+          </div>
+        )}
         <LoadingBar />
       </div>
       <AppLayout
         headerSelector={`#${TOP_NAVIGATION_ID}`}
-        toolsHide
+        tools={Help && <Help />}
+        toolsHide={!Help}
+        toolsOpen={helpOpenOn === pathname}
+        onToolsChange={({ detail }) => setHelpOpenOn(detail.open ? pathname : null)}
         navigation={sideNavigation}
         navigationOpen={navigationOpen}
-        onNavigationChange={({ detail }) => setNavigationOpen(detail.open)}
+        onNavigationChange={({ detail }) => {
+          writeStorage(SIDEBAR_STORAGE_KEY, String(detail.open));
+          setNavigationOpen(detail.open);
+        }}
         breadcrumbs={breadcrumbGroup}
         notifications={notifications}
         content={content}
+        maxContentWidth={fullWidth ? Number.MAX_VALUE : undefined}
         splitPanel={splitPanel}
         splitPanelOpen={Boolean(panel)}
         onSplitPanelToggle={({ detail }) => !detail.open && panel?.onClose()}

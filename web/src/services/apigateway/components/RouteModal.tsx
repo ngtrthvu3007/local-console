@@ -25,6 +25,7 @@ import {
   ROUTE_KEY_SEPARATOR,
   TWO_WAY_LABEL,
   TWO_WAY_LOCKED,
+  SELECTION_EXPRESSION_REPLIES,
   authorizationOf,
   integrationFormOf,
   routeSchema,
@@ -204,7 +205,11 @@ export function RouteModal({ apiId, apiType, existingKeys, route, onDismiss }: P
           control={form.control}
           name='twoWay'
           text={TWO_WAY_LABEL}
-          description={route?.twoWay ? TWO_WAY_LOCKED : undefined}
+          description={
+            route?.twoWay
+              ? `${TWO_WAY_LOCKED} ${SELECTION_EXPRESSION_REPLIES}`
+              : SELECTION_EXPRESSION_REPLIES
+          }
           disabled={route?.twoWay}
         />
       )}

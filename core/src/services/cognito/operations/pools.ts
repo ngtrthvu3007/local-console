@@ -45,7 +45,6 @@ export async function listPoolTriggers(
   cognito: CognitoIdentityProviderClient,
   functionArn: string,
 ): Promise<PoolTrigger[]> {
-  // Floci 2.4.0's ListUserPools returns the full LambdaConfig, so no DescribeUserPool is needed
   const pools = await listUserPools(cognito);
 
   return pools.flatMap(({ Id: poolId = "", Name: poolName = NOT_AVAILABLE, LambdaConfig }) =>

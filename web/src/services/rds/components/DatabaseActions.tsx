@@ -2,10 +2,9 @@ import { useState, type ReactNode } from "react";
 import type { DBInstance } from "@aws-sdk/client-rds";
 import Alert from "@cloudscape-design/components/alert";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { DB_STATUSES, DATABASE_ACTIONS, type DatabaseAction } from "@localconsole/core/rds";
-import { CONFIRM_DELETE_DATABASE } from "../constants.ts";
 import { useDatabaseAction } from "../hooks/useDatabases.ts";
 
 interface ActionConfig {
@@ -99,7 +98,7 @@ export function useDatabaseActions(database: DBInstance | undefined, onDeleted: 
     <ConfirmModal
       visible
       header={confirm.header(id)}
-      confirmText={confirming === DATABASE_ACTIONS.delete ? CONFIRM_DELETE_DATABASE : undefined}
+      confirmText={confirming === DATABASE_ACTIONS.delete ? CONFIRM_DELETE : undefined}
       actionText={ACTIONS[confirming].text}
       loading={mutation.isPending}
       onConfirm={() => run(confirming)}

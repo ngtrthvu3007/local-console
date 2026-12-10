@@ -136,6 +136,7 @@ export function ClientsTab({ poolId }: { poolId: string }) {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find by name or client ID'
+            filteringAriaLabel='Find by name or client ID'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

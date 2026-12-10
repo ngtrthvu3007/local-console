@@ -84,7 +84,9 @@ test("a multi-line SecureString keeps its line breaks and is masked while typing
   await page.getByRole("button", { name: "Create parameter" }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: pem })).toBeVisible();
-  const { Parameter } = await ssm.send(new GetParameterCommand({ Name: pem }));
+  const { Parameter } = await ssm.send(
+    new GetParameterCommand({ Name: pem, WithDecryption: true }),
+  );
   expect(Parameter?.Value).toBe(PEM_VALUE);
 });
 

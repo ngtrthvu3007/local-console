@@ -1,11 +1,6 @@
 import type { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { bindClient } from "#shared/utils/bindClient.ts";
-import {
-  listLogEvents,
-  logGroupExists,
-  logStreamExists,
-  readLogMessages,
-} from "./operations/events.ts";
+import { listLogEvents, logGroupExists, logStreamExists } from "./operations/events.ts";
 import {
   createLogGroup,
   deleteLogGroup,
@@ -31,7 +26,6 @@ export const createLogsService = (logs: CloudWatchLogsClient) =>
     logGroupExists,
     logStreamExists,
     listLogEvents,
-    readLogMessages,
     listLogGroups,
     getLogGroup,
     createLogGroup,

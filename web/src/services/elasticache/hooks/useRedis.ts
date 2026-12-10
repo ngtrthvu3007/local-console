@@ -16,6 +16,7 @@ import {
   type ServerInfo,
   type TtlInput,
 } from "@server/routes/redis/contract.ts";
+import { regionHeader } from "@shared/hooks/useRegion.ts";
 import { REDIS_API_PATH, START_CURSOR } from "../constants.ts";
 
 const redisQueryKey = (cluster: string) => ["elasticache", "redis", cluster];
@@ -35,8 +36,14 @@ function redisUrl(cluster: string, path: string, query: Record<string, string | 
   return `${REDIS_API_PATH}/${encodeURIComponent(cluster)}/${path}${queryText}`;
 }
 
+const get = <T>(url: string) => fetchJson<T>(url, { headers: regionHeader() });
+
 const send = <T>(url: string, method: string, body?: unknown) =>
-  fetchJson<T>(url, { method, headers: JSON_HEADERS, body: JSON.stringify(body ?? {}) });
+  fetchJson<T>(url, {
+    method,
+    headers: { ...JSON_HEADERS, ...regionHeader() },
+    body: JSON.stringify(body ?? {}),
+  });
 
 export const errorCode = (error: unknown) => (error as { code?: string } | null)?.code;
 export const isKeyNotFound = (error: unknown) => errorCode(error) === REDIS_ERROR_CODES.keyNotFound;
@@ -53,7 +60,7 @@ export function useKeyPages(cluster: string, filter: KeyFilter, runId: number, e
     enabled,
     initialPageParam: START_CURSOR,
     queryFn: ({ pageParam }) =>
-      fetchJson<KeyPage>(
+      get<KeyPage>(
         redisUrl(cluster, "keys", {
           pattern: filter.pattern,
           type: filter.type,
@@ -78,7 +85,7 @@ export function useKeyValue(cluster: string, name: string | undefined) {
     enabled: Boolean(name),
     initialPageParam: START_CURSOR,
     queryFn: ({ pageParam }) =>
-      fetchJson<KeyValue>(redisUrl(cluster, "key", { name, cursor: pageParam })),
+      get<KeyValue>(redisUrl(cluster, "key", { name, cursor: pageParam })),
     getNextPageParam: (page) => ("cursor" in page ? (page.cursor ?? undefined) : undefined),
     retry: false,
   });
@@ -90,7 +97,7 @@ export function useServerInfo(cluster: string, enabled: boolean) {
   return useQuery({
     queryKey: [...redisQueryKey(cluster), "info"],
     enabled,
-    queryFn: () => fetchJson<ServerInfo>(redisUrl(cluster, "info")),
+    queryFn: () => get<ServerInfo>(redisUrl(cluster, "info")),
     retry: false,
   });
 }

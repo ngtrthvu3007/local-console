@@ -11,6 +11,12 @@ test("home shows Floci status and every service", async ({ page }) => {
   }
 });
 
+test("shows the console version", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Console version")).toBeVisible();
+  await expect(page.getByText("dev", { exact: true })).toBeVisible();
+});
+
 test("side navigation opens each service", async ({ page }) => {
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "Side navigation" });
@@ -30,6 +36,24 @@ test("side navigation opens each service", async ({ page }) => {
       page.getByRole("heading", { level: 1, name: new RegExp(`^${heading}`) }),
     ).toBeVisible();
   }
+});
+
+test("the side navigation stays closed after a reload", async ({ page }) => {
+  await page.goto("/");
+  const navigationLink = page
+    .getByRole("navigation", { name: "Side navigation" })
+    .getByRole("link", { name: "S3", exact: true });
+
+  await expect(navigationLink).toBeVisible();
+  await page.getByRole("button", { name: "Close side navigation" }).click();
+  await expect(navigationLink).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Open side navigation" })).toBeVisible();
+  await expect(navigationLink).toBeHidden();
+
+  await page.getByRole("button", { name: "Open side navigation" }).click();
+  await page.reload();
+  await expect(navigationLink).toBeVisible();
 });
 
 test("home lists recently visited services, newest first", async ({ page }) => {
@@ -74,7 +98,7 @@ test("search opens a service by name, '/' focuses it", async ({ page }) => {
 test("the region menu explains where the region comes from", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^Region: / }).click();
-  await expect(page.getByRole("menuitem", { name: /Set by AWS_REGION/ })).toHaveAttribute(
+  await expect(page.getByRole("menuitem", { name: /Only this browser switches/ })).toHaveAttribute(
     "href",
     "https://ngtrthvu3007.github.io/local-console/guide/troubleshooting#lists-are-empty-but-my-app-created-resources",
   );
@@ -209,4 +233,80 @@ test("home shows how to connect an AI agent to the MCP server of this console", 
   ).toBeVisible();
   await card.getByRole("tab", { name: "Codex" }).click();
   await expect(card.getByText(`url = "${origin}/mcp"`)).toBeVisible();
+});
+
+test("shows a Terraform tab with a copyable snippet", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  const card = page.getByRole("main");
+  await card.getByRole("tab", { name: "Terraform / OpenTofu" }).click();
+  await expect(card.getByText('provider "aws"')).toBeVisible();
+  await card.getByRole("button", { name: "Copy Terraform snippet" }).click();
+  await expect(page.getByText("Copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("terraform apply");
+});
+
+test("shows help only on pages that have it", async ({ page }) => {
+  const DOCS_URL = "https://ngtrthvu3007.github.io/local-console";
+  const helpPages = [
+    ["/", "Console Home", "guide/getting-started"],
+    ["/s3/buckets", "Amazon S3", "services/s3"],
+    ["/lambda/functions", "AWS Lambda", "services/lambda"],
+    ["/sqs/queues", "Amazon SQS", "services/sqs"],
+    ["/ses/mailbox", "Amazon SES", "services/ses"],
+    ["/dynamodb/tables", "Amazon DynamoDB", "services/dynamodb"],
+  ] as const;
+
+  for (const [path, title, docsPath] of helpPages) {
+    await page.goto(path);
+    await page.getByRole("button", { name: "Open help panel" }).click();
+    const help = page.getByRole("complementary", { name: "Help panel" });
+    await expect(help.getByRole("heading", { level: 2, name: title })).toBeVisible();
+    await expect(help.getByRole("link", { name: /^Learn more/ })).toHaveAttribute(
+      "href",
+      `${DOCS_URL}/${docsPath}`,
+    );
+  }
+
+  await page
+    .getByRole("navigation", { name: "Side navigation" })
+    .getByRole("link", { name: "SQS", exact: true })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeHidden();
+
+  await page.getByRole("button", { name: "Open help panel" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Side navigation" })
+    .getByRole("link", { name: "KMS", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Customer managed keys/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open help panel" })).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open help panel" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeHidden();
+});
+
+test("warns when Floci is older than the console supports", async ({ page }) => {
+  const warning = page.getByText(/This console needs Floci 2\.6\.0 or newer/);
+  const fakeVersion = (version: string) =>
+    page.route("**/aws/_floci/info", (route) =>
+      route.fulfill({ json: { version, edition: "community" } }),
+    );
+
+  await fakeVersion("2.4.0");
+  await page.goto("/");
+  await expect(warning).toContainText("(you run 2.4.0)");
+  await expect(warning).toContainText("ghcr.io/ngtrthvu3007/local-console:1.0");
+
+  await page.unroute("**/aws/_floci/info");
+  await fakeVersion("2.6.0");
+  await page.reload();
+  await expect(page.getByText("Floci 2.6.0 at")).toBeVisible();
+  await expect(warning).toHaveCount(0);
 });

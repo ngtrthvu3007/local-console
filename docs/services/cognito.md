@@ -1,21 +1,21 @@
 ---
 title: "Amazon Cognito"
-description: "Local Amazon Cognito console for Floci. Create user pools in Floci, add users and app clients, and test sign-in, Lambda triggers and federated sign-in against your app without a real AWS account."
+description: "Local Amazon Cognito console for Floci. Create user pools in Floci, add users and app clients, and test sign-in, Lambda triggers and federated sign-in against your app, all without a real AWS account."
 ---
 
 # ![](/icons/services/cognito.svg) Amazon Cognito
 
-Create user pools in Floci, add users and app clients, and test sign-in, Lambda triggers and federated sign-in against your app without a real AWS account.
+Create user pools in Floci, add users and app clients, and test sign-in, Lambda triggers and federated sign-in against your app, all without a real AWS account.
 
 ## Features
 
 ### User pools
 
-- List user pools with their pool ID and creation date; find them by name.
+- List user pools with their pool ID and creation date; find by name.
 - **Create user pool** with a name, sign-in with username or email (can't be changed later) and auto-verified email.
 - Delete one or more pools, with their users, groups, app clients and domains.
 - **Test sign-in**: choose an app client, enter a username and password, set a new password when Cognito asks for one, and see the decoded ID and access tokens (expiry, `cognito:groups`, header and payload) with copy buttons for each token and the refresh token.
-- "Stack: X" link when the pool was created by CloudFormation.
+- **Stack: X** link when the pool was created by CloudFormation.
 
 ### Users
 
@@ -39,7 +39,7 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 - **Create app client** and **Edit**: name, client secret (none or generated, set at creation), auth flows, callback URLs, sign-out URLs, OAuth flows (authorization code, implicit), OAuth scopes and identity providers.
 - Client page: client ID, client secret (show, hide, copy), auth flows and OAuth settings.
 - **Open hosted UI**: choose an identity provider (or the Cognito form) and a callback URL, and open the sign-in page; it redirects to your callback with `?code=`.
-- Connect card with Node.js and Python code that signs a user in with this client.
+- **Connect** card with Node.js and Python code that signs a user in with this client.
 
 ### Identity providers
 
@@ -61,10 +61,10 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 ## Typical workflow
 
 1. Open **User pools** and choose **Create user pool**.
-2. On the **App clients** tab, choose **Create app client**, keep the default auth flows (they include `ALLOW_USER_PASSWORD_AUTH`) and create it.
-3. On the **Users** tab, choose **Create user** with an email and a temporary password.
-4. Choose **Test sign-in**, pick the app client, sign in with the temporary password and set a new one when asked; check the decoded tokens.
-5. Copy the code from the app client's Connect card, and point your app's token checks at the issuer and JWKS URL on the **Details** tab.
+2. On the **App clients** tab, choose **Create app client**. Keep the default auth flows (they include `ALLOW_USER_PASSWORD_AUTH`) and create it.
+3. On the **Users** tab, choose **Create user** and give it an email and a temporary password.
+4. Choose **Test sign-in** and pick the app client. Sign in with the temporary password, set a new one when asked, and check the decoded tokens.
+5. Copy the code from the app client's **Connect** card. Then point your app's token checks at the issuer and JWKS URL on the **Details** tab.
 
 ## Works with
 
@@ -77,10 +77,10 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 
 ## Limitations
 
-- Floci doesn't send real email or SMS: invitations and codes land in the SES mailbox and the SNS SMS view, and any phone number works.
-- **Reset password** moves the user to `RESET_REQUIRED` but Floci 2.4.0 doesn't email a code at this step: use forgot password, and the code arrives in the SES mailbox.
-- Floci 2.4.0 doesn't call the pre sign-up trigger for a user's first federated sign-in.
-- Tokens carry the issuer on your machine's Floci URL even when your app reaches Floci at `floci:4566`. Verify `iss` against the issuer shown on the **Details** tab and fetch keys from the JWKS URL your app can reach.
-- Floci calls an OIDC provider's token, userinfo and JWKS URLs from inside its container. For an IdP on your machine use `http://host.docker.internal:<port>`; the authorize URL opens in your browser, so `localhost` works there.
-- Deleting an identity provider leaves its name in app clients; remove it on each client's **Edit** page.
-- Deleting a Lambda function leaves it set as a pool trigger, so sign-up and sign-in on that pool fail. Lambda's delete dialog warns about pools that use the function.
+- Floci doesn't send real email or SMS. Invitations and codes land in the SES mailbox and the SNS SMS view instead. Use an E.164 phone number, such as `+15555550100`.
+- **Reset password** moves the user to `RESET_REQUIRED`, but Floci 2.6.0 doesn't email a code at this step. Use forgot password instead, and the code arrives in the SES mailbox.
+- Floci 2.6.0 doesn't call the pre sign-up trigger for a user's first federated sign-in.
+- Tokens carry the issuer on your machine's Floci URL, even when your app reaches Floci at `floci:4566`. Verify `iss` against the issuer shown on the **Details** tab, and fetch keys from the JWKS URL your app can reach.
+- Floci calls an OIDC provider's token, userinfo and JWKS URLs from inside its container. For an IdP on your machine, use `http://host.docker.internal:<port>`. The authorize URL opens in your browser, so `localhost` works there.
+- Deleting an identity provider leaves its name in app clients. Remove it on each client's **Edit** page.
+- Deleting a Lambda function leaves it set as a pool trigger, so sign-up and sign-in on that pool fail. Lambda's delete dialog warns you about pools that use the function.

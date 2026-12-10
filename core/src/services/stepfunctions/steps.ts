@@ -13,11 +13,13 @@ export interface StepRow {
   startedAt?: Date;
   durationMs?: number;
   resource?: TaskResource;
+  parameters?: string;
   input?: string;
   output?: string;
   // AWS truncates large payloads: input / output here are only the beginning
   inputTruncated?: boolean;
   outputTruncated?: boolean;
+  parametersTruncated?: boolean;
   error?: string;
   cause?: string;
   // Grouping rows (Iteration, Branch) have no input / output of their own to open
@@ -131,6 +133,7 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
 
     if (entered) {
       const details = event.stateEnteredEventDetails;
+      const name = details?.name ?? type;
       let parent = previous.parent;
 
       if (previous.branchesOf) {
@@ -139,7 +142,7 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
         parent = newNode(
           {
             id: `branch-${split.row.id}-${split.branches}`,
-            name: `${BRANCH_TYPE} #${split.branches}`,
+            name: `${BRANCH_TYPE}: ${name}`,
             type: BRANCH_TYPE,
             openable: false,
           },
@@ -154,7 +157,7 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
       const node = newNode(
         {
           id: String(event.id),
-          name: details?.name ?? type,
+          name,
           type: entered[1] ?? type,
           startedAt: event.timestamp,
           input: details?.input,
@@ -214,7 +217,16 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
         iteration.failure = type === "MapIterationSucceeded" ? undefined : {};
       }
     } else if (event.taskScheduledEventDetails || event.lambdaFunctionScheduledEventDetails) {
-      if (previous.current) previous.current.row.resource = taskResourceOf(event);
+      if (previous.current) {
+        previous.current.row.resource = taskResourceOf(event);
+
+        previous.current.row.parameters =
+          event.taskScheduledEventDetails?.parameters ??
+          event.lambdaFunctionScheduledEventDetails?.input;
+
+        previous.current.row.parametersTruncated =
+          event.lambdaFunctionScheduledEventDetails?.inputDetails?.truncated;
+      }
     } else if (TASK_SUCCESS_EVENTS.has(type)) {
       if (previous.current) previous.current.failure = undefined;
     } else if (taskFailureOf(event)) {

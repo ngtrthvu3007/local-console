@@ -3,7 +3,7 @@
 **The AWS Console for your local AWS.** A web UI and MCP server for [Floci](https://github.com/floci-io/floci), the open-source local AWS cloud emulator. See and change what your app does against it: the emails it sent, the messages in a queue, the items in a table, the logs of the function that just ran.
 
 [![Image](https://img.shields.io/badge/ghcr.io-local--console-2496ed?logo=docker&logoColor=white)](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console)
-[![Floci 2.4.0](https://img.shields.io/badge/Floci-2.4.0-ff9900)](https://github.com/floci-io/floci)
+[![Floci 2.6.0](https://img.shields.io/badge/Floci-2.6.0-ff9900)](https://github.com/floci-io/floci)
 [![Cloudscape](https://img.shields.io/badge/UI-Cloudscape-0972d3)](https://cloudscape.design)
 [![Docs](https://img.shields.io/badge/docs-online-3c8772)](https://ngtrthvu3007.github.io/local-console/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -64,7 +64,7 @@ Requires [Docker](https://docs.docker.com/get-started/get-docker/). Save as `doc
 ```yaml
 services:
   floci:
-    image: floci/floci:2.4.0
+    image: floci/floci:2.6.0
     ports: ["127.0.0.1:4566:4566", "127.0.0.1:6379-6399:6379-6399", "127.0.0.1:7001-7099:7001-7099"]
     environment:
       FLOCI_SERVICES_UI_ENABLED: "false"

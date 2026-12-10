@@ -112,6 +112,7 @@ export default defineConfig({
           { text: "Getting started", link: "/guide/getting-started" },
           { text: "Configuration", link: "/guide/configuration" },
           { text: "MCP server", link: "/guide/mcp" },
+          { text: "Terraform & OpenTofu", link: "/guide/terraform" },
           { text: "Known limitations", link: "/guide/limitations" },
           { text: "Troubleshooting", link: "/guide/troubleshooting" },
         ],

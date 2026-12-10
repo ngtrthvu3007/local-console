@@ -9,7 +9,6 @@ import {
   CREATE_BUCKET_DEFAULTS,
   createBucketSchema,
   createFolderSchema,
-  DEFAULT_ENCRYPTION_NOTE,
   describeLifecycleActions,
   ENCRYPTION_TYPES,
   LIFECYCLE_DEFAULTS,
@@ -526,7 +525,7 @@ const restoreVersion = defineTool({
 
 const createBucket = defineTool({
   name: "s3_create_bucket",
-  description: `Creates an S3 bucket, like Create bucket in the console. encryption sse-kms sets SSE-KMS as the default encryption with kmsKeyId (empty = the AWS managed key aws/s3). ${DEFAULT_ENCRYPTION_NOTE}`,
+  description: `Creates an S3 bucket, like Create bucket in the console. encryption sse-kms sets SSE-KMS as the default encryption with kmsKeyId (empty = the AWS managed key aws/s3).`,
   inputSchema: formInput(
     createBucketSchema.omit({ tags: true, tagsValid: true }).strict(),
     CREATE_BUCKET_DEFAULTS,

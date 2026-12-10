@@ -1,6 +1,6 @@
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -11,9 +11,17 @@ import Table, { TwoLineCell, type TableProps } from "@shared/components/Responsi
 import TextFilter from "@cloudscape-design/components/text-filter";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { DynamoDBClient, ListTablesCommand } from "@aws-sdk/client-dynamodb";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -29,6 +37,7 @@ import {
 } from "@localconsole/core/dynamodb";
 import { useTables } from "../hooks/useTables.ts";
 import { dynamodbBaseCrumbs } from "../routes.ts";
+import { DynamoDbHelp } from "../help.tsx";
 
 const TABLE_NAME_FIELD = "TableName";
 
@@ -65,8 +74,17 @@ function compactDetails(table: TableDescription) {
   ];
 }
 
+const tablesElsewhere: OtherRegions = {
+  noun: "table",
+  count: countIn(
+    DynamoDBClient,
+    async (dynamodb) => (await dynamodb.send(new ListTablesCommand({}))).TableNames?.length ?? 0,
+  ),
+};
+
 export function TableList() {
   useBreadcrumbs(dynamodbBaseCrumbs);
+  useHelpPanel(DynamoDbHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();
@@ -83,13 +101,14 @@ export function TableList() {
     tables,
     <EmptyState
       title='No tables'
+      otherRegions={tablesElsewhere}
       description={`You don't have any tables in ${region}.`}
       action={createButton}
     />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<TableDescription>(tables.data ?? [], {
+    useCollectionParams<TableDescription>(tables.data ?? [], {
       filtering: {
         empty: emptyState,
         noMatch: noMatchState(() => actions.setFiltering("")),
@@ -171,6 +190,7 @@ export function TableList() {
     <TextFilter
       {...filterProps}
       filteringPlaceholder='Find tables by name'
+      filteringAriaLabel='Find tables by name'
       countText={`${filteredItemsCount ?? 0} matches`}
     />
   );

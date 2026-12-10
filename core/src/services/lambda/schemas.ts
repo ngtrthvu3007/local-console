@@ -41,35 +41,9 @@ const memorySchema = wholeNumberIn(MEMORY_LIMITS_MB, "MB");
 const timeoutSchema = wholeNumberIn(TIMEOUT_LIMITS_SECONDS, "seconds");
 const handlerSchema = z.string().trim().min(1, "Enter a handler.");
 
-export const createFunctionSchema = z.object({
-  name: nameText(
-    "a function name",
-    FUNCTION_NAME_MAX_LENGTH,
-    FUNCTION_NAME_PATTERN,
-    "Use only letters, numbers, hyphens (-) and underscores (_).",
-  ),
-  runtime: z.enum(RUNTIMES),
-  memory: memorySchema,
-  timeout: timeoutSchema,
-});
-
-export const generalConfigurationSchema = z.object({
-  description: z
-    .string()
-    .trim()
-    .max(DESCRIPTION_MAX_LENGTH, `Must be at most ${DESCRIPTION_MAX_LENGTH} characters.`),
-  memory: memorySchema,
-  timeout: timeoutSchema,
-  runtime: z.string().min(1, "Choose a runtime."),
-  handler: handlerSchema,
-});
-
-export const environmentSchema = z
-  .object({
-    entries: z.array(z.object({ key: z.string().trim(), value: z.string() })),
-    kmsKeyArn: kmsKeyArnSchema,
-  })
-  .superRefine(({ entries }, context) => {
+const environmentEntriesSchema = z
+  .array(z.object({ key: z.string().trim(), value: z.string() }))
+  .superRefine((entries, context) => {
     const addIssue = issueAdder(context);
     const keys = entries.map(({ key }) => key);
 
@@ -84,7 +58,7 @@ export const environmentSchema = z
               ? "Duplicate key."
               : undefined;
 
-      if (message) addIssue(["entries", index, "key"], message);
+      if (message) addIssue([index, "key"], message);
     });
 
     const totalBytes = entries.reduce(
@@ -93,11 +67,37 @@ export const environmentSchema = z
     );
 
     if (totalBytes > ENVIRONMENT_MAX_BYTES)
-      addIssue(
-        "entries",
-        `All variables together must be at most ${formatBytes(ENVIRONMENT_MAX_BYTES)}.`,
-      );
+      addIssue([], `All variables together must be at most ${formatBytes(ENVIRONMENT_MAX_BYTES)}.`);
   });
+
+export const createFunctionSchema = z.object({
+  name: nameText(
+    "a function name",
+    FUNCTION_NAME_MAX_LENGTH,
+    FUNCTION_NAME_PATTERN,
+    "Use only letters, numbers, hyphens (-) and underscores (_).",
+  ),
+  runtime: z.enum(RUNTIMES),
+  memory: memorySchema,
+  timeout: timeoutSchema,
+  environment: environmentEntriesSchema,
+});
+
+export const generalConfigurationSchema = z.object({
+  description: z
+    .string()
+    .trim()
+    .max(DESCRIPTION_MAX_LENGTH, `Must be at most ${DESCRIPTION_MAX_LENGTH} characters.`),
+  memory: memorySchema,
+  timeout: timeoutSchema,
+  runtime: z.string().min(1, "Choose a runtime."),
+  handler: handlerSchema,
+});
+
+export const environmentSchema = z.object({
+  entries: environmentEntriesSchema,
+  kmsKeyArn: kmsKeyArnSchema,
+});
 
 const startingPositionSchema = enumOfKeys(STARTING_POSITIONS);
 

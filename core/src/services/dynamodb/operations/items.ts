@@ -30,6 +30,7 @@ export interface ItemPage {
 export interface ItemSearchInput {
   search: ItemSearch;
   keys: IndexKeys;
+  limit?: number;
 }
 
 export interface PutItemInput {
@@ -45,12 +46,12 @@ const DUPLICATE_KEY_MESSAGE = "An item with this key already exists.";
 export async function searchItems(
   dynamodb: DynamoDBClient,
   table: string,
-  { search, keys }: ItemSearchInput,
+  { search, keys, limit = ITEMS_PAGE_SIZE }: ItemSearchInput,
   startKey?: Item,
 ): Promise<ItemPage> {
   const input = {
     ...buildSearchInput(table, search, keys),
-    Limit: ITEMS_PAGE_SIZE,
+    Limit: limit,
     ExclusiveStartKey: startKey,
   };
 
@@ -145,12 +146,14 @@ export const deleteItems = (
   table: string,
   keys: IndexKeys,
   items: readonly Item[],
+  onProgress?: (done: number) => void,
 ) =>
   batchWrite(
     dynamodb,
     table,
     keys,
     items.map((item) => ({ DeleteRequest: { Key: pickKey(item, keys) } })),
+    onProgress,
   );
 
 export const importItems = (
@@ -182,3 +185,10 @@ export const getItem = async (
 
 export const scanAllItems = (dynamodb: DynamoDBClient, table: string) =>
   collectPages(paginateScan({ client: dynamodb }, { TableName: table }), (page) => page.Items);
+
+export const deleteAllItems = async (
+  dynamodb: DynamoDBClient,
+  table: string,
+  keys: IndexKeys,
+  onProgress?: (done: number) => void,
+) => deleteItems(dynamodb, table, keys, await scanAllItems(dynamodb, table), onProgress);

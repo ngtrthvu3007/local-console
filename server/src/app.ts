@@ -3,15 +3,9 @@ import express from "express";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import { ElastiCacheClient } from "@aws-sdk/client-elasticache";
 import { MqClient } from "@aws-sdk/client-mq";
-import { awsClient } from "@localconsole/core/shared";
+import { awsClient, FRAME_PROTECTION_HEADERS } from "@localconsole/core/shared";
 import type { Config } from "./config.ts";
-import {
-  FRAME_PROTECTION_HEADERS,
-  HTTP_NOT_FOUND,
-  NOT_FOUND_ERROR_CODE,
-  ROUTES,
-  SPA_INDEX_FILE,
-} from "./constants.ts";
+import { HTTP_NOT_FOUND, NOT_FOUND_ERROR_CODE, ROUTES, SPA_INDEX_FILE } from "./constants.ts";
 import { mcpRouter } from "./mcp/index.ts";
 import { createServices } from "./mcp/services.ts";
 import { errorHandler } from "./middleware/error.ts";
@@ -21,9 +15,11 @@ import { createRabbitConnector } from "./routes/rabbitmq/client.ts";
 import { rabbitRouter } from "./routes/rabbitmq/router.ts";
 import { createRedisConnector } from "./routes/redis/client.ts";
 import { redisRouter } from "./routes/redis/router.ts";
+import { byRequestRegion } from "./region.ts";
 
 export function createApp(config: Config) {
   const app = express();
+  app.disable("x-powered-by");
 
   app.use((_request, response, next) => {
     response.set(FRAME_PROTECTION_HEADERS);
@@ -31,13 +27,14 @@ export function createApp(config: Config) {
   });
 
   // Health goes before localOnly: Floci calls health via the container name, not localhost
-  app.use(healthRouter(config.AWS_ENDPOINT_URL));
+  app.use(healthRouter(config.AWS_ENDPOINT_URL, config.CONSOLE_VERSION));
   app.use([ROUTES.apiPrefix, ROUTES.awsProxy, ROUTES.mcp], localOnly);
   app.get(ROUTES.config, (_request, response) => {
     response.json({
       region: config.AWS_REGION,
       flociPublicUrl: config.FLOCI_PUBLIC_URL,
       flociInternalUrl: config.AWS_ENDPOINT_URL,
+      version: config.CONSOLE_VERSION,
     });
   });
 
@@ -48,17 +45,24 @@ export function createApp(config: Config) {
   );
 
   // The server only uses the AWS API to look up Redis cluster and RabbitMQ broker addresses
-  const awsOptions = { region: config.AWS_REGION, endpoint: config.AWS_ENDPOINT_URL };
-  const withRedis = createRedisConnector(
-    awsClient(ElastiCacheClient, awsOptions),
-    config.AWS_ENDPOINT_URL,
+  const awsOptions = (region: string) => ({ region, endpoint: config.AWS_ENDPOINT_URL });
+
+  const withRedisFor = byRequestRegion(
+    (region) =>
+      createRedisConnector(
+        awsClient(ElastiCacheClient, awsOptions(region)),
+        config.AWS_ENDPOINT_URL,
+      ),
+    config.AWS_REGION,
   );
-  app.use(ROUTES.redis, redisRouter(withRedis));
-  const callRabbit = createRabbitConnector(
-    awsClient(MqClient, awsOptions),
-    config.AWS_ENDPOINT_URL,
+  app.use(ROUTES.redis, redisRouter(withRedisFor));
+
+  const callRabbitFor = byRequestRegion(
+    (region) =>
+      createRabbitConnector(awsClient(MqClient, awsOptions(region)), config.AWS_ENDPOINT_URL),
+    config.AWS_REGION,
   );
-  app.use(ROUTES.rabbitmq, rabbitRouter(callRabbit));
+  app.use(ROUTES.rabbitmq, rabbitRouter(callRabbitFor));
   // Must come after the /aws proxy: MCP's express.json is mounted on /mcp only
   app.use(mcpRouter(createServices(config)));
 

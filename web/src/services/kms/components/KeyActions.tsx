@@ -113,7 +113,14 @@ export function useKeyActions(row: KeyRow | undefined) {
             constraintText={`${PENDING_WINDOW_DAYS.min}–${PENDING_WINDOW_DAYS.max} days.`}
             errorText={daysError}
           >
-            <Input type='number' value={days} onChange={({ detail }) => setDays(detail.value)} />
+            <Input
+              type='number'
+              value={days}
+              onChange={({ detail }) => {
+                setDays(detail.value);
+                setDaysError(undefined);
+              }}
+            />
           </FormField>
         )}
         <Alert type='warning'>{confirm.body}</Alert>

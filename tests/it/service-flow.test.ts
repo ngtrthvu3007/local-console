@@ -1,11 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { strToU8 } from "fflate";
 import {
   AddPermissionCommand,
   CreateEventSourceMappingCommand,
   DeleteEventSourceMappingCommand,
   DeleteFunctionCommand,
-  InvokeCommand,
   LambdaClient,
 } from "@aws-sdk/client-lambda";
 import { CloudWatchLogsClient, FilterLogEventsCommand } from "@aws-sdk/client-cloudwatch-logs";
@@ -25,6 +23,8 @@ import {
   DynamoDBClient,
   PutItemCommand,
 } from "@aws-sdk/client-dynamodb";
+import { INVOCATION_TYPES } from "../../core/src/services/lambda/constants.ts";
+import { invoke } from "../../core/src/services/lambda/operations/invoke.ts";
 import {
   ACCOUNT_ID,
   FUNCTION_TIMEOUT_SECONDS,
@@ -44,6 +44,7 @@ const MARKER = "LC_IT_EVENT";
 
 const HANDLER_SOURCE = `
 export const handler = async (event) => {
+  if (event.echo) console.log("${MARKER}", "direct", event.echo);
   for (const record of event.Records ?? []) {
     const id = record.s3?.object?.key ?? record.body ?? record.dynamodb?.Keys?.pk?.S;
     console.log("${MARKER}", record.eventSource, id);
@@ -106,19 +107,17 @@ afterAll(async () => {
 });
 
 describe("cross-service flows", () => {
-  it("invokes the function directly, as the Test tab does", async () => {
-    const result = await lambda.send(
-      new InvokeCommand({
-        FunctionName: functionName,
-        Payload: strToU8(JSON.stringify({ echo: "hi" })),
-        LogType: "Tail",
-      }),
-    );
-    expect(result.FunctionError).toBeUndefined();
-    expect(JSON.parse(new TextDecoder().decode(result.Payload))).toEqual({
-      received: 0,
-      echo: "hi",
+  it("invokes the function directly, as the Test tab does, with its log output", async () => {
+    const echo = uniqueName("echo");
+    const result = await invoke(lambda, {
+      functionName,
+      payload: JSON.stringify({ echo }),
+      invocationType: INVOCATION_TYPES.sync,
     });
+
+    expect(result.status).toBe("succeeded");
+    expect(JSON.parse(result.response ?? "")).toEqual({ received: 0, echo });
+    expect(result.logs).toContain(`${MARKER} direct ${echo}`);
   });
 
   it("S3 upload → Lambda, honouring the notification prefix filter", async () => {

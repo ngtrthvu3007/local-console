@@ -1,0 +1,46 @@
+import HelpPanel from "@cloudscape-design/components/help-panel";
+import Link from "@cloudscape-design/components/link";
+import { SES_SERVICE_ID } from "@localconsole/core/ses";
+import { SERVICE_DOCS_URL } from "@shared/constants.ts";
+
+export function SesHelp() {
+  return (
+    <HelpPanel
+      header={<h2>Amazon SES</h2>}
+      footer={
+        <Link href={`${SERVICE_DOCS_URL}/${SES_SERVICE_ID}`} external>
+          Learn more
+        </Link>
+      }
+    >
+      <p>
+        Floci keeps every email your app sends instead of delivering it. You read them here, in a
+        local mailbox.
+      </p>
+      <h3>Common tasks</h3>
+      <ul>
+        <li>
+          Under <b>Identities</b>, add the address your app sends from, then copy the code into your
+          app.
+        </li>
+        <li>
+          Open <b>Mailbox</b> with <b>Auto refresh</b> on and click an email to check its HTML, text
+          and attachments.
+        </li>
+        <li>
+          To react to mail events, create a configuration set with an event destination and make it
+          the identity's default.
+        </li>
+      </ul>
+      <h3>Differs from AWS</h3>
+      <ul>
+        <li>Nothing is delivered. Every email stays in the mailbox.</li>
+        <li>
+          Domain identities stay pending, so mail from them is rejected. Send from an email identity
+          instead.
+        </li>
+        <li>Reject and delivery delay events are never sent.</li>
+      </ul>
+    </HelpPanel>
+  );
+}

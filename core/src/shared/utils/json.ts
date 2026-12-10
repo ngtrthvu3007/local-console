@@ -1,5 +1,8 @@
 const INDENT_SPACES = 2;
 
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 export function jsonError(text: string): string | undefined {
   if (!text.trim()) return undefined;
   try {

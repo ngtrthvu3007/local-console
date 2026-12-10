@@ -9,6 +9,7 @@ import {
 } from "@aws-sdk/client-sns";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { isNotFoundError } from "#shared/aws/errors.ts";
+import { lastArnPart } from "#shared/utils/arn.ts";
 import { runEach } from "#shared/utils/bulk.ts";
 import { awsManagedAlias } from "#services/kms/keys.ts";
 import { ATTRIBUTE_TRUE } from "#services/sqs/constants.ts";
@@ -47,6 +48,11 @@ export async function listTopics(sns: SNSClient) {
   const topics = await collectPages(paginateListTopics({ client: sns }, {}), (page) => page.Topics);
   // Floci holds few topics, so read each topic's attributes in parallel
   return Promise.all(topics.map((topic) => getTopic(sns, topic.TopicArn!)));
+}
+
+export async function topicExists(sns: SNSClient, name: string) {
+  const topics = await collectPages(paginateListTopics({ client: sns }, {}), (page) => page.Topics);
+  return topics.some((topic) => lastArnPart(topic.TopicArn ?? "") === name);
 }
 
 export const createTopic = (

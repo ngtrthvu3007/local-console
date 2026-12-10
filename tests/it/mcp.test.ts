@@ -9,6 +9,7 @@ import {
   FilterLogEventsCommand,
 } from "@aws-sdk/client-cloudwatch-logs";
 import {
+  ACCOUNT_ID,
   CONSOLE_URL,
   FUNCTION_TIMEOUT_SECONDS,
   consoleConfig,
@@ -860,7 +861,7 @@ describe("S3 bucket tags and policy", () => {
     Statement: [
       {
         Effect: "Allow",
-        Principal: "*",
+        Principal: { AWS: `arn:aws:iam::${ACCOUNT_ID}:root` },
         Action: "s3:GetObject",
         Resource: `arn:aws:s3:::${bucket}/*`,
       },

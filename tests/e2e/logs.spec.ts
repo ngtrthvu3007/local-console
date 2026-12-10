@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import {
   CloudWatchLogsClient,
+  CreateLogGroupCommand,
   CreateLogStreamCommand,
   DeleteLogGroupCommand,
   FilterLogEventsCommand,
@@ -23,6 +24,7 @@ const stream = uniqueName("logs-stream");
 const receiverGroup = `/aws/lambda/${receiver}`;
 const later = `/${uniqueName("logs-later")}`;
 const partial = `/${uniqueName("logs-partial")}`;
+const errors = `/${uniqueName("logs-errors")}`;
 const JSON_EVENT = JSON.stringify({ level: "ERROR", code: 500 });
 const RECEIVER_SOURCE = `
 import { gunzipSync } from "node:zlib";
@@ -52,7 +54,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   const logs = new CloudWatchLogsClient(config);
-  for (const name of [group, receiverGroup, later, partial])
+  for (const name of [group, receiverGroup, later, partial, errors])
     await logs.send(new DeleteLogGroupCommand({ logGroupName: name })).catch(() => undefined);
   await new LambdaClient(config)
     .send(new DeleteFunctionCommand({ FunctionName: receiver }))
@@ -124,7 +126,7 @@ test("finds test events by text and JSON patterns, and opens their stream", asyn
 
   await page.getByRole("searchbox").fill('{ $.level = "ERROR" }');
   await expect(page.getByText("Log events (1)")).toBeVisible();
-  await expect(page.getByRole("rowheader", { name: JSON_EVENT })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: '"level": "ERROR"' })).toBeVisible();
 
   await page.getByRole("tab", { name: "Log streams" }).click();
   await page.getByRole("link", { name: "console-test" }).click();
@@ -136,6 +138,43 @@ test("finds test events by text and JSON patterns, and opens their stream", asyn
   await older.click();
   await expect(older).toBeHidden();
   await expect(page.getByText("Log events (2)")).toBeVisible();
+});
+
+test("highlights errors and filters to them", async ({ page }) => {
+  const logs = new CloudWatchLogsClient(config);
+  await logs.send(new CreateLogGroupCommand({ logGroupName: errors }));
+  await logs.send(new CreateLogStreamCommand({ logGroupName: errors, logStreamName: "app" }));
+  const timestamp = Date.now();
+
+  await logs.send(
+    new PutLogEventsCommand({
+      logGroupName: errors,
+      logStreamName: "app",
+      logEvents: [
+        { timestamp, message: `INFO ${JSON.stringify({ error: "none" })}` },
+        {
+          timestamp: timestamp + 1,
+          message: `ERROR\tInvoke Error \t${JSON.stringify({ errorType: "Error" })}`,
+        },
+      ],
+    }),
+  );
+
+  await page.goto(`/logs/groups/detail?${new URLSearchParams({ group: errors })}`);
+  await expect(page.getByText("Log events (2)")).toBeVisible();
+  const badges = page.getByRole("table").getByText("Error", { exact: true });
+  await expect(badges).toHaveCount(1);
+  await expect(page.getByRole("row", { name: /Invoke Error/ })).toContainText("Error");
+  await expect(page.getByText('"errorType": "Error"')).toBeVisible();
+
+  await page.getByRole("switch", { name: "Errors only" }).check();
+  await expect(page.getByText("Log events (1)")).toBeVisible();
+  await expect(page.getByText("Showing errors among loaded events.")).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: /Invoke Error/ })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: /INFO/ })).toHaveCount(0);
+
+  await page.getByRole("searchbox").fill("INFO");
+  await expect(page.getByText("No errors among loaded events.")).toBeVisible();
 });
 
 test("shows the three filter pattern styles next to the filter", async ({ page }) => {
@@ -157,6 +196,7 @@ test("shows identical events written in the same millisecond", async ({ page }) 
   const logs = new CloudWatchLogsClient(config);
   await logs.send(new CreateLogStreamCommand({ logGroupName: group, logStreamName: "dupes" }));
   const timestamp = Date.now();
+
   await logs.send(
     new PutLogEventsCommand({
       logGroupName: group,

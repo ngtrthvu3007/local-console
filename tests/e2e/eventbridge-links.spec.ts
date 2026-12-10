@@ -24,6 +24,13 @@ import {
 } from "@aws-sdk/client-sqs";
 import { CreateTopicCommand, DeleteTopicCommand, SNSClient } from "@aws-sdk/client-sns";
 import {
+  CreateStreamCommand,
+  DeleteStreamCommand,
+  DescribeStreamSummaryCommand,
+  KinesisClient,
+} from "@aws-sdk/client-kinesis";
+import { NodeHttpHandler } from "@smithy/node-http-handler";
+import {
   ACCOUNT_ID,
   consoleConfig,
   createTestFunction,
@@ -44,6 +51,10 @@ const PAGE_SIZE = 10;
 const PAGED_RULES = PAGE_SIZE + 1;
 const pagedRules = Array.from({ length: PAGED_RULES }, (_, i) => `${uniqueName("p")}-${i}`);
 const ALIAS = "prod";
+const stream = uniqueName("stream");
+const kinesisRule = uniqueName("kin-rule");
+const kinesisSchedule = uniqueName("kin-sched");
+const KINESIS_WARNING = "(Floci doesn't deliver to Kinesis)";
 
 test.describe.configure({ mode: "serial" });
 
@@ -52,6 +63,7 @@ let sns: SNSClient;
 let lambda: LambdaClient;
 let events: EventBridgeClient;
 let scheduler: SchedulerClient;
+let kinesis: KinesisClient;
 
 test.beforeAll(async () => {
   const { region } = await consoleConfig();
@@ -61,6 +73,7 @@ test.beforeAll(async () => {
   lambda = new LambdaClient(config);
   events = new EventBridgeClient(config);
   scheduler = new SchedulerClient(config);
+  kinesis = new KinesisClient({ ...config, requestHandler: new NodeHttpHandler() });
 
   const { arn: queueArn } = await createTestQueue(sqs, queue);
   await sqs.send(new CreateQueueCommand({ QueueName: lonelyQueue }));
@@ -119,6 +132,27 @@ test.beforeAll(async () => {
         Target: { Arn: target, RoleArn: `arn:aws:iam::${ACCOUNT_ID}:role/lc-e2e-role` },
       }),
     );
+
+  await kinesis.send(new CreateStreamCommand({ StreamName: stream, ShardCount: 1 }));
+  const streamArn = (await kinesis.send(new DescribeStreamSummaryCommand({ StreamName: stream })))
+    .StreamDescriptionSummary!.StreamARN!;
+  await events.send(
+    new PutRuleCommand({
+      Name: kinesisRule,
+      EventPattern: JSON.stringify({ source: ["lc.e2e.kinesis"] }),
+    }),
+  );
+  await events.send(
+    new PutTargetsCommand({ Rule: kinesisRule, Targets: [{ Id: "stream", Arn: streamArn }] }),
+  );
+  await scheduler.send(
+    new CreateScheduleCommand({
+      Name: kinesisSchedule,
+      ScheduleExpression: "rate(1 hour)",
+      FlexibleTimeWindow: { Mode: "OFF" },
+      Target: { Arn: streamArn, RoleArn: `arn:aws:iam::${ACCOUNT_ID}:role/lc-e2e-role` },
+    }),
+  );
 });
 
 test.afterAll(async () => {
@@ -132,7 +166,12 @@ test.afterAll(async () => {
     .send(new RemoveTargetsCommand({ Rule: rule, Ids: ["queue", "topic", "fn"] }))
     .catch(() => {});
   await events.send(new DeleteRuleCommand({ Name: rule })).catch(() => {});
-  for (const name of [schedule, `${schedule}-fn`])
+  await events
+    .send(new RemoveTargetsCommand({ Rule: kinesisRule, Ids: ["stream"] }))
+    .catch(() => {});
+  await events.send(new DeleteRuleCommand({ Name: kinesisRule })).catch(() => {});
+  await kinesis.send(new DeleteStreamCommand({ StreamName: stream })).catch(() => {});
+  for (const name of [schedule, `${schedule}-fn`, kinesisSchedule])
     await scheduler.send(new DeleteScheduleCommand({ Name: name })).catch(() => {});
   await lambda.send(new DeleteFunctionCommand({ FunctionName: fn })).catch(() => {});
   const topics = await sns.send(new CreateTopicCommand({ Name: topic }));
@@ -212,4 +251,16 @@ test("the EventBridge block of a queue paginates when many rules send to it", as
   await expect(container.getByRole("row")).toHaveCount(PAGE_SIZE + 1); // + header row
   await container.getByRole("button", { name: "Next page" }).click();
   await expect(container.getByRole("row")).toHaveCount(2);
+});
+
+test("a rule's Kinesis target has no warning; a schedule's still says Floci doesn't deliver", async ({
+  page,
+}) => {
+  await page.goto(`/eventbridge/rules/default/${kinesisRule}`);
+  await expect(page.getByRole("link", { name: stream })).toBeVisible();
+  await expect(page.getByText(KINESIS_WARNING)).toHaveCount(0);
+
+  await page.goto(`/eventbridge/schedules/default/${kinesisSchedule}`);
+  await expect(page.getByRole("link", { name: stream }).first()).toBeVisible();
+  await expect(page.getByText(KINESIS_WARNING).first()).toBeVisible();
 });

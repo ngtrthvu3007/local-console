@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Alert from "@cloudscape-design/components/alert";
 import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
@@ -15,6 +15,7 @@ import { CodeSamples } from "@shared/components/CodeSamples.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
@@ -28,6 +29,7 @@ import { VERIFICATION_STATUS } from "../constants.ts";
 import { SetConfigurationSetModal } from "../components/SetConfigurationSetModal.tsx";
 import { useIdentities, useIdentityConfigurationSets } from "../hooks/useIdentities.ts";
 import { sesBaseCrumbs } from "../routes.ts";
+import { SesHelp } from "../help.tsx";
 
 const NAME_FIELD = "IdentityName";
 
@@ -47,6 +49,7 @@ const statusBadge = (identity: IdentityInfo) => (
 export function Identities() {
   const { region } = useLoadedConfig();
   useBreadcrumbs(crumbs);
+  useHelpPanel(SesHelp);
   const { ref, compact } = useIsCompact();
   const identities = useIdentities();
   const defaults = useIdentityConfigurationSets();
@@ -64,7 +67,7 @@ export function Identities() {
     />,
   );
 
-  const { items, collectionProps, paginationProps, actions } = useCollection<IdentityInfo>(
+  const { items, collectionProps, paginationProps, actions } = useCollectionParams<IdentityInfo>(
     identities.data ?? [],
     {
       filtering: { empty: emptyState },

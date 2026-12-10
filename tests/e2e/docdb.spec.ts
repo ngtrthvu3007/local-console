@@ -6,7 +6,7 @@ import {
   DescribeDBInstancesCommand,
   RDSClient,
 } from "@aws-sdk/client-rds";
-import { consoleConfig, viaConsole } from "../it/helpers.ts";
+import { ACCOUNT_ID, consoleConfig, viaConsole } from "../it/helpers.ts";
 import type { Page } from "@playwright/test";
 import { confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 
@@ -22,9 +22,11 @@ const PASSWORD = "e2e-pass-123";
 test.describe.configure({ mode: "serial" });
 
 let rds: RDSClient;
+let region: string;
 
 test.beforeAll(async () => {
-  rds = new RDSClient(viaConsole((await consoleConfig()).region));
+  ({ region } = await consoleConfig());
+  rds = new RDSClient(viaConsole(region));
 });
 
 // Don't leave MongoDB containers behind when a test fails; Floci errors on already-deleted resources, ignore that
@@ -69,7 +71,9 @@ test("creates a cluster with two instances and shows how to connect", async ({ p
   await expect(
     page.getByText(/^mongodb:\/\/admin1:<password>@\d+\.\d+\.\d+\.\d+:27017\//),
   ).toBeVisible();
-  await expect(page.getByText(`floci-aws-docdb-${cluster}`).first()).toBeVisible();
+  await expect(
+    page.getByText(`floci-aws-docdb-${ACCOUNT_ID}-${region}-${cluster}`).first(),
+  ).toBeVisible();
   await expect(page.getByText(/-p 127\.0\.0\.1:27017:27017/)).toBeVisible();
   const auditGroup = `/aws/docdb/cluster/${cluster}/audit`;
   await expect(page.getByRole("link", { name: auditGroup })).toHaveAttribute(

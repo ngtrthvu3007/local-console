@@ -9,7 +9,14 @@ import {
   setSubscriptionAttributes,
   unsubscribe,
 } from "./operations/subscriptions.ts";
-import { createTopic, deleteTopics, getTopic, listTopics, publish } from "./operations/topics.ts";
+import {
+  createTopic,
+  deleteTopics,
+  getTopic,
+  listTopics,
+  publish,
+  topicExists,
+} from "./operations/topics.ts";
 import { topicArn } from "./topics.ts";
 
 interface SnsDeps {
@@ -20,6 +27,7 @@ interface SnsDeps {
 export const createSnsService = (sns: SNSClient, deps: SnsDeps) => ({
   ...bindClient(sns, {
     listTopics,
+    topicExists,
     createTopic,
     deleteTopics,
     publish,

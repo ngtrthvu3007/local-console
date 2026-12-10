@@ -84,9 +84,12 @@ test("resources: stub badge, no link; queue links to the SQS page", async ({ pag
   await expect(page).toHaveURL(new RegExp(`/cloudformation/stacks/${stack}`));
 });
 
-test("bucket page shows its stack", async ({ page }) => {
+test("bucket page shows its stack and warns that a deploy overwrites changes", async ({ page }) => {
   await page.goto(`/s3/buckets/${bucket}`);
   await expect(page.getByRole("link", { name: stack })).toBeVisible();
+  await expect(
+    page.getByText("Changes made here are overwritten on the stack's next deploy."),
+  ).toBeVisible();
 });
 
 test("outputs tab shows the output", async ({ page }) => {

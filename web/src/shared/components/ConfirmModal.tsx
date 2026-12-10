@@ -7,7 +7,6 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ModalFooter } from "./ModalFooter.tsx";
 
 export const CONFIRM_DELETE = "delete";
-export const CONFIRM_PERMANENT_DELETE = "permanently delete";
 
 interface Props {
   visible: boolean;

@@ -30,7 +30,7 @@ beforeAll(async () => {
     requests.push(`${request.method} ${request.url}`);
     response.setHeader("content-type", "application/json");
     if (request.url === FLOCI_ENDPOINTS.info)
-      return response.end(JSON.stringify({ version: "2.4.0", edition: "community" }));
+      return response.end(JSON.stringify({ version: "2.6.0", edition: "community" }));
     if (request.url === FLOCI_ENDPOINTS.health)
       return response.end(JSON.stringify({ services: { sqs: "running", ses: "available" } }));
     if (request.url === FLOCI_ENDPOINTS.reset)
@@ -46,7 +46,7 @@ afterAll(() => floci.close());
 describe("createFlociService", () => {
   it("merges the manifest with the service states from health", async () => {
     await expect(createFlociService(baseUrl).getInfo()).resolves.toEqual({
-      version: "2.4.0",
+      version: "2.6.0",
       edition: "community",
       services: { sqs: "running", ses: "available" },
     });

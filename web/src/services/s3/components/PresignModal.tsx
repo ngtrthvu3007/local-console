@@ -15,6 +15,7 @@ import {
   PRESIGN_EXPIRY_OPTIONS,
   PRESIGN_METHOD_LABELS,
   PRESIGN_METHODS,
+  PRESIGN_SIGNATURE_NOTE,
   fileNameOf,
   s3Uri,
   presignSchema,
@@ -84,7 +85,10 @@ export function PresignModal({ bucket, objectKey, onDismiss }: Props) {
         options={PRESIGN_EXPIRY_OPTIONS}
       />
       {signed && (
-        <FormField label='URL' description={`Valid until ${formatDate(signed.expiresAt)}`}>
+        <FormField
+          label='URL'
+          description={`Valid until ${formatDate(signed.expiresAt)}. ${PRESIGN_SIGNATURE_NOTE}`}
+        >
           <CodeSnippet code={signed.url} />
         </FormField>
       )}

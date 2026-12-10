@@ -24,3 +24,5 @@ export const createStepFunctionsService = (sfn: SFNClient, { region }: StepFunct
   }),
   getStateMachine: (name: string) => getStateMachine(sfn, region, name),
 });
+
+export type StepFunctionsService = ReturnType<typeof createStepFunctionsService>;

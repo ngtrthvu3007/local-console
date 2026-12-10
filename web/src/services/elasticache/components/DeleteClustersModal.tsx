@@ -1,5 +1,4 @@
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { CONFIRM_DELETE } from "@shared/components/ConfirmModal.tsx";
 import Alert from "@cloudscape-design/components/alert";
 import type { Cluster } from "@localconsole/core/elasticache";
 import { useDeleteClusters } from "../hooks/useClusters.ts";
@@ -21,7 +20,6 @@ export function DeleteClustersModal({ clusters, onDismiss, onDone }: Props) {
       lines={names}
       noun='cluster'
       done='Deleting'
-      confirmText={names.length === 1 ? names[0] : CONFIRM_DELETE}
       onDismiss={onDismiss}
       onDone={onDone}
     >
