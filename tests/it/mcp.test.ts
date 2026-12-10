@@ -910,6 +910,7 @@ describe("S3 bucket tags and policy", () => {
 
 describe("Lambda", () => {
   const name = uniqueName("mcp-fn");
+  const orphan = uniqueName("mcp-orphan");
   const queue = uniqueName("mcp-fnq");
   const bucket = uniqueName("mcp-fnb");
   const table = uniqueName("mcp-fnt");
@@ -918,7 +919,7 @@ describe("Lambda", () => {
   const logs = () => new CloudWatchLogsClient(viaConsole(region));
   const v2Code = `export const handler = async (event) => {
   console.log("Got", JSON.stringify(event));
-  return { statusCode: 200, body: JSON.stringify("v2") };
+  return { statusCode: 200, body: JSON.stringify(event.echo ?? "v2") };
 };
 `;
   const read = (method: string, extra: object = {}) =>
@@ -932,12 +933,14 @@ describe("Lambda", () => {
     await new DynamoDBClient(viaConsole(region))
       .send(new DeleteTableCommand({ TableName: table }))
       .catch(() => {});
-    await lambda()
-      .send(new DeleteFunctionCommand({ FunctionName: name }))
-      .catch(() => {});
-    await logs()
-      .send(new DeleteLogGroupCommand({ logGroupName: `/aws/lambda/${name}` }))
-      .catch(() => {});
+    for (const fn of [name, orphan]) {
+      await lambda()
+        .send(new DeleteFunctionCommand({ FunctionName: fn }))
+        .catch(() => {});
+      await logs()
+        .send(new DeleteLogGroupCommand({ logGroupName: `/aws/lambda/${fn}` }))
+        .catch(() => {});
+    }
   });
 
   it("creates a function once and reads it", async () => {
@@ -1001,6 +1004,14 @@ describe("Lambda", () => {
     expect((await read("code", { path: "index.mjs" })).text).toBe(v2Code);
   });
 
+  it("cuts a long response and leaves out parsedBody", async () => {
+    const payload = JSON.stringify({ echo: "x".repeat(MAX_TEXT_CHARS) });
+    const result = await data("lambda_invoke_function", { name, payload });
+    expect(result).toMatchObject({ status: "succeeded", truncated: true });
+    expect(result.response).toHaveLength(MAX_TEXT_CHARS);
+    expect(result).not.toHaveProperty("parsedBody");
+  });
+
   it("updates configuration, environment and async invocation", async () => {
     await data("lambda_update_function", { name, general: { memory: 256 } });
     const { configuration } = await read("get");
@@ -1053,6 +1064,13 @@ describe("Lambda", () => {
     expect(row.mapping).toMatchObject({ BatchSize: 5 });
     expect(row.mapping.State).toMatch(/^Disabl/);
 
+    const wrong = await call("lambda_delete_trigger", {
+      functionName: uniqueName("mcp-other"),
+      id: added.id,
+    });
+    expect(wrong.content[0].text).toBe(`Trigger ${added.id} not found; read the triggers again.`);
+    expect(await triggers()).toHaveLength(1);
+
     await data("lambda_delete_trigger", { functionName: name, id: added.id });
     expect(await triggers()).toEqual([]);
   });
@@ -1103,6 +1121,22 @@ describe("Lambda", () => {
       table,
     });
     expect(result.content[0].text).toContain(`${table}: Stream is off.`);
+  });
+
+  it("deletes the trigger a deleted function kept", async () => {
+    await data("lambda_create_function", { name: orphan });
+    const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
+    const { id } = await data("lambda_add_trigger", {
+      functionName: orphan,
+      source: "sqs",
+      queueArn: arn,
+    });
+    await data("lambda_delete_function", { names: [orphan], deleteTriggers: false });
+
+    await data("lambda_delete_trigger", { functionName: orphan, id });
+    expect((await data("sqs_read_queue", { method: "triggers", name: queue })).triggers).toEqual(
+      [],
+    );
   });
 
   it("deletes the function with its log group", async () => {

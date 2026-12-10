@@ -12,7 +12,6 @@ import {
   DELETE_WARNINGS,
   editTriggerSchema,
   environmentSchema,
-  type EventTemplateName,
   eventTemplates,
   FUNCTION_TABS,
   type FunctionRef,
@@ -27,7 +26,6 @@ import {
   logGroupOf,
   mappingOptionsShape,
   mappingSourceOf,
-  type MappingSource,
   NOT_EDITABLE_MESSAGE,
   textFilesOf,
   toCreateFunctionInput,
@@ -60,10 +58,7 @@ const ID_SEPARATOR = ":";
 const DELETABLE_PREFIXES = [MAPPING_PREFIX, S3_PREFIX, SNS_PREFIX];
 const NOT_DELETABLE_MESSAGE =
   "Only queue, stream, S3 and SNS triggers can be deleted here; the others are set on their source.";
-const TEMPLATE_NAMES = Object.keys(eventTemplates("")) as [
-  EventTemplateName,
-  ...EventTemplateName[],
-];
+const templateName = enumOfKeys(eventTemplates(""));
 
 export const TRIGGER_NOT_FOUND = (id: string) =>
   `Trigger ${id} not found; read the triggers again.`;
@@ -111,13 +106,8 @@ const functionRefOf = (configuration: FunctionConfiguration): FunctionRef => ({
   arn: configuration.FunctionArn!,
 });
 
-// -- lambda_read_function --
-
 const FUNCTION_METHODS = [LIST_METHOD, "get", "code", "triggers", "logs"] as const;
-const LOG_RANGE_IDS = LOG_RANGES.map((range) => range.id) as [
-  (typeof LOG_RANGES)[number]["id"],
-  ...(typeof LOG_RANGES)[number]["id"][],
-];
+const LOG_RANGE_IDS = LOG_RANGES.map((range) => range.id);
 
 const readFunction = defineTool({
   name: "lambda_read_function",
@@ -200,8 +190,6 @@ const readFunction = defineTool({
   },
 });
 
-// -- lambda_create_function --
-
 const { environment: _noVariables, ...createDefaults } = CREATE_FUNCTION_DEFAULTS;
 
 const createFunction = defineTool({
@@ -225,8 +213,6 @@ const createFunction = defineTool({
     );
   },
 });
-
-// -- lambda_update_function --
 
 const generalFormOf = (
   configuration: FunctionConfiguration,
@@ -311,8 +297,6 @@ const updateFunction = defineTool({
   },
 });
 
-// -- lambda_deploy_code --
-
 const deployCode = defineTool({
   name: "lambda_deploy_code",
   description: `Changes text files of a Lambda function's package and deploys it, like editing in the Code tab and pressing Deploy. files maps a path from lambda_read_function method code to its whole new content; other files stay as they are. Only text files already in the package can be changed, each up to ${MCP_MAX_TEXT_CHARS} characters. ${INLINE_EDIT_UNAVAILABLE}`,
@@ -337,8 +321,6 @@ const deployCode = defineTool({
   },
 });
 
-// -- lambda_invoke_function --
-
 const invokeFunction = defineTool({
   name: "lambda_invoke_function",
   description: `Invokes a Lambda function, like the Test tab in the console. Send payload (JSON text) or template (a sample event), not both; neither = the "${DEFAULT_EVENT_TEMPLATE}" template. invocationType sync waits and returns status, response and logs; async only queues the event (read the logs with lambda_read_function method logs). The function's code may change data. The first invocation on a machine downloads the runtime image (~440 MB) and can take minutes. ${APP_DATA_WARNING}`,
@@ -346,10 +328,9 @@ const invokeFunction = defineTool({
     .strictObject({
       name: functionName,
       payload: jsonText.optional().describe('Event as JSON text, e.g. {"key":"value"}.'),
-      template: z
-        .enum(TEMPLATE_NAMES)
+      template: templateName
         .optional()
-        .describe(`Sample event: ${TEMPLATE_NAMES.join(", ")}.`),
+        .describe(`Sample event: ${templateName.options.join(", ")}.`),
       invocationType: enumOfKeys(INVOCATION_TYPES).default("sync"),
     })
     .refine(
@@ -370,20 +351,20 @@ const invokeFunction = defineTool({
       return ok(result, functionUrl(context, name, FUNCTION_TABS.monitor));
 
     const logs = truncateText(result.logs ?? "");
-    const parsedBody = withParsedBody(result.response ?? "");
+    const response = truncateText(result.response ?? "");
+    const parsedBody = response.truncated ? undefined : withParsedBody(response.text);
     return ok(
       {
         ...result,
+        response: response.text,
         logs: logs.text,
-        ...(logs.truncated && { truncated: true }),
+        ...((logs.truncated || response.truncated) && { truncated: true }),
         ...(parsedBody !== undefined && { parsedBody }),
       },
       functionUrl(context, name, FUNCTION_TABS.test),
     );
   },
 });
-
-// -- lambda_add_trigger --
 
 const { batchSize: _sqsBatchSize, ...triggerDefaults } = ADD_TRIGGER_DEFAULTS;
 const onFailureArn = mappingOptionsShape.onFailureArn.describe(
@@ -403,8 +384,7 @@ const triggerFields = {
 
 const addTrigger = defineTool({
   name: "lambda_add_trigger",
-  description:
-    'Makes a Lambda function run on events from S3, SQS, a DynamoDB stream or a Kinesis stream, like Add trigger in the console. source s3 uses bucket, events, prefix and suffix; sqs uses queueArn; dynamodb uses table (its stream must be on); kinesis uses stream. batchSize defaults to 10 for sqs and 100 for streams. A source can trigger a function only once. Example: {"functionName":"process-order","source":"sqs","queueArn":"arn:aws:sqs:us-east-1:000000000000:orders"}',
+  description: `Makes a Lambda function run on events from S3, SQS, a DynamoDB stream or a Kinesis stream, like Add trigger in the console. source s3 uses bucket, events, prefix and suffix; sqs uses queueArn; dynamodb uses table (its stream must be on); kinesis uses stream. batchSize defaults to ${DEFAULT_BATCH_SIZES.sqs} for sqs and ${DEFAULT_BATCH_SIZES.kinesis} for streams. A source can trigger a function only once. Example: {"functionName":"process-order","source":"sqs","queueArn":"arn:aws:sqs:us-east-1:000000000000:orders"}`,
   inputSchema: formInput(z.strictObject(triggerFields), triggerDefaults, {
     functionName,
     batchSize: triggerSchema.shape.batchSize.optional().describe("Records per invocation."),
@@ -431,8 +411,6 @@ const addTrigger = defineTool({
     );
   },
 });
-
-// -- lambda_update_trigger --
 
 async function mappingOf(context: ToolContext, name: string, id: string) {
   const uuid = id.slice(MAPPING_PREFIX.length);
@@ -467,7 +445,7 @@ const updateTrigger = defineTool({
   handler: async ({ functionName: name, id, enabled, ...changes }, context) => {
     const { lambda } = context.services;
     const mapping = await mappingOf(context, name, id);
-    const uuid = mapping.UUID!;
+    const uuid = id.slice(MAPPING_PREFIX.length);
     const source = mappingSourceOf(mapping.EventSourceArn ?? "").source;
     assertEditable(source);
 
@@ -475,7 +453,7 @@ const updateTrigger = defineTool({
       Object.entries(changes).filter(([, value]) => value !== undefined),
     );
     if (Object.keys(sent).length) {
-      const values = editTriggerSchema(source as MappingSource).parse({
+      const values = editTriggerSchema(source).parse({
         batchSize: String(mapping.BatchSize),
         ...fromMapping(mapping),
         ...sent,
@@ -492,12 +470,10 @@ const updateTrigger = defineTool({
   },
 });
 
-// -- lambda_delete_trigger --
-
 const deleteTrigger = defineTool({
   name: "lambda_delete_trigger",
   description:
-    "Deletes a trigger of a Lambda function, like Delete on the Triggers tab: a queue or stream trigger (mapping:<UUID>), an S3 event notification (s3:…) or an SNS subscription (sns:…). id comes from lambda_read_function method triggers. A mapping:<UUID> from sqs_read_queue also works when its function was deleted.",
+    "Deletes a trigger of a Lambda function, like Delete on the Triggers tab: a queue or stream trigger (mapping:<UUID>), an S3 event notification (s3:…) or an SNS subscription (sns:…). id comes from lambda_read_function method triggers and must belong to functionName. A mapping:<UUID> from sqs_read_queue also works when its function was deleted: send the name of that function.",
   inputSchema: z.strictObject({
     functionName,
     id: z
@@ -513,6 +489,7 @@ const deleteTrigger = defineTool({
     const { lambda, lambdaTriggers } = context.services;
     const url = functionUrl(context, name, FUNCTION_TABS.triggers);
     if (id.startsWith(MAPPING_PREFIX)) {
+      await mappingOf(context, name, id);
       await lambda.deleteMapping(id.slice(MAPPING_PREFIX.length));
       return ok({ deleted: id }, url);
     }
@@ -530,12 +507,10 @@ const deleteTrigger = defineTool({
   },
 });
 
-// -- lambda_delete_function --
-
 const deleteFunction = defineTool({
   name: "lambda_delete_function",
   description:
-    "Deletes Lambda functions, like Delete in the console. deleteLogGroups (default true) also deletes their log groups; deleteTriggers (default true) also deletes their queue and stream triggers, which Floci keeps otherwise and runs again for a new function with the same name. warnings lists Cognito user pools and secret rotations that still call them.",
+    "Deletes Lambda functions, like Delete in the console. deleteLogGroups (default true) also deletes their log groups; deleteTriggers (default true) also deletes their queue and stream triggers, which Floci keeps otherwise and runs again for a new function with the same name. warnings lists Cognito user pools and secret rotations that still call them, but only after deleting: read lambda_read_function method triggers first to see what still calls a function.",
   inputSchema: z.strictObject({
     names: z.array(functionName).min(1),
     deleteLogGroups: z.boolean().default(true),

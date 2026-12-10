@@ -10,6 +10,7 @@ import type {
   environmentSchema,
   generalConfigurationSchema,
 } from "./schemas.ts";
+import type { MappingSource } from "./mappingOptions.ts";
 import { zipPackage } from "./zipArchive.ts";
 import { ARN_SEPARATOR, lastArnPart } from "#shared/utils/arn.ts";
 import { NOT_AVAILABLE } from "#shared/constants.ts";
@@ -50,7 +51,7 @@ export function mappingSourceOf(arn: string): { source: TriggerRowSource; resour
   return { source: "sqs", resource: lastArnPart(arn) };
 }
 
-export function assertEditable(source: TriggerRowSource) {
+export function assertEditable(source: TriggerRowSource): asserts source is MappingSource {
   if (!EDITABLE_SOURCES.includes(source)) throw new Error(NOT_EDITABLE_MESSAGE);
 }
 

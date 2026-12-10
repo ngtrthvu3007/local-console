@@ -48,7 +48,6 @@ import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup, UPDATES } fro
 const ACCESS_DENIED_ERROR = "AccessDenied";
 
 const bucketName = z.string().trim().min(1, "Enter a bucket name.").describe("Bucket name.");
-/** Not trimmed: an S3 key can start or end with a space. */
 const objectKey = z.string().min(1, "Enter an object key.").describe("Full object key.");
 
 const NOTIFICATION_ARN_EXAMPLES = Object.entries(NOTIFICATION_DESTINATIONS)
@@ -63,7 +62,6 @@ interface ObjectLocation {
   key: string;
 }
 
-/** A HEAD 404 has no body, so the SDK says only "NotFound: UnknownError"; name the missing object. */
 async function whenObjectExists<T>(
   { bucket, key }: ObjectLocation,
   request: () => Promise<T>,
@@ -92,8 +90,6 @@ const kmsKeyNeedsSseKms =
 
 const fileTooLarge = (consoleUrl: string) =>
   new Error(`File is too large for MCP, use the console: ${consoleUrl}`);
-
-// -- s3_read_bucket --
 
 interface Paging {
   limit?: number;
@@ -196,8 +192,6 @@ const readBucket = defineTool({
   },
 });
 
-// -- s3_read_object --
-
 const readObject = defineTool({
   name: "s3_read_object",
   description: `Reads the objects of an S3 bucket. method list: folders and objects under prefix whose name starts with search (showVersions adds every version and delete marker); get: metadata and tags of one object; history: every version and delete marker of one key, newest first. To read the content, use s3_get_object. ${APP_DATA_WARNING}`,
@@ -250,8 +244,6 @@ const readObject = defineTool({
   },
 });
 
-// -- s3_get_object --
-
 const getObject = defineTool({
   name: "s3_get_object",
   description: `Reads the content of an S3 object. Text and JSON come back as text (cut with truncated: true when long); other files come back as base64, up to ${MCP_MAX_FILE_BYTES} bytes. A bigger file is refused with a console link. ${APP_DATA_WARNING}`,
@@ -281,8 +273,6 @@ const getObject = defineTool({
     });
   },
 });
-
-// -- s3_put_object --
 
 const putObject = defineTool({
   name: "s3_put_object",
@@ -314,8 +304,6 @@ const putObject = defineTool({
   },
 });
 
-// -- s3_create_folder --
-
 const createFolder = defineTool({
   name: "s3_create_folder",
   description: `Creates an empty folder marker in an S3 bucket, like Create folder in the console, so the console shows the prefix. prefix is the folder to create it in (ending with ${PATH_DELIMITER}); name can't contain ${PATH_DELIMITER}.`,
@@ -336,8 +324,6 @@ const createFolder = defineTool({
     return ok({ key }, context.consoleUrl(s3Routes.bucket(bucket, { prefix: folder })));
   },
 });
-
-// -- s3_delete_object --
 
 const deleteObject = defineTool({
   name: "s3_delete_object",
@@ -367,8 +353,6 @@ const deleteObject = defineTool({
     );
   },
 });
-
-// -- s3_transfer_object --
 
 const RENAME_WITH_DESTINATION_MESSAGE =
   "newName renames in place: leave destinationBucket, destinationFolder and move out.";
@@ -443,8 +427,6 @@ const transferObject = defineTool({
   },
 });
 
-// -- s3_update_object --
-
 const updateObject = defineTool({
   name: "s3_update_object",
   description:
@@ -487,8 +469,6 @@ const updateObject = defineTool({
   },
 });
 
-// -- s3_restore_version --
-
 const restoreVersion = defineTool({
   name: "s3_restore_version",
   description:
@@ -508,8 +488,6 @@ const restoreVersion = defineTool({
   },
 });
 
-// -- s3_create_bucket --
-
 const createBucket = defineTool({
   name: "s3_create_bucket",
   description: `Creates an S3 bucket, like Create bucket in the console. encryption sse-kms sets SSE-KMS as the default encryption with kmsKeyId (empty = the AWS managed key aws/s3).`,
@@ -525,8 +503,6 @@ const createBucket = defineTool({
   },
 });
 
-// -- s3_delete_bucket --
-
 const deleteBucket = defineTool({
   name: "s3_delete_bucket",
   description:
@@ -541,8 +517,6 @@ const deleteBucket = defineTool({
     return ok({ deleted: bucket }, context.consoleUrl(s3Routes.buckets));
   },
 });
-
-// -- s3_update_bucket --
 
 const updateBucket = defineTool({
   name: "s3_update_bucket",
@@ -601,8 +575,6 @@ const updateBucket = defineTool({
   },
 });
 
-// -- s3_create_notification --
-
 const createNotification = defineTool({
   name: "s3_create_notification",
   description: `Creates an S3 event notification rule, like Create event notification in the console. destination lambda, sqs or sns sends to the ARN, for example ${NOTIFICATION_ARN_EXAMPLES}, where <region> is the bucket region that s3_read_bucket method get returns. The target must exist, and S3 refuses every notification rule create or delete on the bucket while a rule that stays has a missing target: recreate every missing target with the same name first, then delete the rules you no longer need with s3_delete_notification. FIFO (*.fifo) queues and topics are refused. id is the rule name (empty = unnamed, then its ARN is its id). Rules of the same event type can't have overlapping prefix and suffix.`,
@@ -628,8 +600,6 @@ const createNotification = defineTool({
     );
   },
 });
-
-// -- s3_delete_notification --
 
 const deleteNotification = defineTool({
   name: "s3_delete_notification",
@@ -658,8 +628,6 @@ const deleteNotification = defineTool({
   },
 });
 
-// -- s3_create_lifecycle_rule --
-
 const createLifecycleRule = defineTool({
   name: "s3_create_lifecycle_rule",
   description:
@@ -681,8 +649,6 @@ const createLifecycleRule = defineTool({
     );
   },
 });
-
-// -- s3_delete_lifecycle_rule --
 
 const deleteLifecycleRule = defineTool({
   name: "s3_delete_lifecycle_rule",

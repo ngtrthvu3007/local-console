@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { LAMBDA_TOOLS } from "../../src/mcp/tools/lambda.ts";
+import type { McpServer } from "@modelcontextprotocol/server";
+import { DEFAULT_BATCH_SIZES } from "@localconsole/core/lambda";
+import { MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
+import { LAMBDA_TOOLS, TRIGGER_NOT_FOUND } from "../../src/mcp/tools/lambda.ts";
+import type { ToolContext } from "../../src/mcp/tool.ts";
 
 const tool = (name: string) => LAMBDA_TOOLS.tools.find((candidate) => candidate.name === name)!;
 const namesWith = (hint: "readOnlyHint" | "destructiveHint") =>
@@ -8,6 +12,26 @@ const namesWith = (hint: "readOnlyHint" | "destructiveHint") =>
 const parse = (name: string, input: unknown) => tool(name).inputSchema.safeParse(input);
 const messagesOf = (name: string, input: unknown) =>
   parse(name, input).error?.issues.map((issue) => issue.message);
+
+async function run(name: string, input: unknown, lambdaFake: object) {
+  let callback: (input: unknown) => Promise<{
+    isError?: boolean;
+    content: { text: string }[];
+    structuredContent?: Record<string, unknown>;
+  }>;
+  const server = {
+    registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
+      callback = handler;
+    },
+  } as unknown as McpServer;
+  const context = {
+    services: { lambda: lambdaFake, region: "us-east-1" },
+    consoleUrl: (path: string) => path,
+  } as unknown as ToolContext;
+  const found = tool(name);
+  found.register(server, context);
+  return callback!(found.inputSchema.parse(input));
+}
 
 describe("Lambda tools", () => {
   it("has the 9 tools of the spec", () => {
@@ -94,5 +118,56 @@ describe("Lambda tools", () => {
     expect(
       parse("lambda_add_trigger", { functionName: "f", source: "dynamodb", table: "t" }).data,
     ).not.toHaveProperty("batchSize");
+  });
+
+  it("states the batchSize defaults of the source", () => {
+    expect(tool("lambda_add_trigger").description).toContain(
+      `defaults to ${DEFAULT_BATCH_SIZES.sqs} for sqs and ${DEFAULT_BATCH_SIZES.kinesis} for streams`,
+    );
+  });
+});
+
+describe("lambda_delete_trigger with a mapping id", () => {
+  it("refuses a mapping that isn't the function's", async () => {
+    const deleted: string[] = [];
+    const result = await run(
+      "lambda_delete_trigger",
+      { functionName: "f", id: "mapping:other" },
+      {
+        listMappings: async () => [{ UUID: "mine" }],
+        deleteMapping: async (uuid: string) => {
+          deleted.push(uuid);
+        },
+      },
+    );
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(TRIGGER_NOT_FOUND("mapping:other"));
+    expect(deleted).toEqual([]);
+  });
+});
+
+describe("lambda_invoke_function", () => {
+  const invokeWith = (response: string) =>
+    run(
+      "lambda_invoke_function",
+      { name: "f" },
+      { invoke: async () => ({ status: "succeeded", durationMs: 1, response, logs: "" }) },
+    );
+
+  it("cuts a long response and drops parsedBody", async () => {
+    const body = JSON.stringify({
+      statusCode: 200,
+      body: JSON.stringify("x".repeat(MCP_MAX_TEXT_CHARS)),
+    });
+    const { structuredContent } = await invokeWith(body);
+    expect(structuredContent).toMatchObject({ truncated: true });
+    expect(structuredContent?.response).toHaveLength(MCP_MAX_TEXT_CHARS);
+    expect(structuredContent).not.toHaveProperty("parsedBody");
+  });
+
+  it("parses the body of a short response", async () => {
+    const { structuredContent } = await invokeWith(JSON.stringify({ body: "{}" }));
+    expect(structuredContent).not.toHaveProperty("truncated");
+    expect(structuredContent).toHaveProperty("parsedBody");
   });
 });
