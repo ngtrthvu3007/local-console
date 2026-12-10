@@ -85,7 +85,7 @@ If you leave out `services`, every group except `reset` is on. An unknown group 
 | `ses_read_template`                  |    ✅     | List or get email templates.                                                   |
 | `ses_read_configuration_set`         |    ✅     | List or get configuration sets with their event destinations.                  |
 | `ses_delete_email`                   |           | Delete one email, or every email of the region.                                |
-| `ses_create_identity`                |           | Add a sender identity (verified at once on Floci).                             |
+| `ses_create_identity`                |           | Add an email identity (verified at once on Floci).                             |
 | `ses_set_identity_configuration_set` |           | Set or remove an identity's default configuration set.                         |
 | `ses_delete_identity`                |           | Delete identities.                                                             |
 | `ses_delete_template`                |           | Delete templates.                                                              |

@@ -62,7 +62,7 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 
 - Tasks are real Docker containers, so an image is pulled the first time a task uses it. If the pull fails, the task stops with `TaskFailedToStart`, and you'll find the reason on the task page.
 - When Floci restarts, it forgets running standalone tasks and every stopped task. Clusters, task definitions and services stay, and services start new tasks.
-- Deleting a service doesn't stop its running tasks. Scale it to 0 first, or stop them in the cluster's **Tasks** tab. You can't delete a cluster while it still has services or tasks.
+- Deleting a service stops its running tasks. You can't delete a cluster while it still has services or tasks.
 - On update, Floci starts new tasks before it stops the old ones, so the running count takes a few seconds to settle.
 - Floci keeps deleted revisions as **Delete in progress**.
 - Floci creates a missing `awslogs-group` log group itself, where AWS would fail the task.

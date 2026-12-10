@@ -56,7 +56,7 @@ export function DomainBlock({ pool, poolId }: { pool: UserPoolType; poolId: stri
       header={
         <Header
           variant='h2'
-          description={`Floci serves the hosted UI at ${flociPublicUrl}${HOSTED_UI_PATHS.all}; the domain name only needs to exist.`}
+          description={`Floci serves the hosted UI at ${flociPublicUrl}${HOSTED_UI_PATHS.all}, with or without a domain.`}
           actions={
             domain ? (
               <Button onClick={() => setDeleting(true)}>Delete domain</Button>

@@ -59,5 +59,5 @@ Create tables in Floci, browse and edit their items, and turn on TTL and streams
 
 - Floci deletes expired TTL items every 60 seconds. Until then, you can still read them.
 - Changing the stream's record data turns the stream off and on again, so its ARN changes. Any Lambda triggers on the old stream have to be added again, and the console warns you about this.
-- You can only add indexes when you create the table.
+- The console only adds indexes when you create the table. To add one later, use `UpdateTable` from the CLI or IaC.
 - Floci stores the table's KMS key but ignores its state, so a disabled key keeps working.

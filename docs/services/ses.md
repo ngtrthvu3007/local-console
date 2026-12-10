@@ -77,6 +77,6 @@ See the [MCP guide](../guide/mcp).
 ## Limitations
 
 - Nothing is delivered. Every email stays in the Floci mailbox.
-- Domain identities stay pending on Floci, so SES rejects mail from them. Send from an email identity instead.
-- Reject and delivery delay events aren't emitted.
+- Domain identities stay pending until their DKIM CNAME records exist in a Route 53 hosted zone on Floci, and SES rejects mail from them until then. Send from an email identity instead.
+- Delivery delay events aren't emitted, and Reject only for mail that contains the EICAR test string.
 - An event destination can only be the default event bus, as on AWS. To catch the events, add a rule on it for source `aws.ses`.

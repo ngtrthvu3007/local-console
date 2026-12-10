@@ -62,7 +62,7 @@ export function FlociDown({
       command={FLOCI_START_COMMAND}
       notes={[
         "Docker Desktop (or Docker Engine) must be running.",
-        "The first start downloads the Floci image (about 270 MB).",
+        "The first start downloads the Floci image (about 90 MB).",
         "This page comes back by itself once Floci answers.",
       ]}
       checking={checking}

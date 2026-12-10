@@ -1,4 +1,3 @@
-// Floci doesn't size resources by instance type, so a few types are enough
 export const INSTANCE_TYPES = ["t3.micro", "t3.small", "t3.medium"] as const;
 export const DEFAULT_INSTANCE_TYPE = INSTANCE_TYPES[0];
 export const DEFAULT_AMI_DESCRIPTION = "Amazon Linux 2023 AMI";

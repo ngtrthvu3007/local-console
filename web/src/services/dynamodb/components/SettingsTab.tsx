@@ -185,7 +185,10 @@ export function SettingsTab({ table }: { table: TableDescription }) {
           columnDefinitions={indexColumns}
           wrapLines
           empty={
-            <EmptyState title='No indexes' description='Create the table again to add an index.' />
+            <EmptyState
+              title='No indexes'
+              description='Add an index with UpdateTable from the CLI or IaC.'
+            />
           }
           header={<Header counter={`(${indexRows.length})`}>Indexes</Header>}
         />
