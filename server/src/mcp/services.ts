@@ -66,7 +66,7 @@ export function createServices(config: Config) {
       cognito,
       apigateway: createApiGatewayService(awsClient(APIGatewayClient, options), {
         v2: awsClient(ApiGatewayV2Client, options),
-        lambda: lambdaClient,
+        lambda,
         region,
       }),
       secrets,

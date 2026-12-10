@@ -109,7 +109,7 @@ beforeAll(async () => {
       new SchedulerClient(config),
     ),
     cognito: createCognitoService(new CognitoIdentityProviderClient(config)),
-    apigateway: createApiGatewayService(v1, { v2, lambda, region }),
+    apigateway: createApiGatewayService(v1, { v2, lambda: lambdaService, region }),
     secrets: createSecretsService(new SecretsManagerClient(config)),
     stepfunctions: createStepFunctionsService(sfn, { region }),
   });

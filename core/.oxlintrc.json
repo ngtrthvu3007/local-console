@@ -3,7 +3,17 @@
     "no-restricted-imports": [
       "error",
       {
-        "patterns": ["react", "react-*", "@cloudscape-design/*", "@tanstack/*", "@hookform/*"]
+        "patterns": [
+          {
+            "group": ["react", "react-*", "@cloudscape-design/*", "@tanstack/*", "@hookform/*"],
+            "message": "Core has no UI code."
+          },
+          {
+            "group": ["#services/*/operations/*"],
+            "allowTypeImports": true,
+            "message": "Call another service through its facade (deps), not its operations."
+          }
+        ]
       }
     ],
     "no-restricted-globals": [
@@ -20,7 +30,18 @@
     {
       "files": ["test/**"],
       "rules": {
-        "no-restricted-globals": "off"
+        "no-restricted-globals": "off",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["react", "react-*", "@cloudscape-design/*", "@tanstack/*", "@hookform/*"],
+                "message": "Core has no UI code."
+              }
+            ]
+          }
+        ]
       }
     }
   ]

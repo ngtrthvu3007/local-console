@@ -8,6 +8,7 @@ import { AUTHORIZER_TYPES } from "#services/apigateway/constants.ts";
 import { API_VERSIONS } from "#services/apigateway/paths.ts";
 import type { ApiValues, AuthorizerValues } from "#services/apigateway/schemas.ts";
 import { createApiGatewayService } from "#services/apigateway/service.ts";
+import { createLambdaPermissionService } from "#services/lambda/service.ts";
 
 const REGION = "us-east-1";
 const FUNCTION_ARN = `arn:aws:lambda:${REGION}:000000000000:function:f`;
@@ -21,7 +22,11 @@ function service(lambdaSend: () => Promise<unknown>) {
   const v1Spy = vi.spyOn(v1, "send").mockImplementation((() => Promise.resolve({})) as never);
   const lambdaSpy = vi.spyOn(lambda, "send").mockImplementation(lambdaSend as never);
   return {
-    apigateway: createApiGatewayService(v1, { v2, lambda, region: REGION }),
+    apigateway: createApiGatewayService(v1, {
+      v2,
+      lambda: createLambdaPermissionService(lambda),
+      region: REGION,
+    }),
     lambdaSpy,
     v1Spy,
   };
