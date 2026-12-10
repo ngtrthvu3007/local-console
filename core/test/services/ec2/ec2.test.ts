@@ -47,12 +47,28 @@ describe("launchInstanceSchema", () => {
 
   it("limits the name to 256 characters", () => {
     expect(messages({ name: "a".repeat(NAME_MAX_LENGTH) })).toEqual([]);
-    expect(messages({ name: "a".repeat(NAME_MAX_LENGTH + 1) })).toHaveLength(1);
+    expect(messages({ name: "a".repeat(NAME_MAX_LENGTH + 1) })).toEqual([
+      `Must be at most ${NAME_MAX_LENGTH} characters.`,
+    ]);
+  });
+
+  it("trims the name before checking its length", () => {
+    const name = ` ${"a".repeat(NAME_MAX_LENGTH)} `;
+    expect(launchInstanceSchema.parse({ ...VALID, name }).name).toBe("a".repeat(NAME_MAX_LENGTH));
+  });
+
+  it("accepts only the listed instance types", () => {
+    expect(messages({ instanceType: "t3.medium" })).toEqual([]);
+    const issues = launchInstanceSchema.safeParse({ ...VALID, instanceType: "m5.large" }).error
+      ?.issues;
+    expect(issues?.map((issue) => issue.path)).toEqual([["instanceType"]]);
   });
 
   it("limits user data to 16 KB counted in bytes, not characters", () => {
     expect(messages({ userData: "a".repeat(USER_DATA_MAX_BYTES) })).toEqual([]);
-    expect(messages({ userData: "a".repeat(USER_DATA_MAX_BYTES + 1) })).toHaveLength(1);
+    expect(messages({ userData: "a".repeat(USER_DATA_MAX_BYTES + 1) })).toEqual([
+      `Must be at most ${USER_DATA_MAX_BYTES} bytes.`,
+    ]);
     // A 2-byte character: within the character count but over the byte limit
     expect(messages({ userData: "à".repeat(USER_DATA_MAX_BYTES / 2 + 1) })).toHaveLength(1);
   });
@@ -63,6 +79,12 @@ describe("amiWarning", () => {
     expect(amiWarning({ Architecture: "arm64", Name: "al2023" })).toMatch(/arm64/);
     expect(amiWarning({ Architecture: "x86_64", Name: "Windows_Server-2022" })).toMatch(/Windows/);
     expect(amiWarning({ Architecture: "x86_64", Name: "alpine-linux-latest" })).toMatch(/Alpine/);
+  });
+
+  it("reads the description too", () => {
+    expect(amiWarning({ Name: "base", Description: "Microsoft WINDOWS Server" })).toMatch(
+      /Windows/,
+    );
   });
 
   it("stays quiet for images that work", () => {

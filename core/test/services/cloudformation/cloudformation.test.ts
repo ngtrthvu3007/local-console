@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cloudformationRoutes } from "#services/cloudformation/paths.ts";
 import { buildResourceIndex, indexKey } from "#services/cloudformation/resourceIndex.ts";
 import { resourceHref } from "#services/cloudformation/resourceLinks.ts";
 import {
@@ -273,5 +274,11 @@ describe("stack template form", () => {
     expect(editLockReason(bootstrap, [{ ResourceType: "AWS::S3::Bucket" }])).toBe(
       CDK_EDIT_LOCK_REASON,
     );
+  });
+});
+
+describe("cloudformationRoutes", () => {
+  it("opens the editor of a stack", () => {
+    expect(cloudformationRoutes.editStack("app")).toBe("/cloudformation/stacks/app/edit");
   });
 });

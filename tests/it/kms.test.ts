@@ -1,9 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   CancelKeyDeletionCommand,
+  CreateAliasCommand,
   CreateKeyCommand,
   DecryptCommand,
+  DeleteAliasCommand,
+  GenerateDataKeyCommand,
   GenerateMacCommand,
+  GetKeyPolicyCommand,
+  GetPublicKeyCommand,
+  ListAliasesCommand,
+  UpdateAliasCommand,
+  UpdateKeyDescriptionCommand,
   SignCommand,
   VerifyCommand,
   VerifyMacCommand,
@@ -22,16 +30,28 @@ import {
   LambdaClient,
   UpdateFunctionConfigurationCommand,
 } from "@aws-sdk/client-lambda";
+import { createPublicKey, verify } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
+import { derToPem } from "../../core/src/services/kms/keys.ts";
 import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
 const PLAINTEXT = new TextEncoder().encode("xin chào");
 const MISSING_KEY = "00000000-0000-0000-0000-000000000000";
 const MIN_PENDING_DAYS = 7;
+const DEFAULT_POLICY = "default";
+const DATA_KEY_SPEC = "AES_256";
+const DATA_KEY_BYTES = 32;
 
 let kms: KMSClient;
 let keyId = "";
 const created: string[] = [];
+
+const createKey = async (input: ConstructorParameters<typeof CreateKeyCommand>[0]) => {
+  const { KeyMetadata } = await kms.send(new CreateKeyCommand(input));
+  const id = KeyMetadata?.KeyId ?? "";
+  created.push(id);
+  return id;
+};
 
 const stateOf = async (id: string) =>
   (await kms.send(new DescribeKeyCommand({ KeyId: id }))).KeyMetadata?.KeyState;
@@ -85,6 +105,21 @@ describe("keys", () => {
     expect(await stateOf(keyId)).toBe("Enabled");
   });
 
+  it("changes the description", async () => {
+    const description = uniqueName("kms");
+    await kms.send(new UpdateKeyDescriptionCommand({ KeyId: keyId, Description: description }));
+
+    const { KeyMetadata } = await kms.send(new DescribeKeyCommand({ KeyId: keyId }));
+    expect(KeyMetadata?.Description).toBe(description);
+  });
+
+  it("returns the default key policy as JSON", async () => {
+    const { Policy } = await kms.send(
+      new GetKeyPolicyCommand({ KeyId: keyId, PolicyName: DEFAULT_POLICY }),
+    );
+    expect(JSON.parse(Policy ?? "").Statement.length).toBeGreaterThan(0);
+  });
+
   it("answers a missing key with NotFoundException and HTTP 400", async () => {
     await expect(kms.send(new DescribeKeyCommand({ KeyId: MISSING_KEY }))).rejects.toMatchObject({
       name: "NotFoundException",
@@ -95,13 +130,6 @@ describe("keys", () => {
 
 describe("try it", () => {
   const MESSAGE = new TextEncoder().encode("xin chào");
-
-  const createKey = async (input: ConstructorParameters<typeof CreateKeyCommand>[0]) => {
-    const { KeyMetadata } = await kms.send(new CreateKeyCommand(input));
-    const id = KeyMetadata?.KeyId ?? "";
-    created.push(id);
-    return id;
-  };
 
   it("decrypts only with the same encryption context", async () => {
     const context = { app: "orders" };
@@ -136,6 +164,29 @@ describe("try it", () => {
     ).rejects.toMatchObject({ name: "KMSInvalidSignatureException" });
   });
 
+  it("gives a public key that verifies the signature outside KMS", async () => {
+    const id = await createKey({ KeySpec: "ECC_NIST_P256", KeyUsage: "SIGN_VERIFY" });
+    const { Signature } = await kms.send(
+      new SignCommand({ KeyId: id, Message: MESSAGE, SigningAlgorithm: "ECDSA_SHA_256" }),
+    );
+    const { PublicKey } = await kms.send(new GetPublicKeyCommand({ KeyId: id }));
+
+    const pem = derToPem(Buffer.from(PublicKey ?? []).toString("base64"));
+    expect(verify("sha256", MESSAGE, createPublicKey(pem), Signature ?? new Uint8Array())).toBe(
+      true,
+    );
+  });
+
+  it("generates a data key whose ciphertext decrypts to the same key", async () => {
+    const { Plaintext, CiphertextBlob } = await kms.send(
+      new GenerateDataKeyCommand({ KeyId: keyId, KeySpec: DATA_KEY_SPEC }),
+    );
+    expect(Plaintext?.length).toBe(DATA_KEY_BYTES);
+
+    const decrypted = await kms.send(new DecryptCommand({ CiphertextBlob }));
+    expect(decrypted.Plaintext).toEqual(Plaintext);
+  });
+
   it("verifies a MAC", async () => {
     const id = await createKey({ KeySpec: "HMAC_256", KeyUsage: "GENERATE_VERIFY_MAC" });
     const MacAlgorithm = "HMAC_SHA_256";
@@ -146,6 +197,32 @@ describe("try it", () => {
       new VerifyMacCommand({ KeyId: id, Message: MESSAGE, Mac, MacAlgorithm }),
     );
     expect(MacValid).toBe(true);
+  });
+});
+
+describe("aliases", () => {
+  it("creates an alias, then points it at another key", async () => {
+    const other = await createKey({ Description: uniqueName("kms") });
+    const AliasName = `alias/${uniqueName("kms")}`;
+    const aliasesOf = async (id: string) =>
+      ((await kms.send(new ListAliasesCommand({ KeyId: id }))).Aliases ?? []).map(
+        (alias) => alias.AliasName,
+      );
+    try {
+      await kms.send(new CreateAliasCommand({ AliasName, TargetKeyId: keyId }));
+      expect(await aliasesOf(keyId)).toContain(AliasName);
+
+      await kms.send(new UpdateAliasCommand({ AliasName, TargetKeyId: other }));
+      expect(await aliasesOf(other)).toContain(AliasName);
+      expect(await aliasesOf(keyId)).not.toContain(AliasName);
+
+      const { CiphertextBlob } = await kms.send(
+        new EncryptCommand({ KeyId: AliasName, Plaintext: PLAINTEXT }),
+      );
+      expect((await kms.send(new DecryptCommand({ CiphertextBlob }))).KeyId).toContain(other);
+    } finally {
+      await kms.send(new DeleteAliasCommand({ AliasName })).catch(() => undefined);
+    }
   });
 });
 

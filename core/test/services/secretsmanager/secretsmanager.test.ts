@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_ROTATION_DAYS,
+  ROTATION_DAYS,
+  SECRET_NAME_MAX_LENGTH,
+  rotationRate,
+} from "#services/secretsmanager/constants.ts";
 import { secretNameOfArn, secretsRoutes } from "#services/secretsmanager/paths.ts";
 import {
   createSecretSchema,
   keyValueSchema,
   rotationFormValues,
   rotationSchema,
+  scheduleOf,
 } from "#services/secretsmanager/schemas.ts";
 import { keyValueOf, readableText, textOfKeyValue } from "#services/secretsmanager/secretValue.ts";
 
@@ -12,6 +19,8 @@ const ARN = "arn:aws:secretsmanager:ap-southeast-1:000000000000:secret:app/db-Ab
 
 const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.error?.issues[0]?.message;
+const issuesOf = (result: { error?: { issues: { message: string; path: PropertyKey[] }[] } }) =>
+  result.error?.issues.map(({ path, message }) => ({ path, message }));
 
 describe("secret routes", () => {
   it("reads the name from a secret ARN, dropping the 6-character suffix", () => {
@@ -86,6 +95,46 @@ describe("createSecretSchema", () => {
     expect(check("a b").success).toBe(false);
   });
 
+  it("explains why a name is rejected", () => {
+    expect(issuesOf(check("  "))).toEqual([{ path: ["name"], message: "Enter a secret name." }]);
+    expect(firstMessage(check("a".repeat(SECRET_NAME_MAX_LENGTH + 1)))).toBe(
+      `Must be at most ${SECRET_NAME_MAX_LENGTH} characters.`,
+    );
+    expect(firstMessage(check("app#db"))).toBe("Use only letters, numbers and / _ + = . @ -");
+  });
+
+  it("trims the name", () => {
+    expect(check(" app/db ").data?.name).toBe("app/db");
+  });
+
+  it("explains a key that isn't a KMS key", () => {
+    expect(
+      firstMessage(
+        createSecretSchema.safeParse({
+          type: "plaintext",
+          entries: [],
+          plaintext: "x",
+          name: "a",
+          description: "",
+          kmsKeyId: "k1",
+        }),
+      ),
+    ).toBe("Enter a KMS key ID, ARN or alias.");
+  });
+
+  it("ignores key rows of a plaintext secret", () => {
+    expect(
+      createSecretSchema.safeParse({
+        type: "plaintext",
+        entries: [{ key: "", value: "a" }],
+        plaintext: "x",
+        name: "n",
+        description: "",
+        kmsKeyId: "",
+      }).success,
+    ).toBe(true);
+  });
+
   it("checks keys only for key/value secrets", () => {
     const keyValue = (entries: { key: string; value: string }[]) =>
       createSecretSchema.safeParse({
@@ -125,6 +174,24 @@ describe("keyValueSchema", () => {
       ),
     ).toBe("Duplicate key.");
   });
+
+  it("flags each later duplicate at its own row, and compares keys untrimmed", () => {
+    expect(
+      issuesOf(
+        keyValueSchema.safeParse({
+          entries: [
+            { key: "a", value: "1" },
+            { key: " a", value: "2" },
+            { key: "", value: "3" },
+            { key: "a", value: "4" },
+          ],
+        }),
+      ),
+    ).toEqual([
+      { path: ["entries", 2, "key"], message: "Enter a key." },
+      { path: ["entries", 3, "key"], message: "Duplicate key." },
+    ]);
+  });
 });
 
 describe("rotationSchema", () => {
@@ -158,6 +225,66 @@ describe("rotationSchema", () => {
     expect(firstMessage(parse({ lambdaArn: "" }))).toBe("Choose a function.");
     expect(parse({ enabled: false, lambdaArn: "", days: "" }).success).toBe(true);
   });
+
+  it("accepts the day bounds and trims the days", () => {
+    expect(parse({ days: String(ROTATION_DAYS.min) }).success).toBe(true);
+    expect(parse({ days: ` ${ROTATION_DAYS.max} ` }).data?.scheduleExpression).toBe(
+      rotationRate(ROTATION_DAYS.max),
+    );
+  });
+
+  it("explains days out of range", () => {
+    expect(issuesOf(parse({ days: "1.5" }))).toEqual([
+      {
+        path: ["days"],
+        message: `Enter a whole number from ${ROTATION_DAYS.min} to ${ROTATION_DAYS.max}.`,
+      },
+    ]);
+  });
+
+  it("explains an expression that isn't rate or cron", () => {
+    expect(issuesOf(parse({ scheduleType: "expression", expression: "rate()" }))).toEqual([
+      { path: ["expression"], message: "Enter a rate(…) or cron(…) expression." },
+    ]);
+  });
+
+  it("checks only the field of the chosen schedule type", () => {
+    expect(parse({ expression: "every day" }).success).toBe(true);
+    expect(
+      parse({ scheduleType: "expression", days: "", expression: "rate(1 hour)" }).data
+        ?.scheduleExpression,
+    ).toBe("rate(1 hour)");
+  });
+
+  it("ignores every field when rotation is off", () => {
+    expect(
+      parse({ enabled: false, lambdaArn: "", scheduleType: "expression", expression: "x" }).success,
+    ).toBe(true);
+  });
+});
+
+describe("scheduleOf", () => {
+  it("has no schedule when nothing is set", () => {
+    expect(scheduleOf()).toBeUndefined();
+    expect(scheduleOf({})).toBeUndefined();
+    expect(scheduleOf({ AutomaticallyAfterDays: 0 })).toBeUndefined();
+  });
+
+  it("prefers the schedule expression over the days", () => {
+    expect(scheduleOf({ ScheduleExpression: "rate(4 hours)", AutomaticallyAfterDays: 7 })).toBe(
+      "rate(4 hours)",
+    );
+  });
+
+  it("turns days set by CDK into a rate", () => {
+    expect(scheduleOf({ AutomaticallyAfterDays: 7 })).toBe(rotationRate(7));
+  });
+});
+
+describe("rotationRate", () => {
+  it("writes days as a rate expression", () => {
+    expect(rotationRate(30)).toBe("rate(30 days)");
+  });
 });
 
 describe("rotationFormValues", () => {
@@ -186,6 +313,19 @@ describe("rotationFormValues", () => {
     });
     expect(values.scheduleType).toBe("expression");
     expect(values.expression).toBe("cron(0 12 * * ? *)");
+  });
+
+  it("reads a one-day rate as days and an hourly rate as an expression", () => {
+    expect(
+      rotationFormValues({ RotationRules: { ScheduleExpression: "rate(1 day)" } }),
+    ).toMatchObject({ scheduleType: "days", days: "1", expression: "" });
+    expect(
+      rotationFormValues({ RotationRules: { ScheduleExpression: "rate(4 hours)" } }),
+    ).toMatchObject({
+      scheduleType: "expression",
+      days: DEFAULT_ROTATION_DAYS,
+      expression: "rate(4 hours)",
+    });
   });
 
   it("starts with rotation off and 30 days when nothing is set", () => {

@@ -428,5 +428,6 @@ describe("appsync", () => {
       "/appsync/apis/a1/resolvers/Query/getTodo",
     );
     expect(appsyncRoutes.function("a1", "f1")).toBe("/appsync/apis/a1/functions/f1");
+    expect(appsyncRoutes.createFunction("a1")).toBe("/appsync/apis/a1/functions/create");
   });
 });

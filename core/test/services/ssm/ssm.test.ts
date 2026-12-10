@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chunks } from "#shared/aws/pagination.ts";
+import { PARAMETER_TYPES, SECURE_STRING, STRING_LIST } from "#services/ssm/constants.ts";
 import { ssmRoutes } from "#services/ssm/paths.ts";
 import { parameterSchema } from "#services/ssm/schemas.ts";
 
@@ -46,6 +47,48 @@ describe("parameterSchema", () => {
 
   it("doesn't check the locked name when editing", () => {
     expect(check("", true).success).toBe(true);
+  });
+
+  it("keeps the locked name as is and trims a new name", () => {
+    expect(check(" app/dev ", true).data?.name).toBe(" app/dev ");
+    expect(check(" /app/dev ").data?.name).toBe("/app/dev");
+  });
+
+  it("explains a name with characters SSM doesn't allow", () => {
+    expect(firstMessage(check("/app/db host"))).toBe("Use only letters, numbers and _ . - /");
+  });
+
+  it("accepts every parameter type and trims the description", () => {
+    const base = { name: "n", description: " Hosts ", value: "a,b", keyId: "" };
+    for (const type of Object.keys(PARAMETER_TYPES))
+      expect(parameterSchema(false).parse({ ...base, type }).description, type).toBe("Hosts");
+    expect(parameterSchema(false).safeParse({ ...base, type: "Integer" }).success).toBe(false);
+  });
+
+  it("keeps a StringList value as typed", () => {
+    expect(
+      parameterSchema(false).parse({
+        name: "/app/hosts",
+        description: "",
+        type: STRING_LIST,
+        value: "a, b,c",
+        keyId: "",
+      }).value,
+    ).toBe("a, b,c");
+  });
+
+  it("explains a SecureString key that isn't a KMS key", () => {
+    expect(
+      firstMessage(
+        parameterSchema(false).safeParse({
+          name: "/app/pw",
+          description: "",
+          type: SECURE_STRING,
+          value: "v",
+          keyId: "orders",
+        }),
+      ),
+    ).toBe("Enter a KMS key ID, ARN or alias.");
   });
 
   it("needs a value", () => {
