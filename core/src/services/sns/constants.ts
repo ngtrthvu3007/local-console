@@ -18,6 +18,13 @@ export type Protocol = keyof typeof PROTOCOLS;
 // readonly string[]: subscriptions created outside the console may use other protocols (email, sms…)
 export const HTTP_PROTOCOLS: readonly string[] = ["http", "https"];
 export const RAW_DELIVERY_PROTOCOLS: readonly string[] = ["sqs", "http", "https"];
+export const SQS_PROTOCOL: Protocol = "sqs";
+
+export const FIFO_TOPIC_SQS_ONLY = "FIFO topics deliver only to SQS queues";
+export const FIFO_QUEUE_NEEDS_FIFO_TOPIC = "Only FIFO topics can deliver to FIFO queues";
+export const RAW_DELIVERY_UNAVAILABLE =
+  "Raw message delivery works only for SQS and HTTP(S) subscriptions.";
+export const FILTER_SCOPE_NEEDS_POLICY = "A filter scope needs a filter policy.";
 
 export const FILTER_SCOPES = {
   MessageAttributes: "Message attributes",
@@ -59,6 +66,7 @@ export const ENDPOINT_PREVIEW_LENGTH = 48;
 // Floci can only reach hosts from inside its container; localhost is Floci itself
 export const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"] as const;
 export const HOST_FROM_CONTAINER = "host.docker.internal";
+export const LOCAL_URL_WARNING = `From the Floci container, this URL points at Floci, not at your machine. Use ${HOST_FROM_CONTAINER} instead.`;
 
 // localhost URLs called from inside the Floci container hit Floci itself (SNS HTTP, Cognito OIDC IdP)
 export function isLocalUrl(text: string): boolean {

@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                  |
-| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                             |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                       |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                    |
+| Parameter        | Example                            | Effect                                                                                         |
+| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                    |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                              |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                           |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
 
@@ -110,6 +110,23 @@ The first invocation downloads the runtime image (~440 MB), so it can take minut
 | `ses_put_event_destination`          |           | Send a set's events to an SNS topic or the default event bus.                  |
 | `ses_delete_configuration_set`       |           | Delete configuration sets.                                                     |
 | `ses_delete_event_destination`       |           | Delete one event destination.                                                  |
+
+### SNS (`sns`)
+
+| Tool                      | Read only | What it does                                                                 |
+| ------------------------- | :-------: | ---------------------------------------------------------------------------- |
+| `sns_read_topic`          |    ✅     | List topics, get one, or its subscriptions with filter policies.             |
+| `sns_read_sms`            |    ✅     | List the text messages apps sent in this region, filtered by number or text. |
+| `sns_create_topic`        |           | Create a standard or FIFO topic, optionally encrypted.                       |
+| `sns_delete_topic`        |           | Delete a topic and its subscriptions.                                        |
+| `sns_publish_message`     |           | Publish a message with attributes (group and deduplication IDs for FIFO).    |
+| `sns_create_subscription` |           | Subscribe a queue, a function or an HTTP(S) URL, with a filter policy.       |
+| `sns_update_subscription` |           | Change a subscription's filter policy or raw delivery.                       |
+| `sns_delete_subscription` |           | Delete a subscription.                                                       |
+| `sns_publish_sms`         |           | Send a text message to a phone number.                                       |
+| `sns_delete_sms`          |           | Delete every text message, in every region.                                  |
+
+Not on by default: add `sns` to `services`, or use `services=all`.
 
 ### Reset (`reset`)
 

@@ -4,12 +4,18 @@ import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
 import { ATTRIBUTE_TRUE } from "#services/sqs/constants.ts";
 import {
   DEFAULT_FILTER_SCOPE,
+  FIFO_QUEUE_NEEDS_FIFO_TOPIC,
+  FIFO_SUFFIX,
+  FIFO_TOPIC_SQS_ONLY,
+  FILTER_SCOPE_NEEDS_POLICY,
   PROTOCOLS,
+  SQS_PROTOCOL,
   SUBSCRIPTION_ATTRIBUTES,
   TOPIC_TYPES,
   type FilterScope,
   type Protocol,
 } from "./constants.ts";
+import { filterPolicyAttributes } from "./filterPolicy.ts";
 
 export type Attributes = Record<string, string | undefined>;
 
@@ -70,3 +76,37 @@ export const topicTypeLabel = (topic: Topic) => TOPIC_TYPES[topic.fifo ? "fifo" 
 
 export const protocolLabel = (protocol: string) =>
   PROTOCOLS[protocol as Protocol] ?? protocol.toUpperCase();
+
+export function subscriptionTargetError(
+  topic: Pick<Topic, "fifo">,
+  protocol: Protocol,
+  queueArn: string,
+) {
+  if (topic.fifo && protocol !== SQS_PROTOCOL) return FIFO_TOPIC_SQS_ONLY;
+  if (!topic.fifo && protocol === SQS_PROTOCOL && queueArn.endsWith(FIFO_SUFFIX))
+    return FIFO_QUEUE_NEEDS_FIFO_TOPIC;
+}
+
+export function subscriptionChanges(
+  {
+    filterPolicy,
+    filterScope,
+    rawDelivery,
+  }: Partial<Pick<Subscription, "filterPolicy" | "filterScope" | "rawDelivery">>,
+  current: Subscription,
+): Record<string, string> {
+  const policy = filterPolicy ?? current.filterPolicy ?? "";
+  if (filterScope !== undefined && !policy.trim()) throw new Error(FILTER_SCOPE_NEEDS_POLICY);
+  const filterSent = filterPolicy !== undefined || filterScope !== undefined;
+
+  return {
+    ...(filterSent &&
+      filterPolicyAttributes({
+        filterPolicy: policy,
+        filterScope: filterScope ?? current.filterScope,
+      })),
+    ...(rawDelivery !== undefined && {
+      [SUBSCRIPTION_ATTRIBUTES.rawDelivery]: String(rawDelivery),
+    }),
+  };
+}
