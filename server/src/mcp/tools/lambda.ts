@@ -214,16 +214,6 @@ const createFunction = defineTool({
   },
 });
 
-const generalFormOf = (
-  configuration: FunctionConfiguration,
-): z.input<typeof generalConfigurationSchema> => ({
-  description: configuration.Description ?? "",
-  memory: String(configuration.MemorySize ?? CREATE_FUNCTION_DEFAULTS.memory),
-  timeout: String(configuration.Timeout ?? CREATE_FUNCTION_DEFAULTS.timeout),
-  runtime: configuration.Runtime ?? "",
-  handler: configuration.Handler ?? "",
-});
-
 const updateFunction = defineTool({
   name: "lambda_update_function",
   description:
@@ -261,10 +251,7 @@ const updateFunction = defineTool({
     const { configuration } = await configurationOf(context, name);
 
     const changes = {
-      ...(general &&
-        toGeneralChanges(
-          generalConfigurationSchema.parse({ ...generalFormOf(configuration), ...general }),
-        )),
+      ...(general && toGeneralChanges(general)),
       ...((environment !== undefined || kmsKeyArn !== undefined) &&
         toEnvironmentChanges(
           environmentSchema.parse({

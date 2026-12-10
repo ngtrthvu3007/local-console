@@ -83,7 +83,7 @@ export function toCreateFunctionInput({
 }
 
 export const toGeneralChanges = (
-  values: z.output<typeof generalConfigurationSchema>,
+  values: Partial<z.output<typeof generalConfigurationSchema>>,
 ): ConfigurationChanges => ({
   Description: values.description,
   MemorySize: values.memory,
