@@ -11,6 +11,13 @@ import {
 } from "@aws-sdk/client-cloudwatch-logs";
 import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
+  FIFO_QUEUE_NEEDS_FIFO_TOPIC,
+  FIFO_TOPIC_SQS_ONLY,
+  FILTER_SCOPE_NEEDS_POLICY,
+  LOCAL_URL_WARNING,
+  topicExistsMessage,
+} from "@localconsole/core/sns";
+import {
   ACCOUNT_ID,
   CONSOLE_URL,
   FUNCTION_TIMEOUT_SECONDS,
@@ -24,6 +31,12 @@ import {
 
 /** 2025 protocol client: the SDK serves it on the stateless path. */
 const PROTOCOL_VERSION = "2025-06-18";
+const MODERN_PROTOCOL_VERSION = "2026-07-28";
+const MODERN_META = {
+  "io.modelcontextprotocol/protocolVersion": MODERN_PROTOCOL_VERSION,
+  "io.modelcontextprotocol/clientInfo": { name: "it", version: "1" },
+  "io.modelcontextprotocol/clientCapabilities": {},
+};
 const LONG_HTML_LENGTH = 25_000;
 const MAX_TEXT_CHARS = 20_000;
 const MAX_FILE_BYTES = 15_000;
@@ -37,6 +50,9 @@ const MISSED_SUFFIX_KEY = "in/order.txt";
 const MATCHING_KEY = "in/match.json";
 const BROKEN_PREFIX = "a/";
 const NEXT_PREFIX = "b/";
+const ALL_SERVICES = "?services=all";
+const SMS_NUMBER = "+15555550100";
+const ORDER_POLICY = '{"type":["order"]}';
 
 interface ToolResult {
   isError?: boolean;
@@ -71,8 +87,38 @@ async function call(name: string, args: object = {}, query = ""): Promise<ToolRe
   return body.result ?? { isError: true, content: [{ type: "text", text: body.error.message }] };
 }
 
-async function data(name: string, args: object = {}) {
-  const result = await call(name, args);
+async function modernRpc(
+  method: string,
+  params: { name?: string; arguments?: object } = {},
+  query = "",
+) {
+  const response = await fetch(`${CONSOLE_URL}/mcp${query}`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": MODERN_PROTOCOL_VERSION,
+      "mcp-method": method,
+      ...(params.name && { "mcp-name": params.name }),
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: ++requestId,
+      method,
+      params: { ...params, _meta: MODERN_META },
+    }),
+  });
+  return response.json();
+}
+
+async function modernData(name: string, args: object = {}, query = "") {
+  const { result } = await modernRpc("tools/call", { name, arguments: args }, query);
+  expect(result.isError, result.content[0]?.text).toBeFalsy();
+  return result.structuredContent;
+}
+
+async function data(name: string, args: object = {}, query = "") {
+  const result = await call(name, args, query);
   expect(result.isError, result.content[0]?.text).toBeFalsy();
   return result.structuredContent!;
 }
@@ -117,7 +163,7 @@ describe("floci", () => {
   it("reads Floci status", async () => {
     const status = await data("floci_read_status");
     expect(status.services.sqs).toBeDefined();
-    for (const group of ["sqs", "ses", "s3", "lambda"])
+    for (const group of ["sqs", "ses", "s3", "lambda", "sns"])
       expect(status.groups[group]).toBe("running");
     expect(status.consoleUrl).toBe(`${CONSOLE_URL}/`);
   });
@@ -1151,5 +1197,221 @@ describe("Lambda", () => {
       new DescribeLogGroupsCommand({ logGroupNamePrefix: `/aws/lambda/${name}` }),
     );
     expect(logGroups.filter((group) => group.logGroupName === `/aws/lambda/${name}`)).toEqual([]);
+  });
+});
+
+describe("SNS topics and SMS", () => {
+  const topic = uniqueName("mcp");
+  const fifoTopic = `${uniqueName("mcp")}.fifo`;
+  const sns = (name: string, args: object = {}) => data(name, args, ALL_SERVICES);
+
+  afterAll(async () => {
+    for (const name of [topic, fifoTopic])
+      await call("sns_delete_topic", { topic: name }, ALL_SERVICES);
+  });
+
+  it("creates a topic once and lists it", async () => {
+    const created = await sns("sns_create_topic", { name: topic });
+    expect(created).toMatchObject({ name: topic, fifo: false });
+    expect(created.consoleUrl).toBe(`${CONSOLE_URL}/sns/topics/${topic}`);
+
+    const again = await call("sns_create_topic", { name: topic }, ALL_SERVICES);
+    expect(again.isError).toBe(true);
+    expect(again.content[0].text).toBe(topicExistsMessage(topic));
+
+    const { items } = await sns("sns_read_topic", { method: "list" });
+    expect(items.map((item: { name: string }) => item.name)).toContain(topic);
+  });
+
+  it("asks for a message group ID on a FIFO topic", async () => {
+    await sns("sns_create_topic", { name: fifoTopic, type: "fifo" });
+    const result = await call(
+      "sns_publish_message",
+      { topic: fifoTopic, body: "hi" },
+      ALL_SERVICES,
+    );
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("Enter a message group ID.");
+  });
+
+  it("sends a text message and reads it back", async () => {
+    const message = uniqueName("sms");
+    await sns("sns_publish_sms", { phoneNumber: SMS_NUMBER, message });
+    const { items } = await sns("sns_read_sms", { search: message });
+    expect(items).toEqual([expect.objectContaining({ PhoneNumber: SMS_NUMBER, Message: message })]);
+  });
+
+  it("deletes a topic and reports a missing one", async () => {
+    await sns("sns_delete_topic", { topic });
+    const missing = await call("sns_delete_topic", { topic }, ALL_SERVICES);
+    expect(missing.isError).toBe(true);
+    expect(missing.content[0].text).toMatch(/does not exist/i);
+  });
+});
+
+describe("SNS fan-out", () => {
+  const topic = uniqueName("mcp-fan");
+  const fifoTopic = `${uniqueName("mcp-fan")}.fifo`;
+  const audit = uniqueName("mcp-audit");
+  const auditAll = uniqueName("mcp-all");
+  const bucket = uniqueName("mcp-fan");
+  const sns = (name: string, args: object = {}) => data(name, args, ALL_SERVICES);
+  let auditSubscription: string;
+  let auditAllSubscription: string;
+
+  const bodies = async (queue: string): Promise<string> =>
+    (await data("sqs_peek_message", { queue })).items
+      .map((message: { Body: string }) => message.Body)
+      .join("\n");
+
+  const queueArn = async (name: string) =>
+    (await data("sqs_read_queue", { method: "get", name })).arn as string;
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+    for (const name of [topic, fifoTopic])
+      await call("sns_delete_topic", { topic: name }, ALL_SERVICES);
+    await call("sqs_delete_queue", { names: [audit, auditAll] });
+  });
+
+  it("delivers only the messages the filter policy matches", async () => {
+    await sns("sns_create_topic", { name: topic });
+    await data("sqs_create_queue", { name: audit });
+    const created = await sns("sns_create_subscription", {
+      topic,
+      queueArn: await queueArn(audit),
+      filterPolicy: ORDER_POLICY,
+    });
+    auditSubscription = created.subscriptionArn;
+    expect(created.warning).toBeUndefined();
+
+    for (const type of ["order", "other"])
+      await sns("sns_publish_message", {
+        topic,
+        body: `${type}-body`,
+        attributes: [{ name: "type", type: "String", value: type }],
+      });
+
+    await expect
+      .poll(async () => (await bodies(audit)).includes("order-body"), { timeout: POLL_TIMEOUT_MS })
+      .toBe(true);
+    expect(await bodies(audit)).not.toContain("other-body");
+  });
+
+  it("changes raw delivery and keeps the filter policy", async () => {
+    const updated = await sns("sns_update_subscription", {
+      subscriptionArn: auditSubscription,
+      rawDelivery: true,
+    });
+    expect(updated.rawDelivery).toBe(true);
+
+    const { items } = await sns("sns_read_topic", { method: "subscriptions", topic });
+    const subscription = items.find((item: { arn: string }) => item.arn === auditSubscription);
+    expect(subscription.rawDelivery).toBe(true);
+    expect(JSON.parse(subscription.filterPolicy)).toEqual(JSON.parse(ORDER_POLICY));
+  });
+
+  it("refuses the targets AWS refuses and warns about localhost", async () => {
+    await sns("sns_create_topic", { name: fifoTopic, type: "fifo" });
+    const toLambda = await call(
+      "sns_create_subscription",
+      {
+        topic: fifoTopic,
+        protocol: "lambda",
+        functionArn: `arn:aws:lambda:${region}:${ACCOUNT_ID}:function:none`,
+      },
+      ALL_SERVICES,
+    );
+    expect(toLambda.content[0].text).toBe(FIFO_TOPIC_SQS_ONLY);
+
+    const toFifoQueue = await call(
+      "sns_create_subscription",
+      { topic, queueArn: `arn:aws:sqs:${region}:${ACCOUNT_ID}:none.fifo` },
+      ALL_SERVICES,
+    );
+    expect(toFifoQueue.content[0].text).toBe(FIFO_QUEUE_NEEDS_FIFO_TOPIC);
+
+    const local = await sns("sns_create_subscription", {
+      topic,
+      protocol: "http",
+      url: "http://localhost:3000/sns",
+    });
+    expect(local.warning).toBe(LOCAL_URL_WARNING);
+    await sns("sns_delete_subscription", { subscriptionArn: local.subscriptionArn });
+  });
+
+  it("sends S3 events through the topic to the queue without a filter", async () => {
+    await data("sqs_create_queue", { name: auditAll });
+    auditAllSubscription = (
+      await sns("sns_create_subscription", { topic, queueArn: await queueArn(auditAll) })
+    ).subscriptionArn;
+
+    const scopeOnly = await call(
+      "sns_update_subscription",
+      { subscriptionArn: auditAllSubscription, filterScope: "MessageBody" },
+      ALL_SERVICES,
+    );
+    expect(scopeOnly.content[0].text).toBe(FILTER_SCOPE_NEEDS_POLICY);
+
+    const { arn } = await sns("sns_read_topic", { method: "get", topic });
+    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_notification", { bucket, destination: "sns", arn });
+    await data("s3_put_object", {
+      bucket,
+      key: MATCHING_KEY,
+      contentBase64: Buffer.from("{}").toString("base64"),
+    });
+
+    await expect
+      .poll(async () => (await bodies(auditAll)).includes(MATCHING_KEY), {
+        timeout: POLL_TIMEOUT_MS,
+      })
+      .toBe(true);
+    expect(await bodies(audit)).not.toContain(MATCHING_KEY);
+  });
+
+  it("deletes subscriptions", async () => {
+    for (const subscriptionArn of [auditSubscription, auditAllSubscription])
+      await sns("sns_delete_subscription", { subscriptionArn });
+    const { items } = await sns("sns_read_topic", { method: "subscriptions", topic });
+    expect(items).toEqual([]);
+  });
+});
+
+describe("2026-07-28 client", () => {
+  const queue = uniqueName("mcp-modern");
+
+  afterAll(() => call("sqs_delete_queue", { names: [queue] }));
+
+  it("discovers the server and lists the default tools", async () => {
+    const discovered = await modernRpc("server/discover");
+    expect(discovered.result.supportedVersions).toContain(MODERN_PROTOCOL_VERSION);
+
+    const listed = await modernRpc("tools/list");
+    const names = listed.result.tools.map((tool: { name: string }) => tool.name);
+    expect(names.toSorted()).toEqual((await toolNames()).toSorted());
+  });
+
+  it("creates, writes, reads and deletes through the tools", async () => {
+    await modernData("sqs_create_queue", { name: queue });
+    const { messageId } = await modernData("sqs_send_message", { queue, body: "modern" });
+    const peeked = await modernData("sqs_peek_message", { queue });
+    expect(peeked.items).toEqual([
+      expect.objectContaining({ MessageId: messageId, Body: "modern" }),
+    ]);
+
+    await modernData("sqs_delete_queue", { names: [queue] });
+    const { result } = await modernRpc("tools/call", {
+      name: "sqs_read_queue",
+      arguments: { method: "get", name: queue },
+    });
+    expect(result.isError).toBe(true);
+  });
+
+  it("keeps a write tool out with read_only=true", async () => {
+    const listed = await modernRpc("tools/list", {}, "?read_only=true");
+    const names = listed.result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(await toolNames("?read_only=true"));
+    expect(names).not.toContain("sqs_delete_queue");
   });
 });

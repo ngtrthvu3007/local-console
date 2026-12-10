@@ -97,6 +97,15 @@ describe("publishSchema", () => {
     expect(check([{ name: "n", type: "Number", value: "4.5" }]).success).toBe(true);
   });
 
+  it("takes a number as an attribute value", () => {
+    const parsed = publishSchema(standard).parse({
+      ...message,
+      attributes: [{ name: "n", type: "Number", value: 5 }],
+    });
+
+    expect(parsed.attributes[0].value).toBe("5");
+  });
+
   it("stops at 10 attributes", () => {
     const attributes = Array.from({ length: 11 }, (_unused, index) => ({
       ...attribute,

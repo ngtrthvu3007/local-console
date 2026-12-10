@@ -45,6 +45,7 @@ export function createServices(config: Config) {
   const signer = new S3Client({ ...s3Options, endpoint: config.FLOCI_PUBLIC_URL });
   const s3 = createS3Service(s3Client, { signer, region });
   const cognito = createCognitoService(awsClient(CognitoIdentityProviderClient, options));
+  const sns = createSnsService(awsClient(SNSClient, options), { flociUrl, region });
 
   return {
     region,
@@ -55,10 +56,11 @@ export function createServices(config: Config) {
     lambda,
     logs,
     cognito,
+    sns,
     lambdaTriggers: createLambdaTriggersService({
       lambda,
       s3,
-      sns: createSnsService(awsClient(SNSClient, options), { flociUrl, region }),
+      sns,
       eventbridge: createEventBridgeService(
         awsClient(EventBridgeClient, options),
         awsClient(SchedulerClient, options),

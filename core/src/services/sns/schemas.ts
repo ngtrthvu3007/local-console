@@ -5,10 +5,13 @@ import {
   fifoNameIssue,
   isDuplicateAt,
   issueAdder,
+  numericText,
 } from "#shared/validation/schemas.ts";
 import {
   ATTRIBUTE_DATA_TYPES,
+  DEFAULT_FILTER_SCOPE,
   FILTER_SCOPES,
+  HOST_FROM_CONTAINER,
   HTTP_PROTOCOLS,
   MAX_MESSAGE_ATTRIBUTES,
   PHONE_NUMBER_EXAMPLE,
@@ -35,6 +38,13 @@ export const createTopicSchema = z
 
 export type CreateTopicForm = z.input<typeof createTopicSchema>;
 
+export const CREATE_TOPIC_DEFAULTS = {
+  type: "standard",
+  contentBasedDedup: false,
+  encrypted: false,
+  kmsKeyId: "",
+} satisfies Omit<CreateTopicForm, "name">;
+
 export const filterPolicySchema = z
   .object({ filterPolicy: z.string(), filterScope: enumOfKeys(FILTER_SCOPES) })
   .superRefine((values, context) => {
@@ -45,12 +55,23 @@ export const filterPolicySchema = z
 export const createSubscriptionSchema = z
   .object({
     protocol: enumOfKeys(PROTOCOLS),
-    queueArn: z.string(),
-    functionArn: z.string(),
-    url: z.string().trim(),
-    rawDelivery: z.boolean(),
-    filterPolicy: z.string(),
-    filterScope: enumOfKeys(FILTER_SCOPES),
+    queueArn: z.string().describe("ARN of the SQS queue, for protocol sqs."),
+    functionArn: z.string().describe("ARN of the Lambda function, for protocol lambda."),
+    url: z
+      .string()
+      .trim()
+      .describe(
+        `URL for protocol http or https. For an app on your machine use http://${HOST_FROM_CONTAINER}:<port>/<path>; localhost is Floci itself.`,
+      ),
+    rawDelivery: z
+      .boolean()
+      .describe("Send the body as is, without the SNS JSON envelope (sqs, http and https only)."),
+    filterPolicy: z
+      .string()
+      .describe('Filter policy as JSON text, e.g. {"type":["order"]}. Empty = every message.'),
+    filterScope: enumOfKeys(FILTER_SCOPES).describe(
+      "What the filter policy matches: the message attributes or the message body.",
+    ),
   })
   .superRefine((values, context) => {
     const addIssue = issueAdder(context);
@@ -62,6 +83,16 @@ export const createSubscriptionSchema = z
     const filterError = filterPolicyError(values.filterPolicy);
     if (filterError) addIssue("filterPolicy", filterError);
   });
+
+export const SUBSCRIPTION_DEFAULTS = {
+  protocol: "sqs",
+  queueArn: "",
+  functionArn: "",
+  url: "",
+  rawDelivery: false,
+  filterPolicy: "",
+  filterScope: DEFAULT_FILTER_SCOPE,
+} satisfies z.input<typeof createSubscriptionSchema>;
 
 function isUrlOf(protocol: string, text: string) {
   try {
@@ -75,7 +106,7 @@ function isUrlOf(protocol: string, text: string) {
 const attributeSchema = z.object({
   name: z.string().trim(),
   type: z.enum(ATTRIBUTE_DATA_TYPES),
-  value: z.string().trim(),
+  value: numericText().describe("Text, or a number for type Number."),
 });
 
 interface PublishTarget {
@@ -116,11 +147,19 @@ export const publishSchema = ({ fifo, contentBasedDedup }: PublishTarget) =>
 
 export type PublishForm = z.input<ReturnType<typeof publishSchema>>;
 
+export const PUBLISH_DEFAULTS = {
+  subject: "",
+  attributes: [],
+  groupId: "",
+  dedupId: "",
+} satisfies Omit<PublishForm, "body">;
+
 export const publishSmsSchema = z.object({
   phoneNumber: z
     .string()
     .trim()
-    .regex(PHONE_NUMBER_PATTERN, `Enter a phone number like ${PHONE_NUMBER_EXAMPLE}.`),
+    .regex(PHONE_NUMBER_PATTERN, `Enter a phone number like ${PHONE_NUMBER_EXAMPLE}.`)
+    .describe(`Phone number in E.164 format, e.g. ${PHONE_NUMBER_EXAMPLE}.`),
   message: z.string().trim().min(1, "Enter a message."),
   type: z.enum(SMS_TYPES),
 });

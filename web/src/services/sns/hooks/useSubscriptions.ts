@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CreateSubscriptionInput, Subscription } from "@localconsole/core/sns";
+import type { CreateSubscriptionInput, Subscription, Topic } from "@localconsole/core/sns";
 import { SNS_QUERY_ROOT, topicQueryKey, useInvalidateTopic } from "./useTopics.ts";
 import { useSnsService } from "./useSnsService.ts";
 
@@ -35,13 +35,13 @@ function useInvalidateSubscriptions() {
     ]);
 }
 
-export function useCreateSubscription(topicArn: string, topicName: string) {
+export function useCreateSubscription(topic: Topic) {
   const sns = useSnsService();
   const invalidate = useInvalidateSubscriptions();
 
   return useMutation({
-    mutationFn: (input: CreateSubscriptionInput) => sns.createSubscription(topicArn, input),
-    onSuccess: () => invalidate(topicName),
+    mutationFn: (input: CreateSubscriptionInput) => sns.createSubscription(topic, input),
+    onSuccess: () => invalidate(topic.name),
   });
 }
 

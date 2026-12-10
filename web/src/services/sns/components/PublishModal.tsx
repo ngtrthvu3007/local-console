@@ -13,6 +13,7 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   ATTRIBUTE_DATA_TYPES,
   MAX_MESSAGE_ATTRIBUTES,
+  PUBLISH_DEFAULTS,
   publishSchema,
   type Topic,
 } from "@localconsole/core/sns";
@@ -34,13 +35,7 @@ const DELIVERY_HINT =
 export function PublishModal({ topic, onDismiss }: { topic: Topic; onDismiss: () => void }) {
   const publish = usePublish(topic);
 
-  const form = useZodForm(publishSchema(topic), {
-    subject: "",
-    body: "",
-    attributes: [],
-    groupId: "",
-    dedupId: "",
-  });
+  const form = useZodForm(publishSchema(topic), { ...PUBLISH_DEFAULTS, body: "" });
 
   const attributes = useFieldArray({ control: form.control, name: "attributes" });
 

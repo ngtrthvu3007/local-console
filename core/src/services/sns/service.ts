@@ -4,6 +4,7 @@ import { clearSms, listSms, publishSms } from "./operations/sms.ts";
 import {
   createSubscription,
   deleteSubscriptions,
+  getSubscription,
   listSubscriptions,
   listSubscriptionsOfEndpoint,
   setSubscriptionAttributes,
@@ -34,6 +35,7 @@ export const createSnsService = (sns: SNSClient, deps: SnsDeps) => ({
     listSubscriptions,
     listSubscriptionsOfEndpoint,
     createSubscription,
+    getSubscription,
     setSubscriptionAttributes,
     deleteSubscriptions,
     unsubscribe,

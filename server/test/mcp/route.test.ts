@@ -2,6 +2,12 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
+import {
+  CLIENT_CAPABILITIES_META_KEY,
+  CLIENT_INFO_META_KEY,
+  PROTOCOL_VERSION_META_KEY,
+  SERVER_INFO_META_KEY,
+} from "@modelcontextprotocol/server";
 import { createApp } from "../../src/app.ts";
 import { loadConfig } from "../../src/config.ts";
 import { MCP_MAX_FILE_BYTES } from "../../src/mcp/constants.ts";
@@ -150,6 +156,67 @@ describe("POST /mcp", () => {
     const { result } = rpcBody(response);
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain("Enter a queue name.");
+  });
+});
+
+describe("POST /mcp from a 2026-07-28 client", () => {
+  const MODERN_PROTOCOL_VERSION = "2026-07-28";
+  const MODERN_META = {
+    [PROTOCOL_VERSION_META_KEY]: MODERN_PROTOCOL_VERSION,
+    [CLIENT_INFO_META_KEY]: { name: "test", version: "1" },
+    [CLIENT_CAPABILITIES_META_KEY]: {},
+  };
+
+  function modernRpc(
+    method: string,
+    params: { name?: string; arguments?: object } = {},
+    query = "",
+  ) {
+    const call = request(appFor())
+      .post(`/mcp${query}`)
+      .set("accept", "application/json, text/event-stream")
+      .set("mcp-protocol-version", MODERN_PROTOCOL_VERSION)
+      .set("mcp-method", method)
+      .send({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: MODERN_META } });
+
+    return params.name ? call.set("mcp-name", params.name) : call;
+  }
+
+  it("answers server/discover with the 2026-07-28 revision and the server name", async () => {
+    const { result } = rpcBody(await modernRpc("server/discover"));
+    expect(result.supportedVersions).toContain(MODERN_PROTOCOL_VERSION);
+    expect(result._meta[SERVER_INFO_META_KEY]).toMatchObject({
+      name: "local-console",
+      version: CONSOLE_VERSION,
+    });
+  });
+
+  it("lists only the tools of ?services= and read_only", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=sqs&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["sqs_read_queue", "sqs_peek_message"]);
+  });
+
+  it("calls a tool and returns structured content", async () => {
+    const response = await modernRpc("tools/call", { name: "floci_read_status", arguments: {} });
+    const { structuredContent } = rpcBody(response).result;
+    expect(structuredContent).toMatchObject({ version: "2.6.0", services: { sqs: "running" } });
+  });
+
+  it("returns the form message when the input is invalid", async () => {
+    const response = await modernRpc("tools/call", {
+      name: "sqs_create_queue",
+      arguments: { name: "" },
+    });
+    const { result } = rpcBody(response);
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("Enter a queue name.");
+  });
+
+  it("rejects an unknown group with the valid ones", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=nope");
+    expect(response.status).toBe(400);
+    expect(response.body.error.message).toMatch(/nope.*floci, reset, sqs, ses/);
   });
 });
 

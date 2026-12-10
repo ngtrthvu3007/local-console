@@ -4,6 +4,7 @@ import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
 import { S3_TOOLS } from "./tools/s3.ts";
 import { SES_TOOLS } from "./tools/ses.ts";
+import { SNS_TOOLS } from "./tools/sns.ts";
 import { SQS_TOOLS } from "./tools/sqs.ts";
 
 /** Adding a service = one file in tools/ + one line here + a client in createServices. */
@@ -14,6 +15,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   SES_TOOLS,
   S3_TOOLS,
   LAMBDA_TOOLS,
+  SNS_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

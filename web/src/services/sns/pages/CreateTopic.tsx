@@ -17,6 +17,7 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
+  CREATE_TOPIC_DEFAULTS,
   FIFO_SUFFIX,
   SNS_KEY_SERVICE,
   TOPIC_NAME_MAX_LENGTH,
@@ -47,13 +48,7 @@ const TYPE_ITEMS = [
   },
 ];
 
-const INITIAL_VALUES: CreateTopicForm = {
-  type: "standard",
-  name: "",
-  contentBasedDedup: false,
-  encrypted: false,
-  kmsKeyId: "",
-};
+const INITIAL_VALUES: CreateTopicForm = { ...CREATE_TOPIC_DEFAULTS, name: "" };
 
 export function CreateTopic() {
   useBreadcrumbs([...snsBaseCrumbs, { text: "Create topic", href: snsRoutes.createTopic }]);
