@@ -329,7 +329,7 @@ export const DELETE_WARNINGS = {
       .map(({ poolName, label, fn }) => `${fn} as ${poolName}'s ${label} trigger`)
       .join(
         LIST_SEPARATOR,
-      )}. Sign-ups and sign-ins in those pools fail until their triggers are changed.`,
+      )}. Sign-ups and sign-ins in those pools fail until their triggers are changed (post confirmation and custom message triggers are skipped).`,
   rotation: (uses: readonly { secret: string; fn: string }[]) =>
     `Secrets Manager rotates ${uses
       .map(({ secret, fn }) => `${secret} with ${fn}`)

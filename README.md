@@ -22,7 +22,7 @@ Floci emulates AWS on your machine, but on its own you only have the AWS CLI to 
 
 - 🆓 Your app keeps using the normal AWS SDK. Nothing goes to AWS, nothing costs money, no real credentials.
 - 🧪 Error paths are easy to try: failed messages, dead-letter queues, bounced emails, broken triggers.
-- 🤖 The same actions are available to your coding assistant through MCP.
+- 🤖 Your coding assistant can work with your local AWS through MCP too.
 
 ## Features
 

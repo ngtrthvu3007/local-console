@@ -22,6 +22,7 @@ import {
   NOTIFICATION_EVENT_TYPES,
   type NotificationDestination,
   notificationSchema,
+  withRuleId,
 } from "@localconsole/core/s3";
 import type { NotificationRule } from "@localconsole/core/s3";
 
@@ -77,7 +78,7 @@ export function NotificationModal({
     description: topic.fifo ? FIFO_NOTIFICATION_MESSAGES.sns : topic.arn,
   }));
 
-  const submit = form.handleSubmit((values) => onSave(values));
+  const submit = form.handleSubmit((values) => onSave(withRuleId(values)));
   const destinationLabel = NOTIFICATION_DESTINATIONS[destination].label;
 
   return (

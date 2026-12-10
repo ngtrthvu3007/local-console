@@ -180,7 +180,7 @@ export async function addTrigger(
 ) {
   if (values.source === "s3") {
     const rule: NotificationRule = {
-      id: "",
+      id: crypto.randomUUID(),
       destination: "lambda",
       arn,
       events: values.events,

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MANAGED_CACHING_OPTIMIZED_ID } from "#services/cloudfront/constants.ts";
+import {
+  MANAGED_ALL_VIEWER_EXCEPT_HOST_HEADER_ID,
+  MANAGED_CACHING_DISABLED_ID,
+  MANAGED_CACHING_OPTIMIZED_ID,
+} from "#services/cloudfront/constants.ts";
 import {
   behaviorsOf,
   behaviorsUsing,
@@ -250,6 +254,24 @@ describe("cloudfront", () => {
     );
     expect(() => withOrigin(fixture, { Id: "gone", DomainName: "x" }, { replace: true })).toThrow(
       "Origin gone no longer exists. Refresh the page.",
+    );
+  });
+
+  it("sends everything to a custom origin and caches only S3 origins", () => {
+    const toApp = withBehavior(fixture, { path: "/new-app/*", originId: "api" });
+    const toSite = withBehavior(fixture, {
+      path: "/new-site/*",
+      originId: originsOf(fixture)[0].Id!,
+    });
+    expect(behaviorsOf(toApp).find((b) => b.PathPattern === "/new-app/*")).toMatchObject({
+      CachePolicyId: MANAGED_CACHING_DISABLED_ID,
+      OriginRequestPolicyId: MANAGED_ALL_VIEWER_EXCEPT_HOST_HEADER_ID,
+    });
+    expect(behaviorsOf(toSite).find((b) => b.PathPattern === "/new-site/*")).toMatchObject({
+      CachePolicyId: MANAGED_CACHING_OPTIMIZED_ID,
+    });
+    expect(behaviorsOf(toSite).find((b) => b.PathPattern === "/new-site/*")).not.toHaveProperty(
+      "OriginRequestPolicyId",
     );
   });
 

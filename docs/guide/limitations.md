@@ -18,7 +18,7 @@ Local Console shows what Floci does, so most limits below come from Floci itself
 
 - **Deleting a resource doesn't clean up references to it.** A deleted function, queue or topic leaves S3 notifications, SNS subscriptions and Lambda triggers pointing at it. The console marks them "(not found)" and offers to remove the broken rules and triggers. Careful with dead-letter queues: deleting one drops the source queue's failed messages for good.
 - **Floci accepts some settings AWS rejects** (overlapping S3 notification filters, duplicate triggers, standard topic → FIFO queue…). The console blocks them, but resources you create with the CLI or IaC can still end up with them.
-- **Linked KMS keys are stored but not enforced:** a disabled key keeps working.
+- **Linked KMS keys are stored but not enforced:** resources keep working after their key is disabled.
 - **Other senders** on queue, topic and function pages scans every bucket, function and SES configuration set when the page opens, so it gets slow once you have hundreds of them.
 - **Recently visited services** and the color mode are kept in your browser, so a private window starts empty.
 - **Reset data** leaves ElastiCache, Amazon MQ and RDS containers running with no record left. Run `docker compose restart floci` afterwards. Until you do, a new RDS database ends Failed (port `7001` is taken), and a cache you create again can get a new port (6380…), so give your Redis client a timeout.
@@ -34,28 +34,28 @@ More on the [CloudFormation page](../services/cloudformation#limitations).
 
 ## By service
 
-| Service                                                        | What to know first                                                                                     |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [Lambda](../services/lambda#limitations)                       | The first invoke downloads the runtime image, so it's slow and fails offline.                          |
-| [EC2](../services/ec2#limitations)                             | Instances are containers, not VMs. After a Floci restart, stop and start them to bring them back.      |
-| [ECS](../services/ecs#limitations)                             | Floci forgets standalone and stopped tasks when it restarts, and Fargate task ports aren't published.  |
-| [S3](../services/s3#limitations)                               | Floci serves buckets on a path, so your S3 client needs path-style addressing.                         |
-| [DynamoDB](../services/dynamodb#limitations)                   | Expired TTL items go away within 60 seconds, and you can only add indexes when you create the table.   |
-| [RDS](../services/rds#limitations)                             | From your machine, connect to `localhost:<port>`, not to the endpoint Floci returns.                   |
-| [DocumentDB](../services/docdb#limitations)                    | Clusters have no port on your machine: use the forward command on the **Connectivity** tab.            |
-| [ElastiCache](../services/elasticache#limitations)             | Floci always runs Valkey 8 and clears the data when it restarts.                                       |
-| [CloudFront](../services/cloudfront#limitations)               | Nothing is cached, and local URLs need DNS, so they don't work offline.                                |
-| [API Gateway](../services/apigateway#limitations)              | Call the local URL from the **Stages** tab. Deployments have no effect.                                |
-| [SQS](../services/sqs#limitations)                             | Deleting a dead-letter queue drops the source queue's failed messages for good.                        |
-| [SNS](../services/sns#limitations)                             | Email and SMS subscriptions never deliver. Publish straight to a phone number, or send email with SES. |
-| [Kinesis](../services/kinesis#limitations)                     | Floci keeps a deleted stream's Lambda triggers.                                                        |
-| [EventBridge](../services/eventbridge#limitations)             | `anything-but` with `wildcard` never matches, and schedules don't deliver to Kinesis.                  |
-| [AppSync](../services/appsync#limitations)                     | No subscriptions, resolver testing or caching. The first query starts two helper containers.           |
-| [Step Functions](../services/stepfunctions#limitations)        | `Wait` and `Retry` are cut at 30 seconds, and only some `aws-sdk:*` integrations run.                  |
-| [Amazon MQ](../services/mq#limitations)                        | **Reboot** reports success without restarting the broker.                                              |
-| [SES](../services/ses#limitations)                             | Nothing is delivered: every email stays in the mailbox. Domain identities stay pending.                |
-| [Cognito](../services/cognito#limitations)                     | No real email or SMS. Codes land in the SES mailbox and the SNS SMS view.                              |
-| [Secrets Manager](../services/secretsmanager#limitations)      | A failing rotation function doesn't report an error to the console: check its logs.                    |
-| [KMS](../services/kms#limitations)                             | Key policies aren't enforced, and **Cancel deletion** leaves the key Enabled.                          |
-| [CloudWatch Logs](../services/logs#limitations)                | No metrics or alarms, and Floci keeps at most 20,000 log events per account.                           |
-| [Systems Manager Parameter Store](../services/ssm#limitations) | A `SecureString` written before Floci 2.6.0 stays in plain text.                                       |
+| Service                                                        | What to know first                                                                                                                 |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [Lambda](../services/lambda#limitations)                       | The first invoke downloads the runtime image, so it's slow and fails offline.                                                      |
+| [EC2](../services/ec2#limitations)                             | Instances are containers, not VMs. After a Floci restart, stop and start them to bring them back.                                  |
+| [ECS](../services/ecs#limitations)                             | Floci forgets standalone and stopped tasks when it restarts, and Fargate task ports aren't published.                              |
+| [S3](../services/s3#limitations)                               | Use path-style addressing: bucket subdomains don't reach Floci from other containers.                                              |
+| [DynamoDB](../services/dynamodb#limitations)                   | Expired TTL items go away within 60 seconds, and the console only adds indexes when you create the table.                          |
+| [RDS](../services/rds#limitations)                             | From your machine, connect to `localhost:<port>`, not to the endpoint Floci returns.                                               |
+| [DocumentDB](../services/docdb#limitations)                    | Clusters have no port on your machine: use the forward command on the **Connectivity** tab.                                        |
+| [ElastiCache](../services/elasticache#limitations)             | Floci always runs Valkey 8 and clears the data when it restarts.                                                                   |
+| [CloudFront](../services/cloudfront#limitations)               | Nothing is cached, and local URLs need DNS, so they don't work offline.                                                            |
+| [API Gateway](../services/apigateway#limitations)              | Call the local URL from the **Stages** tab. Deployments have no effect.                                                            |
+| [SQS](../services/sqs#limitations)                             | Deleting a dead-letter queue drops the source queue's failed messages for good.                                                    |
+| [SNS](../services/sns#limitations)                             | Email and SMS subscriptions never deliver. Publish straight to a phone number, or send email with SES.                             |
+| [Kinesis](../services/kinesis#limitations)                     | Floci keeps a deleted stream's Lambda triggers.                                                                                    |
+| [EventBridge](../services/eventbridge#limitations)             | `anything-but` with `wildcard` never matches, and schedules don't deliver to Kinesis.                                              |
+| [AppSync](../services/appsync#limitations)                     | No subscriptions, resolver testing or caching. The first query starts two helper containers.                                       |
+| [Step Functions](../services/stepfunctions#limitations)        | `Wait` and `Retry` are cut at 30 seconds, and only some `aws-sdk:*` integrations run.                                              |
+| [Amazon MQ](../services/mq#limitations)                        | **Reboot** reports success without restarting the broker.                                                                          |
+| [SES](../services/ses#limitations)                             | Nothing is delivered: every email stays in the mailbox. Domain identities stay pending until their DKIM records exist in Route 53. |
+| [Cognito](../services/cognito#limitations)                     | No real email or SMS. Codes land in the SES mailbox and the SNS SMS view.                                                          |
+| [Secrets Manager](../services/secretsmanager#limitations)      | A failing rotation function doesn't report an error to the console: check its logs.                                                |
+| [KMS](../services/kms#limitations)                             | Key policies aren't enforced, and **Cancel deletion** leaves the key Enabled.                                                      |
+| [CloudWatch Logs](../services/logs#limitations)                | No metrics or alarms, and Floci keeps at most 20,000 log events per account.                                                       |
+| [Systems Manager Parameter Store](../services/ssm#limitations) | A `SecureString` written before Floci 2.5.0, or with a disabled key, stays in plain text.                                          |

@@ -47,7 +47,7 @@ export const sameRule = (left: NotificationRule, right: NotificationRule) =>
   JSON.stringify(left) === JSON.stringify(right);
 
 export const s3Row = (bucket: string, rule: NotificationRule, index: number): TriggerRow => ({
-  id: `s3:${bucket}:${index}`,
+  id: `s3:${bucket}:${rule.id || index}`,
   source: "s3",
   resource: bucket,
   details: [rule.events.join(", "), rule.prefix, rule.suffix]

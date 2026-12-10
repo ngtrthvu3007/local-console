@@ -18,7 +18,7 @@ export function DeleteServicesModal({ cluster, names, onDismiss, onDone }: Props
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      Floci keeps the running tasks of a deleted service: stop them in the cluster&apos;s Tasks tab.
+      Floci stops the running tasks of these services.
     </BulkActionModal>
   );
 }

@@ -61,7 +61,7 @@ Run real PostgreSQL and MySQL databases in Floci. You can connect to them from y
 - On AWS, a stopped database starts again on its own after 7 days; on Floci it stays stopped. Start it again from **Actions** when you need it.
 - Deleting a database leaves its Docker volume behind.
 - Floci accepts master passwords AWS rejects, so the create form checks the AWS rules itself.
-- A database created by CloudFormation has no engine version. Floci also ignores `ManageMasterUserPassword` there, so no `rds!` secret is created.
+- A database created by CloudFormation without `EngineVersion` has no engine version. Floci also ignores `ManageMasterUserPassword` there, so no `rds!` secret is created.
 - After **Reset data**, the database containers keep running. Run `docker compose restart floci`, or a new database ends up **Failed** because port `7001` is still taken.
 - On a PostgreSQL database created on Floci 2.6.0, the master user is a member of `rds_superuser`, not a superuser. That means `ALTER SYSTEM` isn't available (as on AWS), and you can't create extensions that need a superuser, such as `dblink`, `postgis` or `pg_stat_statements` (AWS allows them).
 - Don't set `FLOCI_SERVICES_RDS_ENDPOINT_HOST=localhost` on Floci. If you do, Lambda functions can't reach the database.

@@ -110,7 +110,7 @@ environment:
   FLOCI_SERVICES_UI_IMAGE: ghcr.io/ngtrthvu3007/local-console:latest
 ```
 
-Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on port `4500` and sends you there. Ports, region and data volume come from your Floci settings, so services that need extra ports (ElastiCache, RDS, Amazon MQ) only work if your Floci publishes those ports.
+Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on port `4500` and sends you there. Ports, region and data volume come from your Floci settings, so ElastiCache and RDS only work from your machine if your Floci publishes their ports.
 
 ## Open the console
 
@@ -151,7 +151,7 @@ AWS_REGION=ap-southeast-1
 AWS_DEFAULT_REGION=ap-southeast-1        # read by Python (boto3)
 ```
 
-- **S3** clients also need path-style addressing (`forcePathStyle: true` in the JavaScript SDK).
+- **S3** clients should use path-style addressing (`forcePathStyle: true` in the JavaScript SDK): bucket subdomains don't reach Floci from other containers.
 - **Resource pages** have a **Connect** card with Node.js (AWS SDK v3) and Python (boto3) code to copy, with the resource's name, URL or ARN already filled in.
 - **RDS**: from your machine (DBeaver, `psql`, your app), connect to `localhost:<port>`. From Lambda or apps in the same compose, use the endpoint Floci returns. The database page shows both.
 - **SNS → HTTP endpoint on your machine**: subscribe `http://host.docker.internal:<port>/...`, because inside Floci `localhost` means Floci itself. Then confirm the subscription with the `SubscribeURL` from the first message.
@@ -170,14 +170,14 @@ Wildcard names such as `<id>.cloudfront.localhost.floci.io` can't go in a hosts 
 
 The first time you use some services, Floci pulls an extra image. That first call is slow and needs internet; later calls are fast:
 
-| First…                    | Pulls                                  |
-| ------------------------- | -------------------------------------- |
-| Lambda invoke             | the Lambda runtime image               |
-| ElastiCache cluster       | Valkey                                 |
-| Amazon MQ broker          | RabbitMQ                               |
-| RDS database of an engine | PostgreSQL or MySQL                    |
-| DocumentDB cluster        | MongoDB                                |
-| ECS task                  | the task's image from `public.ecr.aws` |
+| First…                    | Pulls                    |
+| ------------------------- | ------------------------ |
+| Lambda invoke             | the Lambda runtime image |
+| ElastiCache cluster       | Valkey                   |
+| Amazon MQ broker          | RabbitMQ                 |
+| RDS database of an engine | PostgreSQL or MySQL      |
+| DocumentDB cluster        | MongoDB                  |
+| ECS task                  | the task's image         |
 
 ## Data, reset and updates
 

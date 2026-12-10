@@ -37,6 +37,7 @@ import {
   uploadEncryptionSchema,
   versioningSchema,
   withoutTrailingDelimiter,
+  withRuleId,
 } from "@localconsole/core/s3";
 import { errorMessage, FLOCI_ACCOUNT_ID, isNotFoundError } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
@@ -439,7 +440,7 @@ const updateObject = defineTool({
       contentType: metadataSchema.shape.contentType
         .optional()
         .describe(
-          "Content-Type, e.g. application/json. An empty string sends no Content-Type, like clearing the field in the console; Floci then keeps the current type.",
+          "Content-Type, e.g. application/json. An empty string sends no Content-Type, like clearing the field in the console; S3 then sets binary/octet-stream.",
         ),
       metadata: metadataSchema.shape.entries
         .optional()
@@ -520,7 +521,7 @@ const deleteBucket = defineTool({
 
 const updateBucket = defineTool({
   name: "s3_update_bucket",
-  description: `Changes the settings of an S3 bucket, like the Properties and Permissions tabs in the console. Only the fields sent change. versioning turns versioning on (Enabled) or suspends it (Suspended); a bucket can't go back to never versioned. cors replaces the CORS rules; null deletes them. tags replaces all tags of the bucket ([] removes them all). policy sets the bucket policy as a JSON object with Version and Statement; null deletes it. ${BLOCK_PUBLIC_ACCESS_NOTE} eventBridge true or false turns Amazon EventBridge notifications on or off and keeps the notification rules; like s3_create_notification, S3 refuses a change while a rule has a missing target.`,
+  description: `Changes the settings of an S3 bucket, like the Properties and Permissions tabs in the console. Only the fields sent change. versioning turns versioning on (Enabled) or suspends it (Suspended); a bucket can't go back to never versioned. cors replaces the CORS rules; null deletes them. tags replaces all tags of the bucket ([] removes them all). policy sets the bucket policy as a JSON object with Version and Statement; null deletes it. Floci stores the policy but doesn't enforce it. ${BLOCK_PUBLIC_ACCESS_NOTE} eventBridge true or false turns Amazon EventBridge notifications on or off and keeps the notification rules; like s3_create_notification, S3 refuses a change while a rule has a missing target.`,
   inputSchema: z
     .strictObject({
       bucket: bucketName,
@@ -577,7 +578,7 @@ const updateBucket = defineTool({
 
 const createNotification = defineTool({
   name: "s3_create_notification",
-  description: `Creates an S3 event notification rule, like Create event notification in the console. destination lambda, sqs or sns sends to the ARN, for example ${NOTIFICATION_ARN_EXAMPLES}, where <region> is the bucket region that s3_read_bucket method get returns. The target must exist, and S3 refuses every notification rule create or delete on the bucket while a rule that stays has a missing target: recreate every missing target with the same name first, then delete the rules you no longer need with s3_delete_notification. FIFO (*.fifo) queues and topics are refused. id is the rule name (empty = unnamed, then its ARN is its id). Rules of the same event type can't have overlapping prefix and suffix.`,
+  description: `Creates an S3 event notification rule, like Create event notification in the console. destination lambda, sqs or sns sends to the ARN, for example ${NOTIFICATION_ARN_EXAMPLES}, where <region> is the bucket region that s3_read_bucket method get returns. The target must exist, and S3 refuses every notification rule create or delete on the bucket while a rule that stays has a missing target: recreate every missing target with the same name first, then delete the rules you no longer need with s3_delete_notification. FIFO (*.fifo) queues and topics are refused. id is the rule name (empty = a generated id). Rules of the same event type can't have overlapping prefix and suffix.`,
   inputSchema: formInput(notificationSchema([], []).strict(), NOTIFICATION_DEFAULTS, {
     bucket: bucketName,
   }),
@@ -587,7 +588,9 @@ const createNotification = defineTool({
     const rule = await inBucketQueue(bucket, async () => {
       const current = await s3.getBucketNotifications(bucket);
       const rules = toNotificationRules(current);
-      const parsed = notificationSchema(rules.map(notificationRuleId), rules).parse(values);
+      const parsed = withRuleId(
+        notificationSchema(rules.map(notificationRuleId), rules).parse(values),
+      );
       await s3.saveBucketNotifications(
         bucket,
         toNotificationConfiguration([...rules, parsed], current),

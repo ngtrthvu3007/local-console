@@ -371,7 +371,9 @@ describe("S3 tools", () => {
       EventBridgeConfiguration: {},
     });
     const unnamed = await run("s3_create_notification", create, {});
-    expect(JSON.parse(unnamed.result.content[0].text).id).toBe(QUEUE_ARN);
+    const { id } = JSON.parse(unnamed.result.content[0].text);
+    expect(id).not.toBe(QUEUE_ARN);
+    expect(unnamed.saved).toMatchObject({ QueueConfigurations: [{ Id: id }] });
   });
 
   it("checks a new rule against the real rules of the bucket", async () => {

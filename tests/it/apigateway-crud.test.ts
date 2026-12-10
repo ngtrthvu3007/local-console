@@ -8,9 +8,13 @@ import {
 import { ApiGatewayV2Client, GetIntegrationsCommand } from "@aws-sdk/client-apigatewayv2";
 import { DeleteFunctionCommand, GetPolicyCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import {
+  AdminCreateUserCommand,
+  AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
+  CreateUserPoolClientCommand,
   CreateUserPoolCommand,
   DeleteUserPoolCommand,
+  InitiateAuthCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { API_TYPES, type ApiType } from "../../core/src/services/apigateway/apis.ts";
 import { testInvokeUrl, webSocketUrl } from "../../core/src/services/apigateway/invokeUrl.ts";
@@ -40,6 +44,7 @@ import {
 } from "./helpers.ts";
 
 const STAGE = "test";
+const PASSWORD = "Passw0rd!Passw0rd!";
 
 const WS_WAIT_MS = 5000;
 
@@ -539,30 +544,91 @@ describe("authorizers", () => {
     expect(method?.authorizerId).toBeFalsy();
   });
 
-  // Floci rejects patching /providerARNs: the pool is locked when editing
-  it("a Cognito authorizer can be created and renamed, keeping its pool", async () => {
+  it("a Cognito authorizer can be renamed and moved to another user pool", async () => {
     const cognito = new CognitoIdentityProviderClient(viaConsole(region));
-    const { UserPool } = await cognito.send(
-      new CreateUserPoolCommand({ PoolName: uniqueName("apigw-crud-pool") }),
-    );
-    const poolId = UserPool!.Id!;
+    const poolIds: string[] = [];
+    const poolWithToken = async () => {
+      const { UserPool } = await cognito.send(
+        new CreateUserPoolCommand({ PoolName: uniqueName("apigw-crud-pool") }),
+      );
+      const poolId = UserPool!.Id!;
+      poolIds.push(poolId);
+      const { UserPoolClient } = await cognito.send(
+        new CreateUserPoolClientCommand({
+          UserPoolId: poolId,
+          ClientName: uniqueName("client"),
+          ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
+        }),
+      );
+      const username = uniqueName("user");
+      await cognito.send(
+        new AdminCreateUserCommand({
+          UserPoolId: poolId,
+          Username: username,
+          TemporaryPassword: PASSWORD,
+          MessageAction: "SUPPRESS",
+        }),
+      );
+      await cognito.send(
+        new AdminSetUserPasswordCommand({
+          UserPoolId: poolId,
+          Username: username,
+          Password: PASSWORD,
+          Permanent: true,
+        }),
+      );
+      const { AuthenticationResult } = await cognito.send(
+        new InitiateAuthCommand({
+          ClientId: UserPoolClient!.ClientId,
+          AuthFlow: "USER_PASSWORD_AUTH",
+          AuthParameters: { USERNAME: username, PASSWORD },
+        }),
+      );
+      return { poolId, token: AuthenticationResult!.IdToken! };
+    };
     try {
-      const api = await createApi(API_TYPES.rest);
-      const values = authorizerValues({ type: "COGNITO_USER_POOLS", poolId });
+      const first = await poolWithToken();
+      const second = await poolWithToken();
+      const backend = await replying("inside");
+      const { api, root } = await restApiWithStage();
+      const values = authorizerValues({ type: "COGNITO_USER_POOLS", poolId: first.poolId });
       const { authorizerId } = await apigateway.createAuthorizer(api, API_TYPES.rest, values);
       const created = await authorizerRow(api, authorizerId);
-      expect(created?.providerArns).toEqual([cognitoPoolArn(region, poolId)]);
+      expect(created?.providerArns).toEqual([cognitoPoolArn(region, first.poolId)]);
+      await apigateway.saveMethod(
+        api.apiId,
+        root,
+        lambdaMethod("GET", backend.arn),
+        { authorizationType: "COGNITO_USER_POOLS", authorizerId },
+        true,
+      );
+      const status = async (token: string) =>
+        (await invoke(api.apiId, STAGE, "/", { headers: { Authorization: token } })).status;
 
       await apigateway.updateAuthorizer(api, API_TYPES.rest, created!, {
         ...values,
         name: "renamed",
       });
-      expect(await authorizerRow(api, authorizerId)).toMatchObject({
+      const renamed = await authorizerRow(api, authorizerId);
+      expect(renamed).toMatchObject({
         name: "renamed",
-        providerArns: [cognitoPoolArn(region, poolId)],
+        providerArns: [cognitoPoolArn(region, first.poolId)],
       });
+      expect(await status(first.token)).toBe(200);
+
+      await apigateway.updateAuthorizer(api, API_TYPES.rest, renamed!, {
+        ...values,
+        name: "renamed",
+        poolId: second.poolId,
+      });
+      expect((await authorizerRow(api, authorizerId))?.providerArns).toEqual([
+        cognitoPoolArn(region, second.poolId),
+      ]);
+      expect(await status(second.token)).toBe(200);
+      expect(await status(first.token)).toBe(401);
     } finally {
-      await cognito.send(new DeleteUserPoolCommand({ UserPoolId: poolId })).catch(() => {});
+      for (const poolId of poolIds)
+        await cognito.send(new DeleteUserPoolCommand({ UserPoolId: poolId })).catch(() => {});
     }
   });
 

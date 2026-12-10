@@ -5,11 +5,13 @@ import { addTrigger } from "#services/lambda/operations/triggers.ts";
 import {
   NO_INVOKE_PERMISSION,
   apigatewayTriggerRows,
+  s3Row,
   statesInvoking,
 } from "#services/lambda/triggerRows.ts";
 import { functionNameOfArn, mappingSourceOf } from "#services/lambda/helpers.ts";
 import { DEFAULT_MAPPING_OPTIONS } from "#services/lambda/mappingOptions.ts";
 import { triggerSchema } from "#services/lambda/schemas.ts";
+import type { NotificationRule } from "#services/s3/notificationRules.ts";
 
 const PREFIX = "ap-southeast-1:000000000000";
 
@@ -139,6 +141,25 @@ describe("apigatewayTriggerRows with integrations", () => {
       ["$default", undefined],
       ["GET /items/{id}", undefined],
     ]);
+  });
+});
+
+describe("s3Row", () => {
+  const rule: NotificationRule = {
+    id: "on-upload",
+    destination: "lambda",
+    arn: `arn:aws:lambda:${PREFIX}:function:resize`,
+    events: ["s3:ObjectCreated:*"],
+  };
+
+  it("builds the id from the rule's id, keeping the bucket second", () => {
+    const { id } = s3Row("uploads", rule, 3);
+    expect(id).toBe("s3:uploads:on-upload");
+    expect(id.split(":")[1]).toBe("uploads");
+  });
+
+  it("falls back to the position for a rule without an id", () => {
+    expect(s3Row("uploads", { ...rule, id: "" }, 3).id).toBe("s3:uploads:3");
   });
 });
 
