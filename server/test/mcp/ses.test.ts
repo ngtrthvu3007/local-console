@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { APP_DATA_WARNING } from "../../src/mcp/constants.ts";
 import { SES_TOOLS } from "../../src/mcp/tools/ses.ts";
 
@@ -7,6 +8,14 @@ const namesWith = (hint: "readOnlyHint" | "destructiveHint") =>
   SES_TOOLS.tools.filter((candidate) => candidate.annotations[hint]).map((item) => item.name);
 
 describe("SES tools", () => {
+  it("describes the fields of ses_put_event_destination and gives an example", () => {
+    const destination = tool("ses_put_event_destination");
+    const { properties } = z.toJSONSchema(destination.inputSchema, { io: "input" }) as any;
+    for (const field of ["eventTypes", "arn", "configurationSet"])
+      expect(properties[field].description, field).toBeTruthy();
+    expect(destination.description).toContain("Example:");
+  });
+
   it("has the 13 tools of the spec", () => {
     expect(SES_TOOLS.tools.map((item) => item.name)).toEqual([
       "ses_read_email",

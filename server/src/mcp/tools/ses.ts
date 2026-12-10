@@ -31,7 +31,11 @@ import {
 const readMethod = z.enum([LIST_METHOD, "get"]);
 const names = (label: string) =>
   z.array(z.string().trim().min(1)).min(1).describe(`${label} names.`);
-const configurationSetName = z.string().trim().min(1, "Enter a configuration set name.");
+const configurationSetName = z
+  .string()
+  .trim()
+  .min(1, "Enter a configuration set name.")
+  .describe("Configuration set name.");
 
 const emailUrl = ({ consoleUrl }: ToolContext, id?: string) =>
   consoleUrl(withQuery(sesRoutes.mailbox, { [SEARCH_PARAMS.email]: id }));
@@ -261,7 +265,7 @@ const createConfigurationSet = defineTool({
 const putEventDestination = defineTool({
   name: "ses_put_event_destination",
   description:
-    "Creates or replaces an event destination of an SES configuration set: an SNS topic (kind sns) or the default event bus (kind eventbus) that receives the chosen event types. A destination with the same name is replaced.",
+    'Creates or replaces an event destination of an SES configuration set: an SNS topic (kind sns) or the default event bus (kind eventbus) that receives the chosen event types. A destination with the same name is replaced. Example: {"configurationSet":"orders","name":"to-sns","eventTypes":["SEND","BOUNCE"],"kind":"sns","arn":"arn:aws:sns:us-east-1:000000000000:mail-events"}',
   inputSchema: formInput(addDestinationSchema, ADD_DESTINATION_DEFAULTS, {
     configurationSet: configurationSetName,
   }),

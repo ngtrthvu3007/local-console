@@ -8,13 +8,7 @@ import {
   McpServer,
 } from "@modelcontextprotocol/server";
 import { HTTP_BAD_REQUEST, ROUTES } from "../constants.ts";
-import {
-  GROUP_SEPARATOR,
-  MCP_QUERY,
-  MCP_SERVER_NAME,
-  MCP_SERVER_VERSION,
-  QUERY_TRUE,
-} from "./constants.ts";
+import { GROUP_SEPARATOR, MCP_QUERY, MCP_SERVER_NAME, QUERY_TRUE } from "./constants.ts";
 import { McpQueryError, selectTools, type ToolFilter } from "./registry.ts";
 import type { Services } from "./services.ts";
 
@@ -35,7 +29,7 @@ function parseMcpQuery(query: Request["query"]): ToolFilter {
 
 // Stateless: each request builds a new McpServer with only the tools the URL selects. createMcpHandler
 // serves both 2026-07-28 and 2025 protocol clients (GET / DELETE of an old session get 405)
-export function mcpRouter(services: Services): Router {
+export function mcpRouter(services: Services, version: string): Router {
   const router = Router();
 
   router.all(
@@ -59,7 +53,7 @@ export function mcpRouter(services: Services): Router {
       const origin = `${request.protocol}://${request.get("host")}`;
       const context = { services, consoleUrl: (path: string) => `${origin}${path}` };
       const handler = createMcpHandler(() => {
-        const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION });
+        const server = new McpServer({ name: MCP_SERVER_NAME, version });
         for (const tool of tools) tool.register(server, context);
         return server;
       });

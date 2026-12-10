@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { SQS_TOOLS } from "../../src/mcp/tools/sqs.ts";
 
 const tool = (name: string) => SQS_TOOLS.tools.find((candidate) => candidate.name === name)!;
@@ -10,6 +11,28 @@ const messagesOf = (name: string, input: unknown) =>
     .error?.issues.map((issue) => issue.message);
 
 describe("SQS tools", () => {
+  it("accepts numbers for number fields", () => {
+    const schema = z.toJSONSchema(tool("sqs_update_queue").inputSchema, { io: "input" }) as any;
+    expect(schema.properties.settings.properties.visibilityTimeout.type).toEqual(
+      expect.arrayContaining(["string", "number"]),
+    );
+  });
+
+  it("describes the nested fields of sqs_add_trigger and gives an example", () => {
+    const schema = z.toJSONSchema(tool("sqs_add_trigger").inputSchema, { io: "input" }) as any;
+    expect(schema.properties.filterPatterns.items.properties.pattern.description).toContain(
+      '{"body":',
+    );
+    expect(schema.properties.functionName.description).toBeTruthy();
+    expect(tool("sqs_add_trigger").description).toContain("Example:");
+  });
+
+  it("says which unit maxMessageSizeKiB uses", () => {
+    expect(tool("sqs_update_queue").description).toContain(
+      "maxMessageSizeKiB is in KiB; sqs_read_queue returns maxMessageSize in bytes.",
+    );
+  });
+
   it("has the 11 tools of the spec", () => {
     expect(SQS_TOOLS.tools.map((item) => item.name)).toEqual([
       "sqs_read_queue",

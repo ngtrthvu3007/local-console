@@ -2,12 +2,26 @@ import type {
   EventSourceMappingConfiguration,
   FunctionConfiguration,
 } from "@aws-sdk/client-lambda";
+import type { z } from "zod";
+import { CODE_TEMPLATES, inlineLanguageOf } from "./codeTemplates.ts";
+import type { ConfigurationChanges, CreateFunctionInput } from "./operations/functions.ts";
+import type {
+  createFunctionSchema,
+  environmentSchema,
+  generalConfigurationSchema,
+} from "./schemas.ts";
+import type { MappingSource } from "./mappingOptions.ts";
+import { zipPackage } from "./zipArchive.ts";
 import { ARN_SEPARATOR, lastArnPart } from "#shared/utils/arn.ts";
 import { NOT_AVAILABLE } from "#shared/constants.ts";
 import {
   DYNAMODB_ARN_PATTERN,
+  EDITABLE_SOURCES,
+  INLINE_EDIT_MAX_BYTES,
   KINESIS_ARN_PATTERN,
   LOG_GROUP_PREFIX,
+  NOT_EDITABLE_MESSAGE,
+  PACKAGE_TYPE_ZIP,
   type TriggerRowSource,
 } from "./constants.ts";
 
@@ -36,3 +50,52 @@ export function mappingSourceOf(arn: string): { source: TriggerRowSource; resour
   if (KINESIS_ARN_PATTERN.test(arn)) return { source: "kinesis", resource: streamNameOf(arn) };
   return { source: "sqs", resource: lastArnPart(arn) };
 }
+
+export function assertEditable(source: TriggerRowSource): asserts source is MappingSource {
+  if (!EDITABLE_SOURCES.includes(source)) throw new Error(NOT_EDITABLE_MESSAGE);
+}
+
+export const canEditInline = (configuration: FunctionConfiguration) =>
+  configuration.PackageType === PACKAGE_TYPE_ZIP &&
+  Boolean(inlineLanguageOf(configuration.Runtime)) &&
+  (configuration.CodeSize ?? 0) <= INLINE_EDIT_MAX_BYTES;
+
+const variablesOf = (entries: readonly { key: string; value: string }[]) =>
+  Object.fromEntries(entries.map((entry) => [entry.key, entry.value]));
+
+export function toCreateFunctionInput({
+  name,
+  runtime,
+  memory,
+  timeout,
+  environment,
+}: z.output<typeof createFunctionSchema>): CreateFunctionInput {
+  const template = CODE_TEMPLATES[inlineLanguageOf(runtime) ?? "javascript"];
+  return {
+    name,
+    runtime,
+    memory,
+    timeout,
+    handler: template.handler,
+    zipFile: zipPackage({}, { [template.fileName]: template.code }),
+    environment: environment.length ? variablesOf(environment) : undefined,
+  };
+}
+
+export const toGeneralChanges = (
+  values: z.output<typeof generalConfigurationSchema>,
+): ConfigurationChanges => ({
+  Description: values.description,
+  MemorySize: values.memory,
+  Timeout: values.timeout,
+  Runtime: values.runtime as FunctionConfiguration["Runtime"],
+  Handler: values.handler,
+});
+
+export const toEnvironmentChanges = (
+  { entries, kmsKeyArn }: z.output<typeof environmentSchema>,
+  current: FunctionConfiguration,
+): ConfigurationChanges => ({
+  Environment: { Variables: variablesOf(entries) },
+  ...(kmsKeyArn === (current.KMSKeyArn ?? "") ? {} : { KMSKeyArn: kmsKeyArn }),
+});

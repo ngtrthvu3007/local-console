@@ -7,6 +7,7 @@ import {
   isDuplicateAt,
   isWholeNumberIn,
   nameText,
+  numericText,
   wholeNumberIn,
   issueAdder,
   type AddIssue,
@@ -27,6 +28,8 @@ import {
   RUNTIMES,
   S3_TRIGGER_EVENTS,
   SQS_BATCH_SIZE,
+  DEFAULT_RUNTIME,
+  DEFAULT_STARTING_POSITION,
   STARTING_POSITIONS,
   STREAM_BATCH_SIZE,
   STREAM_RECORD_AGE_SECONDS,
@@ -35,7 +38,11 @@ import {
   TRIGGER_SOURCES,
 } from "./constants.ts";
 
-import type { MappingOptions, MappingSource } from "./mappingOptions.ts";
+import {
+  DEFAULT_MAPPING_OPTIONS,
+  type MappingOptions,
+  type MappingSource,
+} from "./mappingOptions.ts";
 
 const memorySchema = wholeNumberIn(MEMORY_LIMITS_MB, "MB");
 const timeoutSchema = wholeNumberIn(TIMEOUT_LIMITS_SECONDS, "seconds");
@@ -83,6 +90,13 @@ export const createFunctionSchema = z.object({
   environment: environmentEntriesSchema,
 });
 
+export const CREATE_FUNCTION_DEFAULTS = {
+  runtime: DEFAULT_RUNTIME,
+  memory: String(MEMORY_LIMITS_MB.default),
+  timeout: String(TIMEOUT_LIMITS_SECONDS.default),
+  environment: [],
+} satisfies Omit<z.input<typeof createFunctionSchema>, "name">;
+
 export const generalConfigurationSchema = z.object({
   description: z
     .string()
@@ -104,10 +118,14 @@ const startingPositionSchema = enumOfKeys(STARTING_POSITIONS);
 const streamBatchSizeSchema = wholeNumberIn(STREAM_BATCH_SIZE, "records");
 
 export const mappingOptionsShape = {
-  filterPatterns: z.array(z.object({ pattern: z.string() })),
+  filterPatterns: z.array(
+    z.object({
+      pattern: z.string().describe('JSON filter pattern, e.g. {"body":{"level":["high"]}}'),
+    }),
+  ),
   reportBatchFailures: z.boolean(),
-  retryAttempts: z.string().trim(),
-  maxRecordAge: z.string().trim(),
+  retryAttempts: numericText(),
+  maxRecordAge: numericText(),
   onFailureKind: z.enum(ON_FAILURE_KIND_IDS),
   onFailureArn: z.string(),
 };
@@ -161,7 +179,7 @@ export const triggerSchema = z
     table: z.string(),
     stream: z.string(),
     startingPosition: startingPositionSchema,
-    batchSize: z.string().trim(),
+    batchSize: numericText(),
     enabled: z.boolean(),
     ...mappingOptionsShape,
   })
@@ -190,6 +208,21 @@ export const triggerSchema = z
     if (!batchSize.success) addIssue(["batchSize"], batchSize.error.issues[0].message);
     mappingOptionsIssues("sqs", values, addIssue);
   });
+
+export const ADD_TRIGGER_DEFAULTS = {
+  source: "s3",
+  bucket: "",
+  events: [S3_TRIGGER_EVENTS[0]],
+  prefix: "",
+  suffix: "",
+  queueArn: "",
+  table: "",
+  stream: "",
+  startingPosition: DEFAULT_STARTING_POSITION,
+  batchSize: String(SQS_BATCH_SIZE.default),
+  enabled: true,
+  ...DEFAULT_MAPPING_OPTIONS,
+} satisfies z.input<typeof triggerSchema>;
 
 export const streamTriggerSchema = z
   .object({

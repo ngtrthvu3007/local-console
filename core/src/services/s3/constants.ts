@@ -173,13 +173,14 @@ export const SSE_KMS_ALGORITHM = "aws:kms";
 export const SSE_LABELS: Record<string, string> = { AES256: "SSE-S3", "aws:kms": "SSE-KMS" };
 export const S3_KEY_SERVICE = "s3";
 export const TRANSFER_INTO_SOURCE_MESSAGE = "Pick a destination outside the selected folders.";
+export const BLOCK_PUBLIC_ACCESS_NOTE =
+  "JSON policy that grants or denies access to this bucket and its objects. As on AWS, a new bucket rejects public policies like the example (AccessDenied) until its Block Public Access settings are deleted with the CLI or SDK (DeletePublicAccessBlock).";
 export const UPLOAD_ENCRYPTION = { bucketDefault: "bucket-default", sseKms: "sse-kms" } as const;
 
 export const S3_CLIENT_OPTIONS = {
   forcePathStyle: true,
   followRegionRedirects: true,
   requestHandler: { cache: "no-store" },
-  /** No automatic checksums, so pre-signed PUTs via curl need no checksum header. */
   requestChecksumCalculation: "WHEN_REQUIRED",
   responseChecksumValidation: "WHEN_REQUIRED",
 } as const;

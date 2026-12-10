@@ -9,6 +9,7 @@ import {
   CREATE_BUCKET_DEFAULTS,
   createBucketSchema,
   createFolderSchema,
+  BLOCK_PUBLIC_ACCESS_NOTE,
   describeLifecycleActions,
   ENCRYPTION_TYPES,
   LIFECYCLE_DEFAULTS,
@@ -37,14 +38,16 @@ import {
   versioningSchema,
   withoutTrailingDelimiter,
 } from "@localconsole/core/s3";
-import { FLOCI_ACCOUNT_ID, isNotFoundError } from "@localconsole/core/shared";
+import { errorMessage, FLOCI_ACCOUNT_ID, isNotFoundError } from "@localconsole/core/shared";
+import { inBucketQueue } from "../bucketQueue.ts";
 import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_FILE_BYTES } from "../constants.ts";
 import { formInput, pageShape, requiredUnlessList } from "../input.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup, UPDATES } from "../tool.ts";
 
+const ACCESS_DENIED_ERROR = "AccessDenied";
+
 const bucketName = z.string().trim().min(1, "Enter a bucket name.").describe("Bucket name.");
-/** Not trimmed: an S3 key can start or end with a space. */
 const objectKey = z.string().min(1, "Enter an object key.").describe("Full object key.");
 
 const NOTIFICATION_ARN_EXAMPLES = Object.entries(NOTIFICATION_DESTINATIONS)
@@ -59,7 +62,6 @@ interface ObjectLocation {
   key: string;
 }
 
-/** A HEAD 404 has no body, so the SDK says only "NotFound: UnknownError"; name the missing object. */
 async function whenObjectExists<T>(
   { bucket, key }: ObjectLocation,
   request: () => Promise<T>,
@@ -69,23 +71,6 @@ async function whenObjectExists<T>(
   } catch (error) {
     if (isNotFoundError(error)) throw new Error(`Object ${key} doesn't exist in bucket ${bucket}.`);
     throw error;
-  }
-}
-
-const bucketQueues = new Map<string, Promise<void>>();
-
-/** Parallel read-then-save calls on one bucket (config, rules, object metadata) would both read the old state, and the second save would drop the first change. */
-async function inBucketQueue<T>(bucket: string, task: () => Promise<T>): Promise<T> {
-  const result = (bucketQueues.get(bucket) ?? Promise.resolve()).then(task);
-  const tail = result.then(
-    () => undefined,
-    () => undefined,
-  );
-  bucketQueues.set(bucket, tail);
-  try {
-    return await result;
-  } finally {
-    if (bucketQueues.get(bucket) === tail) bucketQueues.delete(bucket);
   }
 }
 
@@ -105,8 +90,6 @@ const kmsKeyNeedsSseKms =
 
 const fileTooLarge = (consoleUrl: string) =>
   new Error(`File is too large for MCP, use the console: ${consoleUrl}`);
-
-// -- s3_read_bucket --
 
 interface Paging {
   limit?: number;
@@ -209,8 +192,6 @@ const readBucket = defineTool({
   },
 });
 
-// -- s3_read_object --
-
 const readObject = defineTool({
   name: "s3_read_object",
   description: `Reads the objects of an S3 bucket. method list: folders and objects under prefix whose name starts with search (showVersions adds every version and delete marker); get: metadata and tags of one object; history: every version and delete marker of one key, newest first. To read the content, use s3_get_object. ${APP_DATA_WARNING}`,
@@ -263,8 +244,6 @@ const readObject = defineTool({
   },
 });
 
-// -- s3_get_object --
-
 const getObject = defineTool({
   name: "s3_get_object",
   description: `Reads the content of an S3 object. Text and JSON come back as text (cut with truncated: true when long); other files come back as base64, up to ${MCP_MAX_FILE_BYTES} bytes. A bigger file is refused with a console link. ${APP_DATA_WARNING}`,
@@ -294,8 +273,6 @@ const getObject = defineTool({
     });
   },
 });
-
-// -- s3_put_object --
 
 const putObject = defineTool({
   name: "s3_put_object",
@@ -327,8 +304,6 @@ const putObject = defineTool({
   },
 });
 
-// -- s3_create_folder --
-
 const createFolder = defineTool({
   name: "s3_create_folder",
   description: `Creates an empty folder marker in an S3 bucket, like Create folder in the console, so the console shows the prefix. prefix is the folder to create it in (ending with ${PATH_DELIMITER}); name can't contain ${PATH_DELIMITER}.`,
@@ -349,8 +324,6 @@ const createFolder = defineTool({
     return ok({ key }, context.consoleUrl(s3Routes.bucket(bucket, { prefix: folder })));
   },
 });
-
-// -- s3_delete_object --
 
 const deleteObject = defineTool({
   name: "s3_delete_object",
@@ -380,8 +353,6 @@ const deleteObject = defineTool({
     );
   },
 });
-
-// -- s3_transfer_object --
 
 const RENAME_WITH_DESTINATION_MESSAGE =
   "newName renames in place: leave destinationBucket, destinationFolder and move out.";
@@ -456,8 +427,6 @@ const transferObject = defineTool({
   },
 });
 
-// -- s3_update_object --
-
 const updateObject = defineTool({
   name: "s3_update_object",
   description:
@@ -500,8 +469,6 @@ const updateObject = defineTool({
   },
 });
 
-// -- s3_restore_version --
-
 const restoreVersion = defineTool({
   name: "s3_restore_version",
   description:
@@ -521,8 +488,6 @@ const restoreVersion = defineTool({
   },
 });
 
-// -- s3_create_bucket --
-
 const createBucket = defineTool({
   name: "s3_create_bucket",
   description: `Creates an S3 bucket, like Create bucket in the console. encryption sse-kms sets SSE-KMS as the default encryption with kmsKeyId (empty = the AWS managed key aws/s3).`,
@@ -537,8 +502,6 @@ const createBucket = defineTool({
     return ok({ name: values.name }, context.consoleUrl(s3Routes.bucket(values.name)));
   },
 });
-
-// -- s3_delete_bucket --
 
 const deleteBucket = defineTool({
   name: "s3_delete_bucket",
@@ -555,12 +518,9 @@ const deleteBucket = defineTool({
   },
 });
 
-// -- s3_update_bucket --
-
 const updateBucket = defineTool({
   name: "s3_update_bucket",
-  description:
-    "Changes the settings of an S3 bucket, like the Properties and Permissions tabs in the console. Only the fields sent change. versioning turns versioning on (Enabled) or suspends it (Suspended); a bucket can't go back to never versioned. cors replaces the CORS rules; null deletes them. tags replaces all tags of the bucket ([] removes them all). policy sets the bucket policy as a JSON object with Version and Statement; null deletes it. Floci only stores the policy and doesn't enforce it. eventBridge true or false turns Amazon EventBridge notifications on or off and keeps the notification rules; like s3_create_notification, S3 refuses a change while a rule has a missing target.",
+  description: `Changes the settings of an S3 bucket, like the Properties and Permissions tabs in the console. Only the fields sent change. versioning turns versioning on (Enabled) or suspends it (Suspended); a bucket can't go back to never versioned. cors replaces the CORS rules; null deletes them. tags replaces all tags of the bucket ([] removes them all). policy sets the bucket policy as a JSON object with Version and Statement; null deletes it. ${BLOCK_PUBLIC_ACCESS_NOTE} eventBridge true or false turns Amazon EventBridge notifications on or off and keeps the notification rules; like s3_create_notification, S3 refuses a change while a rule has a missing target.`,
   inputSchema: z
     .strictObject({
       bucket: bucketName,
@@ -591,7 +551,11 @@ const updateBucket = defineTool({
     if (versioning !== undefined) await s3.setVersioning(bucket, versioning.status);
     if (cors !== undefined) await s3.saveBucketCors(bucket, cors);
     if (tags !== undefined) await s3.saveBucketTags(bucket, tags);
-    if (policy !== undefined) await s3.saveBucketPolicy(bucket, policy && JSON.stringify(policy));
+    if (policy !== undefined)
+      await s3.saveBucketPolicy(bucket, policy && JSON.stringify(policy)).catch((error) => {
+        if ((error as Error).name !== ACCESS_DENIED_ERROR) throw error;
+        throw new Error(`${errorMessage(error)}. ${BLOCK_PUBLIC_ACCESS_NOTE}`);
+      });
     const propertiesSent = [versioning, tags, eventBridge].some((value) => value !== undefined);
     return ok(
       {
@@ -610,8 +574,6 @@ const updateBucket = defineTool({
     );
   },
 });
-
-// -- s3_create_notification --
 
 const createNotification = defineTool({
   name: "s3_create_notification",
@@ -638,8 +600,6 @@ const createNotification = defineTool({
     );
   },
 });
-
-// -- s3_delete_notification --
 
 const deleteNotification = defineTool({
   name: "s3_delete_notification",
@@ -668,8 +628,6 @@ const deleteNotification = defineTool({
   },
 });
 
-// -- s3_create_lifecycle_rule --
-
 const createLifecycleRule = defineTool({
   name: "s3_create_lifecycle_rule",
   description:
@@ -691,8 +649,6 @@ const createLifecycleRule = defineTool({
     );
   },
 });
-
-// -- s3_delete_lifecycle_rule --
 
 const deleteLifecycleRule = defineTool({
   name: "s3_delete_lifecycle_rule",

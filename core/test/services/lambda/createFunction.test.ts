@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CreateFunctionCommand, LambdaClient } from "@aws-sdk/client-lambda";
+import { CreateFunctionCommand, LambdaClient, ListFunctionsCommand } from "@aws-sdk/client-lambda";
 import { createFunction } from "#services/lambda/operations/functions.ts";
 import { createFunctionSchema } from "#services/lambda/schemas.ts";
 
@@ -12,17 +12,36 @@ const INPUT = {
   zipFile: new Uint8Array(),
 } as const;
 
-async function sentInput(environment?: Record<string, string>) {
+function clientWith(functionNames: string[]) {
   const lambda = new LambdaClient({ region: "us-east-1" });
-  const spy = vi.spyOn(lambda, "send").mockResolvedValue({} as never);
+  const spy = vi
+    .spyOn(lambda, "send")
+    .mockImplementation(async (command) =>
+      command instanceof ListFunctionsCommand
+        ? { Functions: functionNames.map((FunctionName) => ({ FunctionName })) }
+        : {},
+    );
+  return { lambda, spy };
+}
+
+async function sentInput(environment?: Record<string, string>) {
+  const { lambda, spy } = clientWith([]);
   await createFunction(lambda, { ...INPUT, environment });
 
-  const command = spy.mock.calls[0][0];
+  const command = spy.mock.calls.map(([sent]) => sent).at(-1);
   expect(command).toBeInstanceOf(CreateFunctionCommand);
   return (command as CreateFunctionCommand).input;
 }
 
 describe("createFunction", () => {
+  it("refuses a name that is taken", async () => {
+    const { lambda, spy } = clientWith(["orders"]);
+    await expect(createFunction(lambda, INPUT)).rejects.toThrow(
+      "A function named orders already exists.",
+    );
+    expect(spy.mock.calls.some(([sent]) => sent instanceof CreateFunctionCommand)).toBe(false);
+  });
+
   it("sends the environment variables", async () => {
     expect((await sentInput({ STAGE: "local" })).Environment).toEqual({
       Variables: { STAGE: "local" },

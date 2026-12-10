@@ -8,6 +8,7 @@ import {
 import { API_VERSIONS } from "#services/apigateway/paths.ts";
 import type { ApiGatewayService } from "#services/apigateway/service.ts";
 import type { CognitoService } from "#services/cognito/service.ts";
+import type { DynamoDbService } from "#services/dynamodb/service.ts";
 import type { EventBridgeService } from "#services/eventbridge/service.ts";
 import {
   listBucketRules,
@@ -24,6 +25,7 @@ import type { StepFunctionsService } from "#services/stepfunctions/service.ts";
 import { isArnOrQualified } from "#shared/utils/arn.ts";
 import type { TriggerFormOutput } from "#services/lambda/schemas.ts";
 import type { LambdaService } from "#services/lambda/service.ts";
+import { STREAM_OFF } from "#services/lambda/constants.ts";
 import {
   apigatewayTriggerRows,
   cognitoRow,
@@ -48,9 +50,10 @@ export interface TriggerServices {
   apigateway: ApiGatewayService;
   secrets: SecretsService;
   stepfunctions: StepFunctionsService;
+  dynamodb: Pick<DynamoDbService, "getTable">;
 }
 
-export type AddTriggerInput = TriggerFormOutput & { streamArn?: string };
+export type AddTriggerInput = TriggerFormOutput;
 
 export interface FunctionRef {
   name: string;
@@ -163,8 +166,15 @@ export async function listTriggers(
 }
 
 // Unlike AWS, Floci needs no AddPermission: S3, SQS and DynamoDB invoke the function without a policy
+async function streamArnOfTable(dynamodb: TriggerServices["dynamodb"], table: string) {
+  const { LatestStreamArn, StreamSpecification } = await dynamodb.getTable(table);
+  if (!LatestStreamArn || !StreamSpecification?.StreamEnabled)
+    throw new Error(`${table}: ${STREAM_OFF}.`);
+  return LatestStreamArn;
+}
+
 export async function addTrigger(
-  { lambda, s3 }: Pick<TriggerServices, "lambda" | "s3">,
+  { lambda, s3, dynamodb }: Pick<TriggerServices, "lambda" | "s3" | "dynamodb">,
   { name, arn }: FunctionRef,
   values: AddTriggerInput,
 ) {
@@ -189,7 +199,10 @@ export async function addTrigger(
     return lambda.createStreamTrigger({
       ...values,
       functionName: name,
-      streamArn: values.streamArn ?? "",
+      streamArn:
+        values.source === "kinesis"
+          ? values.stream
+          : await streamArnOfTable(dynamodb, values.table),
       batchSize: Number(values.batchSize),
     });
   }
