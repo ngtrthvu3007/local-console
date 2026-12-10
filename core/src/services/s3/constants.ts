@@ -47,7 +47,6 @@ export const DOWNLOAD_URL_LIFETIME_SECONDS = 5 * SECONDS_PER_MINUTE;
 /** Browsers block downloads fired too quickly. */
 export const DOWNLOAD_SPACING_MS = 0.4 * MILLISECONDS_PER_SECOND;
 
-// Pre-signed URL
 export const PRESIGN_SIGNATURE_NOTE =
   "Floci checks the expiry but not the signature, unless it runs with FLOCI_AUTH_VALIDATE_SIGNATURES=true.";
 export const PRESIGN_EXPIRY_OPTIONS = [

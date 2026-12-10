@@ -11,6 +11,7 @@ import {
 } from "@aws-sdk/client-cloudwatch-logs";
 import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
+  ACCOUNT_ID,
   CONSOLE_URL,
   FUNCTION_TIMEOUT_SECONDS,
   consoleConfig,
@@ -871,7 +872,7 @@ describe("S3 bucket tags and policy", () => {
       },
     ],
   });
-  const policy = policyFor({ AWS: "arn:aws:iam::000000000000:root" });
+  const policy = policyFor({ AWS: `arn:aws:iam::${ACCOUNT_ID}:root` });
 
   afterAll(async () => {
     await call("s3_delete_bucket", { bucket, emptyFirst: true });
