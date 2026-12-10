@@ -50,7 +50,7 @@ export interface TriggerServices {
   apigateway: ApiGatewayService;
   secrets: SecretsService;
   stepfunctions: StepFunctionsService;
-  dynamodb: DynamoDbService;
+  dynamodb: Pick<DynamoDbService, "getTable">;
 }
 
 export type AddTriggerInput = TriggerFormOutput;
@@ -166,7 +166,7 @@ export async function listTriggers(
 }
 
 // Unlike AWS, Floci needs no AddPermission: S3, SQS and DynamoDB invoke the function without a policy
-async function streamArnOfTable(dynamodb: DynamoDbService, table: string) {
+async function streamArnOfTable(dynamodb: TriggerServices["dynamodb"], table: string) {
   const { LatestStreamArn, StreamSpecification } = await dynamodb.getTable(table);
   if (!LatestStreamArn || !StreamSpecification?.StreamEnabled)
     throw new Error(`${table}: ${STREAM_OFF}.`);

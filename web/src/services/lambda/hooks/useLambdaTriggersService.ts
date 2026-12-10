@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { createLambdaTriggersService } from "@localconsole/core/lambda";
+import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useApiGatewayService } from "../../apigateway/hooks/useApiGatewayService.ts";
 import { useCognitoService } from "../../cognito/hooks/useCognitoService.ts";
-import { useDynamoDbService } from "../../dynamodb/hooks/useDynamoDbService.ts";
 import { useEventBridgeService } from "../../eventbridge/hooks/useEventBridgeService.ts";
 import { useS3Service } from "../../s3/hooks/useS3Service.ts";
 import { useSecretsService } from "../../secretsmanager/hooks/useSecretsService.ts";
@@ -19,7 +19,14 @@ export function useLambdaTriggersService() {
   const apigateway = useApiGatewayService();
   const secrets = useSecretsService();
   const stepfunctions = useStepFunctionsService();
-  const dynamodb = useDynamoDbService();
+  const { region } = useLoadedConfig();
+  const dynamodb = useMemo(
+    () => ({
+      getTable: async (table: string) =>
+        (await import("../../dynamodb/tableLookup.ts")).getTableIn(region, table),
+    }),
+    [region],
+  );
 
   return useMemo(
     () =>
