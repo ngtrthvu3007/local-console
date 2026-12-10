@@ -138,13 +138,12 @@ export const DISCONNECT_ROUTE = "$disconnect";
 export const TWO_WAY_LOCKED =
   "Floci keeps replying once this is on. To stop, delete the route and create it again.";
 export const SELECTION_EXPRESSION_REPLIES =
-  "Floci 2.6.0 also replies when the route only has a route selection expression.";
+  "Floci 2.6.0 also replies when the route has a route response selection expression but no route response.";
 export const AUTHORIZER_TYPES_BY_API = {
   REST: [AUTHORIZER_TYPES.token, AUTHORIZER_TYPES.request, AUTHORIZER_TYPES.cognito],
   HTTP: [AUTHORIZER_TYPES.request, AUTHORIZER_TYPES.jwt],
   WebSocket: [AUTHORIZER_TYPES.request],
 } as const;
-export const POOL_LOCKED = "Floci can't change the user pool. Create a new authorizer instead.";
 export const ACCESS_TOKEN_NOTE =
   "Floci 2.6.0 also accepts access tokens; AWS accepts only ID tokens unless the method has OAuth scopes.";
 // Route key HTTP: "<METHOD> <path>"

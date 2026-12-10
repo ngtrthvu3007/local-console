@@ -85,13 +85,22 @@ export async function createAuthorizer(
   return AuthorizerId;
 }
 
-function restPatch(values: AuthorizerValues, fields: ReturnType<typeof fieldsOf>) {
+function restPatch(
+  current: AuthorizerRow,
+  values: AuthorizerValues,
+  fields: ReturnType<typeof fieldsOf>,
+) {
   const operations: PatchOperation[] = [
     { op: "replace", path: "/name", value: values.name },
     { op: "replace", path: "/identitySource", value: fields.sources.join(IDENTITY_LIST_SEPARATOR) },
   ];
   if (fields.authorizerUri) {
     operations.push({ op: "replace", path: "/authorizerUri", value: fields.authorizerUri });
+  }
+  const oldPoolArn = current.providerArns?.[0];
+  if (fields.poolArn && fields.poolArn !== oldPoolArn) {
+    operations.push({ op: "add", path: "/providerARNs", value: fields.poolArn });
+    if (oldPoolArn) operations.push({ op: "remove", path: "/providerARNs", value: oldPoolArn });
   }
   return operations;
 }
@@ -111,7 +120,7 @@ export async function updateAuthorizer(
       new UpdateAuthorizerCommand({
         restApiId: apiId,
         authorizerId: current.id,
-        patchOperations: restPatch(values, fields),
+        patchOperations: restPatch(current, values, fields),
       }),
     );
     return;
