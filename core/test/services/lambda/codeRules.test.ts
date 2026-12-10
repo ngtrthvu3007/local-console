@@ -77,6 +77,16 @@ describe("configuration changes", () => {
     });
   });
 
+  it("sends only the general fields passed", () => {
+    expect(toGeneralChanges({ memory: 256 })).toStrictEqual({
+      Description: undefined,
+      MemorySize: 256,
+      Timeout: undefined,
+      Runtime: undefined,
+      Handler: undefined,
+    });
+  });
+
   it("keeps the current KMS key unless it changes", () => {
     const current = { KMSKeyArn: KEY_ARN };
     const same = environmentSchema.parse({
