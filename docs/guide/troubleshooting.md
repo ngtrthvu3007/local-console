@@ -45,6 +45,20 @@ floci:
 
 If you move Floci's host port, also set `FLOCI_PUBLIC_URL: http://localhost:4567` on the console so **Connect your app** shows the right address ([Configuration](./configuration)).
 
+### EC2 instances disappear when another Floci starts
+
+**Why it happens:** when Floci starts, it removes the containers it thinks an earlier run of its own left behind: EC2 instances it has no record of, and old Lambda and ECS task containers. It knows its containers by its resource namespace and its port inside the container (`4566`), not by the host port. Two Floci instances on the same Docker host without a namespace, such as the console's Floci and your app project's own, look like the same owner, so one removes the other's containers.
+
+**How to fix it:** set `FLOCI_DOCKER_RESOURCE_NAMESPACE` on one of them, or a different one on each:
+
+```yaml
+floci:
+  environment:
+    FLOCI_DOCKER_RESOURCE_NAMESPACE: console
+```
+
+The namespace is also part of the names of the containers and volumes Floci starts, so set it on a Floci that holds no data you want to keep: after the change, container-backed resources such as RDS databases and ElastiCache clusters come back without their data.
+
 ### Lists are empty, but my app created resources
 
 **Why it happens:** the console shows one region at a time (`AWS_REGION`, default `ap-southeast-1`), and your app uses another one, or your app isn't talking to Floci at all (next entry).
