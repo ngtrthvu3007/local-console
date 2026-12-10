@@ -7,11 +7,11 @@ description: "How Local Console numbers its versions, what each kind of release 
 
 Local Console follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. The rule we use is simple: **will you have to change your setup to keep things working?**
 
-| Release               | What changes                                                                                                                                       | What you need to do                                                             |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| **Patch** (1.0.**1**) | Bug fixes, security fixes, dependency updates                                                                                                      | Nothing. Pull the new image.                                                    |
-| **Minor** (1.**1**.0) | New services, new MCP tools, support for a newer Floci, new optional settings                                                                      | Nothing. Read the [announcement](./announcements) to see what's new.            |
-| **Major** (**2**.0.0) | Something you rely on changes: a renamed or removed setting, a new default port, a removed or renamed MCP tool, dropped support for an older Floci | Read the announcement before upgrading. It lists every change and how to adapt. |
+| Release               | What changes                                                                                                                                                                                                     | What you need to do                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Patch** (1.0.**1**) | Bug fixes, security fixes, dependency updates                                                                                                                                                                    | Nothing. Pull the new image.                                                                           |
+| **Minor** (1.**1**.0) | New services, new MCP tools, support for a newer Floci, new optional settings. May raise the minimum supported Floci, called out in its announcement; the previous `X.Y` tag stays available for the older Floci | Nothing, unless the minimum Floci goes up. Read the [announcement](./announcements) to see what's new. |
+| **Major** (**2**.0.0) | Something you rely on changes: a renamed or removed setting, a new default port, a removed or renamed MCP tool                                                                                                   | Read the announcement before upgrading. It lists every change and how to adapt.                        |
 
 ## When we release
 
@@ -34,8 +34,8 @@ All tags are published for `linux/amd64` and `linux/arm64`.
 
 ## Supported Floci versions
 
-Each release is tested against one Floci version, the one in the [Quick start](./guide/getting-started#run-with-docker-compose) compose file. Other versions often work too, but that's the one we guarantee. Any change to the supported Floci version is called out in the [announcements](./announcements).
+Each release has a minimum supported Floci version and is tested with one Floci version: the one in the [Getting started](./guide/getting-started#run-with-docker-compose) compose file. Newer Floci versions usually work too. Still on an older Floci? Keep the previous `X.Y` tag; for example, Floci 2.4.0 stays on `1.0`. Any change to the supported Floci versions is called out in the [announcements](./announcements).
 
 ## Deprecations
 
-If something is going away, we say so in the announcements at least one minor release before it's removed. It's only removed in a major release.
+If something is going away, we say so in the announcements at least one minor release before it's removed. It's only removed in a major release. Raising the minimum Floci follows the rule above.

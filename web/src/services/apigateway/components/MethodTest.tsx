@@ -16,6 +16,7 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
 import {
   ANY_METHOD,
+  AUTHORIZER_TEST_NOTE,
   EMPTY_BODY_TEXT,
   LAMBDA_LOGS_LABEL,
   METHOD_ORDER,
@@ -117,7 +118,9 @@ export function MethodTest({ apiId, path, method }: Props) {
     <SpaceBetween size='m'>
       <Header
         variant='h3'
-        description={hasNoStage ? NO_STAGE_HINT : undefined}
+        description={
+          hasNoStage ? NO_STAGE_HINT : method.authorizerId ? AUTHORIZER_TEST_NOTE : undefined
+        }
         actions={
           <Button
             variant='primary'

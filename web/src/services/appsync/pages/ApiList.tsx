@@ -1,4 +1,4 @@
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -8,7 +8,14 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { AppSyncClient, ListGraphqlApisCommand } from "@aws-sdk/client-appsync";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -29,6 +36,15 @@ const matchesText = (api: GraphqlApi, text: string) => {
   return [api.name ?? "", api.apiId ?? ""].some((value) => value.toLowerCase().includes(query));
 };
 
+const apisElsewhere: OtherRegions = {
+  noun: "API",
+  count: countIn(
+    AppSyncClient,
+    async (appsync) =>
+      (await appsync.send(new ListGraphqlApisCommand({}))).graphqlApis?.length ?? 0,
+  ),
+};
+
 export function ApiList() {
   useBreadcrumbs(appsyncBaseCrumbs);
   const follow = useFollow();
@@ -43,12 +59,13 @@ export function ApiList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<GraphqlApi>(apis.data ?? [], {
+    useCollectionParams<GraphqlApi>(apis.data ?? [], {
       filtering: {
         empty: emptyOrError(
           apis,
           <EmptyState
             title='No APIs'
+            otherRegions={apisElsewhere}
             description='Create an API, or deploy one with CDK, then refresh.'
             action={createButton}
           />,
@@ -150,6 +167,7 @@ export function ApiList() {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find APIs by name or ID'
+            filteringAriaLabel='Find APIs by name or ID'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

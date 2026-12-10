@@ -238,6 +238,30 @@ describe("method test response", () => {
     expect(empty).toMatchObject({ status: 404, body: "" });
   });
 
+  it("drops the console's frame protection headers", async () => {
+    const response = new Response(null, {
+      headers: {
+        "content-security-policy": "frame-ancestors 'none'",
+        "x-frame-options": "DENY",
+        "content-type": "application/json",
+      },
+    });
+
+    const result = await readTestResponse(response, startedAt);
+
+    expect(result.headers).toEqual([["content-type", "application/json"]]);
+  });
+
+  it("keeps frame protection headers the API sets itself", async () => {
+    const response = new Response(null, {
+      headers: { "content-security-policy": "default-src 'self'", "x-frame-options": "DENY" },
+    });
+
+    const result = await readTestResponse(response, startedAt);
+
+    expect(result.headers).toEqual([["content-security-policy", "default-src 'self'"]]);
+  });
+
   it("hides the body for GET and HEAD only", () => {
     expect(["GET", "HEAD"].some(sendsBody)).toBe(false);
     expect(["POST", "PUT", "PATCH", "DELETE", "OPTIONS"].every(sendsBody)).toBe(true);

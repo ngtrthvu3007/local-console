@@ -12,6 +12,7 @@ import {
 } from "@server/routes/rabbitmq/contract.ts";
 import { QUEUE_REFRESH_INTERVAL_MS } from "@localconsole/core/mq";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { regionHeader } from "@shared/hooks/useRegion.ts";
 import { RABBIT_API_PATH } from "../constants.ts";
 
 const rabbitQueryKey = (broker: string) => ["mq", "rabbit", broker];
@@ -25,7 +26,7 @@ const segment = encodeURIComponent;
 function send<T>(url: string, authorization: string, method = "GET", body?: unknown) {
   return fetchJson<T>(url, {
     method,
-    headers: { authorization, "Content-Type": "application/json" },
+    headers: { authorization, "Content-Type": "application/json", ...regionHeader() },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }

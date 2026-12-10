@@ -116,8 +116,8 @@ describe("code samples", () => {
     expect(withKey.python).toContain("requests.post");
     // Copied code must run: the token is a placeholder string, not an undeclared variable
     const cognito = apiSample({ endpoint, authType: "AMAZON_COGNITO_USER_POOLS" });
-    expect(cognito.node).toContain("Bearer YOUR_ID_TOKEN");
-    expect(cognito.python).toContain("Bearer YOUR_ID_TOKEN");
+    expect(cognito.node).toContain('authorization: "YOUR_ID_TOKEN"');
+    expect(cognito.python).toContain('"authorization": "YOUR_ID_TOKEN"');
     const iam = apiSample({ endpoint, authType: "AWS_IAM" });
     expect(iam.node).toContain("SigV4");
     expect(iam.node).not.toContain("x-api-key");

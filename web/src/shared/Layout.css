@@ -63,8 +63,15 @@ body.awsui-dark-mode {
 .console-skip-link:not(:focus-within) {
   clip-path: inset(50%);
 }
-.console-main-content:focus {
+.console-focus-target:focus {
   outline: none;
+}
+
+.console-region-banner {
+  padding: 4px 16px;
+  background: var(--terminal-background);
+  color: var(--terminal-text);
+  text-align: center;
 }
 
 .console-loading-bar {

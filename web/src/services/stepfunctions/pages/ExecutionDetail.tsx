@@ -12,10 +12,11 @@ import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
-import { DETAIL_SEPARATOR, formatDate, lastArnPart } from "@localconsole/core/shared";
+import { DETAIL_SEPARATOR, formatDate, lastArnPart, reformatJson } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { StartExecutionModal } from "../components/StartExecutionModal.tsx";
 import { StateMachineLink } from "../components/StateMachineLink.tsx";
 import { PayloadBlock, StepsTable } from "../components/StepsTable.tsx";
 import {
@@ -30,6 +31,8 @@ import { EXECUTION_STATUS_STYLES } from "../constants.ts";
 import { useExecution, useExecutionHistory, useStopExecution } from "../hooks/useExecutions.ts";
 import { stateMachineCrumbs } from "../routes.ts";
 
+const MENU_ITEMS = { copy: "copy", rerun: "rerun" } as const;
+
 function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutput }) {
   const arn = execution.executionArn ?? "";
   const { ref, compact } = useIsCompact();
@@ -37,7 +40,9 @@ function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutpu
   const history = useExecutionHistory(arn, running);
   const stop = useStopExecution(arn);
   const [stopping, setStopping] = useState(false);
-  const machine = lastArnPart(execution.stateMachineArn ?? "");
+  const [rerunning, setRerunning] = useState(false);
+  const machineArn = execution.stateMachineArn ?? "";
+  const machine = lastArnPart(machineArn);
   const steps = useMemo(
     () => buildSteps(history.data ?? [], execution.status ?? ""),
     [history.data, execution.status],
@@ -46,6 +51,16 @@ function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutpu
   const barActions: BarAction[] = running
     ? [{ id: "stop", text: "Stop execution", primary: true, onClick: () => setStopping(true) }]
     : [];
+
+  const menuItems = [
+    { id: MENU_ITEMS.copy, text: "Copy ARN" },
+    ...(execution.inputDetails?.included === false
+      ? []
+      : [{ id: MENU_ITEMS.rerun, text: "New execution with same input" }]),
+  ];
+
+  const onMenuItemClick = (id: string) =>
+    id === MENU_ITEMS.rerun ? setRerunning(true) : copyToClipboard(arn, "ARN");
 
   const header = (
     <Header
@@ -64,8 +79,8 @@ function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutpu
         <ActionBar
           compact={compact}
           actions={barActions}
-          menuItems={[{ id: "copy", text: "Copy ARN" }]}
-          onMenuItemClick={() => copyToClipboard(arn, "ARN")}
+          menuItems={menuItems}
+          onMenuItemClick={onMenuItemClick}
         />
       }
     >
@@ -119,6 +134,13 @@ function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutpu
       >
         {`Execution ${execution.name} will be aborted and stops at its current step.`}
       </ConfirmModal>
+      {rerunning && (
+        <StartExecutionModal
+          machineArn={machineArn}
+          initialInput={execution.input && reformatJson(execution.input)}
+          onDismiss={() => setRerunning(false)}
+        />
+      )}
     </div>
   );
 }
@@ -148,5 +170,5 @@ export function ExecutionDetail() {
   });
   if (state || !details.data) return state;
 
-  return <ExecutionView execution={details.data} />;
+  return <ExecutionView key={arn} execution={details.data} />;
 }

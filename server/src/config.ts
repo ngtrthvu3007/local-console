@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { DEFAULTS, MAX_PORT, MIN_PORT } from "./constants.ts";
+import { DEFAULTS, DEV_VERSION, MAX_PORT, MIN_PORT } from "./constants.ts";
 
 const schema = z.object({
   PORT: z.coerce.number().int().min(MIN_PORT).max(MAX_PORT).default(DEFAULTS.port),
   AWS_ENDPOINT_URL: z.url().default(DEFAULTS.flociInternalUrl),
   FLOCI_PUBLIC_URL: z.url().default(DEFAULTS.flociPublicUrl),
   AWS_REGION: z.string().min(1).default(DEFAULTS.region),
+  CONSOLE_VERSION: z.string().default(DEV_VERSION),
   STATIC_DIR: z.string().optional(), // empty in dev: Vite serves the UI
 });
 

@@ -1,11 +1,11 @@
 ---
 title: "Amazon SES"
-description: "Local Amazon SES console for Floci. Floci keeps every email your app sends instead of delivering it; the console shows them in a local mailbox, with sender identities, templates and configuration sets."
+description: "Local Amazon SES console for Floci. Floci keeps every email your app sends instead of delivering it. The console shows them in a local mailbox, along with sender identities, templates and configuration sets."
 ---
 
 # ![](/icons/services/ses.svg) Amazon SES
 
-Floci keeps every email your app sends instead of delivering it; the console shows them in a local mailbox, with sender identities, templates and configuration sets.
+Floci keeps every email your app sends instead of delivering it. The console shows them in a local mailbox, along with sender identities, templates and configuration sets.
 
 ![SES mailbox with an email open](/images/ses.png)
 
@@ -39,13 +39,13 @@ Floci keeps every email your app sends instead of delivering it; the console sho
 - Create and delete configuration sets; deleting warns when an identity still uses the set.
 - Add an event destination: Send, Delivery, Bounce and Complaint events to an SNS topic or the default event bus.
 - Enable, disable or delete a destination.
-- Hints for the simulator addresses (`success@`, `bounce@`, `complaint@simulator.amazonses.com`) that produce each event.
+- Hints for the simulator addresses (`success@`, `bounce@`, `complaint@simulator.amazonses.com`) that produce each event. Floci sends Delivery and Bounce events only for these simulator addresses; other addresses get Send only.
 
 ## Typical workflow
 
-1. Open **Identities** and choose **Add email** with the address your app sends from.
-2. Click the identity and copy the code into your app.
-3. Run your app, then open **Mailbox** (turn on **Auto refresh**) and click the email to check its HTML, text and attachments.
+1. Open **Identities**, choose **Add email** and enter the address your app sends from.
+2. Choose the identity and copy the code into your app.
+3. Run your app, then open **Mailbox** and turn on **Auto refresh**. Choose the email to check its HTML, text and attachments.
 4. To react to mail events, create a configuration set, add an event destination, and set it as the identity's default.
 
 ## Works with
@@ -76,7 +76,7 @@ See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
-- Nothing is delivered: every email stays in the Floci mailbox.
+- Nothing is delivered. Every email stays in the Floci mailbox.
 - Domain identities stay pending on Floci, so SES rejects mail from them. Send from an email identity instead.
-- Reject and delivery delay events are not emitted.
-- An event destination can only be the default event bus, as on AWS; catch the events with a rule on it for source `aws.ses`.
+- Reject and delivery delay events aren't emitted.
+- An event destination can only be the default event bus, as on AWS. To catch the events, add a rule on it for source `aws.ses`.

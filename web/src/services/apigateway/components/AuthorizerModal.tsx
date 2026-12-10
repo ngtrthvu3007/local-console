@@ -12,6 +12,7 @@ import {
   IDENTITY_SEPARATOR,
   LOCAL_ISSUER_POPOVER,
   POOL_LOCKED,
+  ACCESS_TOKEN_NOTE,
   authorizerSchema,
   authorizerTypeLabel,
   cognitoPoolIdOfProviderArn,
@@ -132,7 +133,7 @@ export function AuthorizerModal(props: Props) {
           control={form.control}
           name='poolId'
           label='User pool'
-          description={current ? POOL_LOCKED : undefined}
+          description={current ? `${POOL_LOCKED} ${ACCESS_TOKEN_NOTE}` : ACCESS_TOKEN_NOTE}
           placeholder='Choose a user pool'
           empty='No user pools'
           options={(pools.data ?? []).map((pool) => ({

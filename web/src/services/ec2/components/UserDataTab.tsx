@@ -5,9 +5,8 @@ import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { useUserData } from "../hooks/useInstances.ts";
 
-// Measured on Floci 2.4.0
 const USER_DATA_NOTE =
-  "Floci runs user data about 40–80 seconds after the instance starts. Its output isn't available in the console. After Stop and Start, user data doesn't run again.";
+  "Floci runs user data about 40–80 seconds after the instance starts. Its output is in /var/log/cloud-init-output.log inside the instance. After Stop and Start, user data doesn't run again.";
 
 export function UserDataTab({ instanceId }: { instanceId: string }) {
   const userData = useUserData(instanceId);

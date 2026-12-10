@@ -170,6 +170,9 @@ test("a non-proxy Lambda integration links to the function page", async ({ page 
   await openMethod(page, apiId, "POST /plain");
   await runTestWithBody(page, '{"x":1}');
   await expect(page.locator('[aria-label="Response body"]')).toContainText('"x": 1');
+  const responseHeaders = page.locator('[aria-label="Response headers"]');
+  await expect(responseHeaders).toContainText(/content-type/i);
+  await expect(responseHeaders).not.toContainText(/x-powered-by|x-frame-options|frame-ancestors/i);
 
   await page.getByRole("tab", { name: "Overview" }).click();
   await page.getByRole("link", { name: fn, exact: true }).click();

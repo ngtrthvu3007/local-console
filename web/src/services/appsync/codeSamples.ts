@@ -16,17 +16,16 @@ interface SampleInput {
   apiKey?: string;
 }
 
-// Header follows the API's auth: API key, else Cognito Bearer (Floci only accepts Bearer); IAM-only gets a note, not signing code
 function authHeader({ authType, apiKey }: SampleInput) {
   if (authType === AUTH_TYPES.apiKey) {
     const key = literal(apiKey ?? API_KEY_PLACEHOLDER);
     return { node: [`    "x-api-key": ${key},`], python: [`"x-api-key": ${key}`], note: [] };
   }
   if (authType === AUTH_TYPES.cognito) {
-    const bearer = literal(`Bearer ${TOKEN_PLACEHOLDER}`);
+    const token = literal(TOKEN_PLACEHOLDER);
     return {
-      node: [`    authorization: ${bearer},`],
-      python: [`"authorization": ${bearer}`],
+      node: [`    authorization: ${token},`],
+      python: [`"authorization": ${token}`],
       note: [TOKEN_NOTE],
     };
   }

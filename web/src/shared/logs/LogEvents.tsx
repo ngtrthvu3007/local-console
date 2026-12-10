@@ -8,14 +8,22 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
 import { ResponsiveActions } from "../components/ResponsiveActions.tsx";
 import Table, { type TableProps } from "../components/ResponsiveTable.tsx";
-import { emptyOrError } from "../components/TableStates.tsx";
+import { EmptyState, emptyOrError } from "../components/TableStates.tsx";
 import { useFollow } from "../hooks/useFollow.ts";
 import { useIsCompact } from "../hooks/useIsCompact.ts";
-import { DEFAULT_LOG_RANGE, LOG_RANGES, type LogRangeId } from "@localconsole/core/logs";
+import {
+  DEFAULT_LOG_RANGE,
+  LOG_RANGES,
+  isErrorLine,
+  type LogRangeId,
+} from "@localconsole/core/logs";
+import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { logEventColumns } from "./columns.tsx";
 import { useLogEvents } from "./useLogEvents.ts";
 
 const RANGE_OPTIONS = LOG_RANGES.map((range) => ({ id: range.id, text: range.text }));
+const ERRORS_ONLY_DESCRIPTION = "Showing errors among loaded events.";
+const NO_ERRORS_TITLE = "No errors among loaded events.";
 
 const eventId = (event: FilteredLogEvent) =>
   event.eventId ?? `${event.logStreamName}:${event.timestamp}:${event.message}`;
@@ -45,8 +53,10 @@ export function LogEvents({
   const [filterText, setFilterText] = useState("");
   const [filterPattern, setFilterPattern] = useState("");
   const [autoRefresh, setAutoRefresh] = useState(false);
+  const [errorsOnly, setErrorsOnly] = useState(false);
   const logs = useLogEvents(logGroupName, { rangeId, filterPattern, autoRefresh });
-  const events = logs.data ?? [];
+  const loaded = logs.data ?? [];
+  const events = errorsOnly ? loaded.filter((event) => isErrorLine(event.message)) : loaded;
 
   const streamColumn: TableProps.ColumnDefinition<FilteredLogEvent> = {
     id: "stream",
@@ -70,6 +80,9 @@ export function LogEvents({
         selectedId={rangeId}
         onChange={({ detail }) => setRangeId(detail.selectedId as LogRangeId)}
       />
+      <Toggle checked={errorsOnly} onChange={({ detail }) => setErrorsOnly(detail.checked)}>
+        Errors only
+      </Toggle>
       <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>
         Auto refresh
       </Toggle>
@@ -83,10 +96,20 @@ export function LogEvents({
     </ResponsiveActions>
   );
 
+  const headerDescription = errorsOnly ? (
+    <>
+      {description}
+      {description && DETAIL_SEPARATOR}
+      {ERRORS_ONLY_DESCRIPTION}
+    </>
+  ) : (
+    description
+  );
+
   const header = (
     <Header
       counter={logs.data ? `(${events.length})` : undefined}
-      description={description}
+      description={headerDescription}
       actions={headerActions}
     >
       {title}
@@ -97,6 +120,7 @@ export function LogEvents({
     <TextFilter
       filteringText={filterText}
       filteringPlaceholder={filterPlaceholder}
+      filteringAriaLabel={filterPlaceholder}
       onChange={({ detail }) => setFilterText(detail.filteringText)}
       onDelayedChange={({ detail }) => setFilterPattern(detail.filteringText.trim())}
     />
@@ -113,7 +137,10 @@ export function LogEvents({
         columnDefinitions={compact ? logEventColumns : [...logEventColumns, streamColumn]}
         wrapLines
         cellVerticalAlign='top'
-        empty={emptyOrError(logs, empty)}
+        empty={emptyOrError(
+          logs,
+          errorsOnly && loaded.length ? <EmptyState title={NO_ERRORS_TITLE} /> : empty,
+        )}
         header={header}
         filter={filter}
       />

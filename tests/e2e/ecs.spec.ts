@@ -188,7 +188,6 @@ test("creates a service, scales it to zero and deletes it", async ({ page }) => 
   await dialog.getByRole("textbox", { name: "Desired tasks" }).fill("0");
   await dialog.getByRole("button", { name: "Update" }).click();
   await expect(flash(page)).toContainText(`Updated ${service}`);
-  // Delete once tasks have stopped: deleting a service with running tasks can leave tasks behind on Floci 2.4.0
   await expect(async () => {
     await page.getByRole("button", { name: "Refresh" }).last().click();
     await expect(page.getByText("No running tasks")).toBeVisible({ timeout: 2_000 });

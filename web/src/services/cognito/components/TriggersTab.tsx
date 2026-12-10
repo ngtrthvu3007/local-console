@@ -14,7 +14,7 @@ type TriggerRow = ReturnType<typeof poolTriggerRows>[number];
 
 const CUSTOM_SENDER_HINT = "Editing custom senders isn't supported here.";
 const FEDERATED_PRE_SIGN_UP_NOTE =
-  "Floci 2.4.0 doesn't call Pre sign-up for a user's first federated sign-in.";
+  "Floci 2.6.0 doesn't call Pre sign-up for a user's first federated sign-in.";
 
 const COLUMNS: TableProps.ColumnDefinition<TriggerRow>[] = [
   {

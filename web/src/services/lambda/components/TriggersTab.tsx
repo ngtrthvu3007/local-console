@@ -63,6 +63,7 @@ const RESOURCE_NOUNS: Record<TriggerRowSource, string> = {
   cognito: "user pool",
   apigateway: "API",
   secretsmanager: "secret",
+  stepfunctions: "state machine",
 };
 
 const RESOURCE_HREFS: Partial<Record<TriggerRowSource, (name: string) => string>> = {
@@ -96,7 +97,15 @@ const resourceColumn: TableProps.ColumnDefinition<TriggerRow> = {
 const detailsColumn: TableProps.ColumnDefinition<TriggerRow> = {
   id: "details",
   header: "Details",
-  cell: (row) => row.details,
+  cell: (row) =>
+    row.warning ? (
+      <SpaceBetween size='xxxs'>
+        <span>{row.details}</span>
+        <StatusIndicator type='warning'>{row.warning}</StatusIndicator>
+      </SpaceBetween>
+    ) : (
+      row.details
+    ),
 };
 
 const stateColumn: TableProps.ColumnDefinition<TriggerRow> = {
@@ -219,7 +228,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
   const header = (
     <Header
       counter={triggers.data ? `(${rows.length})` : undefined}
-      description='Run the function when objects change in S3, messages arrive in SQS, items change in DynamoDB, records arrive in Kinesis, a topic publishes in SNS, an EventBridge rule or schedule fires, or an API Gateway route is called.'
+      description='Run the function when objects change in S3, messages arrive in SQS, items change in DynamoDB, records arrive in Kinesis, a topic publishes in SNS, an EventBridge rule or schedule fires, an API Gateway route is called, or a Step Functions state machine calls it.'
       actions={<ActionBar compact={compact} actions={actions} />}
     >
       Triggers
@@ -230,7 +239,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     triggers,
     <EmptyState
       title='No triggers'
-      description='Add an S3, SQS or DynamoDB trigger to run this function. SNS subscriptions and EventBridge rules are added from their own pages. API Gateway routes show here once the API has permission to invoke the function.'
+      description='Add an S3, SQS or DynamoDB trigger to run this function. SNS subscriptions and EventBridge rules are added from their own pages. API Gateway routes and Step Functions states that call the function show here too.'
     />,
   );
 

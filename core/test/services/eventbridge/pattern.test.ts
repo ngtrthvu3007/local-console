@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { matchesS3Bucket, patternError, wrapSampleEvent } from "#services/eventbridge/pattern.ts";
+import {
+  matchesS3Bucket,
+  PATTERN_LIMITS,
+  patternError,
+  usedPatternLimits,
+  wrapSampleEvent,
+} from "#services/eventbridge/pattern.ts";
 import { ruleSchema, addTargetSchema } from "#services/eventbridge/schemas.ts";
 import {
   busNameOfArn,
@@ -17,6 +23,21 @@ describe("patternError", () => {
     expect(patternError("  ")).toMatch(/Enter an event pattern/);
     expect(patternError("{not json")).toMatch(/Invalid JSON/);
     expect(patternError('["a"]')).toMatch(/JSON object/);
+  });
+});
+
+describe("usedPatternLimits", () => {
+  it("flags anything-but with wildcard, at any depth", () => {
+    expect(
+      usedPatternLimits('{"detail": {"a": {"b": [{"anything-but": {"wildcard": "x*"}}]}}}'),
+    ).toEqual([PATTERN_LIMITS.anythingButWildcard]);
+  });
+
+  it("ignores patterns Floci matches and text that isn't JSON", () => {
+    expect(usedPatternLimits('{"detail": {"n": [{"numeric": [">", 0]}]}}')).toEqual([]);
+    expect(usedPatternLimits('{"detail": {"s": [{"wildcard": "a*"}]}}')).toEqual([]);
+    expect(usedPatternLimits('{"detail": {"s": [{"anything-but": {"prefix": "a"}}]}}')).toEqual([]);
+    expect(usedPatternLimits("{not json")).toEqual([]);
   });
 });
 

@@ -43,7 +43,6 @@ export async function getDatabase(rds: RDSClient, id: string) {
   return DBInstances[0] ?? null;
 }
 
-// Floci creates synchronously: returns once the DB container is running
 export const createDatabase = (rds: RDSClient, database: NewDatabase) =>
   rds.send(
     new CreateDBInstanceCommand({

@@ -1,4 +1,4 @@
-import { useCollection } from "@cloudscape-design/collection-hooks";
+import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -6,7 +6,14 @@ import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { KMSClient } from "@aws-sdk/client-kms";
+import { countIn } from "@shared/aws.ts";
+import {
+  EmptyState,
+  emptyOrError,
+  noMatchState,
+  type OtherRegions,
+} from "@shared/components/TableStates.tsx";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -16,6 +23,7 @@ import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useKeyActions } from "../components/KeyActions.tsx";
 import { KeyStatus } from "../components/KeyStatus.tsx";
 import {
+  createKmsService,
   KEY_MANAGERS,
   type KeyManager,
   keyTypeLabel,
@@ -45,6 +53,14 @@ const PAGES: Record<KeyManager, { title: string; description: string; crumb: str
   },
 };
 
+const keysElsewhere: OtherRegions = {
+  noun: "key",
+  count: countIn(
+    KMSClient,
+    async (kms) => (await createKmsService(kms).listKeys(KEY_MANAGERS.customer)).length,
+  ),
+};
+
 function KeyList({ manager }: { manager: KeyManager }) {
   const customer = manager === KEY_MANAGERS.customer;
   const page = PAGES[manager];
@@ -62,12 +78,13 @@ function KeyList({ manager }: { manager: KeyManager }) {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollection<KeyRow>(keys.data ?? [], {
+    useCollectionParams<KeyRow>(keys.data ?? [], {
       filtering: {
         empty: emptyOrError(
           keys,
           <EmptyState
             title='No keys'
+            otherRegions={customer ? keysElsewhere : undefined}
             description={
               customer ? "Create a key, or create one with CDK, then refresh." : undefined
             }
@@ -164,6 +181,7 @@ function KeyList({ manager }: { manager: KeyManager }) {
           <TextFilter
             {...filterProps}
             filteringPlaceholder='Find keys by alias or ID'
+            filteringAriaLabel='Find keys by alias or ID'
             countText={`${filteredItemsCount ?? 0} matches`}
           />
         }

@@ -1,40 +1,40 @@
 ---
-description: "Each entry is a symptom, its cause and the fix. Commands assume the compose file from Getting started."
+description: "Something not working? Find the symptom below: each entry says why it happens and how to fix it. Commands assume the compose file from Getting started."
 ---
 
 # Troubleshooting
 
-Each entry is a symptom, its cause and the fix. Commands assume the compose file from [Getting started](./getting-started).
+Something not working? Find the symptom below: each entry says why it happens and how to fix it. Commands assume the compose file from [Getting started](./getting-started).
 
 ## Console and Floci
 
 ### Every page says "Floci isn't running"
 
-**Cause:** the console can't reach Floci at `AWS_ENDPOINT_URL`. Floci is stopped, still starting, or the URL doesn't point at it from inside the console container.
+**Why it happens:** the console can't reach Floci at `AWS_ENDPOINT_URL`. Either Floci is stopped or still starting, or the URL doesn't point at Floci from inside the console container.
 
-**Fix:** start Floci and check what the console sees:
+**How to fix it:** start Floci and check what the console sees:
 
 ```bash
 docker compose up -d floci
 curl http://localhost:3701/api/health   # shows the endpoint it tries and the error
 ```
 
-- `AWS_ENDPOINT_URL` is resolved **inside** the console container: `http://localhost:4566` points at the console itself. Use the Floci service name or its network alias (`http://localhost.floci.io:4566` with the default compose file).
+- `AWS_ENDPOINT_URL` is resolved **inside** the console container, so `http://localhost:4566` points at the console itself. Use the Floci service name or its network alias (`http://localhost.floci.io:4566` with the default compose file).
 - With `docker run`, put both containers on the same Docker network (see [Run with `docker run`](./getting-started#run-with-docker-run)).
 
-The page comes back by itself once Floci answers.
+The page comes back on its own as soon as Floci answers.
 
 ### The console answers `403 Forbidden`
 
-**Cause:** the console only answers requests addressed to `localhost`, `127.0.0.1` or `[::1]`, and rejects calls made from other websites.
+**Why it happens:** the console only answers requests addressed to `localhost`, `127.0.0.1` or `[::1]`, and rejects calls made from other websites.
 
-**Fix:** open it as `http://localhost:3701`, not through a LAN IP, a custom hostname or a reverse proxy.
+**How to fix it:** open it as `http://localhost:3701`, not through a LAN IP, a custom hostname or a reverse proxy.
 
 ### `port is already allocated` on `3701` or `4566`
 
-**Cause:** another process or container uses the port (often a second Floci or LocalStack on `4566`).
+**Why it happens:** another process or container is already using the port (often a second Floci or LocalStack on `4566`).
 
-**Fix:** stop the other one, or publish a different host port:
+**How to fix it:** stop the other one, or publish a different host port:
 
 ```yaml
 console:
@@ -47,9 +47,9 @@ If you move Floci's host port, also set `FLOCI_PUBLIC_URL: http://localhost:4567
 
 ### Lists are empty, but my app created resources
 
-**Cause:** the console works in one region (`AWS_REGION`, default `ap-southeast-1`), and your app uses another one, or your app isn't talking to Floci at all (next entry).
+**Why it happens:** the console shows one region at a time (`AWS_REGION`, default `ap-southeast-1`), and your app uses another one, or your app isn't talking to Floci at all (next entry).
 
-**Fix:** run the console in your app's region:
+**How to fix it:** an empty list checks the most used regions for the same resources and offers **Switch to &lt;region&gt;**. You can also pick a region from the region menu in the header. Only this browser remembers the choice, and **Reset to AWS_REGION** takes you back. To change the region for good, MCP server included, run the console in your app's region:
 
 ```bash
 AWS_REGION=us-east-1 docker compose up -d
@@ -57,9 +57,9 @@ AWS_REGION=us-east-1 docker compose up -d
 
 ### My app's resources never show up
 
-**Cause:** the app's AWS SDK still points at real AWS (or at nothing).
+**Why it happens:** the app's AWS SDK still points at real AWS (or at nothing).
 
-**Fix:** set the endpoint, test credentials and the same region as the console. Console Home › **Connect your app** has these ready to copy.
+**How to fix it:** set the endpoint, test credentials and the same region as the console. Console Home › **Connect your app** has these ready to copy.
 
 ::: code-group
 
@@ -94,9 +94,9 @@ aws --endpoint-url http://localhost:4566 --region ap-southeast-1 sqs list-queues
 
 ### Queue URLs or Redis endpoints don't resolve (`ENOTFOUND localhost.floci.io`)
 
-**Cause:** URLs Floci returns use `localhost.floci.io`, which public DNS resolves to `127.0.0.1`. Offline, or on networks that block DNS answers pointing at `127.0.0.1`, it doesn't resolve.
+**Why it happens:** URLs Floci returns use `localhost.floci.io`, which public DNS resolves to `127.0.0.1`. If you're offline, or on a network that blocks DNS answers pointing at `127.0.0.1`, the name doesn't resolve.
 
-**Fix:** add it to your hosts file:
+**How to fix it:** add it to your hosts file:
 
 ```text
 127.0.0.1 localhost.floci.io
@@ -104,13 +104,23 @@ aws --endpoint-url http://localhost:4566 --region ap-southeast-1 sqs list-queues
 
 CloudFront local URLs (`<id>.cloudfront.localhost.floci.io`) are wildcards and still need DNS.
 
+### Floci gets slow or stops answering
+
+**Why it happens:** RDS, DocumentDB, MQ, EC2, ECS and Lambda each run their own Docker containers. With several of them at once, the Docker VM can use about 6.5 GiB of memory.
+
+**How to fix it:**
+
+- Give Docker at least 8 GiB of memory (Docker Desktop › Settings › Resources).
+- Delete the resources you no longer use. `docker ps --filter name=floci-` lists the containers Floci started, together with Floci itself.
+- Don't run two Floci instances on a small VM.
+
 ## Deploying and running code
 
 ### CDK deploy fails with `ECONNREFUSED …:443`
 
-**Cause:** CDK Node custom resources (`autoDeleteObjects`, `BucketDeployment`, `AwsCustomResource`, `logRetention`) call Floci over HTTPS.
+**Why it happens:** CDK Node custom resources (`autoDeleteObjects`, `BucketDeployment`, `AwsCustomResource`, `logRetention`) call Floci over HTTPS.
 
-**Fix:** run Floci with TLS (URLs it returns then use `https://` with a self-signed certificate):
+**How to fix it:** run Floci with TLS (URLs it returns then use `https://` with a self-signed certificate):
 
 ```bash
 FLOCI_TLS_ENABLED=true docker compose up -d
@@ -118,9 +128,9 @@ FLOCI_TLS_ENABLED=true docker compose up -d
 
 ### Lambda functions fail with `ECONNREFUSED 127.0.0.1:4566`
 
-**Cause:** Floci was started with EC2 VPC networks on. Launching an EC2 instance attached Floci to a VPC network, and after a Floci restart Lambda containers run on that network, where `localhost.floci.io` doesn't reach Floci. Every SDK call from a function fails (including secret rotation).
+**Why it happens:** Floci was started with EC2 VPC networks on. Launching an EC2 instance attached Floci to a VPC network. After a Floci restart, Lambda containers run on that network, where `localhost.floci.io` doesn't reach Floci, so every SDK call from a function fails (secret rotation included).
 
-**Fix:** keep `FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"` on Floci. If Floci already started with VPC networks on, detach it and recreate it:
+**How to fix it:** keep `FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"` on Floci. If Floci already started with VPC networks on, detach it and recreate it:
 
 ```bash
 docker network ls | grep floci-aws-vpc
@@ -130,63 +140,63 @@ docker compose up -d --force-recreate floci
 
 ### The first Lambda invoke, cache, broker or database is slow (or fails offline)
 
-**Cause:** Floci starts real containers and pulls their images on first use: the Lambda runtime, Valkey (ElastiCache), RabbitMQ (Amazon MQ), PostgreSQL / MySQL (RDS), MongoDB (DocumentDB), and the image of each ECS task or EC2 AMI.
+**Why it happens:** Floci starts real containers and pulls their images on first use: the Lambda runtime, Valkey (ElastiCache), RabbitMQ (Amazon MQ), PostgreSQL / MySQL (RDS), MongoDB (DocumentDB), and the image of each ECS task or EC2 AMI.
 
-**Fix:** wait for the first pull to finish (it needs internet); later calls are fast. MySQL also needs a few seconds after **Available** before it accepts logins.
+**How to fix it:** give the first pull time to finish (it needs internet). Later calls are fast. MySQL also needs a few seconds after **Available** before it accepts logins.
 
 ### My app on my machine can't connect to an RDS database
 
-**Cause:** the endpoint Floci returns (also in `GetAtt Endpoint.Address`, SSM parameters and `rds!` secrets) is an address inside the Docker network.
+**Why it happens:** the endpoint Floci returns (also in `GetAtt Endpoint.Address`, SSM parameters and `rds!` secrets) is an address inside the Docker network.
 
-**Fix:** from your machine connect to `localhost:<port>` (the database page shows it, and the Connect card's `DB_HOST` / `DB_PORT`). Override the host your app reads from a secret or parameter. Don't set `FLOCI_SERVICES_RDS_ENDPOINT_HOST=localhost` on Floci: Lambda then can't reach the database.
+**How to fix it:** from your machine connect to `localhost:<port>` (the database page shows it, and the **Connect** card's `DB_HOST` / `DB_PORT`). If your app reads the host from a secret or parameter, override it locally. Don't set `FLOCI_SERVICES_RDS_ENDPOINT_HOST=localhost` on Floci, because Lambda then can't reach the database.
 
 ### EC2 instances show Running but don't respond after a restart
 
-**Cause:** restarting Floci or Docker stops the instance containers, but Floci still reports them as running.
+**Why it happens:** restarting Floci or Docker stops the instance containers, but Floci still reports them as running.
 
-**Fix:** **Stop** the instance (about 30 seconds), then **Start** it. User data doesn't run again.
+**How to fix it:** **Stop** the instance (about 30 seconds), then **Start** it. User data doesn't run again.
 
 ### A stack ends in `DELETE_FAILED`
 
-**Cause:** a resource the stack made was deleted (or recreated) by hand, or a bucket in the stack still has objects.
+**Why it happens:** a resource the stack made was deleted (or recreated) by hand, or a bucket in the stack still has objects.
 
-**Fix:** empty the bucket, or recreate the missing resource with the same name, then delete the stack again. Avoid deleting a stack's resources by hand; delete the stack instead.
+**How to fix it:** empty the bucket, or recreate the missing resource with the same name, then delete the stack again. To avoid this, delete the stack rather than its resources by hand.
 
 ### A stack is `CREATE_COMPLETE` but a resource is missing
 
-**Cause:** Floci stubs resource types it doesn't support: nothing is created for them.
+**Why it happens:** Floci stubs resource types it doesn't support: nothing is created for them.
 
-**Fix:** look for the **Stubbed by Floci** badge on the stack page. Such a stack may not deploy the same way on AWS. See [Known limitations](./limitations#cloudformation-and-cdk).
+**How to fix it:** look for the **Stubbed by Floci** badge on the stack page. Such a stack may not deploy the same way on AWS. See [Known limitations](./limitations#cloudformation-and-cdk).
 
 ## Data
 
 ### How do I reset all data?
 
-- **Reset data** on Console Home wipes every service in every region, including the SES mailbox and SMS inbox. Then run `docker compose restart floci` to remove leftover Redis, RabbitMQ and database containers; until then a new RDS database can fail to start on port `7001`.
-- To remove everything, including Floci's stored data: `docker compose down -v`.
+- **Reset data** on Console Home wipes every service in every region, including the SES mailbox and SMS inbox. Then run `docker compose restart floci` to remove leftover Redis, RabbitMQ and database containers. Until you do, a new RDS database ends **Failed** because port `7001` is still taken, and a cache you create again can get a new port (6380…), so give your Redis client a timeout.
+- To remove everything, Floci's stored data included, run `docker compose down -v`.
 
 ## MCP
 
 ### `Unknown service group` error
 
-**Cause:** the `services` query parameter has a name that isn't a tool group.
+**Why it happens:** the `services` query parameter has a name that isn't a tool group.
 
-**Fix:** use only `floci`, `sqs`, `ses` and `reset`, separated by commas: `http://localhost:3701/mcp?services=sqs,ses`. The error lists the valid groups.
+**How to fix it:** use only `floci`, `sqs`, `ses` and `reset`, separated by commas: `http://localhost:3701/mcp?services=sqs,ses`. The error lists the valid groups.
 
 ### Create, update or delete tools are missing
 
-**Cause:** the URL has `read_only=true`, which keeps only the tools that read.
+**Why it happens:** the URL has `read_only=true`, which keeps only the tools that read.
 
-**Fix:** remove `read_only=true` from the URL in your client's MCP config, then reload the server in your client.
+**How to fix it:** remove `read_only=true` from the URL in your client's MCP config, then reload the server in your client.
 
 ### `floci_reset_data` isn't available
 
-**Cause:** the reset tool is left out unless you ask for it, and is never available in read-only mode.
+**Why it happens:** the reset tool is left out unless you ask for it, and is never available in read-only mode.
 
-**Fix:** add `reset` to the groups, e.g. `?services=floci,sqs,ses,reset`, without `read_only=true`.
+**How to fix it:** add `reset` to the groups, for example `?services=floci,sqs,ses,reset`, without `read_only=true`.
 
 ### The client can't connect, or gets `403`
 
-**Cause:** the console isn't running, or the URL uses a hostname other than `localhost`, `127.0.0.1` or `[::1]`.
+**Why it happens:** the console isn't running, or the URL uses a hostname other than `localhost`, `127.0.0.1` or `[::1]`.
 
-**Fix:** start the console and use `http://localhost:3701/mcp`. See [MCP server](./mcp).
+**How to fix it:** start the console and use `http://localhost:3701/mcp`. See [MCP server](./mcp).

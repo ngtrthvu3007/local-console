@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Alert from "@cloudscape-design/components/alert";
+import Badge from "@cloudscape-design/components/badge";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -7,7 +8,7 @@ import Modal from "@cloudscape-design/components/modal";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import type { Message } from "@aws-sdk/client-sqs";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { FormInput } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
@@ -15,7 +16,7 @@ import { ModalFooter } from "@shared/components/ModalFooter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, ErrorState } from "@shared/components/TableStates.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { formatDuration, pluralize } from "@localconsole/core/shared";
+import { formatDuration, lastArnPart, pluralize } from "@localconsole/core/shared";
 import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useRunOnMount } from "@shared/hooks/useRunOnMount.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
@@ -24,6 +25,7 @@ import {
   messageIdPreview,
   receiveCountOf,
   sendMessageSchema,
+  unwrapSnsEnvelope,
   type Queue,
 } from "@localconsole/core/sqs";
 import {
@@ -103,6 +105,23 @@ export function SendMessageModal({ queue, onDismiss }: QueueProps) {
   );
 }
 
+export function BodyPreview({ message }: { message: Message }) {
+  const sns = unwrapSnsEnvelope(message.Body ?? "");
+
+  return (
+    <>
+      {sns && (
+        <>
+          <span title={`From topic ${lastArnPart(sns.topicArn)}`}>
+            <Badge>SNS</Badge>
+          </span>{" "}
+        </>
+      )}
+      {bodyPreview(message)}
+    </>
+  );
+}
+
 const pollColumns: TableProps.ColumnDefinition<Message>[] = [
   { id: "id", header: "Message ID", isRowHeader: true, cell: messageIdPreview },
   {
@@ -110,7 +129,7 @@ const pollColumns: TableProps.ColumnDefinition<Message>[] = [
     header: <FigureHeader>Received</FigureHeader>,
     cell: (message) => <Figure>{receiveCountOf(message)}</Figure>,
   },
-  { id: "body", header: "Body", cell: bodyPreview },
+  { id: "body", header: "Body", cell: (message) => <BodyPreview message={message} /> },
 ];
 
 export function PollModal({ queue, onDismiss }: QueueProps) {
@@ -118,6 +137,7 @@ export function PollModal({ queue, onDismiss }: QueueProps) {
   const deleteMessages = useDeleteMessages(queue);
   const [messages, setMessages] = useState<Message[]>([]);
   const [selected, setSelected] = useState<Message[]>([]);
+  const content = useRef<HTMLDivElement>(null);
 
   const run = () => {
     setSelected([]);
@@ -135,6 +155,7 @@ export function PollModal({ queue, onDismiss }: QueueProps) {
           const deletedIds = new Set(selected.map((message) => message.MessageId));
           setMessages((current) => current.filter((message) => !deletedIds.has(message.MessageId)));
           setSelected([]);
+          content.current?.focus();
         },
       }),
     );
@@ -165,37 +186,39 @@ export function PollModal({ queue, onDismiss }: QueueProps) {
 
   return (
     <Modal visible size='large' header={`Poll ${queue.name}`} footer={footer} onDismiss={onDismiss}>
-      <SpaceBetween size='m'>
-        <Alert type='warning'>{warning}</Alert>
-        {poll.isError ? (
-          <ErrorState error={poll.error} onRetry={run} />
-        ) : (
-          <Table
-            variant='embedded'
-            selectionType='multi'
-            ariaLabels={selectionLabels<Message>("message", (item) => item.MessageId ?? "")}
-            trackBy='MessageId'
-            items={messages}
-            selectedItems={selected}
-            onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
-            loading={poll.isPending}
-            loadingText='Polling for messages'
-            columnDefinitions={pollColumns}
-            wrapLines
-            empty={
-              <EmptyState
-                title='No messages available'
-                description='Messages in flight show up again after the visibility timeout.'
-              />
-            }
-            header={
-              <Header counter={`(${messages.length})`} actions={deleteButton}>
-                Received messages
-              </Header>
-            }
-          />
-        )}
-      </SpaceBetween>
+      <div ref={content} tabIndex={-1} className='console-focus-target'>
+        <SpaceBetween size='m'>
+          <Alert type='warning'>{warning}</Alert>
+          {poll.isError ? (
+            <ErrorState error={poll.error} onRetry={run} />
+          ) : (
+            <Table
+              variant='embedded'
+              selectionType='multi'
+              ariaLabels={selectionLabels<Message>("message", (item) => item.MessageId ?? "")}
+              trackBy='MessageId'
+              items={messages}
+              selectedItems={selected}
+              onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
+              loading={poll.isPending}
+              loadingText='Polling for messages'
+              columnDefinitions={pollColumns}
+              wrapLines
+              empty={
+                <EmptyState
+                  title='No messages available'
+                  description='Messages in flight show up again after the visibility timeout.'
+                />
+              }
+              header={
+                <Header counter={`(${messages.length})`} actions={deleteButton}>
+                  Received messages
+                </Header>
+              }
+            />
+          )}
+        </SpaceBetween>
+      </div>
     </Modal>
   );
 }
@@ -215,7 +238,7 @@ export function PurgeModal({ queue, onDismiss }: QueueProps) {
     <ConfirmModal
       visible
       header={`Purge ${queue.name}?`}
-      confirmText={queue.name}
+      confirmText={CONFIRM_DELETE}
       actionText='Purge'
       loading={purge.isPending}
       onConfirm={submit}

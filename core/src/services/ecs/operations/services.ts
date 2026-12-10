@@ -68,8 +68,6 @@ export const updateService = (
   update: ServiceUpdate,
 ) => ecs.send(new UpdateServiceCommand({ cluster, service, ...update }));
 
-// force deletes even with running tasks (like AWS force delete). Floci 2.4.0 doesn't stop the deleted service's
-// tasks (AWS does); the console doesn't stop them either, the modal points to the Tasks tab
 export const deleteServices = (ecs: ECSClient, cluster: string, names: readonly string[]) =>
   runEach(names, String, (name) =>
     ecs.send(new DeleteServiceCommand({ cluster, service: name, force: true })),

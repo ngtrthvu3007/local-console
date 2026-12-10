@@ -128,6 +128,7 @@ function ApiView({ version, apiId }: { version: ApiVersion; apiId: string }) {
               detail.activeTabId === available[0]
                 ? {}
                 : { [SEARCH_PARAMS.tab]: detail.activeTabId },
+              { replace: true },
             )
           }
         />

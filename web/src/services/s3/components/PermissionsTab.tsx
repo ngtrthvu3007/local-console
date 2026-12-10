@@ -15,6 +15,9 @@ import {
   useSaveBucketPolicy,
 } from "../hooks/useBucketSettings.ts";
 
+const POLICY_DESCRIPTION =
+  "JSON policy that grants or denies access to this bucket and its objects. As on AWS, a new bucket rejects public policies like the example (AccessDenied) until its Block Public Access settings are deleted with the CLI or SDK (DeletePublicAccessBlock).";
+
 function PolicyEditor({ bucket }: { bucket: string }) {
   const policy = useBucketPolicy(bucket);
   const savePolicy = useSaveBucketPolicy(bucket);
@@ -39,7 +42,7 @@ function PolicyEditor({ bucket }: { bucket: string }) {
   return (
     <JsonSettingEditor
       title='Bucket policy'
-      description='JSON policy that grants or denies access to this bucket and its objects.'
+      description={POLICY_DESCRIPTION}
       savedText={savedText}
       query={policy}
       validate={(value) => bucketPolicySchema.safeParse(value).error?.issues[0]?.message}

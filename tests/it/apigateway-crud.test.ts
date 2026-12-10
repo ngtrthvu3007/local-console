@@ -427,7 +427,6 @@ describe("HTTP and WebSocket routes", () => {
     );
   });
 
-  // Floci 2.4.0: a two-way route can't be switched off, so only enabling is checked
   it("a WebSocket $default route replies to the client once two-way is on", async () => {
     const fn = await replying("pong");
     const api = await createApi(API_TYPES.websocket);

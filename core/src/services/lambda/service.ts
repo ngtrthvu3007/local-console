@@ -12,6 +12,7 @@ import {
   deleteFunctions,
   type DeleteFunctionsInput,
   deployCode,
+  functionExists,
   getCodePackage,
   getFunction,
   getPolicy,
@@ -42,6 +43,7 @@ interface LambdaDeps {
 export const createLambdaService = (lambda: LambdaClient, deps: LambdaDeps) => ({
   ...bindClient(lambda, {
     listFunctions,
+    functionExists,
     getFunction,
     getPolicy,
     createFunction,
@@ -63,7 +65,7 @@ export const createLambdaService = (lambda: LambdaClient, deps: LambdaDeps) => (
     listRotationUses(deps.secrets, functions),
   deleteFunctions: (input: DeleteFunctionsInput) => deleteFunctions(lambda, deps.logs, input),
   getCodePackage: (location: string) => getCodePackage(deps.codeUrl(location)),
-  invoke: (input: InvokeInput) => invoke(lambda, deps.logs, input),
+  invoke: (input: InvokeInput) => invoke(lambda, input),
 });
 
 export type LambdaService = ReturnType<typeof createLambdaService>;

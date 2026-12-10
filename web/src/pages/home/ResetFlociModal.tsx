@@ -55,13 +55,12 @@ export function ResetFlociModal({
           Deletes everything in every region: buckets, functions, tables, databases, queues, topics,
           caches, brokers, the SES mailbox and text messages. This can&apos;t be undone.
         </Box>
-        {/* Floci 2.4.0 reset leaves Valkey / RabbitMQ / RDS DB containers running until Floci restarts;
-            old DBs keep their ports (7001…), so creating a DB fails with "Failed to start RDS proxy" until then */}
         <Alert type='info'>
           <SpaceBetween size='xs'>
             <Box>
               Containers of deleted databases, caches and brokers keep running until Floci restarts,
-              and creating a database fails until then. To stop them:
+              and creating a database fails until then. A cache created again after a reset can get
+              a new port; give your Redis client a timeout. To stop them:
             </Box>
             <TerminalBlock code={FLOCI_RESTART_COMMAND} prompt />
           </SpaceBetween>

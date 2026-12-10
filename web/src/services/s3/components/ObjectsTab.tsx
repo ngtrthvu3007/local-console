@@ -230,6 +230,7 @@ export function ObjectsTab({ bucket, prefix, onOpenFolder }: Props) {
       <TextFilter
         filteringText={search}
         filteringPlaceholder='Find objects by prefix'
+        filteringAriaLabel='Find objects by prefix'
         onChange={({ detail }) => setSearch(detail.filteringText)}
       />
       {versioned && (

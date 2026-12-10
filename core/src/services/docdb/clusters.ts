@@ -1,4 +1,5 @@
 import type { DBCluster, DBInstance } from "@aws-sdk/client-rds";
+import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
 import {
   DOCDB_PORT,
   FLOCI_CONTAINER_PREFIX,
@@ -47,8 +48,8 @@ export const localConnectionString = (user = USER_PLACEHOLDER) =>
 
 // Take the network from the MongoDB container itself so it doesn't depend on the compose folder name; target
 // the container name so a recreated cluster still works; bind only 127.0.0.1 to stay off the LAN
-export function socatCommand(cluster: string) {
-  const container = `${FLOCI_CONTAINER_PREFIX}${cluster}`;
+export function socatCommand(cluster: string, region: string) {
+  const container = `${FLOCI_CONTAINER_PREFIX}${FLOCI_ACCOUNT_ID}-${region}-${cluster}`;
   const network = `"$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' ${container})"`;
   return [
     `docker run --rm -d --name ${FORWARD_CONTAINER_PREFIX}${cluster} \\`,

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { apigatewayTriggerRows } from "#services/lambda/triggerRows.ts";
+import {
+  NO_INVOKE_PERMISSION,
+  apigatewayTriggerRows,
+  statesInvoking,
+} from "#services/lambda/triggerRows.ts";
 import { functionNameOfArn, mappingSourceOf } from "#services/lambda/helpers.ts";
 import { DEFAULT_MAPPING_OPTIONS } from "#services/lambda/mappingOptions.ts";
 import { triggerSchema } from "#services/lambda/schemas.ts";
@@ -41,7 +45,7 @@ describe("apigatewayTriggerRows", () => {
   ] as const;
 
   it("links each source to its API page by version", () => {
-    expect(apigatewayTriggerRows(sources, [...apis]).slice(0, 2)).toEqual([
+    expect(apigatewayTriggerRows(sources, [], [...apis]).slice(0, 2)).toEqual([
       {
         id: "apigateway:a1:GET:/items/*",
         source: "apigateway",
@@ -60,7 +64,7 @@ describe("apigatewayTriggerRows", () => {
   });
 
   it("shows a deleted API as its ID without a link", () => {
-    const [deleted] = apigatewayTriggerRows([sources[2]], [...apis]);
+    const [deleted] = apigatewayTriggerRows([sources[2]], [], [...apis]);
 
     expect(deleted).toMatchObject({ resource: "gone", details: "POST /x" });
     expect(deleted.href).toBeUndefined();
@@ -69,6 +73,7 @@ describe("apigatewayTriggerRows", () => {
   it("names the authorizer instead of a method for an authorizer permission", () => {
     const [row] = apigatewayTriggerRows(
       [{ apiId: "a1", stage: "authorizers", method: "au7", path: "" }],
+      [],
       [...apis],
     );
 
@@ -77,7 +82,7 @@ describe("apigatewayTriggerRows", () => {
 
   it("shows a permission without a source ARN as any API", () => {
     expect(
-      apigatewayTriggerRows([{ apiId: "*", stage: "*", method: "*", path: "" }], [...apis]),
+      apigatewayTriggerRows([{ apiId: "*", stage: "*", method: "*", path: "" }], [], [...apis]),
     ).toEqual([
       {
         id: "apigateway:*:*:",
@@ -87,6 +92,92 @@ describe("apigatewayTriggerRows", () => {
         href: undefined,
       },
     ]);
+  });
+});
+
+describe("apigatewayTriggerRows with integrations", () => {
+  const apis = [{ id: "k9", name: "orders-http", version: "v2", type: "HTTP" }] as const;
+  const defaultRoute = { apiId: "k9", stage: "*", method: "$default", path: "" };
+  const getItem = { apiId: "k9", stage: "*", method: "GET", path: "/items/{id}" };
+
+  it("merges an integration with the permission that covers it", () => {
+    const rows = apigatewayTriggerRows(
+      [{ apiId: "k9", stage: "*", method: "*", path: "/items/*" }],
+      [getItem],
+      [...apis],
+    );
+
+    expect(rows).toEqual([
+      expect.objectContaining({ details: "GET /items/{id}", warning: undefined }),
+    ]);
+  });
+
+  it("warns about an integration no permission covers and keeps unrelated permissions", () => {
+    const rows = apigatewayTriggerRows(
+      [{ apiId: "k9", stage: "*", method: "POST", path: "/orders" }],
+      [defaultRoute],
+      [...apis],
+    );
+
+    expect(rows).toEqual([
+      expect.objectContaining({ details: "$default", warning: NO_INVOKE_PERMISSION }),
+      expect.objectContaining({ details: "POST /orders" }),
+    ]);
+  });
+
+  it("lets a permission without a source ARN cover every integration", () => {
+    const rows = apigatewayTriggerRows(
+      [{ apiId: "*", stage: "*", method: "*", path: "" }],
+      [defaultRoute, getItem],
+      [...apis],
+    );
+
+    expect(rows.map((row) => [row.details, row.warning])).toEqual([
+      ["$default", undefined],
+      ["GET /items/{id}", undefined],
+    ]);
+  });
+});
+
+describe("statesInvoking", () => {
+  const arn = `arn:aws:lambda:${PREFIX}:function:report`;
+  const task = (resource: string, parameters?: object) => ({
+    Type: "Task",
+    Resource: resource,
+    ...(parameters ? { Parameters: parameters } : {}),
+    End: true,
+  });
+
+  it("finds Task states calling the function by name, ARN, alias or direct resource, in branches too", () => {
+    const definition = JSON.stringify({
+      StartAt: "A",
+      States: {
+        A: task("arn:aws:states:::lambda:invoke", { FunctionName: "report" }),
+        B: task("arn:aws:states:::lambda:invoke.waitForTaskToken", { FunctionName: `${arn}:prod` }),
+        C: task(arn),
+        D: task("arn:aws:states:::lambda:invoke", { FunctionName: "other" }),
+        E: {
+          Type: "Parallel",
+          Branches: [
+            {
+              StartAt: "F",
+              States: { F: task("arn:aws:states:::lambda:invoke", { FunctionName: arn }) },
+            },
+          ],
+        },
+      },
+    });
+
+    expect(statesInvoking(definition, "report", arn)).toEqual(["A", "B", "C", "F"]);
+  });
+
+  it("ignores dynamic function names and invalid definitions", () => {
+    const dynamic = JSON.stringify({
+      States: { A: task("arn:aws:states:::lambda:invoke", { "FunctionName.$": "$.fn" }) },
+    });
+
+    expect(statesInvoking(dynamic, "report", arn)).toEqual([]);
+    expect(statesInvoking("not json", "report", arn)).toEqual([]);
   });
 });
 

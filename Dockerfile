@@ -11,7 +11,8 @@ RUN npm run build
 FROM node:26-alpine
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
-ENV NODE_ENV=production STATIC_DIR=/app/web/dist
+ARG VERSION
+ENV NODE_ENV=production STATIC_DIR=/app/web/dist CONSOLE_VERSION=${VERSION:-dev}
 COPY --from=build /app/server/dist server/dist
 COPY --from=build /app/web/dist web/dist
 USER node

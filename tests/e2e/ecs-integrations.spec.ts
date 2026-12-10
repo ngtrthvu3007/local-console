@@ -126,8 +126,7 @@ test("adds an ECS task target to a rule, and a matching event runs the task", as
   await choose(page, dialog, /^Type/, { name: "ECS task" });
   await choose(page, dialog, /^ECS task/, { name: cluster });
   await choose(page, dialog, /^Task definition/, { name: family });
-  // The default subnet is preselected: Floci requires a network config for Fargate
-  await expect(dialog.getByText(/subnet-default-/)).toBeVisible();
+  await expect(dialog.getByText(subnet)).toBeVisible();
   await dialog.getByRole("button", { name: "Add target" }).click();
 
   const row = page.getByRole("row", { name: /ECS task/ });

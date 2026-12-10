@@ -125,11 +125,15 @@ describe("parameters", () => {
     await ssm.send(new DeleteParametersCommand({ Names: names })).catch(() => undefined);
   });
 
-  it("returns a SecureString in plain text even without decryption", async () => {
+  it("returns a SecureString encrypted without decryption", async () => {
     const name = names[0];
     await ssm.send(new PutParameterCommand({ Name: name, Value: "s3cret", Type: "SecureString" }));
-    const { Parameter } = await ssm.send(new GetParameterCommand({ Name: name }));
-    expect(Parameter?.Value).toBe("s3cret");
+
+    const encrypted = await ssm.send(new GetParameterCommand({ Name: name }));
+    expect(encrypted.Parameter?.Value).not.toBe("s3cret");
+
+    const decrypted = await ssm.send(new GetParameterCommand({ Name: name, WithDecryption: true }));
+    expect(decrypted.Parameter?.Value).toBe("s3cret");
   });
 
   it("reports names that don't exist when deleting a batch", async () => {

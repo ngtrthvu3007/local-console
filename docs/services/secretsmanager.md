@@ -1,17 +1,17 @@
 ---
 title: "AWS Secrets Manager"
-description: "Local AWS Secrets Manager console for Floci. Store the credentials and settings your app reads at run time, and try out secret rotation with a Lambda function, all inside Floci."
+description: "Local AWS Secrets Manager console for Floci. Store the credentials and settings your app reads at run time. You can also try out secret rotation with a Lambda function, all inside Floci."
 ---
 
 # ![](/icons/services/secretsmanager.svg) AWS Secrets Manager
 
-Store the credentials and settings your app reads at run time, and try out secret rotation with a Lambda function, all inside Floci.
+Store the credentials and settings your app reads at run time. You can also try out secret rotation with a Lambda function, all inside Floci.
 
 ## Features
 
 ### Secrets
 
-- List secrets with their description, last changed date and rotation status; find them by name.
+- List secrets with their description, last changed date and rotation status; find by name.
 - Store a new secret as key/value pairs (saved as a JSON object) or as plaintext, with a name and an optional description.
 - Choose the encryption key: the default `aws/secretsmanager` key, a KMS key from the list, or a key ARN typed by hand.
 - Edit the description.
@@ -20,8 +20,8 @@ Store the credentials and settings your app reads at run time, and try out secre
 ### Secret details
 
 - ARN, last changed date and encryption key (linked to its KMS key page).
-- "Stack: X" link when the secret was created by CloudFormation.
-- Connect card with Node.js and Python code that reads the secret.
+- **Stack: X** link when the secret was created by CloudFormation.
+- **Connect** card with Node.js and Python code that reads the secret.
 
 ### Secret value
 
@@ -39,9 +39,9 @@ Store the credentials and settings your app reads at run time, and try out secre
 ## Typical workflow
 
 1. Open **Secrets** and choose **Store a new secret**.
-2. Pick **Key/value**, add your pairs (for example `username` and `password`), name the secret `app/dev/db` and choose **Store secret**.
-3. On the secret page, choose **Retrieve secret value** to check what your app will read, and copy the code from the Connect card.
-4. To test rotation, choose **Edit rotation**, turn on **Automatic rotation**, pick your rotation function, save, then choose **Rotate secret immediately**.
+2. Pick **Key/value** and add your pairs (for example `username` and `password`). Name the secret `app/dev/db` and choose **Store secret**.
+3. On the secret page, choose **Retrieve secret value** to check what your app will read. Then copy the code from the **Connect** card.
+4. To test rotation, choose **Edit rotation**, turn on **Automatic rotation**, pick your rotation function and save. Then choose **Rotate secret immediately**.
 
 ## Works with
 
@@ -53,5 +53,5 @@ Store the credentials and settings your app reads at run time, and try out secre
 
 ## Limitations
 
-- Floci runs rotation in the background and returns at once, so a failing rotation function doesn't report an error to the console. Refresh to see the new value; if it doesn't change, check the function's logs.
-- Floci stores the KMS key of a secret but ignores its state: a disabled key keeps working.
+- Floci runs rotation in the background and returns at once, so a failing rotation function doesn't report an error to the console. Refresh to see the new value. If it doesn't change, check the function's logs.
+- Floci stores the KMS key of a secret but ignores its state, so a disabled key keeps working.
