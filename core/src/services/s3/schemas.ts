@@ -1,13 +1,20 @@
 import { z } from "zod";
+import type { KeyValue } from "#shared/types/keyValue.ts";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
 import { enumOfKeys, issueAdder, optionalWholeNumber } from "#shared/validation/schemas.ts";
 import {
+  AWS_TAG_KEY_PREFIX,
+  BUCKET_TAG_LIMIT,
+  OBJECT_TAG_LIMIT,
+  TAG_KEY_MAX_LENGTH,
+  TAG_VALUE_MAX_LENGTH,
   ENCRYPTION_TYPES,
   UPLOAD_ENCRYPTION,
   ADJACENT_DOTS,
   BUCKET_NAME_MAX_LENGTH,
   BUCKET_NAME_MIN_LENGTH,
   BUCKET_NAME_PATTERN,
+  FIFO_NOTIFICATION_MESSAGES,
   IP_ADDRESS_PATTERN,
   LIFECYCLE_STATUS,
   MIN_LIFECYCLE_DAYS,
@@ -17,6 +24,7 @@ import {
   PRESIGN_METHODS,
   VERSIONING_STATUS,
 } from "./constants.ts";
+import { FIFO_SUFFIX } from "#services/sqs/constants.ts";
 import { asFolderKey } from "./helpers.ts";
 import { overlapMessage, overlappingRule, type NotificationRule } from "./notificationRules.ts";
 
@@ -45,6 +53,33 @@ const tagSchema = z.object({
   existing: z.boolean(),
   markedForRemoval: z.boolean().optional(),
 });
+
+const tagRulesSchema = z.object({
+  key: z
+    .string()
+    .trim()
+    .min(1, "Enter a tag key.")
+    .max(TAG_KEY_MAX_LENGTH, `Tag keys can have up to ${TAG_KEY_MAX_LENGTH} characters.`)
+    .refine(
+      (key) => !key.toLowerCase().startsWith(AWS_TAG_KEY_PREFIX),
+      `Tag keys can't start with ${AWS_TAG_KEY_PREFIX}.`,
+    ),
+  value: z
+    .string()
+    .max(TAG_VALUE_MAX_LENGTH, `Tag values can have up to ${TAG_VALUE_MAX_LENGTH} characters.`),
+});
+
+const tagsSchema = (limit: number, owner: string) =>
+  z
+    .array(tagRulesSchema)
+    .max(limit, `${owner} can have up to ${limit} tags.`)
+    .refine(
+      (tags) => new Set(tags.map(({ key }) => key)).size === tags.length,
+      "Tag keys must be unique.",
+    );
+
+export const bucketTagsSchema = tagsSchema(BUCKET_TAG_LIMIT, "A bucket");
+export const objectTagsSchema = tagsSchema(OBJECT_TAG_LIMIT, "An object");
 
 export const createBucketSchema = z.object({
   name: bucketNameSchema,
@@ -76,7 +111,6 @@ export const transferSchema = (sourceBucket: string, sourcePrefix: string) =>
       { message: "Pick a different destination.", path: ["destinationFolder"] },
     );
 
-// Metadata travels in headers: browsers only accept Latin-1, AWS requires US-ASCII; keys must be header tokens
 const HEADER_VALUE = /^[\x20-\x7E]*$/;
 const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]*$/;
 const ASCII_ONLY = "Use ASCII characters only: S3 sends metadata as HTTP headers.";
@@ -109,8 +143,12 @@ export const notificationSchema = (existingIds: string[], existingRules: Notific
       const overlap = overlappingRule(existingRules, { events, prefix, suffix });
       if (overlap) addIssue("prefix", overlapMessage(overlap));
       const target = NOTIFICATION_DESTINATIONS[destination];
-      if (!target.arnPattern.test(arn))
+      if (!target.arnPattern.test(arn)) {
         addIssue("arn", `Enter the ARN of a ${target.label.toLowerCase()}.`);
+        return;
+      }
+      if (destination !== "lambda" && arn.endsWith(FIFO_SUFFIX))
+        addIssue("arn", FIFO_NOTIFICATION_MESSAGES[destination]);
     });
 
 const optionalDays = optionalWholeNumber(
@@ -138,40 +176,51 @@ export const lifecycleSchema = (existingIds: string[]) =>
       const addIssue = issueAdder(context);
       if (!expireDays && !noncurrentDays && !abortDays && !deleteExpiredMarkers)
         addIssue("expireDays", "Set at least one action.");
-      // S3 doesn't allow these two actions in the same rule
       if (expireDays && deleteExpiredMarkers)
         addIssue("deleteExpiredMarkers", "Can't be combined with expiring current versions.");
     });
 
 export type LifecycleFormOutput = z.output<ReturnType<typeof lifecycleSchema>>;
 
-// Minimal check: Floci accepts any policy, but real AWS rejects one missing these parts
 const POLICY_EFFECTS = ["Allow", "Deny"] as const;
 
 const policyStatement = z.looseObject({
   Effect: z.enum(POLICY_EFFECTS, { error: 'Each statement needs "Effect": "Allow" or "Deny".' }),
 });
 
+/** Minimal check: Floci accepts any policy, but real AWS rejects one without these parts. */
 export const bucketPolicySchema = z.looseObject({
   Version: z.string({ error: 'Add "Version": "2012-10-17".' }),
-  // Statement may be an object or an array
   Statement: z.preprocess(
     (statement) => (statement === undefined ? [] : [statement].flat()),
     z.array(policyStatement).min(1, "Add at least one statement."),
   ),
 });
 
-// Minimal check: S3 requires AllowedMethods and AllowedOrigins in every rule
+const optionalList = (key: string) =>
+  z.array(z.string(), { error: `"${key}" must be a list of strings.` }).optional();
+
+const MAX_AGE_MESSAGE = '"MaxAgeSeconds" must be a whole number, 0 or more.';
+
 const requiredList = (key: string) =>
   z
     .array(z.string(), { error: `Each rule needs "${key}": [...].` })
     .min(1, `"${key}" can't be empty.`);
 
+/** Strict: the SDK drops unknown keys and writes a string as letters, so both are refused. */
 export const corsRulesSchema = z
   .array(
-    z.looseObject({
+    z.strictObject({
+      ID: z.string({ error: '"ID" must be a string.' }).optional(),
       AllowedMethods: requiredList("AllowedMethods"),
       AllowedOrigins: requiredList("AllowedOrigins"),
+      AllowedHeaders: optionalList("AllowedHeaders"),
+      ExposeHeaders: optionalList("ExposeHeaders"),
+      MaxAgeSeconds: z
+        .number({ error: MAX_AGE_MESSAGE })
+        .int(MAX_AGE_MESSAGE)
+        .min(0, MAX_AGE_MESSAGE)
+        .optional(),
     }),
     { error: "CORS rules are a JSON array." },
   )
@@ -190,3 +239,7 @@ export const uploadEncryptionSchema = z.object({
   encryption: z.enum([UPLOAD_ENCRYPTION.bucketDefault, UPLOAD_ENCRYPTION.sseKms]),
   kmsKeyId: kmsKeyIdSchema,
 });
+
+export type CreateBucketValues = Omit<z.output<typeof createBucketSchema>, "tags" | "tagsValid"> & {
+  tags: KeyValue[];
+};

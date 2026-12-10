@@ -25,6 +25,7 @@ import { defaultKeyLabel } from "@localconsole/core/kms";
 import {
   S3_KEY_SERVICE,
   UPLOAD_ENCRYPTION,
+  UPLOAD_ENCRYPTION_DEFAULTS,
   s3Uri,
   uploadEncryptionSchema,
 } from "@localconsole/core/s3";
@@ -76,6 +77,7 @@ interface HiddenInputProps {
   onPick: (files: FileList | null) => void;
 }
 
+/** Resets the value after each pick so the same file can be picked again. */
 function HiddenInput({ inputRef, folder, onPick }: HiddenInputProps) {
   const folderProps = folder ? { webkitdirectory: "" } : {};
   return (
@@ -87,7 +89,7 @@ function HiddenInput({ inputRef, folder, onPick }: HiddenInputProps) {
       {...folderProps}
       onChange={(event) => {
         onPick(event.target.files);
-        event.target.value = ""; // allows picking the same file again
+        event.target.value = "";
       }}
     />
   );
@@ -99,10 +101,7 @@ export function UploadPage() {
   const prefix = searchParams.get(SEARCH_PARAMS.prefix) ?? "";
   const navigate = useNavigate();
   const uploader = useUploader(bucket, prefix);
-  const encryptionForm = useZodForm(uploadEncryptionSchema, {
-    encryption: UPLOAD_ENCRYPTION.bucketDefault,
-    kmsKeyId: "",
-  });
+  const encryptionForm = useZodForm(uploadEncryptionSchema, UPLOAD_ENCRYPTION_DEFAULTS);
   const encryption = useWatch({ control: encryptionForm.control, name: "encryption" });
   const startUpload = encryptionForm.handleSubmit(({ encryption: type, kmsKeyId }) =>
     uploader.start(type === UPLOAD_ENCRYPTION.sseKms ? kmsKeyId : undefined),
@@ -121,7 +120,7 @@ export function UploadPage() {
   const allUploaded = items.length > 0 && items.every((item) => item.status === "done");
   const backToBucket = () => navigate(s3Routes.bucket(bucket, { prefix }));
 
-  // FileDropzone doesn't return dropped folder contents, so read them here
+  /** FileDropzone doesn't return dropped folder contents, so they are read here. */
   const handleDrop = async (event: DragEvent) => {
     event.preventDefault();
     event.stopPropagation();

@@ -14,7 +14,6 @@ export const MAX_KEYS_PER_PAGE = 1000;
 export const MAX_KEYS_PER_DELETE = 1000;
 export const MIN_MULTIPART_PART_BYTES = 5 * MEBIBYTE;
 
-// Upload
 export const UPLOAD_PARTS_IN_PARALLEL = 4;
 export const UPLOAD_FILES_IN_PARALLEL = 3;
 
@@ -45,9 +44,9 @@ export const JSON_CONTENT_TYPE = "application/json";
 export const JSON_FILE_EXTENSION = "json";
 
 export const DOWNLOAD_URL_LIFETIME_SECONDS = 5 * SECONDS_PER_MINUTE;
-export const DOWNLOAD_SPACING_MS = 0.4 * MILLISECONDS_PER_SECOND; // browsers block downloads fired too quickly
+/** Browsers block downloads fired too quickly. */
+export const DOWNLOAD_SPACING_MS = 0.4 * MILLISECONDS_PER_SECOND;
 
-// Pre-signed URL
 export const PRESIGN_SIGNATURE_NOTE =
   "Floci checks the expiry but not the signature, unless it runs with FLOCI_AUTH_VALIDATE_SIGNATURES=true.";
 export const PRESIGN_EXPIRY_OPTIONS = [
@@ -74,7 +73,6 @@ export const BUCKET_NAME_PATTERN = /^[a-z0-9][a-z0-9.-]*[a-z0-9]$/;
 export const IP_ADDRESS_PATTERN = /^\d+\.\d+\.\d+\.\d+$/;
 export const ADJACENT_DOTS = "..";
 
-// us-east-1 is the only region that must not send LocationConstraint
 export const REGION_WITHOUT_LOCATION_CONSTRAINT = "us-east-1";
 
 export const VERSIONING_STATUS = {
@@ -89,7 +87,6 @@ export const VERSIONING_DESCRIPTION =
 
 export const BUCKET_LIST_PAGE_SIZE = 50;
 
-// Event notification
 export const NOTIFICATION_EVENT_TYPES = [
   "s3:ObjectCreated:*",
   "s3:ObjectCreated:Put",
@@ -117,9 +114,36 @@ export const NOTIFICATION_DESTINATIONS = {
 
 export type NotificationDestination = keyof typeof NOTIFICATION_DESTINATIONS;
 
-// Lifecycle
+export const NOTIFICATION_DEFAULTS: {
+  id: string;
+  events: NotificationEvent[];
+  prefix: string;
+  suffix: string;
+  destination: NotificationDestination;
+} = {
+  id: "",
+  events: DEFAULT_NOTIFICATION_EVENTS,
+  prefix: "",
+  suffix: "",
+  destination: "lambda",
+};
+
+export const FIFO_NOTIFICATION_MESSAGES = {
+  sqs: "FIFO queues can't receive S3 events",
+  sns: "FIFO topics can't receive S3 events",
+} as const;
+
 export const LIFECYCLE_STATUS = { enabled: "Enabled", disabled: "Disabled" } as const;
 export const MIN_LIFECYCLE_DAYS = 1;
+export const LIFECYCLE_DEFAULTS = {
+  id: "",
+  prefix: "",
+  status: LIFECYCLE_STATUS.enabled,
+  expireDays: "",
+  noncurrentDays: "",
+  abortDays: "",
+  deleteExpiredMarkers: false,
+};
 
 export const EXAMPLE_CORS_RULES = [
   {
@@ -148,13 +172,30 @@ export const ENCRYPTION_TYPES = { sseS3: "sse-s3", sseKms: "sse-kms" } as const;
 export const SSE_KMS_ALGORITHM = "aws:kms";
 export const SSE_LABELS: Record<string, string> = { AES256: "SSE-S3", "aws:kms": "SSE-KMS" };
 export const S3_KEY_SERVICE = "s3";
+export const TRANSFER_INTO_SOURCE_MESSAGE = "Pick a destination outside the selected folders.";
 export const UPLOAD_ENCRYPTION = { bucketDefault: "bucket-default", sseKms: "sse-kms" } as const;
 
 export const S3_CLIENT_OPTIONS = {
   forcePathStyle: true,
   followRegionRedirects: true,
   requestHandler: { cache: "no-store" },
-  // No automatic checksums, so pre-signed PUTs via curl need no checksum header
+  /** No automatic checksums, so pre-signed PUTs via curl need no checksum header. */
   requestChecksumCalculation: "WHEN_REQUIRED",
   responseChecksumValidation: "WHEN_REQUIRED",
 } as const;
+
+export const CREATE_BUCKET_DEFAULTS = {
+  versioning: VERSIONING_STATUS.disabled,
+  encryption: ENCRYPTION_TYPES.sseS3,
+  kmsKeyId: "",
+} as const;
+export const UPLOAD_ENCRYPTION_DEFAULTS = {
+  encryption: UPLOAD_ENCRYPTION.bucketDefault,
+  kmsKeyId: "",
+} as const;
+
+export const TAG_KEY_MAX_LENGTH = 128;
+export const TAG_VALUE_MAX_LENGTH = 256;
+export const BUCKET_TAG_LIMIT = 50;
+export const OBJECT_TAG_LIMIT = 10;
+export const AWS_TAG_KEY_PREFIX = "aws:";

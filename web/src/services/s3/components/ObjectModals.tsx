@@ -19,7 +19,9 @@ import {
   withoutTrailingDelimiter,
   createFolderSchema,
   metadataSchema,
+  OBJECT_TAG_LIMIT,
   renameSchema,
+  toMetadataRecord,
   transferSchema,
 } from "@localconsole/core/s3";
 import { useBuckets } from "../hooks/useBuckets.ts";
@@ -222,7 +224,7 @@ export function RenameModal({
 
 type MetadataModalProps = ModalProps & { objectKey: string };
 
-// Wait for the current metadata before opening the form so the initial values are right
+/** Waits for the current metadata before opening the form so the initial values are right. */
 export function EditMetadataModal(props: MetadataModalProps) {
   const head = useHeadObject(props.bucket, props.objectKey);
   if (!head.data) return null;
@@ -249,12 +251,8 @@ function MetadataForm({
   });
 
   const submit = form.handleSubmit(({ contentType, entries: values }) => {
-    // S3 stores metadata keys lowercase
-    const metadata = Object.fromEntries(
-      values.filter((entry) => entry.key).map((entry) => [entry.key.toLowerCase(), entry.value]),
-    );
     editMetadata.mutate(
-      { key: objectKey, contentType, metadata },
+      { key: objectKey, contentType, metadata: toMetadataRecord(values) },
       notifyOutcome({
         success: `Updated metadata of ${fileNameOf(objectKey)}`,
         errorHeader: "Couldn't update metadata",
@@ -312,6 +310,7 @@ export function ObjectTagsModal({
     <TagsModal
       header={`Edit tags: ${fileNameOf(objectKey)}`}
       tags={tags.data}
+      tagLimit={OBJECT_TAG_LIMIT}
       saving={saveTags.isPending}
       onDismiss={onDismiss}
       onSave={(next) =>
