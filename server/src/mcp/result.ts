@@ -1,9 +1,13 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { errorMessage, FLOCI_START_COMMAND } from "@localconsole/core/shared";
+import { HEALTH_TIMEOUT_MS } from "../constants.ts";
 import { MCP_MAX_TEXT_CHARS, MCP_PAGE_SIZE } from "./constants.ts";
 
 export const FLOCI_DOWN_MESSAGE = `Floci isn't running. Start it from the folder with the console's docker-compose.yml: ${FLOCI_START_COMMAND}`;
+
+export const FLOCI_TIMEOUT_MESSAGE = `Floci didn't answer within ${HEALTH_TIMEOUT_MS} ms. It may be busy or stuck: check its logs.`;
+const TIMEOUT_ERROR = "TimeoutError";
 
 const UNREACHABLE_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN"]);
 
@@ -34,6 +38,7 @@ export function ok(data: object, consoleUrl?: string): CallToolResult {
 
 export function fail(error: unknown): CallToolResult {
   if (error instanceof z.ZodError) return textResult(z.prettifyError(error), true);
+  if ((error as Error)?.name === TIMEOUT_ERROR) return textResult(FLOCI_TIMEOUT_MESSAGE, true);
 
   return textResult(
     isUnreachable(error as NetworkError) ? FLOCI_DOWN_MESSAGE : errorMessage(error),

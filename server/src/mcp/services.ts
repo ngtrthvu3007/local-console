@@ -1,47 +1,78 @@
+import { APIGatewayClient } from "@aws-sdk/client-api-gateway";
+import { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
+import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { EventBridgeClient } from "@aws-sdk/client-eventbridge";
 import { LambdaClient } from "@aws-sdk/client-lambda";
 import { S3Client } from "@aws-sdk/client-s3";
+import { SchedulerClient } from "@aws-sdk/client-scheduler";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
+import { SFNClient } from "@aws-sdk/client-sfn";
+import { SNSClient } from "@aws-sdk/client-sns";
 import { SQSClient } from "@aws-sdk/client-sqs";
-import { createLambdaService } from "@localconsole/core/lambda";
+import { createApiGatewayService } from "@localconsole/core/apigateway";
+import { createCognitoService } from "@localconsole/core/cognito";
+import { createDynamoDbService } from "@localconsole/core/dynamodb";
+import { createEventBridgeService } from "@localconsole/core/eventbridge";
+import { createLambdaService, createLambdaTriggersService } from "@localconsole/core/lambda";
 import { createLogsService } from "@localconsole/core/logs";
 import { createS3Service, S3_CLIENT_OPTIONS } from "@localconsole/core/s3";
 import { createSecretsService } from "@localconsole/core/secretsmanager";
 import { createSesService } from "@localconsole/core/ses";
 import { AWS_TEST_CREDENTIALS, awsClient, createFlociService } from "@localconsole/core/shared";
+import { createSnsService } from "@localconsole/core/sns";
 import { createSqsService } from "@localconsole/core/sqs";
+import { createStepFunctionsService } from "@localconsole/core/stepfunctions";
 import type { Config } from "../config.ts";
 
 /** Calls Floci directly (AWS_ENDPOINT_URL), not through the /aws proxy. Code.Location points at Floci's internal host, which the server can reach, so codeUrl keeps it as is. */
 export function createServices(config: Config) {
-  const options = { region: config.AWS_REGION, endpoint: config.AWS_ENDPOINT_URL };
+  const region = config.AWS_REGION;
+  const options = { region, endpoint: config.AWS_ENDPOINT_URL };
   const flociUrl = config.AWS_ENDPOINT_URL;
-  const lambda = createLambdaService(awsClient(LambdaClient, options), {
-    logs: createLogsService(awsClient(CloudWatchLogsClient, options)),
-    secrets: createSecretsService(awsClient(SecretsManagerClient, options)),
+  const lambdaClient = awsClient(LambdaClient, options);
+  const logs = createLogsService(awsClient(CloudWatchLogsClient, options));
+  const secrets = createSecretsService(awsClient(SecretsManagerClient, options));
+  const lambda = createLambdaService(lambdaClient, {
+    logs,
+    secrets,
     codeUrl: (location) => location,
   });
-  const s3Options = {
-    region: config.AWS_REGION,
-    credentials: AWS_TEST_CREDENTIALS,
-    ...S3_CLIENT_OPTIONS,
-  };
-  const s3 = new S3Client({ ...s3Options, endpoint: config.AWS_ENDPOINT_URL });
+  const s3Options = { region, credentials: AWS_TEST_CREDENTIALS, ...S3_CLIENT_OPTIONS };
+  const s3Client = new S3Client({ ...s3Options, endpoint: config.AWS_ENDPOINT_URL });
   const signer = new S3Client({ ...s3Options, endpoint: config.FLOCI_PUBLIC_URL });
+  const s3 = createS3Service(s3Client, { signer, region });
+  const cognito = createCognitoService(awsClient(CognitoIdentityProviderClient, options));
 
   return {
+    region,
     floci: createFlociService(flociUrl),
-    sqs: createSqsService(awsClient(SQSClient, options), {
+    sqs: createSqsService(awsClient(SQSClient, options), { lambda, flociUrl, region }),
+    ses: createSesService(awsClient(SESv2Client, options), { flociUrl, region }),
+    s3,
+    lambda,
+    logs,
+    cognito,
+    lambdaTriggers: createLambdaTriggersService({
       lambda,
-      flociUrl,
-      region: config.AWS_REGION,
+      s3,
+      sns: createSnsService(awsClient(SNSClient, options), { flociUrl, region }),
+      eventbridge: createEventBridgeService(
+        awsClient(EventBridgeClient, options),
+        awsClient(SchedulerClient, options),
+      ),
+      cognito,
+      apigateway: createApiGatewayService(awsClient(APIGatewayClient, options), {
+        v2: awsClient(ApiGatewayV2Client, options),
+        lambda: lambdaClient,
+        region,
+      }),
+      secrets,
+      stepfunctions: createStepFunctionsService(awsClient(SFNClient, options), { region }),
+      dynamodb: createDynamoDbService(awsClient(DynamoDBClient, options)),
     }),
-    ses: createSesService(awsClient(SESv2Client, options), {
-      flociUrl,
-      region: config.AWS_REGION,
-    }),
-    s3: createS3Service(s3, { signer, region: config.AWS_REGION }),
   };
 }
 

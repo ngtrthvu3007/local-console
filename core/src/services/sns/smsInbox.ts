@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { containsText } from "#shared/utils/format.ts";
 
 export { sentAt } from "#shared/floci/inbox.ts";
 import { VIETNAM_MOBILE_NUMBER_FORMAT, VIETNAM_MOBILE_NUMBER_PATTERN } from "./constants.ts";
@@ -17,10 +18,7 @@ export const smsInboxSchema = z.object({ messages: z.array(smsSchema) });
 
 export function matchesSearch(sms: Sms, search: string): boolean {
   if (!search) return true;
-  const searchText = search.toLowerCase();
-  return [sms.PhoneNumber, formatPhoneNumber(sms.PhoneNumber), sms.Message].some((text) =>
-    text.toLowerCase().includes(searchText),
-  );
+  return containsText([sms.PhoneNumber, formatPhoneNumber(sms.PhoneNumber), sms.Message], search);
 }
 
 export function formatPhoneNumber(phoneNumber: string): string {

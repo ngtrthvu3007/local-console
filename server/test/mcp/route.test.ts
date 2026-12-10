@@ -33,7 +33,10 @@ beforeAll(async () => {
 });
 afterAll(() => fakeFloci.close());
 
-const appFor = (endpoint = flociUrl) => createApp(loadConfig({ AWS_ENDPOINT_URL: endpoint }));
+const CONSOLE_VERSION = "9.9.9";
+
+const appFor = (endpoint = flociUrl) =>
+  createApp(loadConfig({ AWS_ENDPOINT_URL: endpoint, CONSOLE_VERSION }));
 
 /** The JSON-RPC result is in the SSE "data:" line (or is the whole body when the SDK returns JSON). */
 const rpcBody = (response: request.Response) => {
@@ -59,7 +62,10 @@ describe("POST /mcp", () => {
       clientInfo: { name: "test", version: "1" },
     });
     expect(response.status).toBe(200);
-    expect(rpcBody(response).result.serverInfo.name).toBe("local-console");
+    expect(rpcBody(response).result.serverInfo).toMatchObject({
+      name: "local-console",
+      version: CONSOLE_VERSION,
+    });
   });
 
   it("lists only the tools of the groups in ?services=", async () => {

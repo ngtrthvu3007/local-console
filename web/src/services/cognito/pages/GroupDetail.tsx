@@ -15,7 +15,7 @@ import { pageState } from "@shared/components/PageState.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
+import { containsText, NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -55,9 +55,7 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
         empty: emptyOrError(members, <EmptyState title='No users' />),
         noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: (user, text) =>
-          [user.Username, attributeValue(user.Attributes, EMAIL_ATTRIBUTE)].some((value) =>
-            value?.toLowerCase().includes(text.toLowerCase()),
-          ),
+          containsText([user.Username, attributeValue(user.Attributes, EMAIL_ATTRIBUTE)], text),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: USERNAME_FIELD } } },
       selection: { trackBy: USERNAME_FIELD },

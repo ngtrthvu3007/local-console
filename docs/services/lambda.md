@@ -97,6 +97,22 @@ aws lambda create-function --function-name my-function \
 - [Amazon CloudWatch Logs](./logs): the function writes to its log group.
 - [AWS CloudFormation](./cloudformation): functions created by a stack link to it.
 
+## MCP tools
+
+| Tool                     | What it does                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `lambda_read_function`   | List functions, get one's configuration, read its code files, triggers or logs.       |
+| `lambda_create_function` | Create a Node.js or Python function with Hello world code.                            |
+| `lambda_update_function` | Change memory, timeout, runtime, handler, environment variables and async invocation. |
+| `lambda_deploy_code`     | Change text files of the package and deploy, like the Code tab.                       |
+| `lambda_invoke_function` | Invoke with a JSON event or a sample event, sync or async.                            |
+| `lambda_add_trigger`     | Run the function on S3 events, an SQS queue, a DynamoDB stream or a Kinesis stream.   |
+| `lambda_update_trigger`  | Change a queue or stream trigger, or turn it on or off.                               |
+| `lambda_delete_trigger`  | Delete a trigger: queue or stream, S3 notification or SNS subscription.               |
+| `lambda_delete_function` | Delete functions with their log groups and queue / stream triggers.                   |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci downloads the runtime image on the first invoke (Node.js is about 140 MB), so the first test is slow and fails if you're offline.

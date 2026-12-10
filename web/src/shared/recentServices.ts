@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { containsText } from "@localconsole/core/shared";
 import { services, type ServiceDefinition } from "../registry.ts";
 import { readStorage, writeStorage } from "./storage.ts";
 
@@ -31,14 +32,12 @@ export function matchServices<T extends { name: string; fullName: string; descri
   items: T[],
   text: string,
 ) {
-  const query = text.trim().toLowerCase();
-  const matches = (...values: string[]) =>
-    values.some((value) => value.toLowerCase().includes(query));
-  const byName = items.filter((item) => matches(item.name, item.fullName));
+  const query = text.trim();
+  const byName = items.filter((item) => containsText([item.name, item.fullName], query));
 
   return [
     ...byName,
-    ...items.filter((item) => !byName.includes(item) && matches(item.description)),
+    ...items.filter((item) => !byName.includes(item) && containsText([item.description], query)),
   ];
 }
 

@@ -39,7 +39,7 @@ features:
   - icon:
       src: /icons/features/mcp.svg
     title: MCP server built in
-    details: Let your coding assistant read and change SQS queues and SES emails at /mcp, with the same checks as the console forms.
+    details: Let your coding assistant read and change S3 buckets, Lambda functions, SQS queues and SES emails at /mcp, with the same checks as the console forms.
   - icon:
       src: /icons/features/container.svg
     title: One container

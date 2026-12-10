@@ -23,6 +23,11 @@ export function formatBytes(bytes?: number): string {
   return `${value} ${BYTE_UNITS[unitIndex]}`;
 }
 
+export function containsText(values: readonly (string | null | undefined)[], text: string) {
+  const query = text.toLowerCase();
+  return values.some((value) => value?.toLowerCase().includes(query));
+}
+
 export const formatDate = (date?: Date | string | number) =>
   date ? new Date(date).toLocaleString(DATE_TIME_LOCALE) : NOT_AVAILABLE;
 
