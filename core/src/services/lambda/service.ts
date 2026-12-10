@@ -8,6 +8,7 @@ import {
   removeAsyncInvocation,
 } from "./operations/asyncInvocation.ts";
 import {
+  addPermission,
   createFunction,
   deleteFunctions,
   type DeleteFunctionsInput,
@@ -40,7 +41,11 @@ interface LambdaDeps {
 }
 
 // The Triggers tab aggregation lives in a separate facade because those services depend on Lambda
+export const createLambdaPermissionService = (lambda: LambdaClient) =>
+  bindClient(lambda, { addPermission });
+
 export const createLambdaService = (lambda: LambdaClient, deps: LambdaDeps) => ({
+  ...createLambdaPermissionService(lambda),
   ...bindClient(lambda, {
     listFunctions,
     functionExists,

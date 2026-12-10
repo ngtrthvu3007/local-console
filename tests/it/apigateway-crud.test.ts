@@ -26,6 +26,7 @@ import {
   type ApiGatewayService,
 } from "../../core/src/services/apigateway/service.ts";
 import { addPermission } from "../../core/src/services/lambda/operations/functions.ts";
+import { createLambdaPermissionService } from "../../core/src/services/lambda/service.ts";
 import { cognitoPoolArn } from "../../core/src/services/apigateway/authorizers.ts";
 import type { AuthorizerValues, RouteValues } from "../../core/src/services/apigateway/schemas.ts";
 import { ROUTES } from "../../server/src/constants.ts";
@@ -115,7 +116,7 @@ beforeAll(async () => {
   v2 = new ApiGatewayV2Client(config);
   apigateway = createApiGatewayService(v1, {
     v2,
-    lambda,
+    lambda: createLambdaPermissionService(lambda),
     region,
   });
 });

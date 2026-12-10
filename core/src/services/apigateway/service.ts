@@ -1,9 +1,8 @@
 import type { APIGatewayClient } from "@aws-sdk/client-api-gateway";
 import type { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
-import type { LambdaClient } from "@aws-sdk/client-lambda";
 import { bindClient } from "#shared/utils/bindClient.ts";
 import { errorMessage } from "#shared/utils/errorMessage.ts";
-import { addPermission } from "#services/lambda/operations/functions.ts";
+import type { LambdaService } from "#services/lambda/service.ts";
 import { API_TYPES, type ApiType, type AuthorizerRow } from "./apis.ts";
 import { isLambdaAuthorizer, type Authorization } from "./authorizers.ts";
 import { DEFAULT_KEY, GRANT_FAILED_PREFIX } from "./constants.ts";
@@ -35,7 +34,7 @@ import type { ApiValues, AuthorizerValues, MethodValues, RouteValues } from "./s
 
 interface ApiGatewayDeps {
   v2: ApiGatewayV2Client; // HTTP / WebSocket API
-  lambda: LambdaClient;
+  lambda: Pick<LambdaService, "addPermission">;
   region: string;
 }
 
@@ -48,7 +47,7 @@ export function createApiGatewayService(
   // A failure is only reported; the main action still succeeds
   async function grantInvoke(apiId: string, functionArn: string, target: PermissionTarget) {
     try {
-      await addPermission(lambda, {
+      await lambda.addPermission({
         functionArn,
         statementId: permissionStatementId(apiId, target),
         sourceArn: executeApiSourceArn(region, apiId, target),

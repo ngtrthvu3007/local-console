@@ -5,6 +5,7 @@ import { LambdaClient } from "@aws-sdk/client-lambda";
 import { API_TYPES } from "#services/apigateway/apis.ts";
 import type { ApiValues } from "#services/apigateway/schemas.ts";
 import { createApiGatewayService } from "#services/apigateway/service.ts";
+import { createLambdaPermissionService } from "#services/lambda/service.ts";
 
 const REGION = "us-east-1";
 const FUNCTION_ARN = `arn:aws:lambda:${REGION}:000000000000:function:f`;
@@ -15,7 +16,14 @@ function service(lambdaSend: () => Promise<unknown>) {
   const lambda = new LambdaClient({ region: REGION });
   vi.spyOn(v2, "send").mockImplementation((() => Promise.resolve({ ApiId: "h1" })) as never);
   const lambdaSpy = vi.spyOn(lambda, "send").mockImplementation(lambdaSend as never);
-  return { apigateway: createApiGatewayService(v1, { v2, lambda, region: REGION }), lambdaSpy };
+  return {
+    apigateway: createApiGatewayService(v1, {
+      v2,
+      lambda: createLambdaPermissionService(lambda),
+      region: REGION,
+    }),
+    lambdaSpy,
+  };
 }
 
 const HTTP_API: ApiValues = {
