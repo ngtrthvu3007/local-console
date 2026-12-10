@@ -1,5 +1,12 @@
-import { CreateBrokerCommand, DeleteBrokerCommand, MqClient } from "@aws-sdk/client-mq";
+import {
+  CreateBrokerCommand,
+  DeleteBrokerCommand,
+  DescribeBrokerCommand,
+  MqClient,
+  RebootBrokerCommand,
+} from "@aws-sdk/client-mq";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { BROKER_RUNNING } from "../../core/src/services/mq/constants.ts";
 import { consoleApi, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
 // Real RabbitMQ broker started by Floci; the console calls its management API via /api/mq
@@ -96,6 +103,21 @@ describe("RabbitMQ through /api/mq", () => {
     expect(names).toEqual(expect.arrayContaining(["", "amq.direct", "amq.topic"]));
     // Internal exchanges can't be published to, so they are filtered out
     expect(names).not.toContain("amq.rabbitmq.trace");
+  });
+
+  it("describes the running broker with the URL of its management API", async () => {
+    const broker = await mq.send(new DescribeBrokerCommand({ BrokerId: brokerId }));
+    expect(broker.BrokerState).toBe(BROKER_RUNNING);
+    expect(broker.BrokerInstances?.[0]?.ConsoleURL).toMatch(/^https?:\/\//);
+  });
+
+  it("accepts a reboot but keeps RabbitMQ running with its queues", async () => {
+    await mq.send(new RebootBrokerCommand({ BrokerId: brokerId }));
+
+    const broker = await mq.send(new DescribeBrokerCommand({ BrokerId: brokerId }));
+    expect(broker.BrokerState).toBe(BROKER_RUNNING);
+    const { body } = await consoleApi("GET", `/api/mq/${brokerId}/queues`, { headers: auth });
+    expect(body.map((item: { name: string }) => item.name)).toContain(queue);
   });
 
   it("deletes the queue", async () => {

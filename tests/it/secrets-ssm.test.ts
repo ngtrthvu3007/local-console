@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DeleteFunctionCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import {
+  CancelRotateSecretCommand,
   CreateSecretCommand,
   DeleteSecretCommand,
   DescribeSecretCommand,
@@ -9,9 +10,11 @@ import {
   PutSecretValueCommand,
   RotateSecretCommand,
   SecretsManagerClient,
+  UpdateSecretCommand,
 } from "@aws-sdk/client-secrets-manager";
 import {
   DeleteParametersCommand,
+  DescribeParametersCommand,
   GetParameterCommand,
   PutParameterCommand,
   SSMClient,
@@ -71,6 +74,17 @@ describe("secrets", () => {
     expect(SecretString).toBe("b");
   });
 
+  it("changes the description without touching the value", async () => {
+    await secrets.send(new UpdateSecretCommand({ SecretId: secretName, Description: "Orders DB" }));
+
+    const { Description } = await secrets.send(new DescribeSecretCommand({ SecretId: secretName }));
+    expect(Description).toBe("Orders DB");
+    const { SecretString } = await secrets.send(
+      new GetSecretValueCommand({ SecretId: secretName }),
+    );
+    expect(SecretString).toBe("b");
+  });
+
   it("hides a secret scheduled for deletion from the list", async () => {
     await secrets.send(new DeleteSecretCommand({ SecretId: secretName, RecoveryWindowInDays: 7 }));
     const { SecretList = [] } = await secrets.send(
@@ -116,6 +130,15 @@ describe("secrets", () => {
     const listed = SecretList.find((secret) => secret.Name === rotatedName);
     expect(listed?.RotationLambdaARN).toBe(functionArn);
   }, 180_000);
+
+  it("turns rotation off when cancelled", async () => {
+    await secrets.send(new CancelRotateSecretCommand({ SecretId: rotatedName }));
+
+    const { RotationEnabled } = await secrets.send(
+      new DescribeSecretCommand({ SecretId: rotatedName }),
+    );
+    expect(RotationEnabled).toBe(false);
+  });
 });
 
 describe("parameters", () => {
@@ -134,6 +157,28 @@ describe("parameters", () => {
 
     const decrypted = await ssm.send(new GetParameterCommand({ Name: name, WithDecryption: true }));
     expect(decrypted.Parameter?.Value).toBe("s3cret");
+  });
+
+  it("finds one parameter by exact name, with its description and key", async () => {
+    const name = names[0];
+    await ssm.send(
+      new PutParameterCommand({
+        Name: name,
+        Value: "s3cret",
+        Type: "SecureString",
+        Description: "DB password",
+        Overwrite: true,
+      }),
+    );
+
+    const { Parameters = [] } = await ssm.send(
+      new DescribeParametersCommand({
+        ParameterFilters: [{ Key: "Name", Option: "Equals", Values: [name] }],
+      }),
+    );
+    expect(Parameters).toHaveLength(1);
+    expect(Parameters[0]).toMatchObject({ Name: name, Description: "DB password" });
+    expect(Parameters[0].KeyId).toMatch(/\S/);
   });
 
   it("reports names that don't exist when deleting a batch", async () => {

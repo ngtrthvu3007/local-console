@@ -6,12 +6,21 @@ import {
   CreateFunctionCommand as CreateAppSyncFunctionCommand,
   CreateGraphqlApiCommand,
   CreateResolverCommand,
+  DeleteApiKeyCommand,
   DeleteDataSourceCommand,
   DeleteGraphqlApiCommand,
+  DeleteResolverCommand,
+  GetDataSourceCommand,
+  GetGraphqlApiCommand,
   GetIntrospectionSchemaCommand,
   GetSchemaCreationStatusCommand,
   ListResolversByFunctionCommand,
+  ListResolversCommand,
   StartSchemaCreationCommand,
+  UpdateDataSourceCommand,
+  UpdateFunctionCommand,
+  UpdateGraphqlApiCommand,
+  UpdateResolverCommand,
 } from "@aws-sdk/client-appsync";
 import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DeleteFunctionCommand, LambdaClient } from "@aws-sdk/client-lambda";
@@ -27,6 +36,18 @@ import {
 import { Sha256 } from "@aws-crypto/sha256-js";
 import { SignatureV4 } from "@smithy/signature-v4";
 import { strToU8 } from "fflate";
+import {
+  functionInput,
+  resolverInput,
+  withAuthorization,
+} from "../../core/src/services/appsync/apis.ts";
+import {
+  AUTH_TYPES,
+  DATA_SOURCE_TYPES,
+  RESOLVER_KINDS,
+  RUNTIMES,
+} from "../../core/src/services/appsync/constants.ts";
+import { isNotFoundError } from "../../core/src/shared/aws/errors.ts";
 import {
   ACCOUNT_ID,
   AWS_PROXY_URL,
@@ -60,6 +81,10 @@ export function request(ctx) {
 ${RESPONSE}`;
 const INVOKE = `export function request(ctx) { return { operation: "Invoke", payload: { arguments: ctx.args } }; }
 ${RESPONSE}`;
+const GET_ITEM_SHOUTED = GET_ITEM.replace(
+  RESPONSE,
+  'export function response(ctx) { return { title: ctx.result.title + "!" }; }',
+);
 const PIPELINE = `export function request(ctx) { return {}; }
 export function response(ctx) { return ctx.prev.result; }`;
 
@@ -72,6 +97,7 @@ let lambda: LambdaClient;
 let apiId = "";
 let apiKey = "";
 let graphqlPath = "";
+let pipelineFunctionId = "";
 
 const schemaStatus = async (id: string) =>
   waitFor("schema to settle", async () => {
@@ -90,6 +116,8 @@ const query = (body: { query: string; variables?: object }, key = apiKey) =>
     headers: { "content-type": "application/json", "x-api-key": key },
     body: JSON.stringify(body),
   });
+
+const jsCode = (code: string) => ({ runtime: RUNTIMES.js, code, request: "", response: "" });
 
 const resolver = (typeName: string, fieldName: string, dataSourceName: string, code: string) =>
   appsync.send(
@@ -189,6 +217,36 @@ describe("appsync", () => {
     expect(JSON.parse(new TextDecoder().decode(schema)).schema.definition).toContain("addTodo");
   });
 
+  it("renames the API and adds IAM auth, keeping the API key working", async () => {
+    const { region } = await consoleConfig();
+    const { graphqlApi } = await appsync.send(new GetGraphqlApiCommand({ apiId }));
+    const name = uniqueName("appsync");
+    await appsync.send(
+      new UpdateGraphqlApiCommand({
+        ...withAuthorization(graphqlApi ?? {}, {
+          defaultType: AUTH_TYPES.apiKey,
+          additional: [AUTH_TYPES.iam],
+          region,
+        }),
+        name,
+      }),
+    );
+
+    const updated = (await appsync.send(new GetGraphqlApiCommand({ apiId }))).graphqlApi;
+    expect(updated?.name).toBe(name);
+    expect(updated?.authenticationType).toBe(AUTH_TYPES.apiKey);
+    expect(updated?.additionalAuthenticationProviders).toEqual([
+      { authenticationType: AUTH_TYPES.iam },
+    ]);
+    expect((await query({ query: "{ __typename }" })).status).toBe(200);
+  });
+
+  it("answers an unknown API with an error the console reads as not found", async () => {
+    await expect(appsync.send(new GetGraphqlApiCommand({ apiId: "missing" }))).rejects.toSatisfy(
+      isNotFoundError,
+    );
+  });
+
   it("writes and reads a real table through JS resolvers on a data source without a role", async () => {
     await appsync.send(
       new CreateDataSourceCommand({
@@ -204,6 +262,54 @@ describe("appsync", () => {
     await query({ query: 'mutation { addTodo(id: "1", title: "xin chào") { id } }' });
     const response = await query({ query: '{ getTodo(id: "1") { title } }' });
     expect(await response.json()).toEqual({ data: { getTodo: { title: "xin chào" } } });
+  });
+
+  it("updates a data source description", async () => {
+    await appsync.send(
+      new UpdateDataSourceCommand({
+        apiId,
+        name: "todos",
+        type: DATA_SOURCE_TYPES.dynamodb,
+        description: "Todo items",
+        dynamodbConfig: { tableName: table, awsRegion: (await consoleConfig()).region },
+      }),
+    );
+
+    const { dataSource } = await appsync.send(new GetDataSourceCommand({ apiId, name: "todos" }));
+    expect(dataSource?.description).toBe("Todo items");
+    expect(dataSource?.dynamodbConfig?.tableName).toBe(table);
+  });
+
+  it("runs the new code once a resolver is updated", async () => {
+    await appsync.send(
+      new UpdateResolverCommand({
+        apiId,
+        ...resolverInput(
+          {
+            kind: RESOLVER_KINDS.unit,
+            dataSourceName: "todos",
+            functionIds: [],
+            ...jsCode(GET_ITEM_SHOUTED),
+          },
+          "Query",
+          "getTodo",
+        ),
+      }),
+    );
+
+    const response = await query({ query: '{ getTodo(id: "1") { title } }' });
+    expect(await response.json()).toEqual({ data: { getTodo: { title: "xin chào!" } } });
+  });
+
+  it("deletes a resolver", async () => {
+    await appsync.send(
+      new DeleteResolverCommand({ apiId, typeName: "Query", fieldName: "getTodo" }),
+    );
+
+    const { resolvers } = await appsync.send(
+      new ListResolversCommand({ apiId, typeName: "Query" }),
+    );
+    expect(resolvers?.map((item) => item.fieldName)).not.toContain("getTodo");
   });
 
   it("passes arguments to Lambda through an Invoke request", async () => {
@@ -234,6 +340,7 @@ describe("appsync", () => {
       }),
     );
     const functionId = functionConfiguration?.functionId ?? "";
+    pipelineFunctionId = functionId;
     await appsync.send(
       new CreateResolverCommand({
         apiId,
@@ -254,8 +361,33 @@ describe("appsync", () => {
     expect(resolvers).toEqual([]);
   });
 
+  it("runs the new code once a pipeline function is updated", async () => {
+    await appsync.send(
+      new UpdateFunctionCommand({
+        apiId,
+        functionId: pipelineFunctionId,
+        ...functionInput({
+          name: "getFirst",
+          dataSourceName: "todos",
+          ...jsCode(GET_ITEM_SHOUTED),
+        }),
+      }),
+    );
+
+    const response = await query({ query: '{ first(id: "1") { title } }' });
+    expect(await response.json()).toEqual({ data: { first: { title: "xin chào!" } } });
+  });
+
   it("rejects a wrong API key with 401", async () => {
     expect((await query({ query: "{ __typename }" }, "da2-wrong")).status).toBe(HTTP_UNAUTHORIZED);
+  });
+
+  it("rejects an API key once it is deleted", async () => {
+    const id = (await appsync.send(new CreateApiKeyCommand({ apiId }))).apiKey?.id ?? "";
+    expect((await query({ query: "{ __typename }" }, id)).status).toBe(200);
+
+    await appsync.send(new DeleteApiKeyCommand({ apiId, id }));
+    expect((await query({ query: "{ __typename }" }, id)).status).toBe(HTTP_UNAUTHORIZED);
   });
 
   it("deletes a data source a resolver still uses", async () => {

@@ -4,7 +4,20 @@ import {
   DescribeReplicationGroupsCommand,
   ElastiCacheClient,
 } from "@aws-sdk/client-elasticache";
+import {
+  addressText,
+  engineLabel,
+  isTransitional,
+  type Cluster,
+} from "#services/elasticache/clusters.ts";
+import {
+  CLUSTER_STATUS_AVAILABLE,
+  ENGINE_LABELS,
+  FAILED_STATUSES,
+  MEMCACHED_ENGINE,
+} from "#services/elasticache/constants.ts";
 import { listClusters } from "#services/elasticache/operations/clusters.ts";
+import { elasticacheRoutes } from "#services/elasticache/paths.ts";
 
 const GROUP = {
   ReplicationGroupId: "orders",
@@ -54,5 +67,45 @@ describe("listClusters", () => {
     expect(clusters[0].nodes).toEqual([{ id: "orders-001", role: "primary", status: "available" }]);
     expect(clusters[1].endpoint).toEqual({ host: "localhost", port: 6380 });
     expect(clusters[1].nodes).toEqual([{ id: "sessions-0001", status: undefined }]);
+  });
+});
+
+describe("addressText", () => {
+  it("joins host and port", () => {
+    expect(addressText({ host: "localhost", port: 6379 })).toBe("localhost:6379");
+  });
+});
+
+describe("engineLabel", () => {
+  it("names the engines AWS names and keeps any other as Floci returns it", () => {
+    expect(engineLabel("valkey")).toBe(ENGINE_LABELS.valkey);
+    expect(engineLabel("redis")).toBe(ENGINE_LABELS.redis);
+    expect(engineLabel(MEMCACHED_ENGINE)).toBe(MEMCACHED_ENGINE);
+  });
+});
+
+describe("isTransitional", () => {
+  const withStatus = (status: string): Cluster => ({
+    id: "orders",
+    kind: "replication-group",
+    engine: "valkey",
+    status,
+    clusterMode: false,
+    nodes: [],
+  });
+
+  it("polls only while the status is changing", () => {
+    expect(isTransitional(withStatus(CLUSTER_STATUS_AVAILABLE))).toBe(false);
+    for (const status of FAILED_STATUSES) {
+      expect(isTransitional(withStatus(status)), status).toBe(false);
+    }
+    expect(isTransitional(withStatus("creating"))).toBe(true);
+    expect(isTransitional(withStatus("deleting"))).toBe(true);
+  });
+});
+
+describe("elasticacheRoutes", () => {
+  it("builds the cluster path", () => {
+    expect(elasticacheRoutes.cluster("orders")).toBe("/elasticache/clusters/orders");
   });
 });
