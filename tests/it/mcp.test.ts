@@ -12,6 +12,11 @@ import {
   FilterLogEventsCommand,
   PutLogEventsCommand,
 } from "@aws-sdk/client-cloudwatch-logs";
+import {
+  CreateStateMachineCommand,
+  DeleteStateMachineCommand,
+  SFNClient,
+} from "@aws-sdk/client-sfn";
 import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   FIFO_QUEUE_NEEDS_FIFO_TOPIC,
@@ -56,6 +61,11 @@ const NEXT_PREFIX = "b/";
 const ALL_SERVICES = "?services=all";
 const SSM_QUERY = "?services=ssm";
 const LOGS_QUERY = "?services=logs";
+const STEPFUNCTIONS_QUERY = "?services=stepfunctions";
+const SFN_ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
+const LAMBDA_INVOKE = "arn:aws:states:::lambda:invoke";
+const WAIT_SECONDS = 20;
+const INPUT_TOO_LARGE_BYTES = 257 * 1024;
 const PAGE_SIZE = 50;
 const STREAM_EVENTS = 120;
 const PARAMETER_TOO_LARGE = 4097;
@@ -1751,6 +1761,154 @@ export const handler = async (event) => {
     expect(missingGroup.content[0].text).toContain(`${group}-missing`);
     const found = await logs("logs_read_log_group", { method: "list", prefix: group });
     expect(found.items).toEqual([]);
+  });
+});
+
+describe("Step Functions", () => {
+  const flow = uniqueName("mcp-sfn-flow");
+  const waiter = uniqueName("mcp-sfn-wait");
+  const fn = uniqueName("mcp-sfn-fn");
+  const input = JSON.stringify({ orderId: "42" });
+  const sfn = () => new SFNClient(viaConsole(region));
+  const lambda = () => new LambdaClient(viaConsole(region));
+  const machines = (name: string, args: object = {}) => data(name, args, STEPFUNCTIONS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, STEPFUNCTIONS_QUERY);
+  const machineArn = (name: string) =>
+    `arn:aws:states:${region}:${ACCOUNT_ID}:stateMachine:${name}`;
+  const createMachine = (name: string, definition: object) =>
+    sfn().send(
+      new CreateStateMachineCommand({
+        name,
+        definition: JSON.stringify(definition),
+        roleArn: SFN_ROLE_ARN,
+      }),
+    );
+  const read = (args: object) => machines("stepfunctions_read_execution", args);
+  const finished = (executionArn: string) =>
+    waitFor("execution to finish", async () => {
+      const execution = await read({ method: "get", executionArn });
+      return execution.status === "RUNNING" ? undefined : execution;
+    });
+  let executionArn: string;
+
+  beforeAll(async () => {
+    const { arn } = await createTestFunction(lambda(), {
+      name: fn,
+      source: "export const handler = async (event) => event;",
+      timeout: FUNCTION_TIMEOUT_SECONDS,
+    });
+    await createMachine(flow, {
+      StartAt: "Prepare",
+      States: {
+        Prepare: { Type: "Pass", Next: "Invoke" },
+        Invoke: {
+          Type: "Task",
+          Resource: LAMBDA_INVOKE,
+          Parameters: { FunctionName: arn, "Payload.$": "$" },
+          ResultPath: null,
+          Next: "Fan",
+        },
+        Fan: {
+          Type: "Parallel",
+          ResultPath: null,
+          Branches: [
+            { StartAt: "First", States: { First: { Type: "Pass", End: true } } },
+            { StartAt: "Second", States: { Second: { Type: "Pass", End: true } } },
+          ],
+          End: true,
+        },
+      },
+    });
+    await createMachine(waiter, {
+      StartAt: "Pause",
+      States: { Pause: { Type: "Wait", Seconds: WAIT_SECONDS, End: true } },
+    });
+  });
+
+  afterAll(async () => {
+    for (const name of [flow, waiter])
+      await sfn()
+        .send(new DeleteStateMachineCommand({ stateMachineArn: machineArn(name) }))
+        .catch(() => {});
+    await lambda()
+      .send(new DeleteFunctionCommand({ FunctionName: fn }))
+      .catch(() => {});
+  });
+
+  it("lists and reads the state machines", async () => {
+    const { items } = await machines("stepfunctions_read_state_machine", { method: "list" });
+    expect(items.map((item: { name: string }) => item.name)).toEqual(
+      expect.arrayContaining([flow, waiter]),
+    );
+
+    const got = await machines("stepfunctions_read_state_machine", {
+      method: "get",
+      stateMachine: flow,
+    });
+    expect(JSON.parse(got.definition).StartAt).toBe("Prepare");
+  });
+
+  it("starts a run and shows its steps, with the branches under their parent", async () => {
+    const started = await machines("stepfunctions_start_execution", { stateMachine: flow, input });
+    executionArn = started.executionArn;
+    expect(await finished(executionArn)).toMatchObject({ status: "SUCCEEDED", input });
+
+    const { items } = await read({ method: "steps", executionArn });
+    const names = items.map((item: { name: string }) => item.name);
+    expect(names.slice(0, 2)).toEqual(["Prepare", "Invoke"]);
+    const fan = items.find((item: { name: string }) => item.name === "Fan");
+    const branches = items.filter((item: { name: string }) => item.name.startsWith("Branch: "));
+    expect(branches.map((item: { name: string }) => item.name).sort()).toEqual([
+      "Branch: First",
+      "Branch: Second",
+    ]);
+    expect(branches.every((item: { parentId: string }) => item.parentId === fan.id)).toBe(true);
+    expect(
+      Math.min(...branches.map((item: { name: string }) => names.indexOf(item.name))),
+    ).toBeGreaterThan(names.indexOf("Fan"));
+
+    const invoke = items.find((item: { name: string }) => item.name === "Invoke");
+    const step = await read({ method: "step", executionArn, stepId: invoke.id });
+    expect(JSON.parse(step.parameters)).toMatchObject({ Payload: { orderId: "42" } });
+  });
+
+  it("runs again with the same input, and refuses input with fromExecution or over 256 KB", async () => {
+    const again = await machines("stepfunctions_start_execution", { fromExecution: executionArn });
+    expect(again.stateMachine).toBe(flow);
+    expect(await read({ method: "get", executionArn: again.executionArn })).toMatchObject({
+      input,
+    });
+
+    const mixed = await failing("stepfunctions_start_execution", {
+      fromExecution: executionArn,
+      input: "{}",
+    });
+    expect(mixed.isError).toBe(true);
+    expect(mixed.content[0].text).toContain("Send fromExecution without input or stateMachine.");
+
+    const large = await failing("stepfunctions_start_execution", {
+      stateMachine: flow,
+      input: JSON.stringify({ x: "y".repeat(INPUT_TOO_LARGE_BYTES) }),
+    });
+    expect(large.isError).toBe(true);
+    expect(large.content[0].text).toContain("Use at most 256 KB: AWS refuses a bigger input.");
+  });
+
+  it("stops a running execution once, then says it isn't running", async () => {
+    const { executionArn: running } = await machines("stepfunctions_start_execution", {
+      stateMachine: waiter,
+    });
+    expect(await read({ method: "get", executionArn: running })).toMatchObject({
+      status: "RUNNING",
+    });
+
+    await machines("stepfunctions_stop_execution", { executionArn: running });
+    const again = await failing("stepfunctions_stop_execution", { executionArn: running });
+    expect(again.isError).toBe(true);
+    expect(again.content[0].text).toMatch(/isn't running \(ABORTED\)\.$/);
+
+    const { items } = await read({ method: "list", stateMachine: waiter, status: "ABORTED" });
+    expect(items.map((item: { executionArn: string }) => item.executionArn)).toEqual([running]);
   });
 });
 

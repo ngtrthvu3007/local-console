@@ -7,6 +7,7 @@ import { S3_TOOLS } from "./tools/s3.ts";
 import { SES_TOOLS } from "./tools/ses.ts";
 import { SNS_TOOLS } from "./tools/sns.ts";
 import { SSM_TOOLS } from "./tools/ssm.ts";
+import { STEPFUNCTIONS_TOOLS } from "./tools/stepfunctions.ts";
 import { SQS_TOOLS } from "./tools/sqs.ts";
 
 /** Adding a service = one file in tools/ + one line here + a client in createServices. */
@@ -20,6 +21,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   SNS_TOOLS,
   SSM_TOOLS,
   LOGS_TOOLS,
+  STEPFUNCTIONS_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

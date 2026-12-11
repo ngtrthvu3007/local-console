@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                        |
-| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `ssm`, `logs`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                   |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                             |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                          |
+| Parameter        | Example                            | Effect                                                                                                                         |
+| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `ssm`, `logs`, `stepfunctions`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                    |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                              |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                           |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
 
@@ -178,6 +178,17 @@ Not on by default: add `ssm` to `services`, or use `services=all`. `SecureString
 | `logs_delete_subscription_filter` |           | Delete subscription filters of a group.                                                                             |
 
 Not on by default: add `logs` to `services`, or use `services=all`. Reading a whole group reads its whole time range on every call, so narrow it with `rangeId` or `filterPattern`. Lowering the retention deletes older events for good once the group gets its next log.
+
+### Step Functions (`stepfunctions`)
+
+| Tool                               | Read only | What it does                                                                                                       |
+| ---------------------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------ |
+| `stepfunctions_read_state_machine` |    ✅     | List state machines, or get one with its definition.                                                               |
+| `stepfunctions_read_execution`     |    ✅     | List executions, get one, read its steps in the order the console shows them, or open one step's input and output. |
+| `stepfunctions_start_execution`    |           | Start an execution, or start again with the same input as an earlier one.                                          |
+| `stepfunctions_stop_execution`     |           | Stop a running execution.                                                                                          |
+
+Not on by default: add `stepfunctions` to `services`, or use `services=all`. Inputs are limited to 256 KB, as on AWS. A step's input and output are read one step at a time, so a long run doesn't flood your assistant's context.
 
 ### Reset (`reset`)
 
