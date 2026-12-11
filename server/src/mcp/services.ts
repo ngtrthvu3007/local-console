@@ -48,6 +48,7 @@ export function createServices(config: Config) {
   const s3 = createS3Service(s3Client, { signer, region });
   const cognito = createCognitoService(awsClient(CognitoIdentityProviderClient, options));
   const sns = createSnsService(awsClient(SNSClient, options), { flociUrl, region });
+  const stepfunctions = createStepFunctionsService(awsClient(SFNClient, options), { region });
 
   return {
     region,
@@ -60,6 +61,7 @@ export function createServices(config: Config) {
     cognito,
     sns,
     ssm: createSsmService(awsClient(SSMClient, options)),
+    stepfunctions,
     lambdaTriggers: createLambdaTriggersService({
       lambda,
       s3,
@@ -75,7 +77,7 @@ export function createServices(config: Config) {
         region,
       }),
       secrets,
-      stepfunctions: createStepFunctionsService(awsClient(SFNClient, options), { region }),
+      stepfunctions,
       dynamodb: createDynamoDbService(awsClient(DynamoDBClient, options)),
     }),
   };

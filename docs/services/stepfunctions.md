@@ -48,6 +48,17 @@ Run the state machines you deployed to Floci with CDK or the AWS CLI. You can fo
 - [Amazon EventBridge](./eventbridge): rules and schedules can start executions.
 - [AWS CloudFormation](./cloudformation): **Stack: X** link for state machines a stack created.
 
+## MCP tools
+
+| Tool                               | What it does                                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `stepfunctions_read_state_machine` | List state machines, or get one with its definition.                                                               |
+| `stepfunctions_read_execution`     | List executions, get one, read its steps in the order the console shows them, or open one step's input and output. |
+| `stepfunctions_start_execution`    | Start an execution, or start again with the same input as an earlier one.                                          |
+| `stepfunctions_stop_execution`     | Stop a running execution.                                                                                          |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci cuts `Wait` and `Retry` at 30 seconds.
