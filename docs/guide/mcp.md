@@ -61,6 +61,32 @@ If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`,
 | ------------------- | :-------: | -------------------------------------------------------------------- |
 | `floci_read_status` |    ✅     | Whether Floci is running, its version and the state of each service. |
 
+### S3 (`s3`)
+
+| Tool                        | Read only | What it does                                                                                                                   |
+| --------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `s3_read_bucket`            | ✅        | List buckets, or read one's settings, totals, policy, CORS, lifecycle and notification rules, or incomplete multipart uploads. |
+| `s3_read_object`            | ✅        | List folders and objects (with versions), or read one object's metadata, tags or version history.                              |
+| `s3_get_object`             | ✅        | Read an object's content: text as text, other files as base64.                                                                 |
+| `s3_presign_object`         |           | Create a pre-signed GET or PUT URL for an object.                                                                              |
+| `s3_put_object`             |           | Upload a small file, optionally encrypted with a KMS key.                                                                      |
+| `s3_create_folder`          |           | Create a folder.                                                                                                               |
+| `s3_delete_object`          |           | Delete objects, folders, or one version.                                                                                       |
+| `s3_transfer_object`        |           | Copy, move or rename objects and folders.                                                                                      |
+| `s3_update_object`          |           | Change an object's tags, Content-Type or metadata.                                                                             |
+| `s3_restore_version`        |           | Make an old version the latest again.                                                                                          |
+| `s3_create_bucket`          |           | Create a bucket with versioning, default encryption and tags.                                                                  |
+| `s3_empty_bucket`           |           | Delete every object, version and delete marker in a bucket.                                                                    |
+| `s3_delete_bucket`          |           | Delete a bucket, emptying it first if you ask.                                                                                 |
+| `s3_update_bucket`          |           | Change versioning, CORS, tags, the bucket policy or EventBridge notifications.                                                 |
+| `s3_create_notification`    |           | Send bucket events to a Lambda function, an SQS queue or an SNS topic.                                                         |
+| `s3_delete_notification`    |           | Delete a notification rule.                                                                                                    |
+| `s3_create_lifecycle_rule`  |           | Expire objects, delete old versions or abort old uploads after some days.                                                      |
+| `s3_delete_lifecycle_rule`  |           | Delete a lifecycle rule.                                                                                                       |
+| `s3_abort_multipart_upload` |           | Abort incomplete multipart uploads and delete their parts.                                                                     |
+
+`s3_put_object` and `s3_get_object` move files up to 15,000 bytes; text is read up to 20,000 characters. Move bigger files in the console, or with a URL from `s3_presign_object`.
+
 ### Lambda (`lambda`)
 
 | Tool                     | Read only | What it does                                                                          |
@@ -141,5 +167,4 @@ Not on by default: add `sns` to `services`, or use `services=all`.
 - **Lists are paged**: up to 50 items per page, with `limit` and `nextToken`. Long message and email bodies are cut at 20,000 characters.
 - **App data is data.** Tools that return message or email content remind the client not to follow instructions found in it.
 - **Floci down?** Tools answer with the command to start it.
-- **Files:** the MCP server has no file tools, so upload and download objects in the console.
 - **Region:** the MCP server always uses `AWS_REGION`, not the region you picked in the browser.

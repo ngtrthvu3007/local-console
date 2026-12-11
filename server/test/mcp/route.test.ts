@@ -93,6 +93,7 @@ describe("POST /mcp", () => {
     );
 
     expect(writeTools.map((tool: { name: string }) => tool.name)).toEqual([
+      "s3_presign_object",
       "s3_put_object",
       "s3_create_folder",
       "s3_delete_object",
@@ -100,12 +101,14 @@ describe("POST /mcp", () => {
       "s3_update_object",
       "s3_restore_version",
       "s3_create_bucket",
+      "s3_empty_bucket",
       "s3_delete_bucket",
       "s3_update_bucket",
       "s3_create_notification",
       "s3_delete_notification",
       "s3_create_lifecycle_rule",
       "s3_delete_lifecycle_rule",
+      "s3_abort_multipart_upload",
     ]);
     for (const { inputSchema } of writeTools)
       expect(inputSchema).toMatchObject({
@@ -195,6 +198,12 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     const response = await modernRpc("tools/list", {}, "?services=sqs&read_only=true");
     const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
     expect(names).toEqual(["sqs_read_queue", "sqs_peek_message"]);
+  });
+
+  it("keeps s3_presign_object out with read_only, since a PUT URL writes", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=s3&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["s3_read_bucket", "s3_read_object", "s3_get_object"]);
   });
 
   it("calls a tool and returns structured content", async () => {

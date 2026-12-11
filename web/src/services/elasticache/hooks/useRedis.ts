@@ -5,7 +5,8 @@ import {
   useQueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
-import { fetchJson } from "@localconsole/core/shared";
+import { fetchJson, withQuery } from "@localconsole/core/shared";
+import { ROUTES } from "@server/constants.ts";
 import {
   REDIS_ERROR_CODES,
   type CreateKeyInput,
@@ -17,7 +18,7 @@ import {
   type TtlInput,
 } from "@server/routes/redis/contract.ts";
 import { regionHeader } from "@shared/hooks/useRegion.ts";
-import { REDIS_API_PATH, START_CURSOR } from "../constants.ts";
+import { START_CURSOR } from "../constants.ts";
 
 const redisQueryKey = (cluster: string) => ["elasticache", "redis", cluster];
 const keyValuesQueryKey = (cluster: string) => [...redisQueryKey(cluster), "key"];
@@ -29,12 +30,8 @@ const keyValueQueryKey = (cluster: string, name: string | undefined) => [
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
-function redisUrl(cluster: string, path: string, query: Record<string, string | undefined> = {}) {
-  const search = new URLSearchParams();
-  for (const [name, value] of Object.entries(query)) if (value) search.set(name, value);
-  const queryText = search.size ? `?${search}` : "";
-  return `${REDIS_API_PATH}/${encodeURIComponent(cluster)}/${path}${queryText}`;
-}
+const redisUrl = (cluster: string, path: string, query: Record<string, string | undefined> = {}) =>
+  withQuery(`${ROUTES.redis}/${encodeURIComponent(cluster)}/${path}`, query);
 
 const get = <T>(url: string) => fetchJson<T>(url, { headers: regionHeader() });
 

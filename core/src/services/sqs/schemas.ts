@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
-import { formatBytes } from "#shared/utils/format.ts";
+import { byteLength, formatBytes } from "#shared/utils/format.ts";
 import {
   enumOfKeys,
   fifoNameIssue,
@@ -65,8 +65,6 @@ export const deadLetterSchema = z
     if (!count.success) addIssue("maxReceiveCount", count.error.issues[0].message);
   });
 
-const textEncoder = new TextEncoder();
-
 interface SendTarget {
   fifo: boolean;
   contentBasedDedup: boolean;
@@ -84,7 +82,7 @@ export const sendMessageSchema = ({ fifo, contentBasedDedup, maxMessageSize }: S
       const addIssue = issueAdder(context);
 
       if (!values.body) addIssue("body", "Enter a message body.");
-      else if (textEncoder.encode(values.body).length > maxMessageSize)
+      else if (byteLength(values.body) > maxMessageSize)
         addIssue("body", `The body must be at most ${formatBytes(maxMessageSize)}.`);
 
       if (!fifo) return;

@@ -16,7 +16,7 @@ import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { KeyValueEditor, type KeyValue } from "@shared/components/KeyValueEditor.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { LIST_SEPARATOR, NOT_AVAILABLE, formatBytes } from "@localconsole/core/shared";
+import { LIST_SEPARATOR, MEBIBYTE, NOT_AVAILABLE, formatBytes } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
@@ -40,7 +40,6 @@ import { functionSample } from "../codeSamples.ts";
 import { AsyncInvocationBlock } from "./AsyncInvocationBlock.tsx";
 
 const GENERAL_COLUMNS = 4;
-const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 const VARIABLE_COLUMNS: TableProps.ColumnDefinition<KeyValue>[] = [
   { id: "key", header: "Key", isRowHeader: true, cell: (variable) => variable.key },
@@ -198,7 +197,7 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
     { label: "Handler", value: configuration.Handler },
     {
       label: "Ephemeral storage",
-      value: ephemeralStorage ? formatBytes(ephemeralStorage * BYTES_PER_MEGABYTE) : NOT_AVAILABLE,
+      value: ephemeralStorage ? formatBytes(ephemeralStorage * MEBIBYTE) : NOT_AVAILABLE,
     },
     { label: "Role", value: configuration.Role },
     {

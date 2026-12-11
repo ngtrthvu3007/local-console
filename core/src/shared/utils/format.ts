@@ -1,11 +1,11 @@
 import {
+  KIBIBYTE,
   NOT_AVAILABLE,
   SECONDS_PER_DAY,
   SECONDS_PER_HOUR,
   SECONDS_PER_MINUTE,
 } from "#shared/constants.ts";
 
-const BYTES_PER_UNIT = 1024;
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"];
 const SIZE_DECIMALS = 1;
 // The Swedish locale prints dates as YYYY-MM-DD HH:mm:ss
@@ -15,8 +15,8 @@ export function formatBytes(bytes?: number): string {
   if (bytes === undefined) return NOT_AVAILABLE;
   let amount = bytes;
   let unitIndex = 0;
-  while (amount >= BYTES_PER_UNIT && unitIndex < BYTE_UNITS.length - 1) {
-    amount /= BYTES_PER_UNIT;
+  while (amount >= KIBIBYTE && unitIndex < BYTE_UNITS.length - 1) {
+    amount /= KIBIBYTE;
     unitIndex++;
   }
   const value = unitIndex === 0 ? String(amount) : amount.toFixed(SIZE_DECIMALS);

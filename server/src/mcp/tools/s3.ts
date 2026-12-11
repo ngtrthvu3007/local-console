@@ -10,10 +10,12 @@ import {
   createBucketSchema,
   createFolderSchema,
   BLOCK_PUBLIC_ACCESS_NOTE,
+  DEFAULT_PRESIGN_EXPIRY,
   describeLifecycleActions,
   ENCRYPTION_TYPES,
   LIFECYCLE_DEFAULTS,
   lifecycleSchema,
+  MAX_KEYS_PER_PAGE,
   metadataSchema,
   NOTIFICATION_DEFAULTS,
   NOTIFICATION_DESTINATIONS,
@@ -21,6 +23,9 @@ import {
   notificationSchema,
   objectTagsSchema,
   PATH_DELIMITER,
+  PRESIGN_EXPIRY_OPTIONS,
+  PRESIGN_METHODS,
+  PRESIGN_SIGNATURE_NOTE,
   previewKind,
   renameSchema,
   S3_SERVICE_ID,
@@ -42,7 +47,7 @@ import {
 import { errorMessage, FLOCI_ACCOUNT_ID, isNotFoundError } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
 import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_FILE_BYTES } from "../constants.ts";
-import { formInput, pageShape, requiredUnlessList } from "../input.ts";
+import { formInput, pageShape, required, requiredUnlessList } from "../input.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup, UPDATES } from "../tool.ts";
 
@@ -186,16 +191,17 @@ const readBucket = defineTool({
       );
 
     const { tab, read } = BUCKET_READS[method];
+    const name = required(bucket, "bucket");
     return ok(
-      await read(s3, bucket!, { limit, nextToken }),
-      context.consoleUrl(s3Routes.bucket(bucket!, { tab })),
+      await read(s3, name, { limit, nextToken }),
+      context.consoleUrl(s3Routes.bucket(name, { tab })),
     );
   },
 });
 
 const readObject = defineTool({
   name: "s3_read_object",
-  description: `Reads the objects of an S3 bucket. method list: folders and objects under prefix whose name starts with search (showVersions adds every version and delete marker); get: metadata and tags of one object; history: every version and delete marker of one key, newest first. To read the content, use s3_get_object. ${APP_DATA_WARNING}`,
+  description: `Reads the objects of an S3 bucket. method list: folders and objects under prefix whose name starts with search (showVersions adds every version and delete marker); list reads up to ${MAX_KEYS_PER_PAGE} entries; truncated: true means there are more, so narrow them with prefix or search. get: metadata and tags of one object; history: every version and delete marker of one key, newest first. To read the content, use s3_get_object. ${APP_DATA_WARNING}`,
   inputSchema: z
     .object({
       method: z.enum([LIST_METHOD, "get", "history"]),
@@ -229,7 +235,7 @@ const readObject = defineTool({
       );
     }
 
-    const location = { bucket, key: key! };
+    const location = { bucket, key: required(key, "key") };
     const objectUrl = context.consoleUrl(s3Routes.object(bucket, location.key));
     if (method === "get") {
       const [{ $metadata: _metadata, ...head }, tags] = await whenObjectExists(location, () =>
@@ -275,9 +281,40 @@ const getObject = defineTool({
   },
 });
 
+const [DOWNLOAD_METHOD] = PRESIGN_METHODS;
+const PRESIGN_EXPIRY_LIST = PRESIGN_EXPIRY_OPTIONS.map(
+  ({ value, label }) => `${value} (${label})`,
+).join(", ");
+
+const presignObject = defineTool({
+  name: "s3_presign_object",
+  description: `Creates a pre-signed URL for one S3 object, like Share with a pre-signed URL in the console. method GET downloads the object (it must exist); PUT lets anyone with the URL upload to that key. expiresIn is the lifetime in seconds, one of ${PRESIGN_EXPIRY_LIST}. ${PRESIGN_SIGNATURE_NOTE}`,
+  inputSchema: z.strictObject({
+    bucket: bucketName,
+    key: objectKey,
+    method: z.enum(PRESIGN_METHODS).default(DOWNLOAD_METHOD),
+    expiresIn: z
+      .union([z.string(), z.number()])
+      .transform(String)
+      .pipe(z.enum(PRESIGN_EXPIRY_OPTIONS.map(({ value }) => value)))
+      .transform(Number)
+      .default(Number(DEFAULT_PRESIGN_EXPIRY.value))
+      .describe("Lifetime of the URL in seconds."),
+  }),
+  annotations: CREATES,
+  handler: async ({ bucket, key, method, expiresIn }, context) => {
+    const { s3 } = context.services;
+    if (method === DOWNLOAD_METHOD)
+      await whenObjectExists({ bucket, key }, () => s3.headObject(bucket, key));
+
+    const url = await s3.presign({ bucket, key, method, expiresIn });
+    return ok({ url, method, expiresIn }, context.consoleUrl(s3Routes.object(bucket, key)));
+  },
+});
+
 const putObject = defineTool({
   name: "s3_put_object",
-  description: `Uploads a file to an S3 bucket, like Upload in the console; an object with the same key is replaced. contentBase64 is the file content in base64, up to ${MCP_MAX_FILE_BYTES} bytes before encoding. A bigger file is refused with a console link. encryption sse-kms encrypts it with kmsKeyId (empty = the AWS managed key aws/s3).`,
+  description: `Uploads a file to an S3 bucket, like Upload in the console; an object with the same key is replaced. Set contentType for web files (text/html, text/css, application/javascript, application/json); without it S3 stores binary/octet-stream. contentBase64 is the file content in base64, up to ${MCP_MAX_FILE_BYTES} bytes before encoding. A bigger file is refused with a console link. encryption sse-kms encrypts it with kmsKeyId (empty = the AWS managed key aws/s3).`,
   inputSchema: formInput(uploadEncryptionSchema.strict(), UPLOAD_ENCRYPTION_DEFAULTS, {
     bucket: bucketName,
     key: objectKey,
@@ -504,6 +541,19 @@ const createBucket = defineTool({
   },
 });
 
+const emptyBucket = defineTool({
+  name: "s3_empty_bucket",
+  description:
+    "Deletes every object, version and delete marker in an S3 bucket, like Empty in the console. The bucket and its settings stay.",
+  inputSchema: z.strictObject({ bucket: bucketName }),
+  annotations: DESTROYS,
+  handler: async ({ bucket }, context) =>
+    ok(
+      { deleted: await context.services.s3.emptyBucket(bucket) },
+      context.consoleUrl(s3Routes.bucket(bucket)),
+    ),
+});
+
 const deleteBucket = defineTool({
   name: "s3_delete_bucket",
   description:
@@ -521,7 +571,7 @@ const deleteBucket = defineTool({
 
 const updateBucket = defineTool({
   name: "s3_update_bucket",
-  description: `Changes the settings of an S3 bucket, like the Properties and Permissions tabs in the console. Only the fields sent change. versioning turns versioning on (Enabled) or suspends it (Suspended); a bucket can't go back to never versioned. cors replaces the CORS rules; null deletes them. tags replaces all tags of the bucket ([] removes them all). policy sets the bucket policy as a JSON object with Version and Statement; null deletes it. Floci stores the policy but doesn't enforce it. ${BLOCK_PUBLIC_ACCESS_NOTE} eventBridge true or false turns Amazon EventBridge notifications on or off and keeps the notification rules; like s3_create_notification, S3 refuses a change while a rule has a missing target.`,
+  description: `Changes the settings of an S3 bucket, like the Properties and Permissions tabs in the console. Only the fields sent change. versioning turns versioning on (Enabled) or suspends it (Suspended); a bucket can't go back to never versioned. cors replaces the CORS rules; null deletes them. tags replaces all tags of the bucket ([] removes them all). policy sets the bucket policy as a JSON object with Version and Statement; null deletes it. Floci stores the policy but doesn't enforce it. ${BLOCK_PUBLIC_ACCESS_NOTE} eventBridge true or false turns Amazon EventBridge notifications on or off and keeps the notification rules; like s3_create_notification, S3 refuses a change while a rule has a missing target. The policy is saved first. If a field fails, the fields saved before the error stay saved; read the bucket again with s3_read_bucket.`,
   inputSchema: z
     .strictObject({
       bucket: bucketName,
@@ -539,6 +589,11 @@ const updateBucket = defineTool({
   annotations: UPDATES,
   handler: async ({ bucket, versioning, cors, tags, policy, eventBridge }, context) => {
     const { s3 } = context.services;
+    if (policy !== undefined)
+      await s3.saveBucketPolicy(bucket, policy && JSON.stringify(policy)).catch((error) => {
+        if ((error as Error).name !== ACCESS_DENIED_ERROR) throw error;
+        throw new Error(`${errorMessage(error)}. ${BLOCK_PUBLIC_ACCESS_NOTE}`);
+      });
     if (eventBridge !== undefined) {
       await inBucketQueue(bucket, async () => {
         const current = await s3.getBucketNotifications(bucket);
@@ -552,11 +607,6 @@ const updateBucket = defineTool({
     if (versioning !== undefined) await s3.setVersioning(bucket, versioning.status);
     if (cors !== undefined) await s3.saveBucketCors(bucket, cors);
     if (tags !== undefined) await s3.saveBucketTags(bucket, tags);
-    if (policy !== undefined)
-      await s3.saveBucketPolicy(bucket, policy && JSON.stringify(policy)).catch((error) => {
-        if ((error as Error).name !== ACCESS_DENIED_ERROR) throw error;
-        throw new Error(`${errorMessage(error)}. ${BLOCK_PUBLIC_ACCESS_NOTE}`);
-      });
     const propertiesSent = [versioning, tags, eventBridge].some((value) => value !== undefined);
     return ok(
       {
@@ -678,12 +728,38 @@ const deleteLifecycleRule = defineTool({
   },
 });
 
+const abortMultipartUpload = defineTool({
+  name: "s3_abort_multipart_upload",
+  description:
+    "Aborts incomplete multipart uploads of an S3 bucket, like Abort in the Multipart uploads section of the console, and deletes their uploaded parts. Get each Key and UploadId from s3_read_bucket method multipart.",
+  inputSchema: z.strictObject({
+    bucket: bucketName,
+    uploads: z
+      .array(
+        z.strictObject({
+          key: objectKey,
+          uploadId: z.string().min(1, "Enter an upload ID.").describe("UploadId of the upload."),
+        }),
+      )
+      .min(1),
+  }),
+  annotations: DESTROYS,
+  handler: async ({ bucket, uploads }, context) => {
+    await context.services.s3.abortMultipartUploads(bucket, uploads);
+    return ok(
+      { count: uploads.length },
+      context.consoleUrl(s3Routes.bucket(bucket, { tab: BUCKET_TABS.properties })),
+    );
+  },
+});
+
 export const S3_TOOLS: ToolGroup = {
   id: S3_SERVICE_ID,
   tools: [
     readBucket,
     readObject,
     getObject,
+    presignObject,
     putObject,
     createFolder,
     deleteObject,
@@ -691,11 +767,13 @@ export const S3_TOOLS: ToolGroup = {
     updateObject,
     restoreVersion,
     createBucket,
+    emptyBucket,
     deleteBucket,
     updateBucket,
     createNotification,
     deleteNotification,
     createLifecycleRule,
     deleteLifecycleRule,
+    abortMultipartUpload,
   ],
 };

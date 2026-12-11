@@ -3,7 +3,6 @@ import { REDIS_KEY_TYPES } from "@server/routes/redis/contract.ts";
 
 export const CLUSTER_REFRESH_INTERVAL_MS = 2 * MILLISECONDS_PER_SECOND;
 
-export const REDIS_API_PATH = "/api/redis";
 export const REDIS_URL_SCHEME = "redis://";
 export const ALL_KEYS_PATTERN = "*";
 export const START_CURSOR = "0";
