@@ -218,6 +218,12 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     expect(names).toEqual(["stepfunctions_read_state_machine", "stepfunctions_read_execution"]);
   });
 
+  it("keeps only cloudformation_read_stack with ?services=cloudformation&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=cloudformation&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["cloudformation_read_stack"]);
+  });
+
   it("keeps only docdb_read_cluster with ?services=docdb&read_only=true", async () => {
     const response = await modernRpc("tools/list", {}, "?services=docdb&read_only=true");
     const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);

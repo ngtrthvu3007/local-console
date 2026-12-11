@@ -1,4 +1,4 @@
-import { STUB_REASON_MARKER } from "./constants.ts";
+import { DELETE_FAILED_STATUS, STUB_REASON_MARKER } from "./constants.ts";
 
 interface EventWithReason {
   LogicalResourceId?: string;
@@ -24,3 +24,14 @@ export const stubbedResources = <T extends { LogicalResourceId?: string }>(
   reasons: ReadonlyMap<string, string>,
 ) =>
   resources.filter(({ LogicalResourceId }) => isStubReason(reasons.get(LogicalResourceId ?? "")));
+
+export function deleteFailures<T extends { LogicalResourceId?: string; ResourceStatus?: string }>(
+  resources: readonly T[],
+  events: readonly EventWithReason[],
+) {
+  const reasons = latestReasons(events);
+
+  return resources
+    .filter((resource) => resource.ResourceStatus === DELETE_FAILED_STATUS)
+    .map((resource) => ({ ...resource, reason: reasons.get(resource.LogicalResourceId ?? "") }));
+}

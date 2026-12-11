@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                  |
-| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `ssm`, `logs`, `stepfunctions`, `docdb`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                             |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                       |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                    |
+| Parameter        | Example                            | Effect                                                                                                                                                    |
+| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `ssm`, `logs`, `stepfunctions`, `docdb`, `cloudformation`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                               |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                         |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                      |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -199,6 +199,16 @@ Not on by default: add `stepfunctions` to `services`, or use `services=all`. Inp
 | `docdb_delete_cluster` |           | Delete clusters with their instances and data.                                                                      |
 
 Not on by default: add `docdb` to `services`, or use `services=all`. The master password you send to `docdb_create_cluster` enters your assistant's context.
+
+### CloudFormation (`cloudformation`)
+
+| Tool                          | Read only | What it does                                                                                                                                        |
+| ----------------------------- | :-------: | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cloudformation_read_stack`   |    ✅     | List stacks, get one with its outputs and the resources Floci stubbed, read its events, resources or template, or find which stack made a resource. |
+| `cloudformation_deploy_stack` |           | Create a stack, or update it from a whole new template (YAML or JSON).                                                                              |
+| `cloudformation_delete_stack` |           | Delete a stack with its resources and wait until it's gone.                                                                                         |
+
+Not on by default: add `cloudformation` to `services`, or use `services=all`. Templates go up to 20,000 characters: deploy bigger CDK or SAM apps with `cdk deploy` or `sam deploy`, then debug them here. Parameters can't be passed yet.
 
 ### Reset (`reset`)
 
