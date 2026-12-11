@@ -3,7 +3,10 @@ import { servicePath, withQuery } from "#shared/utils/paths.ts";
 export const SSM_SERVICE_ID = "ssm";
 
 // Parameter names contain "/", so they go in the query string (like S3's ?key=)
-export const SEARCH_PARAMS = { name: "name" } as const;
+export const SEARCH_PARAMS = { name: "name", path: "path", recursive: "recursive" } as const;
+export const RECURSIVE_VALUE = "1";
+
+export const PARAMETER_TABS = { details: "details", history: "history" } as const;
 
 export const SSM_ROUTE_PATTERNS = {
   parameters: "parameters",

@@ -50,6 +50,7 @@ const PAGES = [
   { slug: "appsync-apis", path: "/appsync/apis" },
   { slug: "appsync-create", path: "/appsync/apis/create" },
   { slug: "ssm-parameters", path: "/ssm/parameters" },
+  { slug: "ssm-parameters-path", path: "/ssm/parameters?path=%2F&recursive=1" },
   { slug: "ssm-create", path: "/ssm/parameters/create" },
   { slug: "apigateway-apis", path: "/apigateway/apis" },
 ];
