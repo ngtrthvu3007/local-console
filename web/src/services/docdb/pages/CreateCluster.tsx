@@ -9,32 +9,22 @@ import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   CLASS_OPTIONS,
-  DEFAULT_INSTANCE_CLASS,
+  CREATE_CLUSTER_DEFAULTS,
   INSTANCE_COUNT,
   CLUSTER_IDENTIFIER_RULE,
   PASSWORD_RULE,
   USERNAME_RULE,
   createClusterSchema,
-  type CreateClusterForm,
   docdbRoutes,
 } from "@localconsole/core/docdb";
 import { TEXT } from "../constants.ts";
 import { useCreateCluster } from "../hooks/useClusters.ts";
 import { docdbBaseCrumbs } from "../routes.ts";
 
-const INITIAL_VALUES: CreateClusterForm = {
-  identifier: "",
-  username: "",
-  password: "",
-  confirmPassword: "",
-  instanceClass: DEFAULT_INSTANCE_CLASS,
-  instanceCount: String(INSTANCE_COUNT.default),
-};
-
 export function CreateCluster() {
   const navigate = useNavigate();
   const createCluster = useCreateCluster();
-  const form = useZodForm(createClusterSchema, INITIAL_VALUES);
+  const form = useZodForm(createClusterSchema, CREATE_CLUSTER_DEFAULTS);
 
   useBreadcrumbs([...docdbBaseCrumbs, { text: "Create cluster", href: docdbRoutes.createCluster }]);
 

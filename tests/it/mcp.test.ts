@@ -62,6 +62,8 @@ const ALL_SERVICES = "?services=all";
 const SSM_QUERY = "?services=ssm";
 const LOGS_QUERY = "?services=logs";
 const STEPFUNCTIONS_QUERY = "?services=stepfunctions";
+const DOCDB_QUERY = "?services=docdb";
+const DOCDB_TIMEOUT_MS = 180_000;
 const SFN_ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
 const LAMBDA_INVOKE = "arn:aws:states:::lambda:invoke";
 const WAIT_SECONDS = 20;
@@ -1910,6 +1912,52 @@ describe("Step Functions", () => {
     const { items } = await read({ method: "list", stateMachine: waiter, status: "ABORTED" });
     expect(items.map((item: { executionArn: string }) => item.executionArn)).toEqual([running]);
   });
+});
+
+describe("DocumentDB", () => {
+  const cluster = uniqueName("mcp-docdb");
+  const docdb = (name: string, args: object = {}) => data(name, args, DOCDB_QUERY);
+
+  afterAll(async () => {
+    await call("docdb_delete_cluster", { identifiers: [cluster] }, DOCDB_QUERY);
+  });
+
+  it(
+    "creates a cluster, reads how to connect, and deletes it",
+    async () => {
+      expect(
+        await docdb("docdb_create_cluster", {
+          identifier: cluster,
+          username: "admin1",
+          password: "secret999",
+        }),
+      ).toMatchObject({ id: cluster });
+
+      const ready = await waitFor(
+        "cluster available",
+        async () => {
+          const row = await docdb("docdb_read_cluster", { method: "get", cluster });
+          return row.status === "available" ? row : undefined;
+        },
+        { timeoutMs: DOCDB_TIMEOUT_MS },
+      );
+      expect(ready.instances).toHaveLength(1);
+      expect(ready.appConnectionString).toContain(`admin1:<password>@${ready.endpoint}`);
+      expect(ready.localConnectionString).toContain("admin1:<password>@localhost");
+      expect(ready.socatCommand).toContain(`${region}-${cluster}`);
+
+      const listed = await docdb("docdb_read_cluster", { method: "list" });
+      expect(listed.items.map((item: { id: string }) => item.id)).toContain(cluster);
+
+      expect(await docdb("docdb_delete_cluster", { identifiers: [cluster] })).toMatchObject({
+        count: 1,
+      });
+      const missing = await call("docdb_read_cluster", { method: "get", cluster }, DOCDB_QUERY);
+      expect(missing.isError).toBe(true);
+      expect(missing.content[0].text).toBe(`Cluster ${cluster} not found.`);
+    },
+    DOCDB_TIMEOUT_MS + 60_000,
+  );
 });
 
 describe("2026-07-28 client", () => {
