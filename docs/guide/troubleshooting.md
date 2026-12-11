@@ -195,11 +195,17 @@ docker compose up -d --force-recreate floci
 
 **Why it happens:** the `services` query parameter has a name that isn't a tool group.
 
-**How to fix it:** use only `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `reset` and `all`, separated by commas: `http://localhost:3701/mcp?services=sqs,ses`. The error lists the valid groups.
+**How to fix it:** use only `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `ssm`, `logs`, `stepfunctions`, `reset` and `all`, separated by commas: `http://localhost:3701/mcp?services=sqs,ses`. The error lists the valid groups.
+
+### A tool `is in the … group, which this MCP URL doesn't turn on`
+
+**Why it happens:** your assistant called a tool whose group isn't in `services`. Without `services`, only the default groups are on, and `sns`, `ssm`, `logs` and `stepfunctions` aren't among them.
+
+**How to fix it:** add the group the error names to `services` in your client's MCP config, for example `?services=floci,s3,lambda,sqs,ses,logs`, or use `?services=all`. Then reload the server in your client.
 
 ### Create, update or delete tools are missing
 
-**Why it happens:** the URL has `read_only=true`, which keeps only the tools that read.
+**Why it happens:** the URL has `read_only=true`, which keeps only the tools that read. A call to one of them answers that the tool `changes data, and this MCP URL has read_only=true`.
 
 **How to fix it:** remove `read_only=true` from the URL in your client's MCP config, then reload the server in your client.
 
