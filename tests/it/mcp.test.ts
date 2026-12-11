@@ -6,8 +6,11 @@ import { DeleteFunctionCommand, GetPolicyCommand, LambdaClient } from "@aws-sdk/
 import {
   CloudWatchLogsClient,
   DeleteLogGroupCommand,
+  CreateLogGroupCommand,
+  CreateLogStreamCommand,
   DescribeLogGroupsCommand,
   FilterLogEventsCommand,
+  PutLogEventsCommand,
 } from "@aws-sdk/client-cloudwatch-logs";
 import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
@@ -52,6 +55,9 @@ const BROKEN_PREFIX = "a/";
 const NEXT_PREFIX = "b/";
 const ALL_SERVICES = "?services=all";
 const SSM_QUERY = "?services=ssm";
+const LOGS_QUERY = "?services=logs";
+const PAGE_SIZE = 50;
+const STREAM_EVENTS = 120;
 const PARAMETER_TOO_LARGE = 4097;
 const SMS_NUMBER = "+15555550100";
 const ORDER_POLICY = '{"type":["order"]}';
@@ -1549,6 +1555,202 @@ describe("SSM", () => {
 
     const gone = await failing("ssm_read_parameter", { method: "get", name: plain });
     expect(gone.isError).toBe(true);
+  });
+});
+
+describe("Logs", () => {
+  const group = `/${uniqueName("mcp-logs")}`;
+  const stream = "main";
+  const cloudWatch = () => new CloudWatchLogsClient(viaConsole(region));
+  const logs = (name: string, args: object = {}) => data(name, args, LOGS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, LOGS_QUERY);
+  const readStream = (nextToken?: string) =>
+    logs("logs_read_event", { group, stream, ...(nextToken && { nextToken }) });
+
+  beforeAll(async () => {
+    const now = Date.now();
+    await cloudWatch().send(new CreateLogGroupCommand({ logGroupName: group }));
+    await cloudWatch().send(
+      new CreateLogStreamCommand({ logGroupName: group, logStreamName: stream }),
+    );
+    await cloudWatch().send(
+      new PutLogEventsCommand({
+        logGroupName: group,
+        logStreamName: stream,
+        logEvents: Array.from({ length: STREAM_EVENTS }, (_, index) => ({
+          timestamp: now + index,
+          message: `event ${index}`,
+        })),
+      }),
+    );
+  });
+
+  afterAll(async () => {
+    await cloudWatch()
+      .send(new DeleteLogGroupCommand({ logGroupName: group }))
+      .catch(() => {});
+  });
+
+  it("reads the group, its stream and finds it by prefix", async () => {
+    const found = await logs("logs_read_log_group", { method: "list", prefix: group });
+    expect(found.items.map((item: { name: string }) => item.name)).toEqual([group]);
+
+    const got = await logs("logs_read_log_group", { method: "get", group });
+    expect(got).toMatchObject({ name: group });
+    expect(got).not.toHaveProperty("retentionInDays");
+
+    const streams = await logs("logs_read_log_group", { method: "streams", group });
+    expect(streams.items.map((item: { name: string }) => item.name)).toEqual([stream]);
+  });
+
+  it("pages a stream backward until it runs out of events", async () => {
+    const first = await readStream();
+    expect(first.items).toHaveLength(PAGE_SIZE);
+    expect(first.items[0].message).toBe(`event ${STREAM_EVENTS - 1}`);
+    expect(first.nextToken).toBeTruthy();
+
+    const second = await readStream(first.nextToken);
+    expect(second.items[0].message).toBe(`event ${STREAM_EVENTS - 1 - PAGE_SIZE}`);
+
+    const last = await readStream(second.nextToken);
+    expect(last.items).toHaveLength(STREAM_EVENTS - 2 * PAGE_SIZE);
+    expect(last.items.at(-1).message).toBe("event 0");
+    const end = last.nextToken ? await readStream(last.nextToken) : last;
+    expect(end).not.toHaveProperty("nextToken");
+  });
+
+  it("reads the events of the whole group, and refuses range options with a stream", async () => {
+    const all = await logs("logs_read_event", {
+      group,
+      filterPattern: `"event ${STREAM_EVENTS - 1}"`,
+    });
+    expect(all.items.map((item: { message: string }) => item.message)).toEqual([
+      `event ${STREAM_EVENTS - 1}`,
+    ]);
+
+    const mixed = await failing("logs_read_event", { group, stream, rangeId: "1h" });
+    expect(mixed.isError).toBe(true);
+    expect(mixed.content[0].text).toContain("without stream");
+  });
+});
+
+describe("Logs lifecycle", () => {
+  const group = `/${uniqueName("mcp-loglife")}`;
+  const fn = uniqueName("mcp-logfn");
+  const filter = "to-alerts";
+  const marker = uniqueName("marker");
+  const alertsSource = `import { gunzipSync } from "node:zlib";
+export const handler = async (event) => {
+  console.log("DELIVERED " + gunzipSync(Buffer.from(event.awslogs.data, "base64")).toString());
+};
+`;
+  const lambda = () => new LambdaClient(viaConsole(region));
+  const logs = (name: string, args: object = {}) => data(name, args, LOGS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, LOGS_QUERY);
+  const filters = async () =>
+    (await logs("logs_read_log_group", { method: "subscription_filters", group })).items;
+
+  afterAll(async () => {
+    await call("logs_delete_log_group", { names: [group, `/aws/lambda/${fn}`] }, LOGS_QUERY);
+    await lambda()
+      .send(new DeleteFunctionCommand({ FunctionName: fn }))
+      .catch(() => {});
+  });
+
+  it("creates a group with retention, changes it, and refuses a retention AWS refuses", async () => {
+    const refused = await failing("logs_create_log_group", { name: group, retention: 2 });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain("Choose a retention period.");
+
+    expect(await logs("logs_create_log_group", { name: group, retention: 7 })).toMatchObject({
+      name: group,
+    });
+    expect(await logs("logs_read_log_group", { method: "get", group })).toMatchObject({
+      retentionInDays: 7,
+    });
+
+    const refusedUpdate = await failing("logs_update_log_group", { group, retention: 2 });
+    expect(refusedUpdate.isError).toBe(true);
+    expect(await logs("logs_read_log_group", { method: "get", group })).toMatchObject({
+      retentionInDays: 7,
+    });
+
+    await logs("logs_update_log_group", { group, retention: "never" });
+    expect(await logs("logs_read_log_group", { method: "get", group })).not.toHaveProperty(
+      "retentionInDays",
+    );
+  });
+
+  it("sends events and reads the errors only, or by pattern", async () => {
+    await logs("logs_send_event", { group, message: `${marker} fine` });
+    await logs("logs_send_event", { group, message: `${marker} ERROR broke` });
+
+    const errors = await waitFor("error event", async () => {
+      const found = await logs("logs_read_event", { group, errorsOnly: true });
+      return found.items.length ? found : undefined;
+    });
+    expect(errors.items.map((item: { message: string }) => item.message)).toEqual([
+      `${marker} ERROR broke`,
+    ]);
+
+    const byPattern = await logs("logs_read_event", { group, filterPattern: "fine" });
+    expect(byPattern.items.map((item: { message: string }) => item.message)).toEqual([
+      `${marker} fine`,
+    ]);
+  });
+
+  it("delivers to a Lambda through a filter and keeps the destination when only the pattern changes", async () => {
+    const { arn } = await createTestFunction(lambda(), {
+      name: fn,
+      source: alertsSource,
+      timeout: FUNCTION_TIMEOUT_SECONDS,
+    });
+
+    const created = await logs("logs_put_subscription_filter", {
+      group,
+      name: filter,
+      filterPattern: "nothing-matches-this",
+      destinationArn: arn,
+    });
+    expect(created).toMatchObject({ created: true, destinationArn: arn });
+
+    const changed = await logs("logs_put_subscription_filter", {
+      group,
+      name: filter,
+      filterPattern: "ERROR",
+    });
+    expect(changed).toMatchObject({ created: false, filterPattern: "ERROR", destinationArn: arn });
+    expect(await filters()).toEqual([
+      { name: filter, filterPattern: "ERROR", destinationArn: arn },
+    ]);
+
+    await logs("logs_send_event", { group, message: `${marker} ERROR delivered` });
+    await waitFor("event in the Lambda log", async () => {
+      const found = await logs("logs_read_event", { group: `/aws/lambda/${fn}` });
+      return found.items.some((item: { message: string }) =>
+        item.message.includes(`${marker} ERROR delivered`),
+      )
+        ? true
+        : undefined;
+    });
+  });
+
+  it("deletes filters and groups, reporting a name that does not exist", async () => {
+    const missingFilter = await failing("logs_delete_subscription_filter", {
+      group,
+      names: ["no-such-filter", filter],
+    });
+    expect(missingFilter.isError).toBe(true);
+    expect(missingFilter.content[0].text).toContain("no-such-filter");
+    expect(await filters()).toEqual([]);
+
+    const missingGroup = await failing("logs_delete_log_group", {
+      names: [`${group}-missing`, group],
+    });
+    expect(missingGroup.isError).toBe(true);
+    expect(missingGroup.content[0].text).toContain(`${group}-missing`);
+    const found = await logs("logs_read_log_group", { method: "list", prefix: group });
+    expect(found.items).toEqual([]);
   });
 });
 

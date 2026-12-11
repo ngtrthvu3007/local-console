@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                |
-| ---------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `ssm`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                           |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                     |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                  |
+| Parameter        | Example                            | Effect                                                                                                        |
+| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `ssm`, `logs`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                   |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                             |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                          |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
 
@@ -163,6 +163,21 @@ Not on by default: add `sns` to `services`, or use `services=all`.
 | `ssm_delete_parameter` |           | Delete parameters and their version history.                                                     |
 
 Not on by default: add `ssm` to `services`, or use `services=all`. `SecureString` values are returned decrypted, so they enter your assistant's context.
+
+### CloudWatch Logs (`logs`)
+
+| Tool                              | Read only | What it does                                                                                                        |
+| --------------------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------- |
+| `logs_read_log_group`             |    ✅     | List log groups, get one, or read its streams and subscription filters.                                             |
+| `logs_read_event`                 |    ✅     | Read the events of a group by time range, text or JSON pattern and errors only, or the latest of a stream.          |
+| `logs_create_log_group`           |           | Create a log group with a retention.                                                                                |
+| `logs_update_log_group`           |           | Change the retention of a group.                                                                                    |
+| `logs_delete_log_group`           |           | Delete log groups with their streams and events.                                                                    |
+| `logs_send_event`                 |           | Send one log event to a group, like **Send test event**.                                                            |
+| `logs_put_subscription_filter`    |           | Create a subscription filter to a Lambda function or Kinesis stream, or change it: only the fields you send change. |
+| `logs_delete_subscription_filter` |           | Delete subscription filters of a group.                                                                             |
+
+Not on by default: add `logs` to `services`, or use `services=all`. Reading a whole group reads its whole time range on every call, so narrow it with `rangeId` or `filterPattern`. Lowering the retention deletes older events for good once the group gets its next log.
 
 ### Reset (`reset`)
 
