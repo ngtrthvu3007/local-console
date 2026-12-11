@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                         |
-| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                    |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                              |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                           |
+| Parameter        | Example                            | Effect                                                                                                |
+| ---------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `ssm`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                           |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                     |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                  |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
 
@@ -153,6 +153,16 @@ The first invocation downloads the runtime image (~440 MB), so it can take minut
 | `sns_delete_sms`          |           | Delete every text message, in every region.                                  |
 
 Not on by default: add `sns` to `services`, or use `services=all`.
+
+### SSM Parameter Store (`ssm`)
+
+| Tool                   | Read only | What it does                                                                                     |
+| ---------------------- | :-------: | ------------------------------------------------------------------------------------------------ |
+| `ssm_read_parameter`   |    ✅     | List parameters, get one with its value, read its versions, or read everything under a path.     |
+| `ssm_put_parameter`    |           | Create a parameter, or update it: only the fields you send change, and each save adds a version. |
+| `ssm_delete_parameter` |           | Delete parameters and their version history.                                                     |
+
+Not on by default: add `ssm` to `services`, or use `services=all`. `SecureString` values are returned decrypted, so they enter your assistant's context.
 
 ### Reset (`reset`)
 

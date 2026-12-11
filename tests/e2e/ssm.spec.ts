@@ -17,6 +17,7 @@ const flags = `${root}/feature-flags`;
 const pem = `${root}/private-key`;
 const PEM_VALUE = "-----BEGIN KEY-----\nabc\ndef\n-----END KEY-----";
 const bulkRoot = `/${uniqueName("bulk")}`;
+const TOO_LARGE_VALUE = 4097;
 const BULK_COUNT = 12;
 const bulk = Array.from({ length: BULK_COUNT }, (_, index) => `${bulkRoot}/p${index}`);
 const pathRoot = `/${uniqueName("path")}`;
@@ -147,6 +148,15 @@ test("a name with / that doesn't start with / is rejected", async ({ page }) => 
   await page.getByRole("textbox", { name: "Value", exact: true }).fill("x");
   await page.getByRole("button", { name: "Create parameter" }).click();
   await expect(page.getByText("A name with / must start with /.")).toBeVisible();
+});
+
+test("a value over 4 KB is rejected", async ({ page }) => {
+  await page.goto("/ssm/parameters/create");
+  await page.getByRole("textbox", { name: "Name" }).fill(`${root}/too-big`);
+  await page.getByRole("textbox", { name: "Value", exact: true }).fill("a".repeat(TOO_LARGE_VALUE));
+  await page.getByRole("button", { name: "Create parameter" }).click();
+  await expect(page.getByText("Use at most 4 KB: AWS refuses a bigger value.")).toBeVisible();
+  await expect(page).toHaveURL(/\/ssm\/parameters\/create/);
 });
 
 test("deletes several parameters at once", async ({ page }) => {

@@ -10,6 +10,7 @@ import { SchedulerClient } from "@aws-sdk/client-scheduler";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 import { SFNClient } from "@aws-sdk/client-sfn";
+import { SSMClient } from "@aws-sdk/client-ssm";
 import { SNSClient } from "@aws-sdk/client-sns";
 import { SQSClient } from "@aws-sdk/client-sqs";
 import { createApiGatewayService } from "@localconsole/core/apigateway";
@@ -24,6 +25,7 @@ import { createSesService } from "@localconsole/core/ses";
 import { AWS_TEST_CREDENTIALS, awsClient, createFlociService } from "@localconsole/core/shared";
 import { createSnsService } from "@localconsole/core/sns";
 import { createSqsService } from "@localconsole/core/sqs";
+import { createSsmService } from "@localconsole/core/ssm";
 import { createStepFunctionsService } from "@localconsole/core/stepfunctions";
 import type { Config } from "../config.ts";
 
@@ -57,6 +59,7 @@ export function createServices(config: Config) {
     logs,
     cognito,
     sns,
+    ssm: createSsmService(awsClient(SSMClient, options)),
     lambdaTriggers: createLambdaTriggersService({
       lambda,
       s3,

@@ -35,12 +35,13 @@ import {
   withParsedBody,
   zipPackage,
 } from "@localconsole/core/lambda";
-import { DEFAULT_LOG_RANGE, isErrorLine, LOG_RANGES } from "@localconsole/core/logs";
+import { DEFAULT_LOG_RANGE } from "@localconsole/core/logs";
 import { enumOfKeys, jsonText } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
 import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
-import { formInput, pageShape, required, requiredUnlessList } from "../input.ts";
-import { ok, page, truncateText } from "../result.ts";
+import { eventRows, logFilterFields } from "../logEvents.ts";
+import { formInput, pageShape, required, requiredUnlessList, sentFields } from "../input.ts";
+import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -62,9 +63,6 @@ const templateName = enumOfKeys(eventTemplates(""));
 
 export const TRIGGER_NOT_FOUND = (id: string) =>
   `Trigger ${id} not found; read the triggers again.`;
-
-const tooLarge = (path: string, consoleUrl: string) =>
-  new Error(`${path} is too large for MCP, use the console: ${consoleUrl}`);
 
 const functionName = z.string().trim().min(1, "Enter a function name.").describe("Function name.");
 
@@ -107,7 +105,6 @@ const functionRefOf = (configuration: FunctionConfiguration): FunctionRef => ({
 });
 
 const FUNCTION_METHODS = [LIST_METHOD, "get", "code", "triggers", "logs"] as const;
-const LOG_RANGE_IDS = LOG_RANGES.map((range) => range.id);
 
 const readFunction = defineTool({
   name: "lambda_read_function",
@@ -117,14 +114,9 @@ const readFunction = defineTool({
       method: z.enum(FUNCTION_METHODS),
       name: z.string().trim().optional().describe("Function name. Required unless method is list."),
       path: z.string().optional().describe("File in the package, for method code."),
-      rangeId: z.enum(LOG_RANGE_IDS).default(DEFAULT_LOG_RANGE).describe("Time range of logs."),
-      filterPattern: z
-        .string()
-        .default("")
-        .describe(
-          'CloudWatch Logs filter pattern, e.g. ERROR. Quote terms with - or spaces: "order-42".',
-        ),
-      errorsOnly: z.boolean().default(false).describe("Keep only error lines."),
+      rangeId: logFilterFields.rangeId.default(DEFAULT_LOG_RANGE),
+      filterPattern: logFilterFields.filterPattern.default(""),
+      errorsOnly: logFilterFields.errorsOnly.default(false),
       ...pageShape,
     })
     .superRefine(requiredUnlessList("name")),
@@ -158,7 +150,7 @@ const readFunction = defineTool({
           url,
         );
       const text = textFile(path);
-      if (text.length > MCP_MAX_TEXT_CHARS) throw tooLarge(path, url);
+      if (text.length > MCP_MAX_TEXT_CHARS) throw tooLargeForMcp(path, url);
       return ok({ path, text }, url);
     }
 
@@ -180,13 +172,10 @@ const readFunction = defineTool({
       rangeId,
       filterPattern,
     });
-    const rows = (errorsOnly ? events.filter((event) => isErrorLine(event.message)) : events).map(
-      ({ timestamp, logStreamName, message = "" }) => {
-        const { text, truncated } = truncateText(message);
-        return { timestamp, logStreamName, message: text, ...(truncated && { truncated }) };
-      },
+    return ok(
+      page(eventRows(events, errorsOnly), limit, nextToken),
+      functionUrl(context, fn, FUNCTION_TABS.monitor),
     );
-    return ok(page(rows, limit, nextToken), functionUrl(context, fn, FUNCTION_TABS.monitor));
   },
 });
 
@@ -300,7 +289,7 @@ const deployCode = defineTool({
     const { files, textFile } = await codePackageOf(context, name);
     for (const [path, text] of Object.entries(edits)) {
       textFile(path);
-      if (text.length > MCP_MAX_TEXT_CHARS) throw tooLarge(path, url);
+      if (text.length > MCP_MAX_TEXT_CHARS) throw tooLargeForMcp(path, url);
     }
 
     const { CodeSha256 } = await context.services.lambda.deployCode(name, zipPackage(files, edits));
@@ -436,9 +425,7 @@ const updateTrigger = defineTool({
     const source = mappingSourceOf(mapping.EventSourceArn ?? "").source;
     assertEditable(source);
 
-    const sent = Object.fromEntries(
-      Object.entries(changes).filter(([, value]) => value !== undefined),
-    );
+    const sent = sentFields(changes);
     if (Object.keys(sent).length) {
       const values = editTriggerSchema(source).parse({
         batchSize: String(mapping.BatchSize),

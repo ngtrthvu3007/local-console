@@ -130,7 +130,7 @@ Most clients take this config:
 }
 ```
 
-Tools cover Floci status, S3, Lambda, SQS, SNS and SES. Add `?read_only=true` to only read.
+Tools cover Floci status, S3, Lambda, SQS, SNS, SES and SSM Parameter Store. Add `?read_only=true` to only read.
 
 Details: **[MCP guide](https://ngtrthvu3007.github.io/local-console/guide/mcp)**.
 

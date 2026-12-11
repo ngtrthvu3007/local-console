@@ -1,37 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/server";
 import { DEFAULT_BATCH_SIZES } from "@localconsole/core/lambda";
 import { MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { LAMBDA_TOOLS, TRIGGER_NOT_FOUND } from "../../src/mcp/tools/lambda.ts";
-import type { ToolContext } from "../../src/mcp/tool.ts";
+import { toolKit } from "./toolKit.ts";
 
-const tool = (name: string) => LAMBDA_TOOLS.tools.find((candidate) => candidate.name === name)!;
-const namesWith = (hint: "readOnlyHint" | "destructiveHint") =>
-  LAMBDA_TOOLS.tools.filter((candidate) => candidate.annotations[hint]).map((item) => item.name);
+const { tool, namesWith, messagesOf, run: kitRun } = toolKit(LAMBDA_TOOLS);
+
 const parse = (name: string, input: unknown) => tool(name).inputSchema.safeParse(input);
-const messagesOf = (name: string, input: unknown) =>
-  parse(name, input).error?.issues.map((issue) => issue.message);
 
-async function run(name: string, input: unknown, lambdaFake: object) {
-  let callback: (input: unknown) => Promise<{
-    isError?: boolean;
-    content: { text: string }[];
-    structuredContent?: Record<string, unknown>;
-  }>;
-  const server = {
-    registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
-      callback = handler;
-    },
-  } as unknown as McpServer;
-  const context = {
-    services: { lambda: lambdaFake, region: "us-east-1" },
-    consoleUrl: (path: string) => path,
-  } as unknown as ToolContext;
-  const found = tool(name);
-  found.register(server, context);
-  return callback!(found.inputSchema.parse(input));
-}
+const run = (name: string, input: unknown, lambdaFake: object) =>
+  kitRun(name, input, { lambda: lambdaFake, region: "us-east-1" });
 
 describe("Lambda tools", () => {
   it("has the 9 tools of the spec", () => {

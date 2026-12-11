@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { McpServer } from "@modelcontextprotocol/server";
 import {
   CREATE_BUCKET_DEFAULTS,
   BLOCK_PUBLIC_ACCESS_NOTE,
@@ -12,7 +11,10 @@ import {
 } from "@localconsole/core/s3";
 import { APP_DATA_WARNING } from "../../src/mcp/constants.ts";
 import { S3_TOOLS } from "../../src/mcp/tools/s3.ts";
-import { CREATES, DESTROYS, type ToolContext } from "../../src/mcp/tool.ts";
+import { CREATES, DESTROYS } from "../../src/mcp/tool.ts";
+import { toolKit } from "./toolKit.ts";
+
+const { tool, namesWith, messagesOf, handlerOf, run: kitRun } = toolKit(S3_TOOLS);
 
 const QUEUE_ARN = "arn:aws:sqs:us-east-1:000000000000:orders";
 const TOPIC_ARN = "arn:aws:sns:us-east-1:000000000000:orders";
@@ -20,41 +22,21 @@ const BUCKET = "invoices";
 
 async function run(name: string, input: unknown, current: object, s3Fake: object = {}) {
   const saved: object[] = [];
-  let callback: (input: unknown) => Promise<{ isError?: boolean; content: { text: string }[] }>;
-  const server = {
-    registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
-      callback = handler;
-    },
-  } as unknown as McpServer;
-  const context = {
-    services: {
-      s3: {
-        getBucketNotifications: async () => current,
-        getVersioning: async () => "Enabled",
-        saveBucketNotifications: async (_bucket: string, configuration: object) => {
-          saved.push(configuration);
-        },
-        ...s3Fake,
+  const result = await kitRun(name, input, {
+    s3: {
+      getBucketNotifications: async () => current,
+      getVersioning: async () => "Enabled",
+      saveBucketNotifications: async (_bucket: string, configuration: object) => {
+        saved.push(configuration);
       },
+      ...s3Fake,
     },
-    consoleUrl: (path: string) => path,
-  } as unknown as ToolContext;
-  const found = tool(name);
-  found.register(server, context);
-  const result = await callback!(found.inputSchema.parse(input));
+  });
   return { result, saved: saved[0] };
 }
 
 const queueRule = (Id?: string) => ({ Id, QueueArn: QUEUE_ARN, Events: ["s3:ObjectCreated:*"] });
 const create = { bucket: BUCKET, destination: "sqs", arn: QUEUE_ARN };
-
-const tool = (name: string) => S3_TOOLS.tools.find((candidate) => candidate.name === name)!;
-const namesWith = (hint: "readOnlyHint" | "destructiveHint") =>
-  S3_TOOLS.tools.filter((candidate) => candidate.annotations[hint]).map((item) => item.name);
-const messagesOf = (name: string, input: unknown) =>
-  tool(name)
-    .inputSchema.safeParse(input)
-    .error?.issues.map((issue) => issue.message);
 
 describe("S3 tools", () => {
   it("has the 3 read tools first", () => {
@@ -461,37 +443,22 @@ describe("S3 tools", () => {
 describe("s3_create_folder", () => {
   it("creates the folder key under the prefix and links to that prefix", async () => {
     const created: string[] = [];
-    let callback: (input: unknown) => Promise<{ structuredContent?: unknown; content: unknown[] }>;
-    const server = {
-      registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
-        callback = handler;
-      },
-    } as unknown as McpServer;
-    const context = {
-      services: { s3: { createFolder: async (_bucket: string, key: string) => created.push(key) } },
-      consoleUrl: (path: string) => path,
-    } as unknown as ToolContext;
-    const found = tool("s3_create_folder");
-    found.register(server, context);
+    const callback = handlerOf("s3_create_folder", {
+      s3: { createFolder: async (_bucket: string, key: string) => created.push(key) },
+    });
 
-    const result = await callback!(
-      found.inputSchema.parse({ bucket: BUCKET, prefix: "in/", name: "2026" }),
-    );
+    const result = await callback({ bucket: BUCKET, prefix: "in/", name: "2026" });
 
     expect(created).toEqual(["in/2026/"]);
     expect(JSON.stringify(result)).toContain("in/2026/");
     created.length = 0;
-    const bare = await callback!(
-      found.inputSchema.parse({ bucket: BUCKET, prefix: "in", name: "2026" }),
-    );
+    const bare = await callback({ bucket: BUCKET, prefix: "in", name: "2026" });
     expect(created).toEqual(["in/2026/"]);
     expect(bare.structuredContent).toEqual({
       key: "in/2026/",
       consoleUrl: "/s3/buckets/invoices?prefix=in%2F",
     });
-    const root = await callback!(
-      found.inputSchema.parse({ bucket: BUCKET, prefix: "", name: "2026" }),
-    );
+    const root = await callback({ bucket: BUCKET, prefix: "", name: "2026" });
     expect(root.structuredContent).toEqual({
       key: "2026/",
       consoleUrl: "/s3/buckets/invoices",
@@ -571,24 +538,12 @@ describe("lifecycle rule tools", () => {
 
   async function runLifecycle(name: string, input: unknown, rules: object[]) {
     const saved: object[][] = [];
-    let callback: (input: unknown) => Promise<{ isError?: boolean; content: { text: string }[] }>;
-    const server = {
-      registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
-        callback = handler;
+    const result = await kitRun(name, input, {
+      s3: {
+        getLifecycleRules: async () => rules,
+        saveLifecycleRules: async (_bucket: string, next: object[]) => saved.push(next),
       },
-    } as unknown as McpServer;
-    const context = {
-      services: {
-        s3: {
-          getLifecycleRules: async () => rules,
-          saveLifecycleRules: async (_bucket: string, next: object[]) => saved.push(next),
-        },
-      },
-      consoleUrl: (path: string) => path,
-    } as unknown as ToolContext;
-    const found = tool(name);
-    found.register(server, context);
-    const result = await callback!(found.inputSchema.parse(input));
+    });
     return { result, saved: saved[0] };
   }
 
