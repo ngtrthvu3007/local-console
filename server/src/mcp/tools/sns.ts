@@ -24,7 +24,7 @@ import {
   type Sms,
 } from "@localconsole/core/sns";
 import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
-import { formInput, pageShape, requiredUnlessList } from "../input.ts";
+import { formInput, pageShape, required, requiredUnlessList } from "../input.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -73,7 +73,7 @@ const readTopic = defineTool({
         context.consoleUrl(snsRoutes.topics),
       );
 
-    const target = await sns.getTopic(topic!);
+    const target = await sns.getTopic(required(topic, "topic"));
     if (method === "get") return ok(target, topicUrl(context, target.name));
 
     return ok(

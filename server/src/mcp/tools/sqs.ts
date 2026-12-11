@@ -16,7 +16,7 @@ import {
   sqsRoutes,
 } from "@localconsole/core/sqs";
 import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
-import { formInput, pageShape, requiredUnlessList } from "../input.ts";
+import { formInput, pageShape, required, requiredUnlessList } from "../input.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -60,7 +60,7 @@ const readQueue = defineTool({
         context.consoleUrl(sqsRoutes.queues),
       );
 
-    const queue = await sqs.getQueue(name!);
+    const queue = await sqs.getQueue(required(name, "name"));
     if (method === "get") return ok(queue, queueUrl(context, queue.name));
     if (method === "dlq_sources")
       return ok({ sources: await sqs.listDeadLetterSources(queue) }, queueUrl(context, queue.name));

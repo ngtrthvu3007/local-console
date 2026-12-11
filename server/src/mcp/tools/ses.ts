@@ -16,7 +16,7 @@ import {
 } from "@localconsole/core/ses";
 import { withQuery } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
-import { formInput, pageShape, requiredUnlessList } from "../input.ts";
+import { formInput, pageShape, required, requiredUnlessList } from "../input.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -118,9 +118,12 @@ const readIdentity = defineTool({
     });
 
     if (method === "get") {
-      const identity = (await ses.listIdentities()).find((item) => item.IdentityName === name);
-      if (!identity) throw new Error(`Identity ${name} doesn't exist.`);
-      return ok({ ...identity, ...(await withSet(name!)) }, url);
+      const identityName = required(name, "name");
+      const identity = (await ses.listIdentities()).find(
+        (item) => item.IdentityName === identityName,
+      );
+      if (!identity) throw new Error(`Identity ${identityName} doesn't exist.`);
+      return ok({ ...identity, ...(await withSet(identityName)) }, url);
     }
 
     const { items, ...rest } = page(await ses.listIdentities(), limit, nextToken);
@@ -151,7 +154,7 @@ const readTemplate = defineTool({
     if (method === LIST_METHOD)
       return ok(page(await ses.listTemplates(), limit, nextToken), templateUrl(context));
 
-    const { Html, Text, ...template } = await ses.getTemplate(name!);
+    const { Html, Text, ...template } = await ses.getTemplate(required(name, "name"));
     return ok(
       { name, ...template, html: optionalText(Html), text: optionalText(Text) },
       templateUrl(context, name),
@@ -178,7 +181,8 @@ const readConfigurationSet = defineTool({
       eventDestinations: await ses.listEventDestinations(set),
     });
 
-    if (method === "get") return ok(await withDestinations(name!), setUrl(context, name));
+    if (method === "get")
+      return ok(await withDestinations(required(name, "name")), setUrl(context, name));
 
     const { items, ...rest } = page(await ses.listConfigurationSets(), limit, nextToken);
     return ok({ ...rest, items: await Promise.all(items.map(withDestinations)) }, setUrl(context));
