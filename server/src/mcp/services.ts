@@ -5,6 +5,7 @@ import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { EventBridgeClient } from "@aws-sdk/client-eventbridge";
 import { LambdaClient } from "@aws-sdk/client-lambda";
+import { RDSClient } from "@aws-sdk/client-rds";
 import { S3Client } from "@aws-sdk/client-s3";
 import { SchedulerClient } from "@aws-sdk/client-scheduler";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
@@ -15,6 +16,7 @@ import { SNSClient } from "@aws-sdk/client-sns";
 import { SQSClient } from "@aws-sdk/client-sqs";
 import { createApiGatewayService } from "@localconsole/core/apigateway";
 import { createCognitoService } from "@localconsole/core/cognito";
+import { createDocDbService } from "@localconsole/core/docdb";
 import { createDynamoDbService } from "@localconsole/core/dynamodb";
 import { createEventBridgeService } from "@localconsole/core/eventbridge";
 import { createLambdaService, createLambdaTriggersService } from "@localconsole/core/lambda";
@@ -62,6 +64,7 @@ export function createServices(config: Config) {
     sns,
     ssm: createSsmService(awsClient(SSMClient, options)),
     stepfunctions,
+    docdb: createDocDbService(awsClient(RDSClient, options)),
     lambdaTriggers: createLambdaTriggersService({
       lambda,
       s3,

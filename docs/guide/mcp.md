@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                         |
-| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `ssm`, `logs`, `stepfunctions`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                    |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                              |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                           |
+| Parameter        | Example                            | Effect                                                                                                                                  |
+| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `ssm`, `logs`, `stepfunctions`, `docdb`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                             |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                       |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                    |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -189,6 +189,16 @@ Not on by default: add `logs` to `services`, or use `services=all`. Reading a wh
 | `stepfunctions_stop_execution`     |           | Stop a running execution.                                                                                          |
 
 Not on by default: add `stepfunctions` to `services`, or use `services=all`. Inputs are limited to 256 KB, as on AWS. A step's input and output are read one step at a time, so a long run doesn't flood your assistant's context.
+
+### DocumentDB (`docdb`)
+
+| Tool                   | Read only | What it does                                                                                                        |
+| ---------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------- |
+| `docdb_read_cluster`   |    ✅     | List clusters, or get one with its instances and how to connect: from your app, and from your machine with `socat`. |
+| `docdb_create_cluster` |           | Create a cluster: Floci starts a real MongoDB container.                                                            |
+| `docdb_delete_cluster` |           | Delete clusters with their instances and data.                                                                      |
+
+Not on by default: add `docdb` to `services`, or use `services=all`. The master password you send to `docdb_create_cluster` enters your assistant's context.
 
 ### Reset (`reset`)
 
