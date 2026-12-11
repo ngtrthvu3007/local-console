@@ -245,6 +245,21 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     expect(response.status).toBe(400);
     expect(response.body.error.message).toMatch(/nope.*floci, reset, sqs, ses/);
   });
+
+  it("explains a call to a tool the URL leaves out", async () => {
+    const response = await modernRpc("tools/call", {
+      name: "ssm_read_parameter",
+      arguments: { method: "list" },
+    });
+    expect(rpcBody(response).error.message).toContain("Add ssm to ?services=");
+
+    const readOnly = await modernRpc(
+      "tools/call",
+      { name: "sqs_delete_queue", arguments: { names: ["a"] } },
+      "?services=sqs&read_only=true",
+    );
+    expect(rpcBody(readOnly).error.message).toContain("read_only=true");
+  });
 });
 
 describe("S3 tools through the S3 wiring", () => {

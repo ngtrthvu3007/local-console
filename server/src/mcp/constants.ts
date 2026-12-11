@@ -1,9 +1,12 @@
 import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
 import { LAMBDA_SERVICE_ID } from "@localconsole/core/lambda";
+import { LOGS_SERVICE_ID } from "@localconsole/core/logs";
 import { S3_SERVICE_ID } from "@localconsole/core/s3";
 import { SES_SERVICE_ID } from "@localconsole/core/ses";
 import { SNS_SERVICE_ID } from "@localconsole/core/sns";
 import { SQS_SERVICE_ID } from "@localconsole/core/sqs";
+import { SSM_SERVICE_ID } from "@localconsole/core/ssm";
+import { STEPFUNCTIONS_SERVICE_ID } from "@localconsole/core/stepfunctions";
 
 export const MCP_SERVER_NAME = "local-console";
 
@@ -29,6 +32,9 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [SQS_SERVICE_ID]: "sqs",
   [SES_SERVICE_ID]: "email",
   [SNS_SERVICE_ID]: "sns",
+  [SSM_SERVICE_ID]: "ssm",
+  [LOGS_SERVICE_ID]: "logs",
+  [STEPFUNCTIONS_SERVICE_ID]: "states",
 };
 
 /** Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that. */

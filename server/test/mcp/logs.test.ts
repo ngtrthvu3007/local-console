@@ -359,7 +359,7 @@ describe("logs_put_subscription_filter", () => {
     );
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain("Choose a destination.");
+    expect(result.content[0].text).toContain("Send destinationArn");
   });
 
   it("keeps the destination of an existing filter when only filterPattern is sent", async () => {

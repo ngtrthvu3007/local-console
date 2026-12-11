@@ -30,6 +30,24 @@ describe("getStreamEventsPage", () => {
     expect(page.backwardToken).toBeUndefined();
   });
 
+  it("drops the token after a page shorter than limit", async () => {
+    const { client } = clientReturning({ events: [EVENT, EVENT], nextBackwardToken: "b/0" });
+    const short = await getStreamEventsPage(client, {
+      group: GROUP,
+      stream: STREAM,
+      token: "b/1",
+      limit: 5,
+    });
+    expect(short.backwardToken).toBeUndefined();
+    const full = await getStreamEventsPage(client, {
+      group: GROUP,
+      stream: STREAM,
+      token: "b/1",
+      limit: 2,
+    });
+    expect(full.backwardToken).toBe("b/0");
+  });
+
   it("sends limit only when given", async () => {
     const limited = clientReturning({ events: [EVENT], nextBackwardToken: "b/2" });
     await getStreamEventsPage(limited.client, {

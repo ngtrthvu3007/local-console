@@ -125,7 +125,7 @@ const readStateMachine = defineTool({
 
 const readExecution = defineTool({
   name: "stepfunctions_read_execution",
-  description: `Reads Step Functions executions. method list: the executions of a state machine (status filters), newest first; get: one execution with status, times, input, output and error; steps: its steps in the order the console shows them (parents before children, parentId links a child to its Map or Parallel row; no payloads); step: the input, output and parameters of one row of steps. ${AWS_SDK_TASKS_NOTE} ${APP_DATA_WARNING}`,
+  description: `Reads Step Functions executions. method list: the executions of a state machine (status filters), newest first; get: one execution with status, times, input, output and error; steps: its steps in the order the console shows them (parents before children, parentId links a child to its Map or Parallel row; no payloads); step: the input, output and parameters of one row of steps. ${APP_DATA_WARNING}`,
   inputSchema: z
     .object({
       method: z.enum(EXECUTION_METHODS),

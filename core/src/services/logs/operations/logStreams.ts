@@ -50,7 +50,8 @@ export async function getStreamEventsPage(
       limit,
     }),
   );
-  const hasOlder = events.length > 0 && nextBackwardToken !== token;
+  const fullPage = limit === undefined || events.length >= limit;
+  const hasOlder = events.length > 0 && fullPage && nextBackwardToken !== token;
   return { events, backwardToken: hasOlder ? nextBackwardToken : undefined };
 }
 
