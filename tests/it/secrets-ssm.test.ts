@@ -19,6 +19,7 @@ import {
   PutParameterCommand,
   SSMClient,
 } from "@aws-sdk/client-ssm";
+import { createSsmService } from "@localconsole/core/ssm";
 import {
   FUNCTION_TIMEOUT_SECONDS,
   ROTATION_LAMBDA_SOURCE,
@@ -193,5 +194,62 @@ describe("parameters", () => {
 
     expect(DeletedParameters).toHaveLength(names.length);
     expect(InvalidParameters).toEqual([missing]);
+  });
+});
+
+describe("parameter history and paths", () => {
+  const historyName = `${parameterRoot}/history/db-host`;
+  const deepRoot = `${parameterRoot}/deep`;
+  const PATH_COUNT = 12;
+  const direct = Array.from({ length: PATH_COUNT }, (_, index) => `${deepRoot}/p${index}`);
+  const nested = `${deepRoot}/sub/secret`;
+  const DELETE_BATCH = 10;
+  const service = () => createSsmService(ssm);
+
+  afterAll(async () => {
+    const all = [historyName, nested, ...direct];
+    for (let start = 0; start < all.length; start += DELETE_BATCH) {
+      await ssm
+        .send(new DeleteParametersCommand({ Names: all.slice(start, start + DELETE_BATCH) }))
+        .catch(() => undefined);
+    }
+  });
+
+  it("lists every version newest first, decrypted after a type change", async () => {
+    await ssm.send(new PutParameterCommand({ Name: historyName, Value: "a", Type: "String" }));
+    await ssm.send(
+      new PutParameterCommand({ Name: historyName, Value: "b", Type: "String", Overwrite: true }),
+    );
+    await ssm.send(
+      new PutParameterCommand({
+        Name: historyName,
+        Value: "c",
+        Type: "SecureString",
+        Overwrite: true,
+      }),
+    );
+
+    const history = await service().getParameterHistory(historyName);
+
+    expect(history.map(({ Version, Value, Type }) => ({ Version, Value, Type }))).toEqual([
+      { Version: 3, Value: "c", Type: "SecureString" },
+      { Version: 2, Value: "b", Type: "String" },
+      { Version: 1, Value: "a", Type: "String" },
+    ]);
+  });
+
+  it("reads every parameter under a path, with or without subpaths and a trailing /", async () => {
+    for (const name of direct) {
+      await ssm.send(new PutParameterCommand({ Name: name, Value: "x", Type: "String" }));
+    }
+    await ssm.send(
+      new PutParameterCommand({ Name: nested, Value: "s3cret", Type: "SecureString" }),
+    );
+
+    expect(await service().listParametersByPath(deepRoot, false)).toHaveLength(PATH_COUNT);
+    expect(await service().listParametersByPath(`${deepRoot}/`, false)).toHaveLength(PATH_COUNT);
+    const recursive = await service().listParametersByPath(deepRoot, true);
+    expect(recursive).toHaveLength(PATH_COUNT + 1);
+    expect(recursive.find((parameter) => parameter.Name === nested)?.Value).toBe("s3cret");
   });
 });

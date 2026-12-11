@@ -6,6 +6,7 @@ import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
@@ -13,6 +14,7 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { parameterSample } from "../codeSamples.ts";
 import { KeyLink } from "../../kms/components/KeyLink.tsx";
@@ -21,10 +23,12 @@ import {
   SECURE_STRING,
   SSM_KEY_SERVICE,
   isParameterMissing,
+  PARAMETER_TABS,
   SEARCH_PARAMS,
   ssmRoutes,
 } from "@localconsole/core/ssm";
 import { DeleteParametersModal } from "../components/DeleteParametersModal.tsx";
+import { HistoryTab } from "../components/HistoryTab.tsx";
 import { ParameterValue } from "../components/ParameterValue.tsx";
 import { useParameter } from "../hooks/useParameters.ts";
 import { parameterCrumbs } from "../routes.ts";
@@ -41,6 +45,7 @@ function ParameterView({ name, parameter, description, keyId, query }: ViewProps
   const navigate = useNavigate();
   const { ref, compact } = useIsCompact();
   const [deleting, setDeleting] = useState(false);
+  const [tab, setTab] = useTabParam(PARAMETER_TABS, PARAMETER_TABS.details, [SEARCH_PARAMS.name]);
   const arn = parameter.ARN ?? "";
 
   const barActions: BarAction[] = [
@@ -59,9 +64,11 @@ function ParameterView({ name, parameter, description, keyId, query }: ViewProps
     </Header>
   );
 
-  return (
-    <div ref={ref}>
-      <ContentLayout header={header}>
+  const tabs: TabsProps.Tab[] = [
+    {
+      id: PARAMETER_TABS.details,
+      label: "Details",
+      content: (
         <SpaceBetween size='l'>
           <Container header={<Header variant='h2'>Parameter details</Header>}>
             <KeyValuePairs
@@ -93,7 +100,17 @@ function ParameterView({ name, parameter, description, keyId, query }: ViewProps
           </Container>
           <ConnectCard sample={parameterSample(name, parameter.Type)} />
         </SpaceBetween>
+      ),
+    },
+    { id: PARAMETER_TABS.history, label: "History", content: <HistoryTab name={name} /> },
+  ];
+
+  return (
+    <div ref={ref}>
+      <ContentLayout header={header}>
+        <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
       </ContentLayout>
+
       {deleting && (
         <DeleteParametersModal
           names={[name]}
