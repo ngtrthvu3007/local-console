@@ -39,7 +39,7 @@ import { DEFAULT_LOG_RANGE, isErrorLine, LOG_RANGES } from "@localconsole/core/l
 import { enumOfKeys, jsonText } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
 import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
-import { formInput, pageShape, requiredUnlessList } from "../input.ts";
+import { formInput, pageShape, required, requiredUnlessList } from "../input.ts";
 import { ok, page, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -140,7 +140,7 @@ const readFunction = defineTool({
         context.consoleUrl(lambdaRoutes.functions),
       );
 
-    const fn = name!;
+    const fn = required(name, "name");
     if (method === "code") {
       const url = functionUrl(context, fn, FUNCTION_TABS.code);
       const { files, textFiles, textFile } = await codePackageOf(context, fn);
