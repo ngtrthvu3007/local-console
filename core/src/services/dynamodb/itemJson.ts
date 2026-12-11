@@ -2,7 +2,7 @@ import type { AttributeValue } from "@aws-sdk/client-dynamodb";
 import { marshall, NumberValueImpl, unmarshall } from "@aws-sdk/util-dynamodb";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE } from "#shared/constants.ts";
 import { formatBytes, truncate } from "#shared/utils/format.ts";
-import { prettyJson } from "#shared/utils/json.ts";
+import { isRecord, prettyJson } from "#shared/utils/json.ts";
 import {
   ATTRIBUTE_VALUE_TYPES,
   BASE64_PATTERN,
@@ -104,9 +104,6 @@ function parseJson(text: string, format: ItemFormat): unknown {
   }
 }
 
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const fail = (path: string, problem: string): never => {
   throw new Error(`"${path}": ${problem}`);
 };
@@ -133,7 +130,7 @@ const setList = (path: string, value: unknown) => {
 };
 
 function decodeValue(path: string, raw: unknown): AttributeValue {
-  if (!isPlainObject(raw)) return fail(path, 'expected an object like {"S": "text"}.');
+  if (!isRecord(raw)) return fail(path, 'expected an object like {"S": "text"}.');
   const types = Object.keys(raw);
 
   if (types.length !== 1 || !ATTRIBUTE_VALUE_TYPES.includes(types[0])) {
@@ -155,7 +152,7 @@ function decodeValue(path: string, raw: unknown): AttributeValue {
     case "NULL":
       return data === true ? { NULL: true } : fail(path, "NULL must be true.");
     case "M":
-      return isPlainObject(data)
+      return isRecord(data)
         ? { M: decodeItem(data, `${path}.`) }
         : fail(path, "M must be an object.");
     case "L":
@@ -177,7 +174,7 @@ const decodeItem = (raw: Record<string, unknown>, prefix = ""): Item =>
   );
 
 function toItem(raw: unknown, format: ItemFormat): Item {
-  if (!isPlainObject(raw)) throw new Error("The item must be a JSON object.");
+  if (!isRecord(raw)) throw new Error("The item must be a JSON object.");
   return format === "json" ? marshall(raw, { removeUndefinedValues: true }) : decodeItem(raw);
 }
 

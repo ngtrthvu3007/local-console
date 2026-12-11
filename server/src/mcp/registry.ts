@@ -1,11 +1,16 @@
 import { ALL_GROUPS, DEFAULT_GROUPS, RESET_GROUP } from "./constants.ts";
 import type { McpTool, ToolGroup } from "./tool.ts";
+import { CLOUDFORMATION_TOOLS } from "./tools/cloudformation.ts";
+import { DOCDB_TOOLS } from "./tools/docdb.ts";
 import { DYNAMODB_TOOLS } from "./tools/dynamodb.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
+import { LOGS_TOOLS } from "./tools/logs.ts";
 import { S3_TOOLS } from "./tools/s3.ts";
 import { SES_TOOLS } from "./tools/ses.ts";
 import { SNS_TOOLS } from "./tools/sns.ts";
+import { SSM_TOOLS } from "./tools/ssm.ts";
+import { STEPFUNCTIONS_TOOLS } from "./tools/stepfunctions.ts";
 import { SQS_TOOLS } from "./tools/sqs.ts";
 
 /** Adding a service = one file in tools/ + one line here + a client in createServices. */
@@ -18,6 +23,11 @@ const TOOL_GROUPS: ToolGroup[] = [
   LAMBDA_TOOLS,
   SNS_TOOLS,
   DYNAMODB_TOOLS,
+  SSM_TOOLS,
+  LOGS_TOOLS,
+  STEPFUNCTIONS_TOOLS,
+  DOCDB_TOOLS,
+  CLOUDFORMATION_TOOLS,
 ];
 
 export class McpQueryError extends Error {}
@@ -35,6 +45,17 @@ function isSelected(id: string, services?: string[]) {
 }
 
 /** Fails on an unknown id instead of ignoring it: a typo like "sqs,sse" would hide the SES tools with no explanation. */
+export function unavailableToolMessage(name: string, { services, readOnly }: ToolFilter) {
+  const group = TOOL_GROUPS.find((candidate) => candidate.tools.some((tool) => tool.name === name));
+  if (!group) return undefined;
+  if (!isSelected(group.id, services))
+    return `Tool ${name} is in the ${group.id} group, which this MCP URL doesn't turn on. Add ${group.id} to ?services= in the MCP URL${group.id === RESET_GROUP ? "" : `, or use ?services=${ALL_GROUPS}`}.`;
+  const tool = group.tools.find((candidate) => candidate.name === name);
+  if (readOnly && !tool?.annotations.readOnlyHint)
+    return `Tool ${name} changes data, and this MCP URL has read_only=true. Remove read_only=true from the MCP URL to use it.`;
+  return undefined;
+}
+
 export function selectTools({ services, readOnly }: ToolFilter) {
   const ids = TOOL_GROUPS.map((group) => group.id);
   const unknown = (services ?? []).filter((id) => id !== ALL_GROUPS && !ids.includes(id));

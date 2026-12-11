@@ -25,10 +25,7 @@ export function useStreamEvents(
     enabled: groupExists === true,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => logs.getStreamEventsPage({ group, stream, token: pageParam }),
-    getNextPageParam: (last) =>
-      last.events.length && last.backwardToken && last.backwardToken !== last.requestToken
-        ? last.backwardToken
-        : undefined,
+    getNextPageParam: (last) => last.backwardToken,
     refetchInterval: autoRefresh ? LOG_REFRESH_INTERVAL_MS : false,
   });
 

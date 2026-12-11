@@ -19,6 +19,9 @@ export const stepfunctionsRoutes = {
   stateMachines: fullPath(STEPFUNCTIONS_ROUTE_PATTERNS.stateMachines),
   stateMachine: (name: string) =>
     fillPath(fullPath(STEPFUNCTIONS_ROUTE_PATTERNS.stateMachine), { name }),
-  execution: (arn: string) =>
-    withQuery(fullPath(STEPFUNCTIONS_ROUTE_PATTERNS.execution), { [SEARCH_PARAMS.arn]: arn }),
+  execution: (arn: string, stepId?: string) =>
+    withQuery(fullPath(STEPFUNCTIONS_ROUTE_PATTERNS.execution), {
+      [SEARCH_PARAMS.arn]: arn,
+      [SEARCH_PARAMS.step]: stepId,
+    }),
 };

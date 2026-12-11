@@ -17,14 +17,25 @@ import {
   SEARCH_PARAMS,
   SMS_NUMBER_NOTE,
   SNS_KEY_SERVICE,
+  sentAt,
   SNS_SERVICE_ID,
   snsRoutes,
   SUBSCRIPTION_DEFAULTS,
   subscriptionChanges,
   type Sms,
+  type Subscription,
 } from "@localconsole/core/sns";
 import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
-import { formInput, pageShape, requiredUnlessList } from "../input.ts";
+import {
+  epochMsToIso,
+  formInput,
+  pageShape,
+  renamedFormInput,
+  required,
+  requiredUnlessList,
+  toArn,
+  withoutEmpty,
+} from "../input.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -36,27 +47,47 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const topicName = z.string().trim().min(1, "Enter a topic name.").describe("Topic name.");
+const topicName = z.string().trim().min(1, "Enter a topic name.");
 const subscriptionArn = z
   .string()
   .trim()
   .min(1, "Enter a subscription ARN.")
-  .describe("SubscriptionArn from sns_read_topic method subscriptions.");
+  .describe("From sns_read_topic method subscriptions.");
 const subscriptionShape = createSubscriptionSchema.shape;
 
 const topicUrl = ({ consoleUrl }: ToolContext, name: string) => consoleUrl(snsRoutes.topic(name));
 const smsUrl = ({ consoleUrl }: ToolContext, search?: string) =>
   consoleUrl(withQuery(snsRoutes.sms, { [SEARCH_PARAMS.phone]: search || undefined }));
 
-const withShortMessage = (sms: Sms) => {
+const smsSummary = (sms: Sms) => {
   const { text, truncated } = truncateText(sms.Message);
-  return { ...sms, Message: text, ...(truncated && { truncated }) };
+
+  return withoutEmpty({
+    id: sms.Id,
+    phoneNumber: sms.PhoneNumber,
+    message: text,
+    subject: sms.Subject,
+    region: sms.Region,
+    sentAt: epochMsToIso(sentAt(sms)),
+    truncated: truncated || undefined,
+  });
 };
+
+const subscriptionSummary = (subscription: Subscription) =>
+  withoutEmpty({
+    subscriptionArn: subscription.arn,
+    protocol: subscription.protocol,
+    endpoint: subscription.endpoint,
+    pending: subscription.pending || undefined,
+    rawDelivery: subscription.rawDelivery,
+    filterPolicy: subscription.filterPolicy,
+    filterScope: subscription.filterScope,
+  });
 
 const readTopic = defineTool({
   name: "sns_read_topic",
   description:
-    "Reads SNS topics. method list: every topic with its type and subscription count; get: one topic; subscriptions: the subscriptions of a topic with protocol, endpoint, raw delivery and filter policy.",
+    "Reads SNS topics. method list: topics with type and subscription count; get: one topic; subscriptions: protocol, endpoint, raw delivery and filter policy of a topic's subscriptions.",
   inputSchema: z
     .object({
       method: z.enum([LIST_METHOD, "get", "subscriptions"]),
@@ -73,19 +104,18 @@ const readTopic = defineTool({
         context.consoleUrl(snsRoutes.topics),
       );
 
-    const target = await sns.getTopic(topic!);
+    const target = await sns.getTopic(required(topic, "topic"));
     if (method === "get") return ok(target, topicUrl(context, target.name));
 
-    return ok(
-      page(await sns.listSubscriptions(target.arn), limit, nextToken),
-      topicUrl(context, target.name),
-    );
+    const { items, ...rest } = page(await sns.listSubscriptions(target.arn), limit, nextToken);
+
+    return ok({ ...rest, items: items.map(subscriptionSummary) }, topicUrl(context, target.name));
   },
 });
 
 const readSms = defineTool({
   name: "sns_read_sms",
-  description: `Reads the text messages apps sent through SNS in this region (Floci keeps them instead of sending), newest first, filtered by search (phone number or text). ${APP_DATA_WARNING}`,
+  description: `Reads the text messages apps sent through SNS in this region (Floci keeps them), newest first, filtered by search (phone number or text). ${APP_DATA_WARNING}`,
   inputSchema: z.object({
     search: z.string().default("").describe("Phone number or message contains this text."),
     ...pageShape,
@@ -97,14 +127,19 @@ const readSms = defineTool({
     );
     const { items, ...rest } = page(matching, limit, nextToken);
 
-    return ok({ ...rest, items: items.map(withShortMessage) }, smsUrl(context, search));
+    return ok({ ...rest, items: items.map(smsSummary) }, smsUrl(context, search));
   },
 });
 
 const createTopic = defineTool({
   name: "sns_create_topic",
-  description: `Creates an SNS topic, like Create topic in the console. A FIFO topic name must end with .fifo. encrypted uses kmsKeyId, or ${awsManagedAlias(SNS_KEY_SERVICE)} when kmsKeyId is empty. Fails if a topic with that name exists.`,
-  inputSchema: formInput(createTopicSchema, CREATE_TOPIC_DEFAULTS, {}),
+  description: `Creates an SNS topic. A FIFO topic name must end with .fifo. encrypted uses kmsKeyId, or ${awsManagedAlias(SNS_KEY_SERVICE)} when kmsKeyId is empty. Fails if a topic with that name exists.`,
+  inputSchema: renamedFormInput(
+    createTopicSchema,
+    CREATE_TOPIC_DEFAULTS,
+    {},
+    { name: { to: "topic", describe: "Topic name." } },
+  ),
   annotations: CREATES,
   handler: async (input, context) => {
     const { sns } = context.services;
@@ -128,11 +163,12 @@ const deleteTopic = defineTool({
 const publishMessage = defineTool({
   name: "sns_publish_message",
   description:
-    'Publishes a message to an SNS topic, like Publish message in the console: SNS delivers it to every subscription whose filter policy matches. attributes are the message attributes filter policies match by default. A FIFO topic needs groupId, and dedupId unless content-based deduplication is on. Example: {"topic":"events","body":"{\\"id\\":42}","attributes":[{"name":"type","type":"String","value":"order"}]}',
-  inputSchema: formInput(
+    "Publishes a message to an SNS topic: SNS delivers it to every subscription whose filter policy matches. attributes are what filter policies match by default. A FIFO topic needs groupId, and dedupId unless content-based deduplication is on.",
+  inputSchema: renamedFormInput(
     publishSchema({ fifo: false, contentBasedDedup: true }),
     PUBLISH_DEFAULTS,
     { topic: topicName },
+    { body: { to: "message", describe: "Message body." } },
   ),
   annotations: CREATES,
   handler: async ({ topic, ...message }, context) => {
@@ -147,12 +183,28 @@ const publishMessage = defineTool({
 const createSubscription = defineTool({
   name: "sns_create_subscription",
   description:
-    "Subscribes an SQS queue, a Lambda function or an HTTP(S) URL to an SNS topic, like Create subscription in the console. Set queueArn for protocol sqs, functionArn for lambda, url for http and https. A FIFO topic delivers only to SQS queues, and only a FIFO topic delivers to a FIFO queue. filterPolicy matches the message attributes, or the body with filterScope MessageBody. An HTTP(S) endpoint first gets a SubscriptionConfirmation and must call its SubscribeURL before it receives messages.",
-  inputSchema: formInput(createSubscriptionSchema, SUBSCRIPTION_DEFAULTS, { topic: topicName }),
+    "Subscribes an SQS queue, a Lambda function or an HTTP(S) URL to an SNS topic. Set queue (name or ARN) for sqs, function (name or ARN) for lambda, url for http and https. A FIFO topic delivers only to SQS queues, and only to FIFO ones. filterPolicy matches message attributes, or the body with filterScope MessageBody. An HTTP(S) endpoint must call the SubscribeURL of its SubscriptionConfirmation before it gets messages.",
+  inputSchema: renamedFormInput(
+    createSubscriptionSchema,
+    SUBSCRIPTION_DEFAULTS,
+    { topic: topicName },
+    {
+      queueArn: { to: "queue", describe: "SQS queue name or ARN, for protocol sqs." },
+      functionArn: {
+        to: "function",
+        describe: "Lambda function name or ARN, for protocol lambda.",
+      },
+    },
+  ),
   annotations: CREATES,
-  handler: async ({ topic, ...values }, context) => {
+  handler: async ({ topic, ...form }, context) => {
     const { sns } = context.services;
     const target = await sns.getTopic(topic);
+    const values = {
+      ...form,
+      queueArn: form.queueArn && (await toArn(context.services, "sqs", form.queueArn)),
+      functionArn: form.functionArn && (await toArn(context.services, "lambda", form.functionArn)),
+    };
     const { SubscriptionArn } = await sns.createSubscription(target, values);
     const local = HTTP_PROTOCOLS.includes(values.protocol) && isLocalUrl(values.url);
 
@@ -166,7 +218,7 @@ const createSubscription = defineTool({
 const updateSubscription = defineTool({
   name: "sns_update_subscription",
   description:
-    "Changes the filter policy and / or raw delivery of an SNS subscription, like Edit filter policy and Edit raw delivery in the console. Only the fields sent change. filterPolicy empty removes the filter; filterScope needs a filter policy.",
+    "Changes the filter policy and / or raw delivery of an SNS subscription. Only the fields sent change. filterPolicy empty removes the filter; filterScope needs a filter policy.",
   inputSchema: z
     .object({
       subscriptionArn,
@@ -190,7 +242,7 @@ const updateSubscription = defineTool({
     await sns.setSubscriptionAttributes(subscription, subscriptionChanges(changes, subscription));
 
     return ok(
-      await sns.getSubscription(subscriptionArn),
+      subscriptionSummary(await sns.getSubscription(subscriptionArn)),
       topicUrl(context, lastArnPart(subscription.topicArn)),
     );
   },
@@ -212,7 +264,7 @@ const deleteSubscription = defineTool({
 
 const publishSms = defineTool({
   name: "sns_publish_sms",
-  description: `Sends a text message to a phone number through SNS, like Send text message in the console. ${SMS_NUMBER_NOTE} Read it back with sns_read_sms.`,
+  description: `Sends a text message to a phone number through SNS. ${SMS_NUMBER_NOTE} Read it back with sns_read_sms.`,
   inputSchema: formInput(publishSmsSchema, { type: DEFAULT_SMS_TYPE }, {}),
   annotations: CREATES,
   handler: async (input, context) => {

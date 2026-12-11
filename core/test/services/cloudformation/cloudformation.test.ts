@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { cloudformationRoutes } from "#services/cloudformation/paths.ts";
-import { buildResourceIndex, indexKey } from "#services/cloudformation/resourceIndex.ts";
-import { resourceHref } from "#services/cloudformation/resourceLinks.ts";
+import { buildResourceIndex, indexKey, ownersOf } from "#services/cloudformation/resourceIndex.ts";
+import { childStackOf, resourceHref } from "#services/cloudformation/resourceLinks.ts";
 import {
   CDK_EDIT_LOCK_REASON,
   LOADING_EDIT_LOCK_REASON,
+  NESTED_STACK_TYPE,
   RUNNING_EDIT_LOCK_REASON,
   STARTER_TEMPLATE,
 } from "#services/cloudformation/constants.ts";
@@ -17,7 +18,7 @@ import {
   needsTls,
   statusGroup,
 } from "#services/cloudformation/status.ts";
-import { latestReasons, stubbedResources } from "#services/cloudformation/stub.ts";
+import { deleteFailures, latestReasons, stubbedResources } from "#services/cloudformation/stub.ts";
 
 describe("statusGroup", () => {
   it.each([
@@ -163,11 +164,18 @@ describe("resource index", () => {
       {
         name: "App",
         resources: [
-          { type: "AWS::SQS::Queue", physicalId: "http://localhost:4566/000000000000/orders" },
-          { type: "AWS::S3::Bucket", physicalId: "photos" },
+          {
+            type: "AWS::SQS::Queue",
+            physicalId: "http://localhost:4566/000000000000/orders",
+            logicalId: "Orders",
+          },
+          { type: "AWS::S3::Bucket", physicalId: "photos", logicalId: "Photos" },
         ],
       },
-      { name: "Other", resources: [{ type: "AWS::S3::Bucket", physicalId: "photos" }] },
+      {
+        name: "Other",
+        resources: [{ type: "AWS::S3::Bucket", physicalId: "photos", logicalId: "Photos" }],
+      },
     ]);
 
     expect(index.get(indexKey("AWS::SQS::Queue", "https://localhost.floci.io/0/orders"))).toBe(
@@ -280,5 +288,69 @@ describe("stack template form", () => {
 describe("cloudformationRoutes", () => {
   it("opens the editor of a stack", () => {
     expect(cloudformationRoutes.editStack("app")).toBe("/cloudformation/stacks/app/edit");
+  });
+});
+
+describe("MCP helpers", () => {
+  const STACK_ARN = (name: string) =>
+    `arn:aws:cloudformation:us-east-1:000000000000:stack/${name}/1d2e3f`;
+
+  it("childStackOf names the nested stack of an event, not the stack itself", () => {
+    const nested = {
+      ResourceType: NESTED_STACK_TYPE,
+      PhysicalResourceId: STACK_ARN("app-Db"),
+    };
+    expect(childStackOf(nested, "app")).toBe("app-Db");
+    expect(
+      childStackOf(
+        { ResourceType: NESTED_STACK_TYPE, PhysicalResourceId: STACK_ARN("app") },
+        "app",
+      ),
+    ).toBeUndefined();
+    expect(
+      childStackOf({ ResourceType: "AWS::SQS::Queue", PhysicalResourceId: "q" }, "app"),
+    ).toBeUndefined();
+  });
+
+  it("deleteFailures keeps DELETE_FAILED resources with their latest reason", () => {
+    const resources = [
+      { LogicalResourceId: "Q", ResourceType: "AWS::SQS::Queue", ResourceStatus: "DELETE_FAILED" },
+      {
+        LogicalResourceId: "B",
+        ResourceType: "AWS::S3::Bucket",
+        ResourceStatus: "DELETE_COMPLETE",
+      },
+    ];
+    const events = [
+      { LogicalResourceId: "Q", ResourceStatusReason: "queue not found" },
+      { LogicalResourceId: "Q", ResourceStatusReason: "older reason" },
+    ];
+    expect(deleteFailures(resources, events)).toEqual([
+      { ...resources[0], reason: "queue not found" },
+    ]);
+  });
+
+  it("ownersOf finds the stack by physical ID, a queue by URL or name", () => {
+    const url = "http://localhost.floci.io:4566/000000000000/orders";
+    const stacks = [
+      {
+        name: "app",
+        resources: [
+          { type: "AWS::SQS::Queue", physicalId: url, logicalId: "Orders" },
+          { type: "AWS::S3::Bucket", physicalId: "uploads", logicalId: "Uploads" },
+        ],
+      },
+      {
+        name: "other",
+        resources: [{ type: "AWS::S3::Bucket", physicalId: "logs", logicalId: "L" }],
+      },
+    ];
+    const owner = { stack: "app", logicalId: "Orders", type: "AWS::SQS::Queue" };
+    expect(ownersOf(stacks, url)).toEqual([owner]);
+    expect(ownersOf(stacks, "orders")).toEqual([owner]);
+    expect(ownersOf(stacks, "uploads")).toEqual([
+      { stack: "app", logicalId: "Uploads", type: "AWS::S3::Bucket" },
+    ]);
+    expect(ownersOf(stacks, "nope")).toEqual([]);
   });
 });

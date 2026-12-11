@@ -1,19 +1,24 @@
 import { APIGatewayClient } from "@aws-sdk/client-api-gateway";
 import { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
+import { CloudFormationClient } from "@aws-sdk/client-cloudformation";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { EventBridgeClient } from "@aws-sdk/client-eventbridge";
 import { LambdaClient } from "@aws-sdk/client-lambda";
+import { RDSClient } from "@aws-sdk/client-rds";
 import { S3Client } from "@aws-sdk/client-s3";
 import { SchedulerClient } from "@aws-sdk/client-scheduler";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 import { SFNClient } from "@aws-sdk/client-sfn";
+import { SSMClient } from "@aws-sdk/client-ssm";
 import { SNSClient } from "@aws-sdk/client-sns";
 import { SQSClient } from "@aws-sdk/client-sqs";
 import { createApiGatewayService } from "@localconsole/core/apigateway";
+import { createCloudFormationService } from "@localconsole/core/cloudformation";
 import { createCognitoService } from "@localconsole/core/cognito";
+import { createDocDbService } from "@localconsole/core/docdb";
 import { createDynamoDbService } from "@localconsole/core/dynamodb";
 import { createEventBridgeService } from "@localconsole/core/eventbridge";
 import { createLambdaService, createLambdaTriggersService } from "@localconsole/core/lambda";
@@ -24,6 +29,7 @@ import { createSesService } from "@localconsole/core/ses";
 import { AWS_TEST_CREDENTIALS, awsClient, createFlociService } from "@localconsole/core/shared";
 import { createSnsService } from "@localconsole/core/sns";
 import { createSqsService } from "@localconsole/core/sqs";
+import { createSsmService } from "@localconsole/core/ssm";
 import { createStepFunctionsService } from "@localconsole/core/stepfunctions";
 import type { Config } from "../config.ts";
 
@@ -47,6 +53,7 @@ export function createServices(config: Config) {
   const cognito = createCognitoService(awsClient(CognitoIdentityProviderClient, options));
   const sns = createSnsService(awsClient(SNSClient, options), { flociUrl, region });
   const dynamodb = createDynamoDbService(awsClient(DynamoDBClient, options));
+  const stepfunctions = createStepFunctionsService(awsClient(SFNClient, options), { region });
 
   return {
     region,
@@ -59,6 +66,10 @@ export function createServices(config: Config) {
     cognito,
     sns,
     dynamodb,
+    ssm: createSsmService(awsClient(SSMClient, options)),
+    stepfunctions,
+    docdb: createDocDbService(awsClient(RDSClient, options)),
+    cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),
     lambdaTriggers: createLambdaTriggersService({
       lambda,
       s3,
@@ -74,7 +85,7 @@ export function createServices(config: Config) {
         region,
       }),
       secrets,
-      stepfunctions: createStepFunctionsService(awsClient(SFNClient, options), { region }),
+      stepfunctions,
       dynamodb,
     }),
   };

@@ -4,10 +4,11 @@ import {
   GetParameterCommand,
   PutParameterCommand,
   paginateDescribeParameters,
+  paginateGetParameterHistory,
+  paginateGetParametersByPath,
   type SSMClient,
 } from "@aws-sdk/client-ssm";
-import { collectPages } from "#shared/aws/pagination.ts";
-import { chunks } from "#shared/aws/pagination.ts";
+import { chunks, collectPages } from "#shared/aws/pagination.ts";
 import {
   DELETE_PARAMETERS_BATCH,
   SECURE_STRING,
@@ -48,6 +49,23 @@ export async function getParameter(ssm: SSMClient, name: string) {
     keyId: Parameters?.[0]?.KeyId ?? "",
   };
 }
+
+export const getParameterHistory = async (ssm: SSMClient, name: string) =>
+  (
+    await collectPages(
+      paginateGetParameterHistory({ client: ssm }, { Name: name, WithDecryption: true }),
+      (page) => page.Parameters,
+    )
+  ).toSorted((newer, older) => (older.Version ?? 0) - (newer.Version ?? 0));
+
+export const listParametersByPath = (ssm: SSMClient, path: string, recursive: boolean) =>
+  collectPages(
+    paginateGetParametersByPath(
+      { client: ssm },
+      { Path: path, Recursive: recursive, WithDecryption: true },
+    ),
+    (page) => page.Parameters,
+  );
 
 export const putParameter = (
   ssm: SSMClient,

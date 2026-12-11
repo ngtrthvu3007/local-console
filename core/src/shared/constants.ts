@@ -21,6 +21,8 @@ export const MEBIBYTE = 1024 * KIBIBYTE;
 
 export const FIFO_SUFFIX = ".fifo";
 
+export const LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"] as const;
+
 export const NOT_AVAILABLE = "—";
 
 export const DETAIL_SEPARATOR = " · ";

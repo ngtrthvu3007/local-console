@@ -1,4 +1,4 @@
-import { MILLISECONDS_PER_SECOND } from "#shared/constants.ts";
+import { LOCAL_HOSTNAMES, MILLISECONDS_PER_SECOND } from "#shared/constants.ts";
 
 export const TOPIC_NAME_MAX_LENGTH = 256;
 export const topicExistsMessage = (name: string) => `A topic named ${name} already exists.`;
@@ -63,15 +63,13 @@ export const VIETNAM_MOBILE_NUMBER_FORMAT = "+84 $1 $2 $3";
 export const FILTER_SUMMARY_MAX_LENGTH = 40;
 export const ENDPOINT_PREVIEW_LENGTH = 48;
 
-// Floci can only reach hosts from inside its container; localhost is Floci itself
-export const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"] as const;
 export const HOST_FROM_CONTAINER = "host.docker.internal";
 export const LOCAL_URL_WARNING = `From the Floci container, this URL points at Floci, not at your machine. Use ${HOST_FROM_CONTAINER} instead.`;
 
 // localhost URLs called from inside the Floci container hit Floci itself (SNS HTTP, Cognito OIDC IdP)
 export function isLocalUrl(text: string): boolean {
   try {
-    return LOCAL_HOSTS.some((host) => host === new URL(text).hostname);
+    return LOCAL_HOSTNAMES.some((host) => host === new URL(text).hostname);
   } catch {
     return false;
   }

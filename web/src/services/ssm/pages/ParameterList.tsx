@@ -1,10 +1,15 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { ParameterMetadata } from "@aws-sdk/client-ssm";
 import Button from "@cloudscape-design/components/button";
+import Checkbox from "@cloudscape-design/components/checkbox";
+import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
+import Input from "@cloudscape-design/components/input";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
+import SpaceBetween from "@cloudscape-design/components/space-between";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
@@ -26,13 +31,26 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteParametersModal } from "../components/DeleteParametersModal.tsx";
-import { useParameters } from "../hooks/useParameters.ts";
-import { ssmRoutes } from "@localconsole/core/ssm";
+import { ParameterValue } from "../components/ParameterValue.tsx";
+import { useParameters, useParametersByPath } from "../hooks/useParameters.ts";
+import {
+  parameterPathSchema,
+  RECURSIVE_VALUE,
+  SEARCH_PARAMS,
+  ssmRoutes,
+} from "@localconsole/core/ssm";
 import { ssmBaseCrumbs } from "../routes.ts";
 
 const NAME_FIELD = "Name";
+const PATH_PLACEHOLDER = "/app/dev/";
 
-const nameOf = (parameter: ParameterMetadata) => parameter.Name ?? "";
+type ParameterRow = ParameterMetadata & { Value?: string };
+
+const nameOf = (parameter: ParameterRow) => parameter.Name ?? "";
+
+const valueOf = (parameter: ParameterRow) => (
+  <ParameterValue type={parameter.Type} value={parameter.Value ?? ""} />
+);
 
 const parametersElsewhere: OtherRegions = {
   noun: "parameter",
@@ -44,8 +62,33 @@ export function ParameterList() {
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();
-  const parameters = useParameters();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const path = searchParams.get(SEARCH_PARAMS.path) ?? "";
+  const recursive = searchParams.get(SEARCH_PARAMS.recursive) === RECURSIVE_VALUE;
+  const pathMode = Boolean(path);
+  const [pathDraft, setPathDraft] = useState(path);
+  const pathError = parameterPathSchema.safeParse(pathDraft).error?.issues[0]?.message;
+  const allParameters = useParameters(!pathMode);
+  const byPath = useParametersByPath(path, recursive);
+  const parameters = pathMode ? byPath : allParameters;
   const [deleting, setDeleting] = useState(false);
+
+  const writeParam = (name: string, value: string | undefined) =>
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value) next.set(name, value);
+        else next.delete(name);
+        return next;
+      },
+      { replace: true },
+    );
+
+  const changePath = (value: string) => {
+    setPathDraft(value);
+    const parsed = parameterPathSchema.safeParse(value);
+    if (parsed.success) writeParam(SEARCH_PARAMS.path, parsed.data);
+  };
 
   const createButton = (
     <Button variant='primary' href={ssmRoutes.createParameter} onFollow={follow}>
@@ -54,14 +97,18 @@ export function ParameterList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollectionParams<ParameterMetadata>(parameters.data ?? [], {
+    useCollectionParams<ParameterRow>(parameters.data ?? [], {
       filtering: {
         empty: emptyOrError(
           parameters,
           <EmptyState
             title='No parameters'
-            otherRegions={parametersElsewhere}
-            description={`You don't have any parameters in ${region}.`}
+            otherRegions={pathMode ? undefined : parametersElsewhere}
+            description={
+              pathMode
+                ? `No parameters under ${path}.`
+                : `You don't have any parameters in ${region}.`
+            }
             action={createButton}
           />,
         ),
@@ -75,13 +122,13 @@ export function ParameterList() {
 
   const selected = collectionProps.selectedItems ?? [];
 
-  const nameLink = (parameter: ParameterMetadata) => (
+  const nameLink = (parameter: ParameterRow) => (
     <Link href={ssmRoutes.parameter(nameOf(parameter))} onFollow={follow}>
       {nameOf(parameter)}
     </Link>
   );
 
-  const nameColumn: TableProps.ColumnDefinition<ParameterMetadata> = {
+  const nameColumn: TableProps.ColumnDefinition<ParameterRow> = {
     id: "name",
     header: "Name",
     sortingField: NAME_FIELD,
@@ -89,9 +136,10 @@ export function ParameterList() {
     cell: nameLink,
   };
 
-  const wideColumns: TableProps.ColumnDefinition<ParameterMetadata>[] = [
+  const wideColumns: TableProps.ColumnDefinition<ParameterRow>[] = [
     nameColumn,
     { id: "type", header: "Type", cell: (p) => p.Type },
+    ...(pathMode ? [{ id: "value", header: "Value", cell: valueOf }] : []),
     {
       id: "version",
       header: <FigureHeader>Version</FigureHeader>,
@@ -100,13 +148,15 @@ export function ParameterList() {
     { id: "modified", header: "Last modified", cell: (p) => formatDate(p.LastModifiedDate) },
   ];
 
-  const compactColumns: TableProps.ColumnDefinition<ParameterMetadata>[] = [
+  const compactColumns: TableProps.ColumnDefinition<ParameterRow>[] = [
     {
       ...nameColumn,
       cell: (parameter) => (
         <TwoLineCell
           primary={nameLink(parameter)}
-          secondary={[parameter.Type, formatDate(parameter.LastModifiedDate)]}
+          secondary={
+            pathMode ? valueOf(parameter) : [parameter.Type, formatDate(parameter.LastModifiedDate)]
+          }
         />
       ),
     },
@@ -135,7 +185,7 @@ export function ParameterList() {
         {...collectionProps}
         variant='full-page'
         selectionType='multi'
-        ariaLabels={selectionLabels<ParameterMetadata>("parameter", nameOf)}
+        ariaLabels={selectionLabels<ParameterRow>("parameter", nameOf)}
         trackBy={NAME_FIELD}
         items={items}
         loading={parameters.isLoading}
@@ -144,12 +194,31 @@ export function ParameterList() {
         wrapLines={compact}
         header={header}
         filter={
-          <TextFilter
-            {...filterProps}
-            filteringPlaceholder='Find parameters by name or path'
-            filteringAriaLabel='Find parameters by name or path'
-            countText={`${filteredItemsCount ?? 0} matches`}
-          />
+          <SpaceBetween direction={compact ? "vertical" : "horizontal"} size='s' alignItems='end'>
+            <FormField label='Path' errorText={pathError}>
+              <Input
+                type='search'
+                value={pathDraft}
+                placeholder={PATH_PLACEHOLDER}
+                onChange={({ detail }) => changePath(detail.value)}
+              />
+            </FormField>
+            <Checkbox
+              checked={recursive}
+              disabled={!pathMode}
+              onChange={({ detail }) =>
+                writeParam(SEARCH_PARAMS.recursive, detail.checked ? RECURSIVE_VALUE : undefined)
+              }
+            >
+              Include subpaths
+            </Checkbox>
+            <TextFilter
+              {...filterProps}
+              filteringPlaceholder='Find parameters by name or path'
+              filteringAriaLabel='Find parameters by name or path'
+              countText={`${filteredItemsCount ?? 0} matches`}
+            />
+          </SpaceBetween>
         }
         pagination={<Pagination {...paginationProps} />}
       />

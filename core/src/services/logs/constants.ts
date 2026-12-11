@@ -33,7 +33,19 @@ export const FILTER_PATTERN_MAX_LENGTH = 1024;
 
 export const DEFAULT_TEST_STREAM = "console-test";
 
+export const CREATE_LOG_GROUP_DEFAULTS = { name: "", retention: NEVER_EXPIRE };
+export const TEST_EVENT_DEFAULTS = { stream: DEFAULT_TEST_STREAM, message: "" };
+
 export const DESTINATION_TYPES = { lambda: "Lambda function", kinesis: "Kinesis stream" } as const;
+
+const DEFAULT_DESTINATION_TYPE: keyof typeof DESTINATION_TYPES = "lambda";
+
+export const SUBSCRIPTION_FILTER_DEFAULTS = {
+  name: "",
+  filterPattern: "",
+  destinationType: DEFAULT_DESTINATION_TYPE,
+  destinationArn: "",
+};
 
 export const TEXT = {
   filterPlaceholder: 'Filter pattern, e.g. ERROR or { $.level = "ERROR" }',

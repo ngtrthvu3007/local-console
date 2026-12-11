@@ -93,6 +93,7 @@ describe("POST /mcp", () => {
     );
 
     expect(writeTools.map((tool: { name: string }) => tool.name)).toEqual([
+      "s3_presign_object",
       "s3_put_object",
       "s3_create_folder",
       "s3_delete_object",
@@ -100,12 +101,14 @@ describe("POST /mcp", () => {
       "s3_update_object",
       "s3_restore_version",
       "s3_create_bucket",
+      "s3_empty_bucket",
       "s3_delete_bucket",
       "s3_update_bucket",
       "s3_create_notification",
       "s3_delete_notification",
       "s3_create_lifecycle_rule",
       "s3_delete_lifecycle_rule",
+      "s3_abort_multipart_upload",
     ]);
     for (const { inputSchema } of writeTools)
       expect(inputSchema).toMatchObject({
@@ -128,7 +131,8 @@ describe("POST /mcp", () => {
       { host: "127.0.0.1:4000" },
     );
     const { structuredContent } = rpcBody(response).result;
-    expect(structuredContent).toMatchObject({ version: "2.6.0", services: { sqs: "running" } });
+    expect(structuredContent).toMatchObject({ version: "2.6.0", runningServices: 1 });
+    expect(structuredContent.services).toBeUndefined();
     expect(structuredContent.consoleUrl).toBe("http://127.0.0.1:4000/");
   });
 
@@ -197,10 +201,47 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     expect(names).toEqual(["sqs_read_queue", "sqs_peek_message"]);
   });
 
+  it("keeps only ssm_read_parameter with ?services=ssm&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=ssm&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["ssm_read_parameter"]);
+  });
+
+  it("keeps only the 2 read tools with ?services=logs&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=logs&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["logs_read_log_group", "logs_read_event"]);
+  });
+
+  it("keeps only the 2 read tools with ?services=stepfunctions&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=stepfunctions&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["stepfunctions_read_state_machine", "stepfunctions_read_execution"]);
+  });
+
+  it("keeps only cloudformation_read_stack with ?services=cloudformation&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=cloudformation&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["cloudformation_read_stack"]);
+  });
+
+  it("keeps only docdb_read_cluster with ?services=docdb&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=docdb&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["docdb_read_cluster"]);
+  });
+
+  it("keeps s3_presign_object out with read_only, since a PUT URL writes", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=s3&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["s3_read_bucket", "s3_read_object", "s3_get_object"]);
+  });
+
   it("calls a tool and returns structured content", async () => {
     const response = await modernRpc("tools/call", { name: "floci_read_status", arguments: {} });
     const { structuredContent } = rpcBody(response).result;
-    expect(structuredContent).toMatchObject({ version: "2.6.0", services: { sqs: "running" } });
+    expect(structuredContent).toMatchObject({ version: "2.6.0", runningServices: 1 });
+    expect(structuredContent.services).toBeUndefined();
   });
 
   it("returns the form message when the input is invalid", async () => {
@@ -217,6 +258,21 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     const response = await modernRpc("tools/list", {}, "?services=nope");
     expect(response.status).toBe(400);
     expect(response.body.error.message).toMatch(/nope.*floci, reset, sqs, ses/);
+  });
+
+  it("explains a call to a tool the URL leaves out", async () => {
+    const response = await modernRpc("tools/call", {
+      name: "ssm_read_parameter",
+      arguments: { method: "list" },
+    });
+    expect(rpcBody(response).error.message).toContain("Add ssm to ?services=");
+
+    const readOnly = await modernRpc(
+      "tools/call",
+      { name: "sqs_delete_queue", arguments: { names: ["a"] } },
+      "?services=sqs&read_only=true",
+    );
+    expect(rpcBody(readOnly).error.message).toContain("read_only=true");
   });
 });
 

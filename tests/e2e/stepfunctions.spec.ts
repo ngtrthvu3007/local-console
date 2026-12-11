@@ -23,6 +23,7 @@ const flow = uniqueName("flow");
 const waiter = uniqueName("wait");
 const queue = uniqueName("queue");
 const rule = uniqueName("rule");
+const TOO_LARGE_INPUT_CHARS = 256 * 1024 + 1;
 
 test.describe.configure({ mode: "serial" });
 
@@ -197,6 +198,17 @@ test("starts a new execution with the same input", async ({ page }) => {
   await expect(page).not.toHaveURL(firstUrl);
   await expect(page).toHaveURL(/\/stepfunctions\/execution\?/);
   await expect(page.getByText('"n": 7').first()).toBeVisible();
+});
+
+test("an input over 256 KB is refused and nothing starts", async ({ page }) => {
+  await page.goto(`/stepfunctions/statemachines/${flow}`);
+  await page.getByRole("button", { name: "Start execution" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await setEditor(page, JSON.stringify({ x: "y".repeat(TOO_LARGE_INPUT_CHARS) }));
+  await dialog.getByRole("button", { name: "Start execution" }).click();
+
+  await expect(dialog.getByText("Use at most 256 KB: AWS refuses a bigger input.")).toBeVisible();
+  await expect(page).toHaveURL(/\/stepfunctions\/statemachines\//);
 });
 
 test("a running execution can be stopped", async ({ page }) => {

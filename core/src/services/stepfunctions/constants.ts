@@ -1,5 +1,8 @@
+import { KIBIBYTE } from "#shared/constants.ts";
+
 export const DEFAULT_EXECUTION_INPUT = "{}";
 export const EXECUTION_NAME_MAX_LENGTH = 80;
+export const EXECUTION_INPUT_MAX_BYTES = 256 * KIBIBYTE;
 export const RUNNING_STATUS = "RUNNING";
 
 export const STEP_STATUSES = [

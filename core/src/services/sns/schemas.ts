@@ -105,7 +105,7 @@ function isUrlOf(protocol: string, text: string) {
 
 const attributeSchema = z.object({
   name: z.string().trim(),
-  type: z.enum(ATTRIBUTE_DATA_TYPES),
+  type: z.enum(ATTRIBUTE_DATA_TYPES).default(ATTRIBUTE_DATA_TYPES[0]),
   value: numericText().describe("Text, or a number for type Number."),
 });
 

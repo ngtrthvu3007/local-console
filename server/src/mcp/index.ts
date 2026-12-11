@@ -9,8 +9,10 @@ import {
 } from "@modelcontextprotocol/server";
 import { HTTP_BAD_REQUEST, ROUTES } from "../constants.ts";
 import { GROUP_SEPARATOR, MCP_QUERY, MCP_SERVER_NAME, QUERY_TRUE } from "./constants.ts";
-import { McpQueryError, selectTools, type ToolFilter } from "./registry.ts";
+import { McpQueryError, selectTools, type ToolFilter, unavailableToolMessage } from "./registry.ts";
 import type { Services } from "./services.ts";
+
+const TOOLS_CALL_METHOD = "tools/call";
 
 function parseMcpQuery(query: Request["query"]): ToolFilter {
   const services = query[MCP_QUERY.services];
@@ -37,8 +39,9 @@ export function mcpRouter(services: Services, version: string): Router {
     express.json({ limit: DEFAULT_MAX_REQUEST_BODY_SIZE }),
     async (request, response) => {
       let tools;
+      const filter = parseMcpQuery(request.query);
       try {
-        tools = selectTools(parseMcpQuery(request.query));
+        tools = selectTools(filter);
       } catch (error) {
         if (!(error instanceof McpQueryError)) throw error;
         // If the SDK factory throws, the client only gets "Internal server error": check first to keep the message
@@ -46,6 +49,19 @@ export function mcpRouter(services: Services, version: string): Router {
           jsonrpc: JSONRPC_VERSION,
           id: request.body?.id ?? null,
           error: { code: INVALID_PARAMS, message: error.message },
+        });
+        return;
+      }
+
+      const unavailable =
+        request.body?.method === TOOLS_CALL_METHOD
+          ? unavailableToolMessage(String(request.body.params?.name), filter)
+          : undefined;
+      if (unavailable) {
+        response.json({
+          jsonrpc: JSONRPC_VERSION,
+          id: request.body.id ?? null,
+          error: { code: INVALID_PARAMS, message: unavailable },
         });
         return;
       }

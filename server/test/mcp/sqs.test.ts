@@ -1,14 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { SQS_TOOLS } from "../../src/mcp/tools/sqs.ts";
+import { toolKit } from "./toolKit.ts";
 
-const tool = (name: string) => SQS_TOOLS.tools.find((candidate) => candidate.name === name)!;
-const namesWith = (hint: "readOnlyHint" | "destructiveHint") =>
-  SQS_TOOLS.tools.filter((candidate) => candidate.annotations[hint]).map((item) => item.name);
-const messagesOf = (name: string, input: unknown) =>
-  tool(name)
-    .inputSchema.safeParse(input)
-    .error?.issues.map((issue) => issue.message);
+const ARN = "arn:aws:sqs:us-east-1:000000000000:orders";
+const QUEUE = { name: "orders", url: "http://q/orders", arn: ARN, fifo: false };
+
+const { tool, namesWith, messagesOf, run } = toolKit(SQS_TOOLS);
+
+const advertised = (name: string) =>
+  JSON.stringify(z.toJSONSchema(tool(name).inputSchema, { io: "input" }));
 
 describe("SQS tools", () => {
   it("accepts numbers for number fields", () => {
@@ -18,13 +19,12 @@ describe("SQS tools", () => {
     );
   });
 
-  it("describes the nested fields of sqs_add_trigger and gives an example", () => {
+  it("describes the nested fields of sqs_add_trigger", () => {
     const schema = z.toJSONSchema(tool("sqs_add_trigger").inputSchema, { io: "input" }) as any;
     expect(schema.properties.filterPatterns.items.properties.pattern.description).toContain(
       '{"body":',
     );
-    expect(schema.properties.functionName.description).toBeTruthy();
-    expect(tool("sqs_add_trigger").description).toContain("Example:");
+    expect(schema.properties.function.description).toBeTruthy();
   });
 
   it("says which unit maxMessageSizeKiB uses", () => {
@@ -65,17 +65,17 @@ describe("SQS tools", () => {
 
   it("readQueue rejects get without name", () => {
     expect(messagesOf("sqs_read_queue", { method: "get" })).toEqual([
-      'Enter name for method "get".',
+      'Enter queue for method "get".',
     ]);
     expect(messagesOf("sqs_read_queue", { method: "list" })).toBeUndefined();
   });
 
   it("checks create with the form schema and fills the form defaults", () => {
-    expect(messagesOf("sqs_create_queue", { name: "" })).toEqual(["Enter a queue name."]);
-    expect(messagesOf("sqs_create_queue", { name: "orders.fifo" })).toEqual([
+    expect(messagesOf("sqs_create_queue", { queue: "" })).toEqual(["Enter a queue name."]);
+    expect(messagesOf("sqs_create_queue", { queue: "orders.fifo" })).toEqual([
       "Only FIFO queue names end with .fifo.",
     ]);
-    expect(tool("sqs_create_queue").inputSchema.parse({ name: "orders" })).toEqual({
+    expect(tool("sqs_create_queue").inputSchema.parse({ queue: "orders" })).toEqual({
       name: "orders",
       type: "standard",
       contentBasedDedup: false,
@@ -85,20 +85,138 @@ describe("SQS tools", () => {
   });
 
   it("checks a trigger like the Add trigger form (batch size turns into a number)", () => {
-    expect(
-      tool("sqs_add_trigger").inputSchema.parse({ queue: "q", functionName: "f" }),
-    ).toMatchObject({ queue: "q", functionName: "f", batchSize: 10, enabled: true });
-    expect(
-      messagesOf("sqs_add_trigger", { queue: "q", functionName: "f", batchSize: "99" }),
-    ).toEqual(["Enter a whole number from 1 to 10 messages."]);
+    expect(tool("sqs_add_trigger").inputSchema.parse({ queue: "q", function: "f" })).toMatchObject({
+      queue: "q",
+      functionName: "f",
+      batchSize: 10,
+      enabled: true,
+    });
+    expect(messagesOf("sqs_add_trigger", { queue: "q", function: "f", batchSize: "99" })).toEqual([
+      "Enter a whole number from 1 to 10 messages.",
+    ]);
   });
 
   it("needs something to change on update", () => {
-    expect(messagesOf("sqs_update_queue", { name: "q" })).toEqual([
+    expect(messagesOf("sqs_update_queue", { queue: "q" })).toEqual([
       "Send settings, deadLetter or both.",
     ]);
-    expect(messagesOf("sqs_update_queue", { name: "q", deadLetter: { enabled: true } })).toEqual([
+    expect(messagesOf("sqs_update_queue", { queue: "q", deadLetter: { enabled: true } })).toEqual([
       "Choose a queue.",
+    ]);
+  });
+  it("still takes the names the released tools used, and advertises only the new ones", () => {
+    const parse = (name: string, input: unknown) => tool(name).inputSchema.parse(input);
+
+    expect(parse("sqs_read_queue", { method: "get", name: "q" })).toMatchObject({ queue: "q" });
+    expect(parse("sqs_purge_queue", { name: "q" })).toEqual({ queue: "q" });
+    expect(parse("sqs_start_redrive", { name: "q" })).toEqual({ queue: "q" });
+    expect(parse("sqs_update_queue", { name: "q", settings: { delay: 1 } })).toMatchObject({
+      queue: "q",
+    });
+    expect(parse("sqs_delete_queue", { names: ["a"] })).toEqual({ queues: ["a"] });
+    expect(parse("sqs_create_queue", { name: "q" })).toMatchObject({ name: "q" });
+    expect(parse("sqs_add_trigger", { queue: "q", functionName: "f" })).toMatchObject({
+      queue: "q",
+      functionName: "f",
+    });
+    expect(
+      parse("sqs_delete_message", {
+        name: "q",
+        messages: [{ MessageId: "m", ReceiptHandle: "r" }],
+      }),
+    ).toEqual({ queue: "q", messages: [{ messageId: "m", receiptHandle: "r" }] });
+
+    for (const name of ["sqs_read_queue", "sqs_create_queue", "sqs_delete_queue"])
+      expect(advertised(name)).not.toMatch(/"(name|names)":\{/);
+    expect(advertised("sqs_add_trigger")).not.toContain("functionName");
+    expect(advertised("sqs_delete_message")).not.toMatch(/MessageId|ReceiptHandle/);
+  });
+
+  it("creates a queue, or says it exists and leaves it alone", async () => {
+    const createQueue = vi.fn();
+    const services = (exists: boolean) => ({
+      sqs: {
+        queueExists: async () => exists,
+        createQueue,
+        getQueue: async () => ({ ...QUEUE, created: new Date(0) }),
+      },
+    });
+
+    const created = await run("sqs_create_queue", { queue: "orders" }, services(false));
+    expect(created.structuredContent).toMatchObject({ created: true, name: "orders", arn: ARN });
+    expect(createQueue).toHaveBeenCalledTimes(1);
+
+    const again = await run("sqs_create_queue", { name: "orders" }, services(true));
+    expect(again.structuredContent).toMatchObject({
+      created: false,
+      message: "Queue orders already exists; its settings were not changed.",
+      arn: ARN,
+    });
+    expect(createQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns messages in camelCase with an ISO sentAt, and the receipt handle only from poll", async () => {
+    const message = {
+      MessageId: "m1",
+      Body: "hello",
+      ReceiptHandle: "r1",
+      MD5OfBody: "abc",
+      Attributes: { SentTimestamp: "1700000000000", ApproximateReceiveCount: "2" },
+    };
+    const sqs = {
+      getQueue: async () => QUEUE,
+      peekMessages: async () => [message],
+      pollMessages: async () => [message],
+    };
+
+    const peeked = await run("sqs_peek_message", { queue: "orders" }, { sqs });
+    expect(peeked.structuredContent?.items).toEqual([
+      { messageId: "m1", body: "hello", receiveCount: 2, sentAt: "2023-11-14T22:13:20.000Z" },
+    ]);
+
+    const polled = await run("sqs_poll_message", { queue: "orders" }, { sqs });
+    expect(polled.structuredContent?.messages).toEqual([
+      {
+        messageId: "m1",
+        body: "hello",
+        receiptHandle: "r1",
+        receiveCount: 2,
+        sentAt: "2023-11-14T22:13:20.000Z",
+      },
+    ]);
+  });
+
+  it("deletes messages with the AWS field names", async () => {
+    const deleteMessages = vi.fn(async () => ({ count: 1, deleted: ["m1"], failures: [] }));
+    await run(
+      "sqs_delete_message",
+      { queue: "orders", messages: [{ MessageId: "m1", ReceiptHandle: "r1" }] },
+      { sqs: { getQueue: async () => QUEUE, deleteMessages } },
+    );
+
+    expect(deleteMessages).toHaveBeenCalledWith(QUEUE, [{ MessageId: "m1", ReceiptHandle: "r1" }]);
+  });
+
+  it("gives triggers the mapping:<UUID> id that Lambda tools take", async () => {
+    const sqs = {
+      getQueue: async () => QUEUE,
+      addTrigger: async () => ({ UUID: "u-1" }),
+      listTriggers: async () => [
+        {
+          UUID: "u-1",
+          FunctionArn: "arn:aws:lambda:us-east-1:000000000000:function:worker",
+          State: "Enabled",
+          BatchSize: 10,
+        },
+      ],
+    };
+
+    const added = await run("sqs_add_trigger", { queue: "orders", function: "worker" }, { sqs });
+    expect(added.structuredContent?.id).toBe("mapping:u-1");
+
+    const read = await run("sqs_read_queue", { method: "triggers", queue: "orders" }, { sqs });
+    expect(read.structuredContent?.triggers).toEqual([
+      { id: "mapping:u-1", function: "worker", state: "Enabled", batchSize: 10 },
     ]);
   });
 });

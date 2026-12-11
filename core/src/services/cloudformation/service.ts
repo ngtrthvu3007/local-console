@@ -3,6 +3,7 @@ import { bindClient } from "#shared/utils/bindClient.ts";
 import {
   deleteStack,
   deployStack,
+  editLock,
   getStack,
   getStackDescription,
   getTemplate,
@@ -23,4 +24,5 @@ export const createCloudFormationService = (cloudformation: CloudFormationClient
     listStacksWithResources,
     deployStack,
     deleteStack,
+    editLock,
   });

@@ -738,7 +738,7 @@ describe("DynamoDB table tools", () => {
     );
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe(failure);
+    expect(result.structuredContent).toMatchObject({ count: 0, failures: [failure] });
   });
 
   it("delete_table deletes the one table and returns its count", async () => {

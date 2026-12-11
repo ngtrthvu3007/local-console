@@ -28,8 +28,9 @@ import {
   stubbedResources,
   STACK_TABS,
   cloudformationRoutes,
+  DELETE_FAILED_HINT,
+  deleteFailures,
 } from "@localconsole/core/cloudformation";
-import { DELETE_FAILED_HINT } from "../constants.ts";
 import {
   useStack,
   useStackDescription,
@@ -60,8 +61,10 @@ function StubAlert({ stack, running }: { stack: string; running: boolean }) {
 function DeleteFailedAlert({ stack }: { stack: string }) {
   const events = useStackEvents(stack, false);
   const resources = useStackResources(stack, false);
-  const reasons = useMemo(() => latestReasons(events.data ?? []), [events.data]);
-  const failed = (resources.data ?? []).filter((r) => r.ResourceStatus === DELETE_FAILED_STATUS);
+  const failed = useMemo(
+    () => deleteFailures(resources.data ?? [], events.data ?? []),
+    [resources.data, events.data],
+  );
 
   return (
     <Alert type='error'>
@@ -69,10 +72,15 @@ function DeleteFailedAlert({ stack }: { stack: string }) {
       {failed.length > 0 && (
         <ul>
           {failed.map(
-            ({ LogicalResourceId: logicalId = "", PhysicalResourceId: id = "", ResourceType }) => (
+            ({
+              LogicalResourceId: logicalId = "",
+              PhysicalResourceId: id = "",
+              ResourceType,
+              reason,
+            }) => (
               <li key={logicalId}>
                 <PhysicalIdLink type={ResourceType} id={id} /> ({logicalId})
-                {reasons.has(logicalId) && `: ${reasons.get(logicalId)}`}
+                {reason && `: ${reason}`}
               </li>
             ),
           )}

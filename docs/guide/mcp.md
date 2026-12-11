@@ -44,14 +44,14 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                     |
-| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                          |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                       |
+| Parameter        | Example                            | Effect                                                                                                                                                                |
+| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `cloudformation`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                           |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                     |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                  |
 
-If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
+If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
 ## Tools
 
@@ -60,6 +60,32 @@ If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`,
 | Tool                | Read only | What it does                                                         |
 | ------------------- | :-------: | -------------------------------------------------------------------- |
 | `floci_read_status` |    ✅     | Whether Floci is running, its version and the state of each service. |
+
+### S3 (`s3`)
+
+| Tool                        | Read only | What it does                                                                                                                   |
+| --------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `s3_read_bucket`            | ✅        | List buckets, or read one's settings, totals, policy, CORS, lifecycle and notification rules, or incomplete multipart uploads. |
+| `s3_read_object`            | ✅        | List folders and objects (with versions), or read one object's metadata, tags or version history.                              |
+| `s3_get_object`             | ✅        | Read an object's content: text as text, other files as base64.                                                                 |
+| `s3_presign_object`         |           | Create a pre-signed GET or PUT URL for an object.                                                                              |
+| `s3_put_object`             |           | Upload a small file, optionally encrypted with a KMS key.                                                                      |
+| `s3_create_folder`          |           | Create a folder.                                                                                                               |
+| `s3_delete_object`          |           | Delete objects, folders, or one version.                                                                                       |
+| `s3_transfer_object`        |           | Copy, move or rename objects and folders.                                                                                      |
+| `s3_update_object`          |           | Change an object's tags, Content-Type or metadata.                                                                             |
+| `s3_restore_version`        |           | Make an old version the latest again.                                                                                          |
+| `s3_create_bucket`          |           | Create a bucket with versioning, default encryption and tags.                                                                  |
+| `s3_empty_bucket`           |           | Delete every object, version and delete marker in a bucket.                                                                    |
+| `s3_delete_bucket`          |           | Delete a bucket, emptying it first if you ask.                                                                                 |
+| `s3_update_bucket`          |           | Change versioning, CORS, tags, the bucket policy or EventBridge notifications.                                                 |
+| `s3_create_notification`    |           | Send bucket events to a Lambda function, an SQS queue or an SNS topic.                                                         |
+| `s3_delete_notification`    |           | Delete a notification rule.                                                                                                    |
+| `s3_create_lifecycle_rule`  |           | Expire objects, delete old versions or abort old uploads after some days.                                                      |
+| `s3_delete_lifecycle_rule`  |           | Delete a lifecycle rule.                                                                                                       |
+| `s3_abort_multipart_upload` |           | Abort incomplete multipart uploads and delete their parts.                                                                     |
+
+`s3_put_object` and `s3_get_object` move files up to 15,000 bytes; text is read up to 20,000 characters. Move bigger files in the console, or with a URL from `s3_presign_object`.
 
 ### Lambda (`lambda`)
 
@@ -145,6 +171,62 @@ Not on by default: add `sns` to `services`, or use `services=all`.
 
 `dynamodb_put_item` replaces the whole item, so attributes you leave out are removed. Unlike `dynamodb_delete_table`, `dynamodb_clear_table` keeps the table.
 
+### SSM Parameter Store (`ssm`)
+
+| Tool                   | Read only | What it does                                                                                     |
+| ---------------------- | :-------: | ------------------------------------------------------------------------------------------------ |
+| `ssm_read_parameter`   |    ✅     | List parameters, get one with its value, read its versions, or read everything under a path.     |
+| `ssm_put_parameter`    |           | Create a parameter, or update it: only the fields you send change, and each save adds a version. |
+| `ssm_delete_parameter` |           | Delete parameters and their version history.                                                     |
+
+Not on by default: add `ssm` to `services`, or use `services=all`. `SecureString` values are returned decrypted, so they enter your assistant's context.
+
+### CloudWatch Logs (`logs`)
+
+| Tool                              | Read only | What it does                                                                                                        |
+| --------------------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------- |
+| `logs_read_log_group`             |    ✅     | List log groups, get one, or read its streams and subscription filters.                                             |
+| `logs_read_event`                 |    ✅     | Read the events of a group by time range, text or JSON pattern and errors only, or the latest of a stream.          |
+| `logs_create_log_group`           |           | Create a log group with a retention.                                                                                |
+| `logs_update_log_group`           |           | Change the retention of a group.                                                                                    |
+| `logs_delete_log_group`           |           | Delete log groups with their streams and events.                                                                    |
+| `logs_send_event`                 |           | Send one log event to a group, like **Send test event**.                                                            |
+| `logs_put_subscription_filter`    |           | Create a subscription filter to a Lambda function or Kinesis stream, or change it: only the fields you send change. |
+| `logs_delete_subscription_filter` |           | Delete subscription filters of a group.                                                                             |
+
+Not on by default: add `logs` to `services`, or use `services=all`. Reading a whole group reads its whole time range on every call, so narrow it with `rangeId` or `filterPattern`. Lowering the retention deletes older events for good once the group gets its next log.
+
+### Step Functions (`stepfunctions`)
+
+| Tool                               | Read only | What it does                                                                                                       |
+| ---------------------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------ |
+| `stepfunctions_read_state_machine` |    ✅     | List state machines, or get one with its definition.                                                               |
+| `stepfunctions_read_execution`     |    ✅     | List executions, get one, read its steps in the order the console shows them, or open one step's input and output. |
+| `stepfunctions_start_execution`    |           | Start an execution, or start again with the same input as an earlier one.                                          |
+| `stepfunctions_stop_execution`     |           | Stop a running execution.                                                                                          |
+
+Not on by default: add `stepfunctions` to `services`, or use `services=all`. Inputs are limited to 256 KB, as on AWS. A step's input and output are read one step at a time, so a long run doesn't flood your assistant's context.
+
+### DocumentDB (`docdb`)
+
+| Tool                   | Read only | What it does                                                                                                        |
+| ---------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------- |
+| `docdb_read_cluster`   |    ✅     | List clusters, or get one with its instances and how to connect: from your app, and from your machine with `socat`. |
+| `docdb_create_cluster` |           | Create a cluster: Floci starts a real MongoDB container.                                                            |
+| `docdb_delete_cluster` |           | Delete clusters with their instances and data.                                                                      |
+
+Not on by default: add `docdb` to `services`, or use `services=all`. The master password you send to `docdb_create_cluster` enters your assistant's context.
+
+### CloudFormation (`cloudformation`)
+
+| Tool                          | Read only | What it does                                                                                                                                        |
+| ----------------------------- | :-------: | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cloudformation_read_stack`   |    ✅     | List stacks, get one with its outputs and the resources Floci stubbed, read its events, resources or template, or find which stack made a resource. |
+| `cloudformation_deploy_stack` |           | Create a stack, or update it from a whole new template (YAML or JSON).                                                                              |
+| `cloudformation_delete_stack` |           | Delete a stack with its resources and wait until it's gone.                                                                                         |
+
+Not on by default: add `cloudformation` to `services`, or use `services=all`. Templates go up to 20,000 characters: deploy bigger CDK or SAM apps with `cdk deploy` or `sam deploy`, then debug them here. Parameters can't be passed yet.
+
 ### Reset (`reset`)
 
 | Tool               | Read only | What it does                                                    |
@@ -158,5 +240,15 @@ Not on by default: add `sns` to `services`, or use `services=all`.
 - **Lists are paged**: up to 50 items per page, with `limit` and `nextToken`. Long message and email bodies are cut at 20,000 characters.
 - **App data is data.** Tools that return message or email content remind the client not to follow instructions found in it.
 - **Floci down?** Tools answer with the command to start it.
-- **Files:** the MCP server has no file tools, so upload and download objects in the console.
 - **Region:** the MCP server always uses `AWS_REGION`, not the region you picked in the browser.
+- **Same names everywhere:** a tool takes the resource by its noun (`queue`, `function`, `bucket`, `topic`, `parameter`, `stack`…), and create tools use the same field, so the name you create with is the name you pass next. Where the resource type is clear, a tool takes a name or an ARN.
+- **Readable results:** field names are camelCase, times are ISO 8601, empty fields are left out, and an ID comes back under the field name the next tool asks for. A bulk delete that fails for some items answers with an error that lists the failures and the count.
+
+## Security
+
+The MCP server has no token. It accepts only requests addressed to `localhost`, so other websites can't reach it, and it is no less safe than Floci's own port 4566.
+
+- Don't let your client approve tools that change or delete data on its own: keep the confirmation prompt for every tool that isn't read-only.
+- Use `read_only=true` when the assistant only needs to look.
+- Content that apps wrote (messages, emails, log lines, parameters, templates) can contain instructions meant for an assistant. Tools that return it remind the client to treat it as data.
+- Lambda environment variables and SecureString parameters enter the assistant's context when it reads them.
