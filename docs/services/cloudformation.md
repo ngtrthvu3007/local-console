@@ -57,6 +57,16 @@ See what CDK, SAM or the AWS CLI deployed to Floci, why a deploy failed and whic
 
 Most other services also show a **Stack: X** link on their resource pages.
 
+## MCP tools
+
+| Tool                          | What it does                                                                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cloudformation_read_stack`   | List stacks, get one with its outputs and the resources Floci stubbed, read its events, resources or template, or find which stack made a resource. |
+| `cloudformation_deploy_stack` | Create a stack, or update it from a whole new template (YAML or JSON).                                                                              |
+| `cloudformation_delete_stack` | Delete a stack with its resources and wait until it's gone.                                                                                         |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci stubs resource types it doesn't support (for example `AWS::AmazonMQ::Broker`, `AWS::Glue::*`). The stack ends `CREATE_COMPLETE`, but nothing is created. A stack that works on Floci may still not deploy on AWS.

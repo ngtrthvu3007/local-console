@@ -1,5 +1,6 @@
 import { ALL_GROUPS, DEFAULT_GROUPS, RESET_GROUP } from "./constants.ts";
 import type { McpTool, ToolGroup } from "./tool.ts";
+import { CLOUDFORMATION_TOOLS } from "./tools/cloudformation.ts";
 import { DOCDB_TOOLS } from "./tools/docdb.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
@@ -24,6 +25,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   LOGS_TOOLS,
   STEPFUNCTIONS_TOOLS,
   DOCDB_TOOLS,
+  CLOUDFORMATION_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

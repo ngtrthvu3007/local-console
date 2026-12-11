@@ -4,9 +4,9 @@ import {
   isRunning,
   STACK_POLL_INTERVAL_MS,
   type StackTemplateInput,
+  NO_CHANGES_NOTICE,
 } from "@localconsole/core/cloudformation";
 import { notifyError, notifyInfo, notifySuccess } from "@shared/hooks/useNotify.ts";
-import { NO_CHANGES_NOTICE } from "../constants.ts";
 import { useCloudFormationService } from "./useCloudFormationService.ts";
 import { CLOUDFORMATION_QUERY_ROOT, resourceIndexQueryKey } from "./useResourceIndex.ts";
 

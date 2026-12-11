@@ -1,3 +1,4 @@
+import { CLOUDFORMATION_SERVICE_ID } from "@localconsole/core/cloudformation";
 import { DOCDB_SERVICE_ID } from "@localconsole/core/docdb";
 import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
 import { LAMBDA_SERVICE_ID } from "@localconsole/core/lambda";
@@ -37,6 +38,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [LOGS_SERVICE_ID]: "logs",
   [STEPFUNCTIONS_SERVICE_ID]: "states",
   [DOCDB_SERVICE_ID]: "docdb",
+  [CLOUDFORMATION_SERVICE_ID]: "cloudformation",
 };
 
 /** Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that. */

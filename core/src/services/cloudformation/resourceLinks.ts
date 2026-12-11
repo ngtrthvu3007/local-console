@@ -1,4 +1,5 @@
 import { CFN_API_TYPES } from "#services/apigateway/constants.ts";
+import { NESTED_STACK_TYPE } from "#services/cloudformation/constants.ts";
 import { API_VERSIONS, apigatewayRoutes } from "#services/apigateway/paths.ts";
 import { ARN_SEPARATOR, lastArnPart } from "#shared/utils/arn.ts";
 import { API_TABS, appsyncRoutes } from "#services/appsync/paths.ts";
@@ -56,6 +57,15 @@ const topicNameOfSubscriptionArn = (arn: string) =>
   arn.split(ARN_SEPARATOR).slice(-2, -1)[0] ?? arn;
 export const stackNameOfArn = (arn: string) =>
   lastArnPart(arn).split(STACK_ARN_SEPARATOR)[STACK_ARN_NAME_INDEX] ?? arn;
+
+export function childStackOf(
+  event: { ResourceType?: string; PhysicalResourceId?: string },
+  stack: string,
+) {
+  if (event.ResourceType !== NESTED_STACK_TYPE || !event.PhysicalResourceId) return undefined;
+  const child = stackNameOfArn(event.PhysicalResourceId);
+  return child === stack ? undefined : child;
+}
 
 const LINK_BUILDERS: Record<string, (physicalId: string) => string | undefined> = {
   "AWS::S3::Bucket": (id) => s3Routes.bucket(id),

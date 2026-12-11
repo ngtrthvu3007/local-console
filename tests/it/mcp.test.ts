@@ -63,6 +63,7 @@ const SSM_QUERY = "?services=ssm";
 const LOGS_QUERY = "?services=logs";
 const STEPFUNCTIONS_QUERY = "?services=stepfunctions";
 const DOCDB_QUERY = "?services=docdb";
+const CFN_QUERY = "?services=cloudformation";
 const DOCDB_TIMEOUT_MS = 180_000;
 const SFN_ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
 const LAMBDA_INVOKE = "arn:aws:states:::lambda:invoke";
@@ -1958,6 +1959,99 @@ describe("DocumentDB", () => {
     },
     DOCDB_TIMEOUT_MS + 60_000,
   );
+});
+
+describe("CloudFormation", () => {
+  const stack = uniqueName("mcp-cfn");
+  const broken = uniqueName("mcp-cfn-bad");
+  const cfn = (name: string, args: object = {}) => data(name, args, CFN_QUERY);
+  const settled = (name: string) =>
+    waitFor("stack settled", async () => {
+      const row = await cfn("cloudformation_read_stack", { method: "get", stack: name });
+      return row.status.endsWith("_IN_PROGRESS") ? undefined : row;
+    });
+
+  afterAll(async () => {
+    for (const name of [stack, broken])
+      await call("cloudformation_delete_stack", { name }, CFN_QUERY);
+  });
+
+  it("deploys, reads, finds the owner of a resource and deletes", async () => {
+    expect(await cfn("cloudformation_deploy_stack", { name: stack })).toMatchObject({
+      created: true,
+      changed: true,
+    });
+    const created = await settled(stack);
+    expect(created.status).toBe("CREATE_COMPLETE");
+    expect(created.outputs[0].key).toBe("QueueUrl");
+
+    const { items: resources } = await cfn("cloudformation_read_stack", {
+      method: "resources",
+      stack,
+    });
+    const queue = resources.find((row: { type: string }) => row.type === "AWS::SQS::Queue");
+    expect(queue.consoleUrl).toContain("/sqs/queues/");
+
+    const { template } = await cfn("cloudformation_read_stack", { method: "template", stack });
+    expect(template).toContain("AWS::SQS::Queue");
+    expect(await cfn("cloudformation_deploy_stack", { name: stack, template })).toMatchObject({
+      created: false,
+      changed: false,
+    });
+    const noTemplate = await call("cloudformation_deploy_stack", { name: stack }, CFN_QUERY);
+    expect(noTemplate.isError).toBe(true);
+
+    const queueName = queue.physicalId.split("/").at(-1);
+    for (const physicalId of [queue.physicalId, queueName]) {
+      const { items } = await cfn("cloudformation_read_stack", { method: "owner", physicalId });
+      expect(items).toEqual([expect.objectContaining({ stack, logicalId: "Queue" })]);
+    }
+    expect(
+      (await cfn("cloudformation_read_stack", { method: "owner", physicalId: "lc-it-nope" })).items,
+    ).toEqual([]);
+
+    const withBroker = JSON.stringify({
+      Resources: {
+        Queue: { Type: "AWS::SQS::Queue" },
+        Broker: {
+          Type: "AWS::AmazonMQ::Broker",
+          Properties: {
+            BrokerName: `${stack}-mq`,
+            EngineType: "RABBITMQ",
+            EngineVersion: "3.13",
+            HostInstanceType: "mq.t3.micro",
+            PubliclyAccessible: false,
+            DeploymentMode: "SINGLE_INSTANCE",
+            Users: [{ Username: "admin", Password: "admin12345678" }],
+          },
+        },
+      },
+    });
+    expect(
+      await cfn("cloudformation_deploy_stack", { name: stack, template: withBroker }),
+    ).toMatchObject({ created: false, changed: true });
+    const updated = await settled(stack);
+    expect(updated.stubbed).toEqual([{ logicalId: "Broker", type: "AWS::AmazonMQ::Broker" }]);
+
+    expect(await cfn("cloudformation_delete_stack", { name: stack })).toMatchObject({
+      deleted: stack,
+    });
+  });
+
+  it("keeps the failed events of a stack whose template is wrong", async () => {
+    const bad =
+      "Resources:\n  Q:\n    Type: AWS::SQS::Queue\n    Properties:\n      QueueName: notfifo\n      FifoQueue: true\n";
+    await cfn("cloudformation_deploy_stack", { name: broken, template: bad });
+    await settled(broken);
+    const { items } = await cfn("cloudformation_read_stack", {
+      method: "events",
+      stack: broken,
+      failuresOnly: true,
+    });
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((row: { status: string }) => row.status.endsWith("_FAILED"))).toBe(true);
+    expect(items[0].reason).toContain(".fifo");
+  });
 });
 
 describe("2026-07-28 client", () => {

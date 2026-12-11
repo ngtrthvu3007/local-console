@@ -21,6 +21,7 @@ import {
   STACK_POLL_INTERVAL_MS,
 } from "#services/cloudformation/constants.ts";
 import type { StackWithResources } from "#services/cloudformation/resourceIndex.ts";
+import { editLockReason } from "#services/cloudformation/status.ts";
 
 export interface StackTemplateInput {
   name: string;
@@ -89,12 +90,26 @@ export async function listStacksWithResources(
         name,
         resources: resources.flatMap((resource) =>
           resource.PhysicalResourceId && resource.ResourceStatus !== DELETE_COMPLETE_STATUS
-            ? [{ type: resource.ResourceType ?? "", physicalId: resource.PhysicalResourceId }]
+            ? [
+                {
+                  type: resource.ResourceType ?? "",
+                  physicalId: resource.PhysicalResourceId,
+                  logicalId: resource.LogicalResourceId ?? "",
+                },
+              ]
             : [],
         ),
       };
     }),
   );
+}
+
+export async function editLock(cloudformation: CloudFormationClient, name: string) {
+  const [stack, resources] = await Promise.all([
+    getStack(cloudformation, name),
+    listResources(cloudformation, name),
+  ]);
+  return editLockReason(stack, resources);
 }
 
 export function deployStack(

@@ -1,5 +1,6 @@
 import { APIGatewayClient } from "@aws-sdk/client-api-gateway";
 import { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
+import { CloudFormationClient } from "@aws-sdk/client-cloudformation";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
@@ -15,6 +16,7 @@ import { SSMClient } from "@aws-sdk/client-ssm";
 import { SNSClient } from "@aws-sdk/client-sns";
 import { SQSClient } from "@aws-sdk/client-sqs";
 import { createApiGatewayService } from "@localconsole/core/apigateway";
+import { createCloudFormationService } from "@localconsole/core/cloudformation";
 import { createCognitoService } from "@localconsole/core/cognito";
 import { createDocDbService } from "@localconsole/core/docdb";
 import { createDynamoDbService } from "@localconsole/core/dynamodb";
@@ -65,6 +67,7 @@ export function createServices(config: Config) {
     ssm: createSsmService(awsClient(SSMClient, options)),
     stepfunctions,
     docdb: createDocDbService(awsClient(RDSClient, options)),
+    cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),
     lambdaTriggers: createLambdaTriggersService({
       lambda,
       s3,
