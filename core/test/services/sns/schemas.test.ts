@@ -79,6 +79,14 @@ describe("publishSchema", () => {
   const message = { subject: "", body: "hi", attributes: [], groupId: "", dedupId: "" };
   const attribute = { name: "type", type: "String" as AttributeDataType, value: "order" };
 
+  it("treats an attribute without a type as a String", () => {
+    const parsed = publishSchema(standard).parse({
+      ...message,
+      attributes: [{ name: "kind", value: "order" }],
+    });
+    expect(parsed.attributes[0].type).toBe("String");
+  });
+
   it("needs a body", () => {
     expect(firstMessage(publishSchema(standard).safeParse({ ...message, body: " " }))).toBe(
       "Enter a message body.",

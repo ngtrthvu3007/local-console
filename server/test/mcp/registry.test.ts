@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_GROUPS } from "../../src/mcp/constants.ts";
-import { McpQueryError, selectTools } from "../../src/mcp/registry.ts";
+import { DEFAULT_GROUPS, FLOCI_SERVICE_OF_GROUP } from "../../src/mcp/constants.ts";
+import { McpQueryError, selectTools, unavailableToolMessage } from "../../src/mcp/registry.ts";
 
 const namesOf = (options: Parameters<typeof selectTools>[0]) =>
   selectTools(options).map((tool) => tool.name);
@@ -42,5 +42,36 @@ describe("selectTools", () => {
   it("rejects an unknown group and lists the valid ones and all", () => {
     expect(() => namesOf({ services: ["sqs", "nope"], readOnly: false })).toThrow(McpQueryError);
     expect(() => namesOf({ services: ["nope"], readOnly: false })).toThrow(/nope.*sqs, ses.*all/);
+  });
+});
+
+describe("unavailableToolMessage", () => {
+  it("names the group to add when the URL leaves it out", () => {
+    expect(unavailableToolMessage("ssm_read_parameter", { readOnly: false })).toBe(
+      "Tool ssm_read_parameter is in the ssm group, which this MCP URL doesn't turn on. Add ssm to ?services= in the MCP URL, or use ?services=all.",
+    );
+  });
+
+  it("says read_only hides a write tool", () => {
+    expect(unavailableToolMessage("sqs_delete_queue", { services: ["sqs"], readOnly: true })).toBe(
+      "Tool sqs_delete_queue changes data, and this MCP URL has read_only=true. Remove read_only=true from the MCP URL to use it.",
+    );
+  });
+
+  it("leaves available and unknown tools to the MCP server", () => {
+    expect(unavailableToolMessage("sqs_read_queue", { services: ["sqs"], readOnly: true })).toBe(
+      undefined,
+    );
+    expect(unavailableToolMessage("nope_tool", { readOnly: false })).toBe(undefined);
+  });
+});
+
+describe("FLOCI_SERVICE_OF_GROUP", () => {
+  it("maps every tool group except floci and reset to a Floci service", () => {
+    const groups = new Set(
+      selectTools({ services: ["all"], readOnly: false }).map((tool) => tool.name.split("_")[0]),
+    );
+    groups.delete("floci");
+    expect(Object.keys(FLOCI_SERVICE_OF_GROUP).toSorted()).toEqual([...groups].toSorted());
   });
 });

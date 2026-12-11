@@ -38,6 +38,8 @@ import {
 } from "../tool.ts";
 
 const GROUP_METHODS = [LIST_METHOD, "get", "streams", "subscription_filters"] as const;
+const DESTINATION_NEEDED =
+  "Send destinationArn, the ARN of a Lambda function or Kinesis stream, to create a filter.";
 const STREAM_FORBIDS_FILTERS =
   "Send rangeId, filterPattern and errorsOnly without stream: a stream page has none of them.";
 
@@ -287,6 +289,7 @@ const putSubscriptionFilter = defineTool({
         }
       : { ...SUBSCRIPTION_FILTER_DEFAULTS, name };
     const sent = sentFields(changes);
+    if (!existing && sent.destinationArn === undefined) throw new Error(DESTINATION_NEEDED);
     const values = filterSchema.parse({
       ...base,
       ...sent,
