@@ -131,7 +131,8 @@ describe("POST /mcp", () => {
       { host: "127.0.0.1:4000" },
     );
     const { structuredContent } = rpcBody(response).result;
-    expect(structuredContent).toMatchObject({ version: "2.6.0", services: { sqs: "running" } });
+    expect(structuredContent).toMatchObject({ version: "2.6.0", runningServices: 1 });
+    expect(structuredContent.services).toBeUndefined();
     expect(structuredContent.consoleUrl).toBe("http://127.0.0.1:4000/");
   });
 
@@ -239,7 +240,8 @@ describe("POST /mcp from a 2026-07-28 client", () => {
   it("calls a tool and returns structured content", async () => {
     const response = await modernRpc("tools/call", { name: "floci_read_status", arguments: {} });
     const { structuredContent } = rpcBody(response).result;
-    expect(structuredContent).toMatchObject({ version: "2.6.0", services: { sqs: "running" } });
+    expect(structuredContent).toMatchObject({ version: "2.6.0", runningServices: 1 });
+    expect(structuredContent.services).toBeUndefined();
   });
 
   it("returns the form message when the input is invalid", async () => {

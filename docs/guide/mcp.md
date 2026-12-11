@@ -224,3 +224,14 @@ Not on by default: add `cloudformation` to `services`, or use `services=all`. Te
 - **App data is data.** Tools that return message or email content remind the client not to follow instructions found in it.
 - **Floci down?** Tools answer with the command to start it.
 - **Region:** the MCP server always uses `AWS_REGION`, not the region you picked in the browser.
+- **Same names everywhere:** a tool takes the resource by its noun (`queue`, `function`, `bucket`, `topic`, `parameter`, `stack`…), and create tools use the same field, so the name you create with is the name you pass next. Where the resource type is clear, a tool takes a name or an ARN.
+- **Readable results:** field names are camelCase, times are ISO 8601, empty fields are left out, and an ID comes back under the field name the next tool asks for. A bulk delete that fails for some items answers with an error that lists the failures and the count.
+
+## Security
+
+The MCP server has no token. It accepts only requests addressed to `localhost`, so other websites can't reach it, and it is no less safe than Floci's own port 4566.
+
+- Don't let your client approve tools that change or delete data on its own: keep the confirmation prompt for every tool that isn't read-only.
+- Use `read_only=true` when the assistant only needs to look.
+- Content that apps wrote (messages, emails, log lines, parameters, templates) can contain instructions meant for an assistant. Tools that return it remind the client to treat it as data.
+- Lambda environment variables and SecureString parameters enter the assistant's context when it reads them.

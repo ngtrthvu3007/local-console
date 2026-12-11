@@ -33,18 +33,14 @@ const FROM_EXECUTION_CONFLICT = "Send fromExecution without input or stateMachin
 const START_TARGET_MISSING = "Enter stateMachine or fromExecution.";
 
 const AWS_SDK_TASKS_NOTE =
-  "Floci 2.6.0 runs aws-sdk:* tasks for every DynamoDB action, s3:putObject, sqs:sendMessage, sns:publish and a few others (ec2:describeRegions, cloudformation:*, lambda:listEventSourceMappings, secretsmanager:describeSecret…); s3:getObject, s3:listObjectsV2, lambda:invoke, secretsmanager:getSecretValue and ssm:getParameter fail with States.TaskFailed: Unsupported resource, so have the task call a Lambda function that uses the SDK instead.";
+  "Floci 2.6.0 runs aws-sdk:* tasks for every DynamoDB action, s3:putObject, sqs:sendMessage, sns:publish and a few others (cloudformation:*, lambda:listEventSourceMappings…); s3:getObject, s3:listObjectsV2, lambda:invoke, secretsmanager:getSecretValue and ssm:getParameter fail with States.TaskFailed: Unsupported resource: call a Lambda function that uses the SDK instead.";
 
 const machineName = z
   .string()
   .trim()
   .min(1, "Enter a state machine name.")
   .describe("State machine name, like order-flow.");
-const executionArn = z
-  .string()
-  .trim()
-  .min(1)
-  .describe("Execution ARN, from the list method or the start result.");
+const executionRef = z.string().trim().min(1).describe("Execution ARN.");
 const executionStatus = z
   .enum(ExecutionStatus)
   .describe("Only executions with this status. Empty returns every status.");
@@ -94,7 +90,7 @@ const stepSummary = ({ row, parentId }: StepEntry) => {
 const readStateMachine = defineTool({
   name: "stepfunctions_read_state_machine",
   description:
-    "Reads Step Functions state machines. method list: every state machine with its type; get: one state machine with its definition (Amazon States Language) as is.",
+    "Reads Step Functions state machines. method list: every one with its type; get: one with its definition (Amazon States Language).",
   inputSchema: z
     .object({
       method: z.enum([LIST_METHOD, GET_METHOD]),
@@ -125,13 +121,13 @@ const readStateMachine = defineTool({
 
 const readExecution = defineTool({
   name: "stepfunctions_read_execution",
-  description: `Reads Step Functions executions. method list: the executions of a state machine (status filters), newest first; get: one execution with status, times, input, output and error; steps: its steps in the order the console shows them (parents before children, parentId links a child to its Map or Parallel row; no payloads); step: the input, output and parameters of one row of steps. ${APP_DATA_WARNING}`,
+  description: `Reads Step Functions executions. method list: executions of a state machine (status filters), newest first; get: status, times, input, output, error; steps: its steps, parents before children (parentId links a child to its Map or Parallel row; no payloads); step: input, output and parameters of one row of steps. ${APP_DATA_WARNING}`,
   inputSchema: z
     .object({
       method: z.enum(EXECUTION_METHODS),
       stateMachine: machineName.optional().describe("State machine name. Required for list."),
       status: executionStatus.optional(),
-      executionArn: executionArn.optional().describe("Required for get, steps and step."),
+      execution: executionRef.optional().describe("Required for get, steps and step."),
       stepId: z
         .string()
         .trim()
@@ -141,20 +137,19 @@ const readExecution = defineTool({
       ...pageShape,
     })
     .superRefine((values, context) => {
-      const needs = (key: "stateMachine" | "executionArn" | "stepId") =>
+      const needs = (key: "stateMachine" | "execution" | "stepId") =>
         context.addIssue({
           code: "custom",
           path: [key],
           message: `Enter ${key} for method "${values.method}".`,
         });
       if (values.method === LIST_METHOD && !values.stateMachine) needs("stateMachine");
-      if (EXECUTION_METHODS_BY_ARN.includes(values.method) && !values.executionArn)
-        needs("executionArn");
+      if (EXECUTION_METHODS_BY_ARN.includes(values.method) && !values.execution) needs("execution");
       if (values.method === STEP_METHOD && !values.stepId) needs("stepId");
     }),
   annotations: READ_ONLY,
   handler: async (
-    { method, stateMachine, status, executionArn: arn, stepId, limit, nextToken },
+    { method, stateMachine, status, execution: arn, stepId, limit, nextToken },
     context,
   ) => {
     const { stepfunctions, region } = context.services;
@@ -171,7 +166,7 @@ const readExecution = defineTool({
           ...rest,
           items: items.map(({ name, executionArn, status, startDate, stopDate }) => ({
             name,
-            executionArn,
+            execution: executionArn,
             status,
             startDate,
             stopDate,
@@ -181,7 +176,7 @@ const readExecution = defineTool({
       );
     }
 
-    const target = required(arn, "executionArn");
+    const target = required(arn, "execution");
     const url = executionUrl(context, target);
     const execution = await stepfunctions.getExecution(target);
 
@@ -194,7 +189,7 @@ const readExecution = defineTool({
       return ok(
         {
           name: execution.name,
-          executionArn: target,
+          execution: target,
           stateMachine: stateMachineOfExecutionArn(target),
           status: execution.status,
           startDate: execution.startDate,
@@ -247,19 +242,19 @@ const readExecution = defineTool({
 
 const startExecution = defineTool({
   name: "stepfunctions_start_execution",
-  description: `Starts an execution of a state machine, like Start execution in the console, and returns its ARN; read it to follow the run. With fromExecution (an execution ARN) it starts again on that execution's state machine with the same input, like New execution with same input; send neither input nor stateMachine then. Floci cuts Wait and Retry at 30 s by default (FLOCI_SERVICES_STEPFUNCTIONS_MAX_WAIT_SECONDS). ${AWS_SDK_TASKS_NOTE} Example: {"stateMachine":"order-flow","input":"{\\"orderId\\":\\"42\\"}"}`,
+  description: `Starts an execution of a state machine and returns its ARN; read it to follow the run. fromExecution (an execution ARN) starts again on that execution's state machine with the same input; send neither input nor stateMachine then. Floci cuts Wait and Retry at 30 s (FLOCI_SERVICES_STEPFUNCTIONS_MAX_WAIT_SECONDS). ${AWS_SDK_TASKS_NOTE}`,
   inputSchema: z
     .object({
       stateMachine: machineName
         .optional()
         .describe("State machine name. Required without fromExecution."),
-      name: startFields.name.optional().describe("Execution name. Empty generates an ID."),
+      execution: startFields.name.optional().describe("New execution name. Empty generates an ID."),
       input: startFields.input
         .optional()
         .describe(
           `JSON text of the input, like {"orderId": "42"}. Default ${DEFAULT_EXECUTION_INPUT}.`,
         ),
-      fromExecution: executionArn.optional().describe("ARN of an execution whose input to reuse."),
+      fromExecution: executionRef.optional().describe("ARN of an execution whose input to reuse."),
     })
     .superRefine(({ stateMachine, input, fromExecution }, context) => {
       if (fromExecution && (input !== undefined || stateMachine))
@@ -268,7 +263,7 @@ const startExecution = defineTool({
         context.addIssue({ code: "custom", message: START_TARGET_MISSING });
     }),
   annotations: CREATES,
-  handler: async ({ stateMachine, name = "", input, fromExecution }, context) => {
+  handler: async ({ stateMachine, execution: name = "", input, fromExecution }, context) => {
     const { stepfunctions, region } = context.services;
     const source = fromExecution ? await stepfunctions.getExecution(fromExecution) : undefined;
     const machine = fromExecution
@@ -280,22 +275,22 @@ const startExecution = defineTool({
     });
     const arn = await stepfunctions.startExecution(stateMachineArn(region, machine), values);
 
-    return ok({ executionArn: arn, stateMachine: machine }, executionUrl(context, arn));
+    return ok({ execution: arn, stateMachine: machine }, executionUrl(context, arn));
   },
 });
 
 const stopExecution = defineTool({
   name: "stepfunctions_stop_execution",
   description:
-    "Stops a running execution, like Stop execution in the console. Its status becomes ABORTED and it can't run on. An execution that is not running is refused.",
-  inputSchema: z.object({ executionArn }),
+    "Stops a running execution (status ABORTED, can't run on). One that is not running is refused.",
+  inputSchema: z.object({ execution: executionRef }),
   annotations: DESTROYS,
-  handler: async ({ executionArn: arn }, context) => {
+  handler: async ({ execution: arn }, context) => {
     const { stepfunctions } = context.services;
     assertRunning(await stepfunctions.getExecution(arn));
     await stepfunctions.stopExecution(arn);
 
-    return ok({ executionArn: arn }, executionUrl(context, arn));
+    return ok({ execution: arn }, executionUrl(context, arn));
   },
 });
 

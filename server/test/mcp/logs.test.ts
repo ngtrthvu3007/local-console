@@ -12,6 +12,8 @@ const { tool, namesWith, messagesOf, run: kitRun } = toolKit(LOGS_TOOLS);
 
 const GROUP = "/my-app/api";
 const STREAM = "main";
+const ISO_1 = new Date(1).toISOString();
+const ISO_2 = new Date(2).toISOString();
 
 const run = (name: string, input: unknown, logs: object) =>
   kitRun(name, input, { logs: { logGroupExists: async () => true, ...logs } });
@@ -90,8 +92,8 @@ describe("logs_read_log_group", () => {
 
     expect(result.structuredContent).toEqual({
       items: [
-        { name: GROUP, retentionInDays: 7, storedBytes: 10, creationTime: 1 },
-        { name: "/my/other", storedBytes: 0, creationTime: 2 },
+        { name: GROUP, retentionInDays: 7, storedBytes: 10, creationTime: ISO_1 },
+        { name: "/my/other", storedBytes: 0, creationTime: ISO_2 },
       ],
       consoleUrl: "/logs/groups",
     });
@@ -136,7 +138,7 @@ describe("logs_read_log_group", () => {
       { listLogStreams: async () => [{ logStreamName: STREAM, lastEventTimestamp: 5 }] },
     );
     expect(streams.structuredContent).toMatchObject({
-      items: [{ name: STREAM, lastEventTimestamp: 5 }],
+      items: [{ name: STREAM, lastEventTimestamp: new Date(5).toISOString() }],
     });
 
     const filters = await run(
@@ -171,7 +173,7 @@ describe("logs_read_event", () => {
     expect(result.structuredContent).toMatchObject({
       items: [
         {
-          timestamp: 2,
+          timestamp: ISO_2,
           logStreamName: STREAM,
           message: long.slice(0, MCP_MAX_TEXT_CHARS),
           truncated: true,
@@ -200,8 +202,8 @@ describe("logs_read_event", () => {
     expect(calls).toEqual([{ group: GROUP, stream: STREAM, token: "b/1", limit: MCP_PAGE_SIZE }]);
     expect(result.structuredContent).toMatchObject({
       items: [
-        { timestamp: 2, logStreamName: STREAM, message: "ERROR boom" },
-        { timestamp: 1, logStreamName: STREAM, message: "ok" },
+        { timestamp: ISO_2, logStreamName: STREAM, message: "ERROR boom" },
+        { timestamp: ISO_1, logStreamName: STREAM, message: "ok" },
       ],
       nextToken: "b/2",
     });
@@ -236,7 +238,7 @@ describe("logs_create_log_group", () => {
     const created: unknown[] = [];
     const result = await run(
       "logs_create_log_group",
-      { name: GROUP },
+      { group: GROUP },
       {
         createLogGroup: async (input: unknown) => {
           created.push(input);
@@ -247,7 +249,7 @@ describe("logs_create_log_group", () => {
 
     expect(created).toEqual([{ name: GROUP, days: undefined }]);
     expect(result.structuredContent).toEqual({
-      name: GROUP,
+      group: GROUP,
       consoleUrl: "/logs/groups/detail?group=%2Fmy-app%2Fapi",
     });
   });
@@ -260,8 +262,8 @@ describe("logs_create_log_group", () => {
         return { name: GROUP };
       },
     };
-    await run("logs_create_log_group", { name: GROUP, retention: 7 }, logs);
-    await run("logs_create_log_group", { name: GROUP, retention: "14" }, logs);
+    await run("logs_create_log_group", { group: GROUP, retention: 7 }, logs);
+    await run("logs_create_log_group", { group: GROUP, retention: "14" }, logs);
 
     expect(created).toEqual([
       { name: GROUP, days: 7 },
@@ -272,16 +274,16 @@ describe("logs_create_log_group", () => {
   it("warns when the group exists but retention failed", async () => {
     const result = await run(
       "logs_create_log_group",
-      { name: GROUP, retention: 7 },
+      { group: GROUP, retention: 7 },
       { createLogGroup: async () => ({ name: GROUP, retentionError: new Error("no retention") }) },
     );
 
     expect(result.isError).toBeUndefined();
-    expect(result.structuredContent).toMatchObject({ name: GROUP, warning: "no retention" });
+    expect(result.structuredContent).toMatchObject({ group: GROUP, warning: "no retention" });
   });
 
   it("refuses a retention AWS refuses", () => {
-    expect(messagesOf("logs_create_log_group", { name: GROUP, retention: 2 })).toEqual([
+    expect(messagesOf("logs_create_log_group", { group: GROUP, retention: 2 })).toEqual([
       "Choose a retention period.",
     ]);
     expect(messagesOf("logs_update_log_group", { group: GROUP, retention: "2" })).toEqual([
@@ -308,12 +310,12 @@ describe("logs_delete_log_group", () => {
   it("reports names that don't exist", async () => {
     const result = await run(
       "logs_delete_log_group",
-      { names: [GROUP, "/gone"] },
+      { groups: [GROUP, "/gone"] },
       { deleteLogGroups: async () => ({ count: 1, failures: ["/gone: not found"] }) },
     );
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe("/gone: not found");
+    expect(result.structuredContent).toMatchObject({ count: 1, failures: ["/gone: not found"] });
   });
 });
 
@@ -338,7 +340,7 @@ describe("logs_put_subscription_filter", () => {
     const puts: unknown[][] = [];
     const result = await run(
       "logs_put_subscription_filter",
-      { group: GROUP, name: "f", destinationArn: NEW_FILTER_ARN },
+      { group: GROUP, filter: "f", destinationArn: NEW_FILTER_ARN },
       {
         listSubscriptionFilters: async () => [],
         putSubscriptionFilter: async (...args: unknown[]) => void puts.push(args),
@@ -348,13 +350,13 @@ describe("logs_put_subscription_filter", () => {
     expect(puts).toEqual([
       [GROUP, { name: "f", filterPattern: "", destinationArn: NEW_FILTER_ARN }],
     ]);
-    expect(result.structuredContent).toMatchObject({ group: GROUP, name: "f", created: true });
+    expect(result.structuredContent).toMatchObject({ group: GROUP, filter: "f", created: true });
   });
 
   it("needs a destination to create", async () => {
     const result = await run(
       "logs_put_subscription_filter",
-      { group: GROUP, name: "f" },
+      { group: GROUP, filter: "f" },
       { listSubscriptionFilters: async () => [] },
     );
 
@@ -366,7 +368,7 @@ describe("logs_put_subscription_filter", () => {
     const puts: unknown[][] = [];
     const result = await run(
       "logs_put_subscription_filter",
-      { group: GROUP, name: "f", filterPattern: "WARN" },
+      { group: GROUP, filter: "f", filterPattern: "WARN" },
       {
         listSubscriptionFilters: async () => [filter],
         putSubscriptionFilter: async (...args: unknown[]) => void puts.push(args),
@@ -384,11 +386,11 @@ describe("logs_delete_subscription_filter", () => {
   it("reports filters that don't exist", async () => {
     const result = await run(
       "logs_delete_subscription_filter",
-      { group: GROUP, names: ["f", "gone"] },
+      { group: GROUP, filters: ["f", "gone"] },
       { deleteSubscriptionFilters: async () => ({ count: 1, failures: ["gone: not found"] }) },
     );
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe("gone: not found");
+    expect(result.structuredContent).toMatchObject({ count: 1, failures: ["gone: not found"] });
   });
 });

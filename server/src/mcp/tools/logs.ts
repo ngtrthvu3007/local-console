@@ -20,8 +20,10 @@ import { APP_DATA_WARNING, LIST_METHOD, MCP_PAGE_SIZE } from "../constants.ts";
 import { eventRow, eventRows, logFilterFields } from "../logEvents.ts";
 import {
   awsPageShape,
+  epochMsToIso,
   formInput,
   pageShape,
+  renamedFormInput,
   required,
   requiredUnlessList,
   sentFields,
@@ -58,7 +60,7 @@ const groupSummary = ({ logGroupName, retentionInDays, storedBytes, creationTime
   name: logGroupName,
   retentionInDays,
   storedBytes,
-  creationTime,
+  creationTime: epochMsToIso(creationTime),
 });
 
 const groupUrl = (context: ToolContext, group: string) =>
@@ -66,7 +68,7 @@ const groupUrl = (context: ToolContext, group: string) =>
 
 const readLogGroup = defineTool({
   name: "logs_read_log_group",
-  description: `Reads CloudWatch log groups. method list: groups whose name starts with prefix, with retention (no retentionInDays = never expires), stored bytes and creation time; get: one group and the function, database, cluster or broker that writes to it; streams: its log streams, latest event first; subscription_filters: its subscription filters and their destinations.`,
+  description: `Reads CloudWatch log groups. method list: groups whose name starts with prefix, with retention (no retentionInDays = never expires), bytes and creation time; get: one group and what writes to it; streams: latest event first; subscription_filters: filters and destinations.`,
   inputSchema: z
     .object({
       method: z.enum(GROUP_METHODS),
@@ -109,7 +111,7 @@ const readLogGroup = defineTool({
           ...rest,
           items: items.map(({ logStreamName, lastEventTimestamp }) => ({
             name: logStreamName,
-            lastEventTimestamp,
+            lastEventTimestamp: epochMsToIso(lastEventTimestamp),
           })),
         },
         url,
@@ -134,18 +136,16 @@ const readLogGroup = defineTool({
 
 const readEvent = defineTool({
   name: "logs_read_event",
-  description: `Reads log events, newest first. Without stream: the events of the whole group in rangeId (default ${DEFAULT_LOG_RANGE}), filtered by filterPattern, errorsOnly keeps error lines; it reads the whole range on every call, so narrow it with rangeId or filterPattern. With stream: the latest events of that stream, page by page; send the nextToken back for older ones, no nextToken means no older events. ${APP_DATA_WARNING}`,
+  description: `Reads log events, newest first. Without stream: the whole group in rangeId (default ${DEFAULT_LOG_RANGE}), filtered by filterPattern, errorsOnly keeps error lines; every call reads the whole range, so narrow it. With stream: the latest events of that stream, page by page; nextToken gives older ones, none means no more. ${APP_DATA_WARNING}`,
   inputSchema: z
     .object({
-      group: groupName.describe("Log group name."),
-      stream: z.string().trim().min(1).optional().describe("Log stream name."),
+      group: groupName,
+      stream: z.string().trim().min(1).optional(),
       rangeId: logFilterFields.rangeId.optional(),
       filterPattern: logFilterFields.filterPattern.optional(),
       errorsOnly: logFilterFields.errorsOnly.optional(),
       ...awsPageShape,
-      nextToken: awsPageShape.nextToken.describe(
-        "nextToken of the previous page: an offset for a group, a token for a stream, sent back as is.",
-      ),
+      nextToken: awsPageShape.nextToken.describe("From the previous page, sent back as is."),
     })
     .superRefine(({ stream, rangeId, filterPattern, errorsOnly }, issues) => {
       if (stream && [rangeId, filterPattern, errorsOnly].some((value) => value !== undefined))
@@ -202,11 +202,12 @@ const readEvent = defineTool({
 const createLogGroup = defineTool({
   name: "logs_create_log_group",
   description:
-    "Creates a CloudWatch log group, like Create log group in the console. retention defaults to never; a failed retention still leaves the group created, with a warning.",
-  inputSchema: formInput(
+    "Creates a CloudWatch log group. retention defaults to never; if it fails the group stays created, with a warning.",
+  inputSchema: renamedFormInput(
     createLogGroupSchema.extend({ retention: retentionInput }),
     CREATE_LOG_GROUP_DEFAULTS,
     {},
+    { name: { to: "group", describe: "Name of the new log group." } },
   ),
   annotations: CREATES,
   handler: async ({ name, retention }, context) => {
@@ -216,7 +217,10 @@ const createLogGroup = defineTool({
     });
 
     return ok(
-      { name, ...(retentionError !== undefined && { warning: errorMessage(retentionError) }) },
+      {
+        group: name,
+        ...(retentionError !== undefined && { warning: errorMessage(retentionError) }),
+      },
       groupUrl(context, name),
     );
   },
@@ -225,7 +229,7 @@ const createLogGroup = defineTool({
 const updateLogGroup = defineTool({
   name: "logs_update_log_group",
   description:
-    "Changes the retention of a CloudWatch log group, like Edit retention in the console. Events older than the new retention are deleted for good the next time the group receives a log.",
+    "Changes the retention of a CloudWatch log group. Events older than it are deleted for good the next time the group receives a log.",
   inputSchema: z.object({ group: groupName, retention: retentionInput }),
   annotations: DESTROYS,
   handler: async ({ group, retention }, context) => {
@@ -238,12 +242,12 @@ const updateLogGroup = defineTool({
 const deleteLogGroup = defineTool({
   name: "logs_delete_log_group",
   description:
-    "Deletes CloudWatch log groups by name, with their streams, events and subscription filters, like Delete in the console.",
-  inputSchema: z.object({ names: z.array(groupName).min(1) }),
+    "Deletes CloudWatch log groups by name, with their streams, events and subscription filters.",
+  inputSchema: z.object({ groups: z.array(groupName).min(1) }),
   annotations: DESTROYS,
-  handler: async ({ names }, context) =>
+  handler: async ({ groups }, context) =>
     bulkResult(
-      await context.services.logs.deleteLogGroups(names),
+      await context.services.logs.deleteLogGroups(groups),
       context.consoleUrl(logsRoutes.groups),
     ),
 });
@@ -251,7 +255,7 @@ const deleteLogGroup = defineTool({
 const sendEvent = defineTool({
   name: "logs_send_event",
   description:
-    "Sends one log event to a log group, like Send test event in the console. The stream is created when it does not exist. Matching subscription filters deliver the event too.",
+    "Sends one log event to a log group. The stream is created when it does not exist. Matching subscription filters deliver the event too.",
   inputSchema: formInput(testEventSchema, TEST_EVENT_DEFAULTS, { group: groupName }),
   annotations: CREATES,
   handler: async ({ group, stream, message }, context) => {
@@ -264,10 +268,10 @@ const sendEvent = defineTool({
 const putSubscriptionFilter = defineTool({
   name: "logs_put_subscription_filter",
   description:
-    'Creates a subscription filter on a log group that sends matching events to a Lambda function or a Kinesis stream, or changes it when group and name exist: then only the fields you send change. Floci accepts more than the 2 filters per group AWS allows. Example: {"group":"/my-app/api","name":"errors","filterPattern":"ERROR","destinationArn":"arn:aws:lambda:us-east-1:000000000000:function:alerts"}',
+    "Creates a subscription filter that sends matching events of a log group to a Lambda function or a Kinesis stream, or changes it when it exists (only the fields you send change). Floci accepts more than the 2 filters per group AWS allows.",
   inputSchema: z.object({
     group: groupName,
-    name: filterFields.name.describe("Filter name; it does not change after creation."),
+    filter: filterFields.name.describe("Filter name; it does not change after creation."),
     filterPattern: filterFields.filterPattern
       .optional()
       .describe('Filter pattern, e.g. ERROR or { $.level = "ERROR" }. Empty sends every event.'),
@@ -276,7 +280,7 @@ const putSubscriptionFilter = defineTool({
       .describe("ARN of the Lambda function or Kinesis stream. Required to create."),
   }),
   annotations: UPDATES,
-  handler: async ({ group, name, ...changes }, context) => {
+  handler: async ({ group, filter: name, ...changes }, context) => {
     const { logs } = context.services;
     const existing = (await logs.listSubscriptionFilters(group)).find(
       (filter) => filter.filterName === name,
@@ -299,7 +303,7 @@ const putSubscriptionFilter = defineTool({
     return ok(
       {
         group,
-        name,
+        filter: name,
         created: !existing,
         filterPattern: values.filterPattern,
         destinationArn: values.destinationArn,
@@ -311,13 +315,12 @@ const putSubscriptionFilter = defineTool({
 
 const deleteSubscriptionFilter = defineTool({
   name: "logs_delete_subscription_filter",
-  description:
-    "Deletes subscription filters of a log group by name, like Delete on the Subscription filters tab.",
-  inputSchema: z.object({ group: groupName, names: z.array(filterFields.name).min(1) }),
+  description: "Deletes subscription filters of a log group by name.",
+  inputSchema: z.object({ group: groupName, filters: z.array(filterFields.name).min(1) }),
   annotations: DESTROYS,
-  handler: async ({ group, names }, context) =>
+  handler: async ({ group, filters }, context) =>
     bulkResult(
-      await context.services.logs.deleteSubscriptionFilters(group, names),
+      await context.services.logs.deleteSubscriptionFilters(group, filters),
       groupUrl(context, group),
     ),
 });

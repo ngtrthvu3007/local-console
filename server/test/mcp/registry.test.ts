@@ -52,6 +52,12 @@ describe("unavailableToolMessage", () => {
     );
   });
 
+  it("doesn't suggest all for the reset group", () => {
+    expect(unavailableToolMessage("floci_reset_data", { readOnly: false })).toBe(
+      "Tool floci_reset_data is in the reset group, which this MCP URL doesn't turn on. Add reset to ?services= in the MCP URL.",
+    );
+  });
+
   it("says read_only hides a write tool", () => {
     expect(unavailableToolMessage("sqs_delete_queue", { services: ["sqs"], readOnly: true })).toBe(
       "Tool sqs_delete_queue changes data, and this MCP URL has read_only=true. Remove read_only=true from the MCP URL to use it.",

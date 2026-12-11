@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
+  bulkResult,
   fail,
   FLOCI_DOWN_MESSAGE,
   FLOCI_TIMEOUT_MESSAGE,
@@ -83,5 +84,27 @@ describe("fail", () => {
       name: "",
     }).error;
     expect(textOf(fail(error))).toContain("Enter a queue name.");
+  });
+});
+
+describe("bulkResult", () => {
+  it("returns the count when nothing failed", () => {
+    const result = bulkResult({ count: 2, failures: [] }, "http://console/");
+    expect(result.isError).toBeUndefined();
+    expect(result.structuredContent).toEqual({ count: 2, consoleUrl: "http://console/" });
+  });
+
+  it("marks a partial failure as an error and keeps the count and failures", () => {
+    const result = bulkResult(
+      { count: 1, failures: ["a: denied", "b: missing"] },
+      "http://console/",
+    );
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toEqual({
+      count: 1,
+      failures: ["a: denied", "b: missing"],
+      consoleUrl: "http://console/",
+    });
+    expect(JSON.parse(textOf(result)).failures).toHaveLength(2);
   });
 });

@@ -47,7 +47,7 @@ export function unavailableToolMessage(name: string, { services, readOnly }: Too
   const group = TOOL_GROUPS.find((candidate) => candidate.tools.some((tool) => tool.name === name));
   if (!group) return undefined;
   if (!isSelected(group.id, services))
-    return `Tool ${name} is in the ${group.id} group, which this MCP URL doesn't turn on. Add ${group.id} to ?services= in the MCP URL, or use ?services=${ALL_GROUPS}.`;
+    return `Tool ${name} is in the ${group.id} group, which this MCP URL doesn't turn on. Add ${group.id} to ?services= in the MCP URL${group.id === RESET_GROUP ? "" : `, or use ?services=${ALL_GROUPS}`}.`;
   const tool = group.tools.find((candidate) => candidate.name === name);
   if (readOnly && !tool?.annotations.readOnlyHint)
     return `Tool ${name} changes data, and this MCP URL has read_only=true. Remove read_only=true from the MCP URL to use it.`;

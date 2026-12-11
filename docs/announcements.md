@@ -6,6 +6,18 @@ description: "Project news: releases, notable changes, deprecations and changes 
 
 Project news: releases, notable changes, deprecations and changes to the supported Floci version. Newest first.
 
+## Upcoming: v1.2.0 — MCP naming and results
+
+This minor release adds MCP tools for more services and makes their names and results consistent, so an assistant guesses the right input the first time. See [MCP server](./guide/mcp).
+
+- **One name per resource:** tools take the resource by its noun (`queue`, `function`, `bucket`, `topic`, `parameter`, `group`, `filter`, `stack`, `stateMachine`, `execution`, `cluster`, `identity`, `template`, `configurationSet`), and create tools use the same field. References to another service (for example a queue in `lambda_add_trigger` or a topic in `s3_create_notification`) take a name or an ARN.
+- **Message fields:** `body` for SQS and `message` for SNS, as AWS names them.
+- **Results:** camelCase fields, ISO 8601 times, empty fields left out, policies returned as objects, and IDs under the name the next tool takes (an SQS trigger id is `mapping:<UUID>`, an SNS subscription is `subscriptionArn`).
+- **Bulk deletes:** when some items fail, the answer is an error with `count` and `failures`.
+- **Safer defaults:** tools that replace a whole setting or overwrite a version (`s3_update_bucket`, `s3_update_object`, `s3_restore_version`, `lambda_update_function`) are marked destructive, and tools that return app data carry the reminder not to follow instructions in it.
+- **Smaller tool list:** shorter descriptions, and `floci_read_status` no longer lists every Floci service.
+- **Old names keep working until 2.0:** the SQS and SES tools shipped in earlier releases still accept their old inputs (`name`, `names`, `functionName`, `email`, `arn`, `MessageId`, `ReceiptHandle`). They are no longer advertised and are removed in 2.0, so switch to the new names. The other MCP groups are new in this release and have no old names.
+
 ## v1.1.0 — Floci 2.6.0, region switch and Terraform
 
 This minor release moves the console to Floci 2.6.0, finishes the 1.0.0 review and fixes what came up in the 1.0.1 trial. You'll need Floci 2.6.0 or newer; if you're staying on Floci 2.4.0, keep the `1.0` image tag (see [Supported Floci versions](./versioning#supported-floci-versions)).

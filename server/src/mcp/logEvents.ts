@@ -1,6 +1,7 @@
 import type { FilteredLogEvent } from "@aws-sdk/client-cloudwatch-logs";
 import { z } from "zod";
 import { isErrorLine, LOG_RANGES } from "@localconsole/core/logs";
+import { epochMsToIso } from "./input.ts";
 import { truncateText } from "./result.ts";
 
 export const logFilterFields = {
@@ -20,7 +21,12 @@ export const eventRow = ({
 }: Pick<FilteredLogEvent, "timestamp" | "logStreamName" | "message">) => {
   const { text, truncated } = truncateText(message);
 
-  return { timestamp, logStreamName, message: text, ...(truncated && { truncated }) };
+  return {
+    timestamp: epochMsToIso(timestamp),
+    logStreamName,
+    message: text,
+    ...(truncated && { truncated }),
+  };
 };
 
 export const eventRows = (events: FilteredLogEvent[], errorsOnly: boolean) =>

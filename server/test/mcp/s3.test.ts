@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
   CREATE_BUCKET_DEFAULTS,
   BLOCK_PUBLIC_ACCESS_NOTE,
@@ -36,7 +37,7 @@ async function run(name: string, input: unknown, current: object, s3Fake: object
 }
 
 const queueRule = (Id?: string) => ({ Id, QueueArn: QUEUE_ARN, Events: ["s3:ObjectCreated:*"] });
-const create = { bucket: BUCKET, destination: "sqs", arn: QUEUE_ARN };
+const create = { bucket: BUCKET, destination: "sqs", target: QUEUE_ARN };
 
 describe("S3 tools", () => {
   it("has the 3 read tools first", () => {
@@ -66,13 +67,13 @@ describe("S3 tools", () => {
 
   it("tells agents about contentType, truncated lists and partial bucket saves", () => {
     expect(tool("s3_put_object").description).toContain(
-      "Set contentType for web files (text/html, text/css, application/javascript, application/json); without it S3 stores binary/octet-stream.",
+      "Set contentType for web files; without it S3 stores binary/octet-stream.",
     );
     expect(tool("s3_read_object").description).toContain(
-      `list reads up to ${MAX_KEYS_PER_PAGE} entries; truncated: true means there are more, so narrow them with prefix or search.`,
+      `up to ${MAX_KEYS_PER_PAGE} entries; truncated: true means narrow with prefix or search.`,
     );
     expect(tool("s3_update_bucket").description).toContain(
-      "If a field fails, the fields saved before the error stay saved; read the bucket again with s3_read_bucket.",
+      "if a field fails, earlier fields stay saved (read the bucket again).",
     );
   });
 
@@ -81,21 +82,14 @@ describe("S3 tools", () => {
     expect(tool("s3_get_object").description).toContain(APP_DATA_WARNING);
   });
 
-  it("states the Block Public Access note and the notification ARN rules", () => {
+  it("states the Block Public Access note and the notification rules", () => {
     expect(tool("s3_update_bucket").description).toContain(BLOCK_PUBLIC_ACCESS_NOTE);
-    for (const arn of [
-      "arn:aws:lambda:<region>:000000000000:function:my-function",
-      "arn:aws:sqs:<region>:000000000000:my-queue",
-      "arn:aws:sns:<region>:000000000000:my-topic",
-    ]) {
-      expect(tool("s3_create_notification").description).toContain(arn);
-    }
     expect(tool("s3_create_notification").description).toContain("must exist");
     expect(tool("s3_create_notification").description).toContain(
-      "S3 refuses every notification rule create or delete on the bucket while a rule that stays has a missing target: recreate every missing target with the same name first, then delete the rules you no longer need with s3_delete_notification.",
+      "S3 refuses every rule create or delete on the bucket while a rule that stays has a missing target: recreate missing targets with the same name first, then delete unneeded rules with s3_delete_notification.",
     );
     expect(tool("s3_create_notification").description).toContain(
-      "FIFO (*.fifo) queues and topics are refused.",
+      "FIFO queues and topics are refused.",
     );
   });
 
@@ -109,8 +103,11 @@ describe("S3 tools", () => {
       "s3_put_object",
       "s3_delete_object",
       "s3_transfer_object",
+      "s3_update_object",
+      "s3_restore_version",
       "s3_empty_bucket",
       "s3_delete_bucket",
+      "s3_update_bucket",
       "s3_delete_notification",
       "s3_delete_lifecycle_rule",
       "s3_abort_multipart_upload",
@@ -139,19 +136,19 @@ describe("S3 tools", () => {
   });
 
   it("checks create bucket with the console rules", () => {
-    expect(messagesOf("s3_create_bucket", { name: "Bad_Name" })).toEqual([
+    expect(messagesOf("s3_create_bucket", { bucket: "Bad_Name" })).toEqual([
       "Use only lowercase letters, numbers, dots (.) and hyphens (-), and start and end with a letter or number.",
     ]);
     expect(
       messagesOf("s3_create_bucket", {
-        name: "orders",
+        bucket: "orders",
         tags: [
           { key: "env", value: "dev" },
           { key: "env", value: "test" },
         ],
       }),
     ).toEqual(["Tag keys must be unique."]);
-    expect(tool("s3_create_bucket").inputSchema.parse({ name: "orders" })).toEqual({
+    expect(tool("s3_create_bucket").inputSchema.parse({ bucket: "orders" })).toEqual({
       name: "orders",
       ...CREATE_BUCKET_DEFAULTS,
       tags: [],
@@ -169,9 +166,9 @@ describe("S3 tools", () => {
     expect(issuesOf("s3_put_object", { ...upload, kmsKeyId: "alias/invoices-key" })).toEqual(
       refusal,
     );
-    expect(issuesOf("s3_create_bucket", { name: "orders", kmsKeyId: "alias/orders-key" })).toEqual(
-      refusal,
-    );
+    expect(
+      issuesOf("s3_create_bucket", { bucket: "orders", kmsKeyId: "alias/orders-key" }),
+    ).toEqual(refusal);
     expect(
       issuesOf("s3_put_object", {
         ...upload,
@@ -181,7 +178,7 @@ describe("S3 tools", () => {
     ).toBeUndefined();
     expect(
       issuesOf("s3_create_bucket", {
-        name: "orders",
+        bucket: "orders",
         encryption: "sse-kms",
         kmsKeyId: "alias/orders-key",
       }),
@@ -218,7 +215,7 @@ describe("S3 tools", () => {
     expect(messagesOf("s3_put_object", { ...upload, ContentType: "application/pdf" })).toEqual([
       'Unrecognized key: "ContentType"',
     ]);
-    expect(messagesOf("s3_create_bucket", { name: "orders", versioningEnabled: true })).toEqual([
+    expect(messagesOf("s3_create_bucket", { bucket: "orders", versioningEnabled: true })).toEqual([
       'Unrecognized key: "versioningEnabled"',
     ]);
     expect(messagesOf("s3_delete_bucket", { bucket: "orders", force: true })).toEqual([
@@ -273,7 +270,8 @@ describe("S3 tools", () => {
       (await run("s3_transfer_object", { bucket: BUCKET, newName: "b.txt", ...input }, {})).result
         .content[0].text;
 
-    const message = "newName renames one item directly under prefix.";
+    const message =
+      "newName renames one item directly under prefix: set prefix to the folder that contains the key.";
     expect(await refusal({ keys: ["src/a.txt"] })).toBe(message);
     expect(await refusal({ keys: ["src/"], prefix: "src/" })).toBe(message);
   });
@@ -329,16 +327,17 @@ describe("S3 tools", () => {
         versioning: { status: "Enabled" },
       }).success,
     ).toBe(true);
-    expect(tool("s3_update_bucket").annotations).toMatchObject({ idempotentHint: true });
+    expect(tool("s3_update_bucket").annotations).toEqual(DESTROYS);
   });
 
-  it("refuses a FIFO target and unknown keys on the notification tools", () => {
-    expect(
-      messagesOf("s3_create_notification", {
-        ...create,
-        arn: "arn:aws:sqs:us-east-1:000000000000:q.fifo",
-      }),
-    ).toEqual([FIFO_NOTIFICATION_MESSAGES.sqs]);
+  it("refuses a FIFO target and unknown keys on the notification tools", async () => {
+    const fifo = await run(
+      "s3_create_notification",
+      { ...create, target: "arn:aws:sqs:us-east-1:000000000000:q.fifo" },
+      {},
+    );
+    expect(fifo.result.content[0].text).toContain(FIFO_NOTIFICATION_MESSAGES.sqs);
+    expect(fifo.saved).toBeUndefined();
     expect(messagesOf("s3_create_notification", { ...create, QueueArn: QUEUE_ARN })).toEqual([
       'Unrecognized key: "QueueArn"',
     ]);
@@ -390,7 +389,7 @@ describe("S3 tools", () => {
     );
     const overlap = await run(
       "s3_create_notification",
-      { bucket: BUCKET, id: "b", destination: "sns", arn: TOPIC_ARN },
+      { bucket: BUCKET, id: "b", destination: "sns", target: TOPIC_ARN },
       current,
     );
     expect(overlap.result.content[0].text).toContain("Overlaps a");
@@ -447,23 +446,23 @@ describe("s3_create_folder", () => {
       s3: { createFolder: async (_bucket: string, key: string) => created.push(key) },
     });
 
-    const result = await callback({ bucket: BUCKET, prefix: "in/", name: "2026" });
+    const result = await callback({ bucket: BUCKET, prefix: "in/", folder: "2026" });
 
     expect(created).toEqual(["in/2026/"]);
     expect(JSON.stringify(result)).toContain("in/2026/");
     created.length = 0;
-    const bare = await callback({ bucket: BUCKET, prefix: "in", name: "2026" });
+    const bare = await callback({ bucket: BUCKET, prefix: "in", folder: "2026" });
     expect(created).toEqual(["in/2026/"]);
     expect(bare.structuredContent).toEqual({
       key: "in/2026/",
       consoleUrl: "/s3/buckets/invoices?prefix=in%2F",
     });
-    const root = await callback({ bucket: BUCKET, prefix: "", name: "2026" });
+    const root = await callback({ bucket: BUCKET, prefix: "", folder: "2026" });
     expect(root.structuredContent).toEqual({
       key: "2026/",
       consoleUrl: "/s3/buckets/invoices",
     });
-    expect(messagesOf("s3_create_folder", { bucket: BUCKET, name: "a/b" })).toEqual([
+    expect(messagesOf("s3_create_folder", { bucket: BUCKET, folder: "a/b" })).toEqual([
       `Names can't contain "/".`,
     ]);
   });
@@ -499,8 +498,8 @@ describe("s3_restore_version", () => {
     expect(messagesOf("s3_restore_version", input)).toEqual(["Enter a version ID."]);
   });
 
-  it("is not destructive", () => {
-    expect(tool("s3_restore_version").annotations).toEqual(CREATES);
+  it("overwrites the null version of a suspended bucket, so it is destructive", () => {
+    expect(tool("s3_restore_version").annotations).toEqual(DESTROYS);
   });
 });
 
@@ -911,5 +910,161 @@ describe("s3_empty_bucket and s3_abort_multipart_upload", () => {
     expect(result.isError).toBeFalsy();
     expect(aborted).toEqual([{ bucket: BUCKET, sent: uploads }]);
     expect(JSON.parse(result.content[0].text)).toMatchObject({ count: 1 });
+  });
+});
+
+describe("S3 names, ARNs and results", () => {
+  const advertised = (name: string) =>
+    (z.toJSONSchema(tool(name).inputSchema, { io: "input" }) as any).properties;
+
+  it("advertises the nouns of the resources", () => {
+    expect(advertised("s3_create_bucket").bucket).toBeDefined();
+    expect(advertised("s3_create_bucket").name).toBeUndefined();
+    expect(advertised("s3_create_folder").folder).toBeDefined();
+    expect(advertised("s3_create_folder").name).toBeUndefined();
+    expect(advertised("s3_create_notification").target.description).toContain("Name or ARN");
+    expect(advertised("s3_create_notification").arn).toBeUndefined();
+  });
+
+  it("turns the name of the target into its ARN by destination", async () => {
+    const services = {
+      s3: {
+        getBucketNotifications: async () => ({}),
+        saveBucketNotifications: async (_bucket: string, configuration: object) => {
+          saved.push(configuration);
+        },
+      },
+      sqs: {
+        getQueue: async (name: string) => ({ arn: `arn:aws:sqs:us-east-1:000000000000:${name}` }),
+      },
+      sns: {
+        getTopic: async (name: string) => ({ arn: `arn:aws:sns:us-east-1:000000000000:${name}` }),
+      },
+      lambda: {
+        getFunction: async (name: string) => ({
+          Configuration: { FunctionArn: `arn:aws:lambda:us-east-1:000000000000:function:${name}` },
+        }),
+      },
+    };
+    const saved: object[] = [];
+    const send = (destination: string, target: string) =>
+      kitRun("s3_create_notification", { bucket: BUCKET, destination, target }, services);
+
+    await send("sqs", "orders");
+    await send("sns", "orders");
+    await send("lambda", "resize");
+    await send("sqs", QUEUE_ARN);
+
+    expect(saved).toMatchObject([
+      { QueueConfigurations: [{ QueueArn: "arn:aws:sqs:us-east-1:000000000000:orders" }] },
+      { TopicConfigurations: [{ TopicArn: "arn:aws:sns:us-east-1:000000000000:orders" }] },
+      {
+        LambdaFunctionConfigurations: [
+          { LambdaFunctionArn: "arn:aws:lambda:us-east-1:000000000000:function:resize" },
+        ],
+      },
+      { QueueConfigurations: [{ QueueArn: QUEUE_ARN }] },
+    ]);
+  });
+
+  it("returns the object with camelCase fields and without empty ones", async () => {
+    const { result } = await run(
+      "s3_read_object",
+      { method: "get", bucket: BUCKET, key: "a.json" },
+      {},
+      {
+        headObject: async () => ({
+          $metadata: {},
+          ContentLength: 2,
+          ContentType: "application/json",
+          ETag: '"abc"',
+          LastModified: new Date("2026-01-02T03:04:05Z"),
+          Metadata: {},
+        }),
+        getObjectTags: async () => [],
+      },
+    );
+
+    expect(JSON.parse(result.content[0].text)).toEqual({
+      key: "a.json",
+      size: 2,
+      contentType: "application/json",
+      eTag: '"abc"',
+      lastModified: "2026-01-02T03:04:05.000Z",
+      consoleUrl: expect.any(String),
+    });
+  });
+
+  it("returns the history with camelCase fields", async () => {
+    const { result } = await run(
+      "s3_read_object",
+      { method: "history", bucket: BUCKET, key: "a" },
+      {},
+      {
+        getObjectHistory: async () => [
+          {
+            Key: "a",
+            VersionId: "v2",
+            IsLatest: true,
+            isDeleteMarker: true,
+            LastModified: new Date(0),
+          },
+          {
+            Key: "a",
+            VersionId: "v1",
+            IsLatest: false,
+            isDeleteMarker: false,
+            Size: 3,
+            ETag: '"x"',
+          },
+        ],
+      },
+    );
+
+    expect(JSON.parse(result.content[0].text).items).toEqual([
+      {
+        versionId: "v2",
+        isLatest: true,
+        isDeleteMarker: true,
+        lastModified: "1970-01-01T00:00:00.000Z",
+      },
+      { versionId: "v1", isLatest: false, isDeleteMarker: false, size: 3, eTag: '"x"' },
+    ]);
+  });
+
+  it("returns lifecycle rules with camelCase fields", async () => {
+    const { result } = await run(
+      "s3_read_bucket",
+      { method: "lifecycle", bucket: BUCKET },
+      {},
+      {
+        getLifecycleRules: async () => [
+          { ID: "old", Status: "Enabled", Filter: { Prefix: "logs/" }, Expiration: { Days: 30 } },
+        ],
+      },
+    );
+
+    expect(JSON.parse(result.content[0].text).rules).toEqual([
+      {
+        id: "old",
+        status: "Enabled",
+        prefix: "logs/",
+        actions: [expect.stringContaining("30")],
+      },
+    ]);
+  });
+
+  it("returns the policy as an object", async () => {
+    const policy = { Version: "2012-10-17", Statement: [] };
+    const { result } = await run(
+      "s3_read_bucket",
+      { method: "policy", bucket: BUCKET },
+      {},
+      {
+        getBucketPolicy: async () => JSON.stringify(policy),
+      },
+    );
+
+    expect(JSON.parse(result.content[0].text).policy).toEqual(policy);
   });
 });

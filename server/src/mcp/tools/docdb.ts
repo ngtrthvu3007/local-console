@@ -61,7 +61,7 @@ const clusterSummary = (row: ClusterRow) => ({
 const readCluster = defineTool({
   name: "docdb_read_cluster",
   description:
-    "Reads DocumentDB clusters (real MongoDB containers in Floci). method list: every cluster with its status and endpoint; get: one cluster with its instances and the Connectivity tab: appConnectionString for apps and Lambda in the compose network, socatCommand that forwards the cluster to 127.0.0.1 on your machine, and localConnectionString for Compass or mongosh once it runs. Replace <password> with the master password.",
+    "Reads DocumentDB clusters (real MongoDB containers in Floci). method list: every cluster with status and endpoint; get: instances and connectivity: appConnectionString for apps and Lambda in the compose network, socatCommand that forwards the cluster to 127.0.0.1, localConnectionString for Compass or mongosh once it runs. Replace <password> with the master password.",
   inputSchema: z
     .object({
       method: z.enum([LIST_METHOD, "get"]),
@@ -101,9 +101,9 @@ const readCluster = defineTool({
 const createCluster = defineTool({
   name: "docdb_create_cluster",
   description:
-    "Creates a DocumentDB cluster, like Create cluster in the console: Floci starts a real MongoDB container (the first one downloads the image and takes about 30 s). Read it with docdb_read_cluster until status is available. The master password you send enters your context. If an instance fails, the cluster stays and failures lists the instance.",
+    "Creates a DocumentDB cluster: Floci starts a real MongoDB container (the first one downloads the image, about 30 s). Read it with docdb_read_cluster until status is available. The master password you send enters your context. If an instance fails, the cluster stays and failures lists it.",
   inputSchema: z.strictObject({
-    identifier: createFields.identifier.describe("Cluster identifier, like catalog."),
+    cluster: createFields.identifier.describe("Cluster identifier, like catalog."),
     username: createFields.username.describe("Master username, letters and numbers."),
     password: createFields.password.describe(
       'Master password, 8–100 printable ASCII characters except /, " and @.',
@@ -114,23 +114,26 @@ const createCluster = defineTool({
       .describe("Number of instances, 1–16. On Floci an instance is only a record."),
   }),
   annotations: CREATES,
-  handler: async (values, context) => {
-    const cluster = createClusterSchema.parse({ ...values, confirmPassword: values.password });
-    const { id, failures } = await context.services.docdb.createCluster(cluster);
+  handler: async ({ cluster, ...values }, context) => {
+    const form = createClusterSchema.parse({
+      ...values,
+      identifier: cluster,
+      confirmPassword: values.password,
+    });
+    const { id, failures } = await context.services.docdb.createCluster(form);
 
-    return ok({ id, ...(failures.length && { failures }) }, clusterUrl(context, id));
+    return ok({ cluster: id, ...(failures.length && { failures }) }, clusterUrl(context, id));
   },
 });
 
 const deleteCluster = defineTool({
   name: "docdb_delete_cluster",
-  description:
-    "Deletes DocumentDB clusters with their instances, like Delete in the console. The MongoDB data goes with them.",
-  inputSchema: z.strictObject({ identifiers: z.array(clusterId).min(1) }),
+  description: "Deletes DocumentDB clusters with their instances. The MongoDB data goes with them.",
+  inputSchema: z.strictObject({ clusters: z.array(clusterId).min(1) }),
   annotations: DESTROYS,
-  handler: async ({ identifiers }, context) =>
+  handler: async ({ clusters }, context) =>
     bulkResult(
-      await context.services.docdb.deleteClusters(await clustersNamed(context, identifiers)),
+      await context.services.docdb.deleteClusters(await clustersNamed(context, clusters)),
       context.consoleUrl(docdbRoutes.clusters),
     ),
 });

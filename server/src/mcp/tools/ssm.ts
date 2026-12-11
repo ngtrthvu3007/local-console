@@ -13,7 +13,7 @@ import {
   SSM_SERVICE_ID,
   ssmRoutes,
 } from "@localconsole/core/ssm";
-import { LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
+import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import { pageShape, required, sentFields } from "../input.ts";
 import { bulkResult, ok, page, tooLargeForMcp } from "../result.ts";
 import {
@@ -69,12 +69,11 @@ const parameterRow = (parameter: Parameter & Pick<ParameterHistory, "Description
 
 const readParameter = defineTool({
   name: "ssm_read_parameter",
-  description:
-    "Reads SSM parameters. method list: parameters whose name contains search, without values; get: one parameter with its value, ARN and key; history: every version of a parameter, newest first, with values; by_path: the parameters under a path (recursive for sub-paths) with values. SecureString values come back decrypted and enter your context.",
+  description: `Reads SSM parameters. method list: names containing search, without values; get: value, ARN and key; history: every version, newest first; by_path: parameters under a path (recursive for sub-paths) with values. SecureString values come back decrypted and enter your context. ${APP_DATA_WARNING}`,
   inputSchema: z
     .object({
       method: z.enum([LIST_METHOD, GET_METHOD, HISTORY_METHOD, BY_PATH_METHOD]),
-      name: parameterName
+      parameter: parameterName
         .optional()
         .describe("Parameter name, like /app/dev/db-host. Required for get and history."),
       path: z.string().optional().describe("Path, like /app/dev/. Required for by_path."),
@@ -82,12 +81,12 @@ const readParameter = defineTool({
       search: z.string().default("").describe("list: name contains this text."),
       ...pageShape,
     })
-    .superRefine(({ method, name, path }, context) => {
-      if (NAME_METHODS.includes(method) && !name)
+    .superRefine(({ method, parameter, path }, context) => {
+      if (NAME_METHODS.includes(method) && !parameter)
         context.addIssue({
           code: "custom",
-          path: ["name"],
-          message: `Enter name for method "${method}".`,
+          path: ["parameter"],
+          message: `Enter parameter for method "${method}".`,
         });
       if (method === BY_PATH_METHOD && !path)
         context.addIssue({
@@ -97,7 +96,10 @@ const readParameter = defineTool({
         });
     }),
   annotations: READ_ONLY,
-  handler: async ({ method, name, path, recursive, search, limit, nextToken }, context) => {
+  handler: async (
+    { method, parameter: name, path, recursive, search, limit, nextToken },
+    context,
+  ) => {
     const { ssm } = context.services;
 
     if (method === LIST_METHOD) {
@@ -132,7 +134,7 @@ const readParameter = defineTool({
       return ok({ ...rest, items: items.map(parameterRow) }, url);
     }
 
-    const target = required(name, "name");
+    const target = required(name, "parameter");
 
     if (method === GET_METHOD) {
       const { parameter, description, keyId } = await ssm.getParameter(target);
@@ -168,9 +170,9 @@ const readParameter = defineTool({
 const putParameter = defineTool({
   name: "ssm_put_parameter",
   description:
-    "Creates an SSM parameter, or updates it when the name exists, like Create parameter and Edit in the console. Each save adds a version and SSM keeps the old ones. For an existing parameter only the fields you send change; a new one starts as a String with no description. keyId applies to SecureString only. Max 4 KB per value.",
+    "Creates an SSM parameter, or updates it when it exists (each save adds a version). An existing parameter changes only the fields you send; a new one starts as a String. keyId applies to SecureString only. Max 4 KB per value.",
   inputSchema: z.object({
-    name: parameterName,
+    parameter: parameterName,
     type: fields.type.optional().describe("String, StringList or SecureString."),
     value: fields.value.optional().describe("Value. A StringList separates items with commas."),
     description: fields.description.optional(),
@@ -179,7 +181,7 @@ const putParameter = defineTool({
       .describe("SecureString KMS key: ID, alias or ARN. Empty uses alias/aws/ssm."),
   }),
   annotations: UPDATES,
-  handler: async ({ name, ...changes }, context) => {
+  handler: async ({ parameter: name, ...changes }, context) => {
     const { ssm } = context.services;
     const existing = await ssm.getParameter(name).catch((error) => {
       if (isParameterMissing(error)) return undefined;
@@ -191,7 +193,10 @@ const putParameter = defineTool({
     const input = parameterSchema(editing).parse({ ...base, ...sent });
     const { Version } = await ssm.putParameter(input, editing);
 
-    return ok({ name, created: !editing, version: Version }, parameterUrl(context, name));
+    return ok(
+      { parameter: name, created: !editing, version: Version },
+      parameterUrl(context, name),
+    );
   },
 });
 
@@ -199,11 +204,11 @@ const deleteParameter = defineTool({
   name: "ssm_delete_parameter",
   description:
     "Deletes SSM parameters by name. A deleted parameter loses its version history for good.",
-  inputSchema: z.object({ names: z.array(parameterName).min(1) }),
+  inputSchema: z.object({ parameters: z.array(parameterName).min(1) }),
   annotations: DESTROYS,
-  handler: async ({ names }, context) =>
+  handler: async ({ parameters }, context) =>
     bulkResult(
-      await context.services.ssm.deleteParameters(names),
+      await context.services.ssm.deleteParameters(parameters),
       context.consoleUrl(ssmRoutes.parameters),
     ),
 });
