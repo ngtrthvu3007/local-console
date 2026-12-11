@@ -1,12 +1,11 @@
 import type { Event } from "@aws-sdk/client-s3";
 import {
+  MEBIBYTE,
   MILLISECONDS_PER_SECOND,
   SECONDS_PER_DAY,
   SECONDS_PER_HOUR,
   SECONDS_PER_MINUTE,
 } from "#shared/constants.ts";
-
-const MEBIBYTE = 1024 * 1024;
 
 export const PATH_DELIMITER = "/";
 

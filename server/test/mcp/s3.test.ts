@@ -4,12 +4,15 @@ import {
   CREATE_BUCKET_DEFAULTS,
   BLOCK_PUBLIC_ACCESS_NOTE,
   FIFO_NOTIFICATION_MESSAGES,
+  DEFAULT_PRESIGN_EXPIRY,
   LIFECYCLE_DEFAULTS,
+  MAX_KEYS_PER_PAGE,
+  PRESIGN_SIGNATURE_NOTE,
   UPLOAD_ENCRYPTION_DEFAULTS,
 } from "@localconsole/core/s3";
 import { APP_DATA_WARNING } from "../../src/mcp/constants.ts";
 import { S3_TOOLS } from "../../src/mcp/tools/s3.ts";
-import { CREATES, type ToolContext } from "../../src/mcp/tool.ts";
+import { CREATES, DESTROYS, type ToolContext } from "../../src/mcp/tool.ts";
 
 const QUEUE_ARN = "arn:aws:sqs:us-east-1:000000000000:orders";
 const TOPIC_ARN = "arn:aws:sns:us-east-1:000000000000:orders";
@@ -79,6 +82,18 @@ describe("S3 tools", () => {
     expect(messagesOf("s3_read_object", { method: "list", bucket: "orders" })).toBeUndefined();
   });
 
+  it("tells agents about contentType, truncated lists and partial bucket saves", () => {
+    expect(tool("s3_put_object").description).toContain(
+      "Set contentType for web files (text/html, text/css, application/javascript, application/json); without it S3 stores binary/octet-stream.",
+    );
+    expect(tool("s3_read_object").description).toContain(
+      `list reads up to ${MAX_KEYS_PER_PAGE} entries; truncated: true means there are more, so narrow them with prefix or search.`,
+    );
+    expect(tool("s3_update_bucket").description).toContain(
+      "If a field fails, the fields saved before the error stay saved; read the bucket again with s3_read_bucket.",
+    );
+  });
+
   it("warns that object content and metadata are app data", () => {
     expect(tool("s3_read_object").description).toContain(APP_DATA_WARNING);
     expect(tool("s3_get_object").description).toContain(APP_DATA_WARNING);
@@ -112,9 +127,11 @@ describe("S3 tools", () => {
       "s3_put_object",
       "s3_delete_object",
       "s3_transfer_object",
+      "s3_empty_bucket",
       "s3_delete_bucket",
       "s3_delete_notification",
       "s3_delete_lifecycle_rule",
+      "s3_abort_multipart_upload",
     ]);
     expect(tool("s3_create_bucket").annotations).toMatchObject({
       readOnlyHint: false,
@@ -295,6 +312,7 @@ describe("S3 tools", () => {
       "s3_read_bucket",
       "s3_read_object",
       "s3_get_object",
+      "s3_presign_object",
       "s3_put_object",
       "s3_create_folder",
       "s3_delete_object",
@@ -302,12 +320,14 @@ describe("S3 tools", () => {
       "s3_update_object",
       "s3_restore_version",
       "s3_create_bucket",
+      "s3_empty_bucket",
       "s3_delete_bucket",
       "s3_update_bucket",
       "s3_create_notification",
       "s3_delete_notification",
       "s3_create_lifecycle_rule",
       "s3_delete_lifecycle_rule",
+      "s3_abort_multipart_upload",
     ]);
   });
 
@@ -823,5 +843,118 @@ describe("s3_update_bucket tags and policy", () => {
     ]);
     expect(messages({ policy: [] })).toEqual(["Invalid input: expected object, received array"]);
     expect(messages({ policy: null })).toBeUndefined();
+  });
+});
+
+describe("s3_update_bucket save order", () => {
+  it("saves the policy first, so a refused policy leaves the tags unsaved", async () => {
+    const saves: string[] = [];
+    const refused = Object.assign(new Error("Access Denied"), { name: "AccessDenied" });
+    const { result } = await run(
+      "s3_update_bucket",
+      {
+        bucket: BUCKET,
+        tags: [{ key: "a", value: "1" }],
+        policy: {
+          Version: "2012-10-17",
+          Statement: [{ Effect: "Allow", Principal: "*", Action: "s3:GetObject", Resource: "*" }],
+        },
+      },
+      {},
+      {
+        saveBucketPolicy: async () => {
+          saves.push("policy");
+          throw refused;
+        },
+        saveBucketTags: async () => {
+          saves.push("tags");
+        },
+      },
+    );
+    expect(result.isError).toBe(true);
+    expect(saves).toEqual(["policy"]);
+  });
+});
+
+describe("s3_presign_object", () => {
+  const messages = (input: object) =>
+    messagesOf("s3_presign_object", { bucket: BUCKET, key: "a.txt", ...input });
+
+  it("creates, so read_only leaves it out", () => {
+    expect(tool("s3_presign_object").annotations).toEqual(CREATES);
+    expect(tool("s3_presign_object").description).toContain(PRESIGN_SIGNATURE_NOTE);
+  });
+
+  it("takes an expiry from the console list, as a number or as text", () => {
+    expect(messages({ expiresIn: 3600 })).toBeUndefined();
+    expect(messages({ expiresIn: "3600" })).toBeUndefined();
+    expect(messages({ expiresIn: "5" })).toHaveLength(1);
+    expect(messages({ method: "DELETE" })).toHaveLength(1);
+    expect(tool("s3_presign_object").inputSchema.parse({ bucket: BUCKET, key: "a.txt" })).toEqual({
+      bucket: BUCKET,
+      key: "a.txt",
+      method: "GET",
+      expiresIn: Number(DEFAULT_PRESIGN_EXPIRY.value),
+    });
+  });
+
+  it("checks that the object exists before signing a GET", async () => {
+    const missing = Object.assign(new Error("Not Found"), { $metadata: { httpStatusCode: 404 } });
+    const signed: object[] = [];
+    const fake = {
+      headObject: async () => {
+        throw missing;
+      },
+      presign: async (options: object) => {
+        signed.push(options);
+        return "http://signed";
+      },
+    };
+    const get = await run("s3_presign_object", { bucket: BUCKET, key: "a.txt" }, {}, fake);
+    expect(get.result.isError).toBe(true);
+    expect(get.result.content[0].text).toBe(`Object a.txt doesn't exist in bucket ${BUCKET}.`);
+    expect(signed).toEqual([]);
+
+    const put = await run(
+      "s3_presign_object",
+      { bucket: BUCKET, key: "a.txt", method: "PUT", expiresIn: 60 },
+      {},
+      fake,
+    );
+    expect(put.result.isError).toBeFalsy();
+    expect(signed).toEqual([{ bucket: BUCKET, key: "a.txt", method: "PUT", expiresIn: 60 }]);
+  });
+});
+
+describe("s3_empty_bucket and s3_abort_multipart_upload", () => {
+  it("are destructive", () => {
+    expect(tool("s3_empty_bucket").annotations).toEqual(DESTROYS);
+    expect(tool("s3_abort_multipart_upload").annotations).toEqual(DESTROYS);
+  });
+
+  it("needs at least one upload with its key and upload ID", () => {
+    const messages = (uploads: unknown) =>
+      messagesOf("s3_abort_multipart_upload", { bucket: BUCKET, uploads });
+    expect(messages([])).toHaveLength(1);
+    expect(messages([{ key: "big.zip" }])).toHaveLength(1);
+    expect(messages([{ key: "big.zip", uploadId: "u1" }])).toBeUndefined();
+  });
+
+  it("aborts the uploads sent and counts them", async () => {
+    const aborted: object[] = [];
+    const uploads = [{ key: "big.zip", uploadId: "u1" }];
+    const { result } = await run(
+      "s3_abort_multipart_upload",
+      { bucket: BUCKET, uploads },
+      {},
+      {
+        abortMultipartUploads: async (bucket: string, sent: object[]) => {
+          aborted.push({ bucket, sent });
+        },
+      },
+    );
+    expect(result.isError).toBeFalsy();
+    expect(aborted).toEqual([{ bucket: BUCKET, sent: uploads }]);
+    expect(JSON.parse(result.content[0].text)).toMatchObject({ count: 1 });
   });
 });

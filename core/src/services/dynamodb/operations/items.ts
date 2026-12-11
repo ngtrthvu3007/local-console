@@ -9,7 +9,7 @@ import {
   type DynamoDBClient,
   type WriteRequest,
 } from "@aws-sdk/client-dynamodb";
-import { collectPages } from "#shared/aws/pagination.ts";
+import { chunks, collectPages } from "#shared/aws/pagination.ts";
 import { errorMessage } from "#shared/utils/errorMessage.ts";
 import {
   BATCH_WRITE_MAX_ITEMS,
@@ -106,8 +106,7 @@ async function batchWrite(
     failures.push(...failed.map((request) => `${keyLabel(requestItem(request), keys)}: ${reason}`));
   let done = 0;
 
-  for (let start = 0; start < requests.length; start += BATCH_WRITE_MAX_ITEMS) {
-    const batch = requests.slice(start, start + BATCH_WRITE_MAX_ITEMS);
+  for (const batch of chunks(requests, BATCH_WRITE_MAX_ITEMS)) {
     const { pending, error } = await writeUntilProcessed(dynamodb, table, batch);
 
     failItems(pending, error ? errorMessage(error) : "not processed, try again");

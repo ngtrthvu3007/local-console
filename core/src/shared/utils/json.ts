@@ -30,7 +30,5 @@ export function jsonObjectError(
   const syntax = jsonError(text);
   if (syntax || !text.trim()) return syntax;
   const parsed: unknown = JSON.parse(text);
-  return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
-    ? undefined
-    : notObjectMessage;
+  return isRecord(parsed) ? undefined : notObjectMessage;
 }

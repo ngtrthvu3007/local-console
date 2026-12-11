@@ -12,7 +12,7 @@ export const pageShape = {
     .describe("nextToken of the previous page."),
 };
 
-// Read tools are grouped by method: every method except list needs an identifier (handlers rely on this for key!)
+// Read tools are grouped by method: every method except list needs an identifier
 export const requiredUnlessList =
   (key: string) =>
   (values: { method: string } & Record<string, unknown>, context: z.RefinementCtx) => {
@@ -23,6 +23,11 @@ export const requiredUnlessList =
         message: `Enter ${key} for method "${values.method}".`,
       });
   };
+
+export function required<T>(value: T | undefined, name: string): T {
+  if (value === undefined) throw new Error(`Enter ${name}.`);
+  return value;
+}
 
 // Core form schema + UI form defaults (agents send only the fields to change) + identifiers the form lacks.
 // prefault applies defaults on the input side, so the form's transforms and refinements still run with the same messages

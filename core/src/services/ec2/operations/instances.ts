@@ -13,7 +13,7 @@ import { collectPages } from "#shared/aws/pagination.ts";
 import { NAME_TAG_KEY } from "#services/ec2/constants.ts";
 import { INSTANCE_ACTIONS, type InstanceAction } from "#services/ec2/instances.ts";
 import type { NewInstance } from "#services/ec2/schemas.ts";
-import { decodeUserData, encodeUserData } from "#services/ec2/userData.ts";
+import { base64ToUtf8, utf8ToBase64 } from "#shared/utils/encoding.ts";
 
 export interface InstanceActionInput {
   id: string;
@@ -42,7 +42,7 @@ export async function getUserData(ec2: EC2Client, id: string) {
   const { UserData } = await ec2.send(
     new DescribeInstanceAttributeCommand({ InstanceId: id, Attribute: "userData" }),
   );
-  return UserData?.Value ? decodeUserData(UserData.Value) : "";
+  return UserData?.Value ? base64ToUtf8(UserData.Value) : "";
 }
 
 export async function launchInstance(ec2: EC2Client, instance: NewInstance) {
@@ -52,7 +52,7 @@ export async function launchInstance(ec2: EC2Client, instance: NewInstance) {
       InstanceType: instance.instanceType,
       MinCount: 1,
       MaxCount: 1,
-      UserData: instance.userData ? encodeUserData(instance.userData) : undefined,
+      UserData: instance.userData ? utf8ToBase64(instance.userData) : undefined,
       TagSpecifications: instance.name
         ? [{ ResourceType: "instance", Tags: [{ Key: NAME_TAG_KEY, Value: instance.name }] }]
         : undefined,

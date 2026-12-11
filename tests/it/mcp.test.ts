@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { CreateMultipartUploadCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { GetQueueAttributesCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { DeleteEmailIdentityCommand, SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
 import { DeleteFunctionCommand, GetPolicyCommand, LambdaClient } from "@aws-sdk/client-lambda";
@@ -132,7 +132,7 @@ beforeAll(async () => {
 describe("tools/list", () => {
   it("has every tool of the first batch, without reset", async () => {
     const names = await toolNames();
-    expect(names).toHaveLength(1 + 11 + 13 + 16 + 9);
+    expect(names).toHaveLength(1 + 11 + 13 + 19 + 9);
     expect(names).toContain("floci_read_status");
     expect(names).not.toContain("floci_reset_data");
   });
@@ -957,6 +957,87 @@ describe("S3 bucket tags and policy", () => {
     const result = await call("s3_update_bucket", { bucket, policy: policyFor("*") });
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain("DeletePublicAccessBlock");
+  });
+
+  it("saves the policy first, so a refused policy leaves the tags unsaved", async () => {
+    const result = await call("s3_update_bucket", {
+      bucket,
+      tags: [{ key: "a", value: "1" }],
+      policy: policyFor("*"),
+    });
+    expect(result.isError).toBe(true);
+    expect(await data("s3_read_bucket", { method: "get", bucket })).toMatchObject({ tags: [] });
+  });
+});
+
+describe("S3 pre-signed URLs", () => {
+  const bucket = uniqueName("mcp-sign");
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+  });
+
+  it("downloads with a GET URL", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    await data("s3_put_object", { bucket, key: "a.txt", contentBase64: "YQ==" });
+    const signed = await data("s3_presign_object", { bucket, key: "a.txt" });
+    expect(signed).toMatchObject({ method: "GET", expiresIn: 3600 });
+    expect(await (await fetch(signed.url)).text()).toBe("a");
+  });
+
+  it("uploads with a PUT URL", async () => {
+    const { url } = await data("s3_presign_object", {
+      bucket,
+      key: "b.txt",
+      method: "PUT",
+      expiresIn: "60",
+    });
+    expect((await fetch(url, { method: "PUT", body: "new" })).ok).toBe(true);
+    expect(await data("s3_get_object", { bucket, key: "b.txt" })).toMatchObject({ text: "new" });
+  });
+
+  it("refuses a GET URL for a missing object", async () => {
+    const result = await call("s3_presign_object", { bucket, key: "missing.txt" });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(`Object missing.txt doesn't exist in bucket ${bucket}.`);
+  });
+});
+
+describe("S3 empty bucket and multipart uploads", () => {
+  const bucket = uniqueName("mcp-empty");
+  const key = "k.txt";
+  const s3 = () => new S3Client({ ...viaConsole(region), forcePathStyle: true });
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+  });
+
+  it("deletes every version and delete marker and keeps the bucket", async () => {
+    await data("s3_create_bucket", { name: bucket });
+    await data("s3_update_bucket", { bucket, versioning: { status: "Enabled" } });
+    await data("s3_put_object", { bucket, key, contentBase64: "djE=" });
+    await data("s3_put_object", { bucket, key, contentBase64: "djI=" });
+    await data("s3_delete_object", { bucket, objects: [{ key }] });
+
+    expect(await data("s3_empty_bucket", { bucket })).toMatchObject({ deleted: 3 });
+    const listing = await data("s3_read_object", { method: "list", bucket, showVersions: true });
+    expect(listing.items).toEqual([]);
+    expect(await data("s3_read_bucket", { method: "get", bucket })).toMatchObject({ name: bucket });
+  });
+
+  it("aborts an incomplete multipart upload", async () => {
+    const { UploadId } = await s3().send(
+      new CreateMultipartUploadCommand({ Bucket: bucket, Key: "big.zip" }),
+    );
+    const before = await data("s3_read_bucket", { method: "multipart", bucket });
+    expect(before.items.map((upload: { UploadId: string }) => upload.UploadId)).toContain(UploadId);
+
+    const aborted = await data("s3_abort_multipart_upload", {
+      bucket,
+      uploads: [{ key: "big.zip", uploadId: UploadId }],
+    });
+    expect(aborted).toMatchObject({ count: 1 });
+    expect((await data("s3_read_bucket", { method: "multipart", bucket })).items).toEqual([]);
   });
 });
 

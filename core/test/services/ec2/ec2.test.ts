@@ -3,23 +3,23 @@ import { NAME_MAX_LENGTH, USER_DATA_MAX_BYTES } from "#services/ec2/constants.ts
 import { amiWarning } from "#services/ec2/images.ts";
 import { ACTION_ALLOWED, instanceName } from "#services/ec2/instances.ts";
 import { launchInstanceSchema } from "#services/ec2/schemas.ts";
-import { decodeUserData, encodeUserData } from "#services/ec2/userData.ts";
+import { base64ToUtf8, utf8ToBase64 } from "#shared/utils/encoding.ts";
 import { ec2Routes } from "#services/ec2/paths.ts";
 
 describe("userData", () => {
   it("encodes UTF-8 as base64 that AWS decodes", () => {
-    expect(encodeUserData("#!/bin/bash\necho hi")).toBe(
+    expect(utf8ToBase64("#!/bin/bash\necho hi")).toBe(
       Buffer.from("#!/bin/bash\necho hi").toString("base64"),
     );
   });
 
   it("round-trips Vietnamese text and emoji", () => {
     const script = "#!/bin/bash\necho 'xin chào, Việt Nam 🚀' > /tmp/hello";
-    expect(decodeUserData(encodeUserData(script))).toBe(script);
+    expect(base64ToUtf8(utf8ToBase64(script))).toBe(script);
   });
 
   it("decodes what Floci returns", () => {
-    expect(decodeUserData(Buffer.from("xin chào").toString("base64"))).toBe("xin chào");
+    expect(base64ToUtf8(Buffer.from("xin chào").toString("base64"))).toBe("xin chào");
   });
 });
 

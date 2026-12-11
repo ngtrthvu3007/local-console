@@ -6,6 +6,7 @@ import {
   type Endpoint,
 } from "@aws-sdk/client-elasticache";
 import { Redis } from "ioredis";
+import { chunks, MEBIBYTE } from "@localconsole/core/shared";
 import {
   HTTP_BAD_GATEWAY,
   HTTP_BAD_REQUEST,
@@ -47,7 +48,7 @@ const SCAN_LIMIT_PER_REQUEST = 10_000;
 const SCAN_DONE = "0";
 const COLLECTION_PAGE_SIZE = 100;
 // Strings larger than this only report their size, not their content
-const STRING_VALUE_MAX_BYTES = 1024 * 1024;
+const STRING_VALUE_MAX_BYTES = MEBIBYTE;
 
 const TTL_NO_EXPIRY = -1;
 const TTL_KEY_MISSING = -2;
@@ -70,14 +71,7 @@ interface Address {
 const ttlOrNull = (ttl: number) => (ttl === TTL_NO_EXPIRY ? null : ttl);
 const nextCursor = (cursor: string) => (cursor === SCAN_DONE ? null : cursor);
 
-// [a, 1, b, 2] → [[a, 1], [b, 2]]
-function pairs(flat: string[]): [string, string][] {
-  const result: [string, string][] = [];
-  for (let position = 0; position < flat.length; position += 2) {
-    result.push([flat[position], flat[position + 1]]);
-  }
-  return result;
-}
+const PAIR_SIZE = 2;
 
 const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
 // Saving back a string decoded from binary data would corrupt it, so binary returns null
@@ -270,7 +264,7 @@ export async function readKey(redis: Redis, name: string, cursor: string): Promi
         redis.hlen(name),
         redis.hscan(name, cursor, "COUNT", COLLECTION_PAGE_SIZE),
       ]);
-      const items = pairs(flat).map(([field, value]) => ({ field, value }));
+      const items = chunks(flat, PAIR_SIZE).map(([field, value]) => ({ field, value }));
       return { ...base, kind: "hash", length, items, cursor: nextCursor(next) };
     }
     case "list": {
@@ -293,7 +287,7 @@ export async function readKey(redis: Redis, name: string, cursor: string): Promi
         redis.zcard(name),
         redis.zrange(name, String(offset), String(lastOnPage), "WITHSCORES"),
       ]);
-      const items = pairs(flat).map(([member, score]) => ({ member, score }));
+      const items = chunks(flat, PAIR_SIZE).map(([member, score]) => ({ member, score }));
       return { ...base, kind: "zset", length, items, cursor: nextOffset(length) };
     }
     default:
