@@ -51,7 +51,7 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 | `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                              |
 | both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                           |
 
-If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
+If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
 ## Tools
 
