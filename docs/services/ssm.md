@@ -40,6 +40,16 @@ Create, edit and read the configuration values your apps load at run time. Your 
 - [AWS CloudFormation](./cloudformation): parameters made by a stack link to it; templates can resolve them with <span v-pre>`{{resolve:ssm}}`</span>.
 - [Amazon ECS](./ecs): container secrets that read a parameter link to its page.
 
+## MCP tools
+
+| Tool                   | What it does                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `ssm_read_parameter`   | List parameters, get one with its value, read its versions, or read everything under a path. |
+| `ssm_put_parameter`    | Create a parameter, or update it: only the fields you send change.                           |
+| `ssm_delete_parameter` | Delete parameters and their version history.                                                 |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - A `SecureString` written by Floci before 2.5.0, or with a disabled or pending-deletion key, stays in plain text, so reading it without `WithDecryption` still returns the value. To fix it, write the parameter again with an enabled key.

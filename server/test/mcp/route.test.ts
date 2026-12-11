@@ -200,6 +200,12 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     expect(names).toEqual(["sqs_read_queue", "sqs_peek_message"]);
   });
 
+  it("keeps only ssm_read_parameter with ?services=ssm&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=ssm&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["ssm_read_parameter"]);
+  });
+
   it("keeps s3_presign_object out with read_only, since a PUT URL writes", async () => {
     const response = await modernRpc("tools/list", {}, "?services=s3&read_only=true");
     const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);

@@ -3,14 +3,10 @@ import { z } from "zod";
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
 import { APP_DATA_WARNING, DEFAULT_GROUPS } from "../../src/mcp/constants.ts";
 import { SNS_TOOLS } from "../../src/mcp/tools/sns.ts";
+import { toolKit } from "./toolKit.ts";
 
-const tool = (name: string) => SNS_TOOLS.tools.find((candidate) => candidate.name === name)!;
-const namesWith = (hint: "readOnlyHint" | "destructiveHint") =>
-  SNS_TOOLS.tools.filter((candidate) => candidate.annotations[hint]).map((item) => item.name);
-const messagesOf = (name: string, input: unknown) =>
-  tool(name)
-    .inputSchema.safeParse(input)
-    .error?.issues.map((issue) => issue.message);
+const { tool, namesWith, messagesOf } = toolKit(SNS_TOOLS);
+
 const propertiesOf = (name: string) =>
   (z.toJSONSchema(tool(name).inputSchema, { io: "input" }) as any).properties;
 

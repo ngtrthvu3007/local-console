@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { APP_DATA_WARNING } from "../../src/mcp/constants.ts";
 import { SES_TOOLS } from "../../src/mcp/tools/ses.ts";
+import { toolKit } from "./toolKit.ts";
 
-const tool = (name: string) => SES_TOOLS.tools.find((candidate) => candidate.name === name)!;
-const namesWith = (hint: "readOnlyHint" | "destructiveHint") =>
-  SES_TOOLS.tools.filter((candidate) => candidate.annotations[hint]).map((item) => item.name);
+const { tool, namesWith } = toolKit(SES_TOOLS);
 
 describe("SES tools", () => {
   it("describes the fields of ses_put_event_destination and gives an example", () => {

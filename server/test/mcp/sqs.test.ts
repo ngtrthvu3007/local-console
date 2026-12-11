@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { SQS_TOOLS } from "../../src/mcp/tools/sqs.ts";
+import { toolKit } from "./toolKit.ts";
 
-const tool = (name: string) => SQS_TOOLS.tools.find((candidate) => candidate.name === name)!;
-const namesWith = (hint: "readOnlyHint" | "destructiveHint") =>
-  SQS_TOOLS.tools.filter((candidate) => candidate.annotations[hint]).map((item) => item.name);
-const messagesOf = (name: string, input: unknown) =>
-  tool(name)
-    .inputSchema.safeParse(input)
-    .error?.issues.map((issue) => issue.message);
+const { tool, namesWith, messagesOf } = toolKit(SQS_TOOLS);
 
 describe("SQS tools", () => {
   it("accepts numbers for number fields", () => {

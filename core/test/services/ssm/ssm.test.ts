@@ -1,9 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 import { SSMClient } from "@aws-sdk/client-ssm";
 import { chunks } from "#shared/aws/pagination.ts";
-import { PARAMETER_TYPES, SECURE_STRING, STRING_LIST } from "#services/ssm/constants.ts";
+import { awsManagedAlias } from "#services/kms/keys.ts";
+import {
+  PARAMETER_TYPES,
+  SECURE_STRING,
+  SSM_KEY_SERVICE,
+  STRING_LIST,
+} from "#services/ssm/constants.ts";
+import { parameterFormValues } from "#services/ssm/schemas.ts";
 import { ssmRoutes } from "#services/ssm/paths.ts";
-import { PATH_START_MESSAGE, parameterPathSchema, parameterSchema } from "#services/ssm/schemas.ts";
+import {
+  PATH_START_MESSAGE,
+  VALUE_TOO_LARGE_MESSAGE,
+  parameterPathSchema,
+  parameterSchema,
+} from "#services/ssm/schemas.ts";
 import { getParameterHistory, listParametersByPath } from "#services/ssm/operations/parameters.ts";
 
 const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
@@ -14,7 +26,38 @@ describe("parameter routes", () => {
     expect(ssmRoutes.parameter("/app/dev/db-host")).toBe(
       "/ssm/parameters/detail?name=%2Fapp%2Fdev%2Fdb-host",
     );
+    expect(ssmRoutes.parameter("db-host", "history")).toBe(
+      "/ssm/parameters/detail?name=db-host&tab=history",
+    );
+    expect(ssmRoutes.parameter("db-host", "details")).toBe("/ssm/parameters/detail?name=db-host");
     expect(ssmRoutes.editParameter("db-host")).toBe("/ssm/parameters/edit?name=db-host");
+  });
+});
+
+describe("parameterFormValues", () => {
+  const parameter = { Name: "n", Value: "v", Type: "SecureString" as const };
+
+  it("turns the default key into the empty default option and keeps others", () => {
+    const details = { parameter, description: "d" };
+    expect(
+      parameterFormValues("n", { ...details, keyId: awsManagedAlias(SSM_KEY_SERVICE) }).keyId,
+    ).toBe("");
+    expect(parameterFormValues("n", { ...details, keyId: "alias/mine" })).toEqual({
+      name: "n",
+      description: "d",
+      type: "SecureString",
+      value: "v",
+      keyId: "alias/mine",
+    });
+  });
+
+  it("falls back to String when the type is missing", () => {
+    const form = parameterFormValues("n", {
+      parameter: { Name: "n", Value: "v" },
+      description: "",
+      keyId: "",
+    });
+    expect(form.type).toBe("String");
   });
 });
 
@@ -34,6 +77,14 @@ describe("parameterSchema", () => {
       "alias/aws/ssm",
     );
     expect(parameterSchema(false).safeParse({ ...base, keyId: "k1" }).success).toBe(false);
+  });
+
+  it("limits the value to 4 KB, counted in bytes", () => {
+    const base = { name: "n", description: "", type: "String", keyId: "" };
+    const parse = (value: string) => parameterSchema(false).safeParse({ ...base, value });
+    expect(parse("a".repeat(4096)).success).toBe(true);
+    expect(firstMessage(parse("a".repeat(4097)))).toBe(VALUE_TOO_LARGE_MESSAGE);
+    expect(firstMessage(parse("é".repeat(2049)))).toBe(VALUE_TOO_LARGE_MESSAGE);
   });
 
   it("accepts plain and path names", () => {

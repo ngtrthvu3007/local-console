@@ -51,6 +51,8 @@ const MATCHING_KEY = "in/match.json";
 const BROKEN_PREFIX = "a/";
 const NEXT_PREFIX = "b/";
 const ALL_SERVICES = "?services=all";
+const SSM_QUERY = "?services=ssm";
+const PARAMETER_TOO_LARGE = 4097;
 const SMS_NUMBER = "+15555550100";
 const ORDER_POLICY = '{"type":["order"]}';
 
@@ -1456,6 +1458,97 @@ describe("SNS fan-out", () => {
       await sns("sns_delete_subscription", { subscriptionArn });
     const { items } = await sns("sns_read_topic", { method: "subscriptions", topic });
     expect(items).toEqual([]);
+  });
+});
+
+describe("SSM", () => {
+  const root = `/${uniqueName("mcp-ssm")}`;
+  const plain = `${root}/a`;
+  const secret = `${root}/b`;
+  const missing = `${root}/missing`;
+  const ssm = (name: string, args: object = {}) => data(name, args, SSM_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, SSM_QUERY);
+
+  afterAll(async () => {
+    await call("ssm_delete_parameter", { names: [plain, secret] }, SSM_QUERY);
+  });
+
+  it("creates a String and a SecureString, and reads the secret back decrypted", async () => {
+    expect(await ssm("ssm_put_parameter", { name: plain, value: "one" })).toMatchObject({
+      name: plain,
+      created: true,
+    });
+    await ssm("ssm_put_parameter", {
+      name: secret,
+      type: "SecureString",
+      value: "s3cret",
+      description: "the secret",
+    });
+
+    const read = await ssm("ssm_read_parameter", { method: "get", name: secret });
+    expect(read).toMatchObject({
+      type: "SecureString",
+      value: "s3cret",
+      description: "the secret",
+    });
+    expect(read.arn).toContain(secret);
+  });
+
+  it("refuses a value over 4 KB", async () => {
+    const result = await failing("ssm_put_parameter", {
+      name: plain,
+      value: "a".repeat(PARAMETER_TOO_LARGE),
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("Use at most 4 KB: AWS refuses a bigger value.");
+  });
+
+  it("updates only the value and keeps type and description", async () => {
+    const updated = await ssm("ssm_put_parameter", { name: secret, value: "rotated" });
+    expect(updated).toMatchObject({ created: false, version: 2 });
+
+    expect(await ssm("ssm_read_parameter", { method: "get", name: secret })).toMatchObject({
+      type: "SecureString",
+      value: "rotated",
+      description: "the secret",
+    });
+  });
+
+  it("lists without values, reads history newest first and reads by path", async () => {
+    const { items } = await ssm("ssm_read_parameter", { method: "list", search: root });
+    expect(items.map((item: { name: string }) => item.name).sort()).toEqual([plain, secret]);
+    expect(items.every((item: object) => !("value" in item))).toBe(true);
+
+    const history = await ssm("ssm_read_parameter", { method: "history", name: secret });
+    expect(history.items.map((item: { value: string }) => item.value)).toEqual([
+      "rotated",
+      "s3cret",
+    ]);
+    expect(history.consoleUrl).toContain("tab=history");
+
+    const byPath = await ssm("ssm_read_parameter", { method: "by_path", path: root });
+    expect(byPath.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: plain, value: "one" }),
+        expect.objectContaining({ name: secret, value: "rotated" }),
+      ]),
+    );
+
+    const noSlash = await failing("ssm_read_parameter", {
+      method: "by_path",
+      path: root.slice(1),
+    });
+    expect(noSlash.isError).toBe(true);
+    expect(noSlash.content[0].text).toContain("A path starts with /.");
+  });
+
+  it("deletes parameters and reports a missing one", async () => {
+    const result = await failing("ssm_delete_parameter", { names: [plain, secret, missing] });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(`${missing}: not found`);
+
+    const gone = await failing("ssm_read_parameter", { method: "get", name: plain });
+    expect(gone.isError).toBe(true);
   });
 });
 

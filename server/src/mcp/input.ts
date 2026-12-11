@@ -3,14 +3,26 @@ import { LIST_METHOD, MCP_PAGE_SIZE } from "./constants.ts";
 
 const OFFSET_PATTERN = /^\d+$/;
 
+const limit = z.int().min(1).max(MCP_PAGE_SIZE).optional().describe("Items per page.");
+
 export const pageShape = {
-  limit: z.int().min(1).max(MCP_PAGE_SIZE).optional().describe("Items per page."),
+  limit,
   nextToken: z
     .string()
     .regex(OFFSET_PATTERN, "Use the nextToken of the previous page.")
     .optional()
     .describe("nextToken of the previous page."),
 };
+
+export const awsPageShape = {
+  limit,
+  nextToken: z.string().optional().describe("nextToken of the previous page, sent back as is."),
+};
+
+export const sentFields = <T extends object>(changes: T): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(changes).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
 
 // Read tools are grouped by method: every method except list needs an identifier
 export const requiredUnlessList =

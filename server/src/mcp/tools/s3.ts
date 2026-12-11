@@ -48,10 +48,11 @@ import { errorMessage, FLOCI_ACCOUNT_ID, isNotFoundError } from "@localconsole/c
 import { inBucketQueue } from "../bucketQueue.ts";
 import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_FILE_BYTES } from "../constants.ts";
 import { formInput, pageShape, required, requiredUnlessList } from "../input.ts";
-import { bulkResult, ok, page, truncateText } from "../result.ts";
+import { bulkResult, ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup, UPDATES } from "../tool.ts";
 
 const ACCESS_DENIED_ERROR = "AccessDenied";
+const FILE_LABEL = "File";
 
 const bucketName = z.string().trim().min(1, "Enter a bucket name.").describe("Bucket name.");
 const objectKey = z.string().min(1, "Enter an object key.").describe("Full object key.");
@@ -93,9 +94,6 @@ const kmsKeyNeedsSseKms =
         message: `Set encryption to ${sseKms} to use kmsKeyId.`,
       });
   };
-
-const fileTooLarge = (consoleUrl: string) =>
-  new Error(`File is too large for MCP, use the console: ${consoleUrl}`);
 
 interface Paging {
   limit?: number;
@@ -270,7 +268,7 @@ const getObject = defineTool({
       const file = { key, contentType: head.ContentType, size };
       const kind = previewKind(key, head.ContentType, size);
       const isText = kind === "text" || kind === "json";
-      if (!isText && size > MCP_MAX_FILE_BYTES) throw fileTooLarge(objectUrl);
+      if (!isText && size > MCP_MAX_FILE_BYTES) throw tooLargeForMcp(FILE_LABEL, objectUrl);
 
       const bytes = await s3.getObjectBytes(bucket, key, versionId);
       if (!isText) return ok({ ...file, base64: Buffer.from(bytes).toString("base64") }, objectUrl);
@@ -327,7 +325,7 @@ const putObject = defineTool({
   handler: async ({ bucket, key, contentBase64, contentType, encryption, kmsKeyId }, context) => {
     const body = Uint8Array.fromBase64(contentBase64);
     if (body.byteLength > MCP_MAX_FILE_BYTES)
-      throw fileTooLarge(context.consoleUrl(s3Routes.upload(bucket)));
+      throw tooLargeForMcp(FILE_LABEL, context.consoleUrl(s3Routes.upload(bucket)));
 
     const { VersionId, ETag } = await context.services.s3.putObject(bucket, {
       key,

@@ -56,6 +56,9 @@ export function bulkResult(
     : ok({ count: result.count }, consoleUrl);
 }
 
+export const tooLargeForMcp = (what: string, consoleUrl: string) =>
+  new Error(`${what} is too large for MCP, use the console: ${consoleUrl}`);
+
 export function truncateText(text: string, max = MCP_MAX_TEXT_CHARS) {
   return text.length > max
     ? { text: text.slice(0, max), truncated: true }
