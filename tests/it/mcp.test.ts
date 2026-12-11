@@ -175,7 +175,7 @@ describe("tools/list", () => {
   });
 
   it("refuses a write tool that read_only=true left out", async () => {
-    const result = await call("sqs_delete_queue", { names: ["x"] }, "?read_only=true");
+    const result = await call("sqs_delete_queue", { queues: ["x"] }, "?read_only=true");
     expect(result.isError).toBe(true);
   });
 });
@@ -183,7 +183,8 @@ describe("tools/list", () => {
 describe("floci", () => {
   it("reads Floci status", async () => {
     const status = await data("floci_read_status");
-    expect(status.services.sqs).toBeDefined();
+    expect(status.services).toBeUndefined();
+    expect(status.runningServices).toBeGreaterThan(0);
     for (const group of ["sqs", "ses", "s3", "lambda", "sns"])
       expect(status.groups[group]).toBe("running");
     expect(status.consoleUrl).toBe(`${CONSOLE_URL}/`);
@@ -194,17 +195,19 @@ describe("SQS lifecycle", () => {
   const name = uniqueName("mcp");
   const sqs = () => new SQSClient(viaConsole(region));
 
-  afterAll(() => call("sqs_delete_queue", { names: [name] }));
+  const afterLegacy: string[] = [];
+
+  afterAll(() => call("sqs_delete_queue", { queues: [name, ...afterLegacy] }));
 
   it("creates a queue and returns the same queue the console reads", async () => {
-    const created = await data("sqs_create_queue", { name });
+    const created = await data("sqs_create_queue", { queue: name });
     expect(created.consoleUrl).toBe(`${CONSOLE_URL}/sqs/queues/${name}`);
 
     const { QueueUrl } = await sqs().send(new GetQueueUrlCommand({ QueueName: name }));
     const { Attributes } = await sqs().send(
       new GetQueueAttributesCommand({ QueueUrl, AttributeNames: ["All"] }),
     );
-    const queue = await data("sqs_read_queue", { method: "get", name });
+    const queue = await data("sqs_read_queue", { method: "get", queue: name });
     expect(queue).toMatchObject({
       name,
       url: QueueUrl,
@@ -217,33 +220,48 @@ describe("SQS lifecycle", () => {
   it("sends, peeks, polls and deletes a message", async () => {
     const { messageId } = await data("sqs_send_message", { queue: name, body: "hello from mcp" });
     const peeked = await data("sqs_peek_message", { queue: name });
-    expect(peeked.items.map((message: { MessageId: string }) => message.MessageId)).toContain(
+    expect(peeked.items.map((message: { messageId: string }) => message.messageId)).toContain(
       messageId,
     );
 
     const { messages } = await data("sqs_poll_message", { queue: name });
-    expect(messages[0]).toMatchObject({ MessageId: messageId, Body: "hello from mcp" });
+    expect(messages[0]).toMatchObject({ messageId, body: "hello from mcp" });
     const deleted = await data("sqs_delete_message", {
       queue: name,
-      messages: [{ MessageId: messageId, ReceiptHandle: messages[0].ReceiptHandle }],
+      messages: [{ messageId, receiptHandle: messages[0].receiptHandle }],
     });
     expect(deleted.count).toBe(1);
   });
 
   it("updates settings, purges and deletes the queue", async () => {
     const updated = await data("sqs_update_queue", {
-      name,
+      queue: name,
       settings: { visibilityTimeout: 45 },
     });
     expect(updated.settings.visibilityTimeout).toBe(45);
 
     await data("sqs_send_message", { queue: name, body: "to purge" });
-    await data("sqs_purge_queue", { name });
-    await data("sqs_delete_queue", { names: [name] });
+    await data("sqs_purge_queue", { queue: name });
+    await data("sqs_delete_queue", { queues: [name] });
 
-    const missing = await call("sqs_read_queue", { method: "get", name });
+    const missing = await call("sqs_read_queue", { method: "get", queue: name });
     expect(missing.isError).toBe(true);
     expect(missing.content[0].text).toMatch(/does not exist/i);
+  });
+
+  it("answers created: false for a queue that exists, and keeps the old input names working", async () => {
+    const legacy = uniqueName("mcp");
+    afterLegacy.push(legacy);
+
+    expect(await data("sqs_create_queue", { name: legacy })).toMatchObject({ created: true });
+    const again = await data("sqs_create_queue", { queue: legacy });
+    expect(again).toMatchObject({ created: false, name: legacy });
+    expect(again.message).toContain("already exists; its settings were not changed");
+
+    const queue = await data("sqs_read_queue", { method: "get", name: legacy });
+    expect(queue.name).toBe(legacy);
+    await data("sqs_purge_queue", { name: legacy });
+    expect((await data("sqs_delete_queue", { names: [legacy] })).count).toBe(1);
   });
 });
 
@@ -259,9 +277,9 @@ describe("SES lifecycle", () => {
   });
 
   it("reads a long email an app sent, cut with a link to the console", async () => {
-    await data("ses_create_identity", { email: sender });
-    const identity = await data("ses_read_identity", { method: "get", name: sender });
-    expect(identity.IdentityName).toBe(sender);
+    await data("ses_create_identity", { identity: sender });
+    const identity = await data("ses_read_identity", { method: "get", identity: sender });
+    expect(identity.identity).toBe(sender);
 
     await ses().send(
       new SendEmailCommand({
@@ -278,7 +296,7 @@ describe("SES lifecycle", () => {
 
     const list = await data("ses_read_email", { method: "list", search: sender });
     expect(list.items).toHaveLength(1);
-    const id = list.items[0].Id;
+    const id = list.items[0].id;
     expect(list.items[0]).not.toHaveProperty("Body");
 
     const email = await data("ses_read_email", { method: "get", id });
@@ -292,11 +310,23 @@ describe("SES lifecycle", () => {
   });
 
   it("says when an identity doesn't exist, then deletes the real one", async () => {
-    const missing = await call("ses_read_identity", { method: "get", name: "nobody@example.com" });
+    const missing = await call("ses_read_identity", {
+      method: "get",
+      identity: "nobody@example.com",
+    });
     expect(missing.isError).toBe(true);
     expect(missing.content[0].text).toContain("doesn't exist");
 
-    expect((await data("ses_delete_identity", { names: [sender] })).count).toBe(1);
+    expect((await data("ses_delete_identity", { identities: [sender] })).count).toBe(1);
+  });
+
+  it("keeps the old input names working", async () => {
+    const legacy = `${uniqueName("mcp")}@example.com`;
+
+    await data("ses_create_identity", { email: legacy });
+    const identity = await data("ses_read_identity", { method: "get", name: legacy });
+    expect(identity.identity).toBe(legacy);
+    expect((await data("ses_delete_identity", { names: [legacy] })).count).toBe(1);
   });
 });
 
@@ -311,17 +341,17 @@ describe("S3 lifecycle", () => {
 
   afterAll(async () => {
     await call("s3_delete_bucket", { bucket, emptyFirst: true });
-    await call("sqs_delete_queue", { names: [queue] });
+    await call("sqs_delete_queue", { queues: [queue] });
   });
 
   it("runs the S3 → SQS loop", async () => {
-    await data("s3_create_bucket", { name: bucket });
-    await data("sqs_create_queue", { name: queue });
-    queueArn = (await data("sqs_read_queue", { method: "get", name: queue })).arn;
+    await data("s3_create_bucket", { bucket });
+    await data("sqs_create_queue", { queue });
+    queueArn = (await data("sqs_read_queue", { method: "get", queue })).arn;
     ({ id: ruleId } = await data("s3_create_notification", {
       bucket,
       destination: "sqs",
-      arn: queueArn,
+      target: queue,
     }));
     expect(ruleId).not.toBe(queueArn);
     await data("s3_put_object", {
@@ -335,8 +365,8 @@ describe("S3 lifecycle", () => {
       .poll(
         async () =>
           (await data("sqs_peek_message", { queue })).items.some(
-            (message: { Body: string }) =>
-              message.Body.includes("ObjectCreated:Put") && message.Body.includes("in/order.json"),
+            (message: { body: string }) =>
+              message.body.includes("ObjectCreated:Put") && message.body.includes("in/order.json"),
           ),
         { timeout: POLL_TIMEOUT_MS },
       )
@@ -413,7 +443,7 @@ describe("S3 lifecycle", () => {
     const result = await call("s3_create_notification", {
       bucket,
       destination: "sqs",
-      arn: queueArn,
+      target: queueArn,
     });
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toMatch(/Overlaps/);
@@ -452,17 +482,17 @@ describe("S3 notification filter", () => {
 
   afterAll(async () => {
     await call("s3_delete_bucket", { bucket, emptyFirst: true });
-    await call("sqs_delete_queue", { names: [queue] });
+    await call("sqs_delete_queue", { queues: [queue] });
   });
 
   it("keeps a key that misses the prefix or the suffix out of the queue", async () => {
-    await data("s3_create_bucket", { name: bucket });
-    await data("sqs_create_queue", { name: queue });
-    const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
+    await data("s3_create_bucket", { bucket });
+    await data("sqs_create_queue", { queue });
+    const { arn } = await data("sqs_read_queue", { method: "get", queue });
     await data("s3_create_notification", {
       bucket,
       destination: "sqs",
-      arn,
+      target: arn,
       prefix: FILTER_PREFIX,
       suffix: FILTER_SUFFIX,
     });
@@ -475,7 +505,7 @@ describe("S3 notification filter", () => {
 
     const bodies = async (): Promise<string[]> =>
       (await data("sqs_peek_message", { queue })).items.map(
-        (message: { Body: string }) => message.Body,
+        (message: { body: string }) => message.body,
       );
     await expect
       .poll(async () => (await bodies()).some((body) => body.includes(MATCHING_KEY)), {
@@ -496,27 +526,27 @@ describe("S3 notification with a missing target", () => {
 
   afterAll(async () => {
     await call("s3_delete_bucket", { bucket, emptyFirst: true });
-    for (const name of [queue, nextQueue]) await call("sqs_delete_queue", { names: [name] });
+    for (const name of [queue, nextQueue]) await call("sqs_delete_queue", { queues: [name] });
   });
 
   it("refuses a new rule until the broken rule is deleted", async () => {
-    await data("s3_create_bucket", { name: bucket });
-    await data("sqs_create_queue", { name: queue });
-    await data("sqs_create_queue", { name: nextQueue });
-    const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
-    const next = await data("sqs_read_queue", { method: "get", name: nextQueue });
+    await data("s3_create_bucket", { bucket });
+    await data("sqs_create_queue", { queue });
+    await data("sqs_create_queue", { queue: nextQueue });
+    const { arn } = await data("sqs_read_queue", { method: "get", queue });
+    const next = await data("sqs_read_queue", { method: "get", queue: nextQueue });
     const { id } = await data("s3_create_notification", {
       bucket,
       destination: "sqs",
-      arn,
+      target: arn,
       prefix: BROKEN_PREFIX,
     });
-    await data("sqs_delete_queue", { names: [queue] });
+    await data("sqs_delete_queue", { queues: [queue] });
 
     const refused = await call("s3_create_notification", {
       bucket,
       destination: "sqs",
-      arn: next.arn,
+      target: next.arn,
       prefix: NEXT_PREFIX,
     });
     expect(refused.isError).toBe(true);
@@ -528,7 +558,7 @@ describe("S3 notification with a missing target", () => {
     await data("s3_create_notification", {
       bucket,
       destination: "sqs",
-      arn: next.arn,
+      target: next.arn,
       prefix: NEXT_PREFIX,
     });
   });
@@ -543,7 +573,7 @@ describe("S3 versioning", () => {
   });
 
   it("enables versioning, keeps two versions and suspends", async () => {
-    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_bucket", { bucket });
     await data("s3_update_bucket", { bucket, versioning: { status: "Enabled" } });
     expect((await data("s3_read_bucket", { method: "get", bucket })).versioning).toBe("Enabled");
 
@@ -607,8 +637,8 @@ export const handler = async (event) => {
       source,
       timeout: FUNCTION_TIMEOUT_SECONDS,
     });
-    await data("s3_create_bucket", { name: bucket });
-    await data("s3_create_notification", { bucket, destination: "lambda", arn });
+    await data("s3_create_bucket", { bucket });
+    await data("s3_create_notification", { bucket, destination: "lambda", target: arn });
     await data("s3_put_object", {
       bucket,
       key: objectKey,
@@ -634,13 +664,13 @@ describe("S3 create folder", () => {
   });
 
   it("creates a folder that the listing shows and refuses a bad name", async () => {
-    await data("s3_create_bucket", { name: bucket });
-    const created = await data("s3_create_folder", { bucket, prefix: "in/", name: "2026" });
+    await data("s3_create_bucket", { bucket });
+    const created = await data("s3_create_folder", { bucket, prefix: "in/", folder: "2026" });
     expect(created.key).toBe("in/2026/");
     const listing = await data("s3_read_object", { method: "list", bucket, prefix: "in/" });
     expect(listing.items).toHaveLength(1);
 
-    const refused = await call("s3_create_folder", { bucket, name: "a/b" });
+    const refused = await call("s3_create_folder", { bucket, folder: "a/b" });
     expect(refused.isError).toBe(true);
     expect(refused.content[0].text).toContain(`Names can't contain "/".`);
   });
@@ -656,7 +686,7 @@ describe("S3 object update", () => {
   });
 
   it("updates tags, then contentType and metadata, one without losing the other", async () => {
-    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_bucket", { bucket });
     await data("s3_put_object", {
       bucket,
       key,
@@ -668,27 +698,27 @@ describe("S3 object update", () => {
     await data("s3_update_object", { bucket, key, tags: [{ key: "env", value: "dev" }] });
     expect(await read()).toMatchObject({
       tags: [{ key: "env", value: "dev" }],
-      ContentType: "text/plain",
+      contentType: "text/plain",
     });
 
     await data("s3_update_object", { bucket, key, metadata: [{ key: "Owner", value: "qa" }] });
     expect(await read()).toMatchObject({
-      ContentType: "text/plain",
-      Metadata: { owner: "qa" },
+      contentType: "text/plain",
+      metadata: { owner: "qa" },
       tags: [{ key: "env", value: "dev" }],
     });
 
     await data("s3_update_object", { bucket, key, contentType: "application/json" });
     expect(await read()).toMatchObject({
-      ContentType: "application/json",
-      Metadata: { owner: "qa" },
+      contentType: "application/json",
+      metadata: { owner: "qa" },
     });
     expect(await data("s3_get_object", { bucket, key })).toMatchObject({ text: body });
 
     await data("s3_update_object", { bucket, key, metadata: [] });
     const cleared = await read();
-    expect(cleared.Metadata).toEqual({});
-    expect(cleared.ContentType).toBe("application/json");
+    expect(cleared.metadata).toBeUndefined();
+    expect(cleared.contentType).toBe("application/json");
 
     const refused = await call("s3_update_object", { bucket, key });
     expect(refused.isError).toBe(true);
@@ -713,8 +743,8 @@ describe("S3 transfer", () => {
   const transfer = (args: object) => call("s3_transfer_object", { bucket, ...args });
 
   beforeAll(async () => {
-    await data("s3_create_bucket", { name: bucket });
-    await data("s3_create_bucket", { name: otherBucket });
+    await data("s3_create_bucket", { bucket });
+    await data("s3_create_bucket", { bucket: otherBucket });
     await put(bucket, "src/a.txt");
     await put(bucket, "src/dir/b.txt");
   });
@@ -817,17 +847,16 @@ describe("S3 lifecycle rules", () => {
   });
 
   it("creates a rule, refuses its name again, then deletes it", async () => {
-    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_bucket", { bucket });
 
     expect(await data("s3_create_lifecycle_rule", rule)).toMatchObject({ id: rule.id });
     expect(await readRules()).toEqual([
-      expect.objectContaining({
-        ID: rule.id,
-        Status: "Enabled",
-        Filter: { Prefix: rule.prefix },
-        Expiration: expect.objectContaining({ Days: 1 }),
+      {
+        id: rule.id,
+        status: "Enabled",
+        prefix: rule.prefix,
         actions: ["Expire current versions after 1 day"],
-      }),
+      },
     ]);
 
     const duplicate = await call("s3_create_lifecycle_rule", { ...rule, abortDays: "7" });
@@ -853,15 +882,15 @@ describe("S3 restore version", () => {
   });
 
   it("restores the first version so get returns its body", async () => {
-    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_bucket", { bucket });
     await data("s3_update_bucket", { bucket, versioning: { status: "Enabled" } });
     await put("v1");
     await put("v2");
     const history = await data("s3_read_object", { method: "history", bucket, key });
     expect(history.items).toHaveLength(2);
-    const first = history.items.find((row: { IsLatest: boolean }) => !row.IsLatest);
+    const first = history.items.find((row: { isLatest: boolean }) => !row.isLatest);
 
-    await data("s3_restore_version", { bucket, key, versionId: first.VersionId });
+    await data("s3_restore_version", { bucket, key, versionId: first.versionId });
     expect(await data("s3_get_object", { bucket, key })).toMatchObject({ text: "v1" });
 
     const after = await data("s3_read_object", { method: "history", bucket, key });
@@ -880,17 +909,17 @@ describe("S3 EventBridge toggle", () => {
 
   afterAll(async () => {
     await call("s3_delete_bucket", { bucket, emptyFirst: true });
-    await call("sqs_delete_queue", { names: [queue] });
+    await call("sqs_delete_queue", { queues: [queue] });
   });
 
   it("turns EventBridge on and off and keeps the existing rule", async () => {
-    await data("s3_create_bucket", { name: bucket });
-    await data("sqs_create_queue", { name: queue });
-    const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
+    await data("s3_create_bucket", { bucket });
+    await data("sqs_create_queue", { queue });
+    const { arn } = await data("sqs_read_queue", { method: "get", queue });
     await data("s3_create_notification", {
       bucket,
       destination: "sqs",
-      arn,
+      target: arn,
       id: "keep",
       prefix: FILTER_PREFIX,
       suffix: FILTER_SUFFIX,
@@ -916,7 +945,7 @@ describe("S3 CORS", () => {
   });
 
   it("sets, reads back, gets a preflight answer from Floci and clears", async () => {
-    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_bucket", { bucket });
     const updated = await data("s3_update_bucket", { bucket, cors });
     expect(updated.consoleUrl).toBe(`${CONSOLE_URL}/s3/buckets/${bucket}?tab=permissions`);
     expect(await readCors()).toMatchObject(cors);
@@ -952,7 +981,7 @@ describe("S3 bucket tags and policy", () => {
   });
 
   it("sets and removes tags", async () => {
-    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_bucket", { bucket });
     const tags = [{ key: "env", value: "dev" }];
     expect(await data("s3_update_bucket", { bucket, tags })).toMatchObject({ tags });
     expect(await data("s3_read_bucket", { method: "get", bucket })).toMatchObject({ tags });
@@ -962,10 +991,10 @@ describe("S3 bucket tags and policy", () => {
 
   it("sets and deletes the policy", async () => {
     const updated = await data("s3_update_bucket", { bucket, policy });
-    expect(JSON.parse(updated.policy)).toEqual(policy);
+    expect(updated.policy).toEqual(policy);
     expect(updated.consoleUrl).toBe(`${CONSOLE_URL}/s3/buckets/${bucket}?tab=permissions`);
     const saved = await data("s3_read_bucket", { method: "policy", bucket });
-    expect(JSON.stringify(saved)).toContain("s3:GetObject");
+    expect(saved.policy).toEqual(policy);
     expect(await data("s3_update_bucket", { bucket, policy: null })).toMatchObject({
       policy: null,
     });
@@ -999,7 +1028,7 @@ describe("S3 pre-signed URLs", () => {
   });
 
   it("downloads with a GET URL", async () => {
-    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_bucket", { bucket });
     await data("s3_put_object", { bucket, key: "a.txt", contentBase64: "YQ==" });
     const signed = await data("s3_presign_object", { bucket, key: "a.txt" });
     expect(signed).toMatchObject({ method: "GET", expiresIn: 3600 });
@@ -1034,7 +1063,7 @@ describe("S3 empty bucket and multipart uploads", () => {
   });
 
   it("deletes every version and delete marker and keeps the bucket", async () => {
-    await data("s3_create_bucket", { name: bucket });
+    await data("s3_create_bucket", { bucket });
     await data("s3_update_bucket", { bucket, versioning: { status: "Enabled" } });
     await data("s3_put_object", { bucket, key, contentBase64: "djE=" });
     await data("s3_put_object", { bucket, key, contentBase64: "djI=" });
@@ -1077,12 +1106,12 @@ describe("Lambda", () => {
 };
 `;
   const read = (method: string, extra: object = {}) =>
-    data("lambda_read_function", { method, name, ...extra });
+    data("lambda_read_function", { method, function: name, ...extra });
   const triggers = async () =>
     (await read("triggers")).triggers as { id: string; source: string; mapping?: any }[];
 
   afterAll(async () => {
-    await call("sqs_delete_queue", { names: [queue] });
+    await call("sqs_delete_queue", { queues: [queue] });
     await call("s3_delete_bucket", { bucket, emptyFirst: true });
     await new DynamoDBClient(viaConsole(region))
       .send(new DeleteTableCommand({ TableName: table }))
@@ -1098,9 +1127,12 @@ describe("Lambda", () => {
   });
 
   it("creates a function once and reads it", async () => {
-    const created = await data("lambda_create_function", { name, environment: { STAGE: "it" } });
+    const created = await data("lambda_create_function", {
+      function: name,
+      environment: { STAGE: "it" },
+    });
     expect(created.consoleUrl).toBe(`${CONSOLE_URL}/lambda/functions/${name}`);
-    const again = await call("lambda_create_function", { name });
+    const again = await call("lambda_create_function", { function: name });
     expect(again.isError).toBe(true);
     expect(again.content[0].text).toContain(`A function named ${name} already exists.`);
 
@@ -1123,7 +1155,10 @@ describe("Lambda", () => {
   });
 
   it("invokes with a template and finds the log line", async () => {
-    const result = await data("lambda_invoke_function", { name, template: "Hello world" });
+    const result = await data("lambda_invoke_function", {
+      function: name,
+      template: "Hello world",
+    });
     expect(result).toMatchObject({ status: "succeeded" });
     expect(result.durationMs).toBeGreaterThanOrEqual(0);
     expect(result.response).toContain("Hello from Lambda!");
@@ -1134,23 +1169,30 @@ describe("Lambda", () => {
       return items.length ? items : undefined;
     });
     expect(line[0].message).toContain("value1");
+    expect(new Date(line[0].timestamp).toISOString()).toBe(line[0].timestamp);
     const errors = await read("logs", { filterPattern: "value1", errorsOnly: true });
     expect(errors.items).toEqual([]);
   });
 
   it("deploys new code and refuses unknown or too large files", async () => {
-    const deployed = await data("lambda_deploy_code", { name, files: { "index.mjs": v2Code } });
+    const deployed = await data("lambda_deploy_code", {
+      function: name,
+      files: { "index.mjs": v2Code },
+    });
     expect(deployed.deployed).toEqual(["index.mjs"]);
     await waitFor("new code", async () => {
-      const { response } = await data("lambda_invoke_function", { name, payload: "{}" });
+      const { response } = await data("lambda_invoke_function", { function: name, payload: "{}" });
       return response.includes("v2") ? true : undefined;
     });
 
-    const missing = await call("lambda_deploy_code", { name, files: { "nope.mjs": "x" } });
+    const missing = await call("lambda_deploy_code", {
+      function: name,
+      files: { "nope.mjs": "x" },
+    });
     expect(missing.isError).toBe(true);
     expect(missing.content[0].text).toContain("nope.mjs");
     const big = await call("lambda_deploy_code", {
-      name,
+      function: name,
       files: { "index.mjs": "x".repeat(MAX_TEXT_CHARS + 1) },
     });
     expect(big.isError).toBe(true);
@@ -1160,44 +1202,47 @@ describe("Lambda", () => {
 
   it("cuts a long response and leaves out parsedBody", async () => {
     const payload = JSON.stringify({ echo: "x".repeat(MAX_TEXT_CHARS) });
-    const result = await data("lambda_invoke_function", { name, payload });
+    const result = await data("lambda_invoke_function", { function: name, payload });
     expect(result).toMatchObject({ status: "succeeded", truncated: true });
     expect(result.response).toHaveLength(MAX_TEXT_CHARS);
     expect(result).not.toHaveProperty("parsedBody");
   });
 
   it("updates configuration, environment and async invocation", async () => {
-    await data("lambda_update_function", { name, general: { memory: 256 } });
+    await data("lambda_update_function", { function: name, general: { memory: 256 } });
     const { configuration } = await read("get");
     expect(configuration).toMatchObject({ MemorySize: 256, Timeout: 3 });
 
-    await data("lambda_update_function", { name, environment: { A: "1" } });
+    await data("lambda_update_function", { function: name, environment: { A: "1" } });
     expect((await read("get")).configuration.Environment.Variables).toEqual({ A: "1" });
 
-    await data("lambda_update_function", { name, asyncInvocation: { retryAttempts: 0 } });
+    await data("lambda_update_function", { function: name, asyncInvocation: { retryAttempts: 0 } });
     expect((await read("get")).asyncInvocation).toMatchObject({ MaximumRetryAttempts: 0 });
-    await data("lambda_update_function", { name, asyncInvocation: null });
+    await data("lambda_update_function", { function: name, asyncInvocation: null });
     expect((await read("get")).asyncInvocation).toBeNull();
   });
 
   it("invokes async and links to Monitor", async () => {
-    const result = await data("lambda_invoke_function", { name, invocationType: "async" });
+    const result = await data("lambda_invoke_function", {
+      function: name,
+      invocationType: "async",
+    });
     expect(result.status).toBe("accepted");
     expect(result.consoleUrl).toBe(`${CONSOLE_URL}/lambda/functions/${name}?tab=monitor`);
   });
 
   it("adds, edits and deletes an SQS trigger", async () => {
-    const { arn } = await data("sqs_create_queue", { name: queue });
+    const { arn } = await data("sqs_create_queue", { queue });
     const added = await data("lambda_add_trigger", {
-      functionName: name,
+      function: name,
       source: "sqs",
-      queueArn: arn,
+      queue,
     });
     expect(added.id).toMatch(/^mapping:/);
     const twice = await call("lambda_add_trigger", {
-      functionName: name,
+      function: name,
       source: "sqs",
-      queueArn: arn,
+      queue: arn,
     });
     expect(twice.content[0].text).toContain("Already has a trigger for this source");
     expect((await triggers())[0].mapping.BatchSize).toBe(10);
@@ -1209,7 +1254,7 @@ describe("Lambda", () => {
     });
 
     await data("lambda_update_trigger", {
-      functionName: name,
+      function: name,
       id: added.id,
       batchSize: 5,
       enabled: false,
@@ -1219,28 +1264,28 @@ describe("Lambda", () => {
     expect(row.mapping.State).toMatch(/^Disabl/);
 
     const wrong = await call("lambda_delete_trigger", {
-      functionName: uniqueName("mcp-other"),
+      function: uniqueName("mcp-other"),
       id: added.id,
     });
     expect(wrong.content[0].text).toBe(`Trigger ${added.id} not found; read the triggers again.`);
     expect(await triggers()).toHaveLength(1);
 
-    await data("lambda_delete_trigger", { functionName: name, id: added.id });
+    await data("lambda_delete_trigger", { function: name, id: added.id.replace(/^mapping:/, "") });
     expect(await triggers()).toEqual([]);
   });
 
   it("adds an S3 trigger next to another notification on the same bucket", async () => {
-    const { arn: queueArn } = await data("sqs_read_queue", { method: "get", name: queue });
-    await data("s3_create_bucket", { name: bucket });
+    const { arn: queueArn } = await data("sqs_read_queue", { method: "get", queue });
+    await data("s3_create_bucket", { bucket });
     const [trigger, notification] = await Promise.all([
-      call("lambda_add_trigger", { functionName: name, source: "s3", bucket, prefix: "a/" }),
+      call("lambda_add_trigger", { function: name, source: "s3", bucket, prefix: "a/" }),
       call("s3_create_notification", {
         bucket,
         id: "to-queue",
         events: ["s3:ObjectCreated:*"],
         prefix: "b/",
         destination: "sqs",
-        arn: queueArn,
+        target: queueArn,
       }),
     ]);
     expect(trigger.isError, trigger.content[0].text).toBeFalsy();
@@ -1249,13 +1294,13 @@ describe("Lambda", () => {
       2,
     );
 
-    const stale = await call("lambda_delete_trigger", { functionName: name, id: `s3:${bucket}:9` });
+    const stale = await call("lambda_delete_trigger", { function: name, id: `s3:${bucket}:9` });
     expect(stale.content[0].text).toBe(
       `Trigger s3:${bucket}:9 not found; read the triggers again.`,
     );
 
     const s3Row = (await triggers()).find((row) => row.source === "s3")!;
-    await data("lambda_delete_trigger", { functionName: name, id: s3Row.id });
+    await data("lambda_delete_trigger", { function: name, id: s3Row.id });
     const { rules } = await data("s3_read_bucket", { method: "notifications", bucket });
     expect(rules).toEqual([expect.objectContaining({ id: "to-queue" })]);
   });
@@ -1270,7 +1315,7 @@ describe("Lambda", () => {
       }),
     );
     const result = await call("lambda_add_trigger", {
-      functionName: name,
+      function: name,
       source: "dynamodb",
       table,
     });
@@ -1278,23 +1323,21 @@ describe("Lambda", () => {
   });
 
   it("deletes the trigger a deleted function kept", async () => {
-    await data("lambda_create_function", { name: orphan });
-    const { arn } = await data("sqs_read_queue", { method: "get", name: queue });
+    await data("lambda_create_function", { function: orphan });
+    const { arn } = await data("sqs_read_queue", { method: "get", queue });
     const { id } = await data("lambda_add_trigger", {
-      functionName: orphan,
+      function: orphan,
       source: "sqs",
-      queueArn: arn,
+      queue: arn,
     });
-    await data("lambda_delete_function", { names: [orphan], deleteTriggers: false });
+    await data("lambda_delete_function", { functions: [orphan], deleteTriggers: false });
 
-    await data("lambda_delete_trigger", { functionName: orphan, id });
-    expect((await data("sqs_read_queue", { method: "triggers", name: queue })).triggers).toEqual(
-      [],
-    );
+    await data("lambda_delete_trigger", { function: orphan, id });
+    expect((await data("sqs_read_queue", { method: "triggers", queue })).triggers).toEqual([]);
   });
 
   it("deletes the function with its log group", async () => {
-    expect(await data("lambda_delete_function", { names: [name] })).toMatchObject({ count: 1 });
+    expect(await data("lambda_delete_function", { functions: [name] })).toMatchObject({ count: 1 });
     const { logGroups = [] } = await logs().send(
       new DescribeLogGroupsCommand({ logGroupNamePrefix: `/aws/lambda/${name}` }),
     );
@@ -1313,11 +1356,11 @@ describe("SNS topics and SMS", () => {
   });
 
   it("creates a topic once and lists it", async () => {
-    const created = await sns("sns_create_topic", { name: topic });
+    const created = await sns("sns_create_topic", { topic });
     expect(created).toMatchObject({ name: topic, fifo: false });
     expect(created.consoleUrl).toBe(`${CONSOLE_URL}/sns/topics/${topic}`);
 
-    const again = await call("sns_create_topic", { name: topic }, ALL_SERVICES);
+    const again = await call("sns_create_topic", { topic }, ALL_SERVICES);
     expect(again.isError).toBe(true);
     expect(again.content[0].text).toBe(topicExistsMessage(topic));
 
@@ -1326,10 +1369,10 @@ describe("SNS topics and SMS", () => {
   });
 
   it("asks for a message group ID on a FIFO topic", async () => {
-    await sns("sns_create_topic", { name: fifoTopic, type: "fifo" });
+    await sns("sns_create_topic", { topic: fifoTopic, type: "fifo" });
     const result = await call(
       "sns_publish_message",
-      { topic: fifoTopic, body: "hi" },
+      { topic: fifoTopic, message: "hi" },
       ALL_SERVICES,
     );
     expect(result.isError).toBe(true);
@@ -1340,7 +1383,9 @@ describe("SNS topics and SMS", () => {
     const message = uniqueName("sms");
     await sns("sns_publish_sms", { phoneNumber: SMS_NUMBER, message });
     const { items } = await sns("sns_read_sms", { search: message });
-    expect(items).toEqual([expect.objectContaining({ PhoneNumber: SMS_NUMBER, Message: message })]);
+    expect(items).toEqual([
+      expect.objectContaining({ phoneNumber: SMS_NUMBER, message, sentAt: expect.any(String) }),
+    ]);
   });
 
   it("deletes a topic and reports a missing one", async () => {
@@ -1363,25 +1408,22 @@ describe("SNS fan-out", () => {
 
   const bodies = async (queue: string): Promise<string> =>
     (await data("sqs_peek_message", { queue })).items
-      .map((message: { Body: string }) => message.Body)
+      .map((message: { body: string }) => message.body)
       .join("\n");
-
-  const queueArn = async (name: string) =>
-    (await data("sqs_read_queue", { method: "get", name })).arn as string;
 
   afterAll(async () => {
     await call("s3_delete_bucket", { bucket, emptyFirst: true });
     for (const name of [topic, fifoTopic])
       await call("sns_delete_topic", { topic: name }, ALL_SERVICES);
-    await call("sqs_delete_queue", { names: [audit, auditAll] });
+    await call("sqs_delete_queue", { queues: [audit, auditAll] });
   });
 
   it("delivers only the messages the filter policy matches", async () => {
-    await sns("sns_create_topic", { name: topic });
-    await data("sqs_create_queue", { name: audit });
+    await sns("sns_create_topic", { topic });
+    await data("sqs_create_queue", { queue: audit });
     const created = await sns("sns_create_subscription", {
       topic,
-      queueArn: await queueArn(audit),
+      queue: audit,
       filterPolicy: ORDER_POLICY,
     });
     auditSubscription = created.subscriptionArn;
@@ -1390,7 +1432,7 @@ describe("SNS fan-out", () => {
     for (const type of ["order", "other"])
       await sns("sns_publish_message", {
         topic,
-        body: `${type}-body`,
+        message: `${type}-body`,
         attributes: [{ name: "type", type: "String", value: type }],
       });
 
@@ -1408,19 +1450,21 @@ describe("SNS fan-out", () => {
     expect(updated.rawDelivery).toBe(true);
 
     const { items } = await sns("sns_read_topic", { method: "subscriptions", topic });
-    const subscription = items.find((item: { arn: string }) => item.arn === auditSubscription);
+    const subscription = items.find(
+      (item: { subscriptionArn: string }) => item.subscriptionArn === auditSubscription,
+    );
     expect(subscription.rawDelivery).toBe(true);
     expect(JSON.parse(subscription.filterPolicy)).toEqual(JSON.parse(ORDER_POLICY));
   });
 
   it("refuses the targets AWS refuses and warns about localhost", async () => {
-    await sns("sns_create_topic", { name: fifoTopic, type: "fifo" });
+    await sns("sns_create_topic", { topic: fifoTopic, type: "fifo" });
     const toLambda = await call(
       "sns_create_subscription",
       {
         topic: fifoTopic,
         protocol: "lambda",
-        functionArn: `arn:aws:lambda:${region}:${ACCOUNT_ID}:function:none`,
+        function: `arn:aws:lambda:${region}:${ACCOUNT_ID}:function:none`,
       },
       ALL_SERVICES,
     );
@@ -1428,7 +1472,7 @@ describe("SNS fan-out", () => {
 
     const toFifoQueue = await call(
       "sns_create_subscription",
-      { topic, queueArn: `arn:aws:sqs:${region}:${ACCOUNT_ID}:none.fifo` },
+      { topic, queue: `arn:aws:sqs:${region}:${ACCOUNT_ID}:none.fifo` },
       ALL_SERVICES,
     );
     expect(toFifoQueue.content[0].text).toBe(FIFO_QUEUE_NEEDS_FIFO_TOPIC);
@@ -1443,10 +1487,9 @@ describe("SNS fan-out", () => {
   });
 
   it("sends S3 events through the topic to the queue without a filter", async () => {
-    await data("sqs_create_queue", { name: auditAll });
-    auditAllSubscription = (
-      await sns("sns_create_subscription", { topic, queueArn: await queueArn(auditAll) })
-    ).subscriptionArn;
+    await data("sqs_create_queue", { queue: auditAll });
+    auditAllSubscription = (await sns("sns_create_subscription", { topic, queue: auditAll }))
+      .subscriptionArn;
 
     const scopeOnly = await call(
       "sns_update_subscription",
@@ -1455,9 +1498,8 @@ describe("SNS fan-out", () => {
     );
     expect(scopeOnly.content[0].text).toBe(FILTER_SCOPE_NEEDS_POLICY);
 
-    const { arn } = await sns("sns_read_topic", { method: "get", topic });
-    await data("s3_create_bucket", { name: bucket });
-    await data("s3_create_notification", { bucket, destination: "sns", arn });
+    await data("s3_create_bucket", { bucket });
+    await data("s3_create_notification", { bucket, destination: "sns", target: topic });
     await data("s3_put_object", {
       bucket,
       key: MATCHING_KEY,
@@ -1489,22 +1531,22 @@ describe("SSM", () => {
   const failing = (name: string, args: object = {}) => call(name, args, SSM_QUERY);
 
   afterAll(async () => {
-    await call("ssm_delete_parameter", { names: [plain, secret] }, SSM_QUERY);
+    await call("ssm_delete_parameter", { parameters: [plain, secret] }, SSM_QUERY);
   });
 
   it("creates a String and a SecureString, and reads the secret back decrypted", async () => {
-    expect(await ssm("ssm_put_parameter", { name: plain, value: "one" })).toMatchObject({
-      name: plain,
+    expect(await ssm("ssm_put_parameter", { parameter: plain, value: "one" })).toMatchObject({
+      parameter: plain,
       created: true,
     });
     await ssm("ssm_put_parameter", {
-      name: secret,
+      parameter: secret,
       type: "SecureString",
       value: "s3cret",
       description: "the secret",
     });
 
-    const read = await ssm("ssm_read_parameter", { method: "get", name: secret });
+    const read = await ssm("ssm_read_parameter", { method: "get", parameter: secret });
     expect(read).toMatchObject({
       type: "SecureString",
       value: "s3cret",
@@ -1515,7 +1557,7 @@ describe("SSM", () => {
 
   it("refuses a value over 4 KB", async () => {
     const result = await failing("ssm_put_parameter", {
-      name: plain,
+      parameter: plain,
       value: "a".repeat(PARAMETER_TOO_LARGE),
     });
     expect(result.isError).toBe(true);
@@ -1523,10 +1565,10 @@ describe("SSM", () => {
   });
 
   it("updates only the value and keeps type and description", async () => {
-    const updated = await ssm("ssm_put_parameter", { name: secret, value: "rotated" });
+    const updated = await ssm("ssm_put_parameter", { parameter: secret, value: "rotated" });
     expect(updated).toMatchObject({ created: false, version: 2 });
 
-    expect(await ssm("ssm_read_parameter", { method: "get", name: secret })).toMatchObject({
+    expect(await ssm("ssm_read_parameter", { method: "get", parameter: secret })).toMatchObject({
       type: "SecureString",
       value: "rotated",
       description: "the secret",
@@ -1538,7 +1580,7 @@ describe("SSM", () => {
     expect(items.map((item: { name: string }) => item.name).sort()).toEqual([plain, secret]);
     expect(items.every((item: object) => !("value" in item))).toBe(true);
 
-    const history = await ssm("ssm_read_parameter", { method: "history", name: secret });
+    const history = await ssm("ssm_read_parameter", { method: "history", parameter: secret });
     expect(history.items.map((item: { value: string }) => item.value)).toEqual([
       "rotated",
       "s3cret",
@@ -1562,11 +1604,11 @@ describe("SSM", () => {
   });
 
   it("deletes parameters and reports a missing one", async () => {
-    const result = await failing("ssm_delete_parameter", { names: [plain, secret, missing] });
+    const result = await failing("ssm_delete_parameter", { parameters: [plain, secret, missing] });
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe(`${missing}: not found`);
+    expect(result.structuredContent?.failures).toEqual([`${missing}: not found`]);
 
-    const gone = await failing("ssm_read_parameter", { method: "get", name: plain });
+    const gone = await failing("ssm_read_parameter", { method: "get", parameter: plain });
     expect(gone.isError).toBe(true);
   });
 });
@@ -1610,16 +1652,21 @@ describe("Logs", () => {
 
     const got = await logs("logs_read_log_group", { method: "get", group });
     expect(got).toMatchObject({ name: group });
+    expect(new Date(got.creationTime).toISOString()).toBe(got.creationTime);
     expect(got).not.toHaveProperty("retentionInDays");
 
     const streams = await logs("logs_read_log_group", { method: "streams", group });
     expect(streams.items.map((item: { name: string }) => item.name)).toEqual([stream]);
+    expect(new Date(streams.items[0].lastEventTimestamp).toISOString()).toBe(
+      streams.items[0].lastEventTimestamp,
+    );
   });
 
   it("pages a stream backward until it runs out of events", async () => {
     const first = await readStream();
     expect(first.items).toHaveLength(PAGE_SIZE);
     expect(first.items[0].message).toBe(`event ${STREAM_EVENTS - 1}`);
+    expect(new Date(first.items[0].timestamp).toISOString()).toBe(first.items[0].timestamp);
     expect(first.nextToken).toBeTruthy();
 
     const second = await readStream(first.nextToken);
@@ -1664,19 +1711,19 @@ export const handler = async (event) => {
     (await logs("logs_read_log_group", { method: "subscription_filters", group })).items;
 
   afterAll(async () => {
-    await call("logs_delete_log_group", { names: [group, `/aws/lambda/${fn}`] }, LOGS_QUERY);
+    await call("logs_delete_log_group", { groups: [group, `/aws/lambda/${fn}`] }, LOGS_QUERY);
     await lambda()
       .send(new DeleteFunctionCommand({ FunctionName: fn }))
       .catch(() => {});
   });
 
   it("creates a group with retention, changes it, and refuses a retention AWS refuses", async () => {
-    const refused = await failing("logs_create_log_group", { name: group, retention: 2 });
+    const refused = await failing("logs_create_log_group", { group, retention: 2 });
     expect(refused.isError).toBe(true);
     expect(refused.content[0].text).toContain("Choose a retention period.");
 
-    expect(await logs("logs_create_log_group", { name: group, retention: 7 })).toMatchObject({
-      name: group,
+    expect(await logs("logs_create_log_group", { group, retention: 7 })).toMatchObject({
+      group,
     });
     expect(await logs("logs_read_log_group", { method: "get", group })).toMatchObject({
       retentionInDays: 7,
@@ -1721,7 +1768,7 @@ export const handler = async (event) => {
 
     const created = await logs("logs_put_subscription_filter", {
       group,
-      name: filter,
+      filter,
       filterPattern: "nothing-matches-this",
       destinationArn: arn,
     });
@@ -1729,7 +1776,7 @@ export const handler = async (event) => {
 
     const changed = await logs("logs_put_subscription_filter", {
       group,
-      name: filter,
+      filter,
       filterPattern: "ERROR",
     });
     expect(changed).toMatchObject({ created: false, filterPattern: "ERROR", destinationArn: arn });
@@ -1751,14 +1798,14 @@ export const handler = async (event) => {
   it("deletes filters and groups, reporting a name that does not exist", async () => {
     const missingFilter = await failing("logs_delete_subscription_filter", {
       group,
-      names: ["no-such-filter", filter],
+      filters: ["no-such-filter", filter],
     });
     expect(missingFilter.isError).toBe(true);
     expect(missingFilter.content[0].text).toContain("no-such-filter");
     expect(await filters()).toEqual([]);
 
     const missingGroup = await failing("logs_delete_log_group", {
-      names: [`${group}-missing`, group],
+      groups: [`${group}-missing`, group],
     });
     expect(missingGroup.isError).toBe(true);
     expect(missingGroup.content[0].text).toContain(`${group}-missing`);
@@ -1789,7 +1836,7 @@ describe("Step Functions", () => {
   const read = (args: object) => machines("stepfunctions_read_execution", args);
   const finished = (executionArn: string) =>
     waitFor("execution to finish", async () => {
-      const execution = await read({ method: "get", executionArn });
+      const execution = await read({ method: "get", execution: executionArn });
       return execution.status === "RUNNING" ? undefined : execution;
     });
   let executionArn: string;
@@ -1853,10 +1900,10 @@ describe("Step Functions", () => {
 
   it("starts a run and shows its steps, with the branches under their parent", async () => {
     const started = await machines("stepfunctions_start_execution", { stateMachine: flow, input });
-    executionArn = started.executionArn;
+    executionArn = started.execution;
     expect(await finished(executionArn)).toMatchObject({ status: "SUCCEEDED", input });
 
-    const { items } = await read({ method: "steps", executionArn });
+    const { items } = await read({ method: "steps", execution: executionArn });
     const names = items.map((item: { name: string }) => item.name);
     expect(names.slice(0, 2)).toEqual(["Prepare", "Invoke"]);
     const fan = items.find((item: { name: string }) => item.name === "Fan");
@@ -1871,14 +1918,14 @@ describe("Step Functions", () => {
     ).toBeGreaterThan(names.indexOf("Fan"));
 
     const invoke = items.find((item: { name: string }) => item.name === "Invoke");
-    const step = await read({ method: "step", executionArn, stepId: invoke.id });
+    const step = await read({ method: "step", execution: executionArn, stepId: invoke.id });
     expect(JSON.parse(step.parameters)).toMatchObject({ Payload: { orderId: "42" } });
   });
 
   it("runs again with the same input, and refuses input with fromExecution or over 256 KB", async () => {
     const again = await machines("stepfunctions_start_execution", { fromExecution: executionArn });
     expect(again.stateMachine).toBe(flow);
-    expect(await read({ method: "get", executionArn: again.executionArn })).toMatchObject({
+    expect(await read({ method: "get", execution: again.execution })).toMatchObject({
       input,
     });
 
@@ -1898,20 +1945,20 @@ describe("Step Functions", () => {
   });
 
   it("stops a running execution once, then says it isn't running", async () => {
-    const { executionArn: running } = await machines("stepfunctions_start_execution", {
+    const { execution: running } = await machines("stepfunctions_start_execution", {
       stateMachine: waiter,
     });
-    expect(await read({ method: "get", executionArn: running })).toMatchObject({
+    expect(await read({ method: "get", execution: running })).toMatchObject({
       status: "RUNNING",
     });
 
-    await machines("stepfunctions_stop_execution", { executionArn: running });
-    const again = await failing("stepfunctions_stop_execution", { executionArn: running });
+    await machines("stepfunctions_stop_execution", { execution: running });
+    const again = await failing("stepfunctions_stop_execution", { execution: running });
     expect(again.isError).toBe(true);
     expect(again.content[0].text).toMatch(/isn't running \(ABORTED\)\.$/);
 
     const { items } = await read({ method: "list", stateMachine: waiter, status: "ABORTED" });
-    expect(items.map((item: { executionArn: string }) => item.executionArn)).toEqual([running]);
+    expect(items.map((item: { execution: string }) => item.execution)).toEqual([running]);
   });
 });
 
@@ -1920,7 +1967,7 @@ describe("DocumentDB", () => {
   const docdb = (name: string, args: object = {}) => data(name, args, DOCDB_QUERY);
 
   afterAll(async () => {
-    await call("docdb_delete_cluster", { identifiers: [cluster] }, DOCDB_QUERY);
+    await call("docdb_delete_cluster", { clusters: [cluster] }, DOCDB_QUERY);
   });
 
   it(
@@ -1928,11 +1975,11 @@ describe("DocumentDB", () => {
     async () => {
       expect(
         await docdb("docdb_create_cluster", {
-          identifier: cluster,
+          cluster,
           username: "admin1",
           password: "secret999",
         }),
-      ).toMatchObject({ id: cluster });
+      ).toMatchObject({ cluster });
 
       const ready = await waitFor(
         "cluster available",
@@ -1950,7 +1997,7 @@ describe("DocumentDB", () => {
       const listed = await docdb("docdb_read_cluster", { method: "list" });
       expect(listed.items.map((item: { id: string }) => item.id)).toContain(cluster);
 
-      expect(await docdb("docdb_delete_cluster", { identifiers: [cluster] })).toMatchObject({
+      expect(await docdb("docdb_delete_cluster", { clusters: [cluster] })).toMatchObject({
         count: 1,
       });
       const missing = await call("docdb_read_cluster", { method: "get", cluster }, DOCDB_QUERY);
@@ -1973,11 +2020,11 @@ describe("CloudFormation", () => {
 
   afterAll(async () => {
     for (const name of [stack, broken])
-      await call("cloudformation_delete_stack", { name }, CFN_QUERY);
+      await call("cloudformation_delete_stack", { stack: name }, CFN_QUERY);
   });
 
   it("deploys, reads, finds the owner of a resource and deletes", async () => {
-    expect(await cfn("cloudformation_deploy_stack", { name: stack })).toMatchObject({
+    expect(await cfn("cloudformation_deploy_stack", { stack })).toMatchObject({
       created: true,
       changed: true,
     });
@@ -1994,11 +2041,11 @@ describe("CloudFormation", () => {
 
     const { template } = await cfn("cloudformation_read_stack", { method: "template", stack });
     expect(template).toContain("AWS::SQS::Queue");
-    expect(await cfn("cloudformation_deploy_stack", { name: stack, template })).toMatchObject({
+    expect(await cfn("cloudformation_deploy_stack", { stack: stack, template })).toMatchObject({
       created: false,
       changed: false,
     });
-    const noTemplate = await call("cloudformation_deploy_stack", { name: stack }, CFN_QUERY);
+    const noTemplate = await call("cloudformation_deploy_stack", { stack }, CFN_QUERY);
     expect(noTemplate.isError).toBe(true);
 
     const queueName = queue.physicalId.split("/").at(-1);
@@ -2028,12 +2075,12 @@ describe("CloudFormation", () => {
       },
     });
     expect(
-      await cfn("cloudformation_deploy_stack", { name: stack, template: withBroker }),
+      await cfn("cloudformation_deploy_stack", { stack: stack, template: withBroker }),
     ).toMatchObject({ created: false, changed: true });
     const updated = await settled(stack);
     expect(updated.stubbed).toEqual([{ logicalId: "Broker", type: "AWS::AmazonMQ::Broker" }]);
 
-    expect(await cfn("cloudformation_delete_stack", { name: stack })).toMatchObject({
+    expect(await cfn("cloudformation_delete_stack", { stack })).toMatchObject({
       deleted: stack,
     });
   });
@@ -2041,7 +2088,7 @@ describe("CloudFormation", () => {
   it("keeps the failed events of a stack whose template is wrong", async () => {
     const bad =
       "Resources:\n  Q:\n    Type: AWS::SQS::Queue\n    Properties:\n      QueueName: notfifo\n      FifoQueue: true\n";
-    await cfn("cloudformation_deploy_stack", { name: broken, template: bad });
+    await cfn("cloudformation_deploy_stack", { stack: broken, template: bad });
     await settled(broken);
     const { items } = await cfn("cloudformation_read_stack", {
       method: "events",
@@ -2057,7 +2104,7 @@ describe("CloudFormation", () => {
 describe("2026-07-28 client", () => {
   const queue = uniqueName("mcp-modern");
 
-  afterAll(() => call("sqs_delete_queue", { names: [queue] }));
+  afterAll(() => call("sqs_delete_queue", { queues: [queue] }));
 
   it("discovers the server and lists the default tools", async () => {
     const discovered = await modernRpc("server/discover");
@@ -2069,17 +2116,15 @@ describe("2026-07-28 client", () => {
   });
 
   it("creates, writes, reads and deletes through the tools", async () => {
-    await modernData("sqs_create_queue", { name: queue });
+    await modernData("sqs_create_queue", { queue });
     const { messageId } = await modernData("sqs_send_message", { queue, body: "modern" });
     const peeked = await modernData("sqs_peek_message", { queue });
-    expect(peeked.items).toEqual([
-      expect.objectContaining({ MessageId: messageId, Body: "modern" }),
-    ]);
+    expect(peeked.items).toEqual([expect.objectContaining({ messageId, body: "modern" })]);
 
-    await modernData("sqs_delete_queue", { names: [queue] });
+    await modernData("sqs_delete_queue", { queues: [queue] });
     const { result } = await modernRpc("tools/call", {
       name: "sqs_read_queue",
-      arguments: { method: "get", name: queue },
+      arguments: { method: "get", queue },
     });
     expect(result.isError).toBe(true);
   });

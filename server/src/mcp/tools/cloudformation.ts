@@ -93,7 +93,7 @@ const resourceRow =
 const readStack = defineTool({
   name: "cloudformation_read_stack",
   description:
-    "Reads CloudFormation stacks, also the ones cdk deploy or sam deploy made. method list: every stack with its status; get: one stack with its outputs, the resources Floci stubbed (created nothing for them) and, when deleting failed, why; events: newest first, failuresOnly keeps the failed ones (childStack names a nested stack to read next); resources: physical IDs with a console link; template: the deployed template as is; owner: which stack made the resource with this physical ID (a queue URL or name, function name, bucket name…). Changing or deleting by hand a resource a stack made leaves the stack out of step and can make its deletion fail: change the template and deploy it again instead.",
+    "Reads CloudFormation stacks, also those made by cdk deploy or sam deploy. method list: stacks with status; get: outputs, the resources Floci stubbed (created nothing for them) and, when deleting failed, why; events: newest first, failuresOnly keeps failed ones (childStack names a nested stack to read next); resources: physical IDs with a console link; template: the deployed template; owner: the stack that made the resource with this physical ID (queue URL or name, function name…). Changing or deleting a stack's resource by hand leaves the stack out of step and can make its deletion fail: change the template and deploy again.",
   inputSchema: z
     .object({
       method: z.enum([
@@ -104,16 +104,14 @@ const readStack = defineTool({
         TEMPLATE_METHOD,
         OWNER_METHOD,
       ]),
-      stack: stackName
-        .optional()
-        .describe("Stack name. Required for get, events, resources and template."),
+      stack: stackName.optional().describe("Required except for list and owner."),
       failuresOnly: z.boolean().default(false).describe("events: keep only failed events."),
       physicalId: z
         .string()
         .trim()
         .min(1)
         .optional()
-        .describe("owner: physical ID of the resource, like a queue URL or a bucket name."),
+        .describe("owner: physical ID, like a queue URL or bucket name."),
       ...pageShape,
     })
     .superRefine(({ method, stack, physicalId }, context) => {
@@ -234,16 +232,16 @@ const readStack = defineTool({
 
 const deployStack = defineTool({
   name: "cloudformation_deploy_stack",
-  description: `Creates a stack, or updates it from a whole new template (YAML or JSON), like Create stack and Edit template in the console. Resources left out of the template are deleted. A new stack without template gets a sample SQS queue. Templates up to ${MCP_MAX_TEXT_CHARS} characters: deploy bigger CDK or SAM apps with cdk deploy or sam deploy and read them here. Parameters can't be passed, so a template whose parameters have no default fails. Stacks made by CDK can't be updated here. ${EDIT_TEMPLATE_NOTE} The stack may still be in progress when this returns: read it with cloudformation_read_stack method get until it settles, and check stubbed for resource types Floci doesn't create.`,
+  description: `Creates a stack, or updates it from a whole new template (YAML or JSON). Resources left out of the template are deleted. A new stack without template gets a sample SQS queue. Templates up to ${MCP_MAX_TEXT_CHARS} characters; deploy bigger apps with cdk deploy or sam deploy. Parameters can't be passed: a template whose parameters lack defaults fails. Stacks made by CDK can't be updated here. ${EDIT_TEMPLATE_NOTE} The stack may still be in progress on return: read it with cloudformation_read_stack method get until it settles, and check stubbed for types Floci doesn't create.`,
   inputSchema: z.strictObject({
-    name: stackName,
+    stack: stackName,
     template: z
       .string()
       .optional()
       .describe("Whole template, YAML or JSON. Required to update an existing stack."),
   }),
   annotations: DESTROYS,
-  handler: async ({ name, template }, context) => {
+  handler: async ({ stack: name, template }, context) => {
     const { cloudformation } = context.services;
     const url = stackUrl(context, name);
     if (template !== undefined) textOrTooLarge(template, url);
@@ -274,7 +272,7 @@ const deployStack = defineTool({
 
     return ok(
       {
-        name,
+        stack: name,
         created: !editing,
         changed,
         status: StackStatus,
@@ -295,10 +293,10 @@ const failureLine = (failure: {
 const deleteStack = defineTool({
   name: "cloudformation_delete_stack",
   description:
-    "Deletes a stack with the resources it made, like Delete in the console, and waits until it is gone (up to a minute). If Floci can't delete some resources the stack ends DELETE_FAILED and the error says which and why.",
-  inputSchema: z.strictObject({ name: stackName }),
+    "Deletes a stack with its resources and waits until it is gone (up to a minute). If Floci can't delete some, the stack ends DELETE_FAILED and the error says which and why.",
+  inputSchema: z.strictObject({ stack: stackName }),
   annotations: DESTROYS,
-  handler: async ({ name }, context) => {
+  handler: async ({ stack: name }, context) => {
     const { cloudformation } = context.services;
     try {
       await cloudformation.deleteStack(name);

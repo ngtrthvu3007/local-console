@@ -68,13 +68,13 @@ describe("input rules", () => {
     ]);
   });
 
-  it("needs executionArn for get, steps and step, and stepId for step", () => {
+  it("needs execution for get, steps and step, and stepId for step", () => {
     for (const method of ["get", "steps", "step"])
       expect(messagesOf("stepfunctions_read_execution", { method })).toContain(
-        `Enter executionArn for method "${method}".`,
+        `Enter execution for method "${method}".`,
       );
     expect(
-      messagesOf("stepfunctions_read_execution", { method: "step", executionArn: EXECUTION_ARN }),
+      messagesOf("stepfunctions_read_execution", { method: "step", execution: EXECUTION_ARN }),
     ).toEqual(['Enter stepId for method "step".']);
   });
 
@@ -198,14 +198,14 @@ describe("stepfunctions_read_execution", () => {
 
     expect(calls).toEqual([[MACHINE_ARN, "ABORTED"]]);
     expect(result.structuredContent?.items).toEqual([
-      { name: "run-1", executionArn: EXECUTION_ARN, status: "ABORTED" },
+      { name: "run-1", execution: EXECUTION_ARN, status: "ABORTED" },
     ]);
   });
 
   it("gets an execution with its input and a truncated output", async () => {
     const result = await run(
       "stepfunctions_read_execution",
-      { method: "get", executionArn: EXECUTION_ARN },
+      { method: "get", execution: EXECUTION_ARN },
       {
         getExecution: async () => ({
           name: "run-1",
@@ -230,7 +230,7 @@ describe("stepfunctions_read_execution", () => {
   it("fails when the input is too large for MCP", async () => {
     const result = await run(
       "stepfunctions_read_execution",
-      { method: "get", executionArn: EXECUTION_ARN },
+      { method: "get", execution: EXECUTION_ARN },
       {
         getExecution: async () => ({
           name: "run-1",
@@ -246,7 +246,7 @@ describe("stepfunctions_read_execution", () => {
   it("flattens the steps, parents before children, with parentId and branch labels", async () => {
     const result = await run(
       "stepfunctions_read_execution",
-      { method: "steps", executionArn: EXECUTION_ARN },
+      { method: "steps", execution: EXECUTION_ARN },
       nestedService,
     );
     const items = result.structuredContent?.items as {
@@ -265,7 +265,7 @@ describe("stepfunctions_read_execution", () => {
   it("opens one step with its payloads, and refuses an unknown step", async () => {
     const steps = await run(
       "stepfunctions_read_execution",
-      { method: "steps", executionArn: EXECUTION_ARN },
+      { method: "steps", execution: EXECUTION_ARN },
       nestedService,
     );
     const inner = (steps.structuredContent?.items as { id: string; name: string }[]).find(
@@ -273,7 +273,7 @@ describe("stepfunctions_read_execution", () => {
     )!;
     const opened = await run(
       "stepfunctions_read_execution",
-      { method: "step", executionArn: EXECUTION_ARN, stepId: inner.id },
+      { method: "step", execution: EXECUTION_ARN, stepId: inner.id },
       nestedService,
     );
 
@@ -283,7 +283,7 @@ describe("stepfunctions_read_execution", () => {
 
     const missing = await run(
       "stepfunctions_read_execution",
-      { method: "step", executionArn: EXECUTION_ARN, stepId: "nope" },
+      { method: "step", execution: EXECUTION_ARN, stepId: "nope" },
       nestedService,
     );
     expect(missing.isError).toBe(true);
@@ -306,14 +306,14 @@ describe("stepfunctions_start_execution", () => {
     );
 
     expect(calls).toEqual([[MACHINE_ARN, { name: "", input: "{}" }]]);
-    expect(result.structuredContent).toMatchObject({ executionArn: EXECUTION_ARN });
+    expect(result.structuredContent).toMatchObject({ execution: EXECUTION_ARN });
   });
 
   it("runs again on the state machine of an execution with the same input", async () => {
     const calls: unknown[][] = [];
     await run(
       "stepfunctions_start_execution",
-      { fromExecution: EXECUTION_ARN, name: "again" },
+      { fromExecution: EXECUTION_ARN, execution: "again" },
       {
         getExecution: async () => ({ name: "run-1", input: '{"n":1}' }),
         startExecution: async (...args: unknown[]) => {
@@ -345,7 +345,7 @@ describe("stepfunctions_stop_execution", () => {
     const stops: unknown[][] = [];
     const result = await run(
       "stepfunctions_stop_execution",
-      { executionArn: EXECUTION_ARN },
+      { execution: EXECUTION_ARN },
       {
         getExecution: async () => ({ name: "run-1", status: "RUNNING" }),
         stopExecution: async (...args: unknown[]) => stops.push(args),
@@ -353,14 +353,14 @@ describe("stepfunctions_stop_execution", () => {
     );
 
     expect(stops).toEqual([[EXECUTION_ARN]]);
-    expect(result.structuredContent).toMatchObject({ executionArn: EXECUTION_ARN });
+    expect(result.structuredContent).toMatchObject({ execution: EXECUTION_ARN });
   });
 
   it("refuses one that is not running, without calling StopExecution", async () => {
     const stops: unknown[][] = [];
     const result = await run(
       "stepfunctions_stop_execution",
-      { executionArn: EXECUTION_ARN },
+      { execution: EXECUTION_ARN },
       {
         getExecution: async () => ({ name: "run-1", status: "ABORTED" }),
         stopExecution: async (...args: unknown[]) => stops.push(args),

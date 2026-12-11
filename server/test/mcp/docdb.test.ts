@@ -89,7 +89,7 @@ describe("DocumentDB tools", () => {
     const created: unknown[] = [];
     const result = await run(
       "docdb_create_cluster",
-      { identifier: "catalog", username: "admin1", password: "secret999" },
+      { cluster: "catalog", username: "admin1", password: "secret999" },
       {
         createCluster: async (values: unknown) => {
           created.push(values);
@@ -109,13 +109,13 @@ describe("DocumentDB tools", () => {
       },
     ]);
     expect(result.structuredContent).toEqual({
-      id: "catalog",
+      cluster: "catalog",
       consoleUrl: "/docdb/clusters/catalog",
     });
   });
 
   it("takes instanceCount as a number and refuses what the form refuses", () => {
-    const base = { identifier: "catalog", username: "admin1", password: "secret999" };
+    const base = { cluster: "catalog", username: "admin1", password: "secret999" };
     expect(messagesOf("docdb_create_cluster", { ...base, instanceCount: 2 })).toBeUndefined();
     expect(messagesOf("docdb_create_cluster", { ...base, password: "secret@99" })).toEqual([
       PASSWORD_RULE,
@@ -126,7 +126,7 @@ describe("DocumentDB tools", () => {
   it("returns the instances that failed while the cluster stays", async () => {
     const result = await run(
       "docdb_create_cluster",
-      { identifier: "catalog", username: "admin1", password: "secret999", instanceCount: 2 },
+      { cluster: "catalog", username: "admin1", password: "secret999", instanceCount: 2 },
       {
         createCluster: async () => ({ id: "catalog", count: 1, failures: ["catalog-2: boom"] }),
       },
@@ -146,11 +146,11 @@ describe("DocumentDB tools", () => {
       },
     };
 
-    const ok = await run("docdb_delete_cluster", { identifiers: ["catalog"] }, docdb);
+    const ok = await run("docdb_delete_cluster", { clusters: ["catalog"] }, docdb);
     expect(ok.structuredContent).toMatchObject({ count: 1 });
     expect(deleted).toEqual([CLUSTER]);
 
-    const unknown = await run("docdb_delete_cluster", { identifiers: ["catalog", "nope"] }, docdb);
+    const unknown = await run("docdb_delete_cluster", { clusters: ["catalog", "nope"] }, docdb);
     expect(unknown.isError).toBe(true);
     expect(unknown.content[0].text).toBe("Cluster nope not found.");
     expect(deleted).toHaveLength(1);

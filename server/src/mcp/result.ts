@@ -51,9 +51,12 @@ export function bulkResult(
   result: { count: number; failures: string[] },
   consoleUrl: string,
 ): CallToolResult {
-  return result.failures.length
-    ? textResult(result.failures.join("\n"), true)
-    : ok({ count: result.count }, consoleUrl);
+  const body = ok(
+    { count: result.count, ...(result.failures.length && { failures: result.failures }) },
+    consoleUrl,
+  );
+
+  return result.failures.length ? { ...body, isError: true } : body;
 }
 
 export const tooLargeForMcp = (what: string, consoleUrl: string) =>

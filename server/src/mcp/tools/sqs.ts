@@ -1,4 +1,5 @@
 import type { Message } from "@aws-sdk/client-sqs";
+import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
 import { z } from "zod";
 import {
   CREATE_QUEUE_DEFAULTS,
@@ -6,17 +7,29 @@ import {
   deadLetterSchema,
   kiBToBytes,
   MAX_RECEIVE_COUNT,
+  MESSAGE_ATTRIBUTES,
+  messageAttributeText,
   QUEUE_TABS,
   QUEUE_TRIGGER_DEFAULTS,
   queueSettingsSchema,
   queueTriggerSchema,
   type QueueTab,
+  receiveCountOf,
   sendMessageSchema,
   SQS_SERVICE_ID,
   sqsRoutes,
 } from "@localconsole/core/sqs";
-import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
-import { formInput, pageShape, required, requiredUnlessList } from "../input.ts";
+import { functionNameOfMapping } from "@localconsole/core/lambda";
+import { APP_DATA_WARNING, LIST_METHOD, MAPPING_PREFIX } from "../constants.ts";
+import {
+  epochMsToIso,
+  formInput,
+  pageShape,
+  renamedFormInput,
+  required,
+  requiredUnlessList,
+  withAliases,
+} from "../input.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -28,31 +41,62 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const queueName = z.string().trim().min(1, "Enter a queue name.").describe("Queue name.");
+const QUEUE_ALIASES = { name: "queue" };
+const QUEUE_EXISTS_MESSAGE = "already exists; its settings were not changed.";
+
+const queueName = z.string().trim().min(1, "Enter a queue name.");
 const byQueue = z.object({ queue: queueName });
 
 const queueUrl = ({ consoleUrl }: ToolContext, name: string, tab?: QueueTab) =>
   consoleUrl(sqsRoutes.queue(name, tab));
 
+const mappingId = (uuid?: string) => `${MAPPING_PREFIX}${uuid}`;
+
 // Long bodies are cut at MCP_MAX_TEXT_CHARS, with truncated so the agent knows to open the console for the rest
-const withShortBody = (message: Message) => {
+const messageView = (message: Message, withReceiptHandle: boolean) => {
   const { text, truncated } = truncateText(message.Body ?? "");
-  return { ...message, Body: text, ...(truncated && { truncated }) };
+  const sent = message.Attributes?.[MESSAGE_ATTRIBUTES.sent];
+  const attributes = Object.fromEntries(
+    Object.entries(message.MessageAttributes ?? {}).map(([key, value]) => [
+      key,
+      messageAttributeText(value),
+    ]),
+  );
+
+  return {
+    messageId: message.MessageId,
+    body: text,
+    ...(truncated && { truncated }),
+    ...(withReceiptHandle && { receiptHandle: message.ReceiptHandle }),
+    ...(Object.keys(attributes).length && { attributes }),
+    receiveCount: receiveCountOf(message),
+    ...(sent && { sentAt: epochMsToIso(Number(sent)) }),
+  };
 };
+
+const triggerView = (mapping: EventSourceMappingConfiguration) => ({
+  id: mappingId(mapping.UUID),
+  function: functionNameOfMapping(mapping),
+  state: mapping.State,
+  batchSize: mapping.BatchSize,
+});
 
 const readQueue = defineTool({
   name: "sqs_read_queue",
   description:
-    "Reads SQS queues. method list: every queue with message counts and settings; get: one queue; dlq_sources: queues that use this queue as their dead-letter queue; triggers: Lambda functions triggered by this queue.",
-  inputSchema: z
-    .object({
-      method: z.enum([LIST_METHOD, "get", "dlq_sources", "triggers"]),
-      name: z.string().trim().optional().describe("Queue name. Required unless method is list."),
-      ...pageShape,
-    })
-    .superRefine(requiredUnlessList("name")),
+    "Reads SQS queues. method list: queues with message counts and settings; get: one queue; dlq_sources: queues that use it as dead-letter queue; triggers: Lambda functions it triggers.",
+  inputSchema: withAliases(
+    z
+      .object({
+        method: z.enum([LIST_METHOD, "get", "dlq_sources", "triggers"]),
+        queue: z.string().trim().optional().describe("Queue name. Required unless method is list."),
+        ...pageShape,
+      })
+      .superRefine(requiredUnlessList("queue")),
+    QUEUE_ALIASES,
+  ),
   annotations: READ_ONLY,
-  handler: async ({ method, name, limit, nextToken }, context) => {
+  handler: async ({ method, queue: name, limit, nextToken }, context) => {
     const { sqs } = context.services;
     if (method === LIST_METHOD)
       return ok(
@@ -60,13 +104,13 @@ const readQueue = defineTool({
         context.consoleUrl(sqsRoutes.queues),
       );
 
-    const queue = await sqs.getQueue(required(name, "name"));
+    const queue = await sqs.getQueue(required(name, "queue"));
     if (method === "get") return ok(queue, queueUrl(context, queue.name));
     if (method === "dlq_sources")
       return ok({ sources: await sqs.listDeadLetterSources(queue) }, queueUrl(context, queue.name));
 
     return ok(
-      { triggers: await sqs.listTriggers(queue) },
+      { triggers: (await sqs.listTriggers(queue)).map(triggerView) },
       queueUrl(context, queue.name, QUEUE_TABS.triggers),
     );
   },
@@ -74,7 +118,7 @@ const readQueue = defineTool({
 
 const peekMessage = defineTool({
   name: "sqs_peek_message",
-  description: `Lists the messages in an SQS queue, including in-flight ones, without receiving them (visibility and receive count stay the same). Use it to check what an app sent. ${APP_DATA_WARNING}`,
+  description: `Lists the messages in an SQS queue, including in-flight ones, without receiving them (visibility and receive count stay the same). ${APP_DATA_WARNING}`,
   inputSchema: byQueue.extend(pageShape),
   annotations: READ_ONLY,
   handler: async ({ queue, limit, nextToken }, context) => {
@@ -82,41 +126,70 @@ const peekMessage = defineTool({
     const target = await sqs.getQueue(queue);
     const { items, ...rest } = page(await sqs.peekMessages(target), limit, nextToken);
 
-    return ok({ ...rest, items: items.map(withShortBody) }, queueUrl(context, target.name));
+    return ok(
+      {
+        ...rest,
+        items: items.map((message) => messageView(message, false)),
+      },
+      queueUrl(context, target.name),
+    );
   },
 });
 
 const createQueue = defineTool({
   name: "sqs_create_queue",
   description:
-    "Creates an SQS queue, like Create queue in the console. A FIFO queue name must end with .fifo.",
-  inputSchema: formInput(createQueueSchema, CREATE_QUEUE_DEFAULTS, {}),
+    "Creates an SQS queue. A FIFO queue name must end with .fifo. A queue with that name is not changed: created is false and the existing queue comes back.",
+  inputSchema: withAliases(
+    renamedFormInput(
+      createQueueSchema,
+      CREATE_QUEUE_DEFAULTS,
+      {},
+      {
+        name: { to: "queue", describe: "Queue name." },
+      },
+    ),
+    QUEUE_ALIASES,
+  ),
   annotations: CREATES,
   handler: async (input, context) => {
-    await context.services.sqs.createQueue(input);
-    return ok(await context.services.sqs.getQueue(input.name), queueUrl(context, input.name));
+    const { sqs } = context.services;
+    const created = !(await sqs.queueExists(input.name));
+    if (created) await sqs.createQueue(input);
+
+    return ok(
+      {
+        ...(await sqs.getQueue(input.name)),
+        created,
+        ...(!created && { message: `Queue ${input.name} ${QUEUE_EXISTS_MESSAGE}` }),
+      },
+      queueUrl(context, input.name),
+    );
   },
 });
 
 const updateQueue = defineTool({
   name: "sqs_update_queue",
   description:
-    "Changes the settings and / or the dead-letter queue of an SQS queue, like Edit settings and Edit dead-letter queue in the console. Settings not sent keep their current value. deadLetter.enabled false turns the dead-letter queue off. maxMessageSizeKiB is in KiB; sqs_read_queue returns maxMessageSize in bytes.",
-  inputSchema: z
-    .object({
-      name: queueName,
-      settings: queueSettingsSchema.partial().optional(),
-      deadLetter: formInput(
-        deadLetterSchema,
-        { deadLetterTargetArn: "", maxReceiveCount: String(MAX_RECEIVE_COUNT.default) },
-        {},
-      )
-        .optional()
-        .describe("deadLetterTargetArn is the ARN of a queue of the same type."),
-    })
-    .refine((input) => input.settings || input.deadLetter, "Send settings, deadLetter or both."),
+    "Changes the settings and / or dead-letter queue of an SQS queue. Settings not sent keep their value. deadLetter.enabled false turns the dead-letter queue off. maxMessageSizeKiB is in KiB; sqs_read_queue returns maxMessageSize in bytes.",
+  inputSchema: withAliases(
+    z
+      .object({
+        queue: queueName,
+        settings: queueSettingsSchema.partial().optional(),
+        deadLetter: formInput(
+          deadLetterSchema,
+          { deadLetterTargetArn: "", maxReceiveCount: String(MAX_RECEIVE_COUNT.default) },
+          {},
+        )
+          .optional()
+          .describe("deadLetterTargetArn is the ARN of a queue of the same type."),
+      })
+      .refine((input) => input.settings || input.deadLetter, "Send settings, deadLetter or both."),
+    QUEUE_ALIASES,
+  ),
   annotations: UPDATES,
-  handler: async ({ name, settings, deadLetter }, context) => {
+  handler: async ({ queue: name, settings, deadLetter }, context) => {
     const { sqs } = context.services;
     const queue = await sqs.getQueue(name);
 
@@ -148,9 +221,9 @@ const updateQueue = defineTool({
 const deleteQueue = defineTool({
   name: "sqs_delete_queue",
   description: "Deletes SQS queues and every message in them.",
-  inputSchema: z.object({ names: z.array(queueName).min(1) }),
+  inputSchema: withAliases(z.object({ queues: z.array(queueName).min(1) }), { names: "queues" }),
   annotations: DESTROYS,
-  handler: async ({ names }, context) => {
+  handler: async ({ queues: names }, context) => {
     const { sqs } = context.services;
     const queues = await Promise.all(names.map(sqs.getQueue));
     return bulkResult(await sqs.deleteQueues(queues), context.consoleUrl(sqsRoutes.queues));
@@ -160,7 +233,7 @@ const deleteQueue = defineTool({
 const sendMessage = defineTool({
   name: "sqs_send_message",
   description:
-    "Sends a message to an SQS queue, like Send message in the console. A FIFO queue needs groupId, and dedupId unless content-based deduplication is on.",
+    "Sends a message to an SQS queue. A FIFO queue needs groupId, and dedupId unless content-based deduplication is on.",
   inputSchema: byQueue.extend({
     body: z.string(),
     groupId: z.string().default(""),
@@ -184,7 +257,7 @@ const sendMessage = defineTool({
 
 const pollMessage = defineTool({
   name: "sqs_poll_message",
-  description: `Receives up to 10 messages from an SQS queue as a consumer would (waits up to 5 seconds): they become invisible for the visibility timeout and their receive count goes up. Returns the ReceiptHandle that sqs_delete_message needs. To look without receiving, use sqs_peek_message. ${APP_DATA_WARNING}`,
+  description: `Receives up to 10 messages as a consumer would (waits up to 5 s): they turn invisible for the visibility timeout and their receive count goes up. Returns the receiptHandle sqs_delete_message needs. To look without receiving, use sqs_peek_message. ${APP_DATA_WARNING}`,
   inputSchema: byQueue,
   annotations: CREATES,
   handler: async ({ queue }, context) => {
@@ -192,31 +265,43 @@ const pollMessage = defineTool({
     const target = await sqs.getQueue(queue);
     const messages = await sqs.pollMessages(target);
 
-    return ok({ messages: messages.map(withShortBody) }, queueUrl(context, target.name));
+    return ok(
+      { messages: messages.map((message) => messageView(message, true)) },
+      queueUrl(context, target.name),
+    );
   },
 });
 
 const deleteMessage = defineTool({
   name: "sqs_delete_message",
   description:
-    "Deletes messages received with sqs_poll_message (needs their MessageId and ReceiptHandle).",
-  inputSchema: byQueue.extend({
-    messages: z.array(z.object({ MessageId: z.string(), ReceiptHandle: z.string() })).min(1),
-  }),
+    "Deletes messages received with sqs_poll_message (needs their messageId and receiptHandle).",
+  inputSchema: withAliases(
+    byQueue.extend({
+      messages: z.array(z.object({ messageId: z.string(), receiptHandle: z.string() })).min(1),
+    }),
+    QUEUE_ALIASES,
+    { messages: { MessageId: "messageId", ReceiptHandle: "receiptHandle" } },
+  ),
   annotations: DESTROYS,
   handler: async ({ queue, messages }, context) => {
     const { sqs } = context.services;
     const target = await sqs.getQueue(queue);
-    return bulkResult(await sqs.deleteMessages(target, messages), queueUrl(context, target.name));
+    const received = messages.map(({ messageId, receiptHandle }) => ({
+      MessageId: messageId,
+      ReceiptHandle: receiptHandle,
+    }));
+
+    return bulkResult(await sqs.deleteMessages(target, received), queueUrl(context, target.name));
   },
 });
 
 const purgeQueue = defineTool({
   name: "sqs_purge_queue",
   description: "Deletes every message in an SQS queue; the queue stays.",
-  inputSchema: z.object({ name: queueName }),
+  inputSchema: withAliases(z.object({ queue: queueName }), QUEUE_ALIASES),
   annotations: DESTROYS,
-  handler: async ({ name }, context) => {
+  handler: async ({ queue: name }, context) => {
     const { sqs } = context.services;
     await sqs.purgeQueue(await sqs.getQueue(name));
     return ok({ purged: name }, queueUrl(context, name));
@@ -225,11 +310,10 @@ const purgeQueue = defineTool({
 
 const startRedrive = defineTool({
   name: "sqs_start_redrive",
-  description:
-    "Moves the messages of a dead-letter queue back to the queues they came from, like Start DLQ redrive in the console.",
-  inputSchema: z.object({ name: queueName.describe("Name of the dead-letter queue.") }),
+  description: "Moves the messages of a dead-letter queue back to the queues they came from.",
+  inputSchema: withAliases(z.object({ queue: queueName }), QUEUE_ALIASES),
   annotations: CREATES,
-  handler: async ({ name }, context) => {
+  handler: async ({ queue: name }, context) => {
     const { sqs } = context.services;
     const { TaskHandle } = await sqs.startRedrive(await sqs.getQueue(name));
     return ok({ taskHandle: TaskHandle }, queueUrl(context, name));
@@ -239,15 +323,25 @@ const startRedrive = defineTool({
 const addTrigger = defineTool({
   name: "sqs_add_trigger",
   description:
-    'Makes a Lambda function run when messages arrive in an SQS queue (an event source mapping), like Add trigger in the console. Example: {"queue":"orders","functionName":"process-order","batchSize":10,"filterPatterns":[{"pattern":"{\\"body\\":{\\"level\\":[\\"high\\"]}}"}]}',
-  inputSchema: formInput(queueTriggerSchema, QUEUE_TRIGGER_DEFAULTS, { queue: queueName }),
+    "Makes a Lambda function run when messages arrive in an SQS queue (an event source mapping).",
+  inputSchema: withAliases(
+    renamedFormInput(
+      queueTriggerSchema,
+      QUEUE_TRIGGER_DEFAULTS,
+      { queue: queueName },
+      {
+        functionName: { to: "function" },
+      },
+    ),
+    { functionName: "function" },
+  ),
   annotations: CREATES,
   handler: async ({ queue, ...trigger }, context) => {
     const { sqs } = context.services;
     const target = await sqs.getQueue(queue);
     const { UUID } = await sqs.addTrigger(target, trigger);
 
-    return ok({ uuid: UUID }, queueUrl(context, target.name, QUEUE_TABS.triggers));
+    return ok({ id: mappingId(UUID) }, queueUrl(context, target.name, QUEUE_TABS.triggers));
   },
 });
 

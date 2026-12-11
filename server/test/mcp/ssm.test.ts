@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
+import { APP_DATA_WARNING, DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { SSM_TOOLS } from "../../src/mcp/tools/ssm.ts";
 import { toolKit } from "./toolKit.ts";
 
@@ -33,12 +33,16 @@ describe("SSM tools", () => {
     expect(tool("ssm_delete_parameter").description).toMatch(/version history/);
   });
 
-  it("needs a name for get and history, a path for by_path", () => {
+  it("warns that parameter values are app data", () => {
+    expect(tool("ssm_read_parameter").description).toContain(APP_DATA_WARNING);
+  });
+
+  it("needs a parameter for get and history, a path for by_path", () => {
     expect(messagesOf("ssm_read_parameter", { method: "get" })).toEqual([
-      'Enter name for method "get".',
+      'Enter parameter for method "get".',
     ]);
     expect(messagesOf("ssm_read_parameter", { method: "history" })).toEqual([
-      'Enter name for method "history".',
+      'Enter parameter for method "history".',
     ]);
     expect(messagesOf("ssm_read_parameter", { method: "by_path" })).toEqual([
       'Enter path for method "by_path".',
@@ -69,7 +73,7 @@ describe("ssm_read_parameter", () => {
   it("gets one parameter with its value", async () => {
     const result = await run(
       "ssm_read_parameter",
-      { method: "get", name: NAME },
+      { method: "get", parameter: NAME },
       {
         getParameter: async () => ({
           parameter: { Name: NAME, ARN: "arn:x", Type: "SecureString", Value: "s3", Version: 2 },
@@ -94,7 +98,7 @@ describe("ssm_read_parameter", () => {
   it("fails when a value is too large for MCP", async () => {
     const result = await run(
       "ssm_read_parameter",
-      { method: "get", name: NAME },
+      { method: "get", parameter: NAME },
       {
         getParameter: async () => ({
           parameter: { Name: NAME, Value: "a".repeat(MCP_MAX_TEXT_CHARS + 1) },
@@ -113,7 +117,7 @@ describe("ssm_read_parameter", () => {
   it("links history to the History tab and reads by path with the path in the link", async () => {
     const history = await run(
       "ssm_read_parameter",
-      { method: "history", name: NAME },
+      { method: "history", parameter: NAME },
       { getParameterHistory: async () => [{ Version: 2, Type: "String", Value: "v" }] },
     );
     expect(history.structuredContent).toMatchObject({
@@ -151,7 +155,7 @@ describe("ssm_put_parameter", () => {
     const puts: unknown[][] = [];
     const result = await run(
       "ssm_put_parameter",
-      { name: NAME, value: "db" },
+      { parameter: NAME, value: "db" },
       {
         getParameter: async () => {
           throw MISSING;
@@ -166,14 +170,14 @@ describe("ssm_put_parameter", () => {
     expect(puts).toEqual([
       [{ name: NAME, description: "", type: "String", value: "db", keyId: "" }, false],
     ]);
-    expect(result.structuredContent).toMatchObject({ name: NAME, created: true, version: 1 });
+    expect(result.structuredContent).toMatchObject({ parameter: NAME, created: true, version: 1 });
   });
 
   it("keeps type, description and key of an existing parameter when only value is sent", async () => {
     const puts: unknown[][] = [];
     const result = await run(
       "ssm_put_parameter",
-      { name: NAME, value: "new" },
+      { parameter: NAME, value: "new" },
       {
         getParameter: async () => ({
           parameter: { Name: NAME, Type: "SecureString", Value: "old" },
@@ -203,7 +207,7 @@ describe("ssm_put_parameter", () => {
   });
 
   it("refuses a value over 4 KB", () => {
-    expect(messagesOf("ssm_put_parameter", { name: NAME, value: "a".repeat(4097) })).toEqual([
+    expect(messagesOf("ssm_put_parameter", { parameter: NAME, value: "a".repeat(4097) })).toEqual([
       "Use at most 4 KB: AWS refuses a bigger value.",
     ]);
   });
@@ -213,11 +217,11 @@ describe("ssm_delete_parameter", () => {
   it("reports names that don't exist", async () => {
     const result = await run(
       "ssm_delete_parameter",
-      { names: ["/a", "/b"] },
+      { parameters: ["/a", "/b"] },
       { deleteParameters: async () => ({ count: 1, failures: ["/b: not found"] }) },
     );
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe("/b: not found");
+    expect(result.structuredContent).toMatchObject({ count: 1, failures: ["/b: not found"] });
   });
 });

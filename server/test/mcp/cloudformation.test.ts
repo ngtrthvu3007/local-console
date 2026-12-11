@@ -160,7 +160,7 @@ describe("CloudFormation tools", () => {
     let called = false;
     const result = await run(
       "cloudformation_deploy_stack",
-      { name: STACK, template: "x".repeat(MCP_MAX_TEXT_CHARS + 1) },
+      { stack: STACK, template: "x".repeat(MCP_MAX_TEXT_CHARS + 1) },
       {
         getStack: async () => {
           called = true;
@@ -179,7 +179,7 @@ describe("CloudFormation tools", () => {
     let created = false;
     const result = await run(
       "cloudformation_deploy_stack",
-      { name: STACK },
+      { stack: STACK },
       {
         getStack: async () => {
           if (!created) throw MISSING;
@@ -208,12 +208,12 @@ describe("CloudFormation tools", () => {
       editLock: async () => "Deploy this CDK stack with cdk deploy.",
     };
 
-    const noTemplate = await run("cloudformation_deploy_stack", { name: STACK }, existing);
+    const noTemplate = await run("cloudformation_deploy_stack", { stack: STACK }, existing);
     expect(noTemplate.content[0].text).toContain("Send template to update stack app");
 
     const locked = await run(
       "cloudformation_deploy_stack",
-      { name: STACK, template: STARTER_TEMPLATE },
+      { stack: STACK, template: STARTER_TEMPLATE },
       existing,
     );
     expect(locked.content[0].text).toBe("Deploy this CDK stack with cdk deploy.");
@@ -222,7 +222,7 @@ describe("CloudFormation tools", () => {
   it("reports an update with no changes without an error", async () => {
     const result = await run(
       "cloudformation_deploy_stack",
-      { name: STACK, template: STARTER_TEMPLATE },
+      { stack: STACK, template: STARTER_TEMPLATE },
       {
         getStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
         editLock: async () => undefined,
@@ -243,7 +243,7 @@ describe("CloudFormation tools", () => {
   it("lists the resources Floci couldn't delete", async () => {
     const result = await run(
       "cloudformation_delete_stack",
-      { name: STACK },
+      { stack: STACK },
       {
         deleteStack: async () => {
           throw new Error("DELETE_FAILED");

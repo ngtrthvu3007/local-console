@@ -1,3 +1,4 @@
+import type { HeadObjectCommandOutput } from "@aws-sdk/client-s3";
 import { z } from "zod";
 import {
   asFolderKey,
@@ -14,11 +15,11 @@ import {
   describeLifecycleActions,
   ENCRYPTION_TYPES,
   LIFECYCLE_DEFAULTS,
+  lifecycleScope,
   lifecycleSchema,
   MAX_KEYS_PER_PAGE,
   metadataSchema,
   NOTIFICATION_DEFAULTS,
-  NOTIFICATION_DESTINATIONS,
   notificationRuleId,
   notificationSchema,
   objectTagsSchema,
@@ -40,29 +41,63 @@ import {
   UPLOAD_ENCRYPTION,
   UPLOAD_ENCRYPTION_DEFAULTS,
   uploadEncryptionSchema,
+  type VersionEntry,
   versioningSchema,
   withoutTrailingDelimiter,
   withRuleId,
 } from "@localconsole/core/s3";
-import { errorMessage, FLOCI_ACCOUNT_ID, isNotFoundError } from "@localconsole/core/shared";
+import { errorMessage, isNotFoundError } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
 import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_FILE_BYTES } from "../constants.ts";
-import { formInput, pageShape, required, requiredUnlessList } from "../input.ts";
+import {
+  formInput,
+  pageShape,
+  renamedFormInput,
+  required,
+  requiredUnlessList,
+  toArn,
+  withoutEmpty,
+} from "../input.ts";
 import { bulkResult, ok, page, tooLargeForMcp, truncateText } from "../result.ts";
-import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup, UPDATES } from "../tool.ts";
+import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup } from "../tool.ts";
 
 const ACCESS_DENIED_ERROR = "AccessDenied";
 const FILE_LABEL = "File";
 
-const bucketName = z.string().trim().min(1, "Enter a bucket name.").describe("Bucket name.");
+const bucketName = z.string().trim().min(1, "Enter a bucket name.");
 const objectKey = z.string().min(1, "Enter an object key.").describe("Full object key.");
 
-const NOTIFICATION_ARN_EXAMPLES = Object.entries(NOTIFICATION_DESTINATIONS)
-  .map(
-    ([destination, { arnExample }]) =>
-      `arn:aws:${destination}:<region>:${FLOCI_ACCOUNT_ID}:${arnExample}`,
-  )
-  .join(", ");
+const parsePolicy = (policy: string | null): unknown =>
+  policy === null ? null : JSON.parse(policy);
+
+const objectSummary = (
+  key: string,
+  head: Omit<HeadObjectCommandOutput, "$metadata">,
+  tags: unknown[],
+) =>
+  withoutEmpty({
+    key,
+    size: head.ContentLength,
+    contentType: head.ContentType,
+    eTag: head.ETag,
+    lastModified: head.LastModified,
+    versionId: head.VersionId,
+    metadata: Object.keys(head.Metadata ?? {}).length ? head.Metadata : undefined,
+    encryption: head.ServerSideEncryption,
+    kmsKeyId: head.SSEKMSKeyId,
+    storageClass: head.StorageClass,
+    tags,
+  });
+
+const versionSummary = (entry: VersionEntry) =>
+  withoutEmpty({
+    versionId: entry.VersionId,
+    isLatest: entry.IsLatest,
+    isDeleteMarker: entry.isDeleteMarker,
+    size: entry.Size,
+    lastModified: entry.LastModified,
+    eTag: "ETag" in entry ? entry.ETag : undefined,
+  });
 
 interface ObjectLocation {
   bucket: string;
@@ -133,7 +168,7 @@ const BUCKET_READS: Record<BucketDetailMethod, BucketRead> = {
   totals: { tab: BUCKET_TABS.properties, read: (s3, bucket) => s3.bucketTotals(bucket) },
   policy: {
     tab: BUCKET_TABS.permissions,
-    read: async (s3, bucket) => ({ policy: await s3.getBucketPolicy(bucket) }),
+    read: async (s3, bucket) => ({ policy: parsePolicy(await s3.getBucketPolicy(bucket)) }),
   },
   cors: {
     tab: BUCKET_TABS.permissions,
@@ -143,7 +178,9 @@ const BUCKET_READS: Record<BucketDetailMethod, BucketRead> = {
     tab: BUCKET_TABS.properties,
     read: async (s3, bucket) => ({
       rules: (await s3.getLifecycleRules(bucket)).map((rule) => ({
-        ...rule,
+        id: rule.ID,
+        status: rule.Status,
+        prefix: lifecycleScope(rule),
         actions: describeLifecycleActions(rule),
       })),
     }),
@@ -171,7 +208,7 @@ const BUCKET_READS: Record<BucketDetailMethod, BucketRead> = {
 const readBucket = defineTool({
   name: "s3_read_bucket",
   description:
-    "Reads S3 buckets. method list: every bucket; get: region, default encryption, versioning and tags; totals: object count and total bytes; policy; cors; lifecycle: rules with their actions; notifications: event notification rules (id = rule name, or its ARN when unnamed) and whether EventBridge is on; multipart: incomplete multipart uploads.",
+    "Reads S3 buckets. method list: every bucket; get: region, default encryption, versioning, tags; totals: object count and bytes; policy; cors; lifecycle: rules; notifications: event rules (id = rule name, or ARN when unnamed) and whether EventBridge is on; multipart: incomplete uploads.",
   inputSchema: z
     .object({
       method: z.enum(BUCKET_METHODS),
@@ -199,18 +236,15 @@ const readBucket = defineTool({
 
 const readObject = defineTool({
   name: "s3_read_object",
-  description: `Reads the objects of an S3 bucket. method list: folders and objects under prefix whose name starts with search (showVersions adds every version and delete marker); list reads up to ${MAX_KEYS_PER_PAGE} entries; truncated: true means there are more, so narrow them with prefix or search. get: metadata and tags of one object; history: every version and delete marker of one key, newest first. To read the content, use s3_get_object. ${APP_DATA_WARNING}`,
+  description: `Reads S3 objects. method list: folders and objects under prefix whose name starts with search (showVersions adds versions and delete markers), up to ${MAX_KEYS_PER_PAGE} entries; truncated: true means narrow with prefix or search. get: metadata and tags of one object; history: every version and delete marker of one key, newest first. Content: s3_get_object. ${APP_DATA_WARNING}`,
   inputSchema: z
     .object({
       method: z.enum([LIST_METHOD, "get", "history"]),
       bucket: bucketName,
       key: z.string().optional().describe("Full object key. Required unless method is list."),
-      prefix: z
-        .string()
-        .default("")
-        .describe("Folder to list, ending with /. Empty = bucket root."),
+      prefix: z.string().default("").describe("Folder, ending with /. Empty = root."),
       search: z.string().default("").describe("Names under prefix that start with this text."),
-      showVersions: z.boolean().default(false).describe("List every version and delete marker."),
+      showVersions: z.boolean().default(false),
       ...pageShape,
     })
     .superRefine(requiredUnlessList("key")),
@@ -239,19 +273,21 @@ const readObject = defineTool({
       const [{ $metadata: _metadata, ...head }, tags] = await whenObjectExists(location, () =>
         Promise.all([s3.headObject(bucket, location.key), s3.getObjectTags(bucket, location.key)]),
       );
-      return ok({ ...head, tags }, objectUrl);
+      return ok(objectSummary(location.key, head, tags), objectUrl);
     }
 
     const history = await whenObjectExists(location, () =>
       s3.getObjectHistory(bucket, location.key),
     );
-    return ok(page(history, limit, nextToken), objectUrl);
+    const { items, ...rest } = page(history, limit, nextToken);
+
+    return ok({ ...rest, items: items.map(versionSummary) }, objectUrl);
   },
 });
 
 const getObject = defineTool({
   name: "s3_get_object",
-  description: `Reads the content of an S3 object. Text and JSON come back as text (cut with truncated: true when long); other files come back as base64, up to ${MCP_MAX_FILE_BYTES} bytes. A bigger file is refused with a console link. ${APP_DATA_WARNING}`,
+  description: `Reads the content of an S3 object. Text and JSON come back as text (truncated: true when cut); other files as base64, up to ${MCP_MAX_FILE_BYTES} bytes; a bigger file is refused with a console link. ${APP_DATA_WARNING}`,
   inputSchema: z.object({
     bucket: bucketName,
     key: objectKey,
@@ -280,13 +316,11 @@ const getObject = defineTool({
 });
 
 const [DOWNLOAD_METHOD] = PRESIGN_METHODS;
-const PRESIGN_EXPIRY_LIST = PRESIGN_EXPIRY_OPTIONS.map(
-  ({ value, label }) => `${value} (${label})`,
-).join(", ");
+const PRESIGN_EXPIRY_LIST = PRESIGN_EXPIRY_OPTIONS.map(({ value }) => value).join(", ");
 
 const presignObject = defineTool({
   name: "s3_presign_object",
-  description: `Creates a pre-signed URL for one S3 object, like Share with a pre-signed URL in the console. method GET downloads the object (it must exist); PUT lets anyone with the URL upload to that key. expiresIn is the lifetime in seconds, one of ${PRESIGN_EXPIRY_LIST}. ${PRESIGN_SIGNATURE_NOTE}`,
+  description: `Creates a pre-signed URL for one S3 object. GET needs an existing object; PUT lets anyone with the URL upload to that key. expiresIn (seconds): ${PRESIGN_EXPIRY_LIST}. ${PRESIGN_SIGNATURE_NOTE}`,
   inputSchema: z.strictObject({
     bucket: bucketName,
     key: objectKey,
@@ -296,8 +330,7 @@ const presignObject = defineTool({
       .transform(String)
       .pipe(z.enum(PRESIGN_EXPIRY_OPTIONS.map(({ value }) => value)))
       .transform(Number)
-      .default(Number(DEFAULT_PRESIGN_EXPIRY.value))
-      .describe("Lifetime of the URL in seconds."),
+      .default(Number(DEFAULT_PRESIGN_EXPIRY.value)),
   }),
   annotations: CREATES,
   handler: async ({ bucket, key, method, expiresIn }, context) => {
@@ -312,11 +345,11 @@ const presignObject = defineTool({
 
 const putObject = defineTool({
   name: "s3_put_object",
-  description: `Uploads a file to an S3 bucket, like Upload in the console; an object with the same key is replaced. Set contentType for web files (text/html, text/css, application/javascript, application/json); without it S3 stores binary/octet-stream. contentBase64 is the file content in base64, up to ${MCP_MAX_FILE_BYTES} bytes before encoding. A bigger file is refused with a console link. encryption sse-kms encrypts it with kmsKeyId (empty = the AWS managed key aws/s3).`,
+  description: `Uploads a file to S3; a same-key object is replaced. Set contentType for web files; without it S3 stores binary/octet-stream. contentBase64 is up to ${MCP_MAX_FILE_BYTES} bytes before encoding; a bigger file is refused with a console link. encryption sse-kms uses kmsKeyId (empty = aws/s3).`,
   inputSchema: formInput(uploadEncryptionSchema.strict(), UPLOAD_ENCRYPTION_DEFAULTS, {
     bucket: bucketName,
     key: objectKey,
-    contentBase64: z.base64().describe("File content in base64."),
+    contentBase64: z.base64(),
     contentType: metadataSchema.shape.contentType
       .optional()
       .describe("Content-Type, e.g. application/json."),
@@ -342,16 +375,16 @@ const putObject = defineTool({
 
 const createFolder = defineTool({
   name: "s3_create_folder",
-  description: `Creates an empty folder marker in an S3 bucket, like Create folder in the console, so the console shows the prefix. prefix is the folder to create it in (ending with ${PATH_DELIMITER}); name can't contain ${PATH_DELIMITER}.`,
-  inputSchema: createFolderSchema
-    .safeExtend({
+  description: `Creates an empty folder marker in an S3 bucket. prefix is the parent folder (ending with ${PATH_DELIMITER}); folder can't contain ${PATH_DELIMITER}.`,
+  inputSchema: renamedFormInput(
+    createFolderSchema.strict(),
+    {},
+    {
       bucket: bucketName,
-      prefix: z
-        .string()
-        .default("")
-        .describe("Folder to create it in, ending with /. Empty = bucket root."),
-    })
-    .strict(),
+      prefix: z.string().default("").describe("Parent folder, ending with /. Empty = root."),
+    },
+    { name: { to: "folder", describe: "Name of the new folder." } },
+  ),
   annotations: CREATES,
   handler: async ({ bucket, prefix, name }, context) => {
     const folder = prefix && asFolderKey(prefix);
@@ -363,7 +396,7 @@ const createFolder = defineTool({
 
 const deleteObject = defineTool({
   name: "s3_delete_object",
-  description: `Deletes objects from an S3 bucket. A key ending in ${PATH_DELIMITER} is a folder: it deletes every object under it. With versionId, deletes only that version or delete marker; without it, a versioned bucket keeps the old versions behind a delete marker.`,
+  description: `Deletes S3 objects. A key ending in ${PATH_DELIMITER} is a folder: everything under it goes. With versionId, only that version or delete marker; without it, a versioned bucket keeps old versions behind a delete marker.`,
   inputSchema: z.strictObject({
     bucket: bucketName,
     objects: z
@@ -392,23 +425,24 @@ const deleteObject = defineTool({
 
 const RENAME_WITH_DESTINATION_MESSAGE =
   "newName renames in place: leave destinationBucket, destinationFolder and move out.";
-const RENAME_NOT_DIRECT_CHILD_MESSAGE = "newName renames one item directly under prefix.";
+const RENAME_NOT_DIRECT_CHILD_MESSAGE =
+  "newName renames one item directly under prefix: set prefix to the folder that contains the key.";
 
 const transferObject = defineTool({
   name: "s3_transfer_object",
-  description: `Copies or moves S3 objects to another folder or bucket, like Copy and Move in the console. keys are full keys under prefix; a key ending in ${PATH_DELIMITER} is a folder and goes with everything inside it. Each object lands in destinationFolder (empty = bucket root) of destinationBucket, under its path relative to prefix. An object with the same key at the destination is replaced. move true deletes the originals after they copy. With newName, renames the single key in place (S3 copies it, then deletes the original); send it without destinationBucket, destinationFolder and move.`,
+  description: `Copies or moves S3 objects to another folder or bucket. keys are full keys under prefix; a key ending in ${PATH_DELIMITER} is a folder with everything inside it. Each object lands in destinationFolder (empty = root) of destinationBucket, under its path relative to prefix; a same-key object there is replaced. move true deletes the originals. newName renames one key in place (copy, then delete); send it without destinationBucket, destinationFolder and move.`,
   inputSchema: z.strictObject({
     bucket: bucketName,
     prefix: z
       .string()
       .default("")
-      .describe("Folder the keys are under, ending with /. Empty = bucket root."),
+      .describe("Folder the keys are under, ending with /. Empty = root."),
     keys: z.array(objectKey).min(1),
     destinationBucket: bucketName
       .optional()
       .describe("Destination bucket. Required unless newName."),
     destinationFolder: z.string().default("").describe("Destination folder. Empty = bucket root."),
-    move: z.boolean().optional().describe("Delete the originals after copying."),
+    move: z.boolean().optional(),
     newName: z.string().optional().describe("New name of the single key, in the same folder."),
   }),
   annotations: DESTROYS,
@@ -466,7 +500,7 @@ const transferObject = defineTool({
 const updateObject = defineTool({
   name: "s3_update_object",
   description:
-    "Changes the tags and/or the metadata of one S3 object, like Edit tags and Edit metadata in the console. tags replaces all tags of the object. contentType and metadata (user-defined entries, keys lowercased) replace the current ones; one you omit keeps its current value. A metadata edit rewrites the object: S3 copies it onto itself, so it gets a new LastModified and, on a versioned bucket, a new version. A tag edit doesn't touch the object. Set at least one of tags, contentType, metadata.",
+    "Changes the tags and/or metadata of one S3 object. tags replaces all tags. contentType and metadata (keys lowercased) replace the current ones; omitted ones stay. A metadata edit copies the object onto itself: new LastModified, and a new version on a versioned bucket. A tag edit doesn't touch the object. Send at least one.",
   inputSchema: z
     .strictObject({
       bucket: bucketName,
@@ -486,7 +520,7 @@ const updateObject = defineTool({
         [tags, contentType, metadata].some((value) => value !== undefined),
       "Set at least one of tags, contentType or metadata.",
     ),
-  annotations: UPDATES,
+  annotations: DESTROYS,
   handler: async ({ bucket, key, tags, contentType, metadata }, context) => {
     const { s3 } = context.services;
     await whenObjectExists({ bucket, key }, async () => {
@@ -508,13 +542,13 @@ const updateObject = defineTool({
 const restoreVersion = defineTool({
   name: "s3_restore_version",
   description:
-    "Restores an old version of an S3 object, like Restore in the console: S3 copies that version on top, so it becomes the latest version as a new version. With versioning Enabled nothing is deleted; with versioning Suspended the copy overwrites the key's null version. Get versionId from s3_read_object method history.",
+    "Restores an old version of an S3 object: S3 copies that version on top as a new latest version. With versioning Suspended the copy overwrites the key's null version. versionId: s3_read_object method history.",
   inputSchema: z.strictObject({
     bucket: bucketName,
     key: objectKey,
     versionId: z.string().min(1, "Enter a version ID.").describe("Version to restore."),
   }),
-  annotations: CREATES,
+  annotations: DESTROYS,
   handler: async ({ bucket, key, versionId }, context) => {
     const { VersionId } = await context.services.s3.restoreVersion(bucket, { key, versionId });
     return ok(
@@ -526,11 +560,12 @@ const restoreVersion = defineTool({
 
 const createBucket = defineTool({
   name: "s3_create_bucket",
-  description: `Creates an S3 bucket, like Create bucket in the console. encryption sse-kms sets SSE-KMS as the default encryption with kmsKeyId (empty = the AWS managed key aws/s3).`,
-  inputSchema: formInput(
+  description: `Creates an S3 bucket. encryption sse-kms sets default SSE-KMS with kmsKeyId (empty = aws/s3).`,
+  inputSchema: renamedFormInput(
     createBucketSchema.omit({ tags: true, tagsValid: true }).strict(),
     CREATE_BUCKET_DEFAULTS,
     { tags: bucketTagsSchema.default([]) },
+    { name: { to: "bucket", describe: "Bucket name." } },
   ).superRefine(kmsKeyNeedsSseKms(ENCRYPTION_TYPES.sseKms)),
   annotations: CREATES,
   handler: async (values, context) => {
@@ -541,8 +576,7 @@ const createBucket = defineTool({
 
 const emptyBucket = defineTool({
   name: "s3_empty_bucket",
-  description:
-    "Deletes every object, version and delete marker in an S3 bucket, like Empty in the console. The bucket and its settings stay.",
+  description: "Deletes every object, version and delete marker in a bucket; the bucket stays.",
   inputSchema: z.strictObject({ bucket: bucketName }),
   annotations: DESTROYS,
   handler: async ({ bucket }, context) =>
@@ -555,10 +589,10 @@ const emptyBucket = defineTool({
 const deleteBucket = defineTool({
   name: "s3_delete_bucket",
   description:
-    "Deletes an S3 bucket. S3 refuses a bucket that still has objects unless emptyFirst is true, which first deletes every object, version and delete marker in it.",
+    "Deletes an S3 bucket. S3 refuses one with objects unless emptyFirst is true, which first deletes every object, version and delete marker.",
   inputSchema: z.strictObject({
     bucket: bucketName,
-    emptyFirst: z.boolean().default(false).describe("Delete everything in the bucket first."),
+    emptyFirst: z.boolean().default(false),
   }),
   annotations: DESTROYS,
   handler: async ({ bucket, emptyFirst }, context) => {
@@ -569,7 +603,7 @@ const deleteBucket = defineTool({
 
 const updateBucket = defineTool({
   name: "s3_update_bucket",
-  description: `Changes the settings of an S3 bucket, like the Properties and Permissions tabs in the console. Only the fields sent change. versioning turns versioning on (Enabled) or suspends it (Suspended); a bucket can't go back to never versioned. cors replaces the CORS rules; null deletes them. tags replaces all tags of the bucket ([] removes them all). policy sets the bucket policy as a JSON object with Version and Statement; null deletes it. Floci stores the policy but doesn't enforce it. ${BLOCK_PUBLIC_ACCESS_NOTE} eventBridge true or false turns Amazon EventBridge notifications on or off and keeps the notification rules; like s3_create_notification, S3 refuses a change while a rule has a missing target. The policy is saved first. If a field fails, the fields saved before the error stay saved; read the bucket again with s3_read_bucket.`,
+  description: `Changes S3 bucket settings; only the fields sent change. versioning can't go back to never versioned after Enabled. cors, policy: null deletes. tags replaces all ([] removes them). Floci stores the policy but doesn't enforce it. ${BLOCK_PUBLIC_ACCESS_NOTE} eventBridge toggles Amazon EventBridge notifications and keeps the rules; S3 refuses it while a rule has a missing target. The policy is saved first; if a field fails, earlier fields stay saved (read the bucket again).`,
   inputSchema: z
     .strictObject({
       bucket: bucketName,
@@ -584,7 +618,7 @@ const updateBucket = defineTool({
         Object.values(settings).some((value) => value !== undefined),
       "Send at least one setting to change.",
     ),
-  annotations: UPDATES,
+  annotations: DESTROYS,
   handler: async ({ bucket, versioning, cors, tags, policy, eventBridge }, context) => {
     const { s3 } = context.services;
     if (policy !== undefined)
@@ -612,7 +646,7 @@ const updateBucket = defineTool({
         versioning: await s3.getVersioning(bucket),
         ...(cors !== undefined && { cors: await s3.getBucketCors(bucket) }),
         ...(tags !== undefined && { tags: await s3.getBucketTags(bucket) }),
-        ...(policy !== undefined && { policy: await s3.getBucketPolicy(bucket) }),
+        ...(policy !== undefined && { policy: parsePolicy(await s3.getBucketPolicy(bucket)) }),
         ...(eventBridge !== undefined && { eventBridge }),
       },
       context.consoleUrl(
@@ -624,15 +658,26 @@ const updateBucket = defineTool({
   },
 });
 
+const { arn: _arn, ...notificationShape } = notificationSchema([], []).shape;
+
 const createNotification = defineTool({
   name: "s3_create_notification",
-  description: `Creates an S3 event notification rule, like Create event notification in the console. destination lambda, sqs or sns sends to the ARN, for example ${NOTIFICATION_ARN_EXAMPLES}, where <region> is the bucket region that s3_read_bucket method get returns. The target must exist, and S3 refuses every notification rule create or delete on the bucket while a rule that stays has a missing target: recreate every missing target with the same name first, then delete the rules you no longer need with s3_delete_notification. FIFO (*.fifo) queues and topics are refused. id is the rule name (empty = a generated id). Rules of the same event type can't have overlapping prefix and suffix.`,
-  inputSchema: formInput(notificationSchema([], []).strict(), NOTIFICATION_DEFAULTS, {
+  description: `Creates an S3 event notification rule. destination lambda, sqs or sns sends to target, the name or ARN of the function, queue or topic. The target must exist, and S3 refuses every rule create or delete on the bucket while a rule that stays has a missing target: recreate missing targets with the same name first, then delete unneeded rules with s3_delete_notification. FIFO queues and topics are refused. id is the rule name (empty = generated). Rules of one event type can't have overlapping prefix and suffix.`,
+  inputSchema: formInput(z.strictObject(notificationShape), NOTIFICATION_DEFAULTS, {
     bucket: bucketName,
+    target: z
+      .string()
+      .trim()
+      .min(1, "Enter the name or ARN of the target.")
+      .describe("Name or ARN of the function, queue or topic."),
   }),
   annotations: CREATES,
-  handler: async ({ bucket, ...values }, context) => {
+  handler: async ({ bucket, target, ...form }, context) => {
     const { s3 } = context.services;
+    const values = {
+      ...form,
+      arn: await toArn(context.services, form.destination, target),
+    };
     const rule = await inBucketQueue(bucket, async () => {
       const current = await s3.getBucketNotifications(bucket);
       const rules = toNotificationRules(current);
@@ -655,7 +700,7 @@ const createNotification = defineTool({
 const deleteNotification = defineTool({
   name: "s3_delete_notification",
   description:
-    "Deletes S3 event notification rules. id is the rule name, or its ARN when the rule is unnamed; an ARN removes every unnamed rule that sends to it.",
+    "Deletes S3 event notification rules. id is the rule name, or an ARN for unnamed rules: it removes every unnamed rule that sends to it.",
   inputSchema: z.strictObject({
     bucket: bucketName,
     id: z.string().min(1).describe("Rule name, or its ARN when unnamed."),
@@ -682,7 +727,7 @@ const deleteNotification = defineTool({
 const createLifecycleRule = defineTool({
   name: "s3_create_lifecycle_rule",
   description:
-    'Creates an S3 lifecycle rule, like Create lifecycle rule in the console. id is the rule name, unique in the bucket. prefix limits the rule to keys starting with it (empty = whole bucket). expireDays, noncurrentDays and abortDays are whole numbers of days as text, e.g. "30" (empty = skip): expire current versions (with versioning on, S3 adds a delete marker instead), permanently delete noncurrent versions, abort incomplete multipart uploads. deleteExpiredMarkers can\'t be combined with expireDays. Set at least one action. Floci applies rules about once a minute; day counts round up to the next midnight UTC.',
+    'Creates an S3 lifecycle rule. id is the unique rule name. prefix limits the rule (empty = whole bucket). expireDays, noncurrentDays and abortDays are days as text, e.g. "30" (empty = skip): expire current versions (a delete marker with versioning on), delete noncurrent versions, abort incomplete multipart uploads. deleteExpiredMarkers can\'t combine with expireDays. Set at least one action. Floci applies rules about once a minute; days round up to the next midnight UTC.',
   inputSchema: formInput(lifecycleSchema([]).strict(), LIFECYCLE_DEFAULTS, { bucket: bucketName }),
   annotations: CREATES,
   handler: async ({ bucket, ...values }, context) => {
@@ -707,7 +752,7 @@ const deleteLifecycleRule = defineTool({
     "Deletes an S3 lifecycle rule by its name. Deleting the last rule removes the lifecycle configuration of the bucket.",
   inputSchema: z.strictObject({
     bucket: bucketName,
-    id: z.string().min(1).describe("Rule name."),
+    id: z.string().min(1),
   }),
   annotations: DESTROYS,
   handler: async ({ bucket, id }, context) => {
@@ -729,14 +774,14 @@ const deleteLifecycleRule = defineTool({
 const abortMultipartUpload = defineTool({
   name: "s3_abort_multipart_upload",
   description:
-    "Aborts incomplete multipart uploads of an S3 bucket, like Abort in the Multipart uploads section of the console, and deletes their uploaded parts. Get each Key and UploadId from s3_read_bucket method multipart.",
+    "Aborts incomplete multipart uploads and deletes their parts. Key and UploadId: s3_read_bucket method multipart.",
   inputSchema: z.strictObject({
     bucket: bucketName,
     uploads: z
       .array(
         z.strictObject({
           key: objectKey,
-          uploadId: z.string().min(1, "Enter an upload ID.").describe("UploadId of the upload."),
+          uploadId: z.string().min(1, "Enter an upload ID."),
         }),
       )
       .min(1),
