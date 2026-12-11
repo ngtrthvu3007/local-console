@@ -59,6 +59,21 @@ Read and search the logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon 
 - [Amazon Kinesis Data Streams](./kinesis): subscription filters that write to a stream.
 - [AWS CloudFormation](./cloudformation): **Stack: X** link for log groups a stack created.
 
+## MCP tools
+
+| Tool                              | What it does                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `logs_read_log_group`             | List log groups, get one, or read its streams and subscription filters.                                    |
+| `logs_read_event`                 | Read the events of a group by time range, text or JSON pattern and errors only, or the latest of a stream. |
+| `logs_create_log_group`           | Create a log group with a retention.                                                                       |
+| `logs_update_log_group`           | Change the retention of a group.                                                                           |
+| `logs_delete_log_group`           | Delete log groups with their streams and events.                                                           |
+| `logs_send_event`                 | Send one log event to a group.                                                                             |
+| `logs_put_subscription_filter`    | Create a subscription filter, or change it: only the fields you send change.                               |
+| `logs_delete_subscription_filter` | Delete subscription filters of a group.                                                                    |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - The console shows logs only, with no metrics or alarms.

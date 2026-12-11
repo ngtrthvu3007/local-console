@@ -2,6 +2,7 @@ import { ALL_GROUPS, DEFAULT_GROUPS, RESET_GROUP } from "./constants.ts";
 import type { McpTool, ToolGroup } from "./tool.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
+import { LOGS_TOOLS } from "./tools/logs.ts";
 import { S3_TOOLS } from "./tools/s3.ts";
 import { SES_TOOLS } from "./tools/ses.ts";
 import { SNS_TOOLS } from "./tools/sns.ts";
@@ -18,6 +19,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   LAMBDA_TOOLS,
   SNS_TOOLS,
   SSM_TOOLS,
+  LOGS_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

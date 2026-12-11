@@ -8,6 +8,7 @@ import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import {
   DESTINATION_TYPES,
   STREAM_NAME_RULE,
+  SUBSCRIPTION_FILTER_DEFAULTS,
   TEXT,
   subscriptionFilterSchema,
 } from "@localconsole/core/logs";
@@ -24,12 +25,7 @@ export function CreateSubscriptionFilterModal({
   onDismiss: () => void;
 }) {
   const putFilter = usePutSubscriptionFilter(group);
-  const form = useZodForm(subscriptionFilterSchema, {
-    name: "",
-    filterPattern: "",
-    destinationType: "lambda",
-    destinationArn: "",
-  });
+  const form = useZodForm(subscriptionFilterSchema, SUBSCRIPTION_FILTER_DEFAULTS);
   const destinationType = useWatch({ control: form.control, name: "destinationType" });
   const kind = destinationType === "kinesis" ? "kinesis" : "lambda";
   const functions = useFunctions();
