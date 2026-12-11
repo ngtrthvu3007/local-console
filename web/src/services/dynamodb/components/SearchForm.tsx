@@ -19,11 +19,11 @@ import {
   SEARCH_MODES,
   SORT_KEY_OPERATORS,
   VALUELESS_FILTER_OPERATORS,
+  EMPTY_SEARCH,
   type FilterOperator,
   keySchemaOf,
   itemSearchSchema,
   type ItemSearchForm,
-  type ItemSearch,
 } from "@localconsole/core/dynamodb";
 import { KeyLabel } from "./KeyLabel.tsx";
 
@@ -38,14 +38,6 @@ const FILTER_OPERATOR_OPTIONS = optionsOf(FILTER_OPERATORS);
 const FILTER_TYPE_OPTIONS = optionsOf(FILTER_VALUE_TYPES);
 const TABLE_TARGET = "";
 
-export const EMPTY_SEARCH: ItemSearchForm = {
-  mode: SEARCH_MODES.scan,
-  indexName: TABLE_TARGET,
-  partitionKeyValue: "",
-  sortKey: { operator: "=", value: "", secondValue: "" },
-  filters: [],
-  descending: false,
-};
 const EMPTY_FILTER = {
   attribute: "",
   operator: "=" as const,
@@ -70,11 +62,6 @@ const OPERATOR_WIDTH_PX = 150;
 const VALUE_MIN_WIDTH_PX = 160;
 const operatorStyle = { width: OPERATOR_WIDTH_PX } as const;
 const valueStyle = { flex: 1, minWidth: VALUE_MIN_WIDTH_PX } as const;
-
-export const toItemSearch = (form: ItemSearchForm): ItemSearch => ({
-  ...form,
-  indexName: form.indexName || undefined,
-});
 
 interface Props {
   table: TableDescription;

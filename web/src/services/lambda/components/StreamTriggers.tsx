@@ -17,14 +17,13 @@ import { ActionBar, refreshAction, type BarAction } from "@shared/components/Act
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   ALREADY_TRIGGERED,
-  DEFAULT_STARTING_POSITION,
   EVENT_SOURCE_STATES,
   STARTING_POSITION_OPTIONS,
   STARTING_POSITIONS,
   STREAM_BATCH_SIZE,
+  STREAM_TRIGGER_DEFAULTS,
   type StartingPosition,
   functionNameOfMapping,
-  DEFAULT_MAPPING_OPTIONS,
   type MappingSource,
   streamTriggerSchema,
   FUNCTION_TABS,
@@ -60,13 +59,7 @@ function StreamTriggerModal({ source, sourceName, streamArn, runsWhen, onDismiss
   const functions = useFunctions();
   const addTrigger = useAddStreamTrigger(streamArn);
   const triggers = useStreamTriggers(streamArn);
-  const form = useZodForm(streamTriggerSchema, {
-    functionName: "",
-    startingPosition: DEFAULT_STARTING_POSITION,
-    batchSize: String(STREAM_BATCH_SIZE.default),
-    enabled: true,
-    ...DEFAULT_MAPPING_OPTIONS,
-  });
+  const form = useZodForm(streamTriggerSchema, STREAM_TRIGGER_DEFAULTS);
   // AWS rejects a second trigger for the same stream and function (Floci accepts it)
   const linked = new Set((triggers.data ?? []).map(functionNameOfMapping));
   const functionOptions = (functions.data ?? []).map((item) => ({

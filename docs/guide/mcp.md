@@ -44,14 +44,14 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                         |
-| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                    |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                              |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                           |
+| Parameter        | Example                            | Effect                                                                                                     |
+| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                          |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                       |
 
-If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
+If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing.
 
 ## Tools
 
@@ -127,6 +127,23 @@ The first invocation downloads the runtime image (~440 MB), so it can take minut
 | `sns_delete_sms`          |           | Delete every text message, in every region.                                  |
 
 Not on by default: add `sns` to `services`, or use `services=all`.
+
+### DynamoDB (`dynamodb`)
+
+| Tool                    | Read only | What it does                                                                   |
+| ----------------------- | :-------: | ------------------------------------------------------------------------------ |
+| `dynamodb_read_table`   |    ✅     | List tables, get one's description and TTL, or its stream's Lambda triggers.   |
+| `dynamodb_read_item`    |    ✅     | Scan or query a table or index with filters, or get one item by key.           |
+| `dynamodb_create_table` |           | Create an on-demand table, with optional GSIs and a choice of encryption key.  |
+| `dynamodb_update_table` |           | Change a table's TTL and stream.                                               |
+| `dynamodb_delete_table` |           | Delete a table with all its items.                                             |
+| `dynamodb_put_item`     |           | Create an item, or replace the whole item with the same key.                   |
+| `dynamodb_delete_item`  |           | Delete items by key.                                                           |
+| `dynamodb_import_item`  |           | Write a list of items, checked first; items with an existing key are replaced. |
+| `dynamodb_clear_table`  |           | Delete every item but keep the table, its indexes, stream and TTL.             |
+| `dynamodb_add_trigger`  |           | Run a Lambda function on the item changes of a table's stream.                 |
+
+`dynamodb_put_item` replaces the whole item, so attributes you leave out are removed. Unlike `dynamodb_delete_table`, `dynamodb_clear_table` keeps the table.
 
 ### Reset (`reset`)
 

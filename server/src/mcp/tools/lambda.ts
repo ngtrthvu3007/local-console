@@ -1,4 +1,3 @@
-import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import { z } from "zod";
 import {
   ADD_TRIGGER_DEFAULTS,
@@ -14,7 +13,7 @@ import {
   environmentSchema,
   eventTemplates,
   FUNCTION_TABS,
-  type FunctionRef,
+  functionRefOf,
   type FunctionTab,
   fromInvokeConfig,
   fromMapping,
@@ -24,6 +23,7 @@ import {
   LAMBDA_SERVICE_ID,
   lambdaRoutes,
   logGroupOf,
+  MAPPING_PREFIX,
   mappingOptionsShape,
   mappingSourceOf,
   NOT_EDITABLE_MESSAGE,
@@ -51,7 +51,6 @@ import {
   UPDATES,
 } from "../tool.ts";
 
-const MAPPING_PREFIX = "mapping:";
 const S3_PREFIX = "s3:";
 const SNS_PREFIX = "sns:";
 const ID_SEPARATOR = ":";
@@ -100,11 +99,6 @@ async function codePackageOf(context: ToolContext, name: string) {
   };
   return { files, textFiles, textFile };
 }
-
-const functionRefOf = (configuration: FunctionConfiguration): FunctionRef => ({
-  name: configuration.FunctionName!,
-  arn: configuration.FunctionArn!,
-});
 
 const FUNCTION_METHODS = [LIST_METHOD, "get", "code", "triggers", "logs"] as const;
 const LOG_RANGE_IDS = LOG_RANGES.map((range) => range.id);

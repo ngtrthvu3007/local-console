@@ -102,6 +102,17 @@ export const createTableSchema = z
 
 export type CreateTableForm = z.input<typeof createTableSchema>;
 
+export const EMPTY_KEY = { name: "", type: "S" } as const satisfies CreateTableForm["partitionKey"];
+
+export const CREATE_TABLE_DEFAULTS: CreateTableForm = {
+  name: "",
+  partitionKey: EMPTY_KEY,
+  sortKey: EMPTY_KEY,
+  indexes: [],
+  encryption: TABLE_ENCRYPTION.awsOwned,
+  kmsKeyId: "",
+};
+
 function valueProblem(type: KeyType | FilterValueType, value: string): string | undefined {
   if (type === "N" && !NUMBER_TEXT_PATTERN.test(value.trim())) return "Enter a number.";
   if (type === "BOOL" && !BOOLEAN_TEXTS.includes(value.trim())) return "Enter true or false.";

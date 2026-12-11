@@ -1,5 +1,6 @@
 import { ALL_GROUPS, DEFAULT_GROUPS, RESET_GROUP } from "./constants.ts";
 import type { McpTool, ToolGroup } from "./tool.ts";
+import { DYNAMODB_TOOLS } from "./tools/dynamodb.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
 import { S3_TOOLS } from "./tools/s3.ts";
@@ -16,6 +17,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   S3_TOOLS,
   LAMBDA_TOOLS,
   SNS_TOOLS,
+  DYNAMODB_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

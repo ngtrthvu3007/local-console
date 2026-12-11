@@ -27,6 +27,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [S3_SERVICE_ID]: "s3",
   [LAMBDA_SERVICE_ID]: "lambda",
   [SQS_SERVICE_ID]: "sqs",
+  [DYNAMODB_SERVICE_ID]: "dynamodb",
   [SES_SERVICE_ID]: "email",
   [SNS_SERVICE_ID]: "sns",
 };

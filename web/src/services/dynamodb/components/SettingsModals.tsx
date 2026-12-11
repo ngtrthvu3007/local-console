@@ -3,7 +3,6 @@ import Alert from "@cloudscape-design/components/alert";
 import type { StreamSpecification, TimeToLiveDescription } from "@aws-sdk/client-dynamodb";
 import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { pluralize } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
@@ -11,7 +10,10 @@ import {
   STREAM_VIEW_TYPES,
   TTL_STATUS_ENABLED,
   type StreamViewTypeId,
+  streamChangeWarning,
   streamSchema,
+  toStreamChange,
+  toTimeToLiveChange,
   ttlSchema,
 } from "@localconsole/core/dynamodb";
 import { useUpdateStream, useUpdateTimeToLive } from "../hooks/useTableSettings.ts";
@@ -37,11 +39,7 @@ export function TimeToLiveModal({ table, current, onDismiss }: TtlProps) {
 
   const submit = form.handleSubmit((values) =>
     updateTimeToLive.mutate(
-      // Disabling TTL still requires the current attribute name
-      {
-        enabled: values.enabled,
-        attributeName: values.attributeName || current.AttributeName || "",
-      },
+      toTimeToLiveChange(values, current),
       notifyOutcome({
         success: values.enabled ? `Turned on TTL on ${values.attributeName}` : "Turned off TTL",
         errorHeader: "Couldn't change TTL",
@@ -87,12 +85,11 @@ export function StreamModal({ table, current, triggerCount, onDismiss }: StreamP
     viewType: (current?.StreamViewType as StreamViewTypeId | undefined) ?? DEFAULT_STREAM_VIEW_TYPE,
   });
   const [enabled, viewType] = useWatch({ control: form.control, name: ["enabled", "viewType"] });
-  const turningOff = currentlyEnabled && !enabled;
-  const changingType = currentlyEnabled && enabled && viewType !== current?.StreamViewType;
+  const warning = streamChangeWarning(current, { enabled, viewType }, triggerCount);
 
   const submit = form.handleSubmit((values) =>
     updateStream.mutate(
-      { ...values, current },
+      toStreamChange(values, current),
       notifyOutcome({
         success: values.enabled ? "Stream is on" : "Stream is off",
         errorHeader: "Couldn't change the stream",
@@ -100,8 +97,6 @@ export function StreamModal({ table, current, triggerCount, onDismiss }: StreamP
       }),
     ),
   );
-
-  const triggersText = pluralize(triggerCount, "Lambda trigger");
 
   return (
     <FormModal
@@ -125,15 +120,7 @@ export function StreamModal({ table, current, triggerCount, onDismiss }: StreamP
           options={STREAM_VIEW_OPTIONS}
         />
       )}
-      {turningOff && triggerCount > 0 && (
-        <Alert type='warning'>Item changes stop reaching {triggersText}.</Alert>
-      )}
-      {changingType && (
-        <Alert type='warning'>
-          The stream is turned off and on again, so its ARN changes.
-          {triggerCount > 0 && ` ${triggersText} on the old stream must be added again.`}
-        </Alert>
-      )}
+      {warning && <Alert type='warning'>{warning}</Alert>}
     </FormModal>
   );
 }

@@ -1,0 +1,504 @@
+import { z } from "zod";
+import {
+  CREATE_TABLE_DEFAULTS,
+  createTableSchema,
+  DYNAMODB_SERVICE_ID,
+  dynamodbRoutes,
+  dynamoJsonReason,
+  EMPTY_SEARCH,
+  FILTER_OPERATORS,
+  FILTER_VALUE_TYPES,
+  hasLostDigits,
+  type IndexKeys,
+  type Item,
+  ITEM_FORMATS,
+  type ItemFormat,
+  itemSearchSchema,
+  keyChanged,
+  keyError,
+  keySchemaOf,
+  needsDynamoJson,
+  parseEditorText,
+  parseImportText,
+  SEARCH_MODES,
+  SORT_KEY_OPERATORS,
+  streamChangeWarning,
+  streamSchema,
+  TABLE_TABS,
+  toCreateTableInput,
+  toEditorText,
+  toItemSearch,
+  toStreamChange,
+  toTimeToLiveChange,
+  ttlSchema,
+} from "@localconsole/core/dynamodb";
+import {
+  ADD_TRIGGER_DEFAULTS,
+  functionRefOf,
+  MAPPING_PREFIX,
+  mappingRow,
+  STREAM_TRIGGER_DEFAULTS,
+  streamTriggerSchema,
+} from "@localconsole/core/lambda";
+import { enumOfKeys, withTab } from "@localconsole/core/shared";
+import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
+import {
+  awsPageShape,
+  formInput,
+  jsonOfToken,
+  NEXT_TOKEN_MESSAGE,
+  pageShape,
+  requiredUnlessList,
+  tokenOf,
+} from "../input.ts";
+import { bulkResult, ok, page } from "../result.ts";
+import {
+  CREATES,
+  defineTool,
+  DESTROYS,
+  READ_ONLY,
+  type ToolContext,
+  type ToolGroup,
+} from "../tool.ts";
+
+const GET_METHOD = "get";
+const ITEM_NOT_FOUND_MESSAGE = "Item not found.";
+
+const pageTooLarge = (consoleUrl: string) =>
+  new Error(`This page is too large for MCP: lower limit, or use the console: ${consoleUrl}`);
+const itemTooLarge = (consoleUrl: string) =>
+  new Error(`This item is too large for MCP, use the console: ${consoleUrl}`);
+const indexNotFound = (indexName: string, table: string) =>
+  new Error(`Index ${indexName} not found on table ${table}; read the table to see its indexes.`);
+const lostDigitsError = (attribute: string, position?: number) =>
+  new Error(
+    `${position ? `Item ${position}: ` : ""}"${attribute}" holds a number that format json can't keep exactly; send it in format dynamodb, e.g. {"N":"12345678901234567890"}.`,
+  );
+
+const itemsUrl = ({ consoleUrl }: ToolContext, table: string) =>
+  consoleUrl(dynamodbRoutes.table(table));
+const settingsUrl = ({ consoleUrl }: ToolContext, table: string) =>
+  consoleUrl(withTab(dynamodbRoutes.table(table), TABLE_TABS.settings, TABLE_TABS.items));
+
+type TableDescription = Awaited<ReturnType<ToolContext["services"]["dynamodb"]["getTable"]>>;
+
+const streamMappingsOf = async (
+  { services }: ToolContext,
+  { StreamSpecification, LatestStreamArn }: TableDescription,
+) =>
+  StreamSpecification?.StreamEnabled && LatestStreamArn
+    ? services.lambda.listMappings({ sourceArn: LatestStreamArn })
+    : [];
+
+/** Like core textOrNumber, but these fields take text or number, so a rounded number is told to be sent as text. */
+const exactTextOrNumber = () =>
+  z
+    .union([
+      z.string(),
+      z
+        .number()
+        .refine(
+          (value) => !hasLostDigits(value),
+          'This number lost digits when the request was parsed; send the number as a string, e.g. "12345678901234567890".',
+        ),
+    ])
+    .transform(String);
+
+const searchValue = (description: string) => exactTextOrNumber().default("").describe(description);
+
+const itemFormat = z
+  .enum([ITEM_FORMATS.json, ITEM_FORMATS.dynamodb])
+  .default(ITEM_FORMATS.json)
+  .describe(
+    "json: plain JSON; dynamodb: DynamoDB JSON. Binary values need format dynamodb. A page holding values plain JSON can't keep exactly comes back as dynamodb, with formatReason.",
+  );
+
+const writeTable = z.string().trim().min(1, "Enter a table name.").describe("Table name.");
+
+/** The request body is already parsed, so a number past JS precision arrives here rounded. */
+function rejectLostDigits(raw: unknown, position?: number) {
+  let attribute = "";
+  JSON.stringify(raw, function (this: unknown, key, value: unknown) {
+    if (!Array.isArray(this)) attribute = key;
+    if (typeof value === "number" && hasLostDigits(value))
+      throw lostDigitsError(attribute, position);
+    return value;
+  });
+}
+
+function itemsText(raw: unknown, format: ItemFormat) {
+  if (format === ITEM_FORMATS.json)
+    if (Array.isArray(raw)) raw.forEach((item, index) => rejectLostDigits(item, index + 1));
+    else rejectLostDigits(raw);
+  return JSON.stringify(raw);
+}
+
+function keyedItem(raw: Record<string, unknown>, format: ItemFormat, keys: IndexKeys): Item {
+  const item = parseEditorText(itemsText(raw, format), format);
+  const problem = keyError(item, keys);
+  if (problem) throw new Error(problem);
+  return item;
+}
+
+// -- Read table --
+
+const readTable = defineTool({
+  name: "dynamodb_read_table",
+  description:
+    "Reads DynamoDB tables. method list: every table with its description; get: the description (key schema, indexes, stream, encryption) and the TTL settings; triggers: the Lambda triggers of the table's stream.",
+  inputSchema: z
+    .object({
+      method: z.enum([LIST_METHOD, GET_METHOD, "triggers"]),
+      table: z.string().trim().optional().describe("Table name. Required unless method is list."),
+      ...pageShape,
+    })
+    .superRefine(requiredUnlessList("table")),
+  annotations: READ_ONLY,
+  handler: async ({ method, table, limit, nextToken }, context) => {
+    const { dynamodb } = context.services;
+    if (method === LIST_METHOD)
+      return ok(
+        page(await dynamodb.listTables(), limit, nextToken),
+        context.consoleUrl(dynamodbRoutes.tables),
+      );
+
+    const name = table!;
+    if (method === GET_METHOD) {
+      const [description, timeToLive] = await Promise.all([
+        dynamodb.getTable(name),
+        dynamodb.getTimeToLive(name),
+      ]);
+      return ok({ table: description, timeToLive }, settingsUrl(context, name));
+    }
+
+    const mappings = await streamMappingsOf(context, await dynamodb.getTable(name));
+    return ok({ triggers: mappings.map(mappingRow) }, settingsUrl(context, name));
+  },
+});
+
+// -- Read item --
+
+/** One format per page. A binary key concerns every item, so its reason comes before an item's own. */
+function itemsOut(items: Item[], requested: ItemFormat, keys: IndexKeys) {
+  const formatReason =
+    dynamoJsonReason(undefined, keys) ?? items.map(needsDynamoJson).find(Boolean);
+  const format = formatReason ? ITEM_FORMATS.dynamodb : requested;
+
+  return {
+    format,
+    ...(formatReason && { formatReason }),
+    items: items.map((item): unknown => JSON.parse(toEditorText(item, format))),
+  };
+}
+
+const parseStartKey = (nextToken: string) => {
+  try {
+    return parseEditorText(jsonOfToken(nextToken), ITEM_FORMATS.dynamodb);
+  } catch {
+    return undefined;
+  }
+};
+
+/** A token edited by hand must not reach Floci as ExclusiveStartKey. */
+function startKeyOf(nextToken: string, keySchemas: IndexKeys[]): Item {
+  const startKey = parseStartKey(nextToken);
+  const isValidKey = startKey && keySchemas.every((keys) => !keyError(startKey, keys));
+  if (!isValidKey) throw new Error(NEXT_TOKEN_MESSAGE);
+  return startKey;
+}
+
+/** Floci can return the start key again as LastEvaluatedKey on the last page; paging on would loop. */
+const nextTokenOf = (tableKeys: IndexKeys, lastKey?: Item, startKey?: Item) => {
+  if (!lastKey) return {};
+  const isRepeatedStartKey = Boolean(startKey && !keyChanged(startKey, lastKey, tableKeys));
+  return isRepeatedStartKey
+    ? {}
+    : { nextToken: tokenOf(toEditorText(lastKey, ITEM_FORMATS.dynamodb)) };
+};
+
+const readItem = defineTool({
+  name: "dynamodb_read_item",
+  description: `Reads items of a DynamoDB table, like the Items tab. method scan: every item, or of indexName; query: items with partitionKeyValue, narrowed by sortKey; get: one whole item by key. scan and query take filters, return a page of up to limit items and a nextToken while more remain; a page can be empty and still have a nextToken when filters skip items. ${APP_DATA_WARNING}`,
+  inputSchema: z
+    .object({
+      method: z.enum([SEARCH_MODES.scan, SEARCH_MODES.query, GET_METHOD]),
+      table: writeTable,
+      format: itemFormat,
+      key: z
+        .record(z.string(), z.unknown())
+        .optional()
+        .describe(
+          'Key attributes of the item in format, e.g. {"userId":"u1"}. Required for method get.',
+        ),
+      indexName: z
+        .string()
+        .trim()
+        .optional()
+        .describe("Index to scan or query instead of the table."),
+      partitionKeyValue: exactTextOrNumber()
+        .optional()
+        .describe("Partition key value, required for method query."),
+      sortKey: z
+        .object({
+          operator: enumOfKeys(SORT_KEY_OPERATORS),
+          value: searchValue("Sort key value."),
+          secondValue: searchValue("End of the range for operator between."),
+        })
+        .optional()
+        .describe("Sort key condition for method query."),
+      filters: z
+        .array(
+          z.object({
+            attribute: z.string().describe("Attribute name."),
+            operator: enumOfKeys(FILTER_OPERATORS),
+            type: enumOfKeys(FILTER_VALUE_TYPES).describe("Type of value."),
+            value: searchValue("Value, not needed for exists / not_exists."),
+            secondValue: searchValue("End of the range for operator between."),
+          }),
+        )
+        .optional(),
+      descending: z.boolean().optional().describe("Query in descending sort key order."),
+      ...awsPageShape,
+    })
+    .superRefine((values, context) => {
+      if (values.method === GET_METHOD && !values.key)
+        context.addIssue({
+          code: "custom",
+          path: ["key"],
+          message: `Enter key for method "${GET_METHOD}".`,
+        });
+    }),
+  annotations: READ_ONLY,
+  handler: async ({ method, table, format, key, limit, nextToken, ...search }, context) => {
+    const { dynamodb } = context.services;
+    const description = await dynamodb.getTable(table);
+    const tableKeys = keySchemaOf(description);
+
+    if (method === GET_METHOD) {
+      const keyItem = keyedItem(key!, format, tableKeys);
+      const found = await dynamodb.getItem(table, keyItem, tableKeys);
+      if (!found) throw new Error(ITEM_NOT_FOUND_MESSAGE);
+      const {
+        items: [item],
+        ...shown
+      } = itemsOut([found], format, tableKeys);
+      const result = { ...shown, item };
+      const url = itemsUrl(context, table);
+      if (JSON.stringify(result).length > MCP_MAX_TEXT_CHARS) throw itemTooLarge(url);
+      return ok(result, url);
+    }
+
+    const keysFor = (indexName: string) => keySchemaOf(description, indexName || undefined);
+    if (search.indexName && !keysFor(search.indexName).partitionKey)
+      throw indexNotFound(search.indexName, table);
+    const form = itemSearchSchema(keysFor).parse({ ...EMPTY_SEARCH, ...search, mode: method });
+    const keys = keysFor(form.indexName);
+    const startKey = nextToken === undefined ? undefined : startKeyOf(nextToken, [tableKeys, keys]);
+    const { items, lastKey } = await dynamodb.searchItems(
+      table,
+      { search: toItemSearch(form), keys, limit },
+      startKey,
+    );
+
+    const url = itemsUrl(context, table);
+    const result = {
+      ...itemsOut(items, format, tableKeys),
+      ...nextTokenOf(tableKeys, lastKey, startKey),
+    };
+    if (JSON.stringify(result).length > MCP_MAX_TEXT_CHARS) throw pageTooLarge(url);
+    return ok(result, url);
+  },
+});
+
+// -- Item writes --
+
+const itemListTooLarge = (consoleUrl: string) =>
+  new Error(`The item list is too large for MCP, use the console: ${consoleUrl}`);
+
+const itemObject = z.record(z.string(), z.unknown());
+
+const putItem = defineTool({
+  name: "dynamodb_put_item",
+  description:
+    "Creates an item, or replaces the whole item that has the same key: attributes not sent are removed, so read it with dynamodb_read_item get first and send every attribute. Put with a new key to duplicate an item. Returns created true or false.",
+  inputSchema: z.object({
+    table: writeTable,
+    format: itemFormat,
+    item: itemObject.describe(
+      'The whole item in format, key attributes included, e.g. {"userId":"u1","createdAt":1,"status":"active"}.',
+    ),
+  }),
+  annotations: DESTROYS,
+  handler: async ({ table, format, item }, context) => {
+    const { dynamodb } = context.services;
+    const keys = keySchemaOf(await dynamodb.getTable(table));
+    const parsed = keyedItem(item, format, keys);
+    const created = !(await dynamodb.getItem(table, parsed, keys));
+    await dynamodb.putItem(table, {
+      item: parsed,
+      createOnly: created,
+      partitionKeyName: keys.partitionKey.name,
+    });
+    return ok({ created }, itemsUrl(context, table));
+  },
+});
+
+const deleteItem = defineTool({
+  name: "dynamodb_delete_item",
+  description: "Deletes items of a DynamoDB table by their key.",
+  inputSchema: z.object({
+    table: writeTable,
+    format: itemFormat,
+    items: z
+      .array(itemObject)
+      .min(1)
+      .describe('Key attributes of each item in format, e.g. [{"userId":"u1","createdAt":1}].'),
+  }),
+  annotations: DESTROYS,
+  handler: async ({ table, format, items }, context) => {
+    const { dynamodb } = context.services;
+    const keys = keySchemaOf(await dynamodb.getTable(table));
+    const keyItems = parseImportText(itemsText(items, format), format, keys);
+    return bulkResult(await dynamodb.deleteItems(table, keys, keyItems), itemsUrl(context, table));
+  },
+});
+
+const importItem = defineTool({
+  name: "dynamodb_import_item",
+  description:
+    "Writes a list of items to a DynamoDB table, like Import items in the console. The whole list is checked first (keys, the same key twice) and nothing is written if one item is wrong; an item whose key is already in the table is replaced.",
+  inputSchema: z.object({
+    table: writeTable,
+    format: itemFormat,
+    items: z
+      .array(itemObject)
+      .min(1)
+      .describe('Whole items in format, e.g. [{"userId":"u1","createdAt":1,"status":"active"}].'),
+  }),
+  annotations: DESTROYS,
+  handler: async ({ table, format, items }, context) => {
+    const url = itemsUrl(context, table);
+    const text = itemsText(items, format);
+    if (text.length > MCP_MAX_TEXT_CHARS) throw itemListTooLarge(url);
+    const { dynamodb } = context.services;
+    const keys = keySchemaOf(await dynamodb.getTable(table));
+    return bulkResult(
+      await dynamodb.importItems(table, keys, parseImportText(text, format, keys)),
+      url,
+    );
+  },
+});
+
+// -- Table writes --
+
+const { name: _name, partitionKey: _partitionKey, ...createTableDefaults } = CREATE_TABLE_DEFAULTS;
+const { functionName: _functionName, ...streamTriggerDefaults } = STREAM_TRIGGER_DEFAULTS;
+
+const createTable = defineTool({
+  name: "dynamodb_create_table",
+  description:
+    'Creates an on-demand DynamoDB table, like Create table in the console. sortKey is optional; each GSI in indexes needs name, partitionKey and sortKey (name "" for none). encryption customer needs kmsKeyId (key id, ARN or alias). Example: {"name":"orders","partitionKey":{"name":"userId","type":"S"},"sortKey":{"name":"createdAt","type":"N"}}',
+  inputSchema: formInput(createTableSchema, createTableDefaults, {}),
+  annotations: CREATES,
+  handler: async (values, context) => {
+    await context.services.dynamodb.createTable(toCreateTableInput(values));
+    return ok({ table: values.name }, settingsUrl(context, values.name));
+  },
+});
+
+const updateTable = defineTool({
+  name: "dynamodb_update_table",
+  description:
+    "Changes the TTL and / or the stream of a DynamoDB table, like the Settings tab. Fields not sent keep their current value. Turning TTL on lets DynamoDB delete expired items. Turning the stream off or changing its view type stops its Lambda triggers from getting item changes; warning says how many.",
+  inputSchema: z
+    .object({
+      table: writeTable,
+      timeToLive: z.object(ttlSchema.shape).partial().optional(),
+      stream: streamSchema.partial().optional(),
+    })
+    .refine((input) => input.timeToLive || input.stream, "Send timeToLive, stream or both."),
+  annotations: DESTROYS,
+  handler: async ({ table, timeToLive, stream }, context) => {
+    const { dynamodb } = context.services;
+    const url = settingsUrl(context, table);
+
+    if (timeToLive) {
+      const change = toTimeToLiveChange(timeToLive, await dynamodb.getTimeToLive(table));
+      await dynamodb.updateTimeToLive(table, ttlSchema.parse(change));
+    }
+    if (!stream) return ok({}, url);
+
+    const description = await dynamodb.getTable(table);
+    const current = description.StreamSpecification;
+    const change = toStreamChange(stream, current);
+    const triggerCount = (await streamMappingsOf(context, description)).length;
+    await dynamodb.updateStream(table, change);
+    const warning = streamChangeWarning(current, change, triggerCount);
+    return ok({ ...(warning && { warning }) }, url);
+  },
+});
+
+const deleteTable = defineTool({
+  name: "dynamodb_delete_table",
+  description: "Deletes a DynamoDB table with all its items, like Delete in the console.",
+  inputSchema: z.object({ table: writeTable }),
+  annotations: DESTROYS,
+  handler: async ({ table }, context) =>
+    bulkResult(
+      await context.services.dynamodb.deleteTables([table]),
+      context.consoleUrl(dynamodbRoutes.tables),
+    ),
+});
+
+const clearTable = defineTool({
+  name: "dynamodb_clear_table",
+  description:
+    "Deletes every item of a DynamoDB table and keeps the table, its indexes, stream and TTL, like Delete all items in the console.",
+  inputSchema: z.object({ table: writeTable }),
+  annotations: DESTROYS,
+  handler: async ({ table }, context) => {
+    const { dynamodb } = context.services;
+    const keys = keySchemaOf(await dynamodb.getTable(table));
+    return bulkResult(await dynamodb.deleteAllItems(table, keys), itemsUrl(context, table));
+  },
+});
+
+const addTrigger = defineTool({
+  name: "dynamodb_add_trigger",
+  description:
+    'Makes a Lambda function run on the item changes of a DynamoDB table, like Create trigger in the console. The table\'s stream must be on (dynamodb_update_table). A function can trigger on a stream only once. Example: {"table":"orders","functionName":"sync-orders","batchSize":100}',
+  inputSchema: formInput(streamTriggerSchema, streamTriggerDefaults, { table: writeTable }),
+  annotations: CREATES,
+  handler: async ({ table, ...values }, context) => {
+    const { lambda, lambdaTriggers } = context.services;
+    const fn = functionRefOf((await lambda.getFunction(values.functionName)).Configuration!);
+    const added = await lambdaTriggers.addTrigger(fn, {
+      ...ADD_TRIGGER_DEFAULTS,
+      ...values,
+      source: "dynamodb",
+      table,
+      batchSize: String(values.batchSize),
+    });
+    const uuid = typeof added === "object" ? added.UUID : undefined;
+    return ok(
+      { table, functionName: fn.name, ...(uuid && { id: `${MAPPING_PREFIX}${uuid}` }) },
+      settingsUrl(context, table),
+    );
+  },
+});
+
+export const DYNAMODB_TOOLS: ToolGroup = {
+  id: DYNAMODB_SERVICE_ID,
+  tools: [
+    readTable,
+    readItem,
+    createTable,
+    updateTable,
+    deleteTable,
+    putItem,
+    deleteItem,
+    importItem,
+    clearTable,
+    addTrigger,
+  ],
+};

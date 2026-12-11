@@ -12,7 +12,7 @@ import {
   NUMBER_TEXT_PATTERN,
   type ItemFormat,
 } from "./constants.ts";
-import type { IndexKeys, KeyAttribute } from "./keys.ts";
+import { keyAttributesOf, type IndexKeys, type KeyAttribute } from "./keys.ts";
 
 export type Item = Record<string, AttributeValue>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
@@ -41,6 +41,13 @@ export function needsDynamoJson(item: Item): string | undefined {
   );
 }
 
+export const BINARY_KEY_REASON =
+  "Shown as DynamoDB JSON: this table has a binary key, written as base64.";
+
+export const dynamoJsonReason = (item: Item | undefined, keys: IndexKeys): string | undefined =>
+  (item && needsDynamoJson(item)) ??
+  (keyAttributesOf(keys).some((key) => key.type === "B") ? BINARY_KEY_REASON : undefined);
+
 function encodeValue(value: AttributeValue): JsonValue {
   if (value.S !== undefined) return { S: value.S };
   if (value.N !== undefined) return { N: value.N };
@@ -67,17 +74,25 @@ function significantDigits(source: string): number {
   return mantissa.replace(/^0+/, "").replace(/0+$/, "").length || 1;
 }
 
-// Numbers beyond number precision keep their source text (context.source) to write an exact {N: "..."}
+function lostDigits(value: number, source: string): boolean {
+  const isInteger = !/[.eE]/.test(source);
+  return isInteger
+    ? !Number.isSafeInteger(value)
+    : significantDigits(source) > MAX_EXACT_SIGNIFICANT_DIGITS;
+}
+
+/**
+ * For a number whose source text is gone (already parsed from JSON). Integers are read through
+ * BigInt because JS prints 1e21 and up as "1e+21", which would pass as a short decimal.
+ */
+export const hasLostDigits = (value: number): boolean =>
+  lostDigits(value, Number.isInteger(value) ? BigInt(value).toString() : String(value));
+
+/** A number past JS precision keeps its source text (context.source), so the item gets an exact {N: "..."}. */
 function exactNumberReviver(_key: string, value: unknown, context?: { source?: string }) {
   if (typeof value !== "number" || !context?.source) return value;
   const source = context.source;
-  const isInteger = !/[.eE]/.test(source);
-
-  const lost = isInteger
-    ? !Number.isSafeInteger(value)
-    : significantDigits(source) > MAX_EXACT_SIGNIFICANT_DIGITS;
-
-  return lost ? new NumberValueImpl(source) : value;
+  return lostDigits(value, source) ? new NumberValueImpl(source) : value;
 }
 
 function parseJson(text: string, format: ItemFormat): unknown {
