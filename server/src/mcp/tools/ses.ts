@@ -16,7 +16,7 @@ import {
   withMimeFields,
 } from "@localconsole/core/ses";
 import { withQuery } from "@localconsole/core/shared";
-import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   pageShape,
   renamedFormInput,
@@ -38,7 +38,7 @@ import {
 } from "../tool.ts";
 
 const SNS_KIND = "sns";
-const readMethod = z.enum([LIST_METHOD, "get"]);
+const readMethod = z.enum([LIST_METHOD, GET_METHOD]);
 const names = (label: string) =>
   z.array(z.string().trim().min(1)).min(1).describe(`${label} names.`);
 const configurationSetName = z.string().trim().min(1, "Enter a configuration set name.");
@@ -145,7 +145,7 @@ const readIdentity = defineTool({
         configurationSet: await ses.getIdentityConfigurationSet(item.IdentityName ?? ""),
       });
 
-    if (method === "get") {
+    if (method === GET_METHOD) {
       const wanted = required(identityName, "identity");
       const identity = (await ses.listIdentities()).find((item) => item.IdentityName === wanted);
       if (!identity) throw new Error(`Identity ${wanted} doesn't exist.`);
@@ -215,7 +215,7 @@ const readConfigurationSet = defineTool({
       eventDestinations: await ses.listEventDestinations(set),
     });
 
-    if (method === "get")
+    if (method === GET_METHOD)
       return ok(await withDestinations(required(name, "configurationSet")), setUrl(context, name));
 
     const { items, ...rest } = page(await ses.listConfigurationSets(), limit, nextToken);

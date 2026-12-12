@@ -41,6 +41,7 @@ import {
 import { CreateKeyCommand, KMSClient, ScheduleKeyDeletionCommand } from "@aws-sdk/client-kms";
 import { DescribeSecretCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
+import { ALREADY_TRIGGERED } from "@localconsole/core/lambda";
 import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
 import { lockKeyOf } from "@localconsole/core/terraform";
 import {
@@ -92,6 +93,7 @@ const DOCDB_QUERY = "?services=docdb";
 const CFN_QUERY = "?services=cloudformation";
 const SECRETS_QUERY = "?services=secretsmanager";
 const RDS_QUERY = "?services=rds";
+const KINESIS_QUERY = "?services=kinesis,lambda";
 const DOCDB_TIMEOUT_MS = 180_000;
 const SFN_ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
 const LAMBDA_INVOKE = "arn:aws:states:::lambda:invoke";
@@ -2679,6 +2681,97 @@ describe("RDS", () => {
     },
     DOCDB_TIMEOUT_MS * 3,
   );
+});
+
+describe("Kinesis", () => {
+  const stream = uniqueName("mcp-kinesis");
+  const fn = uniqueName("mcp-kinesis-fn");
+  const kinesis = (name: string, args: object = {}) => data(name, args, KINESIS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, KINESIS_QUERY);
+  const read = (args: object = {}) => kinesis("kinesis_read_record", { stream, ...args });
+  const put = (data: string) =>
+    kinesis("kinesis_put_record", { stream, partitionKey: "user-1", data });
+  let triggerId = "";
+
+  beforeAll(async () => {
+    await createTestFunction(new LambdaClient(viaConsole(region)), {
+      name: fn,
+      source: "export const handler = async () => ({});",
+    });
+  });
+
+  afterAll(async () => {
+    if (triggerId)
+      await call("lambda_delete_trigger", { function: fn, id: triggerId }, KINESIS_QUERY);
+    await call("kinesis_delete_stream", { streams: [stream] }, KINESIS_QUERY);
+    await new LambdaClient(viaConsole(region))
+      .send(new DeleteFunctionCommand({ FunctionName: fn }))
+      .catch(() => undefined);
+  });
+
+  it("creates a stream, puts records and reads them to the end", async () => {
+    const startedAt = new Date(Date.now() - 2_000).toISOString();
+    expect(await kinesis("kinesis_create_stream", { stream })).toMatchObject({ stream });
+
+    expect(await put('{"n":1}')).toMatchObject({
+      shardId: expect.any(String),
+      sequenceNumber: expect.any(String),
+    });
+    await put('{"n":2}');
+    await put("hello");
+
+    const first = await read();
+    expect(first.records.map((record: { data: string }) => record.data)).toEqual([
+      '{"n":1}',
+      '{"n":2}',
+      "hello",
+    ]);
+    expect(first.records[0].kind).toBe("json");
+    const end = await read({ nextToken: first.nextToken });
+    expect(end.records).toEqual([]);
+    expect(end).not.toHaveProperty("nextToken");
+
+    const fromTimestamp = await read({ position: "AT_TIMESTAMP", timestamp: startedAt });
+    expect(fromTimestamp.records).toHaveLength(3);
+  });
+
+  it("reads records put after an empty Latest read with its nextToken", async () => {
+    const latest = await read({ position: "LATEST" });
+    expect(latest.records).toEqual([]);
+    expect(latest.nextToken).toBeTruthy();
+
+    await put("later");
+    const later = await read({ nextToken: latest.nextToken });
+    expect(later.records.map((record: { data: string }) => record.data)).toEqual(["later"]);
+  });
+
+  it("refuses a record over the stream's size limit", async () => {
+    const tooLarge = await failing("kinesis_put_record", {
+      stream,
+      partitionKey: "user-1",
+      data: "x".repeat(1024 * 1024 + 1),
+    });
+    expect(tooLarge.isError).toBe(true);
+    expect(tooLarge.content[0].text).toContain("Must be at most 1048576 bytes.");
+  });
+
+  it("adds a trigger once, lists it, and names the stream whose trigger Floci keeps", async () => {
+    const added = await kinesis("kinesis_add_trigger", { stream, function: fn });
+    triggerId = added.id;
+    expect(added).toMatchObject({ stream, function: fn, id: expect.stringMatching(/^mapping:/) });
+
+    const again = await failing("kinesis_add_trigger", { stream, function: fn });
+    expect(again.isError).toBe(true);
+    expect(again.content[0].text).toContain(ALREADY_TRIGGERED);
+
+    const { triggers } = await kinesis("kinesis_read_stream", { method: "triggers", stream });
+    expect(triggers).toEqual([expect.objectContaining({ id: triggerId, function: fn })]);
+
+    expect(await kinesis("kinesis_delete_stream", { streams: [stream] })).toMatchObject({
+      count: 1,
+      streamsWithTriggers: [stream],
+    });
+  });
 });
 
 describe("CloudFormation", () => {

@@ -21,8 +21,8 @@ import {
   type DatabaseAction,
 } from "@localconsole/core/rds";
 import { orEmptyWhenNotFound, runEach } from "@localconsole/core/shared";
-import { LIST_METHOD } from "../constants.ts";
-import { pageShape, required, requiredUnlessList, withoutEmpty } from "../input.ts";
+import { GET_METHOD, LIST_METHOD } from "../constants.ts";
+import { containsText, pageShape, required, requiredUnlessList, withoutEmpty } from "../input.ts";
 import { bulkResult, ok, page } from "../result.ts";
 import {
   CREATES,
@@ -34,7 +34,6 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const GET_METHOD = "get";
 const SELF_MANAGED = "selfManaged";
 
 const databaseId = z
@@ -106,9 +105,8 @@ const readDatabase = defineTool({
     const { rds, flociPublicUrl } = context.services;
 
     if (method === LIST_METHOD) {
-      const needle = search.toLowerCase();
       const matching = (await rds.listDatabases()).filter(({ DBInstanceIdentifier }) =>
-        (DBInstanceIdentifier ?? "").toLowerCase().includes(needle),
+        containsText(DBInstanceIdentifier, search),
       );
       const { items, ...rest } = page(matching, limit, nextToken);
 

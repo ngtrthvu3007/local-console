@@ -154,6 +154,9 @@ export const epochMsToIso = (epochMs?: number) =>
 const isPresent = (value: unknown) =>
   value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && !value.length);
 
+export const containsText = (text: string | undefined, search: string) =>
+  (text ?? "").toLowerCase().includes(search.toLowerCase());
+
 export const withoutEmpty = (fields: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(fields).filter(([, value]) => isPresent(value)));
 

@@ -21,12 +21,11 @@ import {
   stubbedResources,
   TLS_HINT,
 } from "@localconsole/core/cloudformation";
-import { LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
+import { GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import { pageShape, required } from "../input.ts";
 import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import { defineTool, DESTROYS, READ_ONLY, type ToolContext, type ToolGroup } from "../tool.ts";
 
-const GET_METHOD = "get";
 const EVENTS_METHOD = "events";
 const RESOURCES_METHOD = "resources";
 const TEMPLATE_METHOD = "template";

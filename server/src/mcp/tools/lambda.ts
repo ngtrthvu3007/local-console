@@ -38,7 +38,7 @@ import {
 import { DEFAULT_LOG_RANGE } from "@localconsole/core/logs";
 import { enumOfKeys, jsonText } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
-import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import { eventRows, logFilterFields } from "../logEvents.ts";
 import {
   pageShape,
@@ -49,6 +49,7 @@ import {
   toArn,
 } from "../input.ts";
 import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
+import { addedTriggerId, mappingId } from "../triggers.ts";
 import {
   CREATES,
   defineTool,
@@ -75,7 +76,7 @@ export const TRIGGER_NOT_FOUND = (id: string) =>
 
 const functionName = z.string().trim().min(1, "Enter a function name.");
 
-const withMappingPrefix = (id: string) => (UUID_PATTERN.test(id) ? `${MAPPING_PREFIX}${id}` : id);
+const withMappingPrefix = (id: string) => (UUID_PATTERN.test(id) ? mappingId(id) : id);
 const triggerId = z.string().trim().transform(withMappingPrefix);
 
 const rowsOf = (variables: Record<string, string>) =>
@@ -111,7 +112,7 @@ async function codePackageOf(context: ToolContext, name: string) {
   return { files, textFiles, textFile };
 }
 
-const FUNCTION_METHODS = [LIST_METHOD, "get", "code", "triggers", "logs"] as const;
+const FUNCTION_METHODS = [LIST_METHOD, GET_METHOD, "code", "triggers", "logs"] as const;
 
 const readFunction = defineTool({
   name: "lambda_read_function",
@@ -166,7 +167,7 @@ const readFunction = defineTool({
     }
 
     const { configuration } = await configurationOf(context, fn);
-    if (method === "get")
+    if (method === GET_METHOD)
       return ok(
         { configuration, asyncInvocation: await lambda.getAsyncInvocation(fn) },
         functionUrl(context, fn, FUNCTION_TABS.configuration),
@@ -397,10 +398,8 @@ const addTrigger = defineTool({
       values.source === "s3"
         ? await inBucketQueue(values.bucket, () => lambdaTriggers.addTrigger(fn, values))
         : await lambdaTriggers.addTrigger(fn, values);
-    const uuid = typeof added === "object" ? added.UUID : undefined;
-
     return ok(
-      { source: values.source, ...(uuid && { id: `${MAPPING_PREFIX}${uuid}` }) },
+      { source: values.source, ...addedTriggerId(added) },
       functionUrl(context, name, FUNCTION_TABS.triggers),
     );
   },

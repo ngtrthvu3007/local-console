@@ -13,8 +13,8 @@ import {
   SSM_SERVICE_ID,
   ssmRoutes,
 } from "@localconsole/core/ssm";
-import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
-import { pageShape, required, sentFields } from "../input.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
+import { containsText, pageShape, required, sentFields } from "../input.ts";
 import { bulkResult, ok, page, tooLargeForMcp } from "../result.ts";
 import {
   defineTool,
@@ -25,7 +25,6 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const GET_METHOD = "get";
 const HISTORY_METHOD = "history";
 const BY_PATH_METHOD = "by_path";
 const FIELD_OF_METHOD: Record<string, "parameter" | "path"> = {
@@ -94,9 +93,8 @@ const readParameter = defineTool({
     const { ssm } = context.services;
 
     if (method === LIST_METHOD) {
-      const needle = search.toLowerCase();
-      const matching = (await ssm.listParameters()).filter((parameter) =>
-        (parameter.Name ?? "").toLowerCase().includes(needle),
+      const matching = (await ssm.listParameters()).filter(({ Name }) =>
+        containsText(Name, search),
       );
       const { items, ...rest } = page(matching, limit, nextToken);
 

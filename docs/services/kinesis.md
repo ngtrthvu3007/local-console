@@ -50,6 +50,19 @@ Create data streams, put test records and read them shard by shard. Handy when y
 - [AWS KMS](./kms): stream encryption uses a KMS key.
 - [AWS CloudFormation](./cloudformation): streams created by a stack link to it.
 
+## MCP tools
+
+| Tool                    | What it does                                                            |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `kinesis_read_stream`   | List streams, or get one with its shards or its Lambda triggers.        |
+| `kinesis_read_record`   | Read the records of a shard, like the Data viewer, page by page.        |
+| `kinesis_create_stream` | Create an on-demand or provisioned stream.                              |
+| `kinesis_put_record`    | Put a text or JSON record.                                              |
+| `kinesis_add_trigger`   | Make a Lambda function run on the stream's records.                     |
+| `kinesis_delete_stream` | Delete streams and name the ones whose Lambda triggers are left behind. |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci keeps the Lambda triggers of a deleted stream. To clean them up, delete them in Lambda › Triggers, where they show as "(not found)".

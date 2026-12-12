@@ -4,6 +4,7 @@ import { CLOUDFORMATION_TOOLS } from "./tools/cloudformation.ts";
 import { DOCDB_TOOLS } from "./tools/docdb.ts";
 import { DYNAMODB_TOOLS } from "./tools/dynamodb.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
+import { KINESIS_TOOLS } from "./tools/kinesis.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
 import { LOGS_TOOLS } from "./tools/logs.ts";
 import { RDS_TOOLS } from "./tools/rds.ts";
@@ -31,6 +32,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   STEPFUNCTIONS_TOOLS,
   DOCDB_TOOLS,
   RDS_TOOLS,
+  KINESIS_TOOLS,
   CLOUDFORMATION_TOOLS,
   SECRETSMANAGER_TOOLS,
   TERRAFORM_TOOLS,

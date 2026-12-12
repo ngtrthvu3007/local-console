@@ -243,6 +243,12 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     expect(names).toEqual(["rds_read_database"]);
   });
 
+  it("keeps only the two read tools with ?services=kinesis&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=kinesis&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["kinesis_read_stream", "kinesis_read_record"]);
+  });
+
   it("keeps s3_presign_object out with read_only, since a PUT URL writes", async () => {
     const response = await modernRpc("tools/list", {}, "?services=s3&read_only=true");
     const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);

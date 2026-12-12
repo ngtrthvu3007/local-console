@@ -4,8 +4,7 @@ import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { KIBIBYTE } from "@localconsole/core/shared";
-import { DEFAULT_MAX_RECORD_KIB, putRecordSchema } from "@localconsole/core/kinesis";
+import { maxRecordBytes, putRecordSchema } from "@localconsole/core/kinesis";
 import { usePutRecord } from "../hooks/useStreams.ts";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
@@ -17,8 +16,7 @@ interface Props {
 export function PutRecordModal({ stream, onDismiss }: Props) {
   const name = stream.StreamName ?? "";
   const putRecord = usePutRecord(name);
-  const maxBytes = (stream.MaxRecordSizeInKiB ?? DEFAULT_MAX_RECORD_KIB) * KIBIBYTE;
-  const form = useZodForm(putRecordSchema(maxBytes), { partitionKey: "", data: "" });
+  const form = useZodForm(putRecordSchema(maxRecordBytes(stream)), { partitionKey: "", data: "" });
 
   const submit = form.handleSubmit((values) =>
     putRecord.mutate(
