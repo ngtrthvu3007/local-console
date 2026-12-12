@@ -12,6 +12,8 @@ import {
 } from "@aws-sdk/client-secrets-manager";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { isArnOrQualified } from "#shared/utils/arn.ts";
+import { ROTATION_FUNCTION_REQUIRED } from "../constants.ts";
+import type { RotationValues } from "../schemas.ts";
 
 export interface NewSecret {
   name: string;
@@ -87,6 +89,19 @@ export const configureRotation = (
 export const cancelRotation = (secrets: SecretsManagerClient, name: string) =>
   secrets.send(new CancelRotateSecretCommand({ SecretId: name }));
 
+export const saveRotation = async (
+  secrets: SecretsManagerClient,
+  name: string,
+  values: RotationValues,
+  wasEnabled: boolean,
+) => {
+  if (values.enabled) await configureRotation(secrets, name, values);
+  else if (wasEnabled) await cancelRotation(secrets, name);
+};
+
 // No params: rotate now with the saved Lambda and schedule
-export const rotateNow = (secrets: SecretsManagerClient, name: string) =>
-  secrets.send(new RotateSecretCommand({ SecretId: name }));
+export const rotateNow = async (secrets: SecretsManagerClient, name: string) => {
+  const { RotationLambdaARN } = await getSecret(secrets, name);
+  if (!RotationLambdaARN) throw new Error(ROTATION_FUNCTION_REQUIRED);
+  return secrets.send(new RotateSecretCommand({ SecretId: name }));
+};

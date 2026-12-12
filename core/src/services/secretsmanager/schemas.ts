@@ -64,6 +64,15 @@ export const createSecretSchema = z
 
 export type CreateSecretForm = z.input<typeof createSecretSchema>;
 
+export const CREATE_SECRET_DEFAULTS: CreateSecretForm = {
+  type: "keyValue",
+  entries: [],
+  plaintext: "",
+  name: "",
+  description: "",
+  kmsKeyId: "",
+};
+
 export const descriptionSchema = z.object({ description: z.string().trim() });
 
 export const plaintextSchema = z.object({ plaintext: z.string() });
@@ -92,6 +101,7 @@ export const rotationSchema = z
   }));
 
 type RotationForm = z.input<typeof rotationSchema>;
+export type RotationValues = z.output<typeof rotationSchema>;
 
 // Saved schedule: ScheduleExpression, or AutomaticallyAfterDays (CDK) converted to rate(N days)
 export function scheduleOf(rules: RotationRulesType = {}): string | undefined {

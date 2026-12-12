@@ -20,6 +20,8 @@ export const RECOVERY_DAYS = { min: 7, max: 30, default: 7 } as const;
 export const ROTATION_STARTED_MESSAGE =
   "Rotation started in the background. Refresh to see the new value; if it doesn't change, check the Lambda's logs.";
 
+export const ROTATION_FUNCTION_REQUIRED = "Choose a rotation function first.";
+
 export const SCHEDULED_FOR_DELETION = "It's scheduled for deletion.";
 
 export const SECRETS_KEY_SERVICE = "secretsmanager";

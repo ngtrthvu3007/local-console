@@ -231,6 +231,12 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     expect(names).toEqual(["docdb_read_cluster"]);
   });
 
+  it("keeps only secretsmanager_read_secret with ?services=secretsmanager&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=secretsmanager&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["secretsmanager_read_secret"]);
+  });
+
   it("keeps s3_presign_object out with read_only, since a PUT URL writes", async () => {
     const response = await modernRpc("tools/list", {}, "?services=s3&read_only=true");
     const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);

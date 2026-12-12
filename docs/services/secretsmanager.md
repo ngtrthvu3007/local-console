@@ -51,6 +51,18 @@ Store the credentials and settings your app reads at run time. You can also try 
 - [Amazon ECS](./ecs): container secrets link to their secret page.
 - [AWS CloudFormation](./cloudformation): secrets created by a stack link to it.
 
+## MCP tools
+
+| Tool                           | What it does                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| `secretsmanager_read_secret`   | List secrets, get one with its rotation settings, or read its value.                |
+| `secretsmanager_create_secret` | Store a new key/value or plaintext secret.                                          |
+| `secretsmanager_update_secret` | Change the description, the value or the rotation: only the fields you send change. |
+| `secretsmanager_rotate_secret` | Rotate a secret now with its rotation function.                                     |
+| `secretsmanager_delete_secret` | Schedule secrets for deletion after 7 to 30 days.                                   |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci runs rotation in the background and returns at once, so a failing rotation function doesn't report an error to the console. Refresh to see the new value. If it doesn't change, check the function's logs.

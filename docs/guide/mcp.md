@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                             |
-| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `cloudformation`, `terraform`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                        |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                  |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                               |
+| Parameter        | Example                            | Effect                                                                                                                                                                                               |
+| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `cloudformation`, `secretsmanager`, `terraform`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                          |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                    |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                 |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -226,6 +226,18 @@ Not on by default: add `docdb` to `services`, or use `services=all`. The master 
 | `cloudformation_delete_stack` |           | Delete a stack with its resources and wait until it's gone.                                                                                         |
 
 Not on by default: add `cloudformation` to `services`, or use `services=all`. Templates go up to 20,000 characters: deploy bigger CDK or SAM apps with `cdk deploy` or `sam deploy`, then debug them here. Parameters can't be passed yet.
+
+### Secrets Manager (`secretsmanager`)
+
+| Tool                           | Read only | What it does                                                                        |
+| ------------------------------ | :-------: | ----------------------------------------------------------------------------------- |
+| `secretsmanager_read_secret`   |    ✅     | List secrets, get one with its rotation settings, or read its value.                |
+| `secretsmanager_create_secret` |           | Store a new key/value or plaintext secret.                                          |
+| `secretsmanager_update_secret` |           | Change the description, the value or the rotation: only the fields you send change. |
+| `secretsmanager_rotate_secret` |           | Rotate a secret now with its rotation function.                                     |
+| `secretsmanager_delete_secret` |           | Schedule secrets for deletion after 7 to 30 days.                                   |
+
+Not on by default: add `secretsmanager` to `services`, or use `services=all`. Only reading the value returns it, so listing and getting secrets keeps their values out of your assistant's context. Changing the value keeps the previous one as version `AWSPREVIOUS`, one version back only.
 
 ### Terraform & OpenTofu (`terraform`)
 

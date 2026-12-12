@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { KeyValue } from "#shared/types/keyValue.ts";
 import { prettyJson } from "#shared/utils/json.ts";
+import type { CreateSecretForm } from "./schemas.ts";
 
 export type { KeyValue };
 
@@ -25,6 +26,13 @@ export function keyValueOf(text: string): KeyValue[] | undefined {
 
 export const textOfKeyValue = (entries: readonly KeyValue[]) =>
   JSON.stringify(Object.fromEntries(entries.map(({ key, value }) => [key, value])));
+
+export const secretValueOf = ({
+  type,
+  entries,
+  plaintext,
+}: Pick<CreateSecretForm, "type" | "entries" | "plaintext">) =>
+  type === "keyValue" ? textOfKeyValue(entries) : plaintext;
 
 // Pretty-print one-line JSON (e.g. RDS rds!… secrets) only if it round-trips to the exact original:
 // huge numbers, duplicate keys… would change value, and Copy copies the shown text
