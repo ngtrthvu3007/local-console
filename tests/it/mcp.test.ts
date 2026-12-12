@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { connect } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   CreateMultipartUploadCommand,
@@ -38,7 +39,10 @@ import {
   PutItemCommand,
 } from "@aws-sdk/client-dynamodb";
 import { CreateKeyCommand, KMSClient, ScheduleKeyDeletionCommand } from "@aws-sdk/client-kms";
+import { DescribeSecretCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
+import { ALREADY_TRIGGERED } from "@localconsole/core/lambda";
+import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
 import { lockKeyOf } from "@localconsole/core/terraform";
 import {
   FIFO_QUEUE_NEEDS_FIFO_TOPIC,
@@ -51,6 +55,7 @@ import {
   ACCOUNT_ID,
   CONSOLE_URL,
   FUNCTION_TIMEOUT_SECONDS,
+  ROTATION_LAMBDA_SOURCE,
   consoleConfig,
   createTestFunction,
   deleteMails,
@@ -87,6 +92,10 @@ const STEPFUNCTIONS_QUERY = "?services=stepfunctions";
 const DOCDB_QUERY = "?services=docdb";
 const EC2_QUERY = "?services=ec2";
 const CFN_QUERY = "?services=cloudformation";
+const SECRETS_QUERY = "?services=secretsmanager";
+const RDS_QUERY = "?services=rds";
+const KINESIS_QUERY = "?services=kinesis,lambda";
+const KMS_QUERY = "?services=kms";
 const DOCDB_TIMEOUT_MS = 180_000;
 const EC2_LIFECYCLE_TIMEOUT_MS = 600_000;
 const SFN_ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
@@ -2597,6 +2606,271 @@ describe("DocumentDB", () => {
   );
 });
 
+describe("RDS", () => {
+  const database = uniqueName("mcp-rds");
+  const rds = (name: string, args: object = {}) => data(name, args, RDS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, RDS_QUERY);
+  const waitForStatus = (status: string) =>
+    waitFor(
+      `${database} to be ${status}`,
+      async () => {
+        const row = await rds("rds_read_database", { method: "get", database });
+        return row.status === status ? row : undefined;
+      },
+      { timeoutMs: DOCDB_TIMEOUT_MS },
+    );
+  const canConnect = (host: string, port: number) =>
+    new Promise<boolean>((resolve) => {
+      const socket = connect({ host, port }, () => {
+        socket.destroy();
+        resolve(true);
+      });
+      socket.on("error", () => resolve(false));
+    });
+
+  afterAll(async () => {
+    await call("rds_delete_database", { databases: [database] }, RDS_QUERY);
+  });
+
+  it(
+    "creates a database, connects from the dev machine, stops, starts and deletes it with its secret",
+    async () => {
+      expect(
+        await rds("rds_create_database", { database, credentials: "secretsManager" }),
+      ).toMatchObject({ database, status: "creating" });
+
+      const ready = await waitForStatus("available");
+      const [host, port] = ready.machineEndpoint.split(":");
+      expect(ready.machineConnectionUrl).toContain(
+        `postgresql://postgres@${ready.machineEndpoint}`,
+      );
+      expect(ready.appConnectionUrl).toContain(`postgresql://postgres@${ready.endpoint}`);
+      expect(ready.masterUserSecretArn).toContain(":secret:rds!db-");
+      expect(await canConnect(host, Number(port))).toBe(true);
+
+      const listed = await rds("rds_read_database", { method: "list", search: database });
+      expect(listed.items).toEqual([
+        expect.objectContaining({ database, engine: "postgres", status: "available" }),
+      ]);
+
+      const refused = await failing("rds_update_database", { database, action: "start" });
+      expect(refused.isError).toBe(true);
+      expect(refused.content[0].text).toBe(
+        `Can't start ${database} while it's available. It must be stopped.`,
+      );
+
+      await rds("rds_update_database", { database, action: "stop" });
+      await waitForStatus("stopped");
+      await rds("rds_update_database", { database, action: "start" });
+      await waitForStatus("available");
+
+      expect(await rds("rds_delete_database", { databases: [database] })).toMatchObject({
+        count: 1,
+      });
+      const secrets = new SecretsManagerClient(viaConsole(region));
+      const secretError = await waitFor("the managed secret to be gone", () =>
+        secrets.send(new DescribeSecretCommand({ SecretId: ready.masterUserSecretArn })).then(
+          () => undefined,
+          (failure: { name?: string }) => failure,
+        ),
+      );
+      expect(secretError.name).toBe("ResourceNotFoundException");
+
+      const missing = await waitFor("the database to be gone", async () => {
+        const result = await failing("rds_read_database", { method: "get", database });
+        return result.isError ? result : undefined;
+      });
+      expect(missing.content[0].text).toBe(`Database ${database} not found.`);
+    },
+    DOCDB_TIMEOUT_MS * 3,
+  );
+});
+
+describe("Kinesis", () => {
+  const stream = uniqueName("mcp-kinesis");
+  const fn = uniqueName("mcp-kinesis-fn");
+  const kinesis = (name: string, args: object = {}) => data(name, args, KINESIS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, KINESIS_QUERY);
+  const read = (args: object = {}) => kinesis("kinesis_read_record", { stream, ...args });
+  const put = (data: string) =>
+    kinesis("kinesis_put_record", { stream, partitionKey: "user-1", data });
+  let triggerId = "";
+
+  beforeAll(async () => {
+    await createTestFunction(new LambdaClient(viaConsole(region)), {
+      name: fn,
+      source: "export const handler = async () => ({});",
+    });
+  });
+
+  afterAll(async () => {
+    if (triggerId)
+      await call("lambda_delete_trigger", { function: fn, id: triggerId }, KINESIS_QUERY);
+    await call("kinesis_delete_stream", { streams: [stream] }, KINESIS_QUERY);
+    await new LambdaClient(viaConsole(region))
+      .send(new DeleteFunctionCommand({ FunctionName: fn }))
+      .catch(() => undefined);
+  });
+
+  it("creates a stream, puts records and reads them to the end", async () => {
+    const startedAt = new Date(Date.now() - 2_000).toISOString();
+    expect(await kinesis("kinesis_create_stream", { stream })).toMatchObject({ stream });
+
+    expect(await put('{"n":1}')).toMatchObject({
+      shardId: expect.any(String),
+      sequenceNumber: expect.any(String),
+    });
+    await put('{"n":2}');
+    await put("hello");
+
+    const first = await read();
+    expect(first.records.map((record: { data: string }) => record.data)).toEqual([
+      '{"n":1}',
+      '{"n":2}',
+      "hello",
+    ]);
+    expect(first.records[0].kind).toBe("json");
+    const end = await read({ nextToken: first.nextToken });
+    expect(end.records).toEqual([]);
+    expect(end).not.toHaveProperty("nextToken");
+
+    const fromTimestamp = await read({ position: "AT_TIMESTAMP", timestamp: startedAt });
+    expect(fromTimestamp.records).toHaveLength(3);
+  });
+
+  it("reads records put after an empty Latest read with its nextToken", async () => {
+    const latest = await read({ position: "LATEST" });
+    expect(latest.records).toEqual([]);
+    expect(latest.nextToken).toBeTruthy();
+
+    await put("later");
+    const later = await read({ nextToken: latest.nextToken });
+    expect(later.records.map((record: { data: string }) => record.data)).toEqual(["later"]);
+  });
+
+  it("refuses a record over the stream's size limit", async () => {
+    const tooLarge = await failing("kinesis_put_record", {
+      stream,
+      partitionKey: "user-1",
+      data: "x".repeat(1024 * 1024 + 1),
+    });
+    expect(tooLarge.isError).toBe(true);
+    expect(tooLarge.content[0].text).toContain("Must be at most 1048576 bytes.");
+  });
+
+  it("adds a trigger once, lists it, and names the stream whose trigger Floci keeps", async () => {
+    const added = await kinesis("kinesis_add_trigger", { stream, function: fn });
+    triggerId = added.id;
+    expect(added).toMatchObject({ stream, function: fn, id: expect.stringMatching(/^mapping:/) });
+
+    const again = await failing("kinesis_add_trigger", { stream, function: fn });
+    expect(again.isError).toBe(true);
+    expect(again.content[0].text).toContain(ALREADY_TRIGGERED);
+
+    const { triggers } = await kinesis("kinesis_read_stream", { method: "triggers", stream });
+    expect(triggers).toEqual([expect.objectContaining({ id: triggerId, function: fn })]);
+
+    expect(await kinesis("kinesis_delete_stream", { streams: [stream] })).toMatchObject({
+      count: 1,
+      streamsWithTriggers: [stream],
+    });
+  });
+});
+
+describe("KMS", () => {
+  const alias = `alias/${uniqueName("mcp-kms")}`;
+  const kms = (name: string, args: object = {}) => data(name, args, KMS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, KMS_QUERY);
+  const tryIt = (key: string, method: string, args: object = {}) =>
+    kms("kms_read_key", { method, key, ...args });
+  const keys: string[] = [];
+  let second = "";
+  const create = async (args: object = {}) => {
+    const { key } = await kms("kms_create_key", args);
+    keys.push(key);
+    return key;
+  };
+
+  afterAll(async () => {
+    await call("kms_delete_alias", { aliases: [alias] }, KMS_QUERY);
+    await call("kms_delete_key", { keys, days: 7 }, KMS_QUERY);
+  });
+
+  it("encrypts and decrypts with a symmetric key, with and without context", async () => {
+    const key = await create({ alias });
+    expect((await tryIt(alias, "get")).aliases).toEqual([alias]);
+
+    const { ciphertext } = await tryIt(alias, "encrypt", { input: "hello" });
+    expect(await tryIt(key, "decrypt", { input: ciphertext })).toMatchObject({
+      plaintext: "hello",
+    });
+
+    const context = { env: "dev" };
+    const withContext = await tryIt(key, "encrypt", { input: "hi", context });
+    expect(await tryIt(key, "decrypt", { input: withContext.ciphertext, context })).toMatchObject({
+      plaintext: "hi",
+    });
+  });
+
+  it("signs and verifies with an RSA key's default algorithm", async () => {
+    const key = await create({ type: "asymmetric" });
+    const { signature } = await tryIt(key, "sign", { input: "order-1" });
+    expect(await tryIt(key, "verify", { input: "order-1", signature })).toMatchObject({
+      valid: true,
+    });
+    const tampered = `${signature.slice(0, 10)}${signature[10] === "A" ? "B" : "A"}${signature.slice(11)}`;
+    expect(await tryIt(key, "verify", { input: "order-1", signature: tampered })).toMatchObject({
+      valid: false,
+    });
+    expect((await tryIt(key, "get")).publicKey).toContain("BEGIN PUBLIC KEY");
+  });
+
+  it("creates an HMAC key from its type and generates / verifies a MAC", async () => {
+    const key = await create({ type: "hmac" });
+    expect((await tryIt(key, "get")).spec).toBe("HMAC_224");
+    const { mac } = await tryIt(key, "generate_mac", { input: "m" });
+    expect(await tryIt(key, "verify_mac", { input: "m", mac })).toMatchObject({ valid: true });
+  });
+
+  it("updates the description and the enabled state", async () => {
+    const [key] = keys;
+    expect(await kms("kms_update_key", { key, description: "orders" })).toMatchObject({
+      description: "orders",
+    });
+    expect(await kms("kms_update_key", { key, enabled: false })).toMatchObject({
+      state: "Disabled",
+    });
+    expect(await kms("kms_update_key", { key, enabled: true })).toMatchObject({ state: "Enabled" });
+  });
+
+  it("moves an alias to another key only with replace", async () => {
+    second = await create();
+    const taken = await failing("kms_put_alias", { alias, key: second });
+    expect(taken.isError).toBe(true);
+
+    expect(await kms("kms_put_alias", { alias, key: second, replace: true })).toMatchObject({
+      created: false,
+    });
+    expect((await tryIt(second, "get")).aliases).toEqual([alias]);
+
+    const again = await failing("kms_put_alias", { alias, key: second });
+    expect(again.content[0].text).toContain("This alias already exists.");
+
+    expect(await kms("kms_delete_alias", { aliases: [alias] })).toMatchObject({ count: 1 });
+  });
+
+  it("schedules a deletion and cancels it", async () => {
+    const tooSoon = await failing("kms_delete_key", { keys: [second], days: 6 });
+    expect(tooSoon.content[0].text).toContain("Must be at least 7 days.");
+
+    expect(await kms("kms_delete_key", { keys: [second], days: 7 })).toMatchObject({ count: 1 });
+    expect((await tryIt(second, "get")).state).toBe("PendingDeletion");
+    expect(await kms("kms_cancel_key_deletion", { key: second })).toMatchObject({
+      state: "Enabled",
+    });
+  });
+});
+
 describe("CloudFormation", () => {
   const stack = uniqueName("mcp-cfn");
   const broken = uniqueName("mcp-cfn-bad");
@@ -2687,6 +2961,98 @@ describe("CloudFormation", () => {
     expect(items.length).toBeGreaterThan(0);
     expect(items.every((row: { status: string }) => row.status.endsWith("_FAILED"))).toBe(true);
     expect(items[0].reason).toContain(".fifo");
+  });
+});
+
+describe("Secrets Manager", () => {
+  const secret = uniqueName("mcp-secret");
+  const functionName = uniqueName("mcp-rotate");
+  const sm = (name: string, args: object = {}) => data(name, args, SECRETS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, SECRETS_QUERY);
+  const valueOf = () => sm("secretsmanager_read_secret", { method: "value", secret });
+  const lambda = () => new LambdaClient(viaConsole(region));
+
+  afterAll(async () => {
+    await call("secretsmanager_delete_secret", { secrets: [secret] }, SECRETS_QUERY);
+    await lambda()
+      .send(new DeleteFunctionCommand({ FunctionName: functionName }))
+      .catch(() => undefined);
+  });
+
+  it("creates a key/value secret and reads the value only through method value", async () => {
+    await sm("secretsmanager_create_secret", {
+      secret,
+      entries: [
+        { key: "host", value: "db" },
+        { key: "password", value: "s3cret" },
+      ],
+    });
+
+    const details = await sm("secretsmanager_read_secret", { method: "get", secret });
+    expect(details).toMatchObject({ name: secret, rotation: { enabled: false } });
+    expect(JSON.stringify(details)).not.toContain("s3cret");
+    expect(await valueOf()).toMatchObject({
+      type: "keyValue",
+      entries: [
+        { key: "host", value: "db" },
+        { key: "password", value: "s3cret" },
+      ],
+    });
+  });
+
+  it("changes only what is sent", async () => {
+    await sm("secretsmanager_update_secret", { secret, description: "the db" });
+    expect(await sm("secretsmanager_read_secret", { method: "get", secret })).toMatchObject({
+      description: "the db",
+    });
+    expect((await valueOf()).entries).toHaveLength(2);
+
+    await sm("secretsmanager_update_secret", { secret, type: "plaintext", plaintext: " key\n" });
+    expect(await valueOf()).toMatchObject({ type: "plaintext", plaintext: " key\n" });
+  });
+
+  it("refuses to rotate without a rotation function", async () => {
+    const result = await failing("secretsmanager_rotate_secret", { secret });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain(ROTATION_FUNCTION_REQUIRED);
+  });
+
+  it("turns rotation on by function name, rotates, then turns it off", async () => {
+    const { arn } = await createTestFunction(lambda(), {
+      name: functionName,
+      source: ROTATION_LAMBDA_SOURCE,
+      timeout: FUNCTION_TIMEOUT_SECONDS,
+    });
+    await sm("secretsmanager_update_secret", {
+      secret,
+      rotation: { function: functionName, schedule: 1 },
+    });
+    expect(await sm("secretsmanager_read_secret", { method: "get", secret })).toMatchObject({
+      rotation: { enabled: true, function: arn, schedule: 1 },
+    });
+
+    await waitFor("the rotation test step to finish", async () => {
+      const result = await failing("secretsmanager_rotate_secret", { secret });
+      return result.isError ? undefined : result;
+    });
+    const rotated = await waitFor("the rotated value", async () => {
+      const { plaintext } = await valueOf();
+      return plaintext?.startsWith("rotated-") ? plaintext : undefined;
+    });
+    expect(rotated).toMatch(/^rotated-/);
+
+    await sm("secretsmanager_update_secret", { secret, rotation: { enabled: false } });
+    expect(await sm("secretsmanager_read_secret", { method: "get", secret })).toMatchObject({
+      rotation: { enabled: false },
+    });
+  });
+
+  it("deletes the secret, which leaves the list", async () => {
+    expect(
+      await sm("secretsmanager_delete_secret", { secrets: [secret], recoveryDays: 7 }),
+    ).toMatchObject({ count: 1 });
+    const list = await sm("secretsmanager_read_secret", { method: "list", search: secret });
+    expect(list.items).toEqual([]);
   });
 });
 

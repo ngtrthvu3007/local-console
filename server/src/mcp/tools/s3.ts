@@ -48,7 +48,7 @@ import {
 } from "@localconsole/core/s3";
 import { errorMessage, isNotFoundError } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
-import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_FILE_BYTES } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_FILE_BYTES } from "../constants.ts";
 import {
   formInput,
   pageShape,
@@ -142,7 +142,7 @@ interface BucketRead {
 
 const BUCKET_METHODS = [
   LIST_METHOD,
-  "get",
+  GET_METHOD,
   "totals",
   "policy",
   "cors",
@@ -239,7 +239,7 @@ const readObject = defineTool({
   description: `Reads S3 objects. method list: folders and objects under prefix whose name starts with search (showVersions adds versions and delete markers), up to ${MAX_KEYS_PER_PAGE} entries; truncated: true means narrow with prefix or search. get: metadata and tags of one object; history: every version and delete marker of one key, newest first. Content: s3_get_object. ${APP_DATA_WARNING}`,
   inputSchema: z
     .object({
-      method: z.enum([LIST_METHOD, "get", "history"]),
+      method: z.enum([LIST_METHOD, GET_METHOD, "history"]),
       bucket: bucketName,
       key: z.string().optional().describe("Full object key. Required unless method is list."),
       prefix: z.string().default("").describe("Folder, ending with /. Empty = root."),
@@ -269,7 +269,7 @@ const readObject = defineTool({
 
     const location = { bucket, key: required(key, "key") };
     const objectUrl = context.consoleUrl(s3Routes.object(bucket, location.key));
-    if (method === "get") {
+    if (method === GET_METHOD) {
       const [{ $metadata: _metadata, ...head }, tags] = await whenObjectExists(location, () =>
         Promise.all([s3.headObject(bucket, location.key), s3.getObjectTags(bucket, location.key)]),
       );

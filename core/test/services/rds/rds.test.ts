@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DATABASE_ACTIONS,
   DB_STATUSES,
   FAILED_STATUSES,
   IDENTIFIER_MAX_LENGTH,
@@ -9,7 +10,10 @@ import {
   USERNAME_MAX_LENGTH,
 } from "#services/rds/constants.ts";
 import {
+  actionAllowed,
   addressText,
+  assertActionAllowed,
+  connectionUrl,
   endpointOf,
   engineText,
   isSupportedEngine,
@@ -200,6 +204,47 @@ describe("databases", () => {
       port: 7001,
     });
     expect(machineAddress("http://localhost:4566")).toBeUndefined();
+  });
+
+  it("builds a URL without the password, with the database only when there is one", () => {
+    expect(
+      connectionUrl(
+        "postgres",
+        { MasterUsername: "postgres", DBName: "appdb" },
+        { host: "localhost", port: 7001 },
+      ),
+    ).toBe("postgresql://postgres@localhost:7001/appdb");
+    expect(
+      connectionUrl("mysql", { MasterUsername: "admin" }, { host: "172.28.0.2", port: 7001 }),
+    ).toBe("mysql://admin@172.28.0.2:7001");
+  });
+
+  it("allows each action only in the status it needs", () => {
+    const allowedIn = (status: string) =>
+      Object.values(DATABASE_ACTIONS).filter((action) => actionAllowed(action, status));
+
+    expect(allowedIn(DB_STATUSES.available)).toEqual(["stop", "reboot", "delete"]);
+    expect(allowedIn(DB_STATUSES.stopped)).toEqual(["start", "delete"]);
+    expect(allowedIn("creating")).toEqual(["delete"]);
+    expect(allowedIn(DB_STATUSES.deleting)).toEqual([]);
+  });
+
+  it("says why an action isn't allowed", () => {
+    const database = (status: string) => ({
+      DBInstanceIdentifier: "app-db",
+      DBInstanceStatus: status,
+    });
+
+    expect(() => assertActionAllowed(database("stopped"), "stop")).toThrow(
+      "Can't stop app-db while it's stopped. It must be available.",
+    );
+    expect(() => assertActionAllowed(database("available"), "start")).toThrow(
+      "Can't start app-db while it's available. It must be stopped.",
+    );
+    expect(() => assertActionAllowed(database("deleting"), "delete")).toThrow(
+      "app-db is already being deleted.",
+    );
+    expect(() => assertActionAllowed(database("available"), "reboot")).not.toThrow();
   });
 
   it("builds the database link", () => {

@@ -5,9 +5,13 @@ import { DOCDB_TOOLS } from "./tools/docdb.ts";
 import { DYNAMODB_TOOLS } from "./tools/dynamodb.ts";
 import { EC2_TOOLS } from "./tools/ec2.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
+import { KINESIS_TOOLS } from "./tools/kinesis.ts";
+import { KMS_TOOLS } from "./tools/kms.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
 import { LOGS_TOOLS } from "./tools/logs.ts";
+import { RDS_TOOLS } from "./tools/rds.ts";
 import { S3_TOOLS } from "./tools/s3.ts";
+import { SECRETSMANAGER_TOOLS } from "./tools/secretsmanager.ts";
 import { SES_TOOLS } from "./tools/ses.ts";
 import { SNS_TOOLS } from "./tools/sns.ts";
 import { SSM_TOOLS } from "./tools/ssm.ts";
@@ -29,7 +33,11 @@ const TOOL_GROUPS: ToolGroup[] = [
   LOGS_TOOLS,
   STEPFUNCTIONS_TOOLS,
   DOCDB_TOOLS,
+  RDS_TOOLS,
+  KINESIS_TOOLS,
+  KMS_TOOLS,
   CLOUDFORMATION_TOOLS,
+  SECRETSMANAGER_TOOLS,
   TERRAFORM_TOOLS,
   EC2_TOOLS,
 ];

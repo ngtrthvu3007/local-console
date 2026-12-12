@@ -26,5 +26,9 @@ export const kmsRoutes = {
   awsKeys: fullPath(KMS_ROUTE_PATTERNS.awsKeys),
   createKey: fullPath(KMS_ROUTE_PATTERNS.createKey),
   // key: ID, key ARN, alias name or alias ARN; DescribeKey resolves any of them
-  key: (key: string) => withQuery(fullPath(KMS_ROUTE_PATTERNS.key), { [SEARCH_PARAMS.key]: key }),
+  key: (key: string, tab?: string) =>
+    withQuery(fullPath(KMS_ROUTE_PATTERNS.key), {
+      [SEARCH_PARAMS.key]: key,
+      [SEARCH_PARAMS.tab]: tab === KEY_TABS.details ? undefined : tab,
+    }),
 };

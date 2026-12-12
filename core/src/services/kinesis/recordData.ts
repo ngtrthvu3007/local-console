@@ -1,6 +1,6 @@
-import type { Shard } from "@aws-sdk/client-kinesis";
-import { NOT_AVAILABLE } from "#shared/constants.ts";
-import { STREAM_MODES } from "./constants.ts";
+import type { Shard, StreamDescriptionSummary } from "@aws-sdk/client-kinesis";
+import { KIBIBYTE, NOT_AVAILABLE } from "#shared/constants.ts";
+import { DEFAULT_MAX_RECORD_KIB, STREAM_MODES } from "./constants.ts";
 
 interface RecordText {
   kind: "json" | "text" | "binary";
@@ -52,3 +52,8 @@ export const streamModeLabel = (mode?: string) =>
 
 export const isShardOpen = (shard: Pick<Shard, "SequenceNumberRange">) =>
   !shard.SequenceNumberRange?.EndingSequenceNumber;
+
+export const maxRecordBytes = (stream: Pick<StreamDescriptionSummary, "MaxRecordSizeInKiB">) =>
+  (stream.MaxRecordSizeInKiB ?? DEFAULT_MAX_RECORD_KIB) * KIBIBYTE;
+
+export const defaultShardId = (shards: readonly Pick<Shard, "ShardId">[]) => shards[0]?.ShardId;

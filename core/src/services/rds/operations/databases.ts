@@ -9,17 +9,14 @@ import {
   type RDSClient,
 } from "@aws-sdk/client-rds";
 import { collectPages } from "#shared/aws/pagination.ts";
-import { ALLOCATED_STORAGE_GB, DB_INSTANCE_CLASS } from "#services/rds/constants.ts";
+import {
+  ALLOCATED_STORAGE_GB,
+  DATABASE_ACTIONS,
+  DB_INSTANCE_CLASS,
+  type DatabaseAction,
+} from "#services/rds/constants.ts";
 import { isSupportedEngine } from "#services/rds/databases.ts";
 import type { NewDatabase } from "#services/rds/schemas.ts";
-
-export const DATABASE_ACTIONS = {
-  stop: "stop",
-  start: "start",
-  reboot: "reboot",
-  delete: "delete",
-} as const;
-export type DatabaseAction = (typeof DATABASE_ACTIONS)[keyof typeof DATABASE_ACTIONS];
 
 export interface DatabaseActionInput {
   id: string;

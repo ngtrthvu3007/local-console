@@ -18,13 +18,12 @@ import {
   KEY_TYPES,
   KEY_USAGE_LABELS,
   KEY_USAGES,
-  SYMMETRIC_SPEC,
-  type KeyType,
-  type KeyUsage,
+  USAGE_OF_TYPE,
+  CREATE_KEY_DEFAULTS,
+  aliasNames,
   kmsRoutes,
   createKeySchema,
   specsFor,
-  type CreateKeyForm,
 } from "@localconsole/core/kms";
 import { useAllAliases } from "../hooks/useAliases.ts";
 import { useCreateKey } from "../hooks/useKeys.ts";
@@ -41,30 +40,13 @@ const ASYMMETRIC_USAGE_ITEMS = [KEY_USAGES.sign, KEY_USAGES.encrypt].map((value)
   label: KEY_USAGE_LABELS[value],
 }));
 
-const USAGE_OF_TYPE: Record<KeyType, KeyUsage> = {
-  symmetric: KEY_USAGES.encrypt,
-  asymmetric: KEY_USAGES.sign,
-  hmac: KEY_USAGES.mac,
-};
-
-const INITIAL_VALUES: CreateKeyForm = {
-  type: "symmetric",
-  usage: KEY_USAGES.encrypt,
-  spec: SYMMETRIC_SPEC,
-  alias: "",
-  description: "",
-};
-
 export function CreateKey() {
   useBreadcrumbs([...kmsBaseCrumbs, { text: "Create key", href: kmsRoutes.createKey }]);
   const navigate = useNavigate();
   const createKey = useCreateKey();
   const allAliases = useAllAliases().data;
-  const existing = useMemo(
-    () => (allAliases ?? []).flatMap(({ AliasName }) => (AliasName ? [AliasName] : [])),
-    [allAliases],
-  );
-  const form = useZodForm(createKeySchema(existing), INITIAL_VALUES);
+  const existing = useMemo(() => aliasNames(allAliases ?? []), [allAliases]);
+  const form = useZodForm(createKeySchema(existing), CREATE_KEY_DEFAULTS);
   const type = useWatch({ control: form.control, name: "type" });
   const usage = useWatch({ control: form.control, name: "usage" });
   const spec = useWatch({ control: form.control, name: "spec" });

@@ -5,6 +5,8 @@ import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { EC2Client } from "@aws-sdk/client-ec2";
+import { KinesisClient } from "@aws-sdk/client-kinesis";
+import { KMSClient } from "@aws-sdk/client-kms";
 import { EventBridgeClient } from "@aws-sdk/client-eventbridge";
 import { LambdaClient } from "@aws-sdk/client-lambda";
 import { RDSClient } from "@aws-sdk/client-rds";
@@ -22,9 +24,12 @@ import { createCognitoService } from "@localconsole/core/cognito";
 import { createDocDbService } from "@localconsole/core/docdb";
 import { createDynamoDbService } from "@localconsole/core/dynamodb";
 import { createEc2Service } from "@localconsole/core/ec2";
+import { createKinesisService } from "@localconsole/core/kinesis";
+import { createKmsService } from "@localconsole/core/kms";
 import { createEventBridgeService } from "@localconsole/core/eventbridge";
 import { createLambdaService, createLambdaTriggersService } from "@localconsole/core/lambda";
 import { createLogsService } from "@localconsole/core/logs";
+import { createRdsService } from "@localconsole/core/rds";
 import { createS3Service, S3_CLIENT_OPTIONS } from "@localconsole/core/s3";
 import { createSecretsService } from "@localconsole/core/secretsmanager";
 import { createSesService } from "@localconsole/core/ses";
@@ -60,6 +65,7 @@ export function createServices(config: Config) {
 
   return {
     region,
+    flociPublicUrl: config.FLOCI_PUBLIC_URL,
     floci: createFlociService(flociUrl),
     sqs: createSqsService(awsClient(SQSClient, options), { lambda, flociUrl, region }),
     ses: createSesService(awsClient(SESv2Client, options), { flociUrl, region }),
@@ -75,8 +81,12 @@ export function createServices(config: Config) {
     ssm: createSsmService(awsClient(SSMClient, options)),
     stepfunctions,
     docdb: createDocDbService(awsClient(RDSClient, options)),
+    rds: createRdsService(awsClient(RDSClient, options)),
+    kinesis: createKinesisService(awsClient(KinesisClient, options), { lambda }),
+    kms: createKmsService(awsClient(KMSClient, options)),
     ec2: createEc2Service(awsClient(EC2Client, options)),
     cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),
+    secretsmanager: secrets,
     lambdaTriggers: createLambdaTriggersService({
       lambda,
       s3,

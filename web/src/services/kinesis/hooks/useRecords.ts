@@ -19,13 +19,13 @@ export function useRecords(stream: string) {
 
   const read = useMutation({
     mutationFn: (from: DataViewerForm | string) => kinesis.readRecords(stream, from),
-    onSuccess: ({ fresh, records, nextIterator }) =>
+    onSuccess: ({ fresh, records, nextIterator, atEnd }) =>
       setPage((previous) =>
         // An exhausted Next records keeps the current page and only disables the button. A fresh empty read
         // (e.g. Latest) still allows Next records, to catch records sent later
         !fresh && !records.length && previous
-          ? { ...previous, atEnd: true }
-          : { records, nextIterator, atEnd: !nextIterator },
+          ? { ...previous, atEnd }
+          : { records, nextIterator, atEnd },
       ),
   });
 

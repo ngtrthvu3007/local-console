@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { NewSecret, RotationInput } from "@localconsole/core/secretsmanager";
+import type { NewSecret, RotationValues } from "@localconsole/core/secretsmanager";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSecretsService } from "./useSecretsService.ts";
 
@@ -69,19 +69,13 @@ export function useUpdateDescription(name: string) {
   );
 }
 
-export function useConfigureRotation(name: string) {
+export function useSaveRotation(name: string, wasEnabled: boolean) {
   const secrets = useSecretsService();
 
   return useInvalidatingMutation(
-    (input: RotationInput) => secrets.configureRotation(name, input),
+    (values: RotationValues) => secrets.saveRotation(name, values, wasEnabled),
     secretQueryKey(name),
   );
-}
-
-export function useCancelRotation(name: string) {
-  const secrets = useSecretsService();
-
-  return useInvalidatingMutation(() => secrets.cancelRotation(name), secretQueryKey(name));
 }
 
 export function useRotateNow(name: string) {

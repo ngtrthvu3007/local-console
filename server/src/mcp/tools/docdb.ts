@@ -10,7 +10,7 @@ import {
   localConnectionString,
   socatCommand,
 } from "@localconsole/core/docdb";
-import { LIST_METHOD } from "../constants.ts";
+import { GET_METHOD, LIST_METHOD } from "../constants.ts";
 import { pageShape, required, requiredUnlessList } from "../input.ts";
 import { bulkResult, ok, page } from "../result.ts";
 import {
@@ -64,7 +64,7 @@ const readCluster = defineTool({
     "Reads DocumentDB clusters (real MongoDB containers in Floci). method list: every cluster with status and endpoint; get: instances and connectivity: appConnectionString for apps and Lambda in the compose network, socatCommand that forwards the cluster to 127.0.0.1, localConnectionString for Compass or mongosh once it runs. Replace <password> with the master password.",
   inputSchema: z
     .object({
-      method: z.enum([LIST_METHOD, "get"]),
+      method: z.enum([LIST_METHOD, GET_METHOD]),
       cluster: clusterId.optional().describe("Cluster identifier. Required for get."),
       ...pageShape,
     })

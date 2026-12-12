@@ -18,6 +18,7 @@ import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_ITERATOR_TYPE,
+  defaultShardId,
   ITERATOR_TYPES,
   recordText,
   dataViewerSchema,
@@ -80,7 +81,7 @@ export function DataViewerTab({ stream }: { stream: string }) {
 
   const { getValues, setValue } = form;
   useEffect(() => {
-    const first = shards.data?.[0]?.ShardId;
+    const first = defaultShardId(shards.data ?? []);
     if (first && !getValues("shardId")) setValue("shardId", first);
   }, [shards.data, getValues, setValue]);
 

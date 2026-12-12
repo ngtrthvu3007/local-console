@@ -12,7 +12,11 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { functionNameOfArn, FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
-import { ROTATION_STARTED_MESSAGE, scheduleOf } from "@localconsole/core/secretsmanager";
+import {
+  ROTATION_FUNCTION_REQUIRED,
+  ROTATION_STARTED_MESSAGE,
+  scheduleOf,
+} from "@localconsole/core/secretsmanager";
 import { useRotateNow } from "../hooks/useSecrets.ts";
 import { EditRotationModal } from "./EditRotationModal.tsx";
 
@@ -66,7 +70,7 @@ export function RotationSection({ name, secret }: Props) {
               id: "rotate",
               text: "Rotate secret immediately",
               disabled: !functionName,
-              disabledReason: "Choose a rotation function first.",
+              disabledReason: ROTATION_FUNCTION_REQUIRED,
               loading: rotateNow.isPending,
               onClick: rotate,
             },

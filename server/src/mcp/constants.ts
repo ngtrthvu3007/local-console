@@ -2,9 +2,13 @@ import { CLOUDFORMATION_SERVICE_ID } from "@localconsole/core/cloudformation";
 import { DOCDB_SERVICE_ID } from "@localconsole/core/docdb";
 import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
 import { EC2_SERVICE_ID } from "@localconsole/core/ec2";
+import { KINESIS_SERVICE_ID } from "@localconsole/core/kinesis";
+import { KMS_SERVICE_ID } from "@localconsole/core/kms";
 import { LAMBDA_SERVICE_ID } from "@localconsole/core/lambda";
 import { LOGS_SERVICE_ID } from "@localconsole/core/logs";
+import { RDS_SERVICE_ID } from "@localconsole/core/rds";
 import { S3_SERVICE_ID } from "@localconsole/core/s3";
+import { SECRETS_SERVICE_ID } from "@localconsole/core/secretsmanager";
 import { SES_SERVICE_ID } from "@localconsole/core/ses";
 import { SNS_SERVICE_ID } from "@localconsole/core/sns";
 import { SQS_SERVICE_ID } from "@localconsole/core/sqs";
@@ -43,6 +47,10 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [STEPFUNCTIONS_SERVICE_ID]: "states",
   [DOCDB_SERVICE_ID]: "docdb",
   [CLOUDFORMATION_SERVICE_ID]: "cloudformation",
+  [SECRETS_SERVICE_ID]: "secretsmanager",
+  [RDS_SERVICE_ID]: "rds",
+  [KINESIS_SERVICE_ID]: "kinesis",
+  [KMS_SERVICE_ID]: "kms",
   [TERRAFORM_SERVICE_ID]: "s3",
   [EC2_SERVICE_ID]: "ec2",
 };
@@ -53,6 +61,7 @@ export const MCP_MAX_TEXT_CHARS = 20_000;
 export const MCP_MAX_FILE_BYTES = 15_000;
 
 export const LIST_METHOD = "list";
+export const GET_METHOD = "get";
 export const CONSOLE_HOME_PATH = "/";
 
 export const APP_DATA_WARNING =

@@ -9,7 +9,7 @@ import { keySample } from "../../src/services/kms/codeSamples.ts";
 import { secretSample } from "../../src/services/secretsmanager/codeSamples.ts";
 import { parameterSample } from "../../src/services/ssm/codeSamples.ts";
 import { brokerUrl } from "../../src/services/mq/codeSamples.ts";
-import { connectionUrl, databaseSample } from "../../src/services/rds/codeSamples.ts";
+import { databaseSample } from "../../src/services/rds/codeSamples.ts";
 import { bucketSample } from "../../src/services/s3/codeSamples.ts";
 import { senderOf } from "../../src/services/ses/codeSamples.ts";
 import { queueSample } from "../../src/services/sqs/codeSamples.ts";
@@ -185,15 +185,6 @@ describe("clusterSample", () => {
 describe("RDS connect", () => {
   const machine = { host: "localhost", port: 7001 };
   const endpoint = { host: "172.28.0.2", port: 7001 };
-
-  it("builds a URL without the password, with the database only when there is one", () => {
-    expect(
-      connectionUrl("postgres", { MasterUsername: "postgres", DBName: "appdb" }, machine),
-    ).toBe("postgresql://postgres@localhost:7001/appdb");
-    expect(connectionUrl("mysql", { MasterUsername: "admin" }, endpoint)).toBe(
-      "mysql://admin@172.28.0.2:7001",
-    );
-  });
 
   it("reads the password from the environment and names the compose / Lambda endpoint", () => {
     const sample = databaseSample("mysql", { MasterUsername: "admin" }, machine, endpoint);
