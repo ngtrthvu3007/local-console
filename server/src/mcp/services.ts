@@ -70,6 +70,7 @@ export function createServices(config: Config) {
     stepfunctions,
     docdb: createDocDbService(awsClient(RDSClient, options)),
     cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),
+    secretsmanager: secrets,
     lambdaTriggers: createLambdaTriggersService({
       lambda,
       s3,

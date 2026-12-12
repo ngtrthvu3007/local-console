@@ -33,6 +33,7 @@ import {
 } from "@aws-sdk/client-dynamodb";
 import { CreateKeyCommand, KMSClient, ScheduleKeyDeletionCommand } from "@aws-sdk/client-kms";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
+import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
 import {
   FIFO_QUEUE_NEEDS_FIFO_TOPIC,
   FIFO_TOPIC_SQS_ONLY,
@@ -44,6 +45,7 @@ import {
   ACCOUNT_ID,
   CONSOLE_URL,
   FUNCTION_TIMEOUT_SECONDS,
+  ROTATION_LAMBDA_SOURCE,
   consoleConfig,
   createTestFunction,
   deleteMails,
@@ -79,6 +81,7 @@ const LOGS_QUERY = "?services=logs";
 const STEPFUNCTIONS_QUERY = "?services=stepfunctions";
 const DOCDB_QUERY = "?services=docdb";
 const CFN_QUERY = "?services=cloudformation";
+const SECRETS_QUERY = "?services=secretsmanager";
 const DOCDB_TIMEOUT_MS = 180_000;
 const SFN_ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
 const LAMBDA_INVOKE = "arn:aws:states:::lambda:invoke";
@@ -2677,6 +2680,98 @@ describe("CloudFormation", () => {
     expect(items.length).toBeGreaterThan(0);
     expect(items.every((row: { status: string }) => row.status.endsWith("_FAILED"))).toBe(true);
     expect(items[0].reason).toContain(".fifo");
+  });
+});
+
+describe("Secrets Manager", () => {
+  const secret = uniqueName("mcp-secret");
+  const functionName = uniqueName("mcp-rotate");
+  const sm = (name: string, args: object = {}) => data(name, args, SECRETS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, SECRETS_QUERY);
+  const valueOf = () => sm("secretsmanager_read_secret", { method: "value", secret });
+  const lambda = () => new LambdaClient(viaConsole(region));
+
+  afterAll(async () => {
+    await call("secretsmanager_delete_secret", { secrets: [secret] }, SECRETS_QUERY);
+    await lambda()
+      .send(new DeleteFunctionCommand({ FunctionName: functionName }))
+      .catch(() => undefined);
+  });
+
+  it("creates a key/value secret and reads the value only through method value", async () => {
+    await sm("secretsmanager_create_secret", {
+      secret,
+      entries: [
+        { key: "host", value: "db" },
+        { key: "password", value: "s3cret" },
+      ],
+    });
+
+    const details = await sm("secretsmanager_read_secret", { method: "get", secret });
+    expect(details).toMatchObject({ name: secret, rotation: { enabled: false } });
+    expect(JSON.stringify(details)).not.toContain("s3cret");
+    expect(await valueOf()).toMatchObject({
+      type: "keyValue",
+      entries: [
+        { key: "host", value: "db" },
+        { key: "password", value: "s3cret" },
+      ],
+    });
+  });
+
+  it("changes only what is sent", async () => {
+    await sm("secretsmanager_update_secret", { secret, description: "the db" });
+    expect(await sm("secretsmanager_read_secret", { method: "get", secret })).toMatchObject({
+      description: "the db",
+    });
+    expect((await valueOf()).entries).toHaveLength(2);
+
+    await sm("secretsmanager_update_secret", { secret, type: "plaintext", plaintext: " key\n" });
+    expect(await valueOf()).toMatchObject({ type: "plaintext", plaintext: " key\n" });
+  });
+
+  it("refuses to rotate without a rotation function", async () => {
+    const result = await failing("secretsmanager_rotate_secret", { secret });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain(ROTATION_FUNCTION_REQUIRED);
+  });
+
+  it("turns rotation on by function name, rotates, then turns it off", async () => {
+    const { arn } = await createTestFunction(lambda(), {
+      name: functionName,
+      source: ROTATION_LAMBDA_SOURCE,
+      timeout: FUNCTION_TIMEOUT_SECONDS,
+    });
+    await sm("secretsmanager_update_secret", {
+      secret,
+      rotation: { function: functionName, schedule: 1 },
+    });
+    expect(await sm("secretsmanager_read_secret", { method: "get", secret })).toMatchObject({
+      rotation: { enabled: true, function: arn, schedule: 1 },
+    });
+
+    await waitFor("the rotation test step to finish", async () => {
+      const result = await failing("secretsmanager_rotate_secret", { secret });
+      return result.isError ? undefined : result;
+    });
+    const rotated = await waitFor("the rotated value", async () => {
+      const { plaintext } = await valueOf();
+      return plaintext?.startsWith("rotated-") ? plaintext : undefined;
+    });
+    expect(rotated).toMatch(/^rotated-/);
+
+    await sm("secretsmanager_update_secret", { secret, rotation: { enabled: false } });
+    expect(await sm("secretsmanager_read_secret", { method: "get", secret })).toMatchObject({
+      rotation: { enabled: false },
+    });
+  });
+
+  it("deletes the secret, which leaves the list", async () => {
+    expect(
+      await sm("secretsmanager_delete_secret", { secrets: [secret], recoveryDays: 7 }),
+    ).toMatchObject({ count: 1 });
+    const list = await sm("secretsmanager_read_secret", { method: "list", search: secret });
+    expect(list.items).toEqual([]);
   });
 });
 

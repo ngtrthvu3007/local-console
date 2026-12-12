@@ -7,6 +7,7 @@ import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
 import { LOGS_TOOLS } from "./tools/logs.ts";
 import { S3_TOOLS } from "./tools/s3.ts";
+import { SECRETSMANAGER_TOOLS } from "./tools/secretsmanager.ts";
 import { SES_TOOLS } from "./tools/ses.ts";
 import { SNS_TOOLS } from "./tools/sns.ts";
 import { SSM_TOOLS } from "./tools/ssm.ts";
@@ -28,6 +29,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   STEPFUNCTIONS_TOOLS,
   DOCDB_TOOLS,
   CLOUDFORMATION_TOOLS,
+  SECRETSMANAGER_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

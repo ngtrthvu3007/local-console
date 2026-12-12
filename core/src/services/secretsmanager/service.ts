@@ -11,6 +11,7 @@ import {
   listSecrets,
   putSecretValue,
   rotateNow,
+  saveRotation,
   updateDescription,
 } from "./operations/secrets.ts";
 
@@ -26,6 +27,7 @@ export const createSecretsService = (secrets: SecretsManagerClient) =>
     updateDescription,
     configureRotation,
     cancelRotation,
+    saveRotation,
     rotateNow,
   });
 

@@ -28,7 +28,11 @@ import {
 const GET_METHOD = "get";
 const HISTORY_METHOD = "history";
 const BY_PATH_METHOD = "by_path";
-const NAME_METHODS: readonly string[] = [GET_METHOD, HISTORY_METHOD];
+const FIELD_OF_METHOD: Record<string, "parameter" | "path"> = {
+  [GET_METHOD]: "parameter",
+  [HISTORY_METHOD]: "parameter",
+  [BY_PATH_METHOD]: "path",
+};
 
 const parameterName = z
   .string()
@@ -44,14 +48,6 @@ const parameterUrl = (
   name: string,
   tab?: typeof PARAMETER_TABS.history,
 ) => consoleUrl(ssmRoutes.parameter(name, tab));
-
-const pathUrl = ({ consoleUrl }: ToolContext, path: string, recursive: boolean) =>
-  consoleUrl(
-    withQuery(ssmRoutes.parameters, {
-      [SEARCH_PARAMS.path]: path,
-      [SEARCH_PARAMS.recursive]: recursive ? RECURSIVE_VALUE : undefined,
-    }),
-  );
 
 const assertSmallValues = (values: (string | undefined)[], consoleUrl: string) => {
   if (values.some((value) => (value?.length ?? 0) > MCP_MAX_TEXT_CHARS))
@@ -81,18 +77,13 @@ const readParameter = defineTool({
       search: z.string().default("").describe("list: name contains this text."),
       ...pageShape,
     })
-    .superRefine(({ method, parameter, path }, context) => {
-      if (NAME_METHODS.includes(method) && !parameter)
+    .superRefine((values, context) => {
+      const field = FIELD_OF_METHOD[values.method];
+      if (field && !values[field])
         context.addIssue({
           code: "custom",
-          path: ["parameter"],
-          message: `Enter parameter for method "${method}".`,
-        });
-      if (method === BY_PATH_METHOD && !path)
-        context.addIssue({
-          code: "custom",
-          path: ["path"],
-          message: `Enter path for method "${method}".`,
+          path: [field],
+          message: `Enter ${field} for method "${values.method}".`,
         });
     }),
   annotations: READ_ONLY,
@@ -120,7 +111,12 @@ const readParameter = defineTool({
 
     if (method === BY_PATH_METHOD) {
       const target = parameterPathSchema.parse(required(path, "path"));
-      const url = pathUrl(context, target, recursive);
+      const url = context.consoleUrl(
+        withQuery(ssmRoutes.parameters, {
+          [SEARCH_PARAMS.path]: target,
+          [SEARCH_PARAMS.recursive]: recursive ? RECURSIVE_VALUE : undefined,
+        }),
+      );
       const { items, ...rest } = page(
         await ssm.listParametersByPath(target, recursive),
         limit,

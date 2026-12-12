@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import {
   DEFAULT_ROTATION_DAYS,
   ROTATION_DAYS,
+  ROTATION_FUNCTION_REQUIRED,
   SECRET_NAME_MAX_LENGTH,
   rotationRate,
 } from "#services/secretsmanager/constants.ts";
+import { rotateNow, saveRotation } from "#services/secretsmanager/operations/secrets.ts";
 import { secretNameOfArn, secretsRoutes } from "#services/secretsmanager/paths.ts";
 import {
   createSecretSchema,
@@ -13,7 +16,12 @@ import {
   rotationSchema,
   scheduleOf,
 } from "#services/secretsmanager/schemas.ts";
-import { keyValueOf, readableText, textOfKeyValue } from "#services/secretsmanager/secretValue.ts";
+import {
+  keyValueOf,
+  readableText,
+  secretValueOf,
+  textOfKeyValue,
+} from "#services/secretsmanager/secretValue.ts";
 
 const ARN = "arn:aws:secretsmanager:ap-southeast-1:000000000000:secret:app/db-AbC123";
 
@@ -357,5 +365,62 @@ describe("readableText", () => {
     ]) {
       expect(readableText(text), text).toBe(text);
     }
+  });
+});
+
+describe("secretValueOf", () => {
+  const entries = [{ key: "u", value: "a" }];
+
+  it("saves key/value as a JSON object and plaintext as typed", () => {
+    expect(secretValueOf({ type: "keyValue", entries, plaintext: "x" })).toBe('{"u":"a"}');
+    expect(secretValueOf({ type: "plaintext", entries, plaintext: " x\n" })).toBe(" x\n");
+  });
+});
+
+function client(described: object = {}) {
+  const secrets = new SecretsManagerClient({ region: "us-east-1" });
+  const sent: string[] = [];
+  vi.spyOn(secrets, "send").mockImplementation(((command: { constructor: { name: string } }) => {
+    sent.push(command.constructor.name);
+    return Promise.resolve(command.constructor.name === "DescribeSecretCommand" ? described : {});
+  }) as never);
+  return { secrets, sent };
+}
+
+describe("saveRotation", () => {
+  const values = rotationSchema.parse({
+    enabled: true,
+    lambdaArn: "arn:aws:lambda:us-east-1:000000000000:function:rotate",
+    scheduleType: "days",
+    days: "1",
+    expression: "",
+  });
+  const off = { ...values, enabled: false };
+
+  it("configures rotation when on, cancels it only when it was on", async () => {
+    const cases = [
+      { values, wasEnabled: false, sent: ["RotateSecretCommand"] },
+      { values: off, wasEnabled: true, sent: ["CancelRotateSecretCommand"] },
+      { values: off, wasEnabled: false, sent: [] },
+    ];
+    for (const { values: input, wasEnabled, sent: expected } of cases) {
+      const { secrets, sent } = client();
+      await saveRotation(secrets, "app/db", input, wasEnabled);
+      expect(sent).toEqual(expected);
+    }
+  });
+});
+
+describe("rotateNow", () => {
+  it("refuses a secret without a rotation function and doesn't rotate", async () => {
+    const { secrets, sent } = client({});
+    await expect(rotateNow(secrets, "app/db")).rejects.toThrow(ROTATION_FUNCTION_REQUIRED);
+    expect(sent).toEqual(["DescribeSecretCommand"]);
+  });
+
+  it("rotates with the saved function", async () => {
+    const { secrets, sent } = client({ RotationLambdaARN: "arn:aws:lambda:x" });
+    await rotateNow(secrets, "app/db");
+    expect(sent).toEqual(["DescribeSecretCommand", "RotateSecretCommand"]);
   });
 });
