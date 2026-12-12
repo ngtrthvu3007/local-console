@@ -7,8 +7,10 @@ import {
   DescribeStacksCommand,
 } from "@aws-sdk/client-cloudformation";
 import {
+  DescribeImagesCommand,
   DescribeInstancesCommand,
   EC2Client,
+  RunInstancesCommand,
   TerminateInstancesCommand,
 } from "@aws-sdk/client-ec2";
 import { consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
@@ -18,7 +20,10 @@ import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
 const instanceName = uniqueName("ec2");
 const doubleName = uniqueName("ec2dbl");
+const staleName = uniqueName("ec2stale");
 const stackName = uniqueName("ec2-stack");
+const DEFAULT_IMAGE_DESCRIPTION = "Amazon Linux 2023 AMI";
+const DEFAULT_INSTANCE_TYPE = "t3.micro";
 const USER_DATA = 'echo "xin chào" > /tmp/hello';
 
 test.describe.configure({ mode: "serial" });
@@ -42,7 +47,7 @@ test.afterAll(async () => {
   const { Reservations = [] } = await ec2.send(
     new DescribeInstancesCommand({
       Filters: [
-        { Name: "tag:Name", Values: [instanceName, doubleName] },
+        { Name: "tag:Name", Values: [instanceName, doubleName, staleName] },
         { Name: "instance-state-name", Values: ["pending", "running", "stopping", "stopped"] },
       ],
     }),
@@ -115,6 +120,39 @@ test("lists the instance, filters by state, and reboots from Actions", async ({ 
     .check();
   await runAction(page, "Reboot instance");
   await expect(flash(page)).toContainText("Rebooting i-");
+});
+
+test("reloads the list after a refused action to show the real state", async ({ page }) => {
+  const { Images = [] } = await ec2.send(new DescribeImagesCommand({}));
+  const { Instances = [] } = await ec2.send(
+    new RunInstancesCommand({
+      ImageId: Images.find((image) => image.Description === DEFAULT_IMAGE_DESCRIPTION)?.ImageId,
+      InstanceType: DEFAULT_INSTANCE_TYPE,
+      MinCount: 1,
+      MaxCount: 1,
+      TagSpecifications: [{ ResourceType: "instance", Tags: [{ Key: "Name", Value: staleName }] }],
+    }),
+  );
+  const staleId = Instances[0]?.InstanceId ?? "";
+  await waitFor("instance to be running", async () => {
+    const { Reservations = [] } = await ec2.send(
+      new DescribeInstancesCommand({ InstanceIds: [staleId] }),
+    );
+    return Reservations[0]?.Instances?.[0]?.State?.Name === "running" ? true : undefined;
+  });
+
+  await page.goto("/ec2/instances");
+  await page.getByPlaceholder("Find instances by name or ID").fill(staleName);
+  const row = page.getByRole("row", { name: new RegExp(staleName) });
+  await expect(row).toContainText("Running");
+
+  // The list only polls while an instance is transitional, so it stays stale after this
+  await ec2.send(new TerminateInstancesCommand({ InstanceIds: [staleId] }));
+  await row.getByRole("radio").check();
+  await runAction(page, "Reboot instance");
+
+  await expect(flash(page)).toContainText(`Can't reboot ${staleId}`);
+  await expect(row).not.toContainText("Running");
 });
 
 test("terminates from the detail page after confirming", async ({ page }) => {
