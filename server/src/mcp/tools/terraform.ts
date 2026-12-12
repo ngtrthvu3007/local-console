@@ -11,12 +11,11 @@ import {
   TERRAFORM_SERVICE_ID,
   terraformRoutes,
 } from "@localconsole/core/terraform";
-import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import { pageShape, required, requiredUnlessList } from "../input.ts";
 import { ok, page } from "../result.ts";
 import { defineTool, DESTROYS, READ_ONLY, type ToolContext, type ToolGroup } from "../tool.ts";
 
-const GET_METHOD = "get";
 const RESOURCES_METHOD = "resources";
 const MANAGED_MODE = "managed";
 const WRONG_KEY_MESSAGE = `Send the state key, like app/terraform${STATE_KEY_SUFFIX}, not the ${LOCK_KEY_SUFFIX} key.`;

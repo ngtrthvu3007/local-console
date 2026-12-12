@@ -20,8 +20,15 @@ import {
   secretValueOf,
   textOfKeyValue,
 } from "@localconsole/core/secretsmanager";
-import { APP_DATA_WARNING, ARN_PREFIX, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import {
+  APP_DATA_WARNING,
+  ARN_PREFIX,
+  GET_METHOD,
+  LIST_METHOD,
+  MCP_MAX_TEXT_CHARS,
+} from "../constants.ts";
+import {
+  containsText,
   pageShape,
   renamedFormInput,
   required,
@@ -41,7 +48,6 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const GET_METHOD = "get";
 const VALUE_METHOD = "value";
 const VALUE_LABEL = "Secret value";
 const DAYS_PATTERN = /^\d+$/;
@@ -92,9 +98,8 @@ const readSecret = defineTool({
     const { secretsmanager } = context.services;
 
     if (method === LIST_METHOD) {
-      const needle = search.toLowerCase();
       const matching = (await secretsmanager.listSecrets()).filter(({ Name }) =>
-        (Name ?? "").toLowerCase().includes(needle),
+        containsText(Name, search),
       );
       const { items, ...rest } = page(matching, limit, nextToken);
 

@@ -12,7 +12,7 @@ import {
   stepfunctionsRoutes,
   type StepRow,
 } from "@localconsole/core/stepfunctions";
-import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import { pageShape, required, requiredUnlessList } from "../input.ts";
 import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import {
@@ -24,7 +24,6 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const GET_METHOD = "get";
 const STEPS_METHOD = "steps";
 const STEP_METHOD = "step";
 const EXECUTION_METHODS = [LIST_METHOD, GET_METHOD, STEPS_METHOD, STEP_METHOD] as const;

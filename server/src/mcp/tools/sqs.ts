@@ -1,5 +1,4 @@
 import type { Message } from "@aws-sdk/client-sqs";
-import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
 import { z } from "zod";
 import {
   CREATE_QUEUE_DEFAULTS,
@@ -19,8 +18,7 @@ import {
   SQS_SERVICE_ID,
   sqsRoutes,
 } from "@localconsole/core/sqs";
-import { functionNameOfMapping, MAPPING_PREFIX } from "@localconsole/core/lambda";
-import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   epochMsToIso,
   formInput,
@@ -31,6 +29,7 @@ import {
   withAliases,
 } from "../input.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
+import { mappingId, triggerView } from "../triggers.ts";
 import {
   CREATES,
   defineTool,
@@ -49,8 +48,6 @@ const byQueue = z.object({ queue: queueName });
 
 const queueUrl = ({ consoleUrl }: ToolContext, name: string, tab?: QueueTab) =>
   consoleUrl(sqsRoutes.queue(name, tab));
-
-const mappingId = (uuid?: string) => `${MAPPING_PREFIX}${uuid}`;
 
 // Long bodies are cut at MCP_MAX_TEXT_CHARS, with truncated so the agent knows to open the console for the rest
 const messageView = (message: Message, withReceiptHandle: boolean) => {
@@ -74,13 +71,6 @@ const messageView = (message: Message, withReceiptHandle: boolean) => {
   };
 };
 
-const triggerView = (mapping: EventSourceMappingConfiguration) => ({
-  id: mappingId(mapping.UUID),
-  function: functionNameOfMapping(mapping),
-  state: mapping.State,
-  batchSize: mapping.BatchSize,
-});
-
 const readQueue = defineTool({
   name: "sqs_read_queue",
   description:
@@ -88,7 +78,7 @@ const readQueue = defineTool({
   inputSchema: withAliases(
     z
       .object({
-        method: z.enum([LIST_METHOD, "get", "dlq_sources", "triggers"]),
+        method: z.enum([LIST_METHOD, GET_METHOD, "dlq_sources", "triggers"]),
         queue: z.string().trim().optional().describe("Queue name. Required unless method is list."),
         ...pageShape,
       })
@@ -105,7 +95,7 @@ const readQueue = defineTool({
       );
 
     const queue = await sqs.getQueue(required(name, "queue"));
-    if (method === "get") return ok(queue, queueUrl(context, queue.name));
+    if (method === GET_METHOD) return ok(queue, queueUrl(context, queue.name));
     if (method === "dlq_sources")
       return ok({ sources: await sqs.listDeadLetterSources(queue) }, queueUrl(context, queue.name));
 

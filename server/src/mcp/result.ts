@@ -50,9 +50,14 @@ export function fail(error: unknown): CallToolResult {
 export function bulkResult(
   result: { count: number; failures: string[] },
   consoleUrl: string,
+  extra: object = {},
 ): CallToolResult {
   const body = ok(
-    { count: result.count, ...(result.failures.length && { failures: result.failures }) },
+    {
+      count: result.count,
+      ...(result.failures.length && { failures: result.failures }),
+      ...extra,
+    },
     consoleUrl,
   );
 

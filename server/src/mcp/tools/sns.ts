@@ -25,7 +25,7 @@ import {
   type Sms,
   type Subscription,
 } from "@localconsole/core/sns";
-import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   epochMsToIso,
   formInput,
@@ -90,7 +90,7 @@ const readTopic = defineTool({
     "Reads SNS topics. method list: topics with type and subscription count; get: one topic; subscriptions: protocol, endpoint, raw delivery and filter policy of a topic's subscriptions.",
   inputSchema: z
     .object({
-      method: z.enum([LIST_METHOD, "get", "subscriptions"]),
+      method: z.enum([LIST_METHOD, GET_METHOD, "subscriptions"]),
       topic: z.string().trim().optional().describe("Topic name. Required unless method is list."),
       ...pageShape,
     })
@@ -105,7 +105,7 @@ const readTopic = defineTool({
       );
 
     const target = await sns.getTopic(required(topic, "topic"));
-    if (method === "get") return ok(target, topicUrl(context, target.name));
+    if (method === GET_METHOD) return ok(target, topicUrl(context, target.name));
 
     const { items, ...rest } = page(await sns.listSubscriptions(target.arn), limit, nextToken);
 

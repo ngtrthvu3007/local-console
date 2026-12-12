@@ -16,7 +16,7 @@ import {
   testEventSchema,
 } from "@localconsole/core/logs";
 import { errorMessage } from "@localconsole/core/shared";
-import { APP_DATA_WARNING, LIST_METHOD, MCP_PAGE_SIZE } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_PAGE_SIZE } from "../constants.ts";
 import { eventRow, eventRows, logFilterFields } from "../logEvents.ts";
 import {
   awsPageShape,
@@ -39,7 +39,7 @@ import {
   UPDATES,
 } from "../tool.ts";
 
-const GROUP_METHODS = [LIST_METHOD, "get", "streams", "subscription_filters"] as const;
+const GROUP_METHODS = [LIST_METHOD, GET_METHOD, "streams", "subscription_filters"] as const;
 const DESTINATION_NEEDED =
   "Send destinationArn, the ARN of a Lambda function or Kinesis stream, to create a filter.";
 const STREAM_FORBIDS_FILTERS =
@@ -88,7 +88,7 @@ const readLogGroup = defineTool({
 
     const name = required(group, "group");
     const url = groupUrl(context, name);
-    if (method === "get") {
+    if (method === GET_METHOD) {
       const found = await logs.getLogGroup(name);
       if (!found) throw new Error(`Log group ${name} not found.`);
       const source = logSourceOf(name);

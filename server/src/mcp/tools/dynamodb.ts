@@ -32,16 +32,9 @@ import {
   toTimeToLiveChange,
   ttlSchema,
 } from "@localconsole/core/dynamodb";
-import {
-  ADD_TRIGGER_DEFAULTS,
-  functionRefOf,
-  MAPPING_PREFIX,
-  mappingRow,
-  STREAM_TRIGGER_DEFAULTS,
-  streamTriggerSchema,
-} from "@localconsole/core/lambda";
+import { mappingRow } from "@localconsole/core/lambda";
 import { enumOfKeys, withTab } from "@localconsole/core/shared";
-import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import {
   awsPageShape,
   renamedFormInput,
@@ -52,6 +45,7 @@ import {
   tokenOf,
 } from "../input.ts";
 import { bulkResult, ok, page } from "../result.ts";
+import { addStreamTrigger, streamTriggerInput } from "../triggers.ts";
 import {
   CREATES,
   defineTool,
@@ -61,7 +55,6 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const GET_METHOD = "get";
 const ITEM_NOT_FOUND_MESSAGE = "Item not found.";
 
 const pageTooLarge = (consoleUrl: string) =>
@@ -392,7 +385,6 @@ const importItem = defineTool({
 // -- Table writes --
 
 const { name: _name, partitionKey: _partitionKey, ...createTableDefaults } = CREATE_TABLE_DEFAULTS;
-const { functionName: _functionName, ...streamTriggerDefaults } = STREAM_TRIGGER_DEFAULTS;
 
 const createTable = defineTool({
   name: "dynamodb_create_table",
@@ -472,29 +464,13 @@ const addTrigger = defineTool({
   name: "dynamodb_add_trigger",
   description:
     'Makes a Lambda function run on the item changes of a DynamoDB table, like Create trigger in the console. The table\'s stream must be on (dynamodb_update_table). A function can trigger on a stream only once. Example: {"table":"orders","function":"sync-orders","batchSize":100}',
-  inputSchema: renamedFormInput(
-    streamTriggerSchema,
-    streamTriggerDefaults,
-    { table: writeTable },
-    { functionName: { to: "function", describe: "Function name or ARN." } },
-  ),
+  inputSchema: streamTriggerInput({ table: writeTable }),
   annotations: CREATES,
-  handler: async ({ table, ...values }, context) => {
-    const { lambda, lambdaTriggers } = context.services;
-    const fn = functionRefOf((await lambda.getFunction(values.functionName)).Configuration!);
-    const added = await lambdaTriggers.addTrigger(fn, {
-      ...ADD_TRIGGER_DEFAULTS,
-      ...values,
-      source: "dynamodb",
-      table,
-      batchSize: String(values.batchSize),
-    });
-    const uuid = typeof added === "object" ? added.UUID : undefined;
-    return ok(
-      { table, function: fn.name, ...(uuid && { id: `${MAPPING_PREFIX}${uuid}` }) },
+  handler: async ({ table, ...values }, context) =>
+    ok(
+      { table, ...(await addStreamTrigger(context, values, { source: "dynamodb", table })) },
       settingsUrl(context, table),
-    );
-  },
+    ),
 });
 
 export const DYNAMODB_TOOLS: ToolGroup = {

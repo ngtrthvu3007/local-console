@@ -1,6 +1,7 @@
 import { CLOUDFORMATION_SERVICE_ID } from "@localconsole/core/cloudformation";
 import { DOCDB_SERVICE_ID } from "@localconsole/core/docdb";
 import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
+import { KINESIS_SERVICE_ID } from "@localconsole/core/kinesis";
 import { LAMBDA_SERVICE_ID } from "@localconsole/core/lambda";
 import { LOGS_SERVICE_ID } from "@localconsole/core/logs";
 import { RDS_SERVICE_ID } from "@localconsole/core/rds";
@@ -46,6 +47,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [CLOUDFORMATION_SERVICE_ID]: "cloudformation",
   [SECRETS_SERVICE_ID]: "secretsmanager",
   [RDS_SERVICE_ID]: "rds",
+  [KINESIS_SERVICE_ID]: "kinesis",
   [TERRAFORM_SERVICE_ID]: "s3",
 };
 
@@ -55,6 +57,7 @@ export const MCP_MAX_TEXT_CHARS = 20_000;
 export const MCP_MAX_FILE_BYTES = 15_000;
 
 export const LIST_METHOD = "list";
+export const GET_METHOD = "get";
 export const CONSOLE_HOME_PATH = "/";
 
 export const APP_DATA_WARNING =
