@@ -1,5 +1,11 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CreateMultipartUploadCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  CreateMultipartUploadCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { GetQueueAttributesCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { DeleteEmailIdentityCommand, SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
 import {
@@ -34,6 +40,7 @@ import {
 import { CreateKeyCommand, KMSClient, ScheduleKeyDeletionCommand } from "@aws-sdk/client-kms";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
 import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
+import { lockKeyOf } from "@localconsole/core/terraform";
 import {
   FIFO_QUEUE_NEEDS_FIFO_TOPIC,
   FIFO_TOPIC_SQS_ONLY,
@@ -171,7 +178,7 @@ beforeAll(async () => {
 describe("tools/list", () => {
   it("has every tool of the first batch, without reset", async () => {
     const names = await toolNames();
-    expect(names).toHaveLength(1 + 11 + 13 + 19 + 9 + 2 + 3 + 5);
+    expect(names).toHaveLength(1 + 11 + 13 + 19 + 9 + 2 + 3 + 5 + 2);
     expect(names).toContain("floci_read_status");
     expect(names).not.toContain("floci_reset_data");
   });
@@ -191,6 +198,7 @@ describe("tools/list", () => {
       "lambda_read_function",
       "dynamodb_read_table",
       "dynamodb_read_item",
+      "terraform_read_state",
     ]);
   });
 
@@ -2808,5 +2816,63 @@ describe("2026-07-28 client", () => {
     const names = listed.result.tools.map((tool: { name: string }) => tool.name);
     expect(names).toEqual(await toolNames("?read_only=true"));
     expect(names).not.toContain("sqs_delete_queue");
+  });
+});
+
+describe("Terraform lifecycle", () => {
+  const bucket = uniqueName("mcp-tf");
+  const key = "app/terraform.tfstate";
+  const fixture = (name: string) =>
+    readFileSync(new URL(`../../core/test/services/terraform/fixtures/${name}`, import.meta.url));
+  const s3 = () => new S3Client({ ...viaConsole(region), forcePathStyle: true });
+  const SECRET = "s3cr3t-value";
+
+  afterAll(async () => {
+    await call("s3_delete_bucket", { bucket, emptyFirst: true });
+  });
+
+  it("lists, reads, unlocks once and never leaks a secret", async () => {
+    await data("s3_create_bucket", { bucket });
+    const client = s3();
+    await client.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: fixture("terraform-1.17.2-state.json"),
+      }),
+    );
+    await client.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: lockKeyOf(key),
+        Body: fixture("terraform-1.17.2-lock.json"),
+      }),
+    );
+    const texts: string[] = [];
+    const read = async (args: object) => {
+      const result = await call("terraform_read_state", args);
+      texts.push(result.content[0].text);
+      expect(result.isError, result.content[0].text).toBeFalsy();
+      return result.structuredContent!;
+    };
+
+    const listed = await read({ method: "list" });
+    expect(listed.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ bucket, key, lock: expect.anything() })]),
+    );
+    const { lock } = await read({ method: "get", bucket, key });
+    await read({ method: "resources", bucket, key });
+
+    const unlocked = await call("terraform_force_unlock", { bucket, key, lockId: lock.id });
+    texts.push(unlocked.content[0].text);
+    expect(unlocked.structuredContent).toMatchObject({ bucket, key, unlocked: true });
+    await expect(
+      client.send(new HeadObjectCommand({ Bucket: bucket, Key: lockKeyOf(key) })),
+    ).rejects.toThrow();
+
+    const again = await call("terraform_force_unlock", { bucket, key, lockId: lock.id });
+    expect(again.isError).toBe(true);
+    expect(again.content[0].text).toContain("Not locked");
+    expect(texts.join("\n")).not.toContain(SECRET);
   });
 });

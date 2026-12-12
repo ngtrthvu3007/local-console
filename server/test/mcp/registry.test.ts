@@ -81,3 +81,12 @@ describe("FLOCI_SERVICE_OF_GROUP", () => {
     expect(Object.keys(FLOCI_SERVICE_OF_GROUP).toSorted()).toEqual([...groups].toSorted());
   });
 });
+
+describe("terraform group", () => {
+  it("is on by default, and force unlock needs read_only off", () => {
+    expect(namesOf({ readOnly: false })).toContain("terraform_read_state");
+    expect(namesOf({ readOnly: false })).toContain("terraform_force_unlock");
+    expect(namesOf({ readOnly: true })).not.toContain("terraform_force_unlock");
+    expect(FLOCI_SERVICE_OF_GROUP.terraform).toBe("s3");
+  });
+});

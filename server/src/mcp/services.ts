@@ -31,6 +31,7 @@ import { createSnsService } from "@localconsole/core/sns";
 import { createSqsService } from "@localconsole/core/sqs";
 import { createSsmService } from "@localconsole/core/ssm";
 import { createStepFunctionsService } from "@localconsole/core/stepfunctions";
+import { createTerraformService } from "@localconsole/core/terraform";
 import type { Config } from "../config.ts";
 
 /** Calls Floci directly (AWS_ENDPOINT_URL), not through the /aws proxy. Code.Location points at Floci's internal host, which the server can reach, so codeUrl keeps it as is. */
@@ -61,6 +62,9 @@ export function createServices(config: Config) {
     sqs: createSqsService(awsClient(SQSClient, options), { lambda, flociUrl, region }),
     ses: createSesService(awsClient(SESv2Client, options), { flociUrl, region }),
     s3,
+    terraform: createTerraformService(
+      new S3Client({ ...s3Options, endpoint: config.AWS_ENDPOINT_URL }),
+    ),
     lambda,
     logs,
     cognito,

@@ -10,6 +10,7 @@ import { SNS_SERVICE_ID } from "@localconsole/core/sns";
 import { SQS_SERVICE_ID } from "@localconsole/core/sqs";
 import { SSM_SERVICE_ID } from "@localconsole/core/ssm";
 import { STEPFUNCTIONS_SERVICE_ID } from "@localconsole/core/stepfunctions";
+import { TERRAFORM_SERVICE_ID } from "@localconsole/core/terraform";
 
 export const MCP_SERVER_NAME = "local-console";
 
@@ -28,6 +29,7 @@ export const DEFAULT_GROUPS: readonly string[] = [
   SQS_SERVICE_ID,
   DYNAMODB_SERVICE_ID,
   SES_SERVICE_ID,
+  TERRAFORM_SERVICE_ID,
 ];
 export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [S3_SERVICE_ID]: "s3",
@@ -42,6 +44,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [DOCDB_SERVICE_ID]: "docdb",
   [CLOUDFORMATION_SERVICE_ID]: "cloudformation",
   [SECRETS_SERVICE_ID]: "secretsmanager",
+  [TERRAFORM_SERVICE_ID]: "s3",
 };
 
 /** Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that. */
