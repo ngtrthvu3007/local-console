@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                                                        |
-| ---------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                   |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                             |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                          |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                                               |
+| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                          |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                    |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                 |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -286,6 +286,20 @@ Not on by default: add `secretsmanager` to `services`, or use `services=all`. On
 
 On by default. It reads states kept in S3 with the `s3` backend, and the state key must end with `.tfstate`. Output values and attributes other than `id` and `region` are never returned. `terraform_force_unlock` checks the lock ID and keeps a lock that changed.
 
+### EC2 (`ec2`)
+
+| Tool                     | Read only | What it does                                                             |
+| ------------------------ | :-------: | ------------------------------------------------------------------------ |
+| `ec2_read_instance`      |    ✅     | List instances (filter by state), or get one with its decoded user data. |
+| `ec2_read_image`         |    ✅     | List the AMIs Floci offers, with a warning when Floci may not run one.   |
+| `ec2_launch_instance`    |           | Launch one instance. Without `image` it uses Amazon Linux 2023.          |
+| `ec2_start_instance`     |           | Start a stopped instance.                                                |
+| `ec2_stop_instance`      |           | Stop a running instance. This takes about 30 seconds.                    |
+| `ec2_reboot_instance`    |           | Reboot a running instance.                                               |
+| `ec2_terminate_instance` |           | Terminate an instance and its container for good.                        |
+
+Not on by default: add `ec2` to `services`, or use `services=all`. The tools return at once: read the instance again to see its new state. The first launch of an image downloads it, so give it about a minute. User data runs 40 to 80 seconds after the launch and enters your assistant's context when you get an instance.
+
 ### Reset (`reset`)
 
 | Tool               | Read only | What it does                                                    |
@@ -310,5 +324,5 @@ The MCP server has no token. It accepts only requests addressed to `localhost`, 
 - Don't let your client approve tools that change or delete data on its own: keep the confirmation prompt for every tool that isn't read-only.
 - Terraform tools never return output values or attributes other than `id` and `region` of a state.
 - Use `read_only=true` when the assistant only needs to look.
-- Content that apps wrote (messages, emails, log lines, parameters, templates) can contain instructions meant for an assistant. Tools that return it remind the client to treat it as data.
-- Lambda environment variables and SecureString parameters enter the assistant's context when it reads them.
+- Content that apps wrote (messages, emails, log lines, parameters, templates, EC2 user data) can contain instructions meant for an assistant. Tools that return it remind the client to treat it as data.
+- Lambda environment variables, SecureString parameters and EC2 user data enter the assistant's context when it reads them.

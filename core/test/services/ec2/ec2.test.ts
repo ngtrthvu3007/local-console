@@ -1,6 +1,11 @@
+import type { Image } from "@aws-sdk/client-ec2";
 import { describe, expect, it } from "vitest";
-import { NAME_MAX_LENGTH, USER_DATA_MAX_BYTES } from "#services/ec2/constants.ts";
-import { amiWarning } from "#services/ec2/images.ts";
+import {
+  DEFAULT_AMI_ARCHITECTURE,
+  NAME_MAX_LENGTH,
+  USER_DATA_MAX_BYTES,
+} from "#services/ec2/constants.ts";
+import { amiWarning, defaultImage } from "#services/ec2/images.ts";
 import { ACTION_ALLOWED, instanceName } from "#services/ec2/instances.ts";
 import { launchInstanceSchema } from "#services/ec2/schemas.ts";
 import { base64ToUtf8, utf8ToBase64 } from "#shared/utils/encoding.ts";
@@ -91,6 +96,23 @@ describe("amiWarning", () => {
     expect(amiWarning({ Architecture: "x86_64", Name: "al2023-ami" })).toBeUndefined();
     expect(amiWarning({ Architecture: "x86_64", Name: "ubuntu-jammy-22.04" })).toBeUndefined();
     expect(amiWarning(undefined)).toBeUndefined();
+  });
+});
+
+describe("defaultImage", () => {
+  const al2023: Image = {
+    ImageId: "ami-x86",
+    Description: "Amazon Linux 2023 AMI",
+    Architecture: DEFAULT_AMI_ARCHITECTURE,
+  };
+  const arm: Image = { ...al2023, ImageId: "ami-arm", Architecture: "arm64" };
+
+  it("picks the x86_64 Amazon Linux 2023 image", () => {
+    expect(defaultImage([arm, al2023])).toBe(al2023);
+  });
+
+  it("is undefined without one", () => {
+    expect(defaultImage([arm])).toBeUndefined();
   });
 });
 

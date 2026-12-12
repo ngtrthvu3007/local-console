@@ -1,6 +1,7 @@
 import { CLOUDFORMATION_SERVICE_ID } from "@localconsole/core/cloudformation";
 import { DOCDB_SERVICE_ID } from "@localconsole/core/docdb";
 import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
+import { EC2_SERVICE_ID } from "@localconsole/core/ec2";
 import { KINESIS_SERVICE_ID } from "@localconsole/core/kinesis";
 import { KMS_SERVICE_ID } from "@localconsole/core/kms";
 import { LAMBDA_SERVICE_ID } from "@localconsole/core/lambda";
@@ -51,6 +52,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [KINESIS_SERVICE_ID]: "kinesis",
   [KMS_SERVICE_ID]: "kms",
   [TERRAFORM_SERVICE_ID]: "s3",
+  [EC2_SERVICE_ID]: "ec2",
 };
 
 /** Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that. */

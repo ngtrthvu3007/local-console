@@ -35,6 +35,20 @@ Launch instances that Floci runs as Docker containers, give them user data, and 
 - [Amazon RDS](./rds): instances join the same network, so user data can reach a database at the endpoint shown on the RDS page.
 - [AWS CloudFormation](./cloudformation): instances created by a stack link to it.
 
+## MCP tools
+
+| Tool                     | What it does                                                             |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `ec2_read_instance`      | List instances (filter by state), or get one with its decoded user data. |
+| `ec2_read_image`         | List the AMIs Floci offers, with a warning when Floci may not run one.   |
+| `ec2_launch_instance`    | Launch one instance. Without `image` it uses Amazon Linux 2023.          |
+| `ec2_start_instance`     | Start a stopped instance.                                                |
+| `ec2_stop_instance`      | Stop a running instance. This takes about 30 seconds.                    |
+| `ec2_reboot_instance`    | Reboot a running instance.                                               |
+| `ec2_terminate_instance` | Terminate an instance and its container for good.                        |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Instances are containers, not VMs. Floci limits each container's CPU and memory to its instance type.
