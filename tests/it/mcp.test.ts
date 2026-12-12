@@ -94,6 +94,7 @@ const CFN_QUERY = "?services=cloudformation";
 const SECRETS_QUERY = "?services=secretsmanager";
 const RDS_QUERY = "?services=rds";
 const KINESIS_QUERY = "?services=kinesis,lambda";
+const KMS_QUERY = "?services=kms";
 const DOCDB_TIMEOUT_MS = 180_000;
 const SFN_ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
 const LAMBDA_INVOKE = "arn:aws:states:::lambda:invoke";
@@ -2770,6 +2771,100 @@ describe("Kinesis", () => {
     expect(await kinesis("kinesis_delete_stream", { streams: [stream] })).toMatchObject({
       count: 1,
       streamsWithTriggers: [stream],
+    });
+  });
+});
+
+describe("KMS", () => {
+  const alias = `alias/${uniqueName("mcp-kms")}`;
+  const kms = (name: string, args: object = {}) => data(name, args, KMS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, KMS_QUERY);
+  const tryIt = (key: string, method: string, args: object = {}) =>
+    kms("kms_read_key", { method, key, ...args });
+  const keys: string[] = [];
+  let second = "";
+  const create = async (args: object = {}) => {
+    const { key } = await kms("kms_create_key", args);
+    keys.push(key);
+    return key;
+  };
+
+  afterAll(async () => {
+    await call("kms_delete_alias", { aliases: [alias] }, KMS_QUERY);
+    await call("kms_delete_key", { keys, days: 7 }, KMS_QUERY);
+  });
+
+  it("encrypts and decrypts with a symmetric key, with and without context", async () => {
+    const key = await create({ alias });
+    expect((await tryIt(alias, "get")).aliases).toEqual([alias]);
+
+    const { ciphertext } = await tryIt(alias, "encrypt", { input: "hello" });
+    expect(await tryIt(key, "decrypt", { input: ciphertext })).toMatchObject({
+      plaintext: "hello",
+    });
+
+    const context = { env: "dev" };
+    const withContext = await tryIt(key, "encrypt", { input: "hi", context });
+    expect(await tryIt(key, "decrypt", { input: withContext.ciphertext, context })).toMatchObject({
+      plaintext: "hi",
+    });
+  });
+
+  it("signs and verifies with an RSA key's default algorithm", async () => {
+    const key = await create({ type: "asymmetric" });
+    const { signature } = await tryIt(key, "sign", { input: "order-1" });
+    expect(await tryIt(key, "verify", { input: "order-1", signature })).toMatchObject({
+      valid: true,
+    });
+    const tampered = `${signature.slice(0, 10)}${signature[10] === "A" ? "B" : "A"}${signature.slice(11)}`;
+    expect(await tryIt(key, "verify", { input: "order-1", signature: tampered })).toMatchObject({
+      valid: false,
+    });
+    expect((await tryIt(key, "get")).publicKey).toContain("BEGIN PUBLIC KEY");
+  });
+
+  it("creates an HMAC key from its type and generates / verifies a MAC", async () => {
+    const key = await create({ type: "hmac" });
+    expect((await tryIt(key, "get")).spec).toBe("HMAC_224");
+    const { mac } = await tryIt(key, "generate_mac", { input: "m" });
+    expect(await tryIt(key, "verify_mac", { input: "m", mac })).toMatchObject({ valid: true });
+  });
+
+  it("updates the description and the enabled state", async () => {
+    const [key] = keys;
+    expect(await kms("kms_update_key", { key, description: "orders" })).toMatchObject({
+      description: "orders",
+    });
+    expect(await kms("kms_update_key", { key, enabled: false })).toMatchObject({
+      state: "Disabled",
+    });
+    expect(await kms("kms_update_key", { key, enabled: true })).toMatchObject({ state: "Enabled" });
+  });
+
+  it("moves an alias to another key only with replace", async () => {
+    second = await create();
+    const taken = await failing("kms_put_alias", { alias, key: second });
+    expect(taken.isError).toBe(true);
+
+    expect(await kms("kms_put_alias", { alias, key: second, replace: true })).toMatchObject({
+      created: false,
+    });
+    expect((await tryIt(second, "get")).aliases).toEqual([alias]);
+
+    const again = await failing("kms_put_alias", { alias, key: second });
+    expect(again.content[0].text).toContain("This alias already exists.");
+
+    expect(await kms("kms_delete_alias", { aliases: [alias] })).toMatchObject({ count: 1 });
+  });
+
+  it("schedules a deletion and cancels it", async () => {
+    const tooSoon = await failing("kms_delete_key", { keys: [second], days: 6 });
+    expect(tooSoon.content[0].text).toContain("Must be at least 7 days.");
+
+    expect(await kms("kms_delete_key", { keys: [second], days: 7 })).toMatchObject({ count: 1 });
+    expect((await tryIt(second, "get")).state).toBe("PendingDeletion");
+    expect(await kms("kms_cancel_key_deletion", { key: second })).toMatchObject({
+      state: "Enabled",
     });
   });
 });

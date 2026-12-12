@@ -30,6 +30,9 @@ export const aliasesOf = (aliases: readonly AliasListEntry[], keyId: string) =>
     AliasName && TargetKeyId === keyId ? [AliasName] : [],
   );
 
+export const aliasNames = (aliases: readonly AliasListEntry[]) =>
+  aliases.flatMap(({ AliasName }) => (AliasName ? [AliasName] : []));
+
 export const normalizeAlias = (input: string) => {
   const name = input.trim();
   return name.startsWith(ALIAS_PREFIX) ? name : `${ALIAS_PREFIX}${name}`;

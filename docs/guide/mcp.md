@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                                                 |
-| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `cloudformation`, `secretsmanager`, `terraform`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                            |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                      |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                   |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                                        |
+| ---------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                   |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                             |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                          |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -240,6 +240,20 @@ Not on by default: add `rds` to `services`, or use `services=all`. No tool retur
 | `kinesis_delete_stream` |           | Delete streams and name the ones whose Lambda triggers are left behind. |
 
 Not on by default: add `kinesis` to `services`, or use `services=all`. Records you read enter your assistant's context. Floci keeps the Lambda triggers of a deleted stream: remove them with `lambda_delete_trigger`.
+
+### KMS (`kms`)
+
+| Tool                      | Read only | What it does                                                                        |
+| ------------------------- | :-------: | ----------------------------------------------------------------------------------- |
+| `kms_read_key`            |    ✅     | List keys, get one with its policy, or try it: encrypt, decrypt, sign, verify, MAC. |
+| `kms_create_key`          |           | Create a symmetric, asymmetric or HMAC key, with an optional alias.                 |
+| `kms_update_key`          |           | Change the description, or enable or disable the key.                               |
+| `kms_put_alias`           |           | Create an alias, or point an existing one to this key.                              |
+| `kms_cancel_key_deletion` |           | Cancel a scheduled deletion.                                                        |
+| `kms_delete_alias`        |           | Delete aliases.                                                                     |
+| `kms_delete_key`          |           | Schedule keys for deletion after 7 to 30 days.                                      |
+
+Not on by default: add `kms` to `services`, or use `services=all`. Results of `kms_read_key`, including the plaintext key of `generate_data_key`, enter your assistant's context. Floci doesn't stop other services from using a disabled key or a key pending deletion.
 
 ### CloudFormation (`cloudformation`)
 
