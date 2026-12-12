@@ -206,7 +206,8 @@ test("links an instance made by CloudFormation with its stack, both ways", async
   const { StackResources = [] } = await cloudformation.send(
     new DescribeStackResourcesCommand({ StackName: stackName }),
   );
-  const instanceId = StackResources[0]?.PhysicalResourceId ?? "";
+  const instanceId = StackResources[0]?.PhysicalResourceId;
+  if (!instanceId) throw new Error("The stack returned no instance id");
 
   await page.goto(`/ec2/instances/${instanceId}`);
   await page.getByRole("link", { name: stackName, exact: true }).click();
