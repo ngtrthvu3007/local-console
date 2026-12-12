@@ -2,9 +2,12 @@ import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { FRESH_LOCK_HINT, isFreshLock, type StateLock } from "@localconsole/core/terraform";
+import { isFreshLock, type StateLock } from "@localconsole/core/terraform";
 import { useForceUnlock } from "../hooks/useTerraform.ts";
 import { lockAgeMinutes } from "../lockAge.ts";
+
+const FRESH_LOCK_WARNING =
+  "An apply may still be running. Force unlock only if you are sure it stopped.";
 
 interface Props {
   bucket: string;
@@ -41,7 +44,7 @@ export function ForceUnlockModal({ bucket, stateKey, lock, onDismiss, onDone }: 
         Lock ID {lock.id}, held by {lock.who} for {lock.operation}, {lockAgeMinutes(lock)} min ago.
         Unlocking while a run is still active can corrupt the state.
       </Box>
-      {isFreshLock(lock.created, new Date()) && <Alert type='warning'>{FRESH_LOCK_HINT}</Alert>}
+      {isFreshLock(lock.created, new Date()) && <Alert type='warning'>{FRESH_LOCK_WARNING}</Alert>}
     </ConfirmModal>
   );
 }

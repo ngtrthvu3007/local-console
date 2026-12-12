@@ -112,7 +112,7 @@ const readJson = (text: string, notJsonMessage: string): unknown => {
   }
 };
 
-/** Copies only names, ids and regions out of the file, so no attribute value or output value can leave this function. */
+/** Copies only names, ids and regions out of the file, so no other attribute value and no output value can leave this function. */
 export const parseState = (text: string): ParsedState => {
   const json = readJson(text, NOT_A_STATE_MESSAGE);
 

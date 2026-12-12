@@ -8,9 +8,12 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { pageState } from "@shared/components/PageState.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useFollow } from "@shared/hooks/useFollow.ts";
+import { s3Routes } from "@localconsole/core/s3";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import {
   ENCRYPTED_STATE_MESSAGE,
+  lockKeyOf,
   STATE_NOT_FOUND_MESSAGE,
   terraformRoutes,
 } from "@localconsole/core/terraform";
@@ -29,6 +32,7 @@ export function StatePage() {
   const key = params.key ?? "";
   useBreadcrumbs(stateCrumbs(bucket, key));
   const query = useStateDetail(bucket, key);
+  const follow = useFollow();
   const [unlocking, setUnlocking] = useState(false);
   const detail = query.data;
 
@@ -73,7 +77,15 @@ export function StatePage() {
           </Alert>
         )}
         {lockError && (
-          <Alert type='warning' header='State lock'>
+          <Alert
+            type='warning'
+            header='This lock file is broken and blocks Terraform'
+            action={
+              <Button href={s3Routes.object(bucket, lockKeyOf(key))} onFollow={follow}>
+                Open lock file
+              </Button>
+            }
+          >
             {lockError}
           </Alert>
         )}

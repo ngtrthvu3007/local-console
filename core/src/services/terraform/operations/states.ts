@@ -71,8 +71,8 @@ const readLock = async (
   return text === undefined ? undefined : parseLock(text);
 };
 
-/** One broken lock must not hide its state row or the other rows of the bucket. */
-const lockFieldsOf = (text: string | undefined): Pick<StateListRow, "lock" | "lockError"> => {
+/** One broken lock must not hide its state, or the other states of the bucket. */
+const lockFieldsOf = (text: string | undefined): Pick<StateDetail, "lock" | "lockError"> => {
   try {
     return { lock: text === undefined ? undefined : parseLock(text) };
   } catch {

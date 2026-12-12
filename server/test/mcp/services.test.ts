@@ -14,10 +14,11 @@ vi.mock("@localconsole/core/terraform", async (importOriginal) => {
 });
 
 describe("createServices", () => {
-  it("gives Terraform its own S3 client, so a region redirect cannot move the S3 tools", () => {
+  it("gives Terraform its own S3 client, so a region redirect cannot move the S3 tools", async () => {
     createServices(loadConfig({}));
-    const [s3Client] = vi.mocked(createS3Service).mock.calls[0]!;
-    const [terraformClient] = vi.mocked(createTerraformService).mock.calls[0]!;
+    const [s3Client] = vi.mocked(createS3Service).mock.calls[0];
+    const [terraformClient] = vi.mocked(createTerraformService).mock.calls[0];
     expect(terraformClient).not.toBe(s3Client);
+    expect(await terraformClient.config.endpoint?.()).toEqual(await s3Client.config.endpoint?.());
   });
 });
