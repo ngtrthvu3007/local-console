@@ -1,5 +1,8 @@
 import type { KeyType as KeyRole } from "@aws-sdk/client-dynamodb";
+import type { StreamSpecification } from "@aws-sdk/client-dynamodb";
 import { MEBIBYTE } from "#shared/constants.ts";
+import { pluralize } from "#shared/utils/format.ts";
+import type { StreamChange } from "./operations/settings.ts";
 
 export const KEY_TYPES = { S: "String", N: "Number", B: "Binary" } as const;
 export type KeyType = keyof typeof KEY_TYPES;
@@ -78,6 +81,26 @@ export const STREAM_VIEW_TYPES = {
 } as const;
 export type StreamViewTypeId = keyof typeof STREAM_VIEW_TYPES;
 export const DEFAULT_STREAM_VIEW_TYPE: StreamViewTypeId = "NEW_AND_OLD_IMAGES";
+
+const STREAM_ARN_CHANGES = "The stream is turned off and on again, so its ARN changes.";
+
+export function streamChangeWarning(
+  current: StreamSpecification | undefined,
+  change: StreamChange,
+  triggerCount: number,
+): string | undefined {
+  const currentlyEnabled = Boolean(current?.StreamEnabled);
+  const triggersText = pluralize(triggerCount, "Lambda trigger");
+  const turningOff = currentlyEnabled && !change.enabled;
+  const changingType =
+    currentlyEnabled && change.enabled && change.viewType !== current?.StreamViewType;
+
+  if (turningOff && triggerCount > 0) return `Item changes stop reaching ${triggersText}.`;
+  if (!changingType) return undefined;
+  if (triggerCount > 0)
+    return `${STREAM_ARN_CHANGES} ${triggersText} on the old stream must be added again.`;
+  return STREAM_ARN_CHANGES;
+}
 
 export const TTL_STATUS_ENABLED = "ENABLED";
 

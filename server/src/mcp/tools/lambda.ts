@@ -1,4 +1,3 @@
-import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import { z } from "zod";
 import {
   ADD_TRIGGER_DEFAULTS,
@@ -14,10 +13,11 @@ import {
   environmentSchema,
   eventTemplates,
   FUNCTION_TABS,
-  type FunctionRef,
+  functionRefOf,
   type FunctionTab,
   fromInvokeConfig,
   fromMapping,
+  MAPPING_PREFIX,
   generalConfigurationSchema,
   INLINE_EDIT_UNAVAILABLE,
   INVOCATION_TYPES,
@@ -38,7 +38,7 @@ import {
 import { DEFAULT_LOG_RANGE } from "@localconsole/core/logs";
 import { enumOfKeys, jsonText } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
-import { APP_DATA_WARNING, LIST_METHOD, MAPPING_PREFIX, MCP_MAX_TEXT_CHARS } from "../constants.ts";
+import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import { eventRows, logFilterFields } from "../logEvents.ts";
 import {
   pageShape,
@@ -110,11 +110,6 @@ async function codePackageOf(context: ToolContext, name: string) {
   };
   return { files, textFiles, textFile };
 }
-
-const functionRefOf = (configuration: FunctionConfiguration): FunctionRef => ({
-  name: configuration.FunctionName!,
-  arn: configuration.FunctionArn!,
-});
 
 const FUNCTION_METHODS = [LIST_METHOD, "get", "code", "triggers", "logs"] as const;
 

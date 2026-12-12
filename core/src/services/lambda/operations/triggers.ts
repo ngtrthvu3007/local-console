@@ -1,3 +1,4 @@
+import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import type { ApiRow } from "#services/apigateway/apis.ts";
 import { ARN_WILDCARD, ROUTE_KEY_SEPARATOR } from "#services/apigateway/constants.ts";
 import { functionArnOfUri } from "#services/apigateway/integration.ts";
@@ -59,6 +60,11 @@ export interface FunctionRef {
   name: string;
   arn: string;
 }
+
+export const functionRefOf = (configuration: FunctionConfiguration): FunctionRef => ({
+  name: configuration.FunctionName!,
+  arn: configuration.FunctionArn!,
+});
 
 // S3 has no per-rule API: read the bucket's whole config, edit the list, write it back
 async function updateBucketRules(

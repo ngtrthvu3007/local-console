@@ -2,7 +2,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CreateMultipartUploadCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { GetQueueAttributesCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { DeleteEmailIdentityCommand, SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
-import { DeleteFunctionCommand, GetPolicyCommand, LambdaClient } from "@aws-sdk/client-lambda";
+import {
+  DeleteEventSourceMappingCommand,
+  DeleteFunctionCommand,
+  GetPolicyCommand,
+  LambdaClient,
+  ListEventSourceMappingsCommand,
+} from "@aws-sdk/client-lambda";
 import {
   CloudWatchLogsClient,
   DeleteLogGroupCommand,
@@ -17,7 +23,16 @@ import {
   DeleteStateMachineCommand,
   SFNClient,
 } from "@aws-sdk/client-sfn";
-import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import {
+  type AttributeValue,
+  CreateTableCommand,
+  DeleteTableCommand,
+  DescribeTableCommand,
+  DynamoDBClient,
+  PutItemCommand,
+} from "@aws-sdk/client-dynamodb";
+import { CreateKeyCommand, KMSClient, ScheduleKeyDeletionCommand } from "@aws-sdk/client-kms";
+import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
 import {
   FIFO_QUEUE_NEEDS_FIFO_TOPIC,
   FIFO_TOPIC_SQS_ONLY,
@@ -153,7 +168,7 @@ beforeAll(async () => {
 describe("tools/list", () => {
   it("has every tool of the first batch, without reset", async () => {
     const names = await toolNames();
-    expect(names).toHaveLength(1 + 11 + 13 + 19 + 9);
+    expect(names).toHaveLength(1 + 11 + 13 + 19 + 9 + 2 + 3 + 5);
     expect(names).toContain("floci_read_status");
     expect(names).not.toContain("floci_reset_data");
   });
@@ -171,6 +186,8 @@ describe("tools/list", () => {
       "s3_read_object",
       "s3_get_object",
       "lambda_read_function",
+      "dynamodb_read_table",
+      "dynamodb_read_item",
     ]);
   });
 
@@ -185,8 +202,8 @@ describe("floci", () => {
     const status = await data("floci_read_status");
     expect(status.services).toBeUndefined();
     expect(status.runningServices).toBeGreaterThan(0);
-    for (const group of ["sqs", "ses", "s3", "lambda", "sns"])
-      expect(status.groups[group]).toBe("running");
+    for (const group of ["sqs", "ses", "s3", "lambda", "sns", "dynamodb"])
+      expect(status.groups[group], group).toBe("running");
     expect(status.consoleUrl).toBe(`${CONSOLE_URL}/`);
   });
 });
@@ -1519,6 +1536,568 @@ describe("SNS fan-out", () => {
       await sns("sns_delete_subscription", { subscriptionArn });
     const { items } = await sns("sns_read_topic", { method: "subscriptions", topic });
     expect(items).toEqual([]);
+  });
+});
+
+describe("DynamoDB read tools", () => {
+  const table = uniqueName("mcp-ddb");
+  const binaryTable = uniqueName("mcp-ddb-bin");
+  const textSortTable = uniqueName("mcp-ddb-str");
+  const index = "byStatus";
+  const itemCount = 3;
+  const minPendingDays = 7;
+  const dynamodb = () => new DynamoDBClient(viaConsole(region));
+  const kms = () => new KMSClient(viaConsole(region));
+  let keyArn = "";
+  const readTable = (method: string) => data("dynamodb_read_table", { method, table });
+  const readItem = (args: object) => data("dynamodb_read_item", { table, ...args });
+
+  beforeAll(async () => {
+    const { KeyMetadata } = await kms().send(new CreateKeyCommand({ Description: table }));
+    keyArn = KeyMetadata!.Arn!;
+    await dynamodb().send(
+      new CreateTableCommand({
+        TableName: table,
+        BillingMode: "PAY_PER_REQUEST",
+        AttributeDefinitions: [
+          { AttributeName: "userId", AttributeType: "S" },
+          { AttributeName: "createdAt", AttributeType: "N" },
+          { AttributeName: "status", AttributeType: "S" },
+        ],
+        KeySchema: [
+          { AttributeName: "userId", KeyType: "HASH" },
+          { AttributeName: "createdAt", KeyType: "RANGE" },
+        ],
+        GlobalSecondaryIndexes: [
+          {
+            IndexName: index,
+            KeySchema: [{ AttributeName: "status", KeyType: "HASH" }],
+            Projection: { ProjectionType: "ALL" },
+          },
+        ],
+        StreamSpecification: { StreamEnabled: true, StreamViewType: "NEW_IMAGE" },
+        SSESpecification: { Enabled: true, SSEType: "KMS", KMSMasterKeyId: keyArn },
+      }),
+    );
+    const items: Record<string, AttributeValue>[] = [
+      { userId: { S: "u1" }, createdAt: { N: "1" }, status: { S: "active" } },
+      { userId: { S: "u1" }, createdAt: { N: "3" }, status: { S: "done" } },
+      { userId: { S: "u2" }, createdAt: { N: "2" } },
+    ];
+    for (const Item of items) await dynamodb().send(new PutItemCommand({ TableName: table, Item }));
+
+    await dynamodb().send(
+      new CreateTableCommand({
+        TableName: binaryTable,
+        BillingMode: "PAY_PER_REQUEST",
+        AttributeDefinitions: [{ AttributeName: "id", AttributeType: "B" }],
+        KeySchema: [{ AttributeName: "id", KeyType: "HASH" }],
+      }),
+    );
+    await dynamodb().send(
+      new PutItemCommand({
+        TableName: binaryTable,
+        Item: { id: { B: new Uint8Array([1, 2, 3]) }, name: { S: "blob" } },
+      }),
+    );
+
+    await dynamodb().send(
+      new CreateTableCommand({
+        TableName: textSortTable,
+        BillingMode: "PAY_PER_REQUEST",
+        AttributeDefinitions: [
+          { AttributeName: "userId", AttributeType: "S" },
+          { AttributeName: "orderId", AttributeType: "S" },
+        ],
+        KeySchema: [
+          { AttributeName: "userId", KeyType: "HASH" },
+          { AttributeName: "orderId", KeyType: "RANGE" },
+        ],
+      }),
+    );
+    for (const orderId of ["2025-12#a", "2026-01#b", "2026-02#c"])
+      await dynamodb().send(
+        new PutItemCommand({
+          TableName: textSortTable,
+          Item: { userId: { S: "u1" }, orderId: { S: orderId } },
+        }),
+      );
+  });
+
+  afterAll(async () => {
+    for (const name of [table, binaryTable, textSortTable])
+      await dynamodb()
+        .send(new DeleteTableCommand({ TableName: name }))
+        .catch(() => {});
+    await kms()
+      .send(new ScheduleKeyDeletionCommand({ KeyId: keyArn, PendingWindowInDays: minPendingDays }))
+      .catch(() => {});
+  });
+
+  it("read_table list has the table", async () => {
+    const { items } = await data("dynamodb_read_table", { method: "list" });
+    expect(items.map((item: { TableName: string }) => item.TableName)).toContain(table);
+  });
+
+  it("read_table get has the index, TTL, stream and customer KMS key", async () => {
+    const got = await readTable("get");
+    expect(got).toMatchObject({
+      table: {
+        GlobalSecondaryIndexes: [expect.objectContaining({ IndexName: index })],
+        StreamSpecification: { StreamEnabled: true, StreamViewType: "NEW_IMAGE" },
+        SSEDescription: expect.objectContaining({ SSEType: "KMS", KMSMasterKeyArn: keyArn }),
+      },
+      timeToLive: { TimeToLiveStatus: "DISABLED" },
+    });
+  });
+
+  it("read_table triggers is empty for a table without triggers", async () => {
+    expect((await readTable("triggers")).triggers).toEqual([]);
+  });
+
+  it("read_item query takes a number sort key value", async () => {
+    const { items } = await readItem({
+      method: "query",
+      format: "json",
+      partitionKeyValue: "u1",
+      sortKey: { operator: ">", value: 2 },
+    });
+    expect(items).toEqual([{ userId: "u1", createdAt: 3, status: "done" }]);
+  });
+
+  it("read_item query with begins_with on a String sort key returns the matching item", async () => {
+    const { items } = await data("dynamodb_read_item", {
+      table: textSortTable,
+      method: "query",
+      format: "json",
+      partitionKeyValue: "u1",
+      sortKey: { operator: "begins_with", value: "2026-01" },
+    });
+    expect(items).toEqual([{ userId: "u1", orderId: "2026-01#b" }]);
+  });
+
+  it("read_item scan on an index returns only items with its key", async () => {
+    const { items } = await readItem({ method: "scan", format: "json", indexName: index });
+    expect(items.map((item: { status: string }) => item.status).toSorted()).toEqual([
+      "active",
+      "done",
+    ]);
+  });
+
+  it("read_item scan reads on past empty filtered pages to the end", async () => {
+    const filter = {
+      attribute: "status",
+      operator: "=",
+      type: "S",
+      value: "none",
+      secondValue: "",
+    };
+    const pages = [await readItem({ method: "scan", filters: [filter], limit: 1 })];
+    while (pages.at(-1)!.nextToken && pages.length <= itemCount)
+      pages.push(
+        await readItem({
+          method: "scan",
+          filters: [filter],
+          limit: 1,
+          nextToken: pages.at(-1)!.nextToken,
+        }),
+      );
+
+    expect(pages[0]).toMatchObject({ items: [], nextToken: expect.any(String) });
+    expect(pages.at(-1)).not.toHaveProperty("nextToken");
+    expect(pages.flatMap((page) => page.items)).toEqual([]);
+  });
+
+  it("read_item get finds an item by key and reports a missing one", async () => {
+    const got = await readItem({
+      method: "get",
+      format: "json",
+      key: { userId: "u2", createdAt: 2 },
+    });
+    expect(got.item).toEqual({ userId: "u2", createdAt: 2 });
+
+    const missing = await call("dynamodb_read_item", {
+      table,
+      method: "get",
+      format: "json",
+      key: { userId: "u9", createdAt: 9 },
+    });
+    expect(missing.isError).toBe(true);
+    expect(missing.content[0].text).toBe("Item not found.");
+  });
+
+  it("read_item on a binary-key table read as json returns format dynamodb with BINARY_KEY_REASON", async () => {
+    const page = await data("dynamodb_read_item", {
+      table: binaryTable,
+      method: "scan",
+      format: "json",
+    });
+    expect(page).toMatchObject({ format: "dynamodb", formatReason: BINARY_KEY_REASON });
+    expect(page.items).toHaveLength(1);
+  });
+});
+
+describe("DynamoDB item tools", () => {
+  const table = uniqueName("mcp-ddb-t5");
+  const putCount = 3;
+  const importCount = 30;
+  const pageLimit = 20;
+  const dynamodb = () => new DynamoDBClient(viaConsole(region));
+  const readItem = (args: object) => data("dynamodb_read_item", { table, format: "json", ...args });
+  const getItem = (key: object) =>
+    call("dynamodb_read_item", { table, method: "get", format: "json", key });
+
+  async function countItems() {
+    let page = await readItem({ method: "scan" });
+    let count = page.items.length;
+    while (page.nextToken) {
+      page = await readItem({ method: "scan", nextToken: page.nextToken });
+      count += page.items.length;
+    }
+    return count;
+  }
+
+  beforeAll(async () => {
+    await dynamodb().send(
+      new CreateTableCommand({
+        TableName: table,
+        BillingMode: "PAY_PER_REQUEST",
+        AttributeDefinitions: [
+          { AttributeName: "userId", AttributeType: "S" },
+          { AttributeName: "createdAt", AttributeType: "N" },
+        ],
+        KeySchema: [
+          { AttributeName: "userId", KeyType: "HASH" },
+          { AttributeName: "createdAt", KeyType: "RANGE" },
+        ],
+      }),
+    );
+  });
+
+  afterAll(async () => {
+    await dynamodb()
+      .send(new DeleteTableCommand({ TableName: table }))
+      .catch(() => {});
+  });
+
+  it("put_item creates 3 new items with created true", async () => {
+    const items = [
+      { userId: "u1", createdAt: 1, note: "gift wrap" },
+      { userId: "u1", createdAt: 2, status: "active" },
+      { userId: "u2", createdAt: 1, status: "done" },
+    ];
+
+    const results = await Promise.all(
+      items.map((item) => data("dynamodb_put_item", { table, item })),
+    );
+
+    expect(results).toEqual(items.map(() => expect.objectContaining({ created: true })));
+    expect(await countItems()).toBe(putCount);
+  });
+
+  it("put_item on an existing key returns created false and replaces the whole item", async () => {
+    const result = await data("dynamodb_put_item", {
+      table,
+      item: { userId: "u1", createdAt: 1, status: "shipped" },
+    });
+
+    expect(result).toMatchObject({ created: false });
+    expect((await getItem({ userId: "u1", createdAt: 1 })).structuredContent?.item).toEqual({
+      userId: "u1",
+      createdAt: 1,
+      status: "shipped",
+    });
+  });
+
+  it("put_item without the sort key fails with the keyError message", async () => {
+    const result = await call("dynamodb_put_item", { table, item: { userId: "u3" } });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe('Missing sort key "createdAt".');
+  });
+
+  it("import_item of 30 items gives 33 items, read as a page of 20 then a last page of 13", async () => {
+    const items = Array.from({ length: importCount }, (_, index) => ({
+      userId: "imported",
+      createdAt: index + 1,
+    }));
+
+    const imported = await data("dynamodb_import_item", { table, items });
+    const first = await readItem({ method: "scan", limit: pageLimit });
+    const second = await readItem({ method: "scan", limit: pageLimit, nextToken: first.nextToken });
+
+    expect(imported).toMatchObject({ count: importCount });
+    expect(first.items).toHaveLength(pageLimit);
+    expect(first.nextToken).toEqual(expect.any(String));
+    expect(second.items).toHaveLength(putCount + importCount - pageLimit);
+    expect(second).not.toHaveProperty("nextToken");
+  });
+
+  it("import_item with the same key twice in the list fails on item 2 and leaves the table unchanged", async () => {
+    const result = await call("dynamodb_import_item", {
+      table,
+      items: [
+        { userId: "x", createdAt: 1 },
+        { userId: "x", createdAt: 1 },
+      ],
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe("Item 2: Same key as item 1.");
+    expect(await countItems()).toBe(putCount + importCount);
+    expect((await getItem({ userId: "x", createdAt: 1 })).content[0].text).toBe("Item not found.");
+  });
+
+  it("import_item overwrites an item whose key is already in the table", async () => {
+    await data("dynamodb_import_item", {
+      table,
+      items: [{ userId: "u2", createdAt: 1, status: "reopened" }],
+    });
+
+    expect((await getItem({ userId: "u2", createdAt: 1 })).structuredContent?.item).toEqual({
+      userId: "u2",
+      createdAt: 1,
+      status: "reopened",
+    });
+    expect(await countItems()).toBe(putCount + importCount);
+  });
+
+  it("delete_item removes only that item, then get reports Item not found.", async () => {
+    const deleted = await data("dynamodb_delete_item", {
+      table,
+      items: [{ userId: "u1", createdAt: 2 }],
+    });
+    const missing = await getItem({ userId: "u1", createdAt: 2 });
+
+    expect(deleted).toMatchObject({ count: 1 });
+    expect(missing.isError).toBe(true);
+    expect(missing.content[0].text).toBe("Item not found.");
+    expect(await countItems()).toBe(putCount + importCount - 1);
+  });
+});
+
+describe("DynamoDB table tools", () => {
+  const table = uniqueName("mcp-ddb-t4");
+  const offTable = uniqueName("mcp-ddb-t4-off");
+  const fn = uniqueName("mcp-ddb-t4-fn");
+  const index = "byStatus";
+  const ttlAttribute = "expiresAt";
+  const itemCount = 3;
+  const dynamodb = () => new DynamoDBClient(viaConsole(region));
+  const lambda = () => new LambdaClient(viaConsole(region));
+  const logs = () => new CloudWatchLogsClient(viaConsole(region));
+  const readTable = (method: string) => data("dynamodb_read_table", { method, table });
+  const triggers = async () => (await readTable("triggers")).triggers as unknown[];
+
+  beforeAll(async () => {
+    await createTestFunction(lambda(), {
+      name: fn,
+      source: "export const handler = async () => ({});",
+    });
+  });
+
+  afterAll(async () => {
+    const { EventSourceMappings = [] } = await lambda().send(
+      new ListEventSourceMappingsCommand({ FunctionName: fn }),
+    );
+    for (const { UUID } of EventSourceMappings)
+      await lambda().send(new DeleteEventSourceMappingCommand({ UUID }));
+    for (const name of [table, offTable])
+      await dynamodb()
+        .send(new DeleteTableCommand({ TableName: name }))
+        .catch(() => {});
+    await lambda()
+      .send(new DeleteFunctionCommand({ FunctionName: fn }))
+      .catch(() => {});
+    await logs()
+      .send(new DeleteLogGroupCommand({ logGroupName: `/aws/lambda/${fn}` }))
+      .catch(() => {});
+  });
+
+  it("create_table makes a table with a partition key, a sort key and a GSI", async () => {
+    await data("dynamodb_create_table", {
+      table: table,
+      partitionKey: { name: "userId", type: "S" },
+      sortKey: { name: "createdAt", type: "N" },
+      indexes: [
+        {
+          name: index,
+          partitionKey: { name: "status", type: "S" },
+          sortKey: { name: "createdAt", type: "N" },
+        },
+      ],
+    });
+
+    expect((await readTable("get")).table).toMatchObject({
+      KeySchema: [
+        { AttributeName: "userId", KeyType: "HASH" },
+        { AttributeName: "createdAt", KeyType: "RANGE" },
+      ],
+      GlobalSecondaryIndexes: [expect.objectContaining({ IndexName: index })],
+    });
+  });
+
+  it("update_table with stream turns the stream on", async () => {
+    await data("dynamodb_update_table", {
+      table,
+      stream: { enabled: true, viewType: "NEW_IMAGE" },
+    });
+
+    expect((await readTable("get")).table.StreamSpecification).toEqual({
+      StreamEnabled: true,
+      StreamViewType: "NEW_IMAGE",
+    });
+  });
+
+  it("update_table with only timeToLive turns TTL on and keeps the stream", async () => {
+    await data("dynamodb_update_table", {
+      table,
+      timeToLive: { enabled: true, attributeName: ttlAttribute },
+    });
+
+    expect(await readTable("get")).toMatchObject({
+      table: { StreamSpecification: { StreamEnabled: true } },
+      timeToLive: { TimeToLiveStatus: "ENABLED", AttributeName: ttlAttribute },
+    });
+  });
+
+  it("add_trigger connects a function to the stream once", async () => {
+    await data("dynamodb_add_trigger", { table, function: fn });
+    expect(await triggers()).toHaveLength(1);
+
+    const again = await call("dynamodb_add_trigger", { table, function: fn });
+    expect(again.isError).toBe(true);
+    expect(again.content[0].text).toContain("Already has a trigger for this source");
+    expect(await triggers()).toHaveLength(1);
+  });
+
+  it("add_trigger on a table whose stream is off fails with the core message", async () => {
+    await data("dynamodb_create_table", {
+      table: offTable,
+      partitionKey: { name: "id", type: "S" },
+    });
+
+    const result = await call("dynamodb_add_trigger", { table: offTable, function: fn });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain(`${offTable}: Stream is off.`);
+  });
+
+  it("clear_table deletes every item and keeps the GSI, stream and TTL", async () => {
+    for (let createdAt = 1; createdAt <= itemCount; createdAt++)
+      await dynamodb().send(
+        new PutItemCommand({
+          TableName: table,
+          Item: { userId: { S: "u1" }, createdAt: { N: String(createdAt) }, status: { S: "open" } },
+        }),
+      );
+
+    expect(await data("dynamodb_clear_table", { table })).toMatchObject({ count: itemCount });
+    expect((await data("dynamodb_read_item", { table, method: "scan" })).items).toEqual([]);
+    expect(await readTable("get")).toMatchObject({
+      table: {
+        GlobalSecondaryIndexes: [expect.objectContaining({ IndexName: index })],
+        StreamSpecification: { StreamEnabled: true },
+      },
+      timeToLive: { TimeToLiveStatus: "ENABLED", AttributeName: ttlAttribute },
+    });
+  });
+
+  it("update_table turning the stream off warns that its trigger stops getting item changes", async () => {
+    const result = await data("dynamodb_update_table", { table, stream: { enabled: false } });
+
+    expect(result.warning).toBe("Item changes stop reaching 1 Lambda trigger.");
+  });
+
+  it("delete_table removes the table", async () => {
+    expect(await data("dynamodb_delete_table", { table })).toMatchObject({ count: 1 });
+
+    await expect(
+      dynamodb().send(new DescribeTableCommand({ TableName: table })),
+    ).rejects.toMatchObject({ name: "ResourceNotFoundException" });
+  });
+});
+
+describe("DynamoDB stream to Lambda", () => {
+  const table = uniqueName("mcp-ddb-t7");
+  const fn = uniqueName("mcp-ddb-t7-fn");
+  const logGroupName = `/aws/lambda/${fn}`;
+  const invokedMarker = "LC_IT_DDB_STREAM";
+  const deliveredOrder = uniqueName("order");
+  const stoppedOrder = uniqueName("order");
+  const deliveryTimeoutMs = 60_000;
+  /** "Not delivered" has no event to wait for: wait this long, then check the logs. */
+  const stoppedStreamQuietMs = 10_000;
+  const source = `
+export const handler = async (event) => {
+  for (const record of event.Records) console.log("${invokedMarker}", record.dynamodb.Keys.orderId.S);
+};`;
+  const dynamodb = () => new DynamoDBClient(viaConsole(region));
+  const lambda = () => new LambdaClient(viaConsole(region));
+  const logs = () => new CloudWatchLogsClient(viaConsole(region));
+  const putOrder = (orderId: string) => data("dynamodb_put_item", { table, item: { orderId } });
+  const loggedOrders = async () =>
+    (
+      (
+        await logs().send(
+          new FilterLogEventsCommand({ logGroupName, filterPattern: invokedMarker }),
+        )
+      ).events ?? []
+    )
+      .map((entry) => entry.message ?? "")
+      .join("\n");
+  const triggerStates = async () =>
+    (
+      (await lambda().send(new ListEventSourceMappingsCommand({ FunctionName: fn })))
+        .EventSourceMappings ?? []
+    ).map((mapping) => mapping.State);
+
+  beforeAll(async () => {
+    await createTestFunction(lambda(), { name: fn, source, timeout: FUNCTION_TIMEOUT_SECONDS });
+    await data("dynamodb_create_table", {
+      table: table,
+      partitionKey: { name: "orderId", type: "S" },
+    });
+  });
+
+  afterAll(async () => {
+    const { EventSourceMappings = [] } = await lambda().send(
+      new ListEventSourceMappingsCommand({ FunctionName: fn }),
+    );
+    for (const { UUID } of EventSourceMappings)
+      await lambda().send(new DeleteEventSourceMappingCommand({ UUID }));
+    await dynamodb()
+      .send(new DeleteTableCommand({ TableName: table }))
+      .catch(() => {});
+    await lambda()
+      .send(new DeleteFunctionCommand({ FunctionName: fn }))
+      .catch(() => {});
+    await logs()
+      .send(new DeleteLogGroupCommand({ logGroupName }))
+      .catch(() => {});
+  });
+
+  it("put_item runs the function through a trigger added with add_trigger", async () => {
+    await data("dynamodb_update_table", {
+      table,
+      stream: { enabled: true, viewType: "NEW_IMAGE" },
+    });
+    await data("dynamodb_add_trigger", { table, function: fn });
+    await expect.poll(triggerStates, { timeout: POLL_TIMEOUT_MS }).toEqual(["Enabled"]);
+
+    await putOrder(deliveredOrder);
+
+    await expect
+      .poll(loggedOrders, { timeout: deliveryTimeoutMs })
+      .toContain(`${invokedMarker} ${deliveredOrder}`);
+  });
+
+  it("after the stream is turned off, put_item no longer runs the function", async () => {
+    await data("dynamodb_update_table", { table, stream: { enabled: false } });
+
+    await putOrder(stoppedOrder);
+    await new Promise((resolve) => setTimeout(resolve, stoppedStreamQuietMs));
+
+    expect(await loggedOrders()).not.toContain(stoppedOrder);
   });
 });
 

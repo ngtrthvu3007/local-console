@@ -7,5 +7,10 @@ export * from "./schemas.ts";
 export * from "./searchSummary.ts";
 export * from "./service.ts";
 export type { ItemPage, ItemSearchInput, PutItemInput } from "./operations/items.ts";
-export type { StreamChange, TimeToLiveChange } from "./operations/settings.ts";
-export type { CreateTableInput } from "./operations/tables.ts";
+export {
+  toStreamChange,
+  toTimeToLiveChange,
+  type StreamChange,
+  type TimeToLiveChange,
+} from "./operations/settings.ts";
+export { toCreateTableInput, type CreateTableInput } from "./operations/tables.ts";

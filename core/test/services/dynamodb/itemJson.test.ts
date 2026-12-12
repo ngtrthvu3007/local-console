@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  BINARY_KEY_REASON,
   cellText,
+  dynamoJsonReason,
   exportText,
+  hasLostDigits,
   isNestedValue,
   itemId,
   keyChanged,
@@ -91,6 +94,29 @@ describe("parseEditorText (plain JSON)", () => {
 
   it("refuses anything but an object", () => {
     expect(() => parseEditorText("[1, 2]", "json")).toThrow("The item must be a JSON object.");
+  });
+});
+
+describe("hasLostDigits (a number already parsed from JSON)", () => {
+  it.each(["0", "42", "-7", "9007199254740991", "1.5", "0.1", "19.99", "-3.25", "1.5e-7"])(
+    "keeps %s: safe integers and decimals of up to 15 significant digits",
+    (source) => {
+      expect(hasLostDigits(JSON.parse(source))).toBe(false);
+    },
+  );
+
+  it("keeps a decimal of exactly 15 significant digits", () => {
+    expect(hasLostDigits(JSON.parse("0.123456789012345"))).toBe(false);
+  });
+
+  it.each([
+    ["9007199254740993, parsed to 9007199254740992", "9007199254740993"],
+    ["a 20-digit integer", "12345678901234567890"],
+    ["an integer of 22 digits, printed by JS as 1e+21", "1000000000000000000001"],
+    ["a decimal of 16 significant digits", "0.1234567890123456"],
+    ["a decimal of 17 significant digits", "0.30000000000000004"],
+  ])("flags %s", (_case, source) => {
+    expect(hasLostDigits(JSON.parse(source))).toBe(true);
   });
 });
 
@@ -267,5 +293,29 @@ describe("isNestedValue", () => {
     expect(isNestedValue({ SS: ["a"] })).toBe(true);
     expect(isNestedValue({ S: "a" })).toBe(false);
     expect(isNestedValue(undefined)).toBe(false);
+  });
+});
+
+describe("dynamoJsonReason", () => {
+  const binaryKey: IndexKeys = { partitionKey: { name: "pk", type: "B" } };
+
+  it("asks for DynamoDB JSON for a new item of a table with a binary key", () => {
+    expect(dynamoJsonReason(undefined, binaryKey)).toBe(BINARY_KEY_REASON);
+  });
+
+  it("gives the item reason before the binary key reason", () => {
+    expect(dynamoJsonReason({ tags: { SS: ["a"] } }, binaryKey)).toBe(
+      "Shown as DynamoDB JSON: this item has a String Set, which plain JSON can't keep exactly.",
+    );
+  });
+
+  it("gives the item reason for a table with a String key", () => {
+    expect(dynamoJsonReason({ pk: { S: "a" }, tags: { SS: ["a"] } }, hashOnly)).toBe(
+      "Shown as DynamoDB JSON: this item has a String Set, which plain JSON can't keep exactly.",
+    );
+  });
+
+  it("lets a plain item of a table with a String key use plain JSON", () => {
+    expect(dynamoJsonReason({ pk: { S: "a" }, n: { N: "42" } }, hashOnly)).toBeUndefined();
   });
 });

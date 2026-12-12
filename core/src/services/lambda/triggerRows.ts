@@ -56,11 +56,13 @@ export const s3Row = (bucket: string, rule: NotificationRule, index: number): Tr
   rule,
 });
 
+export const MAPPING_PREFIX = "mapping:";
+
 export function mappingRow(mapping: EventSourceMappingConfiguration): TriggerRow {
   const { source, resource } = mappingSourceOf(mapping.EventSourceArn ?? "");
 
   return {
-    id: `mapping:${mapping.UUID}`,
+    id: `${MAPPING_PREFIX}${mapping.UUID}`,
     source,
     resource,
     details: mappingDetails(source, mapping),

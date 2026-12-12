@@ -19,8 +19,8 @@ import {
   SQS_SERVICE_ID,
   sqsRoutes,
 } from "@localconsole/core/sqs";
-import { functionNameOfMapping } from "@localconsole/core/lambda";
-import { APP_DATA_WARNING, LIST_METHOD, MAPPING_PREFIX } from "../constants.ts";
+import { functionNameOfMapping, MAPPING_PREFIX } from "@localconsole/core/lambda";
+import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
 import {
   epochMsToIso,
   formInput,

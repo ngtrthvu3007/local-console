@@ -2,6 +2,7 @@ import { ALL_GROUPS, DEFAULT_GROUPS, RESET_GROUP } from "./constants.ts";
 import type { McpTool, ToolGroup } from "./tool.ts";
 import { CLOUDFORMATION_TOOLS } from "./tools/cloudformation.ts";
 import { DOCDB_TOOLS } from "./tools/docdb.ts";
+import { DYNAMODB_TOOLS } from "./tools/dynamodb.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
 import { LOGS_TOOLS } from "./tools/logs.ts";
@@ -21,6 +22,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   S3_TOOLS,
   LAMBDA_TOOLS,
   SNS_TOOLS,
+  DYNAMODB_TOOLS,
   SSM_TOOLS,
   LOGS_TOOLS,
   STEPFUNCTIONS_TOOLS,

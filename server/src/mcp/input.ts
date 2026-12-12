@@ -3,18 +3,35 @@ import { ARN_PREFIX, LIST_METHOD, MCP_PAGE_SIZE } from "./constants.ts";
 import type { Services } from "./services.ts";
 
 const OFFSET_PATTERN = /^\d+$/;
+const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*$/;
+const TOKEN_ENCODING = "base64url";
+
+export const NEXT_TOKEN_MESSAGE = "Use the nextToken of the previous page.";
 
 const limit = z.int().min(1).max(MCP_PAGE_SIZE).optional();
 
 export const pageShape = {
   limit,
-  nextToken: z.string().regex(OFFSET_PATTERN, "Use the nextToken of the previous page.").optional(),
+  nextToken: z.string().regex(OFFSET_PATTERN, NEXT_TOKEN_MESSAGE).optional(),
 };
 
 export const awsPageShape = {
   limit,
   nextToken: z.string().optional(),
 };
+
+export const tokenOf = (json: string): string => Buffer.from(json).toString(TOKEN_ENCODING);
+
+export function jsonOfToken(token: string): string {
+  if (!BASE64URL_PATTERN.test(token)) throw new Error(NEXT_TOKEN_MESSAGE);
+  const json = Buffer.from(token, TOKEN_ENCODING).toString();
+  try {
+    JSON.parse(json);
+  } catch {
+    throw new Error(NEXT_TOKEN_MESSAGE);
+  }
+  return json;
+}
 
 export const sentFields = <T extends object>(changes: T): Partial<T> =>
   Object.fromEntries(

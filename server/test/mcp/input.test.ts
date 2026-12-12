@@ -3,10 +3,15 @@ import { z } from "zod";
 import {
   awsPageShape,
   epochMsToIso,
+  jsonOfToken,
+  NEXT_TOKEN_MESSAGE,
   pageShape,
   required,
+  tokenOf,
   withAliases,
 } from "../../src/mcp/input.ts";
+
+const KEY_JSON = '{"pk":{"S":"a/b+c"}}';
 
 describe("required", () => {
   it("returns a value that is there", () => {
@@ -67,5 +72,34 @@ describe("withAliases", () => {
 describe("epochMsToIso", () => {
   it("formats epoch milliseconds as ISO 8601", () => {
     expect(epochMsToIso(1_700_000_000_000)).toBe("2023-11-14T22:13:20.000Z");
+  });
+});
+
+describe("awsPageShape tokens", () => {
+  it("round-trips JSON through a base64url token", () => {
+    const token = tokenOf(KEY_JSON);
+
+    expect(token).not.toMatch(/[+/=]/);
+    expect(jsonOfToken(token)).toBe(KEY_JSON);
+  });
+
+  it.each(['{"pk":{"S":"order>100"}}', '{"pk":{"S":"???"}}'])(
+    "round-trips a token containing - or _: %s",
+    (json) => {
+      const token = tokenOf(json);
+
+      expect(token).toMatch(/[-_]/);
+      expect(jsonOfToken(token)).toBe(json);
+    },
+  );
+
+  it("rejects a bad token or non-JSON", () => {
+    expect(() => jsonOfToken("%%%")).toThrow(NEXT_TOKEN_MESSAGE);
+    expect(() => jsonOfToken("e30%")).toThrow(NEXT_TOKEN_MESSAGE);
+    expect(() => jsonOfToken(tokenOf("not json"))).toThrow(NEXT_TOKEN_MESSAGE);
+  });
+
+  it("accepts a non-numeric nextToken", () => {
+    expect(awsPageShape.nextToken.parse("abc_-")).toBe("abc_-");
   });
 });

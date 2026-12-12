@@ -234,6 +234,14 @@ export const streamTriggerSchema = z
   })
   .superRefine((values, context) => mappingOptionsIssues("dynamodb", values, issueAdder(context)));
 
+export const STREAM_TRIGGER_DEFAULTS = {
+  functionName: "",
+  startingPosition: DEFAULT_STARTING_POSITION,
+  batchSize: String(STREAM_BATCH_SIZE.default),
+  enabled: true,
+  ...DEFAULT_MAPPING_OPTIONS,
+} satisfies z.input<typeof streamTriggerSchema>;
+
 export const editTriggerSchema = (source: MappingSource) =>
   z
     .object({
