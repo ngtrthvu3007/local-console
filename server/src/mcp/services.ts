@@ -4,6 +4,7 @@ import { CloudFormationClient } from "@aws-sdk/client-cloudformation";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { EC2Client } from "@aws-sdk/client-ec2";
 import { EventBridgeClient } from "@aws-sdk/client-eventbridge";
 import { LambdaClient } from "@aws-sdk/client-lambda";
 import { RDSClient } from "@aws-sdk/client-rds";
@@ -20,6 +21,7 @@ import { createCloudFormationService } from "@localconsole/core/cloudformation";
 import { createCognitoService } from "@localconsole/core/cognito";
 import { createDocDbService } from "@localconsole/core/docdb";
 import { createDynamoDbService } from "@localconsole/core/dynamodb";
+import { createEc2Service } from "@localconsole/core/ec2";
 import { createEventBridgeService } from "@localconsole/core/eventbridge";
 import { createLambdaService, createLambdaTriggersService } from "@localconsole/core/lambda";
 import { createLogsService } from "@localconsole/core/logs";
@@ -73,6 +75,7 @@ export function createServices(config: Config) {
     ssm: createSsmService(awsClient(SSMClient, options)),
     stepfunctions,
     docdb: createDocDbService(awsClient(RDSClient, options)),
+    ec2: createEc2Service(awsClient(EC2Client, options)),
     cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),
     lambdaTriggers: createLambdaTriggersService({
       lambda,

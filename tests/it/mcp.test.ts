@@ -85,8 +85,10 @@ const SSM_QUERY = "?services=ssm";
 const LOGS_QUERY = "?services=logs";
 const STEPFUNCTIONS_QUERY = "?services=stepfunctions";
 const DOCDB_QUERY = "?services=docdb";
+const EC2_QUERY = "?services=ec2";
 const CFN_QUERY = "?services=cloudformation";
 const DOCDB_TIMEOUT_MS = 180_000;
+const EC2_LIFECYCLE_TIMEOUT_MS = 600_000;
 const SFN_ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
 const LAMBDA_INVOKE = "arn:aws:states:::lambda:invoke";
 const WAIT_SECONDS = 20;
@@ -2780,4 +2782,55 @@ describe("Terraform lifecycle", () => {
     expect(again.content[0].text).toContain("Not locked");
     expect(texts.join("\n")).not.toContain(SECRET);
   });
+});
+
+describe("EC2 lifecycle", () => {
+  const userData = "#!/bin/bash\necho 'xin chào' > /tmp/hello";
+  const ec2 = (name: string, args: object = {}) => data(name, args, EC2_QUERY);
+  let instance = "";
+
+  const read = () => ec2("ec2_read_instance", { method: "get", instance });
+  const waitForState = (state: string) =>
+    waitFor(`${instance} to be ${state}`, async () => {
+      const found = await read();
+      return found.state === state ? found : undefined;
+    });
+
+  afterAll(async () => {
+    if (instance) await call("ec2_terminate_instance", { instance }, EC2_QUERY);
+  }, EC2_LIFECYCLE_TIMEOUT_MS);
+
+  it(
+    "launches, runs the actions and reads a terminated instance",
+    async () => {
+      const { items } = await ec2("ec2_read_image");
+      expect(
+        items.some(
+          (image: { description?: string }) => image.description === "Amazon Linux 2023 AMI",
+        ),
+      ).toBe(true);
+
+      const name = uniqueName("mcp-ec2");
+      ({ instance } = await ec2("ec2_launch_instance", { name, userData }));
+      expect(instance).toMatch(/^i-/);
+      expect((await read()).name).toBe(name);
+      expect((await read()).userData).toBe(userData);
+      await waitForState("running");
+
+      const refused = await call("ec2_start_instance", { instance }, EC2_QUERY);
+      expect(refused.isError).toBe(true);
+      expect(refused.content[0].text).toBe(`Can't start ${instance}: the instance is running.`);
+
+      await ec2("ec2_reboot_instance", { instance });
+      await waitForState("running");
+      await ec2("ec2_stop_instance", { instance });
+      await waitForState("stopped");
+      await ec2("ec2_start_instance", { instance });
+      await waitForState("running");
+
+      await ec2("ec2_terminate_instance", { instance });
+      expect((await waitForState("terminated")).instance).toBe(instance);
+    },
+    EC2_LIFECYCLE_TIMEOUT_MS,
+  );
 });

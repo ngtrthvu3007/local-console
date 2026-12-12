@@ -3,6 +3,7 @@ import type { McpTool, ToolGroup } from "./tool.ts";
 import { CLOUDFORMATION_TOOLS } from "./tools/cloudformation.ts";
 import { DOCDB_TOOLS } from "./tools/docdb.ts";
 import { DYNAMODB_TOOLS } from "./tools/dynamodb.ts";
+import { EC2_TOOLS } from "./tools/ec2.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
 import { LOGS_TOOLS } from "./tools/logs.ts";
@@ -30,6 +31,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   DOCDB_TOOLS,
   CLOUDFORMATION_TOOLS,
   TERRAFORM_TOOLS,
+  EC2_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

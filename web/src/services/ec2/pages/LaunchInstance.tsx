@@ -14,11 +14,10 @@ import { errorMessage } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
-  DEFAULT_AMI_ARCHITECTURE,
-  DEFAULT_AMI_DESCRIPTION,
   DEFAULT_INSTANCE_TYPE,
   INSTANCE_TYPES,
   amiWarning,
+  defaultImage,
   launchInstanceSchema,
   type LaunchInstanceForm,
 } from "@localconsole/core/ec2";
@@ -56,12 +55,8 @@ export function LaunchInstance() {
   }));
   const { getValues, setValue } = form;
   useEffect(() => {
-    const defaultImage = images.data?.find(
-      (image) =>
-        image.Description === DEFAULT_AMI_DESCRIPTION &&
-        image.Architecture === DEFAULT_AMI_ARCHITECTURE,
-    );
-    if (defaultImage?.ImageId && !getValues("imageId")) setValue("imageId", defaultImage.ImageId);
+    const image = defaultImage(images.data ?? []);
+    if (image?.ImageId && !getValues("imageId")) setValue("imageId", image.ImageId);
   }, [images.data, getValues, setValue]);
 
   const submit = form.handleSubmit((values) =>

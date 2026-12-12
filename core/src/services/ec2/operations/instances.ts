@@ -11,7 +11,12 @@ import {
 } from "@aws-sdk/client-ec2";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { NAME_TAG_KEY } from "#services/ec2/constants.ts";
-import { INSTANCE_ACTIONS, type InstanceAction } from "#services/ec2/instances.ts";
+import {
+  ACTION_ALLOWED,
+  INSTANCE_ACTIONS,
+  stateOf,
+  type InstanceAction,
+} from "#services/ec2/instances.ts";
 import type { NewInstance } from "#services/ec2/schemas.ts";
 import { base64ToUtf8, utf8ToBase64 } from "#shared/utils/encoding.ts";
 
@@ -63,7 +68,16 @@ export async function launchInstance(ec2: EC2Client, instance: NewInstance) {
   return id;
 }
 
-export function runInstanceAction(ec2: EC2Client, { id, action }: InstanceActionInput) {
+export const instanceNotFound = (id: string) => `Instance ${id} not found.`;
+
+export const actionNotAllowed = (action: InstanceAction, id: string, state: string) =>
+  `Can't ${action} ${id}: the instance is ${state}.`;
+
+export async function runInstanceAction(ec2: EC2Client, { id, action }: InstanceActionInput) {
+  const instance = await getInstance(ec2, id);
+  if (!instance) throw new Error(instanceNotFound(id));
+  const state = stateOf(instance);
+  if (!ACTION_ALLOWED[action](state)) throw new Error(actionNotAllowed(action, id, state));
   const input = { InstanceIds: [id] };
 
   switch (action) {
