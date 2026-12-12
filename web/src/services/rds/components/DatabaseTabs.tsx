@@ -13,13 +13,14 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { KeyLink } from "../../kms/components/KeyLink.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import { secretsRoutes } from "@localconsole/core/secretsmanager";
-import { connectionUrl, databaseSample } from "../codeSamples.ts";
+import { databaseSample } from "../codeSamples.ts";
 import { LogGroupLink } from "../../logs/components/LogGroupLink.tsx";
 import {
   RDS_KEY_SERVICE,
   CREDENTIAL_TYPES,
   errorLogGroup,
   addressText,
+  connectionUrl,
   endpointOf,
   engineText,
   isSupportedEngine,

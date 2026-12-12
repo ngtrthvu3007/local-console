@@ -1,18 +1,10 @@
 import type { DBInstance } from "@aws-sdk/client-rds";
 import { lines } from "@localconsole/core/shared";
 import { literal, type CodeSample } from "@shared/codeSamples.ts";
-import { DEFAULT_DATABASES, URL_SCHEMES, type Engine, type Address } from "@localconsole/core/rds";
+import { DEFAULT_DATABASES, type Engine, type Address } from "@localconsole/core/rds";
 
 // Default address is the dev machine; in compose / Lambda set the env var to the endpoint Floci returns
 const PASSWORD_VARIABLE = "DB_PASSWORD";
-
-// No password: no API returns it
-export function connectionUrl(engine: Engine, database: DBInstance, address: Address) {
-  const url = new URL(`${URL_SCHEMES[engine]}://${address.host}:${address.port}`);
-  url.username = database.MasterUsername ?? "";
-  url.pathname = database.DBName ?? "";
-  return url.toString();
-}
 
 const addressNote = (endpoint: Address) =>
   `Inside docker compose or Lambda, set DB_HOST=${endpoint.host} DB_PORT=${endpoint.port}`;

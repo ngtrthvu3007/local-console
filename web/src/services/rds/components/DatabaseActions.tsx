@@ -4,23 +4,19 @@ import Alert from "@cloudscape-design/components/alert";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
 import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { DB_STATUSES, DATABASE_ACTIONS, type DatabaseAction } from "@localconsole/core/rds";
+import { actionAllowed, DATABASE_ACTIONS, type DatabaseAction } from "@localconsole/core/rds";
 import { useDatabaseAction } from "../hooks/useDatabases.ts";
 
 interface ActionConfig {
   text: string;
   progress: string;
-  allowed: (status: string) => boolean;
   confirm?: { header: (id: string) => string; body: (database: DBInstance) => ReactNode };
 }
-
-const isAvailable = (status: string) => status === DB_STATUSES.available;
 
 const ACTIONS: Record<DatabaseAction, ActionConfig> = {
   stop: {
     text: "Stop temporarily",
     progress: "Stopping",
-    allowed: isAvailable,
     confirm: {
       header: (id) => `Stop ${id} temporarily?`,
       // AWS restarts a stopped DB after 7 days; Floci doesn't
@@ -30,12 +26,10 @@ const ACTIONS: Record<DatabaseAction, ActionConfig> = {
   start: {
     text: "Start",
     progress: "Starting",
-    allowed: (status) => status === DB_STATUSES.stopped,
   },
   reboot: {
     text: "Reboot",
     progress: "Rebooting",
-    allowed: isAvailable,
     confirm: {
       header: (id) => `Reboot ${id}?`,
       body: () => "The database restarts and open connections are dropped.",
@@ -44,7 +38,6 @@ const ACTIONS: Record<DatabaseAction, ActionConfig> = {
   delete: {
     text: "Delete",
     progress: "Deleting",
-    allowed: (status) => status !== DB_STATUSES.deleting,
     confirm: {
       header: (id) => `Delete ${id}?`,
       body: (database) => (
@@ -70,7 +63,7 @@ export function useDatabaseActions(database: DBInstance | undefined, onDeleted: 
   const menuItems: ButtonDropdownProps.Item[] = Object.values(DATABASE_ACTIONS).map((action) => ({
     id: action,
     text: ACTIONS[action].text,
-    disabled: !database || mutation.isPending || !ACTIONS[action].allowed(status),
+    disabled: !database || mutation.isPending || !actionAllowed(action, status),
   }));
 
   const run = (action: DatabaseAction) =>

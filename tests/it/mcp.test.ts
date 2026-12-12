@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { connect } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   CreateMultipartUploadCommand,
@@ -38,6 +39,7 @@ import {
   PutItemCommand,
 } from "@aws-sdk/client-dynamodb";
 import { CreateKeyCommand, KMSClient, ScheduleKeyDeletionCommand } from "@aws-sdk/client-kms";
+import { DescribeSecretCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
 import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
 import { lockKeyOf } from "@localconsole/core/terraform";
@@ -89,6 +91,7 @@ const STEPFUNCTIONS_QUERY = "?services=stepfunctions";
 const DOCDB_QUERY = "?services=docdb";
 const CFN_QUERY = "?services=cloudformation";
 const SECRETS_QUERY = "?services=secretsmanager";
+const RDS_QUERY = "?services=rds";
 const DOCDB_TIMEOUT_MS = 180_000;
 const SFN_ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
 const LAMBDA_INVOKE = "arn:aws:states:::lambda:invoke";
@@ -2595,6 +2598,86 @@ describe("DocumentDB", () => {
       expect(missing.content[0].text).toBe(`Cluster ${cluster} not found.`);
     },
     DOCDB_TIMEOUT_MS + 60_000,
+  );
+});
+
+describe("RDS", () => {
+  const database = uniqueName("mcp-rds");
+  const rds = (name: string, args: object = {}) => data(name, args, RDS_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, RDS_QUERY);
+  const waitForStatus = (status: string) =>
+    waitFor(
+      `${database} to be ${status}`,
+      async () => {
+        const row = await rds("rds_read_database", { method: "get", database });
+        return row.status === status ? row : undefined;
+      },
+      { timeoutMs: DOCDB_TIMEOUT_MS },
+    );
+  const canConnect = (host: string, port: number) =>
+    new Promise<boolean>((resolve) => {
+      const socket = connect({ host, port }, () => {
+        socket.destroy();
+        resolve(true);
+      });
+      socket.on("error", () => resolve(false));
+    });
+
+  afterAll(async () => {
+    await call("rds_delete_database", { databases: [database] }, RDS_QUERY);
+  });
+
+  it(
+    "creates a database, connects from the dev machine, stops, starts and deletes it with its secret",
+    async () => {
+      expect(
+        await rds("rds_create_database", { database, credentials: "secretsManager" }),
+      ).toMatchObject({ database, status: "creating" });
+
+      const ready = await waitForStatus("available");
+      const [host, port] = ready.machineEndpoint.split(":");
+      expect(ready.machineConnectionUrl).toContain(
+        `postgresql://postgres@${ready.machineEndpoint}`,
+      );
+      expect(ready.appConnectionUrl).toContain(`postgresql://postgres@${ready.endpoint}`);
+      expect(ready.masterUserSecretArn).toContain(":secret:rds!db-");
+      expect(await canConnect(host, Number(port))).toBe(true);
+
+      const listed = await rds("rds_read_database", { method: "list", search: database });
+      expect(listed.items).toEqual([
+        expect.objectContaining({ database, engine: "postgres", status: "available" }),
+      ]);
+
+      const refused = await failing("rds_update_database", { database, action: "start" });
+      expect(refused.isError).toBe(true);
+      expect(refused.content[0].text).toBe(
+        `Can't start ${database} while it's available. It must be stopped.`,
+      );
+
+      await rds("rds_update_database", { database, action: "stop" });
+      await waitForStatus("stopped");
+      await rds("rds_update_database", { database, action: "start" });
+      await waitForStatus("available");
+
+      expect(await rds("rds_delete_database", { databases: [database] })).toMatchObject({
+        count: 1,
+      });
+      const secrets = new SecretsManagerClient(viaConsole(region));
+      const secretError = await waitFor("the managed secret to be gone", () =>
+        secrets.send(new DescribeSecretCommand({ SecretId: ready.masterUserSecretArn })).then(
+          () => undefined,
+          (failure: { name?: string }) => failure,
+        ),
+      );
+      expect(secretError.name).toBe("ResourceNotFoundException");
+
+      const missing = await waitFor("the database to be gone", async () => {
+        const result = await failing("rds_read_database", { method: "get", database });
+        return result.isError ? result : undefined;
+      });
+      expect(missing.content[0].text).toBe(`Database ${database} not found.`);
+    },
+    DOCDB_TIMEOUT_MS * 3,
   );
 });
 
