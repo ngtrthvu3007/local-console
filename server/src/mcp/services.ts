@@ -23,6 +23,7 @@ import { createDynamoDbService } from "@localconsole/core/dynamodb";
 import { createEventBridgeService } from "@localconsole/core/eventbridge";
 import { createLambdaService, createLambdaTriggersService } from "@localconsole/core/lambda";
 import { createLogsService } from "@localconsole/core/logs";
+import { createRdsService } from "@localconsole/core/rds";
 import { createS3Service, S3_CLIENT_OPTIONS } from "@localconsole/core/s3";
 import { createSecretsService } from "@localconsole/core/secretsmanager";
 import { createSesService } from "@localconsole/core/ses";
@@ -58,6 +59,7 @@ export function createServices(config: Config) {
 
   return {
     region,
+    flociPublicUrl: config.FLOCI_PUBLIC_URL,
     floci: createFlociService(flociUrl),
     sqs: createSqsService(awsClient(SQSClient, options), { lambda, flociUrl, region }),
     ses: createSesService(awsClient(SESv2Client, options), { flociUrl, region }),
@@ -73,6 +75,7 @@ export function createServices(config: Config) {
     ssm: createSsmService(awsClient(SSMClient, options)),
     stepfunctions,
     docdb: createDocDbService(awsClient(RDSClient, options)),
+    rds: createRdsService(awsClient(RDSClient, options)),
     cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),
     secretsmanager: secrets,
     lambdaTriggers: createLambdaTriggersService({

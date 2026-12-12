@@ -3,6 +3,7 @@ import { DOCDB_SERVICE_ID } from "@localconsole/core/docdb";
 import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
 import { LAMBDA_SERVICE_ID } from "@localconsole/core/lambda";
 import { LOGS_SERVICE_ID } from "@localconsole/core/logs";
+import { RDS_SERVICE_ID } from "@localconsole/core/rds";
 import { S3_SERVICE_ID } from "@localconsole/core/s3";
 import { SECRETS_SERVICE_ID } from "@localconsole/core/secretsmanager";
 import { SES_SERVICE_ID } from "@localconsole/core/ses";
@@ -44,6 +45,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [DOCDB_SERVICE_ID]: "docdb",
   [CLOUDFORMATION_SERVICE_ID]: "cloudformation",
   [SECRETS_SERVICE_ID]: "secretsmanager",
+  [RDS_SERVICE_ID]: "rds",
   [TERRAFORM_SERVICE_ID]: "s3",
 };
 

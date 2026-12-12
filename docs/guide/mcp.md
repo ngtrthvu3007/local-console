@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                               |
-| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `cloudformation`, `secretsmanager`, `terraform`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                          |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                    |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                 |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                      |
+| ---------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `cloudformation`, `secretsmanager`, `terraform`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                 |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                           |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                        |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -216,6 +216,17 @@ Not on by default: add `stepfunctions` to `services`, or use `services=all`. Inp
 | `docdb_delete_cluster` |           | Delete clusters with their instances and data.                                                                      |
 
 Not on by default: add `docdb` to `services`, or use `services=all`. The master password you send to `docdb_create_cluster` enters your assistant's context.
+
+### RDS (`rds`)
+
+| Tool                  | Read only | What it does                                                                                       |
+| --------------------- | :-------: | -------------------------------------------------------------------------------------------------- |
+| `rds_read_database`   |    ✅     | List databases, or get one with how to connect: from Lambda and containers, and from your machine. |
+| `rds_create_database` |           | Create a PostgreSQL or MySQL database: Floci starts a real database container.                     |
+| `rds_update_database` |           | Stop, start or reboot a database.                                                                  |
+| `rds_delete_database` |           | Delete databases with their data and their master user secret.                                     |
+
+Not on by default: add `rds` to `services`, or use `services=all`. No tool returns the master password. A password you send to `rds_create_database` enters your assistant's context, so prefer `credentials: secretsManager` and read the password from Secrets Manager when you need it.
 
 ### CloudFormation (`cloudformation`)
 

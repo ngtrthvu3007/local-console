@@ -53,13 +53,24 @@ Run real PostgreSQL and MySQL databases in Floci. You can connect to them from y
 - [Amazon CloudWatch Logs](./logs): Floci writes the database's output to a log group.
 - [AWS CloudFormation](./cloudformation): the database page links to the stack that created it.
 
+## MCP tools
+
+| Tool                  | What it does                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `rds_read_database`   | List databases, or get one with how to connect: from Lambda and containers, and from your machine. |
+| `rds_create_database` | Create a PostgreSQL or MySQL database: Floci starts a real database container.                     |
+| `rds_update_database` | Stop, start or reboot a database.                                                                  |
+| `rds_delete_database` | Delete databases with their data and their master user secret.                                     |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - The endpoint Floci returns only works from Lambda and containers in the same Docker Compose. From your machine, use `localhost:<port>` (**From your machine**). If an app on your machine reads the host from a secret or parameter, override it the same way.
 - Floci reports **Available** as soon as the container runs, but MySQL needs a few more seconds before it accepts logins, so give it a moment.
 - The first database of each engine is slow to create because Floci downloads the image. If you're offline, the database ends up **Failed**.
 - On AWS, a stopped database starts again on its own after 7 days; on Floci it stays stopped. Start it again from **Actions** when you need it.
-- Deleting a database leaves its Docker volume behind.
+- Deleting a database leaves its Docker volume (`floci-aws-rds-…`) behind. Remove it with `docker volume rm`.
 - Floci accepts master passwords AWS rejects, so the create form checks the AWS rules itself.
 - A database created by CloudFormation without `EngineVersion` has no engine version. Floci also ignores `ManageMasterUserPassword` there, so no `rds!` secret is created.
 - After **Reset data**, the database containers keep running. Run `docker compose restart floci`, or a new database ends up **Failed** because port `7001` is still taken.

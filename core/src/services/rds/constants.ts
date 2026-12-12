@@ -34,6 +34,14 @@ export const DB_STATUSES = {
   stopped: "stopped",
   deleting: "deleting",
 } as const;
+export const DATABASE_ACTIONS = {
+  stop: "stop",
+  start: "start",
+  reboot: "reboot",
+  delete: "delete",
+} as const;
+export type DatabaseAction = (typeof DATABASE_ACTIONS)[keyof typeof DATABASE_ACTIONS];
+
 export const FAILED_STATUSES = ["failed", "storage-full", "incompatible-parameters"];
 
 // Floci writes the DB's stdout to this group

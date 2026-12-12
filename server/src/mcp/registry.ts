@@ -6,6 +6,7 @@ import { DYNAMODB_TOOLS } from "./tools/dynamodb.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
 import { LOGS_TOOLS } from "./tools/logs.ts";
+import { RDS_TOOLS } from "./tools/rds.ts";
 import { S3_TOOLS } from "./tools/s3.ts";
 import { SECRETSMANAGER_TOOLS } from "./tools/secretsmanager.ts";
 import { SES_TOOLS } from "./tools/ses.ts";
@@ -29,6 +30,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   LOGS_TOOLS,
   STEPFUNCTIONS_TOOLS,
   DOCDB_TOOLS,
+  RDS_TOOLS,
   CLOUDFORMATION_TOOLS,
   SECRETSMANAGER_TOOLS,
   TERRAFORM_TOOLS,
