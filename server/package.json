@@ -10,14 +10,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@aws-sdk/client-elasticache": "^3.1161.0",
-    "@aws-sdk/client-mq": "^3.1161.0",
+    "@aws-sdk/client-elasticache": "^3.1184.0",
+    "@aws-sdk/client-mq": "^3.1184.0",
     "@localconsole/core": "*",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "express": "^5.3.0",
     "http-proxy-middleware": "^4.2.1",
-    "ioredis": "^6.0.0",
+    "ioredis": "^6.1.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -26,7 +26,7 @@
     "@types/supertest": "^7.2.1",
     "supertest": "^7.3.1",
     "typescript": "^7.0.2",
-    "vite": "^8.3.5",
+    "vite": "^8.4.1",
     "vitest": "^5.0.5"
   }
 }
