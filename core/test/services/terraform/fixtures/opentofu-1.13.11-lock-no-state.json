@@ -1,0 +1,9 @@
+{
+  "ID": "1f788588-8063-64b3-2e1e-0b5888ceb61b",
+  "Operation": "OperationTypeApply",
+  "Info": "",
+  "Who": "root@d44e38f6cc8e",
+  "Version": "1.13.11",
+  "Created": "2026-12-10T07:19:36.593600845Z",
+  "Path": "lc-e2e-tf-state/fresh/terraform.tfstate"
+}

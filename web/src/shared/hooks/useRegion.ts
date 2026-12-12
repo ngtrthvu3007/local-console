@@ -20,7 +20,7 @@ export const regionHeader = (): Record<string, string> => {
 export function useSwitchRegion(serverRegion: string) {
   const queryClient = useQueryClient();
 
-  return (region: string | null) => {
+  return (region: string | null, afterSwitch?: () => void) => {
     const next = regionChange(region, store.get(), serverRegion);
     if (next === undefined) return;
 
@@ -30,6 +30,7 @@ export function useSwitchRegion(serverRegion: string) {
       });
       writeStorage(STORAGE_KEY, next ?? "");
       store.set(next);
+      afterSwitch?.();
     });
   };
 }
