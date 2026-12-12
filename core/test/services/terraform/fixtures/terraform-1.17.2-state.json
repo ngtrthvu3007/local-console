@@ -1,0 +1,314 @@
+{
+  "version": 4,
+  "terraform_version": "1.17.2",
+  "serial": 1,
+  "lineage": "5e7b303f-a3f6-3b81-9f3e-56a32ea091fd",
+  "outputs": {
+    "account": {
+      "value": "000000000000",
+      "type": "string"
+    },
+    "password": {
+      "value": "s3cr3t-value",
+      "type": "string",
+      "sensitive": true
+    }
+  },
+  "resources": [
+    {
+      "mode": "data",
+      "type": "aws_caller_identity",
+      "name": "me",
+      "provider": "provider[\"registry.terraform.io/hashicorp/aws\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "account_id": "000000000000",
+            "arn": "arn:aws:iam::000000000000:root",
+            "id": "000000000000",
+            "user_id": "000000000000"
+          },
+          "sensitive_attributes": [],
+          "identity_schema_version": 0
+        }
+      ]
+    },
+    {
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "assets",
+      "provider": "provider[\"registry.terraform.io/hashicorp/aws\"]",
+      "instances": [
+        {
+          "index_key": 0,
+          "schema_version": 0,
+          "attributes": {
+            "acceleration_status": "",
+            "acl": null,
+            "arn": "arn:aws:s3:::lc-e2e-tf-assets-default",
+            "bucket": "lc-e2e-tf-assets-default",
+            "bucket_domain_name": "lc-e2e-tf-assets-default.s3.amazonaws.com",
+            "bucket_namespace": "global",
+            "bucket_prefix": "",
+            "bucket_region": "ap-southeast-1",
+            "bucket_regional_domain_name": "lc-e2e-tf-assets-default.s3.ap-southeast-1.amazonaws.com",
+            "cors_rule": [],
+            "force_destroy": false,
+            "grant": [
+              {
+                "id": "f7b11509f4d675c3c44f0dd37ca830bb02e8cfa58f04c46283c4bfcbdce1ff45",
+                "permissions": ["FULL_CONTROL"],
+                "type": "CanonicalUser",
+                "uri": ""
+              }
+            ],
+            "hosted_zone_id": "Z3O0J2DXBE1FTB",
+            "id": "lc-e2e-tf-assets-default",
+            "lifecycle_rule": [],
+            "logging": [],
+            "object_lock_configuration": [],
+            "object_lock_enabled": false,
+            "policy": "",
+            "region": "ap-southeast-1",
+            "replication_configuration": [],
+            "request_payer": "BucketOwner",
+            "server_side_encryption_configuration": [
+              {
+                "rule": [
+                  {
+                    "apply_server_side_encryption_by_default": [
+                      {
+                        "kms_master_key_id": "",
+                        "sse_algorithm": "AES256"
+                      }
+                    ],
+                    "bucket_key_enabled": false
+                  }
+                ]
+              }
+            ],
+            "tags": null,
+            "tags_all": {},
+            "timeouts": null,
+            "versioning": [
+              {
+                "enabled": false,
+                "mfa_delete": false
+              }
+            ],
+            "website": [],
+            "website_domain": null,
+            "website_endpoint": null
+          },
+          "sensitive_attributes": [],
+          "identity_schema_version": 0,
+          "identity": {
+            "account_id": "",
+            "bucket": "lc-e2e-tf-assets-default",
+            "region": "ap-southeast-1"
+          },
+          "private": "eyJlMmJmYjczMC1lY2FhLTExZTYtOGY4OC0zNDM2M2JjN2M0YzAiOnsiY3JlYXRlIjoxMjAwMDAwMDAwMDAwLCJkZWxldGUiOjM2MDAwMDAwMDAwMDAsInJlYWQiOjEyMDAwMDAwMDAwMDAsInVwZGF0ZSI6MTIwMDAwMDAwMDAwMH19"
+        }
+      ]
+    },
+    {
+      "mode": "managed",
+      "type": "aws_ssm_parameter",
+      "name": "flags",
+      "provider": "provider[\"registry.terraform.io/hashicorp/aws\"]",
+      "instances": [
+        {
+          "index_key": "a",
+          "schema_version": 0,
+          "attributes": {
+            "allowed_pattern": "",
+            "arn": "arn:aws:ssm:ap-southeast-1:000000000000:parameter/lc-e2e-tf/default/flag-a",
+            "data_type": "text",
+            "description": "",
+            "has_value_wo": false,
+            "id": "/lc-e2e-tf/default/flag-a",
+            "insecure_value": null,
+            "key_id": "",
+            "name": "/lc-e2e-tf/default/flag-a",
+            "overwrite": null,
+            "region": "ap-southeast-1",
+            "tags": null,
+            "tags_all": {},
+            "tier": "Standard",
+            "type": "String",
+            "value": "a",
+            "value_wo": null,
+            "value_wo_version": null,
+            "version": 1
+          },
+          "sensitive_attributes": [
+            [
+              {
+                "type": "get_attr",
+                "value": "value"
+              }
+            ],
+            [
+              {
+                "type": "get_attr",
+                "value": "value_wo"
+              }
+            ]
+          ],
+          "identity_schema_version": 0,
+          "identity": {
+            "account_id": "",
+            "name": "/lc-e2e-tf/default/flag-a",
+            "region": "ap-southeast-1"
+          },
+          "private": "bnVsbA=="
+        },
+        {
+          "index_key": "b",
+          "schema_version": 0,
+          "attributes": {
+            "allowed_pattern": "",
+            "arn": "arn:aws:ssm:ap-southeast-1:000000000000:parameter/lc-e2e-tf/default/flag-b",
+            "data_type": "text",
+            "description": "",
+            "has_value_wo": false,
+            "id": "/lc-e2e-tf/default/flag-b",
+            "insecure_value": null,
+            "key_id": "",
+            "name": "/lc-e2e-tf/default/flag-b",
+            "overwrite": null,
+            "region": "ap-southeast-1",
+            "tags": null,
+            "tags_all": {},
+            "tier": "Standard",
+            "type": "String",
+            "value": "b",
+            "value_wo": null,
+            "value_wo_version": null,
+            "version": 1
+          },
+          "sensitive_attributes": [
+            [
+              {
+                "type": "get_attr",
+                "value": "value"
+              }
+            ],
+            [
+              {
+                "type": "get_attr",
+                "value": "value_wo"
+              }
+            ]
+          ],
+          "identity_schema_version": 0,
+          "identity": {
+            "account_id": "",
+            "name": "/lc-e2e-tf/default/flag-b",
+            "region": "ap-southeast-1"
+          },
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "mode": "managed",
+      "type": "aws_ssm_parameter",
+      "name": "secret",
+      "provider": "provider[\"registry.terraform.io/hashicorp/aws\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "allowed_pattern": "",
+            "arn": "arn:aws:ssm:ap-southeast-1:000000000000:parameter/lc-e2e-tf/default/db-password",
+            "data_type": "text",
+            "description": "",
+            "has_value_wo": false,
+            "id": "/lc-e2e-tf/default/db-password",
+            "insecure_value": null,
+            "key_id": "alias/aws/ssm",
+            "name": "/lc-e2e-tf/default/db-password",
+            "overwrite": null,
+            "region": "ap-southeast-1",
+            "tags": null,
+            "tags_all": {},
+            "tier": "Standard",
+            "type": "SecureString",
+            "value": "s3cr3t-value",
+            "value_wo": null,
+            "value_wo_version": null,
+            "version": 1
+          },
+          "sensitive_attributes": [
+            [
+              {
+                "type": "get_attr",
+                "value": "value"
+              }
+            ],
+            [
+              {
+                "type": "get_attr",
+                "value": "value_wo"
+              }
+            ]
+          ],
+          "identity_schema_version": 0,
+          "identity": {
+            "account_id": "",
+            "name": "/lc-e2e-tf/default/db-password",
+            "region": "ap-southeast-1"
+          },
+          "private": "bnVsbA=="
+        }
+      ]
+    },
+    {
+      "module": "module.queue",
+      "mode": "managed",
+      "type": "aws_sqs_queue",
+      "name": "this",
+      "provider": "provider[\"registry.terraform.io/hashicorp/aws\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "arn": "arn:aws:sqs:ap-southeast-1:000000000000:lc-e2e-tf-q-default",
+            "content_based_deduplication": false,
+            "deduplication_scope": "",
+            "delay_seconds": 0,
+            "fifo_queue": false,
+            "fifo_throughput_limit": "",
+            "id": "http://localhost.floci.io:4566/000000000000/lc-e2e-tf-q-default",
+            "kms_data_key_reuse_period_seconds": 300,
+            "kms_master_key_id": "",
+            "max_message_size": 262144,
+            "message_retention_seconds": 345600,
+            "name": "lc-e2e-tf-q-default",
+            "name_prefix": "",
+            "policy": "",
+            "receive_wait_time_seconds": 0,
+            "redrive_allow_policy": "",
+            "redrive_policy": "",
+            "region": "ap-southeast-1",
+            "sqs_managed_sse_enabled": true,
+            "tags": null,
+            "tags_all": {},
+            "timeouts": null,
+            "url": "http://localhost.floci.io:4566/000000000000/lc-e2e-tf-q-default",
+            "visibility_timeout_seconds": 30
+          },
+          "sensitive_attributes": [],
+          "identity_schema_version": 1,
+          "identity": {
+            "url": "http://localhost.floci.io:4566/000000000000/lc-e2e-tf-q-default"
+          },
+          "private": "eyJlMmJmYjczMC1lY2FhLTExZTYtOGY4OC0zNDM2M2JjN2M0YzAiOnsiY3JlYXRlIjoxODAwMDAwMDAwMDAsImRlbGV0ZSI6MTgwMDAwMDAwMDAwLCJ1cGRhdGUiOjE4MDAwMDAwMDAwMH19"
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

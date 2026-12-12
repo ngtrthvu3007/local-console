@@ -195,7 +195,7 @@ docker compose up -d --force-recreate floci
 
 **Why it happens:** the `services` query parameter has a name that isn't a tool group.
 
-**How to fix it:** use only `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `cloudformation`, `reset` and `all`, separated by commas: `http://localhost:3701/mcp?services=sqs,ses`. The error lists the valid groups.
+**How to fix it:** use only `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `cloudformation`, `terraform`, `reset` and `all`, separated by commas: `http://localhost:3701/mcp?services=sqs,ses`. The error lists the valid groups.
 
 ### A tool `is in the … group, which this MCP URL doesn't turn on`
 

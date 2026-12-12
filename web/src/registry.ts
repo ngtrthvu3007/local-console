@@ -25,6 +25,7 @@ import { snsService } from "./services/sns/index.tsx";
 import { sqsService } from "./services/sqs/index.tsx";
 import { ssmService } from "./services/ssm/index.tsx";
 import { stepfunctionsService } from "./services/stepfunctions/index.tsx";
+import { terraformService } from "./services/terraform/index.tsx";
 
 interface ServiceLink {
   text: string;
@@ -67,6 +68,7 @@ export const services: ServiceDefinition[] = [
   secretsManagerService,
   kmsService,
   ssmService,
+  terraformService,
 ];
 
 export const servicePath = (service: ServiceDefinition) => `/${service.id}`;

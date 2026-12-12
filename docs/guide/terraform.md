@@ -48,6 +48,16 @@ terraform {
 
 Run `terraform init` with the same variables as `apply`. While a plan or apply runs, the lock lives as an object next to the state (`app/terraform.tfstate.tflock`), and it's removed when the run ends.
 
+## See states in the console
+
+The **Terraform** page lists every state in your S3 buckets with its workspace, last modified time and lock. Open one to see its resources, data sources and output names. Output values and attributes other than `id` and `region` are never shown.
+
+- **S3 backend only.** States kept elsewhere (local file, remote service) don't appear.
+- **The key must end with `.tfstate`.** Other keys are ignored.
+- **A resource in another region** links to its page and switches the console to that region first.
+- **Force unlock** is on a locked state's page. It shows the lock ID, who holds it and for which operation, and deletes the lock only if the ID still matches. A lock younger than 15 minutes carries a stronger warning, since an apply may still be running.
+- **DynamoDB table locks** are not shown.
+
 ## SQS queues take about 25 seconds
 
 Each `aws_sqs_queue` takes about 25 seconds to create on Floci 2.6.0. Floci creates the queue right away, but the AWS provider waits before it reads the queue back. Nothing is stuck, so let it finish.
@@ -66,6 +76,8 @@ one of the pre-conditions you specified did not hold
 
 Open the state bucket on the S3 page, delete the `.tflock` object next to the state, and run again. Before you delete it, make sure no other run is in progress: the lock is what stops two runs from writing the state at once.
 
+With an assistant connected to the [MCP server](./mcp), ask why the state is locked: it reads who holds the lock, for which operation and since when. After you agree, it calls `terraform_force_unlock` with the lock ID, which removes the lock only if it hasn't changed since it was read.
+
 A killed run can also leave resources in Floci that are not in the state yet, and the next apply fails with errors such as `BucketAlreadyOwnedByYou`. Delete them on their service page before running again, or bring them into the state with `terraform import`.
 
 ## Creating a bucket fails with `no such host`
@@ -78,3 +90,12 @@ ListTagsForResource, ... dial tcp: lookup 000000000000.localhost ...: no such ho
 ```
 
 On your machine, the fix is to use `AWS_ENDPOINT_URL=http://localhost.floci.io:4566` instead, since every `*.localhost.floci.io` name resolves to `127.0.0.1` through public DNS.
+
+## MCP tools
+
+| Tool                     | What it does                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `terraform_read_state`   | List the states in every bucket with their locks, get one with its lock ID, or list its resources. |
+| `terraform_force_unlock` | Remove the lock of a state, only when the lock ID still matches.                                   |
+
+See the [MCP guide](./mcp) to connect your assistant. Output values and attributes other than `id` and `region` are never returned.

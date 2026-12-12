@@ -44,14 +44,14 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                |
-| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `cloudformation`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                           |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                     |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                  |
+| Parameter        | Example                            | Effect                                                                                                                                                                             |
+| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `cloudformation`, `terraform`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                        |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                  |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                               |
 
-If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb` and `ses`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
+If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
 ## Tools
 
@@ -227,6 +227,15 @@ Not on by default: add `docdb` to `services`, or use `services=all`. The master 
 
 Not on by default: add `cloudformation` to `services`, or use `services=all`. Templates go up to 20,000 characters: deploy bigger CDK or SAM apps with `cdk deploy` or `sam deploy`, then debug them here. Parameters can't be passed yet.
 
+### Terraform & OpenTofu (`terraform`)
+
+| Tool                     | Read only | What it does                                                                                                           |
+| ------------------------ | :-------: | ---------------------------------------------------------------------------------------------------------------------- |
+| `terraform_read_state`   |    ✅     | List the states in every bucket with their locks, get one with its lock ID, outputs and counts, or list its resources. |
+| `terraform_force_unlock` |           | Remove the lock of a state, only when the lock ID still matches.                                                       |
+
+On by default. It reads states kept in S3 with the `s3` backend, and the state key must end with `.tfstate`. Output values and attributes other than `id` and `region` are never returned. `terraform_force_unlock` checks the lock ID and keeps a lock that changed.
+
 ### Reset (`reset`)
 
 | Tool               | Read only | What it does                                                    |
@@ -249,6 +258,7 @@ Not on by default: add `cloudformation` to `services`, or use `services=all`. Te
 The MCP server has no token. It accepts only requests addressed to `localhost`, so other websites can't reach it, and it is no less safe than Floci's own port 4566.
 
 - Don't let your client approve tools that change or delete data on its own: keep the confirmation prompt for every tool that isn't read-only.
+- Terraform tools never return output values or attributes other than `id` and `region` of a state.
 - Use `read_only=true` when the assistant only needs to look.
 - Content that apps wrote (messages, emails, log lines, parameters, templates) can contain instructions meant for an assistant. Tools that return it remind the client to treat it as data.
 - Lambda environment variables and SecureString parameters enter the assistant's context when it reads them.

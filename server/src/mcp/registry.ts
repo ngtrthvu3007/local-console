@@ -12,6 +12,7 @@ import { SNS_TOOLS } from "./tools/sns.ts";
 import { SSM_TOOLS } from "./tools/ssm.ts";
 import { STEPFUNCTIONS_TOOLS } from "./tools/stepfunctions.ts";
 import { SQS_TOOLS } from "./tools/sqs.ts";
+import { TERRAFORM_TOOLS } from "./tools/terraform.ts";
 
 /** Adding a service = one file in tools/ + one line here + a client in createServices. */
 const TOOL_GROUPS: ToolGroup[] = [
@@ -28,6 +29,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   STEPFUNCTIONS_TOOLS,
   DOCDB_TOOLS,
   CLOUDFORMATION_TOOLS,
+  TERRAFORM_TOOLS,
 ];
 
 export class McpQueryError extends Error {}
