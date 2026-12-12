@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { McpServer, ToolAnnotations } from "@modelcontextprotocol/server";
 import {
@@ -103,8 +103,8 @@ describe("DynamoDB tools", () => {
   });
 
   it.each([
-    ["dynamodb_create_table", ["name", "partitionKey"]],
-    ["dynamodb_add_trigger", ["table", "functionName"]],
+    ["dynamodb_create_table", ["table", "partitionKey"]],
+    ["dynamodb_add_trigger", ["table", "function"]],
   ])("%s advertises its identifiers %o as required", (name, identifiers) => {
     const { required } = z.toJSONSchema(tool(name).inputSchema, { io: "input" });
 
@@ -510,7 +510,7 @@ describe("DynamoDB table tools", () => {
   it("create_table with a 2-character name fails with the length message of createTableSchema", () => {
     expect(
       messagesOf("dynamodb_create_table", {
-        name: "ab",
+        table: "ab",
         partitionKey: { name: "userId", type: "S" },
       }),
     ).toContain(`Must be at least ${TABLE_NAME_LENGTH.min} characters.`);
@@ -521,7 +521,7 @@ describe("DynamoDB table tools", () => {
 
     const result = await run(
       "dynamodb_create_table",
-      { name: TABLE, partitionKey: { name: "userId", type: "S" } },
+      { table: TABLE, partitionKey: { name: "userId", type: "S" } },
       {
         createTable: async (input: unknown) => {
           created.push(input);
@@ -548,7 +548,7 @@ describe("DynamoDB table tools", () => {
     const result = await run(
       "dynamodb_create_table",
       {
-        name: TABLE,
+        table: TABLE,
         partitionKey: { name: "userId", type: "S" },
         sortKey: { name: "createdAt", type: "N" },
         indexes: [
@@ -789,7 +789,7 @@ describe("DynamoDB table tools", () => {
   it("add_trigger takes batchSize as a number", () => {
     const result = parse("dynamodb_add_trigger", {
       table: TABLE,
-      functionName: "sync-orders",
+      function: "sync-orders",
       batchSize: 100,
     });
 
@@ -840,7 +840,7 @@ describe("DynamoDB table tools", () => {
     const result = await callback(
       found.inputSchema.parse({
         table: TABLE,
-        functionName: functionRef.name,
+        function: functionRef.name,
         batchSize: 100,
         startingPosition: "TRIM_HORIZON",
       }),
@@ -863,9 +863,73 @@ describe("DynamoDB table tools", () => {
     ]);
     expect(result.structuredContent).toMatchObject({
       table: TABLE,
-      functionName: functionRef.name,
+      function: functionRef.name,
       id: "mapping:6b3f1c2e-0d4a-4f7e-9a51-2c8e5f7d9b10",
     });
+  });
+
+  it("add_trigger takes a function ARN, passes it to getFunction and returns it as function", async () => {
+    const arn = "arn:aws:lambda:us-east-1:000000000000:function:sync-orders";
+    const fetched: unknown[] = [];
+    let callback!: (input: unknown) => Promise<{
+      isError?: boolean;
+      content: { text: string }[];
+      structuredContent?: Record<string, unknown>;
+    }>;
+    const server = {
+      registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
+        callback = handler;
+      },
+    } as unknown as McpServer;
+    const context = {
+      services: {
+        dynamodb: {},
+        lambda: {
+          getFunction: async (name: string) => {
+            fetched.push(name);
+            return { Configuration: { FunctionName: "sync-orders", FunctionArn: arn } };
+          },
+        },
+        lambdaTriggers: { addTrigger: async () => ({ UUID: "u-1" }) },
+        region: "us-east-1",
+      },
+      consoleUrl: (path: string) => path,
+    } as unknown as ToolContext;
+    const found = tool("dynamodb_add_trigger");
+    found.register(server, context);
+
+    const result = await callback(found.inputSchema.parse({ table: TABLE, function: arn }));
+
+    expect(result.isError, result.content[0].text).toBeFalsy();
+    expect(fetched).toEqual([arn]);
+    expect(result.structuredContent).toMatchObject({ table: TABLE, function: "sync-orders" });
+  });
+
+  it("add_trigger without function, with the old functionName, is rejected naming function", () => {
+    const result = parse("dynamodb_add_trigger", { table: TABLE, functionName: "sync-orders" });
+
+    expect(result.success).toBe(false);
+    expect(JSON.stringify(result.error?.issues)).toContain("function");
+  });
+
+  it("create_table without table, with the old name, is rejected naming table", () => {
+    const result = parse("dynamodb_create_table", {
+      name: TABLE,
+      partitionKey: { name: "userId", type: "S" },
+    });
+
+    expect(result.success).toBe(false);
+    expect(JSON.stringify(result.error?.issues)).toContain("table");
+  });
+
+  it("the create_table and add_trigger description examples use table and function", () => {
+    const create = tool("dynamodb_create_table").description;
+    const trigger = tool("dynamodb_add_trigger").description;
+
+    expect(create).toContain('{"table":"orders"');
+    expect(create).not.toContain('{"name":"orders"');
+    expect(trigger).toContain('"function":"sync-orders"');
+    expect(trigger).not.toContain("functionName");
   });
 });
 
@@ -1231,6 +1295,9 @@ describe("DynamoDB item tools", () => {
     const longDecimal: number = JSON.parse("0.30000000000000004");
     const TEXT_HINT = "send the number as a string";
     const searchedInputs: { search: unknown }[] = [];
+    beforeEach(() => {
+      searchedInputs.length = 0;
+    });
     const searchFake = {
       getTable: async () => NUMBER_KEY_TABLE_DESCRIPTION,
       searchItems: async (_table: string, input: { search: unknown }) => {
@@ -1271,6 +1338,17 @@ describe("DynamoDB item tools", () => {
       expect(result.content[0].text).not.toMatch(/^Item /);
     });
 
+    it("put_item names the list attribute when the list mixes maps and numbers", async () => {
+      const result = await run(
+        "dynamodb_put_item",
+        { table: TABLE, item: { userId: "u1", createdAt: 1, history: [{ at: 1 }, roundedId] } },
+        { getTable: async () => COMPOSITE_TABLE_DESCRIPTION },
+      );
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain('"history"');
+    });
+
     it("delete_item names the item with the bad key", async () => {
       const result = await run(
         "dynamodb_delete_item",
@@ -1289,7 +1367,7 @@ describe("DynamoDB item tools", () => {
       expect(result.content[0].text).toContain('"createdAt"');
     });
 
-    it("read_item query rejects a rounded partitionKeyValue with the text hint before any Floci call", () => {
+    it("read_item query rejects a rounded partitionKeyValue with the text hint", () => {
       const result = parse("dynamodb_read_item", {
         method: "query",
         table: TABLE,
@@ -1300,7 +1378,7 @@ describe("DynamoDB item tools", () => {
       expect(result.error?.message).toContain(TEXT_HINT);
     });
 
-    it("read_item scan rejects a rounded filter value and sort key value with the text hint", () => {
+    it("read_item rejects a rounded scan filter value and query sort key value with the text hint", () => {
       const filter = parse("dynamodb_read_item", {
         method: "scan",
         table: TABLE,
@@ -1348,7 +1426,6 @@ describe("DynamoDB item tools", () => {
     });
 
     it("read_item query and scan send 1.5 and negative numbers as their exact text", async () => {
-      searchedInputs.length = 0;
       await run(
         "dynamodb_read_item",
         {

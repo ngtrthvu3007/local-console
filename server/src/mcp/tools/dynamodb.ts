@@ -44,7 +44,7 @@ import { enumOfKeys, withTab } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import {
   awsPageShape,
-  formInput,
+  renamedFormInput,
   jsonOfToken,
   NEXT_TOKEN_MESSAGE,
   pageShape,
@@ -90,7 +90,6 @@ const streamMappingsOf = async (
     ? services.lambda.listMappings({ sourceArn: LatestStreamArn })
     : [];
 
-/** Like core textOrNumber, but these fields take text or number, so a rounded number is told to be sent as text. */
 const exactTextOrNumber = () =>
   z
     .union([
@@ -117,9 +116,10 @@ const writeTable = z.string().trim().min(1, "Enter a table name.").describe("Tab
 
 /** The request body is already parsed, so a number past JS precision arrives here rounded. */
 function rejectLostDigits(raw: unknown, position?: number) {
-  let attribute = "";
+  const listAttributes = new Map<unknown, string>();
   JSON.stringify(raw, function (this: unknown, key, value: unknown) {
-    if (!Array.isArray(this)) attribute = key;
+    const attribute = listAttributes.get(this) ?? key;
+    if (Array.isArray(value)) listAttributes.set(value, attribute);
     if (typeof value === "number" && hasLostDigits(value))
       throw lostDigitsError(attribute, position);
     return value;
@@ -397,8 +397,13 @@ const { functionName: _functionName, ...streamTriggerDefaults } = STREAM_TRIGGER
 const createTable = defineTool({
   name: "dynamodb_create_table",
   description:
-    'Creates an on-demand DynamoDB table, like Create table in the console. sortKey is optional; each GSI in indexes needs name, partitionKey and sortKey (name "" for none). encryption customer needs kmsKeyId (key id, ARN or alias). Example: {"name":"orders","partitionKey":{"name":"userId","type":"S"},"sortKey":{"name":"createdAt","type":"N"}}',
-  inputSchema: formInput(createTableSchema, createTableDefaults, {}),
+    'Creates an on-demand DynamoDB table, like Create table in the console. sortKey is optional; each GSI in indexes needs name, partitionKey and sortKey (name "" for none). encryption customer needs kmsKeyId (key id, ARN or alias). Example: {"table":"orders","partitionKey":{"name":"userId","type":"S"},"sortKey":{"name":"createdAt","type":"N"}}',
+  inputSchema: renamedFormInput(
+    createTableSchema,
+    createTableDefaults,
+    {},
+    { name: { to: "table", describe: "Name of the new table." } },
+  ),
   annotations: CREATES,
   handler: async (values, context) => {
     await context.services.dynamodb.createTable(toCreateTableInput(values));
@@ -466,8 +471,13 @@ const clearTable = defineTool({
 const addTrigger = defineTool({
   name: "dynamodb_add_trigger",
   description:
-    'Makes a Lambda function run on the item changes of a DynamoDB table, like Create trigger in the console. The table\'s stream must be on (dynamodb_update_table). A function can trigger on a stream only once. Example: {"table":"orders","functionName":"sync-orders","batchSize":100}',
-  inputSchema: formInput(streamTriggerSchema, streamTriggerDefaults, { table: writeTable }),
+    'Makes a Lambda function run on the item changes of a DynamoDB table, like Create trigger in the console. The table\'s stream must be on (dynamodb_update_table). A function can trigger on a stream only once. Example: {"table":"orders","function":"sync-orders","batchSize":100}',
+  inputSchema: renamedFormInput(
+    streamTriggerSchema,
+    streamTriggerDefaults,
+    { table: writeTable },
+    { functionName: { to: "function", describe: "Function name or ARN." } },
+  ),
   annotations: CREATES,
   handler: async ({ table, ...values }, context) => {
     const { lambda, lambdaTriggers } = context.services;
@@ -481,7 +491,7 @@ const addTrigger = defineTool({
     });
     const uuid = typeof added === "object" ? added.UUID : undefined;
     return ok(
-      { table, functionName: fn.name, ...(uuid && { id: `${MAPPING_PREFIX}${uuid}` }) },
+      { table, function: fn.name, ...(uuid && { id: `${MAPPING_PREFIX}${uuid}` }) },
       settingsUrl(context, table),
     );
   },

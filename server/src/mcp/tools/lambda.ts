@@ -17,6 +17,7 @@ import {
   type FunctionTab,
   fromInvokeConfig,
   fromMapping,
+  MAPPING_PREFIX,
   generalConfigurationSchema,
   INLINE_EDIT_UNAVAILABLE,
   INVOCATION_TYPES,
@@ -37,7 +38,7 @@ import {
 import { DEFAULT_LOG_RANGE } from "@localconsole/core/logs";
 import { enumOfKeys, jsonText } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
-import { APP_DATA_WARNING, LIST_METHOD, MAPPING_PREFIX, MCP_MAX_TEXT_CHARS } from "../constants.ts";
+import { APP_DATA_WARNING, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import { eventRows, logFilterFields } from "../logEvents.ts";
 import {
   pageShape,

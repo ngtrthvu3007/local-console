@@ -1916,7 +1916,7 @@ describe("DynamoDB table tools", () => {
 
   it("create_table makes a table with a partition key, a sort key and a GSI", async () => {
     await data("dynamodb_create_table", {
-      name: table,
+      table: table,
       partitionKey: { name: "userId", type: "S" },
       sortKey: { name: "createdAt", type: "N" },
       indexes: [
@@ -1962,10 +1962,10 @@ describe("DynamoDB table tools", () => {
   });
 
   it("add_trigger connects a function to the stream once", async () => {
-    await data("dynamodb_add_trigger", { table, functionName: fn });
+    await data("dynamodb_add_trigger", { table, function: fn });
     expect(await triggers()).toHaveLength(1);
 
-    const again = await call("dynamodb_add_trigger", { table, functionName: fn });
+    const again = await call("dynamodb_add_trigger", { table, function: fn });
     expect(again.isError).toBe(true);
     expect(again.content[0].text).toContain("Already has a trigger for this source");
     expect(await triggers()).toHaveLength(1);
@@ -1973,11 +1973,11 @@ describe("DynamoDB table tools", () => {
 
   it("add_trigger on a table whose stream is off fails with the core message", async () => {
     await data("dynamodb_create_table", {
-      name: offTable,
+      table: offTable,
       partitionKey: { name: "id", type: "S" },
     });
 
-    const result = await call("dynamodb_add_trigger", { table: offTable, functionName: fn });
+    const result = await call("dynamodb_add_trigger", { table: offTable, function: fn });
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain(`${offTable}: Stream is off.`);
   });
@@ -2054,7 +2054,7 @@ export const handler = async (event) => {
   beforeAll(async () => {
     await createTestFunction(lambda(), { name: fn, source, timeout: FUNCTION_TIMEOUT_SECONDS });
     await data("dynamodb_create_table", {
-      name: table,
+      table: table,
       partitionKey: { name: "orderId", type: "S" },
     });
   });
@@ -2081,7 +2081,7 @@ export const handler = async (event) => {
       table,
       stream: { enabled: true, viewType: "NEW_IMAGE" },
     });
-    await data("dynamodb_add_trigger", { table, functionName: fn });
+    await data("dynamodb_add_trigger", { table, function: fn });
     await expect.poll(triggerStates, { timeout: POLL_TIMEOUT_MS }).toEqual(["Enabled"]);
 
     await putOrder(deliveredOrder);
