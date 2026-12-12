@@ -13,6 +13,8 @@ import {
   RunInstancesCommand,
   TerminateInstancesCommand,
 } from "@aws-sdk/client-ec2";
+import { DEFAULT_INSTANCE_TYPE } from "../../core/src/services/ec2/constants.ts";
+import { defaultImage } from "../../core/src/services/ec2/images.ts";
 import { consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
@@ -22,8 +24,6 @@ const instanceName = uniqueName("ec2");
 const doubleName = uniqueName("ec2dbl");
 const staleName = uniqueName("ec2stale");
 const stackName = uniqueName("ec2-stack");
-const DEFAULT_IMAGE_DESCRIPTION = "Amazon Linux 2023 AMI";
-const DEFAULT_INSTANCE_TYPE = "t3.micro";
 const USER_DATA = 'echo "xin chào" > /tmp/hello';
 
 test.describe.configure({ mode: "serial" });
@@ -124,16 +124,19 @@ test("lists the instance, filters by state, and reboots from Actions", async ({ 
 
 test("reloads the list after a refused action to show the real state", async ({ page }) => {
   const { Images = [] } = await ec2.send(new DescribeImagesCommand({}));
+  const imageId = defaultImage(Images)?.ImageId;
+  if (!imageId) throw new Error("No default image to launch the stale instance from");
   const { Instances = [] } = await ec2.send(
     new RunInstancesCommand({
-      ImageId: Images.find((image) => image.Description === DEFAULT_IMAGE_DESCRIPTION)?.ImageId,
+      ImageId: imageId,
       InstanceType: DEFAULT_INSTANCE_TYPE,
       MinCount: 1,
       MaxCount: 1,
       TagSpecifications: [{ ResourceType: "instance", Tags: [{ Key: "Name", Value: staleName }] }],
     }),
   );
-  const staleId = Instances[0]?.InstanceId ?? "";
+  const staleId = Instances[0]?.InstanceId;
+  if (!staleId) throw new Error("RunInstances returned no instance id");
   await waitFor("instance to be running", async () => {
     const { Reservations = [] } = await ec2.send(
       new DescribeInstancesCommand({ InstanceIds: [staleId] }),
@@ -146,7 +149,6 @@ test("reloads the list after a refused action to show the real state", async ({ 
   const row = page.getByRole("row", { name: new RegExp(staleName) });
   await expect(row).toContainText("Running");
 
-  // The list only polls while an instance is transitional, so it stays stale after this
   await ec2.send(new TerminateInstancesCommand({ InstanceIds: [staleId] }));
   await row.getByRole("radio").check();
   await runAction(page, "Reboot instance");
