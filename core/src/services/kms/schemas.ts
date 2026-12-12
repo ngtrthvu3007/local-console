@@ -10,6 +10,7 @@ import {
   KEY_TYPES,
   KEY_USAGES,
   PENDING_WINDOW_DAYS,
+  SYMMETRIC_SPEC,
   type KeySpecValue,
 } from "./constants.ts";
 import { normalizeAlias } from "./keys.ts";
@@ -49,6 +50,14 @@ export const createKeySchema = (existing: readonly string[]) =>
 
 export type CreateKeyForm = z.input<ReturnType<typeof createKeySchema>>;
 export type NewKey = z.output<ReturnType<typeof createKeySchema>>;
+
+export const CREATE_KEY_DEFAULTS: CreateKeyForm = {
+  type: "symmetric",
+  usage: KEY_USAGES.encrypt,
+  spec: SYMMETRIC_SPEC,
+  alias: "",
+  description: "",
+};
 
 // Floci accepts duplicate alias names, so the form blocks them
 export const aliasSchema = (existing: readonly string[]) =>

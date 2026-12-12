@@ -15,18 +15,33 @@ import {
 import {
   aliasSchema,
   createKeySchema,
+  CREATE_KEY_DEFAULTS,
   KEY_PENDING,
   kmsKeyArnSchema,
   kmsKeyIdSchema,
   ciphertextSchema,
   scheduleDeletionSchema,
+  specsFor,
   tryItInputSchema,
 } from "#services/kms/schemas.ts";
-import { kmsRoutes } from "#services/kms/paths.ts";
+import { KEY_TABS, kmsRoutes } from "#services/kms/paths.ts";
+import { USAGE_OF_TYPE, type KeyType } from "#services/kms/constants.ts";
 
 describe("kms", () => {
   it("opens a key by alias, alias ARN or key ARN", () => {
     expect(kmsRoutes.key("alias/a/b")).toBe("/kms/keys/detail?key=alias%2Fa%2Fb");
+  });
+
+  it("opens a key tab, leaving out the default one", () => {
+    expect(kmsRoutes.key("k", KEY_TABS.tryIt)).toBe("/kms/keys/detail?key=k&tab=try-it");
+    expect(kmsRoutes.key("k", KEY_TABS.details)).toBe("/kms/keys/detail?key=k");
+  });
+
+  it("defaults usage and spec per key type like the create form", () => {
+    const firstSpec = (type: KeyType) => specsFor(type, USAGE_OF_TYPE[type])[0];
+    const types: KeyType[] = ["symmetric", "asymmetric", "hmac"];
+    expect(types.map(firstSpec)).toEqual(["SYMMETRIC_DEFAULT", "RSA_2048", "HMAC_224"]);
+    expect(createKeySchema([]).safeParse(CREATE_KEY_DEFAULTS).success).toBe(true);
   });
 
   it("labels a key reference", () => {
