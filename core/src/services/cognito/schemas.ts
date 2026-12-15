@@ -1,3 +1,4 @@
+import { IdentityType } from "@aws-sdk/client-sesv2";
 import { z } from "zod";
 import { isWholeNumberIn, issueAdder } from "#shared/validation/schemas.ts";
 import {
@@ -43,6 +44,7 @@ import {
   ATTRIBUTES_REQUEST_METHOD,
   PROVIDER_DETAIL_KEYS,
   PROVIDER_FORM_ERRORS,
+  emailIdentityMissingError,
 } from "./constants.ts";
 import { LAMBDA_TRIGGERS } from "./triggers.ts";
 
@@ -294,6 +296,19 @@ export function emailFormOf(email?: EmailConfigurationType) {
     from: email?.From ?? "",
     replyTo: email?.ReplyToEmailAddress ?? "",
   };
+}
+
+export const isEmailIdentityType = (type?: string): boolean => type === IdentityType.EMAIL_ADDRESS;
+
+export function emailIdentityError(
+  form: EmailForm,
+  identities: { name: string; type: string }[],
+): string | undefined {
+  if (form.source !== "ses") return undefined;
+  const found = identities.some(
+    ({ name, type }) => name === form.identity && isEmailIdentityType(type),
+  );
+  return found ? undefined : emailIdentityMissingError(form.identity);
 }
 
 export const domainSchema = z.object({

@@ -266,6 +266,54 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     ]);
   });
 
+  it("lists the 23 cognito tools with ?services=cognito", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=cognito");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual([
+      "cognito_read_user_pool",
+      "cognito_read_user",
+      "cognito_read_group",
+      "cognito_read_client",
+      "cognito_read_identity_provider",
+      "cognito_create_user_pool",
+      "cognito_update_user_pool",
+      "cognito_delete_user_pool",
+      "cognito_create_user",
+      "cognito_update_user",
+      "cognito_reset_user_password",
+      "cognito_sign_out_user",
+      "cognito_delete_user",
+      "cognito_create_group",
+      "cognito_delete_group",
+      "cognito_add_group_member",
+      "cognito_remove_group_member",
+      "cognito_create_client",
+      "cognito_update_client",
+      "cognito_delete_client",
+      "cognito_put_identity_provider",
+      "cognito_delete_identity_provider",
+      "cognito_sign_in_user",
+    ]);
+  });
+
+  it("keeps only the five read tools with ?services=cognito&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=cognito&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual([
+      "cognito_read_user_pool",
+      "cognito_read_user",
+      "cognito_read_group",
+      "cognito_read_client",
+      "cognito_read_identity_provider",
+    ]);
+  });
+
+  it("leaves the cognito tools out unless ?services asks for them", async () => {
+    const response = await modernRpc("tools/list");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names.filter((name: string) => name.startsWith("cognito_"))).toEqual([]);
+  });
+
   it("keeps s3_presign_object out with read_only, since a PUT URL writes", async () => {
     const response = await modernRpc("tools/list", {}, "?services=s3&read_only=true");
     const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);

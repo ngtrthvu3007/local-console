@@ -13,7 +13,7 @@ import { ActionBar, refreshAction, type BarAction } from "@shared/components/Act
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
-import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
+import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -23,6 +23,8 @@ import {
   EMAIL_ATTRIBUTE,
   UNCONFIRMED_STATUS,
   attributeValue,
+  matchesUser,
+  signsInWithEmail,
   truncateMiddle,
   type UserAction,
   cognitoRoutes,
@@ -48,7 +50,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
   const [status, setStatus] = useState(ANY_STATUS);
   const [creating, setCreating] = useState(false);
   const [action, setAction] = useState<UserAction | null>(null);
-  const signInWithEmail = Boolean(pool.UsernameAttributes?.includes(EMAIL_ATTRIBUTE));
+  const signInWithEmail = signsInWithEmail(pool);
 
   const emptyState = emptyOrError(
     users,
@@ -68,9 +70,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
           setStatus(ANY_STATUS);
         }),
         // Filter status here, not beforehand: Cloudscape shows noMatch instead of empty only while the source list has rows
-        filteringFunction: (user, text) =>
-          (status === ANY_STATUS || user.UserStatus === status) &&
-          containsText([user.Username, emailOf(user)], text),
+        filteringFunction: (user, text) => matchesUser(user, text, status),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: USERNAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },

@@ -1,6 +1,12 @@
 import type { IdentityProviderType } from "@aws-sdk/client-cognito-identity-provider";
 import { describe, expect, it } from "vitest";
 import {
+  CREATE_GROUP_DEFAULTS,
+  CREATE_POOL_DEFAULTS,
+  CREATE_USER_DEFAULTS,
+  SET_PASSWORD_DEFAULTS,
+} from "#services/cognito/constants.ts";
+import {
   emailFormOf,
   emailSchema,
   clientFormOf,
@@ -10,6 +16,7 @@ import {
   createPoolSchema,
   createUserSchema,
   newPasswordSchema,
+  setPasswordSchema,
   signInSchema,
   toAdminCreateUserInput,
   toCreateGroupInput,
@@ -487,5 +494,29 @@ describe("providerFormOf", () => {
     expect(
       toProviderFields(providerFormOf(provider)).ProviderDetails.attributes_request_method,
     ).toBe("POST");
+  });
+});
+
+describe("form defaults", () => {
+  it("each default parses once its required fields are filled", () => {
+    expect(createPoolSchema.safeParse({ ...CREATE_POOL_DEFAULTS, name: "pool" }).success).toBe(
+      true,
+    );
+    expect(
+      createUserSchema(false).safeParse({
+        ...CREATE_USER_DEFAULTS,
+        username: "ann",
+        email: "ann@example.com",
+        temporaryPassword: "Passw0rd!",
+      }).success,
+    ).toBe(true);
+    expect(createGroupSchema.safeParse({ ...CREATE_GROUP_DEFAULTS, name: "admins" }).success).toBe(
+      true,
+    );
+    expect(
+      setPasswordSchema.safeParse({ ...SET_PASSWORD_DEFAULTS, password: "Passw0rd!" }).success,
+    ).toBe(true);
+    expect(CREATE_USER_DEFAULTS.emailVerified).toBe(true);
+    expect(SET_PASSWORD_DEFAULTS.permanent).toBe(true);
   });
 });

@@ -6,16 +6,10 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   SIGN_IN_WITH,
   createPoolSchema,
-  type CreatePoolForm,
+  CREATE_POOL_DEFAULTS,
   cognitoRoutes,
 } from "@localconsole/core/cognito";
 import { useCreateUserPool } from "../hooks/usePools.ts";
-
-const INITIAL_VALUES: CreatePoolForm = {
-  name: "",
-  signInWith: SIGN_IN_WITH.username,
-  autoVerifyEmail: true,
-};
 
 const SIGN_IN_DESCRIPTION = "Can't be changed after the pool is created.";
 
@@ -27,7 +21,7 @@ const SIGN_IN_ITEMS = [
 export function CreatePoolModal({ onDismiss }: { onDismiss: () => void }) {
   const navigate = useNavigate();
   const createPool = useCreateUserPool();
-  const form = useZodForm(createPoolSchema, INITIAL_VALUES);
+  const form = useZodForm(createPoolSchema, CREATE_POOL_DEFAULTS);
 
   const submit = form.handleSubmit((values) =>
     createPool.mutate(

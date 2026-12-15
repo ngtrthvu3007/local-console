@@ -130,7 +130,7 @@ Most clients take this config:
 }
 ```
 
-Tools cover Floci status, S3, Lambda, SQS, DynamoDB, SNS, SES, SSM Parameter Store, CloudWatch Logs, Step Functions, DocumentDB, RDS, Kinesis, KMS, CloudFormation, Secrets Manager, Terraform, EC2 and EventBridge. Add `?read_only=true` to only read.
+Tools cover Floci status, S3, Lambda, SQS, DynamoDB, SNS, SES, SSM Parameter Store, CloudWatch Logs, Step Functions, DocumentDB, RDS, Kinesis, KMS, CloudFormation, Secrets Manager, Terraform, EC2, EventBridge and Cognito. Add `?read_only=true` to only read.
 
 Details: **[MCP guide](https://ngtrthvu3007.github.io/local-console/guide/mcp)**.
 

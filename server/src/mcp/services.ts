@@ -71,6 +71,7 @@ export function createServices(config: Config) {
 
   return {
     region,
+    flociUrl,
     flociPublicUrl: config.FLOCI_PUBLIC_URL,
     floci: createFlociService(flociUrl),
     sqs: createSqsService(awsClient(SQSClient, options), { lambda, flociUrl, region }),

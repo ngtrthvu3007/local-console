@@ -21,4 +21,9 @@ describe("createServices", () => {
     expect(terraformClient).not.toBe(s3Client);
     expect(await terraformClient.config.endpoint?.()).toEqual(await s3Client.config.endpoint?.());
   });
+
+  it("returns the Floci URL the console calls, for tools that build links from it", () => {
+    const config = loadConfig({});
+    expect(createServices(config).flociUrl).toBe(config.AWS_ENDPOINT_URL);
+  });
 });
