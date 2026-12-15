@@ -23,15 +23,14 @@ import { isNotFoundError } from "@localconsole/core/shared";
 import { TestPatternSection } from "../components/TestPatternSection.tsx";
 import {
   DEFAULT_BUS_NAME,
-  DEFAULT_EVENT_PATTERN,
   NAME_MAX_LENGTH,
   nameConstraint,
   RULE_TYPES,
   SCHEDULE_PLACEHOLDER,
-  ruleType,
+  ruleFormValues,
+  SCHEDULE_DESCRIPTION,
   type Rule,
   ruleSchema,
-  type RuleForm as RuleFormValues,
   SEARCH_PARAMS,
   eventbridgeRoutes,
   usedPatternLimits,
@@ -40,21 +39,6 @@ import { useBuses } from "../hooks/useBuses.ts";
 import { usePutRule, useRule } from "../hooks/useRules.ts";
 import { rulesCrumbs } from "../routes.ts";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
-
-const SCHEDULE_DESCRIPTION =
-  "For new schedules, EventBridge Scheduler offers time zones and one-time runs.";
-
-function initialValues(bus: string, existing?: Rule): RuleFormValues {
-  return {
-    bus,
-    name: existing?.name ?? "",
-    description: existing?.description ?? "",
-    type: existing ? ruleType(existing) : "pattern",
-    eventPattern: existing?.eventPattern ?? DEFAULT_EVENT_PATTERN,
-    scheduleExpression: existing?.scheduleExpression ?? "",
-    enabled: existing?.enabled ?? true,
-  };
-}
 
 interface FormProps {
   bus: string;
@@ -65,7 +49,7 @@ function RuleFormView({ bus, existing }: FormProps) {
   const navigate = useNavigate();
   const buses = useBuses();
   const putRule = usePutRule(existing);
-  const form = useZodForm(ruleSchema, initialValues(bus, existing));
+  const form = useZodForm(ruleSchema, ruleFormValues(bus, existing));
   const [selectedBus, watchedType, eventPattern] = useWatch({
     control: form.control,
     name: ["bus", "type", "eventPattern"],

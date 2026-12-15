@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useController, type Control, type FieldValues, type Path } from "react-hook-form";
 import { FormMultiselect } from "@shared/components/form/FormFields.tsx";
+import { withDefaultNetwork } from "@localconsole/core/ecs";
 import { useNetworkOptions } from "../hooks/useNetworkOptions.ts";
 
 interface Props<TValues extends FieldValues> {
@@ -18,9 +19,11 @@ export function NetworkFields<TValues extends FieldValues>({ control, names }: P
   useEffect(() => {
     if (!network || filled.current) return;
     filled.current = true;
-    if (subnets.value?.length || securityGroups.value?.length) return;
-    subnets.onChange(network.defaults.subnets);
-    securityGroups.onChange(network.defaults.securityGroups);
+    const current = { subnets: subnets.value ?? [], securityGroups: securityGroups.value ?? [] };
+    const next = withDefaultNetwork(current, network.defaults);
+    if (next === current) return;
+    subnets.onChange(next.subnets);
+    securityGroups.onChange(next.securityGroups);
   }, [network, subnets, securityGroups]);
 
   return (

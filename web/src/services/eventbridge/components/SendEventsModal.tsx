@@ -5,10 +5,9 @@ import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
-  DEFAULT_BUS_NAME,
-  DEFAULT_EVENT_DETAIL,
   DEFAULT_EVENT_SOURCE,
   DELIVERY_HINT,
+  SEND_EVENT_DEFAULTS,
   sendEventsSchema,
 } from "@localconsole/core/eventbridge";
 import { useBuses, usePutEvent } from "../hooks/useBuses.ts";
@@ -17,12 +16,7 @@ import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 export function SendEventsModal({ onDismiss }: { onDismiss: () => void }) {
   const buses = useBuses();
   const putEvent = usePutEvent();
-  const form = useZodForm(sendEventsSchema, {
-    bus: DEFAULT_BUS_NAME,
-    source: DEFAULT_EVENT_SOURCE,
-    detailType: "",
-    detail: DEFAULT_EVENT_DETAIL,
-  });
+  const form = useZodForm(sendEventsSchema, SEND_EVENT_DEFAULTS);
 
   const submit = form.handleSubmit((values) =>
     putEvent.mutate(

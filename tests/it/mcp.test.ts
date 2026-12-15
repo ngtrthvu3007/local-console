@@ -38,9 +38,21 @@ import {
   DynamoDBClient,
   PutItemCommand,
 } from "@aws-sdk/client-dynamodb";
+import {
+  CreateClusterCommand,
+  DeleteClusterCommand,
+  DeregisterTaskDefinitionCommand,
+  ECSClient,
+  RegisterTaskDefinitionCommand,
+} from "@aws-sdk/client-ecs";
 import { CreateKeyCommand, KMSClient, ScheduleKeyDeletionCommand } from "@aws-sdk/client-kms";
 import { DescribeSecretCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
+import {
+  busNotFoundMessage,
+  DEFAULT_BUS_DELETE_MESSAGE,
+  SELF_TARGET_MESSAGE,
+} from "@localconsole/core/eventbridge";
 import { ALREADY_TRIGGERED } from "@localconsole/core/lambda";
 import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
 import { lockKeyOf } from "@localconsole/core/terraform";
@@ -96,6 +108,13 @@ const SECRETS_QUERY = "?services=secretsmanager";
 const RDS_QUERY = "?services=rds";
 const KINESIS_QUERY = "?services=kinesis,lambda";
 const KMS_QUERY = "?services=kms";
+const EVENTBRIDGE_QUERY = "?services=eventbridge,sqs";
+const NO_DELIVERY_WAIT_MS = 3_000;
+const SCHEDULE_DELIVERY_TIMEOUT_MS = 120_000;
+const SCHEDULE_POLL_INTERVAL_MS = 5_000;
+const SCHEDULE_TEST_TIMEOUT_MS = 150_000;
+const DEFAULT_GROUP_DELETE_MESSAGE = "Cannot delete the default schedule group.";
+const BUSYBOX = "public.ecr.aws/docker/library/busybox:latest";
 const DOCDB_TIMEOUT_MS = 180_000;
 const EC2_LIFECYCLE_TIMEOUT_MS = 600_000;
 const SFN_ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-sfn`;
@@ -3199,4 +3218,265 @@ describe("EC2 lifecycle", () => {
     },
     EC2_LIFECYCLE_TIMEOUT_MS,
   );
+});
+
+describe("EventBridge", () => {
+  const bus = uniqueName("mcp-eb");
+  const queue = uniqueName("mcp-eb");
+  const cluster = uniqueName("mcp-eb");
+  const family = uniqueName("mcp-eb");
+  const defaultRule = uniqueName("mcp-eb");
+  const rule = uniqueName("mcp-eb");
+  const missingBus = uniqueName("mcp-eb-missing");
+  const group = uniqueName("mcp-eb");
+  const doomedGroup = uniqueName("mcp-eb");
+  const schedule = uniqueName("mcp-eb");
+  const doomedSchedule = uniqueName("mcp-eb");
+  const emptySchedule = uniqueName("mcp-eb");
+  const pattern = { source: ["app.orders"] };
+  const eb = (name: string, args: object = {}) => data(name, args, EVENTBRIDGE_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, EVENTBRIDGE_QUERY);
+  const readRule = (name: string, onBus = bus) =>
+    eb("eventbridge_read_rule", { method: "get", bus: onBus, rule: name });
+  const peeked = async (marker: string) =>
+    (await data("sqs_peek_message", { queue }, EVENTBRIDGE_QUERY)).items.some(
+      (message: { body: string }) => message.body.includes(marker),
+    );
+  let ecs: ECSClient;
+  let taskArn: string | undefined;
+
+  beforeAll(() => {
+    ecs = new ECSClient(viaConsole(region));
+  });
+
+  afterAll(async () => {
+    await call("eventbridge_delete_rule", { rules: [defaultRule] }, EVENTBRIDGE_QUERY);
+    await call("eventbridge_delete_bus", { buses: [bus] }, EVENTBRIDGE_QUERY);
+    await call("eventbridge_delete_schedule_group", { group }, EVENTBRIDGE_QUERY);
+    await call("eventbridge_delete_schedule_group", { group: doomedGroup }, EVENTBRIDGE_QUERY);
+    await call("sqs_delete_queue", { queues: [queue] }, EVENTBRIDGE_QUERY);
+    await ecs.send(new DeleteClusterCommand({ cluster })).catch(() => undefined);
+    if (taskArn)
+      await ecs
+        .send(new DeregisterTaskDefinitionCommand({ taskDefinition: taskArn }))
+        .catch(() => undefined);
+  });
+
+  it("creates a bus, refuses to delete the default bus and keeps its rules", async () => {
+    expect(await eb("eventbridge_create_bus", { bus })).toMatchObject({ bus });
+    expect(
+      (await eb("eventbridge_read_bus", { method: "list" })).items.map(
+        (item: { bus: string }) => item.bus,
+      ),
+    ).toContain(bus);
+
+    await eb("eventbridge_put_rule", { rule: defaultRule, eventPattern: pattern });
+    const refused = await failing("eventbridge_delete_bus", { buses: ["default"] });
+    expect(refused.isError).toBe(true);
+    expect(refused.structuredContent?.failures).toEqual([`default: ${DEFAULT_BUS_DELETE_MESSAGE}`]);
+    expect(await readRule(defaultRule, "default")).toMatchObject({ rule: defaultRule });
+  });
+
+  it("infers the rule type, creates, then edits one field and keeps the rest", async () => {
+    const empty = await failing("eventbridge_put_rule", { bus, rule });
+    expect(empty.content[0].text).toContain("Send eventPattern or scheduleExpression.");
+
+    const created = await eb("eventbridge_put_rule", { bus, rule, eventPattern: pattern });
+    expect(created).toMatchObject({ rule, created: true });
+
+    const edited = await eb("eventbridge_put_rule", { bus, rule, description: "Orders" });
+    expect(edited.created).toBe(false);
+    expect(await readRule(rule)).toMatchObject({
+      type: "pattern",
+      description: "Orders",
+      eventPattern: pattern,
+    });
+  });
+
+  it("tests a pattern against a sample event", async () => {
+    const event = { source: "app.orders", "detail-type": "OrderCreated", detail: {} };
+
+    expect(await eb("eventbridge_test_pattern", { pattern, event })).toMatchObject({
+      matched: true,
+    });
+    expect(
+      await eb("eventbridge_test_pattern", { pattern, event: { ...event, source: "other" } }),
+    ).toMatchObject({ matched: false });
+  });
+
+  it("delivers to an SQS target by name until the rule is disabled", async () => {
+    await eb("sqs_create_queue", { queue });
+    const { id } = await eb("eventbridge_add_target", { bus, rule, kind: "sqs", target: queue });
+    expect((await readRule(rule)).targets).toMatchObject([{ id, kind: "sqs" }]);
+
+    const sent = uniqueName("evt");
+    const send = (marker: string) =>
+      eb("eventbridge_put_event", {
+        bus,
+        source: "app.orders",
+        detailType: "OrderCreated",
+        detail: { marker },
+      });
+    expect(await send(sent)).toHaveProperty("eventId");
+    await expect.poll(() => peeked(sent), { timeout: POLL_TIMEOUT_MS }).toBe(true);
+
+    await eb("eventbridge_set_rule_state", { bus, rules: [rule], enabled: false });
+    expect((await readRule(rule)).state).toBe("DISABLED");
+    const skipped = uniqueName("evt");
+    await send(skipped);
+    await new Promise((resolve) => setTimeout(resolve, NO_DELIVERY_WAIT_MS));
+    expect(await peeked(skipped)).toBe(false);
+  });
+
+  it("refuses an event for a missing bus and a rule that targets its own bus", async () => {
+    const missing = await failing("eventbridge_put_event", {
+      bus: missingBus,
+      detailType: "OrderCreated",
+    });
+    expect(missing.isError).toBe(true);
+    expect(missing.content[0].text).toBe(busNotFoundMessage(missingBus));
+
+    const own = await failing("eventbridge_add_target", {
+      bus,
+      rule,
+      kind: "eventbus",
+      target: bus,
+    });
+    expect(own.isError).toBe(true);
+    expect(own.content[0].text).toContain(SELF_TARGET_MESSAGE);
+  });
+
+  it("gives an ECS target the default subnet when none is sent", async () => {
+    await ecs.send(new CreateClusterCommand({ clusterName: cluster }));
+    const { taskDefinition } = await ecs.send(
+      new RegisterTaskDefinitionCommand({
+        family,
+        requiresCompatibilities: ["FARGATE"],
+        networkMode: "awsvpc",
+        cpu: "256",
+        memory: "512",
+        containerDefinitions: [{ name: "main", image: BUSYBOX, essential: true }],
+      }),
+    );
+    taskArn = taskDefinition?.taskDefinitionArn;
+
+    await eb("eventbridge_add_target", {
+      bus,
+      rule,
+      kind: "ecs",
+      target: cluster,
+      taskFamily: family,
+      taskRevision: taskDefinition?.revision,
+    });
+    const { targets } = await readRule(rule);
+    const ecsTarget = targets.find((target: { kind: string }) => target.kind === "ecs");
+
+    expect(ecsTarget.ecs.taskDefinition).toBe(`${family}:${taskDefinition?.revision}`);
+    expect(ecsTarget.ecs.subnets.length).toBeGreaterThan(0);
+
+    await eb("eventbridge_remove_target", { bus, rule, ids: [ecsTarget.id] });
+    expect((await readRule(rule)).targets).toHaveLength(1);
+  });
+
+  it("deletes a rule with its targets and a bus with its rules", async () => {
+    await eb("eventbridge_delete_rule", { bus, rules: [rule] });
+    expect(await failing("eventbridge_read_rule", { method: "get", bus, rule })).toMatchObject({
+      isError: true,
+    });
+
+    await eb("eventbridge_put_rule", { bus, rule, eventPattern: pattern });
+    await eb("eventbridge_delete_bus", { buses: [bus] });
+    expect(
+      (await eb("eventbridge_read_bus", { method: "list" })).items.map(
+        (item: { bus: string }) => item.bus,
+      ),
+    ).not.toContain(bus);
+  });
+
+  it(
+    "delivers a recurring schedule to an SQS queue until it is disabled",
+    async () => {
+      expect(await eb("eventbridge_create_schedule_group", { group })).toMatchObject({ group });
+
+      const marker = uniqueName("tick");
+      const created = await eb("eventbridge_put_schedule", {
+        group,
+        schedule,
+        rateValue: 1,
+        targetKind: "sqs",
+        target: queue,
+        input: { marker },
+      });
+      expect(created).toMatchObject({ schedule, created: true });
+      await expect
+        .poll(() => peeked(marker), {
+          timeout: SCHEDULE_DELIVERY_TIMEOUT_MS,
+          interval: SCHEDULE_POLL_INTERVAL_MS,
+        })
+        .toBe(true);
+
+      await eb("eventbridge_set_schedule_state", { group, schedules: [schedule], enabled: false });
+      const read = await eb("eventbridge_read_schedule", { method: "get", group, schedule });
+      expect(read).toMatchObject({ state: "DISABLED", expression: "rate(1 minute)" });
+      expect(read.target).toMatchObject({ kind: "sqs", input: { marker } });
+    },
+    SCHEDULE_TEST_TIMEOUT_MS,
+  );
+
+  it("refuses a schedule without a time, then edits only the cron and keeps the rest", async () => {
+    const empty = await failing("eventbridge_put_schedule", {
+      group,
+      schedule: emptySchedule,
+      targetKind: "sqs",
+      target: queue,
+    });
+    expect(empty.isError).toBe(true);
+    expect(empty.content[0].text).toContain("Send atTime, rateValue or cron.");
+
+    const edited = await eb("eventbridge_put_schedule", {
+      group,
+      schedule,
+      cron: "0 9 ? * MON-FRI *",
+    });
+    expect(edited.created).toBe(false);
+    expect(await eb("eventbridge_read_schedule", { method: "get", group, schedule })).toMatchObject(
+      {
+        expression: "cron(0 9 ? * MON-FRI *)",
+        state: "DISABLED",
+        target: { kind: "sqs" },
+      },
+    );
+  });
+
+  it("deletes a group with its schedules and refuses to delete the default group", async () => {
+    await eb("eventbridge_create_schedule_group", { group: doomedGroup });
+    await eb("eventbridge_put_schedule", {
+      group: doomedGroup,
+      schedule: doomedSchedule,
+      cron: "0 9 ? * MON-FRI *",
+      targetKind: "sqs",
+      target: queue,
+    });
+    await eb("eventbridge_delete_schedule_group", { group: doomedGroup });
+
+    const gone = await failing("eventbridge_read_schedule", {
+      method: "get",
+      group: doomedGroup,
+      schedule: doomedSchedule,
+    });
+    expect(gone.isError).toBe(true);
+
+    const refused = await failing("eventbridge_delete_schedule_group", { group: "default" });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain(DEFAULT_GROUP_DELETE_MESSAGE);
+  });
+
+  it("deletes a schedule by name", async () => {
+    expect(await eb("eventbridge_delete_schedule", { group, schedules: [schedule] })).toMatchObject(
+      { count: 1 },
+    );
+    expect((await eb("eventbridge_read_schedule", { method: "list", group })).items).toHaveLength(
+      0,
+    );
+  });
 });

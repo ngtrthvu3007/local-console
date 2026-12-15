@@ -4,6 +4,7 @@ import { CLOUDFORMATION_TOOLS } from "./tools/cloudformation.ts";
 import { DOCDB_TOOLS } from "./tools/docdb.ts";
 import { DYNAMODB_TOOLS } from "./tools/dynamodb.ts";
 import { EC2_TOOLS } from "./tools/ec2.ts";
+import { EVENTBRIDGE_TOOLS } from "./tools/eventbridge.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
 import { KINESIS_TOOLS } from "./tools/kinesis.ts";
 import { KMS_TOOLS } from "./tools/kms.ts";
@@ -40,6 +41,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   SECRETSMANAGER_TOOLS,
   TERRAFORM_TOOLS,
   EC2_TOOLS,
+  EVENTBRIDGE_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

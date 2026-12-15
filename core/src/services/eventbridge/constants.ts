@@ -4,6 +4,9 @@ export const NAME_MAX_LENGTH = 64;
 export const nameConstraint = (maxLength: number) =>
   `Up to ${maxLength} characters: letters, numbers, periods, hyphens and underscores.`;
 export const DEFAULT_BUS_NAME = "default";
+export const DEFAULT_BUS_DELETE_MESSAGE = "The default event bus can't be deleted.";
+export const SELF_TARGET_MESSAGE = "A rule can't target its own event bus.";
+export const busNotFoundMessage = (bus: string) => `Event bus ${bus} doesn't exist.`;
 
 export const DEFAULT_EVENT_DETAIL = '{\n  "message": "hello"\n}';
 export const DEFAULT_EVENT_SOURCE = "my.app";
@@ -16,6 +19,8 @@ export type RuleType = keyof typeof RULE_TYPES;
 export const DEFAULT_EVENT_PATTERN = `{\n  "source": ["${DEFAULT_EVENT_SOURCE}"]\n}`;
 export const DEFAULT_SAMPLE_EVENT = `{\n  "source": "${DEFAULT_EVENT_SOURCE}",\n  "detail-type": "OrderCreated",\n  "detail": {}\n}`;
 export const SCHEDULE_EXPRESSION_PATTERN = /^(rate|cron)\(.+\)$/;
+export const SCHEDULE_DESCRIPTION =
+  "For new schedules, EventBridge Scheduler offers time zones and one-time runs.";
 export const SCHEDULE_PLACEHOLDER = "rate(5 minutes)";
 
 export const RULE_STATES = { enabled: "ENABLED", disabled: "DISABLED" } as const;
@@ -33,3 +38,12 @@ export const SCHEDULE_STATES = { enabled: "ENABLED", disabled: "DISABLED" } as c
 export const FLEXIBLE_MODES = { off: "OFF", flexible: "FLEXIBLE" } as const;
 export const DEFAULT_FLEXIBLE_MINUTES = "5";
 export const AFTER_COMPLETION = { delete: "DELETE", keep: "NONE" } as const;
+export const CRON_DESCRIPTION = "Example: 0 9 ? * MON-FRI * runs at 9:00 on weekdays.";
+export const AT_DESCRIPTION =
+  "Local time in the time zone below. A time that has passed runs right away in Floci.";
+export const INPUT_DESCRIPTION =
+  "Placeholders like <aws.scheduler.scheduled-time> are replaced on each run.";
+export const FLEXIBLE_DESCRIPTION =
+  "Floci ignores the flexible window and fires at the scheduled time.";
+export const LOCKED_TARGET_NOTE = "This target type can't be edited here.";
+export const FALLBACK_TIMEZONE = "UTC";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exitCodeText, runTaskOutcome } from "#services/ecs/tasks.ts";
+import { exitCodeText, runTaskOutcome, withDefaultNetwork } from "#services/ecs/tasks.ts";
 
 describe("runTaskOutcome", () => {
   it("returns no failures when the response has none", () => {
@@ -16,5 +16,21 @@ describe("runTaskOutcome", () => {
 describe("exitCodeText", () => {
   it("is undefined without containers", () => {
     expect(exitCodeText({})).toBeUndefined();
+  });
+});
+
+describe("withDefaultNetwork", () => {
+  const defaults = { subnets: ["subnet-d"], securityGroups: ["sg-d"] };
+
+  it("fills an empty network from the defaults", () => {
+    expect(withDefaultNetwork({ name: "a", subnets: [], securityGroups: [] }, defaults)).toEqual({
+      name: "a",
+      ...defaults,
+    });
+  });
+
+  it("keeps a network that has a subnet", () => {
+    const values = { subnets: ["subnet-1"], securityGroups: [] };
+    expect(withDefaultNetwork(values, defaults)).toBe(values);
   });
 });

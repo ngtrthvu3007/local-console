@@ -7,12 +7,12 @@ import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { TARGET_KIND_OPTIONS, useAddTarget, useTargetOptions } from "../hooks/useTargets.ts";
 import {
+  ADD_TARGET_DEFAULTS,
   addTargetSchema,
-  type AddTargetForm,
   TARGET_KINDS,
-  targetId,
+  toAddTargetInput,
 } from "@localconsole/core/eventbridge";
-import { ECS_TARGET_NAMES, EcsTargetFields, ecsTargetOf } from "./EcsTargetFields.tsx";
+import { ECS_TARGET_NAMES, EcsTargetFields } from "./EcsTargetFields.tsx";
 
 interface Props {
   bus: string;
@@ -20,21 +20,11 @@ interface Props {
   onDismiss: () => void;
 }
 
-const INITIAL_VALUES: AddTargetForm = {
-  kind: "lambda",
-  arn: "",
-  groupId: "",
-  taskFamily: "",
-  taskRevision: "",
-  subnets: [],
-  securityGroups: [],
-};
-
 export function AddTargetModal({ bus, rule, onDismiss }: Props) {
   const addTarget = useAddTarget(bus, rule);
   const { region } = useLoadedConfig();
   const { optionsByKind, emptyText, fifoArns } = useTargetOptions(bus);
-  const form = useZodForm(addTargetSchema(fifoArns), INITIAL_VALUES);
+  const form = useZodForm(addTargetSchema(fifoArns), ADD_TARGET_DEFAULTS);
   const [kind, arn] = useWatch({ control: form.control, name: ["kind", "arn"] });
 
   useEffect(() => {
@@ -43,16 +33,7 @@ export function AddTargetModal({ bus, rule, onDismiss }: Props) {
 
   const submit = form.handleSubmit((values) =>
     addTarget.mutate(
-      {
-        arn: values.arn,
-        id: targetId(
-          values.kind,
-          values.arn,
-          values.kind === "ecs" ? values.taskFamily : undefined,
-        ),
-        messageGroupId: fifoArns.has(values.arn) ? values.groupId : undefined,
-        ecs: values.kind === "ecs" ? ecsTargetOf(values, region) : undefined,
-      },
+      toAddTargetInput(values, { fifoArns, region }),
       notifyOutcome({
         success: "Added target",
         errorHeader: "Couldn't add the target",

@@ -8,6 +8,7 @@ import {
   pageShape,
   required,
   tokenOf,
+  toArn,
   withAliases,
 } from "../../src/mcp/input.ts";
 
@@ -101,5 +102,42 @@ describe("awsPageShape tokens", () => {
 
   it("accepts a non-numeric nextToken", () => {
     expect(awsPageShape.nextToken.parse("abc_-")).toBe("abc_-");
+  });
+});
+
+describe("toArn", () => {
+  const BUS_ARN = "arn:aws:events:us-east-1:000000000000:event-bus/orders";
+  const calls: string[] = [];
+  const services = {
+    eventbridge: {
+      listBuses: async () => {
+        calls.push("listBuses");
+        return [{ name: "orders", arn: BUS_ARN }];
+      },
+    },
+    stepfunctions: { getStateMachine: async (name: string) => ({ arn: `arn:sfn:${name}` }) },
+    ecs: {
+      getCluster: async (name: string) => (name === "dev" ? { clusterArn: "arn:ecs:dev" } : null),
+    },
+  } as unknown as Parameters<typeof toArn>[0];
+
+  it("turns a bus, state machine or cluster name into its ARN", async () => {
+    expect(await toArn(services, "eventbus", "orders")).toBe(BUS_ARN);
+    expect(await toArn(services, "stepfunctions", "flow")).toBe("arn:sfn:flow");
+    expect(await toArn(services, "ecs", "dev")).toBe("arn:ecs:dev");
+  });
+
+  it("passes an ARN through without asking a facade", async () => {
+    calls.length = 0;
+
+    expect(await toArn(services, "eventbus", BUS_ARN)).toBe(BUS_ARN);
+    expect(calls).toEqual([]);
+  });
+
+  it("says when the bus or cluster doesn't exist", async () => {
+    await expect(toArn(services, "eventbus", "nope")).rejects.toThrow(
+      "Event bus nope doesn't exist.",
+    );
+    await expect(toArn(services, "ecs", "nope")).rejects.toThrow("Cluster nope not found.");
   });
 });

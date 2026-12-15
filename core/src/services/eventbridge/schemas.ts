@@ -10,6 +10,8 @@ import {
 } from "#shared/validation/schemas.ts";
 import {
   BUS_NAME_MAX_LENGTH,
+  DEFAULT_EVENT_DETAIL,
+  DEFAULT_EVENT_SOURCE,
   NAME_PATTERN,
   DEFAULT_BUS_NAME,
   NAME_MAX_LENGTH,
@@ -44,6 +46,13 @@ export const sendEventsSchema = z.object({
   detailType: z.string().trim().min(1, "Enter a detail type."),
   detail: jsonObjectText.min(1, "Enter the event detail."),
 });
+
+export const SEND_EVENT_DEFAULTS: z.input<typeof sendEventsSchema> = {
+  bus: DEFAULT_BUS_NAME,
+  source: DEFAULT_EVENT_SOURCE,
+  detailType: "",
+  detail: DEFAULT_EVENT_DETAIL,
+};
 
 export const ruleSchema = z
   .object({
@@ -104,6 +113,16 @@ export const addTargetSchema = (fifoArns: ReadonlySet<string>) =>
     });
 
 export type AddTargetForm = z.input<ReturnType<typeof addTargetSchema>>;
+
+export const ADD_TARGET_DEFAULTS: AddTargetForm = {
+  kind: "lambda",
+  arn: "",
+  groupId: "",
+  taskFamily: "",
+  taskRevision: "",
+  subnets: [],
+  securityGroups: [],
+};
 
 const SCHEDULE_TARGET_IDS = [...ADDABLE_TARGET_KINDS, "other"] as const;
 
