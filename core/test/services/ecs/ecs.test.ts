@@ -24,6 +24,8 @@ import {
   revisionText,
 } from "#services/ecs/taskDefinitionJson.ts";
 import { CLUSTER_TABS, ecsRoutes } from "#services/ecs/paths.ts";
+import { toServiceUpdate } from "#services/ecs/operations/services.ts";
+import { toRunTaskInput } from "#services/ecs/operations/tasks.ts";
 
 const TD = "arn:aws:ecs:ap-southeast-1:000000000000:task-definition";
 const SECRET = "arn:aws:secretsmanager:ap-southeast-1:000000000000:secret:db-AbCdEf";
@@ -114,6 +116,44 @@ describe("run task form", () => {
     };
     expect(serviceSchema.safeParse(service).success).toBe(true);
     expect(serviceSchema.safeParse({ ...service, name: "bad name!" }).success).toBe(false);
+  });
+});
+
+describe("form to AWS input", () => {
+  it("maps run task values and skips containers without a change", () => {
+    const values = runTaskSchema.parse({
+      ...runTaskValues('["sh","-c","echo hi"]'),
+      overrides: [
+        { container: "main", command: '["sh","-c","echo hi"]', environment: [] },
+        { container: "side", command: "", environment: [{ key: "MODE", value: "dev" }] },
+        { container: "idle", command: "", environment: [] },
+      ],
+    });
+
+    expect(toRunTaskInput(values)).toEqual({
+      cluster: "app",
+      taskDefinition: "api:3",
+      count: 1,
+      launchType: "FARGATE",
+      networkConfiguration: {
+        awsvpcConfiguration: { subnets: ["subnet-a"], securityGroups: undefined },
+      },
+      overrides: {
+        containerOverrides: [
+          { name: "main", command: ["sh", "-c", "echo hi"], environment: [] },
+          { name: "side", command: undefined, environment: [{ name: "MODE", value: "dev" }] },
+        ],
+      },
+    });
+  });
+
+  it("sends only the service fields given", () => {
+    expect(toServiceUpdate({ desiredCount: 0 })).toEqual({ desiredCount: 0 });
+    expect(toServiceUpdate({ family: "api", revision: "2" })).toEqual({ taskDefinition: "api:2" });
+    expect(toServiceUpdate({ desiredCount: 3, family: "api", revision: "2" })).toEqual({
+      desiredCount: 3,
+      taskDefinition: "api:2",
+    });
   });
 });
 

@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                      |
-| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `elasticache`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                 |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                           |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                        |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                             |
+| ---------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `ecs`, `elasticache`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                        |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                  |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                               |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -385,6 +385,27 @@ Not on by default: add `apigateway` to `services`, or use `services=all`. Floci 
 | `cognito_sign_in_user`             |           | Sign a user in with a password and get the tokens, with the claims decoded. Answers a new-password challenge in a second call.   |
 
 Not on by default: add `cognito` to `services`, or use `services=all`. Tokens, client secrets and passwords you send or read enter your assistant's context. `cognito_reset_user_password` doesn't email a code (a Floci limit, [#10657](https://github.com/floci-io/floci/issues/10657)), and there is no forgot-password tool: set a new password with `cognito_update_user`. Hosted UI opens from an app client's page in the console, not from a tool.
+
+### ECS (`ecs`)
+
+| Tool                             | Read only | What it does                                                                                          |
+| -------------------------------- | :-------: | ----------------------------------------------------------------------------------------------------- |
+| `ecs_read_cluster`               |    ✅     | List clusters with their service and task counts, or get one.                                         |
+| `ecs_read_service`               |    ✅     | List the services of a cluster, or get one with its network, deployments and events.                  |
+| `ecs_read_task`                  |    ✅     | List running or stopped tasks, get one with its containers and overrides, or read a container's logs. |
+| `ecs_read_task_definition`       |    ✅     | List families, the revisions of a family, or get one revision as JSON you can register again.         |
+| `ecs_create_cluster`             |           | Create a cluster.                                                                                     |
+| `ecs_delete_cluster`             |           | Delete clusters without services or tasks.                                                            |
+| `ecs_create_service`             |           | Create a Fargate service from a task definition revision.                                             |
+| `ecs_update_service`             |           | Change a service's desired count and / or revision.                                                   |
+| `ecs_delete_service`             |           | Delete services and stop their tasks.                                                                 |
+| `ecs_run_task`                   |           | Run 1 to 10 tasks, with command or environment overrides per container.                               |
+| `ecs_stop_task`                  |           | Stop tasks.                                                                                           |
+| `ecs_register_task_definition`   |           | Register a task definition revision from JSON, or the sample one.                                     |
+| `ecs_deregister_task_definition` |           | Deregister revisions.                                                                                 |
+| `ecs_delete_task_definition`     |           | Delete deregistered revisions.                                                                        |
+
+Not on by default: add `ecs` to `services`, or use `services=all`. Tasks run on Fargate as Docker containers: without subnets and security groups, a task or service gets the default ones. `ecs_run_task` returns at once, so read the task again for its status and exit code. Floci doesn't keep tasks across restarts. Environment values, overrides and logs you read enter your assistant's context.
 
 ### ElastiCache (`elasticache`)
 

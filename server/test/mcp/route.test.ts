@@ -261,6 +261,17 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     expect(names).toEqual(["elasticache_read_cluster", "elasticache_read_key"]);
   });
 
+  it("keeps only the four read tools with ?services=ecs&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=ecs&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual([
+      "ecs_read_cluster",
+      "ecs_read_service",
+      "ecs_read_task",
+      "ecs_read_task_definition",
+    ]);
+  });
+
   it("keeps only the four read tools with ?services=eventbridge&read_only=true", async () => {
     const response = await modernRpc("tools/list", {}, "?services=eventbridge&read_only=true");
     const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);

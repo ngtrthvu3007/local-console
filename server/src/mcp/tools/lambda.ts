@@ -38,7 +38,13 @@ import {
 import { DEFAULT_LOG_RANGE } from "@localconsole/core/logs";
 import { enumOfKeys, jsonText } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
-import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
+import {
+  APP_DATA_WARNING,
+  ENVIRONMENT_WARNING,
+  GET_METHOD,
+  LIST_METHOD,
+  MCP_MAX_TEXT_CHARS,
+} from "../constants.ts";
 import { eventRows, logFilterFields } from "../logEvents.ts";
 import {
   pageShape,
@@ -67,8 +73,6 @@ const DELETABLE_PREFIXES = [MAPPING_PREFIX, S3_PREFIX, SNS_PREFIX];
 const NOT_DELETABLE_MESSAGE =
   "Only queue, stream, S3 and SNS triggers can be deleted here; the others are set on their source.";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ENVIRONMENT_WARNING =
-  "Environment values (often keys) enter your context when you read or change them.";
 const templateName = enumOfKeys(eventTemplates(""));
 
 export const TRIGGER_NOT_FOUND = (id: string) =>

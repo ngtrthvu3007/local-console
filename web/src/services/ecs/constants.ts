@@ -26,9 +26,3 @@ export const REVISION_STATUS_STYLES = {
   // Floci keeps revisions in this state forever after DeleteTaskDefinitions
   DELETE_IN_PROGRESS: { label: "Delete in progress", type: "pending" },
 } satisfies Record<RevisionStatus, StatusStyles[string]>;
-
-// Floci doesn't persist tasks: a restart loses standalone tasks and stopped-task history
-export const TASKS_NOT_KEPT = "Floci doesn't keep tasks across restarts.";
-export const ROLLING_UPDATE_NOTE =
-  "Floci starts new tasks before stopping old ones; running count settles after a few seconds.";
-export const NO_AWSLOGS_TEXT = "This container doesn't send logs to CloudWatch Logs.";

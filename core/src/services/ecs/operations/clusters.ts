@@ -27,7 +27,7 @@ async function describeClusters(ecs: ECSClient, clusters: readonly string[]) {
   return batches.flatMap((batch) => batch ?? []);
 }
 
-const toClusterRow = (cluster: Cluster): ClusterRow => ({
+export const toClusterRow = (cluster: Cluster): ClusterRow => ({
   name: cluster.clusterName ?? "",
   arn: cluster.clusterArn ?? "",
   activeServices: cluster.activeServicesCount ?? 0,

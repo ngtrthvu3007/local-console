@@ -10,7 +10,8 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { NetworkFields } from "../components/NetworkFields.tsx";
 import { TaskDefinitionFields } from "../components/TaskDefinitionFields.tsx";
 import {
-  DESIRED_COUNT,
+  CREATE_SERVICE_DEFAULTS,
+  LONG_RUNNING_SERVICE_NOTE,
   RESOURCE_NAME_RULE,
   serviceSchema,
   ecsRoutes,
@@ -29,9 +30,7 @@ export function CreateService() {
     name: "",
     family: "",
     revision: "",
-    desiredCount: String(DESIRED_COUNT.default),
-    subnets: [],
-    securityGroups: [],
+    ...CREATE_SERVICE_DEFAULTS,
   });
 
   useBreadcrumbs([
@@ -72,7 +71,7 @@ export function CreateService() {
             <TaskDefinitionFields
               control={form.control}
               names={DEFINITION_NAMES}
-              description='The service replaces any task that stops. The sample task definition exits at once, so use a long-running command.'
+              description={LONG_RUNNING_SERVICE_NOTE}
             />
             <FormInput control={form.control} name='desiredCount' label='Desired tasks' />
           </SpaceBetween>

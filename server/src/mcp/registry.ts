@@ -6,6 +6,7 @@ import { COGNITO_TOOLS } from "./tools/cognito.ts";
 import { DOCDB_TOOLS } from "./tools/docdb.ts";
 import { DYNAMODB_TOOLS } from "./tools/dynamodb.ts";
 import { EC2_TOOLS } from "./tools/ec2.ts";
+import { ECS_TOOLS } from "./tools/ecs.ts";
 import { ELASTICACHE_TOOLS } from "./tools/elasticache.ts";
 import { EVENTBRIDGE_TOOLS } from "./tools/eventbridge.ts";
 import { FLOCI_TOOLS, RESET_TOOLS } from "./tools/floci.ts";
@@ -47,6 +48,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   EVENTBRIDGE_TOOLS,
   APIGATEWAY_TOOLS,
   COGNITO_TOOLS,
+  ECS_TOOLS,
   ELASTICACHE_TOOLS,
 ];
 
