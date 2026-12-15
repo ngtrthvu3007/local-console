@@ -18,12 +18,12 @@ function clients({ resources = [], routes = [] }: { resources?: unknown[]; route
   };
   vi.spyOn(v1, "send").mockImplementation(reply as never);
   vi.spyOn(v2, "send").mockImplementation(reply as never);
-  return { v1, v2, sent };
+  return { v1, v2, region: "us-east-1", sent };
 }
 
 describe("authorizerUsers", () => {
   it("names the REST methods that use each authorizer", async () => {
-    const { v1, v2 } = clients({
+    const gateway = clients({
       resources: [
         { path: "/", resourceMethods: { GET: { httpMethod: "GET", authorizerId: "a1" } } },
         {
@@ -36,13 +36,13 @@ describe("authorizerUsers", () => {
       ],
     });
 
-    await expect(authorizerUsers(v1, v2, REST_API)).resolves.toEqual({
+    await expect(authorizerUsers(gateway, REST_API)).resolves.toEqual({
       a1: ["GET /", "GET /items"],
     });
   });
 
   it("names the HTTP and WebSocket routes that use each authorizer", async () => {
-    const { v1, v2 } = clients({
+    const gateway = clients({
       routes: [
         { RouteKey: "GET /items", AuthorizerId: "a2" },
         { RouteKey: "$connect", AuthorizerId: "a3" },
@@ -50,7 +50,7 @@ describe("authorizerUsers", () => {
       ],
     });
 
-    await expect(authorizerUsers(v1, v2, HTTP_API)).resolves.toEqual({
+    await expect(authorizerUsers(gateway, HTTP_API)).resolves.toEqual({
       a2: ["GET /items"],
       a3: ["$connect"],
     });
@@ -59,20 +59,20 @@ describe("authorizerUsers", () => {
 
 describe("deleteAuthorizer", () => {
   it("refuses an authorizer a method still uses, without deleting it", async () => {
-    const { v1, v2, sent } = clients({
+    const { sent, ...gateway } = clients({
       resources: [
         { path: "/items", resourceMethods: { GET: { httpMethod: "GET", authorizerId: "a1" } } },
       ],
     });
 
-    await expect(deleteAuthorizer(v1, v2, REST_API, "a1")).rejects.toThrow("Used by GET /items.");
+    await expect(deleteAuthorizer(gateway, REST_API, "a1")).rejects.toThrow("Used by GET /items.");
     expect(sent).not.toContain("DeleteAuthorizerCommand");
   });
 
   it("deletes an authorizer nothing uses", async () => {
-    const { v1, v2, sent } = clients({ routes: [{ RouteKey: "GET /items" }] });
+    const { sent, ...gateway } = clients({ routes: [{ RouteKey: "GET /items" }] });
 
-    await deleteAuthorizer(v1, v2, HTTP_API, "a2");
+    await deleteAuthorizer(gateway, HTTP_API, "a2");
 
     expect(sent).toContain("DeleteAuthorizerCommand");
   });

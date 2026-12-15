@@ -121,3 +121,17 @@ export function permissionStatementId(apiId: string, target: PermissionTarget) {
     .slice(0, STATEMENT_ID_MAX_LENGTH - hash.length - 1);
   return `${readable}-${hash}`;
 }
+
+/**
+ * Keeping the same function on edit skips the grant: a duplicate statement makes Lambda return 409,
+ * which the browser logs as console.error. `sameTarget = false` means the SourceArn changed
+ * (new route key), so grant again even for the same function.
+ */
+export const grantIfChanged = <T extends { grant: boolean; functionArn: string }>(
+  values: T,
+  currentArn = "",
+  sameTarget = true,
+) => ({
+  ...values,
+  grant: values.grant && (values.functionArn !== currentArn || !sameTarget),
+});

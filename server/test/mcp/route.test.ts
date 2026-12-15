@@ -266,6 +266,12 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     ]);
   });
 
+  it("keeps only apigateway_read_api with ?services=apigateway&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=apigateway&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["apigateway_read_api"]);
+  });
+
   it("keeps s3_presign_object out with read_only, since a PUT URL writes", async () => {
     const response = await modernRpc("tools/list", {}, "?services=s3&read_only=true");
     const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);

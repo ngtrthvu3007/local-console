@@ -1,3 +1,4 @@
+import { APIGATEWAY_SERVICE_ID } from "@localconsole/core/apigateway";
 import { CLOUDFORMATION_SERVICE_ID } from "@localconsole/core/cloudformation";
 import { DOCDB_SERVICE_ID } from "@localconsole/core/docdb";
 import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
@@ -55,6 +56,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [TERRAFORM_SERVICE_ID]: "s3",
   [EC2_SERVICE_ID]: "ec2",
   [EVENTBRIDGE_SERVICE_ID]: "events",
+  [APIGATEWAY_SERVICE_ID]: "apigateway",
 };
 
 /** Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that. */

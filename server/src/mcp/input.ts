@@ -34,6 +34,8 @@ export function jsonOfToken(token: string): string {
   return json;
 }
 
+export const nameOf = (what: string) => z.string().trim().min(1, `Enter a ${what}.`);
+
 export const sentFields = <T extends object>(changes: T): Partial<T> =>
   Object.fromEntries(
     Object.entries(changes).filter(([, value]) => value !== undefined),

@@ -7,6 +7,15 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import {
+  AdminCreateUserCommand,
+  AdminSetUserPasswordCommand,
+  CognitoIdentityProviderClient,
+  CreateUserPoolClientCommand,
+  CreateUserPoolCommand,
+  DeleteUserPoolCommand,
+  InitiateAuthCommand,
+} from "@aws-sdk/client-cognito-identity-provider";
 import { GetQueueAttributesCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { DeleteEmailIdentityCommand, SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
 import {
@@ -53,6 +62,13 @@ import {
   DEFAULT_BUS_DELETE_MESSAGE,
   SELF_TARGET_MESSAGE,
 } from "@localconsole/core/eventbridge";
+import {
+  AUTHORIZER_TYPE_LOCKED,
+  authorizerTypesMessage,
+  CONNECT_ONLY_AUTHORIZER,
+  HAS_CHILDREN_REASON,
+  TWO_WAY_LOCKED,
+} from "@localconsole/core/apigateway";
 import { ALREADY_TRIGGERED } from "@localconsole/core/lambda";
 import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
 import { lockKeyOf } from "@localconsole/core/terraform";
@@ -108,6 +124,22 @@ const SECRETS_QUERY = "?services=secretsmanager";
 const RDS_QUERY = "?services=rds";
 const KINESIS_QUERY = "?services=kinesis,lambda";
 const KMS_QUERY = "?services=kms";
+const APIGATEWAY_QUERY = "?services=apigateway";
+const LAMBDA_REPLY = "from-mcp-apigw";
+const POOL_PASSWORD = "Passw0rd!Passw0rd!";
+const ALLOW_TOKEN = "allow";
+const AUTHORIZER_SOURCE = `export const handler = async (event) => ({
+  principalId: "user",
+  policyDocument: {
+    Version: "2012-10-17",
+    Statement: [{
+      Action: "execute-api:Invoke",
+      Effect: event.authorizationToken === "${ALLOW_TOKEN}" ? "Allow" : "Deny",
+      Resource: event.methodArn,
+    }],
+  },
+});`;
+const UNAUTHORIZED = 401;
 const EVENTBRIDGE_QUERY = "?services=eventbridge,sqs";
 const NO_DELIVERY_WAIT_MS = 3_000;
 const SCHEDULE_DELIVERY_TIMEOUT_MS = 120_000;
@@ -3478,5 +3510,310 @@ describe("EventBridge", () => {
     expect((await eb("eventbridge_read_schedule", { method: "list", group })).items).toHaveLength(
       0,
     );
+  });
+});
+
+describe("API Gateway", () => {
+  const functionName = uniqueName("mcp-apigw");
+  const authorizerFunction = uniqueName("mcp-apigw");
+  const poolIds: string[] = [];
+  const restName = uniqueName("mcp-apigw");
+  const httpName = uniqueName("mcp-apigw");
+  const apiIds: string[] = [];
+  const apigw = (name: string, args: object = {}) => data(name, args, APIGATEWAY_QUERY);
+  const failing = (name: string, args: object = {}) => call(name, args, APIGATEWAY_QUERY);
+  let lambda: LambdaClient;
+  let cognito: CognitoIdentityProviderClient;
+
+  const poolWithToken = async () => {
+    const { UserPool } = await cognito.send(
+      new CreateUserPoolCommand({ PoolName: uniqueName("mcp-apigw-pool") }),
+    );
+    const poolId = UserPool!.Id!;
+    poolIds.push(poolId);
+    const { UserPoolClient } = await cognito.send(
+      new CreateUserPoolClientCommand({
+        UserPoolId: poolId,
+        ClientName: uniqueName("client"),
+        ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
+      }),
+    );
+    const username = uniqueName("user");
+    await cognito.send(
+      new AdminCreateUserCommand({
+        UserPoolId: poolId,
+        Username: username,
+        TemporaryPassword: POOL_PASSWORD,
+        MessageAction: "SUPPRESS",
+      }),
+    );
+    await cognito.send(
+      new AdminSetUserPasswordCommand({
+        UserPoolId: poolId,
+        Username: username,
+        Password: POOL_PASSWORD,
+        Permanent: true,
+      }),
+    );
+    const { AuthenticationResult } = await cognito.send(
+      new InitiateAuthCommand({
+        ClientId: UserPoolClient!.ClientId,
+        AuthFlow: "USER_PASSWORD_AUTH",
+        AuthParameters: { USERNAME: username, PASSWORD: POOL_PASSWORD },
+      }),
+    );
+
+    return { poolId, token: AuthenticationResult!.IdToken! };
+  };
+
+  beforeAll(async () => {
+    lambda = new LambdaClient(viaConsole(region));
+    cognito = new CognitoIdentityProviderClient(viaConsole(region));
+    await createTestFunction(lambda, {
+      name: authorizerFunction,
+      source: AUTHORIZER_SOURCE,
+      timeout: FUNCTION_TIMEOUT_SECONDS,
+    });
+    await createTestFunction(lambda, {
+      name: functionName,
+      source: `export const handler = async () => ({ statusCode: 200, body: "${LAMBDA_REPLY}" });`,
+      timeout: FUNCTION_TIMEOUT_SECONDS,
+    });
+  });
+
+  afterAll(async () => {
+    for (const api of apiIds) await call("apigateway_delete_api", { api }, APIGATEWAY_QUERY);
+    for (const name of [functionName, authorizerFunction])
+      await lambda.send(new DeleteFunctionCommand({ FunctionName: name })).catch(() => {});
+    for (const poolId of poolIds)
+      await cognito.send(new DeleteUserPoolCommand({ UserPoolId: poolId })).catch(() => {});
+  });
+
+  it("builds and tests a REST API: resource, method, stage, test, edit, delete", async () => {
+    const created = await apigw("apigateway_create_api", { type: "REST", name: restName });
+    const api = created.api as string;
+    apiIds.push(api);
+    expect(created).toMatchObject({ type: "REST" });
+
+    const root = (await apigw("apigateway_read_api", { method: "resources", api })).items[0]
+      .resource;
+    const items = await apigw("apigateway_create_resource", {
+      api,
+      parent: root,
+      pathPart: "items",
+    });
+    expect(items.path).toBe("/items");
+    const child = await apigw("apigateway_create_resource", {
+      api,
+      parent: items.resource,
+      pathPart: "{id}",
+    });
+    expect(child.path).toBe("/items/{id}");
+
+    const put = { api, resource: items.resource, httpMethod: "GET", function: functionName };
+    expect(await apigw("apigateway_put_method", put)).toMatchObject({ created: true });
+    expect(await apigw("apigateway_create_stage", { api, stage: "dev" })).toMatchObject({
+      stage: "dev",
+      invokeUrl: expect.stringContaining(api),
+    });
+
+    const test = await apigw("apigateway_test_method", {
+      api,
+      resource: items.resource,
+      httpMethod: "GET",
+    });
+    expect(test).toMatchObject({ status: 200, body: LAMBDA_REPLY, stage: "dev" });
+    expect(test.logsUrl).toContain(functionName);
+
+    const again = await apigw("apigateway_put_method", put);
+    expect(again).toMatchObject({ created: false });
+    expect(again).not.toHaveProperty("failures");
+
+    const refused = await failing("apigateway_delete_resource", { api, resource: items.resource });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain(HAS_CHILDREN_REASON);
+
+    expect(await apigw("apigateway_delete_api", { api })).toMatchObject({ deleted: api });
+  });
+
+  it("quick-creates an HTTP API that answers on its invoke URL", async () => {
+    const created = await apigw("apigateway_create_api", {
+      type: "HTTP",
+      name: httpName,
+      function: functionName,
+    });
+    const api = created.api as string;
+    apiIds.push(api);
+
+    const { invokeUrl } = (await apigw("apigateway_read_api", { method: "stages", api })).items[0];
+    const response = await fetch(invokeUrl);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(LAMBDA_REPLY);
+  });
+
+  it("HTTP routes: create, edit only the authorization, refuse a TOKEN authorizer, delete", async () => {
+    const created = await apigw("apigateway_create_api", { type: "HTTP", name: httpName });
+    const api = created.api as string;
+    apiIds.push(api);
+
+    const route = await apigw("apigateway_create_route", {
+      api,
+      method: "GET",
+      path: "/items/{id}",
+      function: functionName,
+    });
+    expect(route).toMatchObject({ routeKey: "GET /items/{id}" });
+
+    const edited = await apigw("apigateway_update_route", {
+      api,
+      route: route.route,
+      authorization: "AWS_IAM",
+    });
+    expect(edited).toMatchObject({ route: route.route, routeKey: "GET /items/{id}" });
+    expect(edited).not.toHaveProperty("failures");
+    expect((await apigw("apigateway_read_api", { method: "routes", api })).items).toEqual([
+      expect.objectContaining({
+        route: route.route,
+        integration: "lambda",
+        authorization: "AWS_IAM",
+      }),
+    ]);
+
+    const refused = await failing("apigateway_create_authorizer", {
+      api,
+      name: "token",
+      type: "TOKEN",
+      function: authorizerFunction,
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain(authorizerTypesMessage("HTTP"));
+
+    expect(await apigw("apigateway_delete_route", { api, route: route.route })).toMatchObject({
+      deleted: route.route,
+    });
+    expect((await apigw("apigateway_read_api", { method: "routes", api })).items).toHaveLength(0);
+    expect(await apigw("apigateway_delete_api", { api })).toMatchObject({ deleted: api });
+  });
+
+  it("REST authorizers: TOKEN and Cognito on a method, user pool swap, type locked", async () => {
+    const api = (await apigw("apigateway_create_api", { type: "REST", name: restName }))
+      .api as string;
+    apiIds.push(api);
+    const root = (await apigw("apigateway_read_api", { method: "resources", api })).items[0]
+      .resource;
+    const { resource, path } = await apigw("apigateway_create_resource", {
+      api,
+      parent: root,
+      pathPart: "items",
+    });
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      function: functionName,
+    });
+    await apigw("apigateway_create_stage", { api, stage: "dev" });
+    const useAuthorization = (authorization: string) =>
+      apigw("apigateway_put_method", { api, resource, httpMethod: "GET", authorization });
+    const status = async (token?: string) =>
+      (
+        await apigw("apigateway_test_method", {
+          api,
+          resource,
+          httpMethod: "GET",
+          ...(token && { headers: { Authorization: token } }),
+        })
+      ).status;
+
+    const tokenAuthorizer = await apigw("apigateway_create_authorizer", {
+      api,
+      name: "token",
+      type: "TOKEN",
+      function: authorizerFunction,
+    });
+    expect(await useAuthorization(tokenAuthorizer.authorizer as string)).toMatchObject({
+      created: false,
+    });
+    expect(await status()).toBe(UNAUTHORIZED);
+    expect(await status(ALLOW_TOKEN)).toBe(200);
+
+    const inUse = await failing("apigateway_delete_authorizer", {
+      api,
+      authorizer: tokenAuthorizer.authorizer,
+    });
+    expect(inUse.isError).toBe(true);
+    expect(inUse.content[0].text).toContain(`Used by GET ${path}`);
+
+    const first = await poolWithToken();
+    const second = await poolWithToken();
+    const cognitoAuthorizer = (
+      await apigw("apigateway_create_authorizer", {
+        api,
+        name: "pool",
+        type: "COGNITO_USER_POOLS",
+        userPool: first.poolId,
+      })
+    ).authorizer as string;
+    await useAuthorization(cognitoAuthorizer);
+    expect(await status(first.token)).toBe(200);
+
+    await apigw("apigateway_update_authorizer", {
+      api,
+      authorizer: cognitoAuthorizer,
+      userPool: second.poolId,
+    });
+    expect(await status(second.token)).toBe(200);
+    expect(await status(first.token)).toBe(UNAUTHORIZED);
+
+    const locked = await failing("apigateway_update_authorizer", {
+      api,
+      authorizer: cognitoAuthorizer,
+      type: "TOKEN",
+      function: authorizerFunction,
+    });
+    expect(locked.isError).toBe(true);
+    expect(locked.content[0].text).toContain(AUTHORIZER_TYPE_LOCKED);
+
+    expect(
+      await apigw("apigateway_delete_authorizer", { api, authorizer: tokenAuthorizer.authorizer }),
+    ).toMatchObject({ deleted: tokenAuthorizer.authorizer });
+    expect(await apigw("apigateway_delete_api", { api })).toMatchObject({ deleted: api });
+  });
+
+  it("WebSocket routes: two-way stays on, only $connect takes an authorizer", async () => {
+    const created = await apigw("apigateway_create_api", { type: "WebSocket", name: httpName });
+    const api = created.api as string;
+    apiIds.push(api);
+
+    const route = await apigw("apigateway_create_route", {
+      api,
+      routeKey: "$default",
+      function: functionName,
+      twoWay: true,
+    });
+    const stuck = await failing("apigateway_update_route", {
+      api,
+      route: route.route,
+      twoWay: false,
+    });
+    expect(stuck.isError).toBe(true);
+    expect(stuck.content[0].text).toContain(TWO_WAY_LOCKED);
+
+    const authorizer = await apigw("apigateway_create_authorizer", {
+      api,
+      name: "request",
+      type: "REQUEST",
+      function: authorizerFunction,
+    });
+    const refused = await failing("apigateway_create_route", {
+      api,
+      routeKey: "$disconnect",
+      function: functionName,
+      authorization: authorizer.authorizer,
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain(CONNECT_ONLY_AUTHORIZER);
+
+    expect(await apigw("apigateway_delete_api", { api })).toMatchObject({ deleted: api });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { grantIfChanged } from "../../../src/services/apigateway/grants.ts";
+import { grantIfChanged } from "#services/apigateway/lambdaPermissions.ts";
 
 const values = { grant: true, functionArn: "fn-a" };
 
@@ -12,8 +12,7 @@ describe("grantIfChanged", () => {
     expect(grantIfChanged(values, "fn-a").grant).toBe(false);
   });
 
-  // A route's SourceArn contains the route key: changing the key invalidates the old grant
-  it("grants again when the route key changes", () => {
+  it("grants again when the route key changes, as the SourceArn contains it", () => {
     expect(grantIfChanged(values, "fn-a", false).grant).toBe(true);
   });
 

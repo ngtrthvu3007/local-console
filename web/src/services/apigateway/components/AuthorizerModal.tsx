@@ -8,59 +8,26 @@ import {
   API_TYPES,
   AUTHORIZER_TYPES,
   AUTHORIZER_TYPES_BY_API,
-  DEFAULT_IDENTITY_HEADER,
-  IDENTITY_SEPARATOR,
   LOCAL_ISSUER_POPOVER,
   ACCESS_TOKEN_NOTE,
+  authorizerFormDefaults,
+  authorizerFormOf,
   authorizerSchema,
   authorizerTypeLabel,
-  cognitoPoolIdOfProviderArn,
-  functionArnOfUri,
-  identityNamesOf,
   isLambdaAuthorizer,
   readsOneSource,
   type ApiType,
   type ApiVersion,
-  type AuthorizerForm,
   type AuthorizerRow,
 } from "@localconsole/core/apigateway";
 import { useUserPools } from "../../cognito/hooks/usePools.ts";
 import { useSaveAuthorizer } from "../hooks/useApiDetail.ts";
-import { grantIfChanged } from "../grants.ts";
 import { LambdaFunctionFields } from "./LambdaFunctionFields.tsx";
 
 const IDENTITY_KIND_ITEMS = [
   { value: "header", label: "Header" },
   { value: "querystring", label: "Query string" },
 ];
-
-function initialValues(apiType: ApiType, current?: AuthorizerRow): AuthorizerForm {
-  if (!current) {
-    return {
-      name: "",
-      type: AUTHORIZER_TYPES_BY_API[apiType][0],
-      functionArn: "",
-      grant: true,
-      poolId: "",
-      issuer: "",
-      audience: "",
-      identityKind: "header",
-      identityNames: DEFAULT_IDENTITY_HEADER,
-    };
-  }
-  const { kind, names } = identityNamesOf(current.identitySource);
-  return {
-    name: current.name,
-    type: current.type,
-    functionArn: functionArnOfUri(current.target) ?? "",
-    grant: true,
-    poolId: cognitoPoolIdOfProviderArn(current.providerArns?.[0] ?? ""),
-    issuer: current.issuer ?? "",
-    audience: (current.audience ?? []).join(IDENTITY_SEPARATOR),
-    identityKind: kind,
-    identityNames: names.join(IDENTITY_SEPARATOR),
-  };
-}
 
 interface Props {
   version: ApiVersion;
@@ -75,8 +42,8 @@ export function AuthorizerModal(props: Props) {
   const { version, apiId, apiType, existingNames, current, onDismiss } = props;
   const saveAuthorizer = useSaveAuthorizer(version, apiId, apiType);
   const others = existingNames.filter((name) => name !== current?.name);
-  const initial = initialValues(apiType, current);
-  const form = useZodForm(authorizerSchema(others), initial);
+  const initial = current ? authorizerFormOf(current) : authorizerFormDefaults(apiType);
+  const form = useZodForm(authorizerSchema(others, apiType), initial);
   const [type, identityKind] = useWatch({ control: form.control, name: ["type", "identityKind"] });
   const pools = useUserPools();
 
@@ -90,7 +57,7 @@ export function AuthorizerModal(props: Props) {
 
   const submit = form.handleSubmit((values) =>
     saveAuthorizer.mutate(
-      { current, values: grantIfChanged(values, initial.functionArn) },
+      { current, values },
       notifyBulkOutcome({
         success: () => `${current ? "Saved" : "Created"} authorizer ${values.name}`,
         errorHeader: `Couldn't save authorizer ${values.name}`,

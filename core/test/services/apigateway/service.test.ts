@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { APIGatewayClient } from "@aws-sdk/client-api-gateway";
+import { APIGatewayClient, type Method } from "@aws-sdk/client-api-gateway";
 import { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
 import { LambdaClient } from "@aws-sdk/client-lambda";
 import { API_TYPES, type AuthorizerRow } from "#services/apigateway/apis.ts";
 import { cognitoPoolArn } from "#services/apigateway/authorizers.ts";
-import { AUTHORIZER_TYPES } from "#services/apigateway/constants.ts";
+import { AUTHORIZER_TYPE_LOCKED, AUTHORIZER_TYPES } from "#services/apigateway/constants.ts";
+import { lambdaInvocationUri } from "#services/apigateway/integration.ts";
 import { API_VERSIONS } from "#services/apigateway/paths.ts";
-import type { ApiValues, AuthorizerValues } from "#services/apigateway/schemas.ts";
+import type { ApiValues, AuthorizerValues, MethodValues } from "#services/apigateway/schemas.ts";
 import { createApiGatewayService } from "#services/apigateway/service.ts";
 import { createLambdaPermissionService } from "#services/lambda/service.ts";
 
@@ -110,5 +111,61 @@ describe("updateAuthorizer", () => {
         { op: "remove", path: "/providerARNs", value: POOL_A },
       ),
     );
+  });
+});
+
+describe("saveMethod", () => {
+  const VALUES: MethodValues = {
+    httpMethod: "GET",
+    integration: "lambda",
+    functionArn: FUNCTION_ARN,
+    grant: true,
+    url: "",
+    authorization: "NONE",
+  };
+  const EXISTING: Method = {
+    httpMethod: "GET",
+    methodIntegration: { type: "AWS_PROXY", uri: lambdaInvocationUri(REGION, FUNCTION_ARN) },
+  };
+  const RESOURCE = { id: "r1", path: "/items" };
+
+  it("grants a new method", async () => {
+    const { apigateway, lambdaSpy } = service(() => Promise.resolve({}));
+    await apigateway.saveMethod("a1", RESOURCE, VALUES);
+    expect(lambdaSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the grant when the method keeps its function", async () => {
+    const { apigateway, lambdaSpy } = service(() => Promise.resolve({}));
+    await expect(apigateway.saveMethod("a1", RESOURCE, VALUES, EXISTING)).resolves.toEqual({
+      failures: [],
+    });
+    expect(lambdaSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateAuthorizer type", () => {
+  it("refuses a new type", async () => {
+    const { apigateway, v1Spy } = service(() => Promise.resolve({}));
+    const current: AuthorizerRow = {
+      id: "a1",
+      name: "users",
+      type: AUTHORIZER_TYPES.cognito,
+      identitySource: "method.request.header.Authorization",
+    };
+    await expect(
+      apigateway.updateAuthorizer(REST_API, API_TYPES.rest, current, {
+        name: "users",
+        type: AUTHORIZER_TYPES.token,
+        functionArn: FUNCTION_ARN,
+        grant: false,
+        poolId: "",
+        issuer: "",
+        audience: [],
+        identityKind: "header",
+        identityNames: ["Authorization"],
+      }),
+    ).rejects.toThrow(AUTHORIZER_TYPE_LOCKED);
+    expect(v1Spy).not.toHaveBeenCalled();
   });
 });
