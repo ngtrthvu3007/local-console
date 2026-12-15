@@ -1,38 +1,53 @@
 import { describe, expect, it } from "vitest";
 import type { DistributionConfig, Origin } from "@aws-sdk/client-cloudfront";
 import {
+  alreadyFirst,
+  alreadyLast,
   DEFAULT_BEHAVIOR_LABEL,
+  DEFAULT_BEHAVIOR_LAST,
+  DEFAULT_BEHAVIOR_LOCKED,
   DEFAULT_BEHAVIOR_PATH,
+  LEGACY_CACHE,
   LOCAL_HOST_SUFFIX,
   MANAGED_ALL_VIEWER_EXCEPT_HOST_HEADER_ID,
   MANAGED_CACHING_DISABLED_ID,
   MANAGED_CACHING_OPTIMIZED_ID,
   ORIGIN_PORTS,
   ORIGIN_PROTOCOLS,
+  ORIGIN_TYPE_LOCKED,
   ORIGIN_TYPES,
   SPA_ERROR_CODES,
   SPA_RESPONSE_CODE,
   VIEWER_PROTOCOL_POLICY,
 } from "#services/cloudfront/constants.ts";
 import {
+  behaviorPolicyNames,
   behaviorsOf,
   behaviorsUsing,
   bucketOfOriginDomain,
+  defaultOriginId,
   distributionsServing,
   errorResponsesOf,
+  firstOriginId,
+  hasFunctions,
   isSpa,
   localUrl,
   moveBehavior,
   newDistributionConfig,
+  originFormOf,
   originFromForm,
   originTypeOf,
   originsOf,
+  otherBehaviorPaths,
+  otherOriginIds,
   portOf,
   protocolOf,
   s3OriginDomain,
+  settingsFormOf,
   withBehavior,
   withEnabled,
   withOrigin,
+  withProtocolPort,
   withoutBehavior,
   withoutOrigin,
   withSettings,
@@ -57,7 +72,8 @@ const EMPTY: DistributionConfig = {
 const NO_CODE = { ErrorCode: undefined, ResponsePagePath: "/x.html" };
 
 const missing = (kind: string, name: string) =>
-  `${kind} ${name} no longer exists. Refresh the page.`;
+  `${kind} ${name} doesn't exist in this distribution.`;
+const WITH_ORIGINS: DistributionConfig = { ...EMPTY, Origins: fixture.Origins };
 const spaResponse = (ErrorCode: number, root = ROOT) => ({
   ErrorCode,
   ResponsePagePath: `/${root}`,
@@ -413,11 +429,13 @@ describe("originFromForm", () => {
   });
 
   it("uses the regional domain when the bucket changes or the current origin has no domain", () => {
-    const other = { Id: "site", DomainName: "other.s3.amazonaws.com" };
+    const S3OriginConfig = { OriginAccessIdentity: "" };
+    const other = { Id: "site", DomainName: "other.s3.amazonaws.com", S3OriginConfig };
     expect(originFromForm(s3Form, REGION, other).DomainName).toBe(SITE);
-    expect(originFromForm(s3Form, REGION, { Id: "site", DomainName: undefined }).DomainName).toBe(
-      SITE,
-    );
+    expect(
+      originFromForm(s3Form, REGION, { Id: "site", DomainName: undefined, S3OriginConfig })
+        .DomainName,
+    ).toBe(SITE);
   });
 
   it("creates an HTTPS custom origin with the default HTTP port", () => {
@@ -475,17 +493,29 @@ describe("originFromForm", () => {
     expect(originFromForm(http, REGION, noPolicy).CustomOriginConfig?.OriginProtocolPolicy).toBe(
       ORIGIN_PROTOCOLS.http,
     );
-    expect(originFromForm(customForm, REGION, siteOrigin).CustomOriginConfig).toEqual({
+    expect(
+      originFromForm(customForm, REGION, { Id: API, DomainName: "x" }).CustomOriginConfig,
+    ).toEqual({
       OriginProtocolPolicy: ORIGIN_PROTOCOLS.https,
       HTTPPort: ORIGIN_PORTS[ORIGIN_PROTOCOLS.http],
       HTTPSPort: 8443,
     });
   });
+
+  it("fails when the edit changes the origin type", () => {
+    expect(() => originFromForm(customForm, REGION, siteOrigin)).toThrow(ORIGIN_TYPE_LOCKED);
+    expect(() => originFromForm(s3Form, REGION, apiOrigin)).toThrow(ORIGIN_TYPE_LOCKED);
+  });
 });
 
 describe("withoutOrigin", () => {
   it("removes the origin and updates Quantity", () => {
-    expect(withoutOrigin(fixture, API).Origins).toEqual({ Quantity: 1, Items: [siteOrigin] });
+    const unused = withoutBehavior(fixture, apiBehavior.PathPattern);
+    expect(withoutOrigin(unused, API).Origins).toEqual({ Quantity: 1, Items: [siteOrigin] });
+  });
+
+  it("fails while behaviors use the origin, naming them", () => {
+    expect(() => withoutOrigin(fixture, API)).toThrow(`Used by ${apiBehavior.PathPattern}.`);
   });
 
   it("fails when the origin is gone", () => {
@@ -508,7 +538,7 @@ describe("withBehavior", () => {
   });
 
   it("creates a default behavior when the config has none", () => {
-    const next = withBehavior(EMPTY, {
+    const next = withBehavior(WITH_ORIGINS, {
       originalPath: DEFAULT_BEHAVIOR_PATH,
       path: DEFAULT_BEHAVIOR_PATH,
       originId: API,
@@ -531,7 +561,7 @@ describe("withBehavior", () => {
     });
   });
 
-  it("adds a behavior with the caching policy for an S3 or unknown origin", () => {
+  it("adds a behavior with the caching policy for an S3 origin, also as the first one", () => {
     const expected = (originId: string) => ({
       PathPattern: "/new/*",
       TargetOriginId: originId,
@@ -542,10 +572,11 @@ describe("withBehavior", () => {
       withBehavior(fixture, { path: "/new/*", originId: SITE }).CacheBehaviors?.Items?.[2],
     ).toEqual(expected(SITE));
     expect(
-      withBehavior(EMPTY, { originalPath: "", path: "/new/*", originId: "gone" }).CacheBehaviors,
+      withBehavior(WITH_ORIGINS, { originalPath: "", path: "/new/*", originId: SITE })
+        .CacheBehaviors,
     ).toEqual({
       Quantity: 1,
-      Items: [expected("gone")],
+      Items: [expected(SITE)],
     });
   });
 
@@ -566,6 +597,19 @@ describe("withBehavior", () => {
       withBehavior(fixture, { originalPath: "/gone/*", path: "/x/*", originId: API }),
     ).toThrow(missing("Behavior", "/gone/*"));
   });
+
+  it("fails when the origin is gone, also for the default behavior", () => {
+    expect(() => withBehavior(fixture, { path: "/x/*", originId: "gone" })).toThrow(
+      missing("Origin", "gone"),
+    );
+    expect(() =>
+      withBehavior(EMPTY, {
+        originalPath: DEFAULT_BEHAVIOR_PATH,
+        path: DEFAULT_BEHAVIOR_PATH,
+        originId: API,
+      }),
+    ).toThrow(missing("Origin", API));
+  });
 });
 
 describe("withoutBehavior", () => {
@@ -580,6 +624,10 @@ describe("withoutBehavior", () => {
     expect(() => withoutBehavior(fixture, "/gone/*")).toThrow(missing("Behavior", "/gone/*"));
     expect(() => withoutBehavior(EMPTY, "/gone/*")).toThrow(missing("Behavior", "/gone/*"));
   });
+
+  it("fails for the default behavior", () => {
+    expect(() => withoutBehavior(fixture, DEFAULT_BEHAVIOR_PATH)).toThrow(DEFAULT_BEHAVIOR_LOCKED);
+  });
 });
 
 describe("moveBehavior", () => {
@@ -589,13 +637,121 @@ describe("moveBehavior", () => {
     expect(paths(moveBehavior(fixture, assetsBehavior.PathPattern, -1))).toEqual(order);
   });
 
-  it("leaves the order alone at either end", () => {
-    expect(paths(moveBehavior(fixture, assetsBehavior.PathPattern, 1))).toEqual(paths(fixture));
-    expect(paths(moveBehavior(fixture, apiBehavior.PathPattern, -1))).toEqual(paths(fixture));
+  it("fails at either end and for the default behavior", () => {
+    expect(() => moveBehavior(fixture, assetsBehavior.PathPattern, 1)).toThrow(
+      alreadyLast(assetsBehavior.PathPattern),
+    );
+    expect(() => moveBehavior(fixture, apiBehavior.PathPattern, -1)).toThrow(
+      alreadyFirst(apiBehavior.PathPattern),
+    );
+    expect(() => moveBehavior(fixture, DEFAULT_BEHAVIOR_PATH, -1)).toThrow(DEFAULT_BEHAVIOR_LAST);
   });
 
   it("fails when the behavior is gone", () => {
     expect(() => moveBehavior(fixture, "/gone/*", 1)).toThrow(missing("Behavior", "/gone/*"));
+  });
+});
+
+describe("otherOriginIds / otherBehaviorPaths / firstOriginId", () => {
+  it("lists the other origin IDs and extra paths, leaving out the edited one", () => {
+    expect(otherOriginIds(fixture)).toEqual([SITE, API]);
+    expect(otherOriginIds(fixture, API)).toEqual([SITE]);
+    expect(otherBehaviorPaths(fixture)).toEqual([
+      apiBehavior.PathPattern,
+      assetsBehavior.PathPattern,
+    ]);
+    expect(otherBehaviorPaths(fixture, apiBehavior.PathPattern)).toEqual([
+      assetsBehavior.PathPattern,
+    ]);
+  });
+
+  it("picks the first origin, empty without origins", () => {
+    expect(firstOriginId(fixture)).toBe(SITE);
+    expect(firstOriginId(EMPTY)).toBe("");
+  });
+});
+
+describe("originFormOf / settingsFormOf", () => {
+  it("fills the origin form from an S3 and a custom origin", () => {
+    expect(originFormOf(siteOrigin)).toEqual({
+      type: ORIGIN_TYPES.s3,
+      bucket: BUCKET,
+      domain: SITE,
+      protocol: ORIGIN_PROTOCOLS.http,
+      port: String(ORIGIN_PORTS[ORIGIN_PROTOCOLS.http]),
+      path: "",
+      id: SITE,
+    });
+    expect(originFormOf(apiOrigin)).toMatchObject({
+      type: ORIGIN_TYPES.custom,
+      bucket: "",
+      domain: "api.example.com",
+      protocol: ORIGIN_PROTOCOLS.https,
+      port: "443",
+      path: "/v1",
+    });
+  });
+
+  it("fills the settings form from the config", () => {
+    expect(settingsFormOf(fixture)).toEqual({
+      description: "web app",
+      defaultRootObject: ROOT,
+      spa: false,
+    });
+    expect(settingsFormOf(EMPTY)).toEqual({ description: "", defaultRootObject: "", spa: false });
+  });
+});
+
+describe("defaultOriginId / withProtocolPort", () => {
+  it("names an origin after its S3 domain or its custom domain", () => {
+    expect(defaultOriginId({ type: ORIGIN_TYPES.s3, bucket: BUCKET, domain: "" }, REGION)).toBe(
+      SITE,
+    );
+    expect(defaultOriginId({ type: ORIGIN_TYPES.s3, bucket: "", domain: "x" }, REGION)).toBe("");
+    expect(defaultOriginId({ type: ORIGIN_TYPES.custom, bucket: "", domain: "x" }, REGION)).toBe(
+      "x",
+    );
+  });
+
+  it("gives a new protocol its port unless a port is sent", () => {
+    const form = originFormOf(apiOrigin);
+    expect(withProtocolPort(form, { protocol: ORIGIN_PROTOCOLS.http }).port).toBe(
+      String(ORIGIN_PORTS[ORIGIN_PROTOCOLS.http]),
+    );
+    expect(withProtocolPort(form, { protocol: ORIGIN_PROTOCOLS.http, port: "8080" }).port).toBe(
+      "8080",
+    );
+    expect(withProtocolPort(form, { path: "/v2" })).toEqual({ ...form, path: "/v2" });
+  });
+});
+
+describe("hasFunctions / behaviorPolicyNames", () => {
+  it("is true only with function associations", () => {
+    expect(hasFunctions(apiBehavior)).toBe(true);
+    expect(hasFunctions(assetsBehavior)).toBe(false);
+  });
+
+  it("names policies, falls back to the ID and marks legacy cache settings", () => {
+    const names = {
+      cache: new Map([[String(apiBehavior.CachePolicyId), "Managed-CachingDisabled"]]),
+      originRequest: new Map<string, string>(),
+      responseHeaders: new Map<string, string>(),
+    };
+    expect(behaviorPolicyNames(apiBehavior, names)).toEqual({
+      cachePolicy: "Managed-CachingDisabled",
+      originRequestPolicy: undefined,
+      responseHeadersPolicy: undefined,
+    });
+    expect(behaviorPolicyNames({ ...apiBehavior, OriginRequestPolicyId: "x" })).toMatchObject({
+      cachePolicy: apiBehavior.CachePolicyId,
+      originRequestPolicy: "x",
+    });
+    expect(
+      behaviorPolicyNames({
+        ...apiBehavior,
+        ForwardedValues: { QueryString: false, Cookies: undefined },
+      }).cachePolicy,
+    ).toBe(LEGACY_CACHE);
   });
 });
 

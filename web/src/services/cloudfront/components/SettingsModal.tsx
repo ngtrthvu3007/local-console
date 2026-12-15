@@ -6,15 +6,13 @@ import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_ROOT_OBJECT,
-  isSpa,
+  SPA_DESCRIPTION,
+  SPA_TEXT,
+  settingsFormOf,
   withSettings,
   settingsSchema,
 } from "@localconsole/core/cloudfront";
 import { useUpdateDistribution } from "../hooks/useDistributions.ts";
-
-export const SPA_TEXT = "Single-page app";
-export const SPA_DESCRIPTION =
-  "Serve the default root object with 200 for 403 and 404, so client-side routes load.";
 
 interface Props {
   id: string;
@@ -24,11 +22,7 @@ interface Props {
 
 export function SettingsModal({ id, config, onDismiss }: Props) {
   const update = useUpdateDistribution(id);
-  const form = useZodForm(settingsSchema, {
-    description: config.Comment ?? "",
-    defaultRootObject: config.DefaultRootObject ?? "",
-    spa: isSpa(config),
-  });
+  const form = useZodForm(settingsSchema, settingsFormOf(config));
 
   const submit = form.handleSubmit((settings) =>
     update.mutate(

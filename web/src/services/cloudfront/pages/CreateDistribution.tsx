@@ -13,9 +13,11 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { bucketOptions } from "@localconsole/core/s3";
 import { useBuckets } from "../../s3/hooks/useBuckets.ts";
 import { s3Routes } from "@localconsole/core/s3";
-import { SPA_DESCRIPTION, SPA_TEXT } from "../components/SettingsModal.tsx";
 import {
+  CREATE_DISTRIBUTION_DEFAULTS,
   DEFAULT_ROOT_OBJECT,
+  SPA_DESCRIPTION,
+  SPA_TEXT,
   newDistributionConfig,
   createDistributionSchema,
   SEARCH_PARAMS,
@@ -37,9 +39,7 @@ export function CreateDistribution() {
   const create = useCreateDistribution();
   const form = useZodForm(createDistributionSchema, {
     bucket: searchParams.get(SEARCH_PARAMS.bucket) ?? "",
-    defaultRootObject: DEFAULT_ROOT_OBJECT,
-    spa: false,
-    description: "",
+    ...CREATE_DISTRIBUTION_DEFAULTS,
   });
   const noBuckets = buckets.data?.length === 0;
 

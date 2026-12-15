@@ -7,15 +7,22 @@ import type {
   Origin,
 } from "@aws-sdk/client-cloudfront";
 import { moveAt } from "#shared/utils/array.ts";
+import { usedByText } from "#shared/utils/format.ts";
 import {
+  alreadyFirst,
+  alreadyLast,
   DEFAULT_BEHAVIOR_LABEL,
+  DEFAULT_BEHAVIOR_LAST,
+  DEFAULT_BEHAVIOR_LOCKED,
   DEFAULT_BEHAVIOR_PATH,
+  LEGACY_CACHE,
   LOCAL_HOST_SUFFIX,
   MANAGED_ALL_VIEWER_EXCEPT_HOST_HEADER_ID,
   MANAGED_CACHING_DISABLED_ID,
   MANAGED_CACHING_OPTIMIZED_ID,
   ORIGIN_PORTS,
   ORIGIN_PROTOCOLS,
+  ORIGIN_TYPE_LOCKED,
   ORIGIN_TYPES,
   SPA_ERROR_CODES,
   SPA_RESPONSE_CODE,
@@ -23,6 +30,8 @@ import {
   type OriginProtocol,
   type OriginType,
 } from "./constants.ts";
+import type { PolicyNames } from "./operations/policies.ts";
+import type { OriginForm } from "./schemas.ts";
 
 // CloudFront requires resending the whole config, so these helpers keep fields the console doesn't show
 // (OAC, headers, functions, ForwardedValues…) and change only the edited part
@@ -31,7 +40,7 @@ import {
 const listOf = <T>(items: T[]) => ({ Quantity: items.length, Items: items });
 
 const missing = (kind: string, name: string) =>
-  new Error(`${kind} ${name} no longer exists. Refresh the page.`);
+  new Error(`${kind} ${name} doesn't exist in this distribution.`);
 
 // Both S3 domain forms Floci serves from its own S3
 const S3_ORIGIN_DOMAIN = /^(.+)\.s3(?:\.[a-z0-9-]+)?\.amazonaws\.com$/;
@@ -182,6 +191,7 @@ export interface OriginInput {
 // On edit keep what the user didn't change: the global S3 domain for the same bucket, match-viewer while
 // HTTP is still chosen, the other protocol's port, S3OriginConfig (OAI)
 export function originFromForm(input: OriginInput, region: string, current?: Origin): Origin {
+  if (current && originTypeOf(current) !== input.type) throw new Error(ORIGIN_TYPE_LOCKED);
   const base = { Id: input.id, OriginPath: input.path };
 
   if (input.type === ORIGIN_TYPES.s3) {
@@ -213,6 +223,8 @@ export function originFromForm(input: OriginInput, region: string, current?: Ori
 export function withoutOrigin(config: DistributionConfig, id: string): DistributionConfig {
   const origins = originsOf(config);
   if (!origins.some((origin) => origin.Id === id)) throw missing("Origin", id);
+  const usedBy = usedByText(behaviorsUsing(config, id));
+  if (usedBy) throw new Error(usedBy);
   return { ...config, Origins: listOf(origins.filter((origin) => origin.Id !== id)) };
 }
 
@@ -240,6 +252,8 @@ export function withBehavior(
   config: DistributionConfig,
   { originalPath, path, originId }: BehaviorChange,
 ): DistributionConfig {
+  if (!originsOf(config).some((origin) => origin.Id === originId))
+    throw missing("Origin", originId);
   if (originalPath === DEFAULT_BEHAVIOR_PATH) {
     const fallback: DefaultCacheBehavior = config.DefaultCacheBehavior ?? {
       TargetOriginId: originId,
@@ -266,6 +280,7 @@ export function withBehavior(
 }
 
 export function withoutBehavior(config: DistributionConfig, path: string): DistributionConfig {
+  if (path === DEFAULT_BEHAVIOR_PATH) throw new Error(DEFAULT_BEHAVIOR_LOCKED);
   const behaviors = extraBehaviorsOf(config);
   if (!behaviors.some((behavior) => behavior.PathPattern === path)) throw missing("Behavior", path);
   return {
@@ -280,11 +295,72 @@ export function moveBehavior(
   path: string,
   offset: -1 | 1,
 ): DistributionConfig {
+  if (path === DEFAULT_BEHAVIOR_PATH) throw new Error(DEFAULT_BEHAVIOR_LAST);
   const behaviors = extraBehaviorsOf(config);
   const index = behaviors.findIndex((behavior) => behavior.PathPattern === path);
   if (index < 0) throw missing("Behavior", path);
+  if (index + offset < 0) throw new Error(alreadyFirst(path));
+  if (index + offset >= behaviors.length) throw new Error(alreadyLast(path));
   return { ...config, CacheBehaviors: listOf(moveAt(behaviors, index, offset)) };
 }
+
+export const otherOriginIds = (config: DistributionConfig, id?: string) =>
+  originsOf(config).flatMap(({ Id }) => (Id && Id !== id ? [Id] : []));
+
+export const otherBehaviorPaths = (config: DistributionConfig, path?: string) =>
+  behaviorsOf(config).flatMap(({ PathPattern }) =>
+    PathPattern && PathPattern !== DEFAULT_BEHAVIOR_PATH && PathPattern !== path
+      ? [PathPattern]
+      : [],
+  );
+
+export const firstOriginId = (config: DistributionConfig) => originsOf(config)[0]?.Id ?? "";
+
+export function originFormOf(origin: Origin): OriginForm {
+  const protocol = protocolOf(origin);
+  return {
+    type: originTypeOf(origin),
+    bucket: bucketOfOriginDomain(origin.DomainName ?? "") ?? "",
+    domain: origin.DomainName ?? "",
+    protocol,
+    port: String(portOf(origin, protocol)),
+    path: origin.OriginPath ?? "",
+    id: origin.Id ?? "",
+  };
+}
+
+export const settingsFormOf = (config: DistributionConfig): DistributionSettings => ({
+  description: config.Comment ?? "",
+  defaultRootObject: config.DefaultRootObject ?? "",
+  spa: isSpa(config),
+});
+
+/** Like the AWS console, a new origin is named after its domain. */
+export const defaultOriginId = (
+  { type, bucket, domain }: Pick<OriginForm, "type" | "bucket" | "domain">,
+  region: string,
+) => (type === ORIGIN_TYPES.s3 ? (bucket ? s3OriginDomain(bucket, region) : "") : domain);
+
+/** A new protocol sent without a port takes that protocol's port, as the form does while the port is untouched. */
+export const withProtocolPort = (form: OriginForm, sent: Partial<OriginForm>): OriginForm => ({
+  ...form,
+  ...sent,
+  ...(sent.protocol && sent.port === undefined && { port: String(ORIGIN_PORTS[sent.protocol]) }),
+});
+
+export const hasFunctions = (behavior: CacheBehavior) =>
+  Boolean(behavior.FunctionAssociations?.Quantity || behavior.LambdaFunctionAssociations?.Quantity);
+
+const policyName = (names: Map<string, string> | undefined, id?: string) =>
+  id ? (names?.get(id) ?? id) : undefined;
+
+export const behaviorPolicyNames = (behavior: CacheBehavior, names?: PolicyNames) => ({
+  cachePolicy: behavior.ForwardedValues
+    ? LEGACY_CACHE
+    : policyName(names?.cache, behavior.CachePolicyId),
+  originRequestPolicy: policyName(names?.originRequest, behavior.OriginRequestPolicyId),
+  responseHeadersPolicy: policyName(names?.responseHeaders, behavior.ResponseHeadersPolicyId),
+});
 
 export const withEnabled = (config: DistributionConfig, enabled: boolean): DistributionConfig => ({
   ...config,

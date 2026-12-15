@@ -25,5 +25,5 @@ export async function createInvalidation(
       },
     }),
   );
-  return Invalidation?.Id ?? "";
+  return { id: Invalidation?.Id ?? "", status: Invalidation?.Status ?? "" };
 }

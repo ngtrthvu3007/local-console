@@ -124,7 +124,9 @@ describe("cloudfront", () => {
     });
     expect(withoutBehavior(withApi, "/api/*").CacheBehaviors).toEqual({ Quantity: 0, Items: [] });
     expect(errorResponsesOf({ ...bare(), CustomErrorResponses: { Quantity: 0 } })).toEqual([]);
-    expect(withoutOrigin(fixture, "api").Origins).toMatchObject({ Quantity: 1 });
+    expect(withoutOrigin(withoutBehavior(fixture, "/api/*"), "api").Origins).toMatchObject({
+      Quantity: 1,
+    });
   });
 
   it("points SPA error pages at the new root object and keeps other codes", () => {
@@ -250,10 +252,10 @@ describe("cloudfront", () => {
     expect(behaviorsUsing(fixture, "api")).toEqual(["/api/*"]);
     expect(behaviorsUsing(fixture, SITE)).toEqual(["Default (*)", "/assets/*"]);
     expect(() => withoutBehavior(fixture, "/gone/*")).toThrow(
-      "Behavior /gone/* no longer exists. Refresh the page.",
+      "Behavior /gone/* doesn't exist in this distribution.",
     );
     expect(() => withOrigin(fixture, { Id: "gone", DomainName: "x" }, { replace: true })).toThrow(
-      "Origin gone no longer exists. Refresh the page.",
+      "Origin gone doesn't exist in this distribution.",
     );
   });
 

@@ -17,21 +17,18 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { bucketOptions } from "@localconsole/core/s3";
 import { useBuckets } from "../../s3/hooks/useBuckets.ts";
 import {
+  DOMAIN_DESCRIPTION,
+  ORIGIN_DEFAULTS,
   ORIGIN_PORTS,
   ORIGIN_PROTOCOL_LABELS,
-  ORIGIN_PROTOCOLS,
   ORIGIN_TYPES,
   type OriginProtocol,
-  bucketOfOriginDomain,
+  defaultOriginId,
+  originFormOf,
   originFromForm,
-  originTypeOf,
-  originsOf,
-  portOf,
-  protocolOf,
-  s3OriginDomain,
+  otherOriginIds,
   withOrigin,
   originSchema,
-  type OriginForm,
 } from "@localconsole/core/cloudfront";
 import { useUpdateDistribution } from "../hooks/useDistributions.ts";
 
@@ -48,36 +45,7 @@ const PROTOCOL_ITEMS = Object.entries(ORIGIN_PROTOCOL_LABELS).map(([value, label
   label,
 }));
 
-// Floci blocks private hosts unless allowed; S3 website endpoints go out to real AWS
-const DOMAIN_DESCRIPTION =
-  "An app on your machine: use host.docker.internal, and start Floci with FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS=host.docker.internal. For buckets in Floci, choose S3 bucket: a custom origin is fetched as is.";
-
 const isOriginProtocol = (value: string): value is OriginProtocol => value in ORIGIN_PORTS;
-
-function initialValues(origin?: Origin): OriginForm {
-  if (!origin) {
-    return {
-      type: ORIGIN_TYPES.s3,
-      bucket: "",
-      domain: "",
-      protocol: ORIGIN_PROTOCOLS.http,
-      port: String(ORIGIN_PORTS[ORIGIN_PROTOCOLS.http]),
-      path: "",
-      id: "",
-    };
-  }
-
-  const protocol = protocolOf(origin);
-  return {
-    type: originTypeOf(origin),
-    bucket: bucketOfOriginDomain(origin.DomainName ?? "") ?? "",
-    domain: origin.DomainName ?? "",
-    protocol,
-    port: String(portOf(origin, protocol)),
-    path: origin.OriginPath ?? "",
-    id: origin.Id ?? "",
-  };
-}
 
 interface Props {
   distributionId: string;
@@ -92,14 +60,15 @@ export function OriginModal({ distributionId, config, origin, onDismiss }: Props
   const buckets = useBuckets();
   const update = useUpdateDistribution(distributionId);
   const editing = Boolean(origin);
-  const otherIds = originsOf(config).flatMap(({ Id }) => (Id && Id !== origin?.Id ? [Id] : []));
-  const form = useZodForm(originSchema(otherIds), initialValues(origin));
+  const form = useZodForm(
+    originSchema(otherOriginIds(config, origin?.Id)),
+    origin ? originFormOf(origin) : ORIGIN_DEFAULTS,
+  );
   const [type, bucket, domain] = useWatch({
     control: form.control,
     name: ["type", "bucket", "domain"],
   });
-  const originDomain =
-    type === ORIGIN_TYPES.s3 ? (bucket ? s3OriginDomain(bucket, region) : "") : domain;
+  const originDomain = defaultOriginId({ type, bucket, domain }, region);
 
   useEffect(() => {
     if (!editing && !form.getFieldState("id").isDirty) form.setValue("id", originDomain);
