@@ -3,7 +3,6 @@ import {
   CreateAuthorizerCommand,
   DeleteAuthorizerCommand,
   UpdateAuthorizerCommand,
-  type APIGatewayClient,
   type PatchOperation,
 } from "@aws-sdk/client-api-gateway";
 import {
@@ -11,25 +10,27 @@ import {
   CreateAuthorizerCommand as CreateAuthorizerV2Command,
   DeleteAuthorizerCommand as DeleteAuthorizerV2Command,
   UpdateAuthorizerCommand as UpdateAuthorizerV2Command,
-  type ApiGatewayV2Client,
 } from "@aws-sdk/client-apigatewayv2";
 import { API_TYPES, type ApiType, type AuthorizerRow } from "#services/apigateway/apis.ts";
 import {
+  authorizationOf,
   cognitoPoolArn,
   identitySources,
   isLambdaAuthorizer,
 } from "#services/apigateway/authorizers.ts";
 import {
+  AUTHORIZER_TYPE_LOCKED,
   AUTHORIZER_TYPES,
   IDENTITY_LIST_SEPARATOR,
+  MISSING_AUTHORIZER,
   PAYLOAD_FORMAT_VERSIONS,
 } from "#services/apigateway/constants.ts";
 import { lambdaInvocationUri } from "#services/apigateway/integration.ts";
 import { API_VERSIONS } from "#services/apigateway/paths.ts";
 import type { AuthorizerValues } from "#services/apigateway/schemas.ts";
 import { usedByText } from "#shared/utils/format.ts";
-import { getRoutes, listResources } from "./apiDetail.ts";
-import type { ApiRef } from "./apis.ts";
+import { getRoutes, listAuthorizers, listResources } from "./apiDetail.ts";
+import type { ApiGatewayClients, ApiRef } from "./apis.ts";
 
 const REST_TYPES: readonly AuthorizerType[] = Object.values(AuthorizerType);
 const V2_TYPES: readonly AuthorizerTypeV2[] = Object.values(AuthorizerTypeV2);
@@ -48,10 +49,15 @@ function fieldsOf(region: string, apiType: ApiType, values: AuthorizerValues) {
   };
 }
 
+/** Turns a method / route form value (NONE, AWS_IAM or an authorizer ID) into what the API takes; a removed authorizer fails before anything is written. */
+export async function authorizationFor(clients: ApiGatewayClients, api: ApiRef, value: string) {
+  const authorization = authorizationOf(value, await listAuthorizers(clients, api));
+  if (!authorization) throw new Error(MISSING_AUTHORIZER);
+  return authorization;
+}
+
 export async function createAuthorizer(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
-  region: string,
+  { v1, v2, region }: ApiGatewayClients,
   { version, apiId }: ApiRef,
   apiType: ApiType,
   values: AuthorizerValues,
@@ -108,14 +114,14 @@ function restPatch(
 }
 
 export async function updateAuthorizer(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
-  region: string,
+  { v1, v2, region }: ApiGatewayClients,
   { version, apiId }: ApiRef,
   apiType: ApiType,
   current: AuthorizerRow,
   values: AuthorizerValues,
 ) {
+  if (values.type !== current.type) throw new Error(AUTHORIZER_TYPE_LOCKED);
+
   const fields = fieldsOf(region, apiType, values);
   if (version === API_VERSIONS.rest) {
     await v1.send(
@@ -140,20 +146,16 @@ export async function updateAuthorizer(
 }
 
 /** Method (`GET /items`) or route keys per authorizer ID: Floci deletes an authorizer still in use, and those calls then fail with 500. */
-export async function authorizerUsers(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
-  { version, apiId }: ApiRef,
-) {
+export async function authorizerUsers(clients: ApiGatewayClients, { version, apiId }: ApiRef) {
   const uses =
     version === API_VERSIONS.rest
-      ? (await listResources(v1, apiId)).flatMap((resource) =>
+      ? (await listResources(clients, apiId)).flatMap((resource) =>
           Object.values(resource.resourceMethods ?? {}).map((method) => ({
             id: method.authorizerId,
             user: `${method.httpMethod} ${resource.path}`,
           })),
         )
-      : (await getRoutes(v2, apiId)).map((route) => ({
+      : (await getRoutes(clients, apiId)).map((route) => ({
           id: route.AuthorizerId,
           user: route.RouteKey ?? "",
         }));
@@ -163,14 +165,14 @@ export async function authorizerUsers(
 }
 
 export async function deleteAuthorizer(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
+  clients: ApiGatewayClients,
   api: ApiRef,
   authorizerId: string,
 ) {
-  const reason = usedByText((await authorizerUsers(v1, v2, api))[authorizerId] ?? []);
+  const reason = usedByText((await authorizerUsers(clients, api))[authorizerId] ?? []);
   if (reason) throw new Error(reason);
 
+  const { v1, v2 } = clients;
   const { version, apiId } = api;
   if (version === API_VERSIONS.rest) {
     await v1.send(new DeleteAuthorizerCommand({ restApiId: apiId, authorizerId }));

@@ -17,62 +17,27 @@ import {
   AUTH_NONE,
   CONNECT_ROUTE,
   DEFAULT_KEY,
-  DEFAULT_METHOD,
   DISCONNECT_ROUTE,
   LOCKED_INTEGRATION,
-  MISSING_AUTHORIZER,
   METHOD_ORDER,
-  ROUTE_KEY_SEPARATOR,
+  ONE_WAY_ROUTES,
+  ROUTE_FORM_DEFAULTS,
+  ROUTE_KEY_HINT,
+  ROUTE_PATH_HINT,
   TWO_WAY_LABEL,
   TWO_WAY_LOCKED,
   SELECTION_EXPRESSION_REPLIES,
-  authorizationOf,
-  integrationFormOf,
+  routeFormOf,
   routeSchema,
   type ApiType,
-  type RouteForm,
   type RouteRow,
 } from "@localconsole/core/apigateway";
 import { useAuthorizers, useSaveRoute } from "../hooks/useApiDetail.ts";
-import { grantIfChanged } from "../grants.ts";
 import { LambdaFunctionFields } from "./LambdaFunctionFields.tsx";
-import { INTEGRATION_ITEMS, authorizationOptions, authorizationValue } from "./MethodModal.tsx";
+import { INTEGRATION_ITEMS, authorizationOptions } from "./MethodModal.tsx";
 
-const ROOT_PATH = "/";
 const METHOD_OPTIONS = METHOD_ORDER.map((name) => ({ value: name }));
 const WEBSOCKET_KEYS = [CONNECT_ROUTE, DISCONNECT_ROUTE, DEFAULT_KEY].map((value) => ({ value }));
-// $connect / $disconnect send nothing back to the client, so they can't be two-way
-const ONE_WAY_KEYS = [CONNECT_ROUTE, DISCONNECT_ROUTE];
-
-function initialValues(apiType: ApiType, route?: RouteRow): RouteForm {
-  const blank: RouteForm = {
-    method: DEFAULT_METHOD,
-    path: ROOT_PATH,
-    isDefault: false,
-    routeKey: "",
-    integration: "lambda",
-    functionArn: "",
-    grant: true,
-    url: "",
-    authorization: AUTH_NONE,
-    twoWay: true,
-  };
-  if (!route) return blank;
-
-  const [method, path = ""] = route.key.split(ROUTE_KEY_SEPARATOR);
-  const httpKey = apiType === API_TYPES.http && route.key !== DEFAULT_KEY;
-  return {
-    ...blank,
-    method: httpKey ? method : DEFAULT_METHOD,
-    path: httpKey ? path : ROOT_PATH,
-    isDefault: apiType === API_TYPES.http && route.key === DEFAULT_KEY,
-    routeKey: route.key,
-    // The WebSocket form only supports Lambda targets; lock IaC-created HTTP proxy routes like unknown types
-    ...integrationFormOf(route.integrationType, route.integrationUri, apiType === API_TYPES.http),
-    authorization: authorizationValue(route.authorizerId, route.authorizationType),
-    twoWay: route.twoWay,
-  };
-}
 
 interface Props {
   apiId: string;
@@ -86,36 +51,20 @@ export function RouteModal({ apiId, apiType, existingKeys, route, onDismiss }: P
   const saveRoute = useSaveRoute(apiId, apiType);
   const authorizers = useAuthorizers(API_VERSIONS.v2, apiId);
   const others = existingKeys.filter((key) => key !== route?.key);
-  const initial = initialValues(apiType, route);
+  const initial = route ? routeFormOf(apiType, route) : ROUTE_FORM_DEFAULTS;
   const form = useZodForm(routeSchema(apiType, others), initial);
   const [integration, isDefault, routeKey] = useWatch({
     control: form.control,
     name: ["integration", "isDefault", "routeKey"],
   });
   const webSocket = apiType === API_TYPES.websocket;
-  const hasTwoWay = webSocket && !ONE_WAY_KEYS.includes(routeKey);
-  // WebSocket authorizers attach only to $connect (AWS rule)
+  const hasTwoWay = webSocket && !ONE_WAY_ROUTES.includes(routeKey);
   const hasAuthorizer = !webSocket || routeKey === CONNECT_ROUTE;
 
   const submit = form.handleSubmit((values) => {
-    const authorization = authorizationOf(
-      hasAuthorizer ? values.authorization : AUTH_NONE,
-      authorizers.data ?? [],
-    );
-    if (!authorization) {
-      form.setError("authorization", { message: MISSING_AUTHORIZER });
-      return;
-    }
+    const authorization = hasAuthorizer ? values.authorization : AUTH_NONE;
     saveRoute.mutate(
-      {
-        routeId: route?.id,
-        values: {
-          // The route's SourceArn contains the route key, so a key change needs a new grant
-          ...grantIfChanged(values, initial.functionArn, values.routeKey === route?.key),
-          twoWay: hasTwoWay && values.twoWay,
-        },
-        authorization,
-      },
+      { route, values: { ...values, authorization } },
       notifyBulkOutcome({
         success: () => `${route ? "Saved" : "Created"} route ${values.routeKey}`,
         errorHeader: `Couldn't save route ${values.routeKey}`,
@@ -137,7 +86,7 @@ export function RouteModal({ apiId, apiType, existingKeys, route, onDismiss }: P
           control={form.control}
           name='routeKey'
           label='Route key'
-          constraintText='$connect, $disconnect, $default, or a value the route selection expression returns.'
+          constraintText={ROUTE_KEY_HINT}
           placeholder='sendMessage'
           options={WEBSOCKET_KEYS}
           enteredTextLabel={(value) => `Use: ${value}`}
@@ -162,7 +111,7 @@ export function RouteModal({ apiId, apiType, existingKeys, route, onDismiss }: P
                 control={form.control}
                 name='path'
                 label='Path'
-                constraintText='Starts with /. {name} for a path variable, {name+} at the end for the rest of the path.'
+                constraintText={ROUTE_PATH_HINT}
                 placeholder='/items/{id}'
               />
             </SpaceBetween>

@@ -135,6 +135,10 @@ export const DEFAULT_METHOD = "GET";
 // $connect is the only WebSocket route that accepts an authorizer (AWS rule)
 export const CONNECT_ROUTE = "$connect";
 export const DISCONNECT_ROUTE = "$disconnect";
+export const ONE_WAY_ROUTES: readonly string[] = [CONNECT_ROUTE, DISCONNECT_ROUTE];
+export const CONNECT_ONLY_AUTHORIZER = "Only the $connect route takes an authorizer.";
+export const AUTHORIZER_TYPE_LOCKED =
+  "The authorizer type can't change. Create a new authorizer instead.";
 export const TWO_WAY_LOCKED =
   "Floci keeps replying once this is on. To stop, delete the route and create it again.";
 export const SELECTION_EXPRESSION_REPLIES =
@@ -144,6 +148,18 @@ export const AUTHORIZER_TYPES_BY_API = {
   HTTP: [AUTHORIZER_TYPES.request, AUTHORIZER_TYPES.jwt],
   WebSocket: [AUTHORIZER_TYPES.request],
 } as const;
+export const authorizerTypesMessage = (apiType: keyof typeof AUTHORIZER_TYPES_BY_API) =>
+  `${apiType} APIs take these authorizer types: ${AUTHORIZER_TYPES_BY_API[apiType].join(", ")}.`;
+export const resourceNotFoundMessage = (resourceId: string) => `Resource ${resourceId} not found.`;
+export const ROUTE_KEY_HINT =
+  "$connect, $disconnect, $default, or a value the route selection expression returns.";
+export const ROUTE_PATH_HINT =
+  "Starts with /. {name} for a path variable, {name+} at the end for the rest of the path.";
+export const PATH_PART_HINT =
+  "Letters, numbers, periods (.), hyphens (-) and underscores (_). {name} for a path variable, {name+} for the rest of the path.";
+export const HTTP_PROXY_URL_HINT = "HTTP proxy. Use {name} for path variables of this resource.";
+export const STAGE_NAME_HINT = "Letters, numbers, hyphens (-) and underscores (_).";
+export const ROOT_PATH = "/";
 export const ACCESS_TOKEN_NOTE =
   "Floci 2.6.0 also accepts access tokens; AWS accepts only ID tokens unless the method has OAuth scopes.";
 // Route key HTTP: "<METHOD> <path>"

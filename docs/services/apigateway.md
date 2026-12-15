@@ -61,6 +61,30 @@ Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP back
 - [Amazon Cognito](./cognito): Cognito user pool authorizers for REST APIs.
 - [AWS CloudFormation](./cloudformation): **Stack: X** link for APIs a stack created.
 
+## MCP tools
+
+| Tool                           | What it does                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `apigateway_read_api`          | List APIs, get one, or list the resources with their methods, the routes, the authorizers or the stages with their invoke URLs. |
+| `apigateway_create_api`        | Create a REST, HTTP or WebSocket API.                                                                                           |
+| `apigateway_update_api`        | Change the name, description or route selection expression: fields you leave out stay as they are.                              |
+| `apigateway_delete_api`        | Delete an API with its resources, routes, authorizers and stages.                                                               |
+| `apigateway_create_resource`   | Create a resource of a REST API under a parent (the root by default).                                                           |
+| `apigateway_delete_resource`   | Delete a resource of a REST API that has no child resources.                                                                    |
+| `apigateway_put_method`        | Create a method of a REST API resource, or edit it: fields you leave out stay as they are.                                      |
+| `apigateway_delete_method`     | Delete a method of a REST API resource.                                                                                         |
+| `apigateway_create_route`      | Create a route of an HTTP or WebSocket API, with a Lambda or HTTP proxy integration.                                            |
+| `apigateway_update_route`      | Edit a route: fields you leave out stay as they are, the integration included.                                                  |
+| `apigateway_delete_route`      | Delete a route, and its integration when no other route uses it.                                                                |
+| `apigateway_create_authorizer` | Create a Lambda, Cognito user pool or JWT authorizer, as the API type allows.                                                   |
+| `apigateway_update_authorizer` | Edit an authorizer. The type can't change.                                                                                      |
+| `apigateway_delete_authorizer` | Delete an authorizer that no method or route uses.                                                                              |
+| `apigateway_create_stage`      | Create a stage and get its invoke URLs.                                                                                         |
+| `apigateway_delete_stage`      | Delete a stage.                                                                                                                 |
+| `apigateway_test_method`       | Call a method of a REST API through its first stage and get the response. It calls the real integration.                        |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - `CreateApi` returns an `ApiEndpoint` on `*.execute-api.<region>.amazonaws.com`, but that address doesn't reach Floci. Call the local URL from the **Stages** tab instead: `http://localhost:4566/restapis/<apiId>/<stage>/_user_request_/<path>` (HTTP APIs use the `$default` stage). The `$default` stage also answers at `http://<apiId>.execute-api.localhost.floci.io:4566/<path>`, but that one needs public DNS.
