@@ -9,6 +9,7 @@ import { fetchJson, withQuery } from "@localconsole/core/shared";
 import { ROUTES } from "@server/constants.ts";
 import {
   REDIS_ERROR_CODES,
+  START_CURSOR,
   type CreateKeyInput,
   type KeyPage,
   type KeyUpdate,
@@ -18,7 +19,6 @@ import {
   type TtlInput,
 } from "@server/routes/redis/contract.ts";
 import { regionHeader } from "@shared/hooks/useRegion.ts";
-import { START_CURSOR } from "../constants.ts";
 
 const redisQueryKey = (cluster: string) => ["elasticache", "redis", cluster];
 const keyValuesQueryKey = (cluster: string) => [...redisQueryKey(cluster), "key"];

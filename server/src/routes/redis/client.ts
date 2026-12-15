@@ -6,6 +6,11 @@ import {
   type Endpoint,
 } from "@aws-sdk/client-elasticache";
 import { Redis } from "ioredis";
+import {
+  clusterNotFoundMessage,
+  MEMCACHED_ENGINE,
+  type Address,
+} from "@localconsole/core/elasticache";
 import { chunks, MEBIBYTE } from "@localconsole/core/shared";
 import {
   HTTP_BAD_GATEWAY,
@@ -32,7 +37,6 @@ const COMMAND_TIMEOUT_MS = 5000;
 const READY_STATUS = "ready";
 
 const NOT_FOUND_FAULTS = new Set(["ReplicationGroupNotFoundFault", "CacheClusterNotFoundFault"]);
-const MEMCACHED_ENGINE = "memcached";
 const REDIS_ENGINE = "redis";
 
 const UNSUPPORTED_REASONS = {
@@ -63,11 +67,6 @@ const isReplyError = (error: unknown): error is Error =>
 const INFO_LINE_SEPARATOR = "\r\n";
 const INFO_FIELD_SEPARATOR = ":";
 
-interface Address {
-  host: string;
-  port: number;
-}
-
 const ttlOrNull = (ttl: number) => (ttl === TTL_NO_EXPIRY ? null : ttl);
 const nextCursor = (cursor: string) => (cursor === SCAN_DONE ? null : cursor);
 
@@ -85,7 +84,9 @@ function utf8OrNull(buffer: Buffer | null): string | null {
 }
 
 const keyNotFound = (name: string) =>
-  new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.keyNotFound, `Key ${name} no longer exists`);
+  new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.keyNotFound, `Key ${name} not found.`);
+const memberNotFound = (member: string) =>
+  new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.memberNotFound, `Member ${member} not found.`);
 const alreadyExists = (message: string) =>
   new HttpError(HTTP_CONFLICT, REDIS_ERROR_CODES.alreadyExists, message);
 
@@ -128,7 +129,7 @@ export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: s
         throw new HttpError(
           HTTP_NOT_FOUND,
           REDIS_ERROR_CODES.clusterNotFound,
-          `Cluster ${cluster} not found`,
+          clusterNotFoundMessage(cluster),
         );
       }
       if (node.Engine === MEMCACHED_ENGINE) throw unsupported(UNSUPPORTED_REASONS.memcached);
@@ -180,7 +181,7 @@ export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: s
           throw new HttpError(
             HTTP_CONFLICT,
             REDIS_ERROR_CODES.wrongType,
-            "Key type changed. Reload the key.",
+            "This change doesn't fit the key's type. Read the key again to see its type.",
           );
         }
         throw new HttpError(HTTP_BAD_REQUEST, REDIS_ERROR_CODES.redisError, error.message);
@@ -243,14 +244,18 @@ export async function listKeys(
   return { keys, cursor: nextCursor(cursor) };
 }
 
-export async function readKey(redis: Redis, name: string, cursor: string): Promise<KeyValue> {
+export async function readKey(
+  redis: Redis,
+  name: string,
+  cursor: string,
+  count = COLLECTION_PAGE_SIZE,
+): Promise<KeyValue> {
   const [type, ttl] = await Promise.all([redis.type(name), redis.ttl(name)]);
   if (type === TYPE_NONE) throw keyNotFound(name);
   const base = { name, type, ttl: ttlOrNull(ttl) };
   const offset = Number(cursor);
-  const lastOnPage = offset + COLLECTION_PAGE_SIZE - 1;
-  const nextOffset = (length: number) =>
-    offset + COLLECTION_PAGE_SIZE < length ? String(offset + COLLECTION_PAGE_SIZE) : null;
+  const lastOnPage = offset + count - 1;
+  const nextOffset = (length: number) => (offset + count < length ? String(offset + count) : null);
 
   switch (type) {
     case "string": {
@@ -262,7 +267,7 @@ export async function readKey(redis: Redis, name: string, cursor: string): Promi
     case "hash": {
       const [length, [next, flat]] = await Promise.all([
         redis.hlen(name),
-        redis.hscan(name, cursor, "COUNT", COLLECTION_PAGE_SIZE),
+        redis.hscan(name, cursor, "COUNT", count),
       ]);
       const items = chunks(flat, PAIR_SIZE).map(([field, value]) => ({ field, value }));
       return { ...base, kind: "hash", length, items, cursor: nextCursor(next) };
@@ -278,7 +283,7 @@ export async function readKey(redis: Redis, name: string, cursor: string): Promi
     case "set": {
       const [length, [next, items]] = await Promise.all([
         redis.scard(name),
-        redis.sscan(name, cursor, "COUNT", COLLECTION_PAGE_SIZE),
+        redis.sscan(name, cursor, "COUNT", count),
       ]);
       return { ...base, kind: "set", length, items, cursor: nextCursor(next) };
     }
@@ -320,6 +325,7 @@ export async function createKey(redis: Redis, input: CreateKeyInput) {
 }
 
 export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
+  if (!(await redis.exists(name))) throw keyNotFound(name);
   switch (update.operation) {
     case "setString":
       // Editing the value must not drop the TTL the backend set
@@ -366,6 +372,7 @@ export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
       }
       return;
     case "setScore":
+      if ((await redis.zscore(name, update.member)) === null) throw memberNotFound(update.member);
       await redis.zadd(name, "XX", update.score, update.member);
       return;
     case "deleteScoredMembers":

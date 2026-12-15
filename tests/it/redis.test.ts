@@ -88,6 +88,25 @@ describe("Redis through /api/redis", () => {
     ]);
   });
 
+  it("refuses to set the score of a missing member, without adding it", async () => {
+    const { status, body } = await consoleApi("PATCH", `${api}/key?name=board`, {
+      body: { operation: "setScore", member: "carol", score: 1 },
+    });
+    expect(status).toBe(404);
+    expect(body).toMatchObject({ code: "MemberNotFound", message: "Member carol not found." });
+    const board = await consoleApi("GET", `${api}/key?name=board`);
+    expect(board.body.length).toBe(2);
+  });
+
+  it("refuses to edit a missing key, without creating it", async () => {
+    const { status, body } = await consoleApi("PATCH", `${api}/key?name=ghost`, {
+      body: { operation: "setField", field: "a", value: "1" },
+    });
+    expect(status).toBe(404);
+    expect(body).toMatchObject({ code: "KeyNotFound", message: "Key ghost not found." });
+    expect((await consoleApi("GET", `${api}/key?name=ghost`)).status).toBe(404);
+  });
+
   it("answers 409 WrongType when an edit does not match the key type", async () => {
     const { status, body } = await consoleApi("PATCH", `${api}/key?name=session:1`, {
       body: { operation: "addMembers", members: ["x"] },
@@ -106,9 +125,13 @@ describe("Redis through /api/redis", () => {
   });
 
   it("answers 404 ClusterNotFound for an unknown cluster", async () => {
-    const { status, body } = await consoleApi("GET", `/api/redis/${uniqueName("missing")}/keys`);
+    const missing = uniqueName("missing");
+    const { status, body } = await consoleApi("GET", `/api/redis/${missing}/keys`);
     expect(status).toBe(404);
-    expect(body.code).toBe("ClusterNotFound");
+    expect(body).toMatchObject({
+      code: "ClusterNotFound",
+      message: `Cluster ${missing} not found.`,
+    });
   });
 
   it("validates the request body", async () => {

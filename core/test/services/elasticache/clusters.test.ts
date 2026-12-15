@@ -6,11 +6,14 @@ import {
 } from "@aws-sdk/client-elasticache";
 import {
   addressText,
+  composeConnectionString,
+  connectionString,
   engineLabel,
   isTransitional,
   type Cluster,
 } from "#services/elasticache/clusters.ts";
 import {
+  clusterNotFoundMessage,
   CLUSTER_STATUS_AVAILABLE,
   ENGINE_LABELS,
   FAILED_STATUSES,
@@ -73,6 +76,22 @@ describe("listClusters", () => {
 describe("addressText", () => {
   it("joins host and port", () => {
     expect(addressText({ host: "localhost", port: 6379 })).toBe("localhost:6379");
+  });
+});
+
+describe("connection strings", () => {
+  const address = { host: "localhost.floci.io", port: 6380 };
+
+  it("points at the endpoint Floci returns", () => {
+    expect(connectionString(address)).toBe("redis://localhost.floci.io:6380");
+  });
+
+  it("points compose containers at Floci's host on the same port", () => {
+    expect(composeConnectionString(address, "http://floci:4566")).toBe("redis://floci:6380");
+  });
+
+  it("names the missing cluster", () => {
+    expect(clusterNotFoundMessage("orders")).toBe("Cluster orders not found.");
   });
 });
 

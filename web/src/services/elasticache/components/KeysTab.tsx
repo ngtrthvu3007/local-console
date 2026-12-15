@@ -24,7 +24,8 @@ import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { ALL_KEYS_PATTERN, ALL_TYPES_OPTION, KEY_TYPE_OPTIONS } from "../constants.ts";
+import { ALL_KEYS_PATTERN } from "@server/routes/redis/contract.ts";
+import { ALL_TYPES_OPTION, KEY_TYPE_OPTIONS } from "../constants.ts";
 import { isTransitional, type Cluster, SEARCH_PARAMS } from "@localconsole/core/elasticache";
 import {
   errorCode,
