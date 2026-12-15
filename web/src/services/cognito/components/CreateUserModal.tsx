@@ -9,18 +9,13 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useCreateUser } from "../hooks/useUsers.ts";
 import { mailboxHref } from "../routes.ts";
-import { createUserSchema, type CreateUserForm } from "@localconsole/core/cognito";
+import {
+  CREATE_USER_DEFAULTS,
+  NO_INVITATION_NOTE,
+  TEMPORARY_PASSWORD_NOTE,
+  createUserSchema,
+} from "@localconsole/core/cognito";
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
-
-const INITIAL_VALUES: CreateUserForm = {
-  username: "",
-  email: "",
-  emailVerified: true,
-  phone: "",
-  temporaryPassword: "",
-  inviteEmail: false,
-  inviteSms: false,
-};
 
 interface Props {
   poolId: string;
@@ -32,7 +27,7 @@ export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
   const follow = useFollow();
   const createUser = useCreateUser(poolId, signInWithEmail);
   const schema = useMemo(() => createUserSchema(signInWithEmail), [signInWithEmail]);
-  const form = useZodForm(schema, INITIAL_VALUES);
+  const form = useZodForm(schema, CREATE_USER_DEFAULTS);
 
   const submit = form.handleSubmit((values) =>
     createUser.mutate(values, {
@@ -76,7 +71,7 @@ export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
         control={form.control}
         name='temporaryPassword'
         label='Temporary password'
-        description='The user must set a new password at first sign-in.'
+        description={TEMPORARY_PASSWORD_NOTE}
         type='password'
       />
       <FormCheckbox
@@ -84,7 +79,7 @@ export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
         name='inviteEmail'
         label='Send invitation'
         text='Email'
-        description='Leave both unticked to create the user without an invitation.'
+        description={NO_INVITATION_NOTE}
       />
       <FormCheckbox control={form.control} name='inviteSms' text='SMS' />
     </FormModal>

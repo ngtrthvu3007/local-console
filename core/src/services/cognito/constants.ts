@@ -2,8 +2,16 @@ import type {
   ExplicitAuthFlowsType,
   IdentityProviderTypeType,
   OAuthFlowType,
+  UserStatusType,
   UserPoolMfaType,
 } from "@aws-sdk/client-cognito-identity-provider";
+import type { UserAction } from "./operations/users.ts";
+import type {
+  CreateGroupForm,
+  CreatePoolForm,
+  CreateUserForm,
+  SetPasswordForm,
+} from "./schemas.ts";
 export const POOL_NAME_MAX_LENGTH = 128;
 export const POOL_NAME_PATTERN = /^[\w\s+=,.@-]+$/u;
 export const POOL_NAME_ERROR = `Use 1–${POOL_NAME_MAX_LENGTH} letters, numbers, spaces or + = , . @ -`;
@@ -12,6 +20,22 @@ export const DELETION_PROTECTION_ERROR =
 export const LIST_POOLS_PAGE_SIZE = 60;
 export const SIGN_IN_WITH = { username: "username", email: "email" } as const;
 export const EMAIL_ATTRIBUTE = "email";
+
+export const CREATE_POOL_DEFAULTS: CreatePoolForm = {
+  name: "",
+  signInWith: SIGN_IN_WITH.username,
+  autoVerifyEmail: true,
+};
+export const DELETE_POOLS_NOTE =
+  "Users, groups, app clients and domains of these pools are deleted too.";
+/** The issuer sentence has inline markup, so the web renders these fragments around its own <code> tags. */
+export const ISSUER_NOTE = {
+  beforeHost: "Tokens carry this issuer even when your app reaches Floci at ",
+  host: "floci:4566",
+  beforeClaim: ". Verify ",
+  claim: "iss",
+  afterClaim: " against it and fetch keys from the JWKS URL your app can reach.",
+} as const;
 
 export const WELL_KNOWN_PATHS = {
   jwks: ".well-known/jwks.json",
@@ -55,6 +79,29 @@ export const SECRET_HASH_ALGORITHM = { name: "HMAC", hash: "SHA-256" } as const;
 
 export const UNCONFIRMED_STATUS = "UNCONFIRMED";
 export const ANY_STATUS = "any";
+
+export const USER_STATUSES: readonly { key: UserStatusType | typeof ANY_STATUS; label: string }[] =
+  [
+    { key: ANY_STATUS, label: "Any status" },
+    { key: "UNCONFIRMED", label: "Unconfirmed" },
+    { key: "CONFIRMED", label: "Confirmed" },
+    { key: "FORCE_CHANGE_PASSWORD", label: "Force change password" },
+    { key: "RESET_REQUIRED", label: "Reset required" },
+    { key: "EXTERNAL_PROVIDER", label: "External provider" },
+  ];
+
+export const userNotWaitingError = (name: string) => `User ${name} isn't waiting for confirmation.`;
+export const DOMAIN_EXISTS_ERROR = "This pool already has a domain. Delete it first.";
+export const CUSTOM_ATTRIBUTE_PREFIX = "custom:";
+export const attributeLockedError = (name: string) => `${name} can't be changed.`;
+export const attributeRequiredError = (name: string) =>
+  `${name} is required by the pool and can't be deleted.`;
+export const emailIdentityMissingError = (identity: string) =>
+  `${identity} isn't an email identity in SES. Add it in SES first.`;
+export const mappingAttributeInvalidError = (name: string) =>
+  `${name} can't be mapped: use an attribute of this pool other than sub and identities.`;
+export const CONTAINER_CALLED_URL_FIELDS: readonly string[] = ["tokenUrl", "attributesUrl"];
+export const attributeMissingError = (name: string) => `${name} isn't an attribute of this pool.`;
 export const E164_PATTERN = /^\+[1-9]\d{1,14}$/;
 export const SUB_ATTRIBUTE = "sub";
 export const IDENTITIES_ATTRIBUTE = "identities";
@@ -65,6 +112,63 @@ export const USERNAME_EDGE_LENGTH = 4;
 export const USERNAME_ELLIPSIS = "…";
 export const LIST_USERS_PAGE_SIZE = 60;
 
+export const CREATE_USER_DEFAULTS: CreateUserForm = {
+  username: "",
+  email: "",
+  emailVerified: true,
+  phone: "",
+  temporaryPassword: "",
+  inviteEmail: false,
+  inviteSms: false,
+};
+export const SET_PASSWORD_DEFAULTS: SetPasswordForm = { password: "", permanent: true };
+export const NO_INVITATION_NOTE = "Leave both unticked to create the user without an invitation.";
+export const TEMPORARY_PASSWORD_NOTE = "The user must set a new password at first sign-in.";
+export const DELETE_USER_NOTE = "The users and their group memberships are deleted.";
+
+export const ACTION_COPY: Record<
+  UserAction,
+  { header: string; verb: string; done: string; description: string }
+> = {
+  confirm: {
+    header: "Confirm sign-up",
+    verb: "Confirm",
+    done: "Confirmed",
+    description: "Marks the user as confirmed so they can sign in.",
+  },
+  enable: {
+    header: "Enable",
+    verb: "Enable",
+    done: "Enabled",
+    description: "Lets the user sign in again.",
+  },
+  disable: {
+    header: "Disable",
+    verb: "Disable",
+    done: "Disabled",
+    description: "The user can't sign in until you enable them again.",
+  },
+  resetPassword: {
+    header: "Reset password",
+    verb: "Reset",
+    done: "Reset password of",
+    description:
+      "The user is moved to RESET_REQUIRED and must use forgot password; the code arrives in the SES mailbox. Floci 2.6.0 doesn't email a code at this step.",
+  },
+  signOut: {
+    header: "Sign out everywhere",
+    verb: "Sign out",
+    done: "Signed out",
+    description: "Revokes the user's refresh and access tokens.",
+  },
+  delete: {
+    header: "Delete",
+    verb: "Delete",
+    done: "Deleted",
+    description: "",
+  },
+};
+
 export const USER_FORM_ERRORS = {
   username: "Enter a username.",
   email: "Enter an email address.",
@@ -72,6 +176,10 @@ export const USER_FORM_ERRORS = {
   phoneForSms: "Enter a phone number to send the invitation by SMS.",
   temporaryPassword: "Enter a temporary password, or send an invitation.",
 } as const;
+
+export const CREATE_GROUP_DEFAULTS: CreateGroupForm = { name: "", description: "", precedence: "" };
+export const GROUP_MEMBERS_DESCRIPTION =
+  "Members get this group in the cognito:groups claim of their tokens.";
 
 export const GROUP_NAME_MAX_LENGTH = 128;
 export const GROUP_DESCRIPTION_MAX_LENGTH = 2048;
@@ -121,6 +229,7 @@ export const CLIENT_FORM_ERRORS = {
 } as const;
 
 export const CLIENT_SECRET_MODES = { none: "none", generate: "generate" } as const;
+export const CLIENT_SECRET_LOCKED_NOTE = "Can't be changed after the client is created.";
 
 export const SIGN_IN_FORM_ERRORS = {
   client: "Choose an app client.",
@@ -175,3 +284,8 @@ export const PROVIDER_FORM_ERRORS = {
   poolAttribute: "Choose a user pool attribute.",
   idpClaim: "Enter an IdP claim.",
 } as const;
+
+// -- Triggers --
+export const CUSTOM_SENDER_HINT = "Editing custom senders isn't supported here.";
+export const FEDERATED_PRE_SIGN_UP_NOTE =
+  "Floci 2.6.0 doesn't call Pre sign-up for a user's first federated sign-in.";

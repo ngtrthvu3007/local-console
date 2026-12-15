@@ -2,51 +2,8 @@ import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import { pluralize } from "@localconsole/core/shared";
-import type { UserAction } from "@localconsole/core/cognito";
+import { ACTION_COPY, DELETE_USER_NOTE, type UserAction } from "@localconsole/core/cognito";
 import { useUserActions } from "../hooks/useUsers.ts";
-
-const ACTION_COPY: Record<
-  UserAction,
-  { header: string; verb: string; done: string; description: string }
-> = {
-  confirm: {
-    header: "Confirm sign-up",
-    verb: "Confirm",
-    done: "Confirmed",
-    description: "Marks the user as confirmed so they can sign in.",
-  },
-  enable: {
-    header: "Enable",
-    verb: "Enable",
-    done: "Enabled",
-    description: "Lets the user sign in again.",
-  },
-  disable: {
-    header: "Disable",
-    verb: "Disable",
-    done: "Disabled",
-    description: "The user can't sign in until you enable them again.",
-  },
-  resetPassword: {
-    header: "Reset password",
-    verb: "Reset",
-    done: "Reset password of",
-    description:
-      "The user is moved to RESET_REQUIRED and must use forgot password; the code arrives in the SES mailbox. Floci 2.6.0 doesn't email a code at this step.",
-  },
-  signOut: {
-    header: "Sign out everywhere",
-    verb: "Sign out",
-    done: "Signed out",
-    description: "Revokes the user's refresh and access tokens.",
-  },
-  delete: {
-    header: "Delete",
-    verb: "Delete",
-    done: "Deleted",
-    description: "",
-  },
-};
 
 interface Props {
   poolId: string;
@@ -77,7 +34,7 @@ export function UserActionModal({ poolId, action, usernames, labelOf, onDismiss,
       onDone={onDone}
     >
       {isDelete ? (
-        <Alert type='warning'>The users and their group memberships are deleted.</Alert>
+        <Alert type='warning'>{DELETE_USER_NOTE}</Alert>
       ) : (
         <Box color='text-body-secondary'>{copy.description}</Box>
       )}

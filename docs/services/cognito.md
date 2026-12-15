@@ -75,6 +75,36 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 - [AWS AppSync](./appsync): run GraphQL queries as a Cognito user.
 - [AWS CloudFormation](./cloudformation): pools created by a stack link to it.
 
+## MCP tools
+
+| Tool                               | Read only | What it does                                                                                                                     |
+| ---------------------------------- | :-------: | -------------------------------------------------------------------------------------------------------------------------------- |
+| `cognito_read_user_pool`           |    ✅     | List user pools, or get one with its sign-in setting, issuer, JWKS URL, password policy, MFA, email, domain and Lambda triggers. |
+| `cognito_read_user`                |    ✅     | List users of a pool (filter by username, email or status), or get one with its attributes and groups.                           |
+| `cognito_read_group`               |    ✅     | List groups of a pool, or get one with its members.                                                                              |
+| `cognito_read_client`              |    ✅     | List app clients of a pool, or get one with its secret, sign-in flows, URLs, OAuth flows and scopes.                             |
+| `cognito_read_identity_provider`   |    ✅     | List identity providers of a pool, or get one with its client ID, secret, URLs, scopes and attribute mapping.                    |
+| `cognito_create_user_pool`         |           | Create a user pool. Send only `name` for the usual pool, or `signInWith: email`.                                                 |
+| `cognito_update_user_pool`         |           | Change Lambda triggers, the email sender or the hosted UI domain: what you leave out stays as it is.                             |
+| `cognito_delete_user_pool`         |           | Delete user pools together with their users, groups and app clients.                                                             |
+| `cognito_create_user`              |           | Create a user with a temporary password or an invitation by email or SMS.                                                        |
+| `cognito_update_user`              |           | Change a user's attributes, password, confirmation or enabled state in one call.                                                 |
+| `cognito_reset_user_password`      |           | Reset a user's password: the old one stops working.                                                                              |
+| `cognito_sign_out_user`            |           | Sign a user out everywhere.                                                                                                      |
+| `cognito_delete_user`              |           | Delete users from a pool.                                                                                                        |
+| `cognito_create_group`             |           | Create a group with an optional precedence.                                                                                      |
+| `cognito_delete_group`             |           | Delete groups. Their members stay in the pool.                                                                                   |
+| `cognito_add_group_member`         |           | Add users to a group.                                                                                                            |
+| `cognito_remove_group_member`      |           | Remove users from a group. The users stay in the pool.                                                                           |
+| `cognito_create_client`            |           | Create an app client. Send only `name` for the usual public client.                                                              |
+| `cognito_update_client`            |           | Change an app client: fields you leave out keep their value.                                                                     |
+| `cognito_delete_client`            |           | Delete app clients.                                                                                                              |
+| `cognito_put_identity_provider`    |           | Create a Google or OIDC provider, or edit it: fields you leave out keep their value, but `mapping` replaces the whole set.       |
+| `cognito_delete_identity_provider` |           | Delete identity providers.                                                                                                       |
+| `cognito_sign_in_user`             |           | Sign a user in with a password and get the tokens, with the claims decoded. Answers a new-password challenge in a second call.   |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci doesn't send real email or SMS. Invitations and codes land in the SES mailbox and the SNS SMS view instead. Use an E.164 phone number, such as `+15555550100`.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   LAMBDA_TRIGGERS,
   functionOptionArns,
+  missingTriggers,
   poolTriggerRows,
   toLambdaConfig,
   triggerLabelsOf,
@@ -82,5 +83,19 @@ describe("triggers", () => {
     });
 
     expect(triggerLabelsOf(current, "arn:v2")).toEqual(["Pre token generation"]);
+  });
+});
+
+describe("missingTriggers", () => {
+  const fn = "arn:aws:lambda:us-east-1:000000000000:function:f";
+
+  it("drops listed and qualified ARNs, keeps the missing ones", () => {
+    const config = { PreSignUp: fn, PostConfirmation: `${fn}:1`, CustomMessage: `${fn}x` };
+    expect(missingTriggers(config, [fn])).toEqual(["CustomMessage"]);
+  });
+
+  it("returns nothing for an empty config", () => {
+    expect(missingTriggers(undefined, [fn])).toEqual([]);
+    expect(missingTriggers({}, [fn])).toEqual([]);
   });
 });

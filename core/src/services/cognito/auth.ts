@@ -106,6 +106,8 @@ export function hostedUiBlocker(input: {
   return undefined;
 }
 
+export const NEW_PASSWORD_CHALLENGE = ChallengeNameType.NEW_PASSWORD_REQUIRED;
+
 export type SignInResult =
   | { kind: "tokens"; tokens: AuthenticationResultType }
   | { kind: "newPassword"; session: string; username: string };
@@ -113,7 +115,7 @@ export type SignInResult =
 export function toSignInResult(output: InitiateAuthResponse, typedUsername: string): SignInResult {
   if (output.AuthenticationResult) return { kind: "tokens", tokens: output.AuthenticationResult };
   if (!output.ChallengeName) throw new Error(NO_TOKENS_ERROR);
-  if (output.ChallengeName !== ChallengeNameType.NEW_PASSWORD_REQUIRED || !output.Session)
+  if (output.ChallengeName !== NEW_PASSWORD_CHALLENGE || !output.Session)
     throw new Error(unsupportedChallengeError(output.ChallengeName));
 
   return {

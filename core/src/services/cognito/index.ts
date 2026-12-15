@@ -2,6 +2,7 @@ export * from "./auth.ts";
 export * from "./constants.ts";
 export * from "./paths.ts";
 export * from "./poolUpdate.ts";
+export * from "./providers.ts";
 export * from "./schemas.ts";
 export * from "./service.ts";
 export * from "./triggers.ts";

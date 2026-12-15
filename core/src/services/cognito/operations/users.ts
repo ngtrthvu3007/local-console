@@ -16,7 +16,11 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
-import { LIST_USERS_PAGE_SIZE } from "#services/cognito/constants.ts";
+import {
+  LIST_USERS_PAGE_SIZE,
+  UNCONFIRMED_STATUS,
+  userNotWaitingError,
+} from "#services/cognito/constants.ts";
 import {
   toAdminCreateUserInput,
   type CreateUserForm,
@@ -76,7 +80,13 @@ export const runUserAction = (
   poolId: string,
   { action, usernames }: UserActionInput,
 ) =>
-  runEach(usernames, String, (username) => cognito.send(actionCommand(action, poolId, username)));
+  runEach(usernames, String, async (username) => {
+    if (action === "confirm") {
+      const { UserStatus } = await getUser(cognito, poolId, username);
+      if (UserStatus !== UNCONFIRMED_STATUS) throw new Error(userNotWaitingError(username));
+    }
+    return cognito.send(actionCommand(action, poolId, username));
+  });
 
 export const setUserPassword = (
   cognito: CognitoIdentityProviderClient,

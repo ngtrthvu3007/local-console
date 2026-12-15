@@ -35,6 +35,7 @@ import {
   EMAIL_VERIFIED_ATTRIBUTE,
   IDENTITIES_ATTRIBUTE,
   LOCKED_ATTRIBUTES,
+  attributeChangeError,
   PHONE_ATTRIBUTE,
   SUB_ATTRIBUTE,
   UNCONFIRMED_STATUS,
@@ -116,7 +117,6 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
     );
 
   const schema = pool.data?.SchemaAttributes ?? [];
-  const required = new Set(schema.filter((item) => item.Required).map((item) => item.Name));
   const isLocked = (name: string) => (LOCKED_ATTRIBUTES as readonly string[]).includes(name);
   const existing = new Set((attributes ?? []).map((attribute) => attribute.Name));
 
@@ -237,7 +237,10 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
             </Button>
             <Button
               variant='inline-link'
-              disabled={readOnly || required.has(row.name)}
+              disabled={
+                readOnly ||
+                Boolean(pool.data && attributeChangeError(pool.data, row.name, "delete"))
+              }
               onClick={() => {
                 setTarget(row);
                 setModal("deleteAttribute");

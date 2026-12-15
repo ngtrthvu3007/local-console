@@ -2,6 +2,7 @@ import { ALL_GROUPS, DEFAULT_GROUPS, RESET_GROUP } from "./constants.ts";
 import type { McpTool, ToolGroup } from "./tool.ts";
 import { APIGATEWAY_TOOLS } from "./tools/apigateway.ts";
 import { CLOUDFORMATION_TOOLS } from "./tools/cloudformation.ts";
+import { COGNITO_TOOLS } from "./tools/cognito.ts";
 import { DOCDB_TOOLS } from "./tools/docdb.ts";
 import { DYNAMODB_TOOLS } from "./tools/dynamodb.ts";
 import { EC2_TOOLS } from "./tools/ec2.ts";
@@ -44,6 +45,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   EC2_TOOLS,
   EVENTBRIDGE_TOOLS,
   APIGATEWAY_TOOLS,
+  COGNITO_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

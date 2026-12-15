@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                            |
-| ---------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                       |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                 |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                              |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                       |
+| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                  |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                            |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                         |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -355,6 +355,36 @@ Not on by default: add `apigateway` to `services`, or use `services=all`. Floci 
 | `floci_reset_data` |           | Delete all data of every service in Floci, like **Reset data**. |
 
 `floci_reset_data` wipes everything, so it's only there when you ask for it with `?services=reset`. Add the other groups you need, for example `?services=sqs,ses,reset`. It's never available with `read_only=true`.
+
+### Cognito (`cognito`)
+
+| Tool                               | Read only | What it does                                                                                                                     |
+| ---------------------------------- | :-------: | -------------------------------------------------------------------------------------------------------------------------------- |
+| `cognito_read_user_pool`           |    ✅     | List user pools, or get one with its sign-in setting, issuer, JWKS URL, password policy, MFA, email, domain and Lambda triggers. |
+| `cognito_read_user`                |    ✅     | List users of a pool (filter by username, email or status), or get one with its attributes and groups.                           |
+| `cognito_read_group`               |    ✅     | List groups of a pool, or get one with its members.                                                                              |
+| `cognito_read_client`              |    ✅     | List app clients of a pool, or get one with its secret, sign-in flows, URLs, OAuth flows and scopes.                             |
+| `cognito_read_identity_provider`   |    ✅     | List identity providers of a pool, or get one with its client ID, secret, URLs, scopes and attribute mapping.                    |
+| `cognito_create_user_pool`         |           | Create a user pool. Send only `name` for the usual pool, or `signInWith: email`.                                                 |
+| `cognito_update_user_pool`         |           | Change Lambda triggers, the email sender or the hosted UI domain: what you leave out stays as it is.                             |
+| `cognito_delete_user_pool`         |           | Delete user pools together with their users, groups and app clients.                                                             |
+| `cognito_create_user`              |           | Create a user with a temporary password or an invitation by email or SMS.                                                        |
+| `cognito_update_user`              |           | Change a user's attributes, password, confirmation or enabled state in one call.                                                 |
+| `cognito_reset_user_password`      |           | Reset a user's password: the old one stops working.                                                                              |
+| `cognito_sign_out_user`            |           | Sign a user out everywhere.                                                                                                      |
+| `cognito_delete_user`              |           | Delete users from a pool.                                                                                                        |
+| `cognito_create_group`             |           | Create a group with an optional precedence.                                                                                      |
+| `cognito_delete_group`             |           | Delete groups. Their members stay in the pool.                                                                                   |
+| `cognito_add_group_member`         |           | Add users to a group.                                                                                                            |
+| `cognito_remove_group_member`      |           | Remove users from a group. The users stay in the pool.                                                                           |
+| `cognito_create_client`            |           | Create an app client. Send only `name` for the usual public client.                                                              |
+| `cognito_update_client`            |           | Change an app client: fields you leave out keep their value.                                                                     |
+| `cognito_delete_client`            |           | Delete app clients.                                                                                                              |
+| `cognito_put_identity_provider`    |           | Create a Google or OIDC provider, or edit it: fields you leave out keep their value, but `mapping` replaces the whole set.       |
+| `cognito_delete_identity_provider` |           | Delete identity providers.                                                                                                       |
+| `cognito_sign_in_user`             |           | Sign a user in with a password and get the tokens, with the claims decoded. Answers a new-password challenge in a second call.   |
+
+Not on by default: add `cognito` to `services`, or use `services=all`. Tokens, client secrets and passwords you send or read enter your assistant's context. `cognito_reset_user_password` doesn't email a code (a Floci limit, [#10657](https://github.com/floci-io/floci/issues/10657)), and there is no forgot-password tool: set a new password with `cognito_update_user`. Hosted UI opens from an app client's page in the console, not from a tool.
 
 ## Good to know
 

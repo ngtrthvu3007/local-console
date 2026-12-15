@@ -3,7 +3,7 @@ import Alert from "@cloudscape-design/components/alert";
 import type { SelectProps } from "@cloudscape-design/components/select";
 import { FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { errorMessage, isArnOrQualified } from "@localconsole/core/shared";
+import { errorMessage } from "@localconsole/core/shared";
 import { notifySuccess } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { functionNameOfArn } from "@localconsole/core/lambda";
@@ -13,6 +13,7 @@ import {
   triggersSchema,
   LAMBDA_TRIGGERS,
   functionOptionArns,
+  isFunctionMissing,
   toLambdaConfig,
   triggerSelectionOf,
 } from "@localconsole/core/cognito";
@@ -39,9 +40,7 @@ export function EditTriggersModal({ pool, poolId, onDismiss }: Props) {
   // A version / alias ARN of an existing function isn't "not found"; decide only once loading is done
   const optionOf = (arn: string): SelectProps.Option => {
     const isListed = functionArns.includes(arn);
-    const isMissing =
-      functions.isSuccess &&
-      !functionArns.some((functionArn) => isArnOrQualified(arn, functionArn));
+    const isMissing = functions.isSuccess && isFunctionMissing(arn, functionArns);
 
     return {
       value: arn,

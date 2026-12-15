@@ -1,15 +1,20 @@
+import { USER_STATUSES as CORE_USER_STATUSES } from "@localconsole/core/cognito";
 import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 
-export const USER_STATUSES: StatusStyles = {
-  UNCONFIRMED: { label: "Unconfirmed", type: "pending" },
-  CONFIRMED: { label: "Confirmed", type: "success" },
-  FORCE_CHANGE_PASSWORD: { label: "Force change password", type: "pending" },
-  RESET_REQUIRED: { label: "Reset required", type: "warning" },
-  EXTERNAL_PROVIDER: { label: "External provider", type: "info" },
+const STATUS_TYPES: Record<string, StatusStyles[string]["type"]> = {
+  UNCONFIRMED: "pending",
+  CONFIRMED: "success",
+  FORCE_CHANGE_PASSWORD: "pending",
+  RESET_REQUIRED: "warning",
+  EXTERNAL_PROVIDER: "info",
 };
+
+export const USER_STATUSES: StatusStyles = Object.fromEntries(
+  CORE_USER_STATUSES.flatMap(({ key, label }) =>
+    key in STATUS_TYPES ? [[key, { label, type: STATUS_TYPES[key] }]] : [],
+  ),
+);
 export const GROUP_GENERAL_COLUMNS = 3;
-export const GROUP_MEMBERS_DESCRIPTION =
-  "Members get this group in the cognito:groups claim of their tokens.";
 export const CLIENT_GENERAL_COLUMNS = 3;
 export const USER_PASSWORD_AUTH_ALERT =
   "Enable ALLOW_USER_PASSWORD_AUTH on this client to test sign-in.";

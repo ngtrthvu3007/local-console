@@ -31,7 +31,8 @@ import {
   POOL_TABS,
   cognitoRoutes,
 } from "@localconsole/core/cognito";
-import { GROUP_GENERAL_COLUMNS, GROUP_MEMBERS_DESCRIPTION, USER_STATUSES } from "../constants.ts";
+import { GROUP_MEMBERS_DESCRIPTION } from "@localconsole/core/cognito";
+import { GROUP_GENERAL_COLUMNS, USER_STATUSES } from "../constants.ts";
 import { useGroup, useGroupMembers, useSetMembership } from "../hooks/useGroups.ts";
 import { useUserPool } from "../hooks/usePools.ts";
 import { useUsers } from "../hooks/useUsers.ts";

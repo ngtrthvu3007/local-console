@@ -56,6 +56,12 @@ import {
 } from "@aws-sdk/client-ecs";
 import { CreateKeyCommand, KMSClient, ScheduleKeyDeletionCommand } from "@aws-sdk/client-kms";
 import { DescribeSecretCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
+import {
+  DOMAIN_EXISTS_ERROR,
+  attributeLockedError,
+  mappingAttributeInvalidError,
+  userNotWaitingError,
+} from "@localconsole/core/cognito";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
 import {
   busNotFoundMessage,
@@ -141,6 +147,11 @@ const AUTHORIZER_SOURCE = `export const handler = async (event) => ({
 });`;
 const UNAUTHORIZED = 401;
 const EVENTBRIDGE_QUERY = "?services=eventbridge,sqs";
+const COGNITO_QUERY = "?services=cognito,lambda";
+const COGNITO_TEMP_PASSWORD = "Temp#12345";
+const COGNITO_NEW_PASSWORD = "Passw0rd#2026";
+const NEW_PASSWORD_CHALLENGE = "NEW_PASSWORD_REQUIRED";
+const USER_DISABLED_MESSAGE = "User is disabled.";
 const NO_DELIVERY_WAIT_MS = 3_000;
 const SCHEDULE_DELIVERY_TIMEOUT_MS = 120_000;
 const SCHEDULE_POLL_INTERVAL_MS = 5_000;
@@ -3510,6 +3521,298 @@ describe("EventBridge", () => {
     expect((await eb("eventbridge_read_schedule", { method: "list", group })).items).toHaveLength(
       0,
     );
+  });
+});
+
+describe("Cognito lifecycle", () => {
+  const poolName = uniqueName("mcp-cognito");
+  const domainPrefix = uniqueName("mcp-cognito");
+  const cognito = (name: string, args: object = {}) => data(name, args, COGNITO_QUERY);
+  let userPool = "";
+  let emailPool = "";
+
+  afterAll(async () => {
+    const created = [userPool, emailPool].filter(Boolean);
+    if (created.length)
+      await call("cognito_delete_user_pool", { userPools: created }, COGNITO_QUERY);
+  });
+
+  it("creates a pool and reads its users", async () => {
+    userPool = (await cognito("cognito_create_user_pool", { name: poolName })).userPool;
+    expect(userPool).toBeTruthy();
+
+    expect((await cognito("cognito_read_user", { method: "list", userPool })).items).toEqual([]);
+  });
+
+  it("creates a domain once, refuses a second one and deletes it", async () => {
+    expect(
+      await cognito("cognito_update_user_pool", { userPool, domain: domainPrefix }),
+    ).toMatchObject({ userPool, updated: ["domain"] });
+
+    const again = await call(
+      "cognito_update_user_pool",
+      { userPool, domain: domainPrefix },
+      COGNITO_QUERY,
+    );
+    expect(again.isError).toBe(true);
+    expect(again.content[0].text).toBe(DOMAIN_EXISTS_ERROR);
+
+    expect(await cognito("cognito_update_user_pool", { userPool, domain: null })).toMatchObject({
+      updated: ["domain"],
+    });
+  });
+
+  it("refuses user changes before writing, then disables and deletes the user", async () => {
+    const username = uniqueName("ann");
+    await cognito("cognito_create_user", {
+      userPool,
+      username,
+      temporaryPassword: "Temp#12345",
+    });
+    const nameOf = async () =>
+      (await cognito("cognito_read_user", { method: "get", userPool, username })).attributes.name;
+
+    const mixed = await call(
+      "cognito_update_user",
+      { userPool, username, attributes: { name: "Ann" }, deleteAttributes: ["sub"] },
+      COGNITO_QUERY,
+    );
+    expect(mixed.isError).toBe(true);
+    expect(mixed.content[0].text).toBe(attributeLockedError("sub"));
+    expect(await nameOf()).toBeUndefined();
+
+    const confirm = await call(
+      "cognito_update_user",
+      { userPool, username, confirm: true },
+      COGNITO_QUERY,
+    );
+    expect(confirm.isError).toBe(true);
+    expect(confirm.content[0].text).toBe(userNotWaitingError(username));
+
+    expect(
+      await cognito("cognito_update_user", {
+        userPool,
+        username,
+        attributes: { name: "Ann" },
+        enabled: false,
+      }),
+    ).toMatchObject({ updated: ["attributes", "enabled"] });
+    expect(await nameOf()).toBe("Ann");
+    expect(await cognito("cognito_read_user", { method: "get", userPool, username })).toMatchObject(
+      { enabled: false },
+    );
+
+    expect(await cognito("cognito_sign_out_user", { userPool, username })).toMatchObject({
+      username,
+    });
+    expect(await cognito("cognito_delete_user", { userPool, usernames: [username] })).toMatchObject(
+      { count: 1 },
+    );
+  });
+
+  it("creates a client, keeps its flows when only the name changes and locks the secret setting", async () => {
+    const created = await cognito("cognito_create_client", {
+      userPool,
+      name: uniqueName("web"),
+      authFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
+    });
+    const client = created.client;
+    expect(client).toBeTruthy();
+
+    const renamed = uniqueName("renamed");
+    await cognito("cognito_update_client", { userPool, client, name: renamed });
+    expect(await cognito("cognito_read_client", { method: "get", userPool, client })).toMatchObject(
+      {
+        name: renamed,
+        authFlows: expect.arrayContaining(["ALLOW_USER_PASSWORD_AUTH"]),
+      },
+    );
+
+    const secret = await call(
+      "cognito_update_client",
+      { userPool, client, generateSecret: true },
+      COGNITO_QUERY,
+    );
+    expect(secret.isError).toBe(true);
+    expect(secret.content[0].text).toBe("The client secret setting can't change after creation.");
+
+    expect(await cognito("cognito_delete_client", { userPool, clients: [client] })).toMatchObject({
+      count: 1,
+    });
+  });
+
+  it("creates a group and adds the same users twice without an error", async () => {
+    const group = uniqueName("admin");
+    const usernames = [uniqueName("ann"), uniqueName("bob")];
+    for (const username of usernames)
+      await cognito("cognito_create_user", { userPool, username, temporaryPassword: "Temp#12345" });
+
+    expect(await cognito("cognito_create_group", { userPool, group })).toMatchObject({ group });
+    for (const _ of [1, 2])
+      expect(
+        await cognito("cognito_add_group_member", { userPool, group, usernames }),
+      ).toMatchObject({ count: 2 });
+
+    expect(
+      await cognito("cognito_remove_group_member", { userPool, group, usernames: [usernames[0]] }),
+    ).toMatchObject({ count: 1 });
+    expect(await cognito("cognito_delete_group", { userPool, groups: [group] })).toMatchObject({
+      count: 1,
+    });
+  });
+
+  it("puts an OIDC provider, keeps its mapping on update and refuses a locked attribute", async () => {
+    const identityProvider = uniqueName("corp").replaceAll("_", "-");
+    const idp = "https://idp.example.com";
+    const provider = {
+      userPool,
+      identityProvider,
+      type: "OIDC",
+      clientId: "corp-id",
+      clientSecret: "corp-secret",
+      issuer: idp,
+      authorizeUrl: `${idp}/auth`,
+      tokenUrl: `${idp}/token`,
+      attributesUrl: `${idp}/me`,
+      jwksUri: `${idp}/jwks`,
+    };
+    const read = () =>
+      cognito("cognito_read_identity_provider", { method: "get", userPool, identityProvider });
+
+    expect(
+      await cognito("cognito_put_identity_provider", {
+        ...provider,
+        mapping: { name: "full_name" },
+      }),
+    ).toMatchObject({ created: true, identityProvider });
+    expect(await read()).toMatchObject({ mapping: { name: "full_name" } });
+
+    expect(
+      await cognito("cognito_put_identity_provider", {
+        userPool,
+        identityProvider,
+        scopes: "openid email",
+      }),
+    ).toMatchObject({ created: false });
+    expect(await read()).toMatchObject({ scopes: "openid email", mapping: { name: "full_name" } });
+
+    const locked = await call(
+      "cognito_put_identity_provider",
+      { userPool, identityProvider, mapping: { sub: "id" } },
+      COGNITO_QUERY,
+    );
+    expect(locked.isError).toBe(true);
+    expect(locked.content[0].text).toBe(mappingAttributeInvalidError("sub"));
+
+    expect(
+      await cognito("cognito_delete_identity_provider", {
+        userPool,
+        identityProviders: [identityProvider],
+      }),
+    ).toMatchObject({ count: 1 });
+  });
+
+  it("signs in through the new-password challenge in an email pool, then refuses a disabled user", async () => {
+    emailPool = (
+      await cognito("cognito_create_user_pool", {
+        name: uniqueName("mcp-cognito-email"),
+        signInWith: "email",
+      })
+    ).userPool;
+    const { client } = await cognito("cognito_create_client", {
+      userPool: emailPool,
+      name: uniqueName("web"),
+      authFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
+    });
+    const email = `${uniqueName("ann")}@example.com`;
+    const group = uniqueName("admin");
+    await cognito("cognito_create_user", {
+      userPool: emailPool,
+      email,
+      temporaryPassword: COGNITO_TEMP_PASSWORD,
+    });
+    const signIn = (args: object) =>
+      cognito("cognito_sign_in_user", { userPool: emailPool, client, ...args });
+
+    const challenge = await signIn({ username: email, password: COGNITO_TEMP_PASSWORD });
+    expect(challenge).toMatchObject({ challenge: NEW_PASSWORD_CHALLENGE });
+    expect(challenge.session).toBeTruthy();
+    expect(challenge.username).not.toBe(email);
+    expect(challenge).not.toHaveProperty("idToken");
+
+    const signedIn = await signIn({
+      username: challenge.username,
+      session: challenge.session,
+      newPassword: COGNITO_NEW_PASSWORD,
+    });
+    expect(signedIn.idToken.split(".")).toHaveLength(3);
+    expect(signedIn.accessToken).toBeTruthy();
+    expect(signedIn.refreshToken).toBeTruthy();
+    expect(new Date(signedIn.expiresAt).getTime()).toBeGreaterThan(Date.now());
+    expect(signedIn.claims.idToken.payload.sub).toBeTruthy();
+    expect(signedIn.groups).toBeUndefined();
+    expect(
+      await cognito("cognito_read_user_pool", { method: "get", userPool: emailPool }),
+    ).toMatchObject({ signInWith: "email", issuer: signedIn.claims.idToken.payload.iss });
+
+    await cognito("cognito_create_group", { userPool: emailPool, group });
+    for (const _ of [1, 2])
+      await cognito("cognito_add_group_member", {
+        userPool: emailPool,
+        group,
+        usernames: [challenge.username],
+      });
+    expect(await signIn({ username: email, password: COGNITO_NEW_PASSWORD })).toMatchObject({
+      groups: [group],
+    });
+
+    await cognito("cognito_update_user", {
+      userPool: emailPool,
+      username: challenge.username,
+      enabled: false,
+    });
+    const disabled = await call(
+      "cognito_sign_in_user",
+      { userPool: emailPool, client, username: email, password: COGNITO_NEW_PASSWORD },
+      COGNITO_QUERY,
+    );
+    expect(disabled.isError).toBe(true);
+    expect(disabled.content[0].text).toContain(USER_DISABLED_MESSAGE);
+  });
+
+  it("reads the pool, then reports a trigger whose function was deleted", async () => {
+    const fn = uniqueName("mcp-cognito-fn");
+    const readPool = () => cognito("cognito_read_user_pool", { method: "get", userPool });
+
+    expect(await cognito("cognito_read_user_pool", { method: "list" })).toMatchObject({
+      items: expect.arrayContaining([expect.objectContaining({ userPool, name: poolName })]),
+    });
+    const before = await readPool();
+    expect(before).toMatchObject({ userPool, name: poolName, signInWith: "username" });
+    expect(before.jwksUrl.fromMachine).toContain(`/${userPool}/`);
+    expect(before.triggers).toBeUndefined();
+
+    await cognito("lambda_create_function", { function: fn });
+    await cognito("cognito_update_user_pool", { userPool, triggers: { PreAuthentication: fn } });
+    const attached = await readPool();
+    expect(attached.triggers.PreAuthentication).toContain(`:function:${fn}`);
+    expect(attached.notFound).toBeUndefined();
+
+    await cognito("lambda_delete_function", { functions: [fn] });
+    expect((await readPool()).notFound).toEqual(["PreAuthentication"]);
+
+    await cognito("cognito_update_user_pool", { userPool, triggers: { PreAuthentication: "" } });
+    expect((await readPool()).triggers).toBeUndefined();
+  });
+
+  it("deletes the pool, and lists an ID that is already gone", async () => {
+    expect(await cognito("cognito_delete_user_pool", { userPools: [userPool] })).toMatchObject({
+      count: 1,
+    });
+
+    const gone = await call("cognito_delete_user_pool", { userPools: [userPool] }, COGNITO_QUERY);
+    expect(gone.isError).toBe(true);
+    expect(gone.structuredContent).toMatchObject({ count: 0 });
   });
 });
 

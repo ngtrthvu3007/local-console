@@ -16,7 +16,7 @@ export const LAMBDA_TRIGGERS = [
   { key: "UserMigration", label: "User migration" },
 ] as const satisfies readonly TriggerDefinition[];
 
-type TriggerKey = (typeof LAMBDA_TRIGGERS)[number]["key"];
+export type TriggerKey = (typeof LAMBDA_TRIGGERS)[number]["key"];
 
 // Custom senders need KMS: view only, kept as is on edit
 const CUSTOM_SENDER_TRIGGERS = [
@@ -101,3 +101,15 @@ export const triggerLabelsOf = (
   poolTriggerRows(config)
     .filter(({ arn }) => arn && isArnOrQualified(arn, functionArn))
     .map(({ label }) => label);
+
+export const isFunctionMissing = (arn: string, functionArns: string[]): boolean =>
+  !functionArns.some((functionArn) => isArnOrQualified(arn, functionArn));
+
+export const missingTriggers = (
+  config: LambdaConfigType | undefined,
+  functionArns: string[],
+): TriggerKey[] =>
+  LAMBDA_TRIGGERS.flatMap(({ key }) => {
+    const arn = triggerArnOf(config, key);
+    return arn && isFunctionMissing(arn, functionArns) ? [key] : [];
+  });

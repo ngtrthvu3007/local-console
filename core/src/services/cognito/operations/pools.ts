@@ -16,7 +16,11 @@ import { isNotFoundError } from "#shared/aws/errors.ts";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { NOT_AVAILABLE } from "#shared/constants.ts";
 import { runEach } from "#shared/utils/bulk.ts";
-import { DELETION_PROTECTION_ERROR, LIST_POOLS_PAGE_SIZE } from "#services/cognito/constants.ts";
+import {
+  DELETION_PROTECTION_ERROR,
+  DOMAIN_EXISTS_ERROR,
+  LIST_POOLS_PAGE_SIZE,
+} from "#services/cognito/constants.ts";
 import { toUpdateUserPoolInput } from "#services/cognito/poolUpdate.ts";
 import { toCreateUserPoolInput, type CreatePoolForm } from "#services/cognito/schemas.ts";
 import { triggerLabelsOf } from "#services/cognito/triggers.ts";
@@ -119,6 +123,7 @@ export async function createDomain(
   poolId: string,
   domain: string,
 ) {
+  if ((await getUserPool(cognito, poolId)).Domain) throw new Error(DOMAIN_EXISTS_ERROR);
   await cognito.send(new CreateUserPoolDomainCommand({ UserPoolId: poolId, Domain: domain }));
 }
 

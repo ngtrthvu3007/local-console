@@ -27,6 +27,7 @@ import {
   MFA_LABELS,
   SES_IDENTITY_PREFIX,
   WELL_KNOWN_PATHS,
+  ISSUER_NOTE,
 } from "@localconsole/core/cognito";
 import { usePoolIssuer } from "../hooks/usePools.ts";
 import { EditEmailModal } from "./EditEmailModal.tsx";
@@ -141,9 +142,11 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
           <SpaceBetween size='m'>
             <KeyValuePairs columns={1} items={endpointItems} />
             <Box color='text-body-secondary'>
-              Tokens carry this issuer even when your app reaches Floci at <code>floci:4566</code>.
-              Verify <code>iss</code> against it and fetch keys from the JWKS URL your app can
-              reach.
+              {ISSUER_NOTE.beforeHost}
+              <code>{ISSUER_NOTE.host}</code>
+              {ISSUER_NOTE.beforeClaim}
+              <code>{ISSUER_NOTE.claim}</code>
+              {ISSUER_NOTE.afterClaim}
             </Box>
           </SpaceBetween>
         </Container>
