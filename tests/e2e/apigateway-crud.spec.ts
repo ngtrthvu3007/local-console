@@ -504,6 +504,12 @@ test.describe("authorizers", () => {
     await page.getByLabel("Headers", { exact: true }).fill("Authorization: allow");
     await page.getByRole("button", { name: "Test", exact: true }).click();
     await expect(page.getByText("Status 200")).toBeVisible({ timeout: FIRST_INVOKE_TIMEOUT_MS });
+
+    await page.getByRole("tab", { name: "Authorizers" }).click();
+    await page.getByRole("radio", { name: "Select authorizer token-auth" }).check();
+    await expect(
+      authorizersPanel(page).getByRole("button", { name: "Delete", exact: true }),
+    ).toBeDisabled();
   });
 
   test("edits and deletes an authorizer", async ({ page }) => {

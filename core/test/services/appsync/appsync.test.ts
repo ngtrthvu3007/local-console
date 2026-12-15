@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import {
-  apiKeyExpires,
   authLabel,
   authTypesOf,
   formOfFunction,
@@ -284,12 +283,6 @@ describe("appsync", () => {
     );
     expect(proxyGraphqlUrl("http://localhost:3701/aws", GRAPHQL_URI)).toBe(
       "http://localhost:3701/aws/v1/apis/a1/graphql",
-    );
-  });
-
-  it("sets an API key's expiry in whole days, in epoch seconds", () => {
-    expect(apiKeyExpires(7, Date.UTC(2026, 10, 25, 10, 30))).toBe(
-      Date.UTC(2026, 11, 2, 10, 30) / 1000,
     );
   });
 

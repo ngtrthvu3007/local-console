@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { DefaultAction, type GraphqlApi, type Resolver } from "@aws-sdk/client-appsync";
-import { MILLISECONDS_PER_SECOND, NOT_AVAILABLE, SECONDS_PER_DAY } from "#shared/constants.ts";
+import {
+  MILLISECONDS_PER_SECOND,
+  NOT_AVAILABLE,
+  SECONDS_PER_DAY,
+  SECONDS_PER_HOUR,
+} from "#shared/constants.ts";
 import {
   apiKeyExpires,
   authLabel,
@@ -29,6 +34,7 @@ import {
   withAuthorization,
 } from "#services/appsync/apis.ts";
 import {
+  API_KEY_DAYS,
   AUTH_LABELS,
   AUTH_TYPES,
   COGNITO_DEFAULT_ACTION,
@@ -602,9 +608,17 @@ describe("authTypesOf", () => {
 });
 
 describe("apiKeyExpires / isValidKey", () => {
-  it("adds whole days to the current time in epoch seconds, dropping milliseconds", () => {
-    expect(apiKeyExpires(7, NOW + 999)).toBe(NOW_SECONDS + 7 * SECONDS_PER_DAY);
-    expect(apiKeyExpires(0, NOW)).toBe(NOW_SECONDS);
+  it("rounds the expiry up to a whole hour, in epoch seconds, so the key lasts the days asked", () => {
+    expect(apiKeyExpires(7, NOW)).toBe(NOW_SECONDS + 7 * SECONDS_PER_DAY);
+    expect(apiKeyExpires(1, NOW + MILLISECONDS_PER_SECOND)).toBe(
+      NOW_SECONDS + SECONDS_PER_DAY + SECONDS_PER_HOUR,
+    );
+  });
+
+  it("rounds the longest expiry down so it stays within the limit", () => {
+    expect(apiKeyExpires(API_KEY_DAYS.max, NOW + MILLISECONDS_PER_SECOND)).toBe(
+      NOW_SECONDS + API_KEY_DAYS.max * SECONDS_PER_DAY,
+    );
   });
 
   it("treats a key as valid only before it expires", () => {

@@ -10,10 +10,16 @@ import type {
   UpdateGraphqlApiRequest,
 } from "@aws-sdk/client-appsync";
 import { Kind, buildSchema, isObjectType, parse } from "graphql";
-import { MILLISECONDS_PER_SECOND, NOT_AVAILABLE, SECONDS_PER_DAY } from "#shared/constants.ts";
+import {
+  MILLISECONDS_PER_SECOND,
+  NOT_AVAILABLE,
+  SECONDS_PER_DAY,
+  SECONDS_PER_HOUR,
+} from "#shared/constants.ts";
 import { jsonObjectError } from "#shared/utils/json.ts";
 import { decodeJwt, isExpired } from "#services/cognito/auth.ts";
 import {
+  API_KEY_DAYS,
   AUTH_LABELS,
   AUTH_TYPES,
   COGNITO_DEFAULT_ACTION,
@@ -337,9 +343,21 @@ export function authTypesOf(api: GraphqlApi): AuthType[] {
 
 // ---------- API key ----------
 
-// AppSync expects epoch seconds
-export const apiKeyExpires = (days: number, nowMs: number) =>
-  Math.floor(nowMs / MILLISECONDS_PER_SECOND) + days * SECONDS_PER_DAY;
+const toHour = (round: (hours: number) => number, seconds: number) =>
+  round(seconds / SECONDS_PER_HOUR) * SECONDS_PER_HOUR;
+
+/**
+ * Epoch seconds. AppSync rounds the expiry down to the hour and then checks 1–365 days, so round
+ * up to keep the days asked, but never past the longest expiry rounded down.
+ */
+export const apiKeyExpires = (days: number, nowMs: number) => {
+  const now = Math.floor(nowMs / MILLISECONDS_PER_SECOND);
+
+  return Math.min(
+    toHour(Math.ceil, now + days * SECONDS_PER_DAY),
+    toHour(Math.floor, now + API_KEY_DAYS.max * SECONDS_PER_DAY),
+  );
+};
 
 export const authLabel = (type?: string) => (type ? (AUTH_LABELS[type] ?? type) : NOT_AVAILABLE);
 

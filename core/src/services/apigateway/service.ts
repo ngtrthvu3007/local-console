@@ -27,7 +27,12 @@ import {
   deleteResource,
   saveMethod,
 } from "./operations/resources.ts";
-import { createAuthorizer, deleteAuthorizer, updateAuthorizer } from "./operations/authorizers.ts";
+import {
+  authorizerUsers,
+  createAuthorizer,
+  deleteAuthorizer,
+  updateAuthorizer,
+} from "./operations/authorizers.ts";
 import { createRoute, deleteRoute, updateRoute } from "./operations/routes.ts";
 import { createStage, deleteStage } from "./operations/stages.ts";
 import type { ApiValues, AuthorizerValues, MethodValues, RouteValues } from "./schemas.ts";
@@ -143,6 +148,7 @@ export function createApiGatewayService(
       await updateAuthorizer(v1, v2, region, api, apiType, current, values);
       return { failures: await grantAuthorizer(api.apiId, current.id, values) };
     },
+    authorizerUsers: (api: ApiRef) => authorizerUsers(v1, v2, api),
     deleteAuthorizer: (api: ApiRef, authorizerId: string) =>
       deleteAuthorizer(v1, v2, api, authorizerId),
   };

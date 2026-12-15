@@ -1,11 +1,12 @@
 import { createHmac } from "node:crypto";
 import type { InitiateAuthResponse } from "@aws-sdk/client-cognito-identity-provider";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   decodeJwt,
   hostedUiBlocker,
   hostedUiUrl,
   isExpired,
+  poolIssuer,
   secretHash,
   toSignInResult,
 } from "#services/cognito/auth.ts";
@@ -141,5 +142,24 @@ describe("toSignInResult", () => {
 
   it("reports missing tokens when there is neither tokens nor a challenge", () => {
     expect(() => toSignInResult({}, "bob")).toThrow(NO_TOKENS_ERROR);
+  });
+});
+
+describe("poolIssuer", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads the issuer from the pool's OpenID configuration", async () => {
+    const fetch = vi.fn(
+      async () => new Response(JSON.stringify({ issuer: "http://localhost.floci.io:4566/pool-1" })),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(poolIssuer("http://localhost:3701/aws", "pool-1")).resolves.toBe(
+      "http://localhost.floci.io:4566/pool-1",
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "http://localhost:3701/aws/pool-1/.well-known/openid-configuration",
+      undefined,
+    );
   });
 });

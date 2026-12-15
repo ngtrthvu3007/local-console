@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { UserPoolType } from "@aws-sdk/client-cognito-identity-provider";
-import type { PoolChange } from "@localconsole/core/cognito";
+import { poolIssuer, type PoolChange } from "@localconsole/core/cognito";
+import { proxyEndpoint } from "@shared/aws.ts";
 import { LAMBDA_QUERY_ROOT } from "../../lambda/hooks/useFunctions.ts";
 import { COGNITO_QUERY_ROOT, useCognitoService } from "./useCognitoService.ts";
 
 const poolsQueryKey = [COGNITO_QUERY_ROOT, "pools"];
 const poolQueryKey = (poolId: string) => [COGNITO_QUERY_ROOT, "pool", poolId];
+const issuerQueryKey = (poolId: string) => [COGNITO_QUERY_ROOT, "issuer", poolId];
 
 export function useUserPools() {
   const cognito = useCognitoService();
@@ -21,6 +23,13 @@ export function useUserPool(poolId: string) {
     queryKey: poolQueryKey(poolId),
     retry: false,
     queryFn: () => cognito.getUserPool(poolId),
+  });
+}
+
+export function usePoolIssuer(poolId: string) {
+  return useQuery({
+    queryKey: issuerQueryKey(poolId),
+    queryFn: () => poolIssuer(proxyEndpoint(), poolId),
   });
 }
 

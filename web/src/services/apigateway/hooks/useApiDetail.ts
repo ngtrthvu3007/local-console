@@ -52,6 +52,15 @@ export function useStages(version: ApiVersion, apiId: string) {
   });
 }
 
+export function useAuthorizerUsers(version: ApiVersion, apiId: string) {
+  const apigateway = useApiGatewayService();
+
+  return useQuery({
+    queryKey: apiQueryKey(version, apiId, "authorizerUsers"),
+    queryFn: () => apigateway.authorizerUsers({ version, apiId }),
+  });
+}
+
 export function useRoutes(apiId: string) {
   const apigateway = useApiGatewayService();
 
