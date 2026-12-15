@@ -69,6 +69,12 @@ export function createServices(config: Config) {
     awsClient(SchedulerClient, options),
   );
 
+  const apigateway = createApiGatewayService(awsClient(APIGatewayClient, options), {
+    v2: awsClient(ApiGatewayV2Client, options),
+    lambda,
+    region,
+  });
+
   return {
     region,
     flociUrl,
@@ -94,6 +100,7 @@ export function createServices(config: Config) {
     ec2: createEc2Service(awsClient(EC2Client, options)),
     ecs: createEcsService(awsClient(ECSClient, options), { logs }),
     eventbridge,
+    apigateway,
     cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),
     secretsmanager: secrets,
     lambdaTriggers: createLambdaTriggersService({
@@ -102,11 +109,7 @@ export function createServices(config: Config) {
       sns,
       eventbridge,
       cognito,
-      apigateway: createApiGatewayService(awsClient(APIGatewayClient, options), {
-        v2: awsClient(ApiGatewayV2Client, options),
-        lambda,
-        region,
-      }),
+      apigateway,
       secrets,
       stepfunctions,
       dynamodb,

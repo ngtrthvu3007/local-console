@@ -33,6 +33,12 @@ export interface ApiRef {
   apiId: string;
 }
 
+export interface ApiGatewayClients {
+  v1: APIGatewayClient;
+  v2: ApiGatewayV2Client;
+  region: string;
+}
+
 async function listRestApis(v1: APIGatewayClient): Promise<ApiRow[]> {
   const apis = await collectPages(paginateGetRestApis({ client: v1 }, {}), (page) => page.items);
 
@@ -59,7 +65,7 @@ async function listV2Apis(v2: ApiGatewayV2Client): Promise<ApiRow[]> {
   }));
 }
 
-export async function listApis(v1: APIGatewayClient, v2: ApiGatewayV2Client): Promise<ApiListing> {
+export async function listApis({ v1, v2 }: ApiGatewayClients): Promise<ApiListing> {
   const results = await Promise.allSettled([listRestApis(v1), listV2Apis(v2)]);
   const rows = results.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
   const families = [API_FAMILIES.rest, API_FAMILIES.v2];
@@ -71,8 +77,7 @@ export async function listApis(v1: APIGatewayClient, v2: ApiGatewayV2Client): Pr
 }
 
 export async function getApi(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
+  { v1, v2 }: ApiGatewayClients,
   { version, apiId }: ApiRef,
 ): Promise<ApiDetail> {
   if (version === API_VERSIONS.rest) {
@@ -94,20 +99,12 @@ export async function getApi(
   };
 }
 
-export const deleteApi = (
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
-  { version, apiId }: ApiRef,
-) =>
+export const deleteApi = ({ v1, v2 }: ApiGatewayClients, { version, apiId }: ApiRef) =>
   version === API_VERSIONS.rest
     ? v1.send(new DeleteRestApiCommand({ restApiId: apiId }))
     : v2.send(new DeleteApiCommand({ ApiId: apiId }));
 
-export async function createApi(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
-  values: ApiValues,
-): Promise<ApiRef> {
+export async function createApi({ v1, v2 }: ApiGatewayClients, values: ApiValues): Promise<ApiRef> {
   if (values.type === API_TYPES.rest) {
     const api = await v1.send(
       new CreateRestApiCommand({ name: values.name, description: values.description }),
@@ -136,8 +133,7 @@ export async function createApi(
 export type ApiSettings = Pick<ApiValues, "name" | "description" | "routeSelection">;
 
 export async function updateApi(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
+  { v1, v2 }: ApiGatewayClients,
   { version, apiId }: ApiRef,
   values: ApiSettings,
 ) {

@@ -12,39 +12,39 @@ function pagedClients(firstPage: unknown, lastPage: unknown) {
   };
   vi.spyOn(v1, "send").mockImplementation(pages());
   vi.spyOn(v2, "send").mockImplementation(pages());
-  return { v1, v2 };
+  return { v1, v2, region: "us-east-1" };
 }
 
 describe("API detail paging", () => {
   it("reads every page of REST authorizers", async () => {
-    const { v1, v2 } = pagedClients(
+    const clients = pagedClients(
       { items: [{ id: "au1", name: "cognito-auth" }], position: "p2" },
       { items: [{ id: "au2", name: "token-auth" }] },
     );
 
-    const rows = await listAuthorizers(v1, v2, { version: "v1", apiId: "a1" });
+    const rows = await listAuthorizers(clients, { version: "v1", apiId: "a1" });
 
     expect(rows.map((row) => row.name)).toEqual(["cognito-auth", "token-auth"]);
   });
 
   it("reads every page of HTTP authorizers", async () => {
-    const { v1, v2 } = pagedClients(
+    const clients = pagedClients(
       { Items: [{ AuthorizerId: "au1", Name: "jwt-auth" }], NextToken: "t2" },
       { Items: [{ AuthorizerId: "au2", Name: "lambda-auth" }] },
     );
 
-    const rows = await listAuthorizers(v1, v2, { version: "v2", apiId: "k9" });
+    const rows = await listAuthorizers(clients, { version: "v2", apiId: "k9" });
 
     expect(rows.map((row) => row.name)).toEqual(["jwt-auth", "lambda-auth"]);
   });
 
   it("reads every page of HTTP stages", async () => {
-    const { v1, v2 } = pagedClients(
+    const clients = pagedClients(
       { Items: [{ StageName: "$default", DeploymentId: "d1" }], NextToken: "t2" },
       { Items: [{ StageName: "prod" }] },
     );
 
-    const rows = await listStages(v1, v2, { version: "v2", apiId: "k9" });
+    const rows = await listStages(clients, { version: "v2", apiId: "k9" });
 
     expect(rows).toEqual([
       { name: "$default", deploymentId: "d1", updated: undefined },

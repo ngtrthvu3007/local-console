@@ -46,6 +46,7 @@ import { taskDefinitionLabel, withDefaultNetwork } from "@localconsole/core/ecs"
 import { isNotFoundError, jsonObjectError, numericText } from "@localconsole/core/shared";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
+  nameOf,
   pageShape,
   required,
   requiredUnlessList,
@@ -160,7 +161,6 @@ const scheduleView = (schedule: Schedule) =>
     modifiedAt: schedule.LastModificationDate,
   });
 
-const nameOf = (what: string) => z.string().trim().min(1, `Enter a ${what}.`);
 const names = (what: string) => z.array(nameOf(what)).min(1);
 
 const bus = nameOf("bus")

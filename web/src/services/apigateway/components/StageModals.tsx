@@ -7,6 +7,7 @@ import {
   API_TYPES,
   API_VERSIONS,
   DEFAULT_KEY,
+  STAGE_NAME_HINT,
   stageSchema,
   type ApiType,
   type ApiVersion,
@@ -18,8 +19,6 @@ interface StageProps {
   apiId: string;
   onDismiss: () => void;
 }
-
-const NAME_RULE = "Letters, numbers, hyphens (-) and underscores (_).";
 
 export function CreateStageModal({
   version,
@@ -56,7 +55,7 @@ export function CreateStageModal({
         control={form.control}
         name='name'
         label='Stage name'
-        constraintText={http ? `${NAME_RULE} Or ${DEFAULT_KEY}.` : NAME_RULE}
+        constraintText={http ? `${STAGE_NAME_HINT} Or ${DEFAULT_KEY}.` : STAGE_NAME_HINT}
         placeholder='dev'
         autoFocus
       />

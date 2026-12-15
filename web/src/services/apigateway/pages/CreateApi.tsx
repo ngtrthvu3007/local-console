@@ -9,12 +9,11 @@ import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
+  API_FORM_DEFAULTS,
   API_TYPES,
-  DEFAULT_ROUTE_SELECTION,
   NAME_MAX_LENGTH,
   apiSchema,
   apigatewayRoutes,
-  type ApiForm,
 } from "@localconsole/core/apigateway";
 import { LambdaFunctionFields } from "../components/LambdaFunctionFields.tsx";
 import { useCreateApi } from "../hooks/useApis.ts";
@@ -38,20 +37,11 @@ const TYPE_ITEMS = [
   },
 ];
 
-const INITIAL_VALUES: ApiForm = {
-  type: API_TYPES.http,
-  name: "",
-  description: "",
-  functionArn: "",
-  grant: true,
-  routeSelection: DEFAULT_ROUTE_SELECTION,
-};
-
 export function CreateApi() {
   useBreadcrumbs([...apigatewayBaseCrumbs, { text: "Create API", href: apigatewayRoutes.create }]);
   const navigate = useNavigate();
   const createApi = useCreateApi();
-  const form = useZodForm(apiSchema, INITIAL_VALUES);
+  const form = useZodForm(apiSchema, API_FORM_DEFAULTS);
   const type = useWatch({ control: form.control, name: "type" });
 
   const submit = form.handleSubmit((values) =>

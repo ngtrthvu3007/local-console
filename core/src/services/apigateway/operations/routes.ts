@@ -15,14 +15,26 @@ import { API_TYPES, type ApiType } from "#services/apigateway/apis.ts";
 import type { Authorization } from "#services/apigateway/authorizers.ts";
 import {
   ANY_METHOD,
+  AUTH_NONE,
+  CONNECT_ONLY_AUTHORIZER,
+  CONNECT_ROUTE,
   DEFAULT_KEY,
   INTEGRATION_TYPES,
+  ONE_WAY_ROUTES,
   PAYLOAD_FORMAT_VERSIONS,
+  TWO_WAY_LOCKED,
 } from "#services/apigateway/constants.ts";
 import { functionArnOfUri } from "#services/apigateway/integration.ts";
-import { integrationIdOf, integrationTarget } from "#services/apigateway/routeRows.ts";
+import { API_VERSIONS } from "#services/apigateway/paths.ts";
+import {
+  integrationIdOf,
+  integrationTarget,
+  type RouteRow,
+} from "#services/apigateway/routeRows.ts";
 import type { RouteValues } from "#services/apigateway/schemas.ts";
 import { getRoutes } from "./apiDetail.ts";
+import type { ApiGatewayClients } from "./apis.ts";
+import { authorizationFor } from "./authorizers.ts";
 
 const ROUTE_AUTHORIZATION_TYPES: readonly AuthorizationType[] = Object.values(AuthorizationType);
 const routeAuthorization = ({ authorizationType, authorizerId }: Authorization) => ({
@@ -62,7 +74,21 @@ async function createIntegration(
 }
 
 const isTwoWay = (apiType: ApiType, values: RouteValues) =>
-  apiType === API_TYPES.websocket && values.twoWay;
+  apiType === API_TYPES.websocket && values.twoWay && !ONE_WAY_ROUTES.includes(values.routeKey);
+
+/** WebSocket authorizers attach only to $connect (AWS rule); Floci would accept them elsewhere. */
+function routeAuthorizationOf(
+  clients: ApiGatewayClients,
+  apiId: string,
+  apiType: ApiType,
+  values: RouteValues,
+) {
+  const onlyConnect = apiType === API_TYPES.websocket && values.routeKey !== CONNECT_ROUTE;
+  if (onlyConnect && values.authorization !== AUTH_NONE) {
+    throw new Error(CONNECT_ONLY_AUTHORIZER);
+  }
+  return authorizationFor(clients, { version: API_VERSIONS.v2, apiId }, values.authorization);
+}
 
 const addRouteResponse = (v2: ApiGatewayV2Client, apiId: string, routeId: string) =>
   v2.send(
@@ -74,12 +100,13 @@ const addRouteResponse = (v2: ApiGatewayV2Client, apiId: string, routeId: string
   );
 
 export async function createRoute(
-  v2: ApiGatewayV2Client,
+  clients: ApiGatewayClients,
   apiId: string,
   apiType: ApiType,
   values: RouteValues,
-  authorization: Authorization,
 ) {
+  const { v2 } = clients;
+  const authorization = await routeAuthorizationOf(clients, apiId, apiType, values);
   const integrationId = await createIntegration(v2, apiId, apiType, values);
   const twoWay = isTwoWay(apiType, values);
   const route = await v2
@@ -99,24 +126,27 @@ export async function createRoute(
         .catch(() => {});
       throw error;
     });
-  if (twoWay) await addRouteResponse(v2, apiId, route.RouteId ?? "");
+  const { RouteId = "" } = route;
+  if (twoWay) await addRouteResponse(v2, apiId, RouteId);
+  return RouteId;
 }
 
 // Edit the integration in place only if no other route uses it; otherwise create a new one
 async function retarget(
-  v2: ApiGatewayV2Client,
+  clients: ApiGatewayClients,
   apiId: string,
   apiType: ApiType,
   routeId: string,
   currentTarget: string | undefined,
   values: Target,
 ) {
+  const { v2 } = clients;
   const integrationId = integrationIdOf(currentTarget);
   if (!integrationId) return integrationTarget(await createIntegration(v2, apiId, apiType, values));
 
   const [current, routes] = await Promise.all([
     v2.send(new GetIntegrationCommand({ ApiId: apiId, IntegrationId: integrationId })),
-    getRoutes(v2, apiId),
+    getRoutes(clients, apiId),
   ]);
   const wanted = integrationOf(apiType, values);
   const sameType = current.IntegrationType === wanted.IntegrationType;
@@ -143,18 +173,22 @@ async function retarget(
 }
 
 export async function updateRoute(
-  v2: ApiGatewayV2Client,
+  clients: ApiGatewayClients,
   apiId: string,
   apiType: ApiType,
-  routeId: string,
+  current: RouteRow,
   values: RouteValues,
-  authorization: Authorization,
 ) {
+  if (current.twoWay && !values.twoWay) throw new Error(TWO_WAY_LOCKED);
+
+  const { v2 } = clients;
+  const { id: routeId } = current;
+  const authorization = await routeAuthorizationOf(clients, apiId, apiType, values);
   const route = await v2.send(new GetRouteCommand({ ApiId: apiId, RouteId: routeId }));
   const target =
     values.integration === "other"
       ? route.Target
-      : await retarget(v2, apiId, apiType, routeId, route.Target, values);
+      : await retarget(clients, apiId, apiType, routeId, route.Target, values);
   const turnOnTwoWay = isTwoWay(apiType, values) && !route.RouteResponseSelectionExpression;
 
   await v2.send(
@@ -173,13 +207,14 @@ export async function updateRoute(
 }
 
 // The console has no integration screen, so delete integrations no route uses anymore
-export async function deleteRoute(v2: ApiGatewayV2Client, apiId: string, routeId: string) {
+export async function deleteRoute(clients: ApiGatewayClients, apiId: string, routeId: string) {
+  const { v2 } = clients;
   const route = await v2.send(new GetRouteCommand({ ApiId: apiId, RouteId: routeId }));
   await v2.send(new DeleteRouteCommand({ ApiId: apiId, RouteId: routeId }));
 
   const integrationId = integrationIdOf(route.Target);
   if (!integrationId) return;
-  const routes = await getRoutes(v2, apiId);
+  const routes = await getRoutes(clients, apiId);
   if (!routes.some((other) => other.Target === route.Target)) {
     await v2.send(new DeleteIntegrationCommand({ ApiId: apiId, IntegrationId: integrationId }));
   }

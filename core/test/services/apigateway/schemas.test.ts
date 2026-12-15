@@ -185,9 +185,14 @@ describe("authorizerSchema", () => {
     identityNames: "Authorization",
   };
   const rest = (values: Partial<AuthorizerForm>) =>
-    authorizerSchema(["auth"]).safeParse({ ...authorizer, ...values });
+    authorizerSchema(["auth"], API_TYPES.rest).safeParse({ ...authorizer, ...values });
   const http = (values: Partial<AuthorizerForm>) =>
-    authorizerSchema([]).safeParse({ ...authorizer, ...values });
+    authorizerSchema([], API_TYPES.http).safeParse({ ...authorizer, ...values });
+
+  it("takes only the types of the API", () => {
+    expect(firstMessage(http({}))).toBe("HTTP APIs take these authorizer types: REQUEST, JWT.");
+    expect(rest({}).success).toBe(true);
+  });
 
   it("rejects a name another authorizer has", () => {
     expect(rest({}).success).toBe(true);

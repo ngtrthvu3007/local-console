@@ -1,3 +1,4 @@
+import { APIGATEWAY_SERVICE_ID } from "@localconsole/core/apigateway";
 import { CLOUDFORMATION_SERVICE_ID } from "@localconsole/core/cloudformation";
 import { COGNITO_SERVICE_ID } from "@localconsole/core/cognito";
 import { DOCDB_SERVICE_ID } from "@localconsole/core/docdb";
@@ -56,6 +57,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [TERRAFORM_SERVICE_ID]: "s3",
   [EC2_SERVICE_ID]: "ec2",
   [EVENTBRIDGE_SERVICE_ID]: "events",
+  [APIGATEWAY_SERVICE_ID]: "apigateway",
   [COGNITO_SERVICE_ID]: "cognito-idp",
 };
 

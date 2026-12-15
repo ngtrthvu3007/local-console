@@ -17,27 +17,23 @@ import { FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
 import {
   ANY_METHOD,
   AUTHORIZER_TEST_NOTE,
+  DEFAULT_METHOD,
   EMPTY_BODY_TEXT,
   LAMBDA_LOGS_LABEL,
   METHOD_ORDER,
   MONITOR_SUFFIX,
   NO_STAGE_HINT,
-  describeIntegration,
-  buildTestPath,
   parseHeaderLines,
   pathParamsOf,
-  testInvokeUrl,
   sendsBody,
   type MethodTestResult,
   API_VERSIONS,
 } from "@localconsole/core/apigateway";
 import { useStages } from "../hooks/useApiDetail.ts";
 import { useMethodTest } from "../hooks/useMethodTest.ts";
-import { ROUTES } from "@server/constants.ts";
 
 const EDITOR_HEIGHT_PX = 160;
 const HEADERS_ROWS = 3;
-const DEFAULT_ANY_METHOD = "GET";
 // ANY is only a route declaration; an actual call needs a real method
 const CONCRETE_METHODS = METHOD_ORDER.filter((m) => m !== ANY_METHOD).map((m) => ({
   value: m,
@@ -82,22 +78,18 @@ function ResultView({ result, functionName }: { result: MethodTestResult; functi
 export function MethodTest({ apiId, path, method }: Props) {
   const stages = useStages(API_VERSIONS.rest, apiId);
   const test = useMethodTest();
-  const integration = method.methodIntegration;
-  const view = describeIntegration(integration?.type, integration?.uri);
-  const functionName = view.kind === "lambda" ? view.functionName : undefined;
   const params = pathParamsOf(path);
   const declaredMethod = method.httpMethod ?? ANY_METHOD;
   const isAny = declaredMethod === ANY_METHOD;
 
   const [paramValues, setParamValues] = useState<Record<string, string>>({});
-  const [anyMethod, setAnyMethod] = useState(DEFAULT_ANY_METHOD);
+  const [anyMethod, setAnyMethod] = useState(DEFAULT_METHOD);
   const [query, setQuery] = useState("");
   const [headersText, setHeadersText] = useState("");
   const [headersError, setHeadersError] = useState<string>();
   const [body, setBody] = useState("");
 
   const httpMethod = isAny ? anyMethod : declaredMethod;
-  // Floci serves the latest config on every stage, so every stage gives the same result
   const stage = stages.data?.[0]?.name;
   const hasNoStage = stages.isSuccess && stage === undefined;
 
@@ -107,10 +99,15 @@ export function MethodTest({ apiId, path, method }: Props) {
     if ("error" in parsed) return setHeadersError(parsed.error);
     setHeadersError(undefined);
     test.mutate({
-      url: testInvokeUrl(ROUTES.awsProxy, apiId, stage, buildTestPath(path, paramValues), query),
-      method: httpMethod,
+      apiId,
+      stages: stages.data ?? [],
+      resourcePath: path,
+      method,
+      requestMethod: anyMethod,
+      pathParams: paramValues,
+      query,
       headers: parsed.headers,
-      body: sendsBody(httpMethod) && body ? body : undefined,
+      body,
     });
   };
 
@@ -184,7 +181,7 @@ export function MethodTest({ apiId, path, method }: Props) {
           {test.error.message}
         </Alert>
       )}
-      {test.data && <ResultView result={test.data} functionName={functionName} />}
+      {test.data && <ResultView result={test.data} functionName={test.data.functionName} />}
     </SpaceBetween>
   );
 }
