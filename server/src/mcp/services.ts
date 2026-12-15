@@ -5,6 +5,7 @@ import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { EC2Client } from "@aws-sdk/client-ec2";
+import { ECSClient } from "@aws-sdk/client-ecs";
 import { KinesisClient } from "@aws-sdk/client-kinesis";
 import { KMSClient } from "@aws-sdk/client-kms";
 import { EventBridgeClient } from "@aws-sdk/client-eventbridge";
@@ -24,6 +25,7 @@ import { createCognitoService } from "@localconsole/core/cognito";
 import { createDocDbService } from "@localconsole/core/docdb";
 import { createDynamoDbService } from "@localconsole/core/dynamodb";
 import { createEc2Service } from "@localconsole/core/ec2";
+import { createEcsService } from "@localconsole/core/ecs";
 import { createKinesisService } from "@localconsole/core/kinesis";
 import { createKmsService } from "@localconsole/core/kms";
 import { createEventBridgeService } from "@localconsole/core/eventbridge";
@@ -62,6 +64,10 @@ export function createServices(config: Config) {
   const sns = createSnsService(awsClient(SNSClient, options), { flociUrl, region });
   const dynamodb = createDynamoDbService(awsClient(DynamoDBClient, options));
   const stepfunctions = createStepFunctionsService(awsClient(SFNClient, options), { region });
+  const eventbridge = createEventBridgeService(
+    awsClient(EventBridgeClient, options),
+    awsClient(SchedulerClient, options),
+  );
 
   return {
     region,
@@ -85,16 +91,15 @@ export function createServices(config: Config) {
     kinesis: createKinesisService(awsClient(KinesisClient, options), { lambda }),
     kms: createKmsService(awsClient(KMSClient, options)),
     ec2: createEc2Service(awsClient(EC2Client, options)),
+    ecs: createEcsService(awsClient(ECSClient, options), { logs }),
+    eventbridge,
     cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),
     secretsmanager: secrets,
     lambdaTriggers: createLambdaTriggersService({
       lambda,
       s3,
       sns,
-      eventbridge: createEventBridgeService(
-        awsClient(EventBridgeClient, options),
-        awsClient(SchedulerClient, options),
-      ),
+      eventbridge,
       cognito,
       apigateway: createApiGatewayService(awsClient(APIGatewayClient, options), {
         v2: awsClient(ApiGatewayV2Client, options),

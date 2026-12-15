@@ -15,9 +15,18 @@ import {
 import { allPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
 import { DEFAULT_ROLE_ARN } from "#services/lambda/constants.ts";
-import { RULE_STATES, type RuleType } from "#services/eventbridge/constants.ts";
+import {
+  RULE_STATES,
+  SELF_TARGET_MESSAGE,
+  type RuleType,
+} from "#services/eventbridge/constants.ts";
 import { toRule, type Rule } from "#services/eventbridge/rules.ts";
-import { ecsParameters, type EcsTarget } from "#services/eventbridge/targets.ts";
+import {
+  busNameOfArn,
+  ecsParameters,
+  targetKindOfArn,
+  type EcsTarget,
+} from "#services/eventbridge/targets.ts";
 
 export interface RuleRow extends Rule {
   targets: number;
@@ -98,7 +107,7 @@ export const putRule = (events: EventBridgeClient, input: PutRuleInput, existing
 
 export const setRulesEnabled = (
   events: EventBridgeClient,
-  rules: readonly Rule[],
+  rules: readonly Pick<Rule, "bus" | "name">[],
   enabled: boolean,
 ) =>
   runEach(
@@ -118,7 +127,10 @@ export async function deleteRule(events: EventBridgeClient, bus: string, rule: s
   await events.send(new DeleteRuleCommand({ EventBusName: bus, Name: rule }));
 }
 
-export const deleteRules = (events: EventBridgeClient, rules: readonly Rule[]) =>
+export const deleteRules = (
+  events: EventBridgeClient,
+  rules: readonly Pick<Rule, "bus" | "name">[],
+) =>
   runEach(
     rules,
     (rule) => rule.name,
@@ -138,6 +150,9 @@ export async function addTarget(
   rule: string,
   { arn, id, messageGroupId, ecs }: AddTargetInput,
 ) {
+  if (targetKindOfArn(arn) === "eventbus" && busNameOfArn(arn) === bus)
+    throw new Error(SELF_TARGET_MESSAGE);
+
   const result = await events.send(
     new PutTargetsCommand({
       EventBusName: bus,

@@ -71,6 +71,30 @@ Send events through buses, route them with rules, and run targets on a schedule 
 - [Amazon SES](./ses): configuration sets send email events to the `default` bus (source `aws.ses`).
 - [AWS CloudFormation](./cloudformation): rules and schedules created by a stack link to it.
 
+## MCP tools
+
+| Tool                                | What it does                                                                                                      |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `eventbridge_read_bus`              | List the event buses with their ARN.                                                                              |
+| `eventbridge_read_rule`             | List the rules of a bus, or get one with its pattern or schedule expression and its targets.                      |
+| `eventbridge_read_schedule`         | List schedules (all groups when none is given), get one, or list the schedule groups.                             |
+| `eventbridge_test_pattern`          | Check whether an event pattern matches a sample event. Nothing is saved.                                          |
+| `eventbridge_create_bus`            | Create an event bus.                                                                                              |
+| `eventbridge_delete_bus`            | Delete buses together with their rules and targets. The `default` bus can't be deleted.                           |
+| `eventbridge_put_event`             | Send one event to a bus, by name or ARN.                                                                          |
+| `eventbridge_put_rule`              | Create a rule, or edit it: fields you leave out stay as they are. Send an event pattern or a schedule expression. |
+| `eventbridge_set_rule_state`        | Enable or disable rules.                                                                                          |
+| `eventbridge_delete_rule`           | Delete rules together with their targets.                                                                         |
+| `eventbridge_add_target`            | Add a target to a rule, by name or ARN. An ECS target needs an existing cluster and task definition.              |
+| `eventbridge_remove_target`         | Remove targets from a rule by id.                                                                                 |
+| `eventbridge_create_schedule_group` | Create a schedule group.                                                                                          |
+| `eventbridge_delete_schedule_group` | Delete a group together with its schedules. The `default` group can't be deleted.                                 |
+| `eventbridge_put_schedule`          | Create a schedule, or edit it: fields you leave out stay as they are. Send a time, a rate or a cron expression.   |
+| `eventbridge_set_schedule_state`    | Enable or disable schedules.                                                                                      |
+| `eventbridge_delete_schedule`       | Delete schedules.                                                                                                 |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci never matches `anything-but` with `wildcard` in event patterns, neither in **Test pattern** nor in real routing. The rule form tells you when your pattern uses it.

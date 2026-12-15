@@ -22,3 +22,16 @@ export function exitCodeText(task: Pick<Task, "containers">) {
     .map((container) => `${container.name} ${container.exitCode}`)
     .join(DETAIL_SEPARATOR);
 }
+
+interface NetworkValues {
+  subnets: string[];
+  securityGroups: string[];
+}
+
+export const withDefaultNetwork = <T extends NetworkValues>(
+  values: T,
+  defaults: NetworkValues,
+): T =>
+  values.subnets.length || values.securityGroups.length
+    ? values
+    : { ...values, subnets: defaults.subnets, securityGroups: defaults.securityGroups };

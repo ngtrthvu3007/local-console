@@ -1,4 +1,5 @@
-import { RULE_STATES, type RuleType } from "./constants.ts";
+import { DEFAULT_EVENT_PATTERN, RULE_STATES, type RuleType } from "./constants.ts";
+import type { RuleForm } from "./schemas.ts";
 
 export interface Rule {
   name: string;
@@ -35,3 +36,13 @@ export const toRule = (rule: RuleLike): Rule => ({
 
 export const ruleType = (rule: Rule): RuleType =>
   rule.scheduleExpression ? "schedule" : "pattern";
+
+export const ruleFormValues = (bus: string, existing?: Rule): RuleForm => ({
+  bus,
+  name: existing?.name ?? "",
+  description: existing?.description ?? "",
+  type: existing ? ruleType(existing) : "pattern",
+  eventPattern: existing?.eventPattern ?? DEFAULT_EVENT_PATTERN,
+  scheduleExpression: existing?.scheduleExpression ?? "",
+  enabled: existing?.enabled ?? true,
+});

@@ -15,6 +15,8 @@ import { runEach } from "#shared/utils/bulk.ts";
 import { SCHEDULE_STATES } from "#services/eventbridge/constants.ts";
 import { toScheduleRow, toUpdateInput, type ScheduleRow } from "#services/eventbridge/schedules.ts";
 
+type ScheduleKey = Pick<ScheduleRow, "group" | "name">;
+
 export type SaveScheduleInput = Omit<CreateScheduleCommandInput, "ClientToken">;
 
 export const listSchedules = async (scheduler: SchedulerClient, group?: string) =>
@@ -53,7 +55,7 @@ export const saveSchedule = (
 // The API has no enable / disable call: re-read the schedule and write it with the new State
 export const setSchedulesEnabled = (
   scheduler: SchedulerClient,
-  rows: readonly ScheduleRow[],
+  rows: readonly ScheduleKey[],
   enabled: boolean,
 ) =>
   runEach(
@@ -71,7 +73,7 @@ export const setSchedulesEnabled = (
     },
   );
 
-export const deleteSchedules = (scheduler: SchedulerClient, rows: readonly ScheduleRow[]) =>
+export const deleteSchedules = (scheduler: SchedulerClient, rows: readonly ScheduleKey[]) =>
   runEach(
     rows,
     (row) => row.name,

@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                                                               |
-| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                          |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                    |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                 |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                                                              |
+| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                         |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                   |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -299,6 +299,30 @@ On by default. It reads states kept in S3 with the `s3` backend, and the state k
 | `ec2_terminate_instance` |           | Terminate an instance and its container for good.                        |
 
 Not on by default: add `ec2` to `services`, or use `services=all`. The tools return at once: read the instance again to see its new state. The first launch of an image downloads it, so give it about a minute. User data runs 40 to 80 seconds after the launch and enters your assistant's context when you get an instance.
+
+### EventBridge (`eventbridge`)
+
+| Tool                                | Read only | What it does                                                                                                      |
+| ----------------------------------- | :-------: | ----------------------------------------------------------------------------------------------------------------- |
+| `eventbridge_read_bus`              |    ✅     | List the event buses with their ARN.                                                                              |
+| `eventbridge_read_rule`             |    ✅     | List the rules of a bus, or get one with its pattern or schedule expression and its targets.                      |
+| `eventbridge_read_schedule`         |    ✅     | List schedules (all groups when none is given), get one, or list the schedule groups.                             |
+| `eventbridge_test_pattern`          |    ✅     | Check whether an event pattern matches a sample event. Nothing is saved.                                          |
+| `eventbridge_create_bus`            |           | Create an event bus.                                                                                              |
+| `eventbridge_delete_bus`            |           | Delete buses together with their rules and targets. The `default` bus can't be deleted.                           |
+| `eventbridge_put_event`             |           | Send one event to a bus, by name or ARN.                                                                          |
+| `eventbridge_put_rule`              |           | Create a rule, or edit it: fields you leave out stay as they are. Send an event pattern or a schedule expression. |
+| `eventbridge_set_rule_state`        |           | Enable or disable rules.                                                                                          |
+| `eventbridge_delete_rule`           |           | Delete rules together with their targets.                                                                         |
+| `eventbridge_add_target`            |           | Add a target to a rule, by name or ARN. An ECS target needs an existing cluster and task definition.              |
+| `eventbridge_remove_target`         |           | Remove targets from a rule by id.                                                                                 |
+| `eventbridge_create_schedule_group` |           | Create a schedule group.                                                                                          |
+| `eventbridge_delete_schedule_group` |           | Delete a group together with its schedules. The `default` group can't be deleted.                                 |
+| `eventbridge_put_schedule`          |           | Create a schedule, or edit it: fields you leave out stay as they are. Send a time, a rate or a cron expression.   |
+| `eventbridge_set_schedule_state`    |           | Enable or disable schedules.                                                                                      |
+| `eventbridge_delete_schedule`       |           | Delete schedules.                                                                                                 |
+
+Not on by default: add `eventbridge` to `services`, or use `services=all`. Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores the flexible time window. Floci never matches `anything-but` with `wildcard` in an event pattern, in `eventbridge_test_pattern` or in real routing.
 
 ### Reset (`reset`)
 

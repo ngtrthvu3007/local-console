@@ -1,3 +1,4 @@
+import { busNotFoundMessage, type AddableTargetKind } from "@localconsole/core/eventbridge";
 import { z } from "zod";
 import { ARN_PREFIX, LIST_METHOD, MCP_PAGE_SIZE } from "./constants.ts";
 import type { Services } from "./services.ts";
@@ -165,7 +166,19 @@ const ARN_OF_NAME = {
     (await lambda.getFunction(name)).Configuration!.FunctionArn!,
   sqs: async ({ sqs }: Services, name: string) => (await sqs.getQueue(name)).arn,
   sns: async ({ sns }: Services, name: string) => (await sns.getTopic(name)).arn,
-};
+  eventbus: async ({ eventbridge }: Services, name: string) => {
+    const bus = (await eventbridge.listBuses()).find((candidate) => candidate.name === name);
+    if (!bus) throw new Error(busNotFoundMessage(name));
+    return bus.arn;
+  },
+  stepfunctions: async ({ stepfunctions }: Services, name: string) =>
+    (await stepfunctions.getStateMachine(name)).arn,
+  ecs: async ({ ecs }: Services, name: string) => {
+    const cluster = await ecs.getCluster(name);
+    if (!cluster?.clusterArn) throw new Error(`Cluster ${name} not found.`);
+    return cluster.clusterArn;
+  },
+} satisfies Record<AddableTargetKind, unknown>;
 
 export const toArn = async (
   services: Services,
