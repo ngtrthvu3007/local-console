@@ -3,7 +3,7 @@ import {
   DeleteUserPoolCommand,
   ListUserPoolsCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
-import { consoleConfig, viaConsole } from "../it/helpers.ts";
+import { CONSOLE_URL, consoleConfig, viaConsole } from "../it/helpers.ts";
 import { choose, expect, flash, test, uniqueName } from "./fixtures.ts";
 
 // afterAll deletes the pool via the SDK; it has no domain, so it can be deleted directly
@@ -36,6 +36,13 @@ test("sign in with a temporary password, set a new one, then delete the pool", a
   await expect(flash(page).getByText(`Created user pool ${pool}`)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: pool })).toBeVisible();
   const poolPath = new URL(page.url()).pathname;
+
+  const poolId = poolPath.split("/").at(-1) ?? "";
+  const { issuer } = await (
+    await fetch(`${CONSOLE_URL}/aws/${poolId}/.well-known/openid-configuration`)
+  ).json();
+  await page.getByRole("tab", { name: "Details" }).click();
+  await expect(page.getByText(issuer, { exact: true })).toBeVisible();
 
   await page.getByRole("tab", { name: "App clients" }).click();
   await page.getByRole("link", { name: "Create app client" }).first().click();

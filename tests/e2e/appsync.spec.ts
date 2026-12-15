@@ -156,10 +156,12 @@ test("queries with IAM through the console proxy", async ({ page }) => {
   await expect(response).toContainText(TITLE);
 });
 
-test("creates an API key, then deletes the API", async ({ page }) => {
+test("creates a one-day API key, then deletes the API", async ({ page }) => {
   await page.goto(`${apiPath}?tab=settings`);
   await page.getByRole("button", { name: "Create API key" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Create API key" }).click();
+  const createKey = page.getByRole("dialog");
+  await createKey.getByLabel("Expires in (days)").fill("1");
+  await createKey.getByRole("button", { name: "Create API key" }).click();
   await expect(flash(page)).toContainText("Created API key");
 
   await page.getByRole("button", { name: "Actions" }).first().click();

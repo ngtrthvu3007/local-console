@@ -12,15 +12,15 @@ import KeyValuePairs, {
 } from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { copyable } from "@shared/components/CopyButton.tsx";
-import { NOT_AVAILABLE, formatDate, pluralize } from "@localconsole/core/shared";
+import { NOT_AVAILABLE, errorMessage, formatDate, pluralize } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { sesRoutes } from "@localconsole/core/ses";
 import {
-  issuerUrl,
   wellKnownUrl,
   COGNITO_DEFAULT_SENDER,
   DEFAULT_SIGN_IN_LABEL,
@@ -28,6 +28,7 @@ import {
   SES_IDENTITY_PREFIX,
   WELL_KNOWN_PATHS,
 } from "@localconsole/core/cognito";
+import { usePoolIssuer } from "../hooks/usePools.ts";
 import { EditEmailModal } from "./EditEmailModal.tsx";
 
 const GENERAL_COLUMNS = 3;
@@ -43,6 +44,7 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
   const [editingEmail, setEditingEmail] = useState(false);
   const poolId = pool.Id ?? "";
+  const issuer = usePoolIssuer(poolId);
   const policy = pool.Policies?.PasswordPolicy;
 
   const generalItems: KeyValuePairsProps.Item[] = [
@@ -62,7 +64,16 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
   ];
 
   const endpointItems: KeyValuePairsProps.Item[] = [
-    { label: "Issuer", value: copyable(issuerUrl(flociPublicUrl, poolId)) },
+    {
+      label: "Issuer",
+      value: issuer.data ? (
+        copyable(issuer.data)
+      ) : (
+        <StatusIndicator type={issuer.isError ? "error" : "loading"}>
+          {issuer.isError ? errorMessage(issuer.error) : "Loading"}
+        </StatusIndicator>
+      ),
+    },
     ...Object.entries({
       "JWKS URL": WELL_KNOWN_PATHS.jwks,
       "OpenID configuration URL": WELL_KNOWN_PATHS.openidConfiguration,

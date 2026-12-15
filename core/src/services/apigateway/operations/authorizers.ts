@@ -27,6 +27,8 @@ import {
 import { lambdaInvocationUri } from "#services/apigateway/integration.ts";
 import { API_VERSIONS } from "#services/apigateway/paths.ts";
 import type { AuthorizerValues } from "#services/apigateway/schemas.ts";
+import { usedByText } from "#shared/utils/format.ts";
+import { getRoutes, listResources } from "./apiDetail.ts";
 import type { ApiRef } from "./apis.ts";
 
 const REST_TYPES: readonly AuthorizerType[] = Object.values(AuthorizerType);
@@ -137,12 +139,39 @@ export async function updateAuthorizer(
   );
 }
 
-export async function deleteAuthorizer(
+/** Method (`GET /items`) or route keys per authorizer ID: Floci deletes an authorizer still in use, and those calls then fail with 500. */
+export async function authorizerUsers(
   v1: APIGatewayClient,
   v2: ApiGatewayV2Client,
   { version, apiId }: ApiRef,
+) {
+  const uses =
+    version === API_VERSIONS.rest
+      ? (await listResources(v1, apiId)).flatMap((resource) =>
+          Object.values(resource.resourceMethods ?? {}).map((method) => ({
+            id: method.authorizerId,
+            user: `${method.httpMethod} ${resource.path}`,
+          })),
+        )
+      : (await getRoutes(v2, apiId)).map((route) => ({
+          id: route.AuthorizerId,
+          user: route.RouteKey ?? "",
+        }));
+  const users: Record<string, string[]> = {};
+  for (const { id, user } of uses) if (id) (users[id] ??= []).push(user);
+  return users;
+}
+
+export async function deleteAuthorizer(
+  v1: APIGatewayClient,
+  v2: ApiGatewayV2Client,
+  api: ApiRef,
   authorizerId: string,
 ) {
+  const reason = usedByText((await authorizerUsers(v1, v2, api))[authorizerId] ?? []);
+  if (reason) throw new Error(reason);
+
+  const { version, apiId } = api;
   if (version === API_VERSIONS.rest) {
     await v1.send(new DeleteAuthorizerCommand({ restApiId: apiId, authorizerId }));
     return;
