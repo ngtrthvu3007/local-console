@@ -52,6 +52,21 @@ Create Valkey / Redis OSS caches in Floci and copy their endpoints into your app
 - [AWS CloudFormation](./cloudformation): the cluster page links to the stack that created it.
 - [AWS Lambda](./lambda): functions connect to the cluster endpoint.
 
+## MCP tools
+
+| Tool                         | What it does                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `elasticache_read_cluster`   | List clusters, or get one with its nodes, connection strings and live server info.       |
+| `elasticache_read_key`       | List keys by pattern and type, or get one with its value and TTL, a page at a time.      |
+| `elasticache_create_cluster` | Create a Valkey or Redis OSS cluster: one node, cluster mode off, no password.           |
+| `elasticache_delete_cluster` | Delete clusters with every key in them.                                                  |
+| `elasticache_create_key`     | Create a string, hash, list, set or sorted set with its first value and an optional TTL. |
+| `elasticache_update_key`     | Edit a key's value (set, add or delete fields, elements and members) and its TTL.        |
+| `elasticache_delete_key`     | Delete keys.                                                                             |
+| `elasticache_flush_database` | Delete every key in database 0.                                                          |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci always runs Valkey 8, so the engine you choose is only a label.

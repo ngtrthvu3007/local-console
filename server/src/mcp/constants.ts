@@ -4,6 +4,7 @@ import { COGNITO_SERVICE_ID } from "@localconsole/core/cognito";
 import { DOCDB_SERVICE_ID } from "@localconsole/core/docdb";
 import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
 import { EC2_SERVICE_ID } from "@localconsole/core/ec2";
+import { ELASTICACHE_SERVICE_ID } from "@localconsole/core/elasticache";
 import { EVENTBRIDGE_SERVICE_ID } from "@localconsole/core/eventbridge";
 import { KINESIS_SERVICE_ID } from "@localconsole/core/kinesis";
 import { KMS_SERVICE_ID } from "@localconsole/core/kms";
@@ -59,6 +60,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [EVENTBRIDGE_SERVICE_ID]: "events",
   [APIGATEWAY_SERVICE_ID]: "apigateway",
   [COGNITO_SERVICE_ID]: "cognito-idp",
+  [ELASTICACHE_SERVICE_ID]: "elasticache",
 };
 
 /** Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that. */

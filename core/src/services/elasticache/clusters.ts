@@ -1,4 +1,9 @@
-import { CLUSTER_STATUS_AVAILABLE, ENGINE_LABELS, FAILED_STATUSES } from "./constants.ts";
+import {
+  CLUSTER_STATUS_AVAILABLE,
+  ENGINE_LABELS,
+  FAILED_STATUSES,
+  REDIS_URL_SCHEME,
+} from "./constants.ts";
 
 export interface Address {
   host: string;
@@ -28,6 +33,12 @@ export interface Cluster {
 }
 
 export const addressText = (address: Address) => `${address.host}:${address.port}`;
+
+export const connectionString = (address: Address) => `${REDIS_URL_SCHEME}${addressText(address)}`;
+
+/** Containers in the console's docker compose reach the cache through Floci's host, on the same port. */
+export const composeConnectionString = (address: Address, flociInternalUrl: string) =>
+  connectionString({ host: new URL(flociInternalUrl).hostname, port: address.port });
 
 export const engineLabel = (engine: string) => ENGINE_LABELS[engine] ?? engine;
 

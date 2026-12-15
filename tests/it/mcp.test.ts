@@ -148,6 +148,10 @@ const AUTHORIZER_SOURCE = `export const handler = async (event) => ({
 const UNAUTHORIZED = 401;
 const EVENTBRIDGE_QUERY = "?services=eventbridge,sqs";
 const COGNITO_QUERY = "?services=cognito,lambda";
+const ELASTICACHE_QUERY = "?services=elasticache";
+const ELASTICACHE_KEY_COUNT = 60;
+const ELASTICACHE_LIST_LENGTH = 120;
+const ELASTICACHE_PAGE = 50;
 const COGNITO_TEMP_PASSWORD = "Temp#12345";
 const COGNITO_NEW_PASSWORD = "Passw0rd#2026";
 const NEW_PASSWORD_CHALLENGE = "NEW_PASSWORD_REQUIRED";
@@ -4118,5 +4122,160 @@ describe("API Gateway", () => {
     expect(refused.content[0].text).toContain(CONNECT_ONLY_AUTHORIZER);
 
     expect(await apigw("apigateway_delete_api", { api })).toMatchObject({ deleted: api });
+  });
+});
+
+describe("ElastiCache", () => {
+  const cluster = uniqueName("mcp-cache");
+  const cache = (name: string, args: object = {}) =>
+    data(name, { cluster, ...args }, ELASTICACHE_QUERY);
+  const failing = (name: string, args: object = {}) =>
+    call(name, { cluster, ...args }, ELASTICACHE_QUERY);
+  const getKey = (key: string, args: object = {}) =>
+    cache("elasticache_read_key", { method: "get", key, ...args });
+
+  beforeAll(async () => {
+    expect(await data("elasticache_create_cluster", { cluster }, ELASTICACHE_QUERY)).toMatchObject({
+      cluster,
+    });
+    await waitFor("ElastiCache cluster to answer through MCP", async () => {
+      const result = await failing("elasticache_read_cluster", { method: "get" });
+      return result.structuredContent?.serverInfo ? result.structuredContent : undefined;
+    });
+  });
+
+  afterAll(async () => {
+    await call("elasticache_delete_cluster", { clusters: [cluster] }, ELASTICACHE_QUERY);
+  });
+
+  it("gets the cluster with how to connect", async () => {
+    const details = await cache("elasticache_read_cluster", { method: "get" });
+    expect(details.connectionString).toMatch(/^redis:\/\/.+:\d+$/);
+    expect(details.serverInfo.engine).toBe("valkey");
+  });
+
+  it("edits a hash field by field, then its ttl", async () => {
+    await cache("elasticache_create_key", {
+      key: "user:1",
+      type: "hash",
+      field: "name",
+      value: "Vu",
+    });
+    await cache("elasticache_update_key", {
+      key: "user:1",
+      change: { operation: "setField", field: "role", value: "dev" },
+    });
+    expect((await getKey("user:1")).items).toEqual(
+      expect.arrayContaining([{ field: "role", value: "dev" }]),
+    );
+
+    await cache("elasticache_update_key", {
+      key: "user:1",
+      change: { operation: "deleteFields", fields: ["role"] },
+    });
+    expect(await cache("elasticache_update_key", { key: "user:1", ttl: 600 })).toMatchObject({
+      ttl: 600,
+    });
+    const hash = await getKey("user:1");
+    expect(hash.items).toEqual([{ field: "name", value: "Vu" }]);
+    expect(hash.ttl).toBeGreaterThan(590);
+  });
+
+  it("lists keys by pattern a page at a time", async () => {
+    for (let index = 0; index < ELASTICACHE_KEY_COUNT; index++) {
+      await cache("elasticache_create_key", { key: `lc:${index}`, type: "string", value: "x" });
+    }
+    const first = await cache("elasticache_read_key", {
+      method: "list",
+      pattern: "lc:*",
+      limit: ELASTICACHE_PAGE,
+    });
+    const second = await cache("elasticache_read_key", {
+      method: "list",
+      pattern: "lc:*",
+      limit: ELASTICACHE_PAGE,
+      nextToken: first.nextToken,
+    });
+    const keys = [...first.items, ...second.items].map(({ key }: { key: string }) => key);
+    expect([first.items.length, second.items.length]).toEqual([
+      ELASTICACHE_PAGE,
+      ELASTICACHE_KEY_COUNT - ELASTICACHE_PAGE,
+    ]);
+    expect(new Set(keys).size).toBe(ELASTICACHE_KEY_COUNT);
+    expect(second.nextToken).toBeUndefined();
+    expect(first.truncated ?? second.truncated).toBeUndefined();
+  });
+
+  it("reads a long list a page at a time", async () => {
+    await cache("elasticache_create_key", { key: "queue", type: "list", value: "0" });
+    for (let index = 1; index < ELASTICACHE_LIST_LENGTH; index++) {
+      await cache("elasticache_update_key", {
+        key: "queue",
+        change: { operation: "push", value: String(index), end: "tail" },
+      });
+    }
+    const sizes: number[] = [];
+    let nextToken: string | undefined;
+    do {
+      const listPage = await getKey("queue", { limit: ELASTICACHE_PAGE, nextToken });
+      sizes.push(listPage.items.length);
+      nextToken = listPage.nextToken;
+    } while (nextToken);
+    expect(sizes).toEqual([
+      ELASTICACHE_PAGE,
+      ELASTICACHE_PAGE,
+      ELASTICACHE_LIST_LENGTH - 2 * ELASTICACHE_PAGE,
+    ]);
+  });
+
+  it("warns when the change removed the key before its ttl", async () => {
+    await cache("elasticache_create_key", { key: "solo", type: "hash", field: "a", value: "1" });
+    const result = await cache("elasticache_update_key", {
+      key: "solo",
+      change: { operation: "deleteFields", fields: ["a"] },
+      ttl: 60,
+    });
+    expect(result.warning).toBe("The change removed the key, so ttl was not set.");
+  });
+
+  it("refuses to change a missing key or member, without creating them", async () => {
+    const missingKey = await failing("elasticache_update_key", {
+      key: "ghost",
+      change: { operation: "setField", field: "a", value: "1" },
+    });
+    expect(missingKey.content[0].text).toBe("Key ghost not found.");
+    expect((await failing("elasticache_read_key", { method: "get", key: "ghost" })).isError).toBe(
+      true,
+    );
+
+    await cache("elasticache_create_key", { key: "board", type: "zset", value: "alice", score: 1 });
+    const missingMember = await failing("elasticache_update_key", {
+      key: "board",
+      change: { operation: "setScore", member: "bob", score: 2 },
+    });
+    expect(missingMember.content[0].text).toBe("Member bob not found.");
+    expect((await getKey("board")).length).toBe(1);
+  });
+
+  it("deletes keys, then flushes the database", async () => {
+    expect(await cache("elasticache_delete_key", { keys: ["user:1", "nope"] })).toMatchObject({
+      count: 1,
+    });
+    await cache("elasticache_flush_database");
+    const left = await cache("elasticache_read_key", { method: "list" });
+    expect(left.items).toEqual([]);
+  });
+
+  it("deletes the cluster and names a missing one", async () => {
+    const missing = uniqueName("mcp-cache-missing");
+    const result = await call(
+      "elasticache_delete_cluster",
+      { clusters: [cluster, missing] },
+      ELASTICACHE_QUERY,
+    );
+    expect(result.structuredContent).toMatchObject({
+      count: 1,
+      failures: [`${missing}: Cluster ${missing} not found.`],
+    });
   });
 });

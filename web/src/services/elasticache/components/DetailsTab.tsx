@@ -28,21 +28,21 @@ import {
   CLUSTER_STATUS_AVAILABLE,
   engineLogGroup,
   addressText,
+  composeConnectionString,
+  connectionString,
   engineLabel,
   isTransitional,
   type Address,
   type Cluster,
   type ClusterNode,
 } from "@localconsole/core/elasticache";
-import { NODE_ROLE_LABELS, REDIS_URL_SCHEME } from "../constants.ts";
+import { NODE_ROLE_LABELS } from "../constants.ts";
 import { errorCode, useServerInfo } from "../hooks/useRedis.ts";
 import { ClusterStatus } from "./ClusterStatus.tsx";
 
 const CONNECT_COLUMNS = 3;
 const SERVER_COLUMNS = 4;
 const GENERAL_COLUMNS = 4;
-
-const connectionString = (host: string, port: number) => `${REDIS_URL_SCHEME}${host}:${port}`;
 
 const columnsFor = (compact: boolean, columns: number) => (compact ? 1 : columns);
 
@@ -55,13 +55,13 @@ function ConnectBlock({
   readerEndpoint?: Address;
   compact: boolean;
 }) {
-  const flociHost = new URL(useLoadedConfig().flociInternalUrl).hostname;
+  const { flociInternalUrl } = useLoadedConfig();
   const items: KeyValuePairsProps.Item[] = [
     { label: "Endpoint", value: copyable(endpoint && addressText(endpoint)) },
     { label: "Port", value: endpoint ? String(endpoint.port) : NOT_AVAILABLE },
     {
       label: "Connection string",
-      value: copyable(endpoint && connectionString(endpoint.host, endpoint.port)),
+      value: copyable(endpoint && connectionString(endpoint)),
     },
   ];
   if (readerEndpoint && endpoint && addressText(readerEndpoint) !== addressText(endpoint)) {
@@ -74,12 +74,10 @@ function ConnectBlock({
         {endpoint && (
           <Box color='text-body-secondary'>
             From containers in the same docker compose:{" "}
-            {copyable(connectionString(flociHost, endpoint.port))}
+            {copyable(composeConnectionString(endpoint, flociInternalUrl))}
           </Box>
         )}
-        {endpoint && (
-          <CodeSamples sample={cacheSample(connectionString(endpoint.host, endpoint.port))} />
-        )}
+        {endpoint && <CodeSamples sample={cacheSample(connectionString(endpoint))} />}
       </SpaceBetween>
     </Container>
   );

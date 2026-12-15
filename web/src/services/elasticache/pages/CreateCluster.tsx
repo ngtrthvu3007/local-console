@@ -9,6 +9,7 @@ import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   CLUSTER_NAME_MAX_LENGTH,
+  CREATE_CLUSTER_NOTE,
   DEFAULT_ENGINE,
   ENGINE_LABELS,
   elasticacheRoutes,
@@ -52,7 +53,7 @@ export function CreateCluster() {
     >
       <Container
         header={
-          <Header variant='h2' description='One node, cluster mode off, no password.'>
+          <Header variant='h2' description={CREATE_CLUSTER_NOTE}>
             Cluster settings
           </Header>
         }

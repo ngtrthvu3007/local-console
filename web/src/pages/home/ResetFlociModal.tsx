@@ -4,6 +4,7 @@ import Box from "@cloudscape-design/components/box";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { TerminalBlock } from "@shared/components/TerminalBlock.tsx";
+import { RESET_PORT_NOTE } from "@localconsole/core/elasticache";
 import { FLOCI_RESTART_COMMAND } from "@shared/constants.ts";
 import { useFlociService } from "@shared/hooks/useFlociService.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
@@ -59,8 +60,7 @@ export function ResetFlociModal({
           <SpaceBetween size='xs'>
             <Box>
               Containers of deleted databases, caches and brokers keep running until Floci restarts,
-              and creating a database fails until then. A cache created again after a reset can get
-              a new port; give your Redis client a timeout. To stop them:
+              and creating a database fails until then. {RESET_PORT_NOTE} To stop them:
             </Box>
             <TerminalBlock code={FLOCI_RESTART_COMMAND} prompt />
           </SpaceBetween>

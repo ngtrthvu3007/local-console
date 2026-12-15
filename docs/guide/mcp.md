@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                       |
-| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                  |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                            |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                         |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                      |
+| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `elasticache`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                 |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                           |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                        |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -385,6 +385,21 @@ Not on by default: add `apigateway` to `services`, or use `services=all`. Floci 
 | `cognito_sign_in_user`             |           | Sign a user in with a password and get the tokens, with the claims decoded. Answers a new-password challenge in a second call.   |
 
 Not on by default: add `cognito` to `services`, or use `services=all`. Tokens, client secrets and passwords you send or read enter your assistant's context. `cognito_reset_user_password` doesn't email a code (a Floci limit, [#10657](https://github.com/floci-io/floci/issues/10657)), and there is no forgot-password tool: set a new password with `cognito_update_user`. Hosted UI opens from an app client's page in the console, not from a tool.
+
+### ElastiCache (`elasticache`)
+
+| Tool                         | Read only | What it does                                                                                                                |
+| ---------------------------- | :-------: | --------------------------------------------------------------------------------------------------------------------------- |
+| `elasticache_read_cluster`   |    ✅     | List clusters, or get one with its nodes, connection strings and live server info.                                          |
+| `elasticache_read_key`       |    ✅     | List keys by pattern and type, or get one with its value and TTL, a page at a time.                                         |
+| `elasticache_create_cluster` |           | Create a Valkey or Redis OSS cluster: one node, cluster mode off, no password.                                              |
+| `elasticache_delete_cluster` |           | Delete clusters with every key in them.                                                                                     |
+| `elasticache_create_key`     |           | Create a string, hash, list, set or sorted set with its first value and an optional TTL.                                    |
+| `elasticache_update_key`     |           | Edit a key's value (set, add or delete fields, elements and members) and its TTL. A missing key is an error, never created. |
+| `elasticache_delete_key`     |           | Delete keys.                                                                                                                |
+| `elasticache_flush_database` |           | Delete every key in database 0.                                                                                             |
+
+Not on by default: add `elasticache` to `services`, or use `services=all`. Values you read enter your assistant's context. Keys can't be read or changed in clusters with cluster mode on, AUTH or TLS, nor in Memcached clusters. A cache created again after a reset can get a new port, so read the cluster again for its connection string.
 
 ## Good to know
 

@@ -5,11 +5,16 @@ import { z } from "zod";
 export const REDIS_KEY_TYPES = ["string", "hash", "list", "set", "zset"] as const;
 export type RedisKeyType = (typeof REDIS_KEY_TYPES)[number];
 
+export const ALL_KEYS_PATTERN = "*";
+export const START_CURSOR = "0";
+export const DELETE_KEYS_MAX = 1000;
+
 export const REDIS_ERROR_CODES = {
   clusterNotFound: "ClusterNotFound",
   clusterNotReady: "ClusterNotReady",
   unsupportedCluster: "UnsupportedCluster",
   keyNotFound: "KeyNotFound",
+  memberNotFound: "MemberNotFound",
   alreadyExists: "AlreadyExists",
   wrongType: "WrongType",
   redisError: "RedisError",
@@ -51,12 +56,25 @@ export type KeyValue =
   | (KeySummary & { kind: "zset"; length: number; items: ScoredMember[]; cursor: string | null })
   | (KeySummary & { kind: "unsupported" });
 
-const nameSchema = z.string().min(1);
+export const nameSchema = z.string().min(1);
 const textSchema = z.string(); // Redis values may be empty
 const scoreSchema = z.number().finite();
 const ttlSecondsSchema = z.number().int().positive();
 const membersSchema = z.array(textSchema).min(1);
 const indexSchema = z.number().int().nonnegative();
+
+const CURSOR_PATTERN = /^\d+$/;
+export const cursorSchema = z.string().regex(CURSOR_PATTERN).default(START_CURSOR);
+
+export const keysQuerySchema = z.object({
+  pattern: z.string().min(1).default(ALL_KEYS_PATTERN),
+  type: z.enum(REDIS_KEY_TYPES).optional(),
+  cursor: cursorSchema,
+});
+
+export const deleteKeysSchema = z.object({
+  names: z.array(nameSchema).min(1).max(DELETE_KEYS_MAX),
+});
 
 export const createKeyInputSchema = z
   .object({

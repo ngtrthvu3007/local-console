@@ -6,6 +6,7 @@ import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { EC2Client } from "@aws-sdk/client-ec2";
 import { ECSClient } from "@aws-sdk/client-ecs";
+import { ElastiCacheClient } from "@aws-sdk/client-elasticache";
 import { KinesisClient } from "@aws-sdk/client-kinesis";
 import { KMSClient } from "@aws-sdk/client-kms";
 import { EventBridgeClient } from "@aws-sdk/client-eventbridge";
@@ -26,6 +27,7 @@ import { createDocDbService } from "@localconsole/core/docdb";
 import { createDynamoDbService } from "@localconsole/core/dynamodb";
 import { createEc2Service } from "@localconsole/core/ec2";
 import { createEcsService } from "@localconsole/core/ecs";
+import { createElastiCacheService } from "@localconsole/core/elasticache";
 import { createKinesisService } from "@localconsole/core/kinesis";
 import { createKmsService } from "@localconsole/core/kms";
 import { createEventBridgeService } from "@localconsole/core/eventbridge";
@@ -42,6 +44,7 @@ import { createSsmService } from "@localconsole/core/ssm";
 import { createStepFunctionsService } from "@localconsole/core/stepfunctions";
 import { createTerraformService } from "@localconsole/core/terraform";
 import type { Config } from "../config.ts";
+import { createRedisConnector } from "../routes/redis/client.ts";
 
 /** Calls Floci directly (AWS_ENDPOINT_URL), not through the /aws proxy. Code.Location points at Floci's internal host, which the server can reach, so codeUrl keeps it as is. */
 export function createServices(config: Config) {
@@ -68,6 +71,8 @@ export function createServices(config: Config) {
     awsClient(EventBridgeClient, options),
     awsClient(SchedulerClient, options),
   );
+
+  const elastiCacheClient = awsClient(ElastiCacheClient, options);
 
   const apigateway = createApiGatewayService(awsClient(APIGatewayClient, options), {
     v2: awsClient(ApiGatewayV2Client, options),
@@ -99,6 +104,8 @@ export function createServices(config: Config) {
     kms: createKmsService(awsClient(KMSClient, options)),
     ec2: createEc2Service(awsClient(EC2Client, options)),
     ecs: createEcsService(awsClient(ECSClient, options), { logs }),
+    elasticache: createElastiCacheService(elastiCacheClient),
+    redis: createRedisConnector(elastiCacheClient, flociUrl),
     eventbridge,
     apigateway,
     cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),
