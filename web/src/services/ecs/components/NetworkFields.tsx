@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useController, type Control, type FieldValues, type Path } from "react-hook-form";
 import { FormMultiselect } from "@shared/components/form/FormFields.tsx";
-import { withDefaultNetwork } from "@localconsole/core/ecs";
+import { SUBNET_NOTE, withDefaultNetwork } from "@localconsole/core/ecs";
 import { useNetworkOptions } from "../hooks/useNetworkOptions.ts";
 
 interface Props<TValues extends FieldValues> {
@@ -32,7 +32,7 @@ export function NetworkFields<TValues extends FieldValues>({ control, names }: P
         control={control}
         name={names.subnets}
         label='Subnets'
-        description='Floci needs a subnet that exists; the default subnets are there from the start.'
+        description={SUBNET_NOTE}
         placeholder='Choose subnets'
         options={network?.subnets ?? []}
       />

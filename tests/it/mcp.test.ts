@@ -63,6 +63,7 @@ import {
   userNotWaitingError,
 } from "@localconsole/core/cognito";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
+import { newTaskDefinitionText } from "@localconsole/core/ecs";
 import {
   busNotFoundMessage,
   DEFAULT_BUS_DELETE_MESSAGE,
@@ -148,6 +149,9 @@ const AUTHORIZER_SOURCE = `export const handler = async (event) => ({
 const UNAUTHORIZED = 401;
 const EVENTBRIDGE_QUERY = "?services=eventbridge,sqs";
 const COGNITO_QUERY = "?services=cognito,lambda";
+const ECS_QUERY = "?services=ecs";
+const ECS_LOG_LINE = "from-mcp";
+const ECS_INACTIVE_MESSAGE = "must be INACTIVE before deletion";
 const ELASTICACHE_QUERY = "?services=elasticache";
 const ELASTICACHE_KEY_COUNT = 60;
 const ELASTICACHE_LIST_LENGTH = 120;
@@ -4276,6 +4280,125 @@ describe("ElastiCache", () => {
     expect(result.structuredContent).toMatchObject({
       count: 1,
       failures: [`${missing}: Cluster ${missing} not found.`],
+    });
+  });
+});
+
+describe("ECS", () => {
+  const cluster = uniqueName("mcp-ecs");
+  const family = uniqueName("mcp-ecs-td");
+  const service = "web";
+  const ecs = (name: string, args: object = {}) => data(name, args, ECS_QUERY);
+  let revision: number;
+
+  const inactiveFamilies = async () => {
+    const families: string[] = [];
+    let nextToken: string | undefined;
+    do {
+      const listed = await ecs("ecs_read_task_definition", {
+        method: "list",
+        status: "INACTIVE",
+        nextToken,
+      });
+      families.push(...listed.items);
+      nextToken = listed.nextToken;
+    } while (nextToken);
+    return families;
+  };
+
+  beforeAll(async () => {
+    expect(await ecs("ecs_create_cluster", { cluster })).toMatchObject({ cluster });
+    const json = { ...JSON.parse(newTaskDefinitionText(region)), family };
+    ({ revision } = await ecs("ecs_register_task_definition", { json }));
+  });
+
+  afterAll(async () => {
+    await call("ecs_delete_service", { cluster, services: [service] }, ECS_QUERY);
+    for (const tool of ["ecs_deregister_task_definition", "ecs_delete_task_definition"])
+      await call(tool, { family, revisions: [revision] }, ECS_QUERY);
+    await call("ecs_delete_cluster", { clusters: [cluster] }, ECS_QUERY);
+  });
+
+  it("runs a task with overrides, then reads its exit code and logs", async () => {
+    const started = await ecs("ecs_run_task", {
+      cluster,
+      family,
+      overrides: [
+        {
+          container: "main",
+          command: ["sh", "-c", `echo ${ECS_LOG_LINE} $MODE`],
+          environment: { MODE: "it" },
+        },
+      ],
+    });
+    expect(started.count).toBe(1);
+    const [task] = started.tasks;
+
+    const stopped = await waitFor("task to stop", async () => {
+      const read = await ecs("ecs_read_task", { method: "get", cluster, task });
+      return read.lastStatus === "STOPPED" ? read : undefined;
+    });
+    expect(stopped).toMatchObject({ family, revision });
+    expect(stopped.containers[0]).toMatchObject({
+      name: "main",
+      exitCode: 0,
+      environment: { MODE: "it" },
+    });
+
+    const lines = await waitFor("task logs", async () => {
+      const logs = await ecs("ecs_read_task", { method: "logs", cluster, task });
+      return logs.items.length
+        ? logs.items.map(({ message }: { message: string }) => message)
+        : undefined;
+    });
+    expect(lines).toContain(`${ECS_LOG_LINE} it`);
+  });
+
+  it("creates a service, scales it to zero without changing its revision, then deletes it", async () => {
+    expect(await ecs("ecs_create_service", { cluster, service, family })).toMatchObject({
+      service,
+    });
+    expect(await ecs("ecs_read_service", { method: "get", cluster, service })).toMatchObject({
+      desiredCount: 1,
+      family,
+      revision,
+    });
+
+    await ecs("ecs_update_service", { cluster, service, desiredCount: 0 });
+    expect(await ecs("ecs_read_service", { method: "get", cluster, service })).toMatchObject({
+      desiredCount: 0,
+      family,
+      revision,
+    });
+    expect(await ecs("ecs_delete_service", { cluster, services: [service] })).toMatchObject({
+      count: 1,
+    });
+  });
+
+  it("deletes a revision only after it is deregistered, then deletes the cluster", async () => {
+    const active = await call(
+      "ecs_delete_task_definition",
+      { family, revisions: [revision] },
+      ECS_QUERY,
+    );
+    expect(active.isError).toBe(true);
+    expect(active.structuredContent?.failures[0]).toContain(ECS_INACTIVE_MESSAGE);
+
+    expect(
+      await ecs("ecs_deregister_task_definition", { family, revisions: [revision] }),
+    ).toMatchObject({
+      count: 1,
+    });
+    expect(await inactiveFamilies()).toContain(family);
+    expect(
+      await ecs("ecs_delete_task_definition", { family, revisions: [revision] }),
+    ).toMatchObject({
+      count: 1,
+    });
+
+    await waitFor("cluster without tasks to delete", async () => {
+      const deleted = await call("ecs_delete_cluster", { clusters: [cluster] }, ECS_QUERY);
+      return deleted.isError ? undefined : deleted.structuredContent;
     });
   });
 });

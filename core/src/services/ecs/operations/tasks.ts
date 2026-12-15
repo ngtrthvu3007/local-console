@@ -10,8 +10,15 @@ import { chunks, collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
 import type { LogsService } from "#services/logs/service.ts";
 import { taskIdOf } from "#services/ecs/arns.ts";
-import { DESCRIBE_BATCH, STOP_REASON, type DesiredStatus } from "#services/ecs/constants.ts";
+import {
+  DESCRIBE_BATCH,
+  LAUNCH_TYPE,
+  STOP_REASON,
+  type DesiredStatus,
+} from "#services/ecs/constants.ts";
+import type { RunTaskValues } from "#services/ecs/schemas.ts";
 import { runTaskOutcome } from "#services/ecs/tasks.ts";
+import { awsvpc } from "./services.ts";
 
 export interface TaskFilter {
   desiredStatus: DesiredStatus;
@@ -46,6 +53,24 @@ export async function listTasks(ecs: ECSClient, cluster: string, filter: TaskFil
 // Floci doesn't keep tasks across restarts
 export const getTask = async (ecs: ECSClient, cluster: string, taskId: string) =>
   (await describeTasks(ecs, cluster, [taskId]))[0] ?? null;
+
+/** A container with neither command nor environment gets no override, so it keeps the task definition's command. */
+export const toRunTaskInput = (values: RunTaskValues): RunTaskCommandInput => ({
+  cluster: values.cluster,
+  taskDefinition: `${values.family}:${values.revision}`,
+  count: values.count,
+  launchType: LAUNCH_TYPE,
+  networkConfiguration: awsvpc(values),
+  overrides: {
+    containerOverrides: values.overrides
+      .filter((override) => override.command || override.environment.length)
+      .map((override) => ({
+        name: override.container,
+        command: override.command,
+        environment: override.environment.map(({ key, value }) => ({ name: key, value })),
+      })),
+  },
+});
 
 export const runTask = async (ecs: ECSClient, input: RunTaskCommandInput) =>
   runTaskOutcome(await ecs.send(new RunTaskCommand(input)));

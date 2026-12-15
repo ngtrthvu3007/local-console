@@ -58,6 +58,27 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 - [Amazon EventBridge](./eventbridge): rules and schedules can run tasks.
 - [AWS CloudFormation](./cloudformation): clusters, services and task definitions created by a stack link to it.
 
+## MCP tools
+
+| Tool                             | What it does                                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `ecs_read_cluster`               | List clusters with their service and task counts, or get one.                                         |
+| `ecs_read_service`               | List the services of a cluster, or get one with its network, deployments and events.                  |
+| `ecs_read_task`                  | List running or stopped tasks, get one with its containers and overrides, or read a container's logs. |
+| `ecs_read_task_definition`       | List families, the revisions of a family, or get one revision as JSON you can register again.         |
+| `ecs_create_cluster`             | Create a cluster.                                                                                     |
+| `ecs_delete_cluster`             | Delete clusters without services or tasks.                                                            |
+| `ecs_create_service`             | Create a Fargate service from a task definition revision.                                             |
+| `ecs_update_service`             | Change a service's desired count and / or revision.                                                   |
+| `ecs_delete_service`             | Delete services and stop their tasks.                                                                 |
+| `ecs_run_task`                   | Run 1 to 10 tasks, with command or environment overrides per container.                               |
+| `ecs_stop_task`                  | Stop tasks.                                                                                           |
+| `ecs_register_task_definition`   | Register a task definition revision from JSON, or the sample one.                                     |
+| `ecs_deregister_task_definition` | Deregister revisions.                                                                                 |
+| `ecs_delete_task_definition`     | Delete deregistered revisions.                                                                        |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Tasks are real Docker containers, so an image is pulled the first time a task uses it. If the pull fails, the task stops with `TaskFailedToStart`, and you'll find the reason on the task page.

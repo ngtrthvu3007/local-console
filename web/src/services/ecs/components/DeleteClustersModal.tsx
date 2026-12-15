@@ -1,3 +1,4 @@
+import { DELETE_CLUSTERS_NOTE } from "@localconsole/core/ecs";
 import { useDeleteClusters } from "../hooks/useClusters.ts";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 
@@ -17,8 +18,7 @@ export function DeleteClustersModal({ names, onDismiss, onDone }: Props) {
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      Delete or scale down the services of a cluster and stop its tasks first: a cluster that still
-      has them can&apos;t be deleted.
+      {DELETE_CLUSTERS_NOTE}
     </BulkActionModal>
   );
 }
