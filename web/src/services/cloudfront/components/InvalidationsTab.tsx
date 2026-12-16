@@ -16,6 +16,7 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_INVALIDATION_PATH,
   INVALIDATION_COMPLETED,
+  INVALIDATION_NOTE,
   invalidationSchema,
 } from "@localconsole/core/cloudfront";
 import { useCreateInvalidation, useInvalidations } from "../hooks/useInvalidations.ts";
@@ -31,7 +32,7 @@ function CreateInvalidationModal({ id, onDismiss }: { id: string; onDismiss: () 
     create.mutate(
       paths,
       notifyOutcome({
-        success: (invalidationId) => `Created invalidation ${invalidationId}`,
+        success: ({ id }) => `Created invalidation ${id}`,
         errorHeader: "Couldn't create invalidation",
         then: onDismiss,
       }),
@@ -75,9 +76,7 @@ export function InvalidationsTab({ id, compact }: { id: string; compact: boolean
 
   return (
     <SpaceBetween size='l'>
-      <Alert type='info'>
-        Floci doesn't cache, so files are always fresh; invalidations complete at once.
-      </Alert>
+      <Alert type='info'>{INVALIDATION_NOTE}</Alert>
       <Table
         {...collectionProps}
         items={items}

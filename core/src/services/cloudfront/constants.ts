@@ -32,3 +32,34 @@ export const INVALIDATION_COMPLETED = "Completed";
 
 // Floci serves a distribution on host <id>.cloudfront.<anything>
 export const LOCAL_HOST_SUFFIX = `cloudfront.${FLOCI_HOSTNAME}`;
+
+export const CREATE_DISTRIBUTION_DEFAULTS = {
+  defaultRootObject: DEFAULT_ROOT_OBJECT,
+  spa: false,
+  description: "",
+};
+
+export const SPA_TEXT = "Single-page app";
+export const SPA_DESCRIPTION =
+  "Serve the default root object with 200 for 403 and 404, so client-side routes load.";
+/** Floci blocks private hosts unless allowed, and S3 website endpoints go out to real AWS. */
+export const DOMAIN_DESCRIPTION =
+  "An app on your machine: use host.docker.internal, and start Floci with FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS=host.docker.internal. For buckets in Floci, choose S3 bucket: a custom origin is fetched as is.";
+export const DISABLED_URL_NOTE = "The local URL answers 404 until you enable it again.";
+export const LOCAL_URL_NOTE =
+  "URL for your app, on your machine. Works from your machine (browser, curl, your app). Containers in compose can't reach it: the name points at 127.0.0.1.";
+export const BEHAVIOR_ORDER_NOTE =
+  "Floci matches behaviors in order, like CloudFront: put specific paths first.";
+export const NO_CACHE_NOTE =
+  "Floci doesn't cache; cache policies only choose the headers, cookies and query strings sent to a custom origin.";
+export const FUNCTIONS_NOTE =
+  "Floci doesn't run CloudFront Functions or Lambda@Edge attached to these behaviors.";
+export const INVALIDATION_NOTE =
+  "Floci doesn't cache, so files are always fresh; invalidations complete at once.";
+export const LEGACY_CACHE = "Legacy cache settings";
+
+export const ORIGIN_TYPE_LOCKED = "The origin type can't change. Create a new origin instead.";
+export const DEFAULT_BEHAVIOR_LOCKED = "The default behavior can't be deleted.";
+export const DEFAULT_BEHAVIOR_LAST = "The default behavior is always last.";
+export const alreadyFirst = (path: string) => `${path} is already first.`;
+export const alreadyLast = (path: string) => `${path} is already last.`;

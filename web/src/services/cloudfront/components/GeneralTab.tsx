@@ -8,13 +8,12 @@ import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { CodeSamples } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
-import Table from "@shared/components/ResponsiveTable.tsx";
+import Table, { TwoLineCell } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
-import { TwoLineCell } from "@shared/components/ResponsiveTable.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { distributionSample } from "../codeSamples.ts";
-import { errorResponsesOf, isSpa, localUrl } from "@localconsole/core/cloudfront";
+import { LOCAL_URL_NOTE, errorResponsesOf, isSpa, localUrl } from "@localconsole/core/cloudfront";
 import { SettingsModal } from "./SettingsModal.tsx";
 
 const DETAILS_COLUMNS = 2;
@@ -59,10 +58,7 @@ export function GeneralTab({
       </Container>
       <Container
         header={
-          <Header
-            variant='h2'
-            description="URL for your app, on your machine. Works from your machine (browser, curl, your app). Containers in compose can't reach it: the name points at 127.0.0.1."
-          >
+          <Header variant='h2' description={LOCAL_URL_NOTE}>
             Connect
           </Header>
         }

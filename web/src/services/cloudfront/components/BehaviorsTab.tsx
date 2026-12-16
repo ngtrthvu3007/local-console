@@ -14,7 +14,11 @@ import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import {
   DEFAULT_BEHAVIOR_LABEL,
   DEFAULT_BEHAVIOR_PATH,
+  FUNCTIONS_NOTE,
+  NO_CACHE_NOTE,
+  behaviorPolicyNames,
   behaviorsOf,
+  hasFunctions,
   moveBehavior,
   withoutBehavior,
 } from "@localconsole/core/cloudfront";
@@ -24,14 +28,9 @@ import { BehaviorModal } from "./BehaviorModal.tsx";
 
 const MENU = { edit: "edit", up: "up", down: "down", delete: "delete" } as const;
 type Modal = "create" | typeof MENU.edit | typeof MENU.delete;
-const LEGACY_CACHE = "Legacy cache settings";
 
 const pathLabel = (behavior: CacheBehavior) =>
   behavior.PathPattern === DEFAULT_BEHAVIOR_PATH ? DEFAULT_BEHAVIOR_LABEL : behavior.PathPattern;
-
-// Floci accepts but doesn't run functions attached to a behavior
-const hasFunctions = (behavior: CacheBehavior) =>
-  Boolean(behavior.FunctionAssociations?.Quantity || behavior.LambdaFunctionAssociations?.Quantity);
 
 export function BehaviorsTab({
   distribution,
@@ -55,9 +54,6 @@ export function BehaviorsTab({
   const path = target?.PathPattern ?? "";
   const isDefault = path === DEFAULT_BEHAVIOR_PATH;
   const lastExtra = behaviors.length - 2;
-
-  const policyName = (names: Map<string, string> | undefined, policyId?: string) =>
-    policyId ? (names?.get(policyId) ?? policyId) : NOT_AVAILABLE;
 
   const barActions: BarAction[] = [
     { id: "create", text: "Create behavior", primary: true, onClick: () => setModal("create") },
@@ -94,11 +90,7 @@ export function BehaviorsTab({
 
   return (
     <SpaceBetween size='l'>
-      {behaviors.some(hasFunctions) && (
-        <Alert type='info'>
-          Floci doesn't run CloudFront Functions or Lambda@Edge attached to these behaviors.
-        </Alert>
-      )}
+      {behaviors.some(hasFunctions) && <Alert type='info'>{FUNCTIONS_NOTE}</Alert>}
       <Table
         items={behaviors}
         trackBy='PathPattern'
@@ -113,7 +105,7 @@ export function BehaviorsTab({
         header={
           <Header
             counter={`(${behaviors.length})`}
-            description="Floci doesn't cache; cache policies only choose the headers, cookies and query strings sent to a custom origin."
+            description={NO_CACHE_NOTE}
             actions={
               <ActionBar
                 compact={compact}
@@ -138,20 +130,19 @@ export function BehaviorsTab({
             id: "cache",
             header: "Cache policy",
             cell: (behavior) =>
-              behavior.ForwardedValues
-                ? LEGACY_CACHE
-                : policyName(policies?.cache, behavior.CachePolicyId),
+              behaviorPolicyNames(behavior, policies).cachePolicy ?? NOT_AVAILABLE,
           },
           {
             id: "originRequest",
             header: "Origin request policy",
-            cell: (behavior) => policyName(policies?.originRequest, behavior.OriginRequestPolicyId),
+            cell: (behavior) =>
+              behaviorPolicyNames(behavior, policies).originRequestPolicy ?? NOT_AVAILABLE,
           },
           {
             id: "responseHeaders",
             header: "Response headers policy",
             cell: (behavior) =>
-              policyName(policies?.responseHeaders, behavior.ResponseHeadersPolicyId),
+              behaviorPolicyNames(behavior, policies).responseHeadersPolicy ?? NOT_AVAILABLE,
           },
         ]}
         empty={<EmptyState title='No behaviors' />}

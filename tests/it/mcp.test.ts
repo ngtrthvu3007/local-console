@@ -62,6 +62,7 @@ import {
   mappingAttributeInvalidError,
   userNotWaitingError,
 } from "@localconsole/core/cognito";
+import { ORIGIN_TYPE_LOCKED } from "@localconsole/core/cloudfront";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
 import { newTaskDefinitionText } from "@localconsole/core/ecs";
 import {
@@ -153,6 +154,8 @@ const ECS_QUERY = "?services=ecs";
 const ECS_LOG_LINE = "from-mcp";
 const ECS_INACTIVE_MESSAGE = "must be INACTIVE before deletion";
 const ELASTICACHE_QUERY = "?services=elasticache";
+const CLOUDFRONT_QUERY = "?services=cloudfront,s3";
+const CLOUDFRONT_PAGE = "<h1>from-mcp</h1>";
 const ELASTICACHE_KEY_COUNT = 60;
 const ELASTICACHE_LIST_LENGTH = 120;
 const ELASTICACHE_PAGE = 50;
@@ -4400,5 +4403,150 @@ describe("ECS", () => {
       const deleted = await call("ecs_delete_cluster", { clusters: [cluster] }, ECS_QUERY);
       return deleted.isError ? undefined : deleted.structuredContent;
     });
+  });
+});
+
+describe("CloudFront", () => {
+  const bucket = uniqueName("cf");
+  const cf = (name: string, args: object = {}) =>
+    data(`cloudfront_${name}`, { distribution, ...args }, CLOUDFRONT_QUERY);
+  const failing = async (name: string, args: object = {}) => {
+    const result = await call(`cloudfront_${name}`, { distribution, ...args }, CLOUDFRONT_QUERY);
+    expect(result.isError).toBe(true);
+    return result.content[0].text;
+  };
+  const get = () => cf("read_distribution", { method: "get" });
+
+  let distribution: string | undefined;
+  let localUrl = "";
+
+  beforeAll(async () => {
+    await data("s3_create_bucket", { bucket }, CLOUDFRONT_QUERY);
+    await data(
+      "s3_put_object",
+      {
+        bucket,
+        key: "index.html",
+        contentBase64: Buffer.from(CLOUDFRONT_PAGE).toString("base64"),
+        contentType: "text/html",
+      },
+      CLOUDFRONT_QUERY,
+    );
+    ({ distribution, localUrl } = await cf("create_distribution", { bucket, spa: true }));
+  });
+
+  afterAll(async () => {
+    if (distribution) {
+      const args = { distribution, enabled: false };
+      await call("cloudfront_update_distribution", args, CLOUDFRONT_QUERY);
+      await call("cloudfront_delete_distribution", { distribution }, CLOUDFRONT_QUERY);
+    }
+    await call("s3_delete_bucket", { bucket, emptyFirst: true }, CLOUDFRONT_QUERY);
+  });
+
+  it("serves the bucket at the local URL, client-side routes included", async () => {
+    for (const path of ["", "orders/1"]) {
+      const response = await fetch(`${localUrl}${path}`);
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe(CLOUDFRONT_PAGE);
+    }
+
+    expect(await get()).toMatchObject({ enabled: true, spa: true, origins: [{ bucket }] });
+    const { items } = await cf("read_distribution", { method: "list", distribution: undefined });
+    expect(items).toContainEqual(expect.objectContaining({ distribution, localUrl }));
+  });
+
+  it("routes paths to origins in order", async () => {
+    const api = { id: "api", type: "custom", domain: "example.com" };
+    expect(await cf("put_origin", api)).toMatchObject({ created: true, id: "api" });
+    await cf("put_behavior", { path: "/api/*", originId: "api" });
+    expect(await cf("put_behavior", { path: "/static/*" })).toMatchObject({
+      created: true,
+      behaviors: ["/api/*", "/static/*", "*"],
+    });
+    expect(await cf("put_behavior", { path: "/static/*", move: "up" })).toMatchObject({
+      created: false,
+      behaviors: ["/static/*", "/api/*", "*"],
+    });
+
+    const { behaviors, origins } = await get();
+    expect(behaviors).toEqual([
+      {
+        path: "/static/*",
+        originId: origins[0].id,
+        cachePolicy: "Managed-CachingOptimized",
+      },
+      {
+        path: "/api/*",
+        originId: "api",
+        cachePolicy: "Managed-CachingDisabled",
+        originRequestPolicy: "Managed-AllViewerExceptHostHeader",
+      },
+      {
+        path: "*",
+        originId: origins[0].id,
+        cachePolicy: "Managed-CachingOptimized",
+      },
+    ]);
+  });
+
+  it("refuses what would break the local URL", async () => {
+    expect(await failing("put_behavior", { path: "/static/*", move: "up" })).toBe(
+      "/static/* is already first.",
+    );
+    expect(await failing("put_origin", { id: "api", type: "s3", bucket })).toBe(ORIGIN_TYPE_LOCKED);
+    expect(await failing("delete_origin", { id: "api" })).toBe("Used by /api/*.");
+
+    const missing = uniqueName("cf-missing");
+    const created = await call(
+      "cloudfront_create_distribution",
+      { bucket: missing },
+      CLOUDFRONT_QUERY,
+    );
+    expect(created.content[0].text).toBe(`Bucket ${missing} doesn't exist.`);
+  });
+
+  it("moves an origin to HTTPS on its default port", async () => {
+    expect(await cf("put_origin", { id: "api", protocol: "https-only" })).toMatchObject({
+      created: false,
+    });
+    expect((await get()).origins[1]).toEqual({
+      id: "api",
+      type: "custom",
+      domain: "example.com",
+      protocol: "https-only",
+      port: 443,
+    });
+
+    await cf("put_origin", { id: "api", port: 8443 });
+    await cf("put_origin", { id: "api", protocol: "https-only", path: "/v2" });
+    expect((await get()).origins[1]).toMatchObject({ port: 8443, path: "/v2" });
+  });
+
+  it("deletes a behavior, then its origin", async () => {
+    await cf("delete_behavior", { path: "/api/*" });
+    await cf("delete_origin", { id: "api" });
+    const { behaviors, origins } = await get();
+    expect(behaviors.map(({ path }: { path: string }) => path)).toEqual(["/static/*", "*"]);
+    expect(origins).toHaveLength(1);
+  });
+
+  it("invalidates every file at once", async () => {
+    const { id, status } = await cf("create_invalidation");
+    expect(status).toBe("Completed");
+    const { items } = await cf("read_distribution", { method: "invalidations" });
+    expect(items).toEqual([{ id, status, createdAt: expect.any(String) }]);
+  });
+
+  it("deletes the distribution only once it is disabled", async () => {
+    expect(await failing("delete_distribution")).toContain("has not been disabled");
+
+    await cf("update_distribution", { enabled: false });
+    expect((await fetch(localUrl)).status).toBe(404);
+    expect(await cf("delete_distribution")).toMatchObject({ deleted: distribution });
+    expect(await failing("read_distribution", { method: "get" })).toBe(
+      `Distribution ${distribution} not found.`,
+    );
+    distribution = undefined;
   });
 });

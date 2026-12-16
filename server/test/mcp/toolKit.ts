@@ -7,7 +7,7 @@ export interface ToolResult {
   structuredContent?: Record<string, any>;
 }
 
-type Hint = "readOnlyHint" | "destructiveHint";
+type Hint = "readOnlyHint" | "destructiveHint" | "idempotentHint";
 
 export function toolKit(group: ToolGroup) {
   const tool = (name: string) => group.tools.find((candidate) => candidate.name === name)!;

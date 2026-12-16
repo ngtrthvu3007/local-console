@@ -272,6 +272,12 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     ]);
   });
 
+  it("keeps only the read tool with ?services=cloudfront&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=cloudfront&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["cloudfront_read_distribution"]);
+  });
+
   it("keeps only the four read tools with ?services=eventbridge&read_only=true", async () => {
     const response = await modernRpc("tools/list", {}, "?services=eventbridge&read_only=true");
     const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);

@@ -2,7 +2,9 @@ import { z } from "zod";
 import { enumOfKeys, isWholeNumberIn, issueAdder } from "#shared/validation/schemas.ts";
 import {
   DEFAULT_BEHAVIOR_PATH,
+  ORIGIN_PORTS,
   ORIGIN_PROTOCOL_LABELS,
+  ORIGIN_PROTOCOLS,
   ORIGIN_TYPES,
   PORT_RANGE,
 } from "./constants.ts";
@@ -106,3 +108,13 @@ export const invalidationSchema = z.object({
     )
     .refine((paths) => paths.length > 0, "Enter at least one path."),
 });
+
+export const ORIGIN_DEFAULTS = {
+  type: ORIGIN_TYPES.s3,
+  bucket: "",
+  domain: "",
+  protocol: ORIGIN_PROTOCOLS.http,
+  port: String(ORIGIN_PORTS[ORIGIN_PROTOCOLS.http]),
+  path: "",
+  id: "",
+} satisfies OriginForm;
