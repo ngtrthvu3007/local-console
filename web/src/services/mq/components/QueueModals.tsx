@@ -8,7 +8,12 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import Spinner from "@cloudscape-design/components/spinner";
 import {
   DEFAULT_EXCHANGE,
+  DEFAULT_EXCHANGE_NOTE,
+  DURABLE_NOTE,
+  NOT_ROUTED_TEXT,
   PEEK_COUNT,
+  PEEK_NOTE,
+  exchangeValue,
   type PeekedMessage,
 } from "@server/routes/rabbitmq/contract.ts";
 import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
@@ -19,13 +24,14 @@ import { pluralize, reformatJson, wholeNumberIn } from "@localconsole/core/share
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useRunOnMount } from "@shared/hooks/useRunOnMount.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { DEFAULT_EXCHANGE_LABEL } from "../constants.ts";
 import { useCreateQueue, useExchanges, usePeek, usePublish } from "../hooks/useRabbit.ts";
-import { createQueueSchema, publishSchema } from "@localconsole/core/mq";
+import { CREATE_QUEUE_DEFAULTS, createQueueSchema, publishSchema } from "@localconsole/core/mq";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 import { z } from "zod";
 
 const peekSchema = z.object({ count: wholeNumberIn(PEEK_COUNT) });
+
+const DEFAULT_EXCHANGE_LABEL = "(AMQP default)";
 
 export const exchangeLabel = (name: string) => name || DEFAULT_EXCHANGE_LABEL;
 
@@ -37,7 +43,7 @@ interface BrokerProps {
 
 export function CreateQueueModal({ broker, authorization, onDismiss }: BrokerProps) {
   const createQueue = useCreateQueue(broker, authorization);
-  const form = useZodForm(createQueueSchema, { name: "", durable: true });
+  const form = useZodForm(createQueueSchema, { name: "", ...CREATE_QUEUE_DEFAULTS });
 
   const submit = form.handleSubmit((values) =>
     createQueue.mutate(
@@ -63,7 +69,7 @@ export function CreateQueueModal({ broker, authorization, onDismiss }: BrokerPro
         control={form.control}
         name='durable'
         text='Durable'
-        description='Keeps the queue when the broker restarts.'
+        description={DURABLE_NOTE}
       />
     </FormModal>
   );
@@ -86,7 +92,7 @@ export function PublishModal({
   });
 
   const options = (exchanges.data ?? []).map((exchange) => ({
-    value: exchange.name || DEFAULT_EXCHANGE,
+    value: exchangeValue(exchange.name),
     label: exchangeLabel(exchange.name),
     description: exchange.type,
   }));
@@ -96,10 +102,7 @@ export function PublishModal({
       values,
       notifyOutcome({
         // RabbitMQ accepts messages that reach no queue: say so, so the dev checks the routing key
-        success: (result) =>
-          result.routed
-            ? "Published message"
-            : "Message published but not routed to any queue. Check the routing key.",
+        success: (result) => (result.routed ? "Published message" : NOT_ROUTED_TEXT),
         errorHeader: "Couldn't publish",
         then: onDismiss,
       }),
@@ -120,7 +123,7 @@ export function PublishModal({
         control={form.control}
         name='routingKey'
         label='Routing key'
-        constraintText='With the default exchange, the routing key is the queue name.'
+        constraintText={DEFAULT_EXCHANGE_NOTE}
       />
       <FormValueEditor
         control={form.control}
@@ -144,6 +147,7 @@ function MessageCard({ message, position }: { message: PeekedMessage; position: 
             `Routing key ${message.routingKey || "—"}`,
             `exchange ${exchangeLabel(message.exchange)}`,
             message.redelivered ? "redelivered" : undefined,
+            message.truncated ? "truncated" : undefined,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -169,7 +173,6 @@ function MessageCard({ message, position }: { message: PeekedMessage; position: 
   );
 }
 
-// Peek gets messages and requeues them, nothing is lost
 export function PeekModal({
   broker,
   authorization,
@@ -197,7 +200,7 @@ export function PeekModal({
         control={form.control}
         name='count'
         label='Number of messages'
-        constraintText={`${PEEK_COUNT.min}–${PEEK_COUNT.max}. Messages stay in the queue and are marked redelivered.`}
+        constraintText={`${PEEK_COUNT.min}–${PEEK_COUNT.max}. ${PEEK_NOTE}`}
       />
       {peek.isPending && <Spinner />}
       {peek.isError && <ErrorState error={peek.error} onRetry={() => run()} />}

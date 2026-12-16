@@ -1,6 +1,7 @@
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import Alert from "@cloudscape-design/components/alert";
-import { useDeleteBrokers, type BrokerRef } from "../hooks/useBrokers.ts";
+import { DELETE_BROKERS_NOTE, type BrokerRef } from "@localconsole/core/mq";
+import { useDeleteBrokers } from "../hooks/useBrokers.ts";
 
 interface Props {
   brokers: BrokerRef[];
@@ -22,7 +23,7 @@ export function DeleteBrokersModal({ brokers, onDismiss, onDone }: Props) {
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      <Alert type='warning'>Every queue and message in these brokers is deleted.</Alert>
+      <Alert type='warning'>{DELETE_BROKERS_NOTE}</Alert>
     </BulkActionModal>
   );
 }

@@ -13,8 +13,7 @@ import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { brokerSample, brokerUrl } from "../codeSamples.ts";
 import { LogGroupLink } from "../../logs/components/LogGroupLink.tsx";
-import { ENGINE_LABEL, brokerLogGroup } from "@localconsole/core/mq";
-import { HOST_PORT_HINT } from "../constants.ts";
+import { COMPOSE_NOTE, ENGINE_LABEL, HOST_PORT_HINT, brokerLogGroup } from "@localconsole/core/mq";
 
 const CONNECT_COLUMNS = 2;
 const GENERAL_COLUMNS = 4;
@@ -53,7 +52,7 @@ export function DetailsTab({ broker }: { broker: DescribeBrokerResponse }) {
       <SpaceBetween size='l'>
         <Container
           header={
-            <Header variant='h2' description='For apps in the same docker compose as Floci.'>
+            <Header variant='h2' description={COMPOSE_NOTE}>
               Connect
             </Header>
           }

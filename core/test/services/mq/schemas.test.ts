@@ -127,6 +127,13 @@ describe("createQueueSchema", () => {
     ]);
     expect(createQueueSchema.safeParse({ name: "orders" }).success).toBe(false);
   });
+
+  it("rejects the prefix RabbitMQ answers as a wrong password", () => {
+    expect(messagesOf(createQueueSchema.safeParse({ name: "amq.mine", durable: true }))).toEqual([
+      "Can't start with amq.: RabbitMQ keeps that prefix for itself.",
+    ]);
+    expect(createQueueSchema.safeParse({ name: "amqp-jobs", durable: true }).success).toBe(true);
+  });
 });
 
 describe("publishSchema", () => {

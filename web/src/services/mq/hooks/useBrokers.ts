@@ -4,12 +4,10 @@ import {
   BROKER_RUNNING,
   FAILED_STATES,
   type BrokerRef,
-  type CreateBrokerInput,
+  type CreateBrokerForm,
 } from "@localconsole/core/mq";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useMqService } from "./useMqService.ts";
-
-export type { BrokerRef };
 
 const brokersQueryKey = ["mq", "brokers"];
 const brokerQueryKey = (broker: string) => ["mq", "broker", broker];
@@ -46,7 +44,7 @@ export function useCreateBroker() {
   const mq = useMqService();
 
   return useInvalidatingMutation(
-    (input: CreateBrokerInput) => mq.createBroker(input),
+    (input: CreateBrokerForm) => mq.createBroker(input),
     brokersQueryKey,
   );
 }

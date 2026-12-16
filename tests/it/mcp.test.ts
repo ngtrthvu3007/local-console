@@ -157,6 +157,7 @@ const ECS_INACTIVE_MESSAGE = "must be INACTIVE before deletion";
 const ELASTICACHE_QUERY = "?services=elasticache";
 const CLOUDFRONT_QUERY = "?services=cloudfront,s3";
 const CLOUDFRONT_PAGE = "<h1>from-mcp</h1>";
+const MQ_QUERY = "?services=mq,logs";
 const APPSYNC_QUERY = "?services=appsync,dynamodb";
 const APPSYNC_RESPONSE = "export function response(ctx) { return ctx.result; }";
 const APPSYNC_PUT_ITEM = `import { util } from "@aws-appsync/utils";
@@ -4724,5 +4725,102 @@ describe("AppSync", () => {
     ).toBe("Function nope not found.");
     const { errors } = await query("query A { __typename }", { operationName: "Nope" });
     expect(errors[0].message).toContain("Nope");
+  });
+});
+
+describe("Amazon MQ", () => {
+  const name = uniqueName("mcp-mq");
+  const signIn = { broker: name, username: "lcit", password: "lc-it-password-1" };
+  const mq = (tool: string, args: object = {}) =>
+    data(`mq_${tool}`, { ...signIn, ...args }, MQ_QUERY);
+  const failing = async (tool: string, args: object = {}) => {
+    const result = await call(`mq_${tool}`, { ...signIn, ...args }, MQ_QUERY);
+    expect(result.isError).toBe(true);
+    return result.content[0].text;
+  };
+  const readBroker = () => data("mq_read_broker", { method: "get", broker: name }, MQ_QUERY);
+
+  beforeAll(async () => {
+    const created = await mq("create_broker");
+    expect(created).toMatchObject({ name });
+    expect(await failing("read_queue")).toBe(`Broker ${created.broker} is not running`);
+    await waitFor("broker to run", async () => {
+      const { state } = await readBroker();
+      return state === "RUNNING" ? state : undefined;
+    });
+  });
+
+  afterAll(async () => {
+    const broker = await call("mq_read_broker", { method: "get", broker: name }, MQ_QUERY);
+    await call("mq_delete_broker", { brokers: [name] }, MQ_QUERY);
+    const group = broker.structuredContent?.logGroup;
+    if (group) await call("logs_delete_log_group", { groups: [group] }, MQ_QUERY);
+  });
+
+  it("publishes to a queue and peeks without taking the message", async () => {
+    expect(await mq("create_queue", { queue: "jobs" })).toMatchObject({ queue: "jobs" });
+    const exchanges = (await mq("read_exchange")).items;
+    expect(exchanges).toContainEqual({ exchange: "amq.default", type: "direct", durable: true });
+
+    const message = { routingKey: "jobs", payload: '{"orderId":1}' };
+    expect(await mq("publish_message", message)).toMatchObject({ routed: true });
+    const lost = await mq("publish_message", { ...message, routingKey: "nowhere" });
+    expect(lost).toMatchObject({ routed: false, warning: expect.stringContaining("routing key") });
+
+    const peeked = { payload: message.payload, routingKey: "jobs", exchange: "amq.default" };
+    const first = (await mq("peek_message", { queue: "jobs" })).items;
+    expect(first).toEqual([expect.objectContaining({ ...peeked, redelivered: false })]);
+    const second = (await mq("peek_message", { queue: "jobs" })).items;
+    expect(second).toEqual([expect.objectContaining({ ...peeked, redelivered: true })]);
+  });
+
+  it("marks a long payload RabbitMQ cut, also in text with multi-byte characters", async () => {
+    await mq("create_queue", { queue: "long" });
+    await mq("publish_message", { routingKey: "long", payload: "日".repeat(20_000) });
+    const [message] = (await mq("peek_message", { queue: "long" })).items;
+    expect(message.truncated).toBe(true);
+    await data("mq_delete_queue", { ...signIn, queues: ["long"] }, MQ_QUERY);
+  });
+
+  it("counts the messages after a few seconds, then purges them", async () => {
+    await waitFor("message count", async () => {
+      const [queue] = (await mq("read_queue")).items;
+      return queue.messages === 1 ? queue : undefined;
+    });
+    expect(await mq("purge_queue", { queue: "jobs" })).toMatchObject({ purged: "jobs" });
+    expect((await mq("peek_message", { queue: "jobs" })).items).toEqual([]);
+  });
+
+  it("says what is wrong with a name or password", async () => {
+    expect(await failing("read_queue", { password: "wrong" })).toBe("Wrong username or password");
+    expect(await failing("peek_message", { queue: "typo" })).toBe(
+      "The queue or exchange doesn't exist",
+    );
+    expect(await failing("create_queue", { queue: "jobs" })).toBe(
+      "A queue with this name already exists",
+    );
+    expect(await failing("read_queue", { broker: `${name}-typo` })).toBe(
+      `Broker ${name}-typo not found.`,
+    );
+  });
+
+  it("deletes queues, then the broker", async () => {
+    const queues = await call("mq_delete_queue", { ...signIn, queues: ["jobs", "typo"] }, MQ_QUERY);
+    expect(queues.structuredContent).toMatchObject({
+      count: 1,
+      failures: ["typo: The queue or exchange doesn't exist"],
+    });
+    expect(await data("mq_reboot_broker", { broker: name }, MQ_QUERY)).toBeDefined();
+
+    const { logGroup } = await readBroker();
+    const deleted = await call("mq_delete_broker", { brokers: [name, "typo"] }, MQ_QUERY);
+    expect(deleted.structuredContent).toMatchObject({
+      count: 1,
+      failures: [expect.stringContaining("Broker not found: typo")],
+    });
+    expect(
+      (await call("mq_read_broker", { method: "get", broker: name }, MQ_QUERY)).content[0].text,
+    ).toBe(`Broker ${name} not found.`);
+    await call("logs_delete_log_group", { groups: [logGroup] }, MQ_QUERY);
   });
 });

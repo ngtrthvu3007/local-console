@@ -13,6 +13,7 @@ import { KinesisClient } from "@aws-sdk/client-kinesis";
 import { KMSClient } from "@aws-sdk/client-kms";
 import { EventBridgeClient } from "@aws-sdk/client-eventbridge";
 import { LambdaClient } from "@aws-sdk/client-lambda";
+import { MqClient } from "@aws-sdk/client-mq";
 import { RDSClient } from "@aws-sdk/client-rds";
 import { S3Client } from "@aws-sdk/client-s3";
 import { SchedulerClient } from "@aws-sdk/client-scheduler";
@@ -37,6 +38,7 @@ import { createKmsService } from "@localconsole/core/kms";
 import { createEventBridgeService } from "@localconsole/core/eventbridge";
 import { createLambdaService, createLambdaTriggersService } from "@localconsole/core/lambda";
 import { createLogsService } from "@localconsole/core/logs";
+import { createMqService } from "@localconsole/core/mq";
 import { createRdsService } from "@localconsole/core/rds";
 import { createS3Service, S3_CLIENT_OPTIONS } from "@localconsole/core/s3";
 import { createSecretsService } from "@localconsole/core/secretsmanager";
@@ -48,6 +50,7 @@ import { createSsmService } from "@localconsole/core/ssm";
 import { createStepFunctionsService } from "@localconsole/core/stepfunctions";
 import { createTerraformService } from "@localconsole/core/terraform";
 import type { Config } from "../config.ts";
+import { createRabbitConnector } from "../routes/rabbitmq/client.ts";
 import { createRedisConnector } from "../routes/redis/client.ts";
 
 /** Calls Floci directly (AWS_ENDPOINT_URL), not through the /aws proxy. Code.Location points at Floci's internal host, which the server can reach, so codeUrl keeps it as is. */
@@ -77,6 +80,7 @@ export function createServices(config: Config) {
   );
 
   const elastiCacheClient = awsClient(ElastiCacheClient, options);
+  const mqClient = awsClient(MqClient, options);
 
   const apigateway = createApiGatewayService(awsClient(APIGatewayClient, options), {
     v2: awsClient(ApiGatewayV2Client, options),
@@ -110,6 +114,8 @@ export function createServices(config: Config) {
     ecs: createEcsService(awsClient(ECSClient, options), { logs }),
     elasticache: createElastiCacheService(elastiCacheClient),
     redis: createRedisConnector(elastiCacheClient, flociUrl),
+    mq: createMqService(mqClient),
+    rabbit: createRabbitConnector(mqClient, flociUrl),
     eventbridge,
     apigateway,
     cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),

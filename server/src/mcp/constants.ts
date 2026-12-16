@@ -13,6 +13,7 @@ import { KINESIS_SERVICE_ID } from "@localconsole/core/kinesis";
 import { KMS_SERVICE_ID } from "@localconsole/core/kms";
 import { LAMBDA_SERVICE_ID } from "@localconsole/core/lambda";
 import { LOGS_SERVICE_ID } from "@localconsole/core/logs";
+import { MQ_SERVICE_ID } from "@localconsole/core/mq";
 import { RDS_SERVICE_ID } from "@localconsole/core/rds";
 import { S3_SERVICE_ID } from "@localconsole/core/s3";
 import { SECRETS_SERVICE_ID } from "@localconsole/core/secretsmanager";
@@ -67,6 +68,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [ELASTICACHE_SERVICE_ID]: "elasticache",
   [CLOUDFRONT_SERVICE_ID]: "cloudfront",
   [APPSYNC_SERVICE_ID]: "appsync",
+  [MQ_SERVICE_ID]: "mq",
 };
 
 /** Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that. */
