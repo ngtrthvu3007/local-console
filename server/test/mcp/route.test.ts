@@ -272,6 +272,12 @@ describe("POST /mcp from a 2026-07-28 client", () => {
     ]);
   });
 
+  it("keeps only the read tools with ?services=mq&read_only=true", async () => {
+    const response = await modernRpc("tools/list", {}, "?services=mq&read_only=true");
+    const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(["mq_read_broker", "mq_read_queue", "mq_read_exchange"]);
+  });
+
   it("keeps only the read tool with ?services=appsync&read_only=true", async () => {
     const response = await modernRpc("tools/list", {}, "?services=appsync&read_only=true");
     const names = rpcBody(response).result.tools.map((tool: { name: string }) => tool.name);

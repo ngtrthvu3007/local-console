@@ -11,7 +11,7 @@ import Pagination from "@cloudscape-design/components/pagination";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
-import type { Queue } from "@server/routes/rabbitmq/contract.ts";
+import { MESSAGE_COUNT_NOTE, type Queue } from "@server/routes/rabbitmq/contract.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
@@ -142,7 +142,7 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
   const header = (
     <Header
       counter={queues.data ? `(${queues.data.length})` : undefined}
-      description='RabbitMQ updates message counts about every 5 seconds.'
+      description={MESSAGE_COUNT_NOTE}
       actions={
         <ResponsiveActions>
           <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>

@@ -19,7 +19,13 @@ import { DetailsTab } from "../components/DetailsTab.tsx";
 import { ExchangesTab } from "../components/ExchangesTab.tsx";
 import { QueuesTab } from "../components/QueuesTab.tsx";
 import { SignIn } from "../components/SignIn.tsx";
-import { BROKER_RUNNING, ENGINE_LABEL, BROKER_TABS, mqRoutes } from "@localconsole/core/mq";
+import {
+  BROKER_RUNNING,
+  ENGINE_LABEL,
+  BROKER_TABS,
+  REBOOT_NOTE,
+  mqRoutes,
+} from "@localconsole/core/mq";
 import { useBrokerAuthorization } from "../credentials.ts";
 import { useBroker, useRebootBroker } from "../hooks/useBrokers.ts";
 import { brokerCrumbs } from "../routes.ts";
@@ -144,7 +150,7 @@ export function BrokerDetail() {
         onConfirm={rebootBroker}
         onDismiss={() => setRebooting(false)}
       >
-        Floci reports success but doesn&apos;t restart the broker, so apps stay connected.
+        {REBOOT_NOTE}
       </ConfirmModal>
       {deleting && (
         <DeleteBrokersModal

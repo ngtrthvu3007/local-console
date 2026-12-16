@@ -96,6 +96,16 @@ describe("RabbitMQ through /api/mq", () => {
     expect(empty.body).toEqual([]);
   });
 
+  it("says a mistyped queue doesn't exist", async () => {
+    const { status, body } = await consoleApi(
+      "POST",
+      `/api/mq/${brokerId}/queues/${queue}-typo/peek`,
+      { headers: auth, body: { count: 1 } },
+    );
+    expect(status).toBe(404);
+    expect(body.message).toBe("The queue or exchange doesn't exist");
+  });
+
   it("lists publishable exchanges, the default one under an empty name", async () => {
     const { body } = await consoleApi("GET", `/api/mq/${brokerId}/exchanges`, { headers: auth });
     const names = body.map((exchange: { name: string }) => exchange.name);

@@ -130,7 +130,7 @@ Most clients take this config:
 }
 ```
 
-Tools cover Floci status, S3, Lambda, SQS, DynamoDB, SNS, SES, SSM Parameter Store, CloudWatch Logs, Step Functions, DocumentDB, RDS, Kinesis, KMS, CloudFormation, Secrets Manager, Terraform, EC2, EventBridge, API Gateway, Cognito, ECS, ElastiCache, CloudFront and AppSync. Add `?read_only=true` to only read.
+Tools cover Floci status and every service in the console. Add `?services=all` to turn them all on, or `?read_only=true` to only read.
 
 Details: **[MCP guide](https://ngtrthvu3007.github.io/local-console/guide/mcp)**.
 
@@ -142,7 +142,6 @@ No authentication, no IAM. The console only answers requests addressed to `local
 
 Where the project is heading, not a commitment:
 
-- 🚧 **In progress:** MCP tools for more services, so your coding assistant can work with the rest of your local AWS.
 - 🔬 **Researching:** local Bedrock calls answered by the AI agent already on your machine, sending a test email from SES, more ECS options.
 - ⏳ **Waiting for emulators:** support for [AWS Emulator](https://docs.aws.amazon.com/emulator/) once it matures, and features that need Floci to emulate more.
 

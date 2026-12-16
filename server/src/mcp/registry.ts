@@ -16,6 +16,7 @@ import { KINESIS_TOOLS } from "./tools/kinesis.ts";
 import { KMS_TOOLS } from "./tools/kms.ts";
 import { LAMBDA_TOOLS } from "./tools/lambda.ts";
 import { LOGS_TOOLS } from "./tools/logs.ts";
+import { MQ_TOOLS } from "./tools/mq.ts";
 import { RDS_TOOLS } from "./tools/rds.ts";
 import { S3_TOOLS } from "./tools/s3.ts";
 import { SECRETSMANAGER_TOOLS } from "./tools/secretsmanager.ts";
@@ -54,6 +55,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   ELASTICACHE_TOOLS,
   CLOUDFRONT_TOOLS,
   APPSYNC_TOOLS,
+  MQ_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

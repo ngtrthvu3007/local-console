@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                                                      |
-| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `ecs`, `elasticache`, `cloudfront`, `appsync`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                                                 |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                                           |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                                                        |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                                                            |
+| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `ecs`, `elasticache`, `cloudfront`, `appsync`, `mq`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                                                       |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                                                 |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                                                              |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -459,6 +459,24 @@ Not on by default: add `cloudfront` to `services`, or use `services=all`. Open a
 | `appsync_delete_api_key`     |           | Delete an API key.                                                                                             |
 
 Not on by default: add `appsync` to `services`, or use `services=all`. `appsync_run_query` runs your real resolver code, so a query can change data too. Floci checks resolver and function code only when a query runs, so run one after you save. The helper containers Floci starts for schemas and JS code keep running after you delete an API. API keys, and the password of a Cognito user you sign in with, enter your assistant's context.
+
+### Amazon MQ (`mq`)
+
+| Tool                 | Read only | What it does                                                                            |
+| -------------------- | :-------: | --------------------------------------------------------------------------------------- |
+| `mq_read_broker`     |    ✅     | List brokers, or get one with its addresses and how to reach them.                      |
+| `mq_read_queue`      |    ✅     | List the queues of a broker with their type and message count.                          |
+| `mq_read_exchange`   |    ✅     | List the exchanges you can publish to.                                                  |
+| `mq_peek_message`    |           | Read up to 50 messages of a queue without taking them out; they are marked redelivered. |
+| `mq_create_broker`   |           | Create a RabbitMQ broker with one user.                                                 |
+| `mq_reboot_broker`   |           | Reboot a broker. Floci reports success but doesn't restart it.                          |
+| `mq_delete_broker`   |           | Delete brokers with their queues and messages.                                          |
+| `mq_create_queue`    |           | Create a durable or transient queue.                                                    |
+| `mq_delete_queue`    |           | Delete queues with their messages.                                                      |
+| `mq_purge_queue`     |           | Delete every message in a queue.                                                        |
+| `mq_publish_message` |           | Publish a message to an exchange, with a warning when no queue got it.                  |
+
+Not on by default: add `mq` to `services`, or use `services=all`. The queue, exchange and message tools need the broker's username and password on every call, because neither AWS nor Floci returns the password and the MCP server keeps nothing. They enter your assistant's context, so use a throwaway password. RabbitMQ updates message counts about every 5 seconds. In a quorum queue each peek counts as a delivery, so past its delivery limit RabbitMQ drops or dead-letters the message.
 
 ## Good to know
 
