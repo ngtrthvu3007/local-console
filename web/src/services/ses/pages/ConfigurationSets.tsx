@@ -8,7 +8,6 @@ import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -70,7 +69,6 @@ export function ConfigurationSets() {
   const { items, collectionProps, paginationProps, actions } = useCollectionParams<SetRow>(rows, {
     filtering: { empty: emptyState },
     sorting: { defaultState: { sortingColumn: { sortingField: "name" } } },
-    pagination: { pageSize: TABLE_PAGE_SIZE },
     selection: { trackBy: "name" },
   });
   const selected = collectionProps.selectedItems ?? [];

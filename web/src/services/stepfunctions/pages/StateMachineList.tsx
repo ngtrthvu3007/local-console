@@ -2,19 +2,13 @@ import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ListStateMachinesCommand, SFNClient } from "@aws-sdk/client-sfn";
 import { countIn } from "@shared/aws.ts";
-import {
-  EmptyState,
-  emptyOrError,
-  noMatchState,
-  type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -41,7 +35,7 @@ export function StateMachineList() {
   const { region } = useLoadedConfig();
   const machines = useStateMachines();
 
-  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
+  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount } =
     useCollectionParams<StateMachine>(machines.data ?? [], {
       filtering: {
         empty: emptyOrError(
@@ -52,10 +46,8 @@ export function StateMachineList() {
             description={`You don't have any state machines in ${region}. Deploy one with CDK or the AWS CLI.`}
           />,
         ),
-        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
     });
 
   const nameLink = (machine: StateMachine) => (
@@ -116,11 +108,10 @@ export function StateMachineList() {
         wrapLines={compact}
         header={header}
         filter={
-          <TextFilter
+          <ListFilter
             {...filterProps}
-            filteringPlaceholder='Find state machines by name'
-            filteringAriaLabel='Find state machines by name'
-            countText={`${filteredItemsCount ?? 0} matches`}
+            label='Find state machines by name'
+            count={filteredItemsCount}
           />
         }
         pagination={<Pagination {...paginationProps} />}

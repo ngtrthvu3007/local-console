@@ -24,7 +24,14 @@ import {
   PutTargetsCommand,
   RemoveTargetsCommand,
 } from "@aws-sdk/client-eventbridge";
-import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
+import {
+  branchingFlow,
+  ACCOUNT_ID,
+  consoleConfig,
+  uniqueName,
+  viaConsole,
+  waitFor,
+} from "./helpers.ts";
 
 // Keeps the event shapes web/src/services/stepfunctions/steps.ts relies on: DescribeExecution + GetExecutionHistory
 // (Steps table, resource links), ListExecutions (status filter), StopExecution
@@ -79,40 +86,7 @@ beforeAll(async () => {
   events = new EventBridgeClient(config);
   queueUrl = (await sqs.send(new CreateQueueCommand({ QueueName: queueName }))).QueueUrl!;
 
-  await create(flowName, {
-    StartAt: "Check",
-    States: {
-      Check: {
-        Type: "Choice",
-        Choices: [{ Variable: "$.n", NumericGreaterThan: 1, Next: "Send" }],
-        Default: "Reject",
-      },
-      Send: {
-        Type: "Task",
-        Resource: "arn:aws:states:::sqs:sendMessage",
-        Parameters: { QueueUrl: queueUrl, "MessageBody.$": "$.msg" },
-        ResultPath: null,
-        Next: "Par",
-      },
-      Par: {
-        Type: "Parallel",
-        ResultPath: null,
-        Branches: [
-          { StartAt: "B1", States: { B1: { Type: "Pass", End: true } } },
-          { StartAt: "B2", States: { B2: { Type: "Pass", End: true } } },
-        ],
-        Next: "Each",
-      },
-      Each: {
-        Type: "Map",
-        ItemsPath: "$.items",
-        Iterator: { StartAt: "Item", States: { Item: { Type: "Pass", End: true } } },
-        Next: "Done",
-      },
-      Done: { Type: "Succeed" },
-      Reject: { Type: "Fail", Error: "TooSmall", Cause: "n must be above 1" },
-    },
-  });
+  await create(flowName, branchingFlow(queueUrl));
   await create(catchName, {
     StartAt: "Try",
     States: {
@@ -162,7 +136,7 @@ describe("execution history", () => {
       .filter((event) => event.stateEnteredEventDetails)
       .map((event) => event.stateEnteredEventDetails?.name);
     expect(states).toEqual(
-      expect.arrayContaining(["Check", "Send", "Par", "B1", "B2", "Each", "Done"]),
+      expect.arrayContaining(["Check", "Send", "Par", "First", "Second", "Each", "Done"]),
     );
 
     // The Steps table takes resource names from TaskScheduled's resolved parameters
@@ -178,8 +152,8 @@ describe("execution history", () => {
         event.previousEventId === parallelStarted.id && event.stateEnteredEventDetails?.name,
     );
     expect(branchStarts.map((event) => event.stateEnteredEventDetails?.name).sort()).toEqual([
-      "B1",
-      "B2",
+      "First",
+      "Second",
     ]);
     const iterations = ofType(history, "MapIterationStarted");
     expect(iterations.map((event) => event.mapIterationStartedEventDetails?.index).sort()).toEqual([

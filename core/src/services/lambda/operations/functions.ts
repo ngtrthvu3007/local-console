@@ -54,7 +54,7 @@ export type ConfigurationChanges = Omit<UpdateFunctionConfigurationCommandInput,
 export const listFunctions = (lambda: LambdaClient) =>
   collectPages(paginateListFunctions({ client: lambda }, {}), (page) => page.Functions);
 
-export const functionExists = async (lambda: LambdaClient, name: string) =>
+const functionExists = async (lambda: LambdaClient, name: string) =>
   (await listFunctions(lambda)).some((fn) => fn.FunctionName === name);
 
 export const getFunction = (lambda: LambdaClient, name: string) =>

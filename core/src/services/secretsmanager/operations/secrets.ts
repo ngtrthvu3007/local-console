@@ -72,7 +72,7 @@ export const updateDescription = (
 ) => secrets.send(new UpdateSecretCommand({ SecretId: name, Description: description }));
 
 // RotateImmediately false: only save the config, don't change the value unexpectedly
-export const configureRotation = (
+const configureRotation = (
   secrets: SecretsManagerClient,
   name: string,
   { lambdaArn, scheduleExpression }: RotationInput,
@@ -86,7 +86,7 @@ export const configureRotation = (
     }),
   );
 
-export const cancelRotation = (secrets: SecretsManagerClient, name: string) =>
+const cancelRotation = (secrets: SecretsManagerClient, name: string) =>
   secrets.send(new CancelRotateSecretCommand({ SecretId: name }));
 
 export const saveRotation = async (

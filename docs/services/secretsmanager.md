@@ -53,13 +53,7 @@ Store the credentials and settings your app reads at run time. You can also try 
 
 ## MCP tools
 
-| Tool                           | What it does                                                                        |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| `secretsmanager_read_secret`   | List secrets, get one with its rotation settings, or read its value.                |
-| `secretsmanager_create_secret` | Store a new key/value or plaintext secret.                                          |
-| `secretsmanager_update_secret` | Change the description, the value or the rotation: only the fields you send change. |
-| `secretsmanager_rotate_secret` | Rotate a secret now with its rotation function.                                     |
-| `secretsmanager_delete_secret` | Schedule secrets for deletion after 7 to 30 days.                                   |
+<!--@include: ../guide/mcp.md#secretsmanager-->
 
 See the [MCP guide](../guide/mcp).
 

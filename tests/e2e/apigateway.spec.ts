@@ -12,15 +12,9 @@ import {
   Runtime,
 } from "@aws-sdk/client-lambda";
 import {
-  AdminCreateUserCommand,
-  AdminDeleteUserCommand,
-  AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
-  CreateUserPoolClientCommand,
   CreateUserPoolCommand,
-  DeleteUserPoolClientCommand,
   DeleteUserPoolCommand,
-  InitiateAuthCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import {
   APIGatewayClient,
@@ -44,7 +38,13 @@ import {
   DeleteApiCommand,
 } from "@aws-sdk/client-apigatewayv2";
 import { CFN_API_TYPES } from "../../core/src/services/apigateway/constants.ts";
-import { consoleConfig, createTestFunction, viaConsole, waitFor } from "../it/helpers.ts";
+import {
+  consoleConfig,
+  createTestFunction,
+  idTokenOfNewUser,
+  viaConsole,
+  waitFor,
+} from "../it/helpers.ts";
 import type { Page } from "@playwright/test";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
 
@@ -671,7 +671,6 @@ test.describe("testing a REST method", () => {
   // The 401 (missing token) and 404 (deleted Lambda) tests are deliberate
   test.use({ userRequestErrors: true });
   const STAGE = "test";
-  const PASSWORD = "Passw0rd!Passw0rd!";
   const FIRST_INVOKE_TIMEOUT_MS = 60_000;
   const fnName = uniqueName("echo");
   const goneFn = uniqueName("gone");
@@ -688,8 +687,6 @@ test.describe("testing a REST method", () => {
   let cognito: CognitoIdentityProviderClient;
   let region: string;
   let poolId: string;
-  let clientId: string;
-  let username: string;
   let idToken: string;
   let testId: string;
   let goneId: string;
@@ -751,41 +748,7 @@ test.describe("testing a REST method", () => {
     const pool = (await cognito.send(new CreateUserPoolCommand({ PoolName: uniqueName("pool") })))
       .UserPool!;
     poolId = pool.Id!;
-    clientId = (
-      await cognito.send(
-        new CreateUserPoolClientCommand({
-          UserPoolId: poolId,
-          ClientName: uniqueName("client"),
-          ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
-        }),
-      )
-    ).UserPoolClient!.ClientId!;
-    username = uniqueName("user");
-    await cognito.send(
-      new AdminCreateUserCommand({
-        UserPoolId: poolId,
-        Username: username,
-        TemporaryPassword: PASSWORD,
-        MessageAction: "SUPPRESS",
-      }),
-    );
-    await cognito.send(
-      new AdminSetUserPasswordCommand({
-        UserPoolId: poolId,
-        Username: username,
-        Password: PASSWORD,
-        Permanent: true,
-      }),
-    );
-    idToken = (
-      await cognito.send(
-        new InitiateAuthCommand({
-          ClientId: clientId,
-          AuthFlow: "USER_PASSWORD_AUTH",
-          AuthParameters: { USERNAME: username, PASSWORD },
-        }),
-      )
-    ).AuthenticationResult!.IdToken!;
+    idToken = await idTokenOfNewUser(cognito, poolId);
 
     const main = await createApi();
     testId = main.id;
@@ -827,12 +790,6 @@ test.describe("testing a REST method", () => {
       await v1.send(new DeleteRestApiCommand({ restApiId: id })).catch(() => {});
     for (const name of [fnName, goneFn])
       await lambda.send(new DeleteFunctionCommand({ FunctionName: name })).catch(() => {});
-    await cognito
-      .send(new AdminDeleteUserCommand({ UserPoolId: poolId, Username: username }))
-      .catch(() => {});
-    await cognito
-      .send(new DeleteUserPoolClientCommand({ UserPoolId: poolId, ClientId: clientId }))
-      .catch(() => {});
     await cognito.send(new DeleteUserPoolCommand({ UserPoolId: poolId })).catch(() => {});
   });
 

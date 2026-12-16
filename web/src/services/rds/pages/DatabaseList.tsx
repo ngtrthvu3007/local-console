@@ -4,20 +4,14 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { RDSClient } from "@aws-sdk/client-rds";
 import { createRdsService } from "@localconsole/core/rds";
 import { countIn } from "@shared/aws.ts";
-import {
-  EmptyState,
-  emptyOrError,
-  noMatchState,
-  type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -63,11 +57,9 @@ export function DatabaseList() {
             action={createButton}
           />,
         ),
-        noMatch: noMatchState(() => actions.setFiltering("")),
         fields: [ID_FIELD],
       },
       sorting: { defaultState: { sortingColumn: { sortingField: ID_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: ID_FIELD },
     });
 
@@ -153,11 +145,10 @@ export function DatabaseList() {
         wrapLines={compact}
         header={header}
         filter={
-          <TextFilter
+          <ListFilter
             {...filterProps}
-            filteringPlaceholder='Find databases by identifier'
-            filteringAriaLabel='Find databases by identifier'
-            countText={`${filteredItemsCount ?? 0} matches`}
+            label='Find databases by identifier'
+            count={filteredItemsCount}
           />
         }
         pagination={<Pagination {...paginationProps} />}

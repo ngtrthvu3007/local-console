@@ -6,20 +6,14 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { createSecretsService } from "@localconsole/core/secretsmanager";
 import { countIn } from "@shared/aws.ts";
-import {
-  EmptyState,
-  emptyOrError,
-  noMatchState,
-  type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -68,11 +62,9 @@ export function SecretList() {
             action={createButton}
           />,
         ),
-        noMatch: noMatchState(() => actions.setFiltering("")),
         fields: [NAME_FIELD],
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: NAME_FIELD },
     });
 
@@ -147,12 +139,7 @@ export function SecretList() {
         wrapLines={compact}
         header={header}
         filter={
-          <TextFilter
-            {...filterProps}
-            filteringPlaceholder='Find secrets by name'
-            filteringAriaLabel='Find secrets by name'
-            countText={`${filteredItemsCount ?? 0} matches`}
-          />
+          <ListFilter {...filterProps} label='Find secrets by name' count={filteredItemsCount} />
         }
         pagination={<Pagination {...paginationProps} />}
       />

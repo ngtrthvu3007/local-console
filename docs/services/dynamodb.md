@@ -57,18 +57,7 @@ Create tables in Floci, browse and edit their items, and turn on TTL and streams
 
 ## MCP tools
 
-| Tool                    | What it does                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `dynamodb_read_table`   | List tables, get one's description and TTL, or its stream's Lambda triggers.   |
-| `dynamodb_read_item`    | Scan or query a table or index with filters, or get one item by key.           |
-| `dynamodb_create_table` | Create an on-demand table, with optional GSIs and a choice of encryption key.  |
-| `dynamodb_update_table` | Change a table's TTL and stream.                                               |
-| `dynamodb_delete_table` | Delete a table with all its items.                                             |
-| `dynamodb_put_item`     | Create an item, or replace the whole item with the same key.                   |
-| `dynamodb_delete_item`  | Delete items by key.                                                           |
-| `dynamodb_import_item`  | Write a list of items, checked first; items with an existing key are replaced. |
-| `dynamodb_clear_table`  | Delete every item but keep the table, its indexes, stream and TTL.             |
-| `dynamodb_add_trigger`  | Run a Lambda function on the item changes of a table's stream.                 |
+<!--@include: ../guide/mcp.md#dynamodb-->
 
 `dynamodb_put_item` replaces the whole item, so attributes you leave out are removed. Unlike `dynamodb_delete_table`, `dynamodb_clear_table` keeps the table.
 

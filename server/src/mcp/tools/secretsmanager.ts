@@ -1,6 +1,6 @@
 import type { DescribeSecretResponse } from "@aws-sdk/client-secrets-manager";
 import { z } from "zod";
-import { enumOfKeys, runEach, wholeNumberIn } from "@localconsole/core/shared";
+import { containsText, enumOfKeys, runEach, wholeNumberIn } from "@localconsole/core/shared";
 import {
   CREATE_SECRET_DEFAULTS,
   createSecretSchema,
@@ -28,7 +28,6 @@ import {
   MCP_MAX_TEXT_CHARS,
 } from "../constants.ts";
 import {
-  containsText,
   pageShape,
   renamedFormInput,
   required,
@@ -99,7 +98,7 @@ const readSecret = defineTool({
 
     if (method === LIST_METHOD) {
       const matching = (await secretsmanager.listSecrets()).filter(({ Name }) =>
-        containsText(Name, search),
+        containsText([Name], search),
       );
       const { items, ...rest } = page(matching, limit, nextToken);
 

@@ -5,9 +5,9 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
@@ -131,11 +131,10 @@ export function ClientsTab({ poolId }: { poolId: string }) {
           </Header>
         }
         filter={
-          <TextFilter
+          <ListFilter
             {...filterProps}
-            filteringPlaceholder='Find by name or client ID'
-            filteringAriaLabel='Find by name or client ID'
-            countText={`${filteredItemsCount ?? 0} matches`}
+            label='Find by name or client ID'
+            count={filteredItemsCount}
           />
         }
         pagination={<Pagination {...paginationProps} />}

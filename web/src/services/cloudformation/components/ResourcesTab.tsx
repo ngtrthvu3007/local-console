@@ -8,9 +8,9 @@ import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Popover from "@cloudscape-design/components/popover";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { BreakableText } from "@shared/components/BreakableText.tsx";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
@@ -130,14 +130,7 @@ export function ResourcesTab({ stack, running }: { stack: string; running: boole
         columnDefinitions={columns}
         wrapLines
         header={header}
-        filter={
-          <TextFilter
-            {...filterProps}
-            filteringPlaceholder='Find resources'
-            filteringAriaLabel='Find resources'
-            countText={`${filteredItemsCount ?? 0} matches`}
-          />
-        }
+        filter={<ListFilter {...filterProps} label='Find resources' count={filteredItemsCount} />}
         pagination={<Pagination {...paginationProps} />}
       />
     </div>

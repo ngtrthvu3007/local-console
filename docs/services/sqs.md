@@ -62,19 +62,7 @@ Create queues, see what your app sent and act as a consumer yourself. Handy when
 
 ## MCP tools
 
-| Tool                 | What it does                                                                                   |
-| -------------------- | ---------------------------------------------------------------------------------------------- |
-| `sqs_read_queue`     | List queues with message counts and settings, get one, its DLQ sources or its Lambda triggers. |
-| `sqs_peek_message`   | List the messages in a queue, in-flight ones included, without receiving them.                 |
-| `sqs_create_queue`   | Create a standard or FIFO queue.                                                               |
-| `sqs_update_queue`   | Change a queue's settings and dead-letter queue.                                               |
-| `sqs_delete_queue`   | Delete queues and their messages.                                                              |
-| `sqs_send_message`   | Send a message (group and deduplication IDs for FIFO).                                         |
-| `sqs_poll_message`   | Receive up to 10 messages as a consumer would.                                                 |
-| `sqs_delete_message` | Delete received messages.                                                                      |
-| `sqs_purge_queue`    | Delete every message in a queue.                                                               |
-| `sqs_start_redrive`  | Move a dead-letter queue's messages back to their source queues.                               |
-| `sqs_add_trigger`    | Run a Lambda function when messages arrive in a queue.                                         |
+<!--@include: ../guide/mcp.md#sqs-->
 
 See the [MCP guide](../guide/mcp).
 

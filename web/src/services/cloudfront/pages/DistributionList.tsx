@@ -4,12 +4,11 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { containsText, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -43,7 +42,7 @@ export function DistributionList() {
     </Button>
   );
 
-  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
+  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount } =
     useCollectionParams<DistributionSummary>(distributions.data ?? [], {
       filtering: {
         empty: emptyOrError(
@@ -54,13 +53,11 @@ export function DistributionList() {
             action={createButton}
           />,
         ),
-        noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: matchesText,
       },
       sorting: {
         defaultState: { sortingColumn: { sortingField: MODIFIED_FIELD }, isDescending: true },
       },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: ID_FIELD },
     });
 
@@ -175,11 +172,10 @@ export function DistributionList() {
         wrapLines={compact}
         header={header}
         filter={
-          <TextFilter
+          <ListFilter
             {...filterProps}
-            filteringPlaceholder='Find distributions by ID, description or origin'
-            filteringAriaLabel='Find distributions by ID, description or origin'
-            countText={`${filteredItemsCount ?? 0} matches`}
+            label='Find distributions by ID, description or origin'
+            count={filteredItemsCount}
           />
         }
         pagination={<Pagination {...paginationProps} />}

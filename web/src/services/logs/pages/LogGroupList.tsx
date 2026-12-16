@@ -18,7 +18,6 @@ import {
   type OtherRegions,
 } from "@shared/components/TableStates.tsx";
 import { formatBytes, formatDate } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -57,7 +56,6 @@ export function LogGroupList() {
     groups.data ?? [],
     {
       sorting: { defaultState: { sortingColumn: { sortingField: ID_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: ID_FIELD },
     },
   );

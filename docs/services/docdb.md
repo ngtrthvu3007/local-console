@@ -43,11 +43,7 @@ Create MongoDB-compatible clusters that Floci runs as real MongoDB containers. Y
 
 ## MCP tools
 
-| Tool                   | What it does                                                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `docdb_read_cluster`   | List clusters, or get one with its instances and how to connect: from your app, and from your machine with `socat`. |
-| `docdb_create_cluster` | Create a cluster: Floci starts a real MongoDB container.                                                            |
-| `docdb_delete_cluster` | Delete clusters with their instances and data.                                                                      |
+<!--@include: ../guide/mcp.md#docdb-->
 
 See the [MCP guide](../guide/mcp).
 

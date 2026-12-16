@@ -8,8 +8,8 @@ import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
@@ -182,11 +182,10 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
         }
         filter={
           <SpaceBetween size='xs' direction={compact ? "vertical" : "horizontal"}>
-            <TextFilter
+            <ListFilter
               {...filterProps}
-              filteringPlaceholder='Find by username or email'
-              filteringAriaLabel='Find by username or email'
-              countText={`${filteredItemsCount ?? 0} matches`}
+              label='Find by username or email'
+              count={filteredItemsCount}
             />
             <Select
               ariaLabel='Status'

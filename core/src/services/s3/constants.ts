@@ -84,8 +84,6 @@ export type VersioningStatus = (typeof VERSIONING_STATUS)[keyof typeof VERSIONIN
 export const VERSIONING_DESCRIPTION =
   "Keep every version of an object, so you can restore one after it is overwritten or deleted.";
 
-export const BUCKET_LIST_PAGE_SIZE = 50;
-
 export const NOTIFICATION_EVENT_TYPES = [
   "s3:ObjectCreated:*",
   "s3:ObjectCreated:Put",

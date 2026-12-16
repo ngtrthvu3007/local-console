@@ -1,4 +1,15 @@
-import type { DistributionConfig } from "@aws-sdk/client-cloudfront";
+import type { DefaultCacheBehavior, DistributionConfig } from "@aws-sdk/client-cloudfront";
+
+const BEHAVIOR_DEFAULTS = {
+  TrustedSigners: { Enabled: false, Quantity: 0 },
+  TrustedKeyGroups: { Enabled: false, Quantity: 0 },
+  AllowedMethods: { Quantity: 2, Items: ["GET", "HEAD"] },
+  SmoothStreaming: false,
+  Compress: false,
+  LambdaFunctionAssociations: { Quantity: 0 },
+  FieldLevelEncryptionId: "",
+  MinTTL: 0,
+} satisfies Partial<DefaultCacheBehavior>;
 
 export const fixture = {
   CallerReference: "fixture",
@@ -9,12 +20,8 @@ export const fixture = {
         Id: "my.site.s3.ap-southeast-1.amazonaws.com",
         DomainName: "my.site.s3.ap-southeast-1.amazonaws.com",
         OriginPath: "",
-        CustomHeaders: {
-          Quantity: 0,
-        },
-        S3OriginConfig: {
-          OriginAccessIdentity: "",
-        },
+        CustomHeaders: { Quantity: 0 },
+        S3OriginConfig: { OriginAccessIdentity: "" },
         ConnectionAttempts: 3,
         ConnectionTimeout: 10,
         ResponseCompletionTimeout: 0,
@@ -53,39 +60,15 @@ export const fixture = {
   DefaultCacheBehavior: {
     TargetOriginId: "my.site.s3.ap-southeast-1.amazonaws.com",
     ViewerProtocolPolicy: "redirect-to-https",
-    TrustedSigners: {
-      Enabled: false,
-      Quantity: 0,
-    },
-    TrustedKeyGroups: {
-      Enabled: false,
-      Quantity: 0,
-    },
-    AllowedMethods: {
-      Quantity: 2,
-      Items: ["GET", "HEAD"],
-    },
-    SmoothStreaming: false,
-    Compress: false,
-    LambdaFunctionAssociations: {
-      Quantity: 0,
-    },
-    FunctionAssociations: {
-      Quantity: 0,
-    },
-    FieldLevelEncryptionId: "",
+    ...BEHAVIOR_DEFAULTS,
+    FunctionAssociations: { Quantity: 0 },
     CachePolicyId: "658327ea-f89d-4fab-a63d-7e88639e58f6",
-    MinTTL: 0,
   },
   Comment: "web app",
   Enabled: true,
-  Aliases: {
-    Quantity: 0,
-  },
+  Aliases: { Quantity: 0 },
   DefaultRootObject: "index.html",
-  OriginGroups: {
-    Quantity: 0,
-  },
+  OriginGroups: { Quantity: 0 },
   CacheBehaviors: {
     Quantity: 2,
     Items: [
@@ -93,23 +76,7 @@ export const fixture = {
         PathPattern: "/api/*",
         TargetOriginId: "api",
         ViewerProtocolPolicy: "https-only",
-        TrustedSigners: {
-          Enabled: false,
-          Quantity: 0,
-        },
-        TrustedKeyGroups: {
-          Enabled: false,
-          Quantity: 0,
-        },
-        AllowedMethods: {
-          Quantity: 2,
-          Items: ["GET", "HEAD"],
-        },
-        SmoothStreaming: false,
-        Compress: false,
-        LambdaFunctionAssociations: {
-          Quantity: 0,
-        },
+        ...BEHAVIOR_DEFAULTS,
         FunctionAssociations: {
           Quantity: 1,
           Items: [
@@ -119,51 +86,24 @@ export const fixture = {
             },
           ],
         },
-        FieldLevelEncryptionId: "",
         CachePolicyId: "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
-        MinTTL: 0,
       },
       {
         PathPattern: "/assets/*",
         TargetOriginId: "my.site.s3.ap-southeast-1.amazonaws.com",
         ViewerProtocolPolicy: "allow-all",
-        TrustedSigners: {
-          Enabled: false,
-          Quantity: 0,
-        },
-        TrustedKeyGroups: {
-          Enabled: false,
-          Quantity: 0,
-        },
-        AllowedMethods: {
-          Quantity: 2,
-          Items: ["GET", "HEAD"],
-        },
-        SmoothStreaming: false,
-        Compress: false,
-        LambdaFunctionAssociations: {
-          Quantity: 0,
-        },
-        FunctionAssociations: {
-          Quantity: 0,
-        },
-        FieldLevelEncryptionId: "",
+        ...BEHAVIOR_DEFAULTS,
+        FunctionAssociations: { Quantity: 0 },
+        CachePolicyId: undefined,
         ForwardedValues: {
           QueryString: false,
           Cookies: {
             Forward: "none",
-            WhitelistedNames: {
-              Quantity: 0,
-            },
+            WhitelistedNames: { Quantity: 0 },
           },
-          Headers: {
-            Quantity: 0,
-          },
-          QueryStringCacheKeys: {
-            Quantity: 0,
-          },
+          Headers: { Quantity: 0 },
+          QueryStringCacheKeys: { Quantity: 0 },
         },
-        MinTTL: 0,
       },
     ],
   },

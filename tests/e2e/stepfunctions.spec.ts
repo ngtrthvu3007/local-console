@@ -16,7 +16,7 @@ import {
   PutRuleCommand,
   RemoveTargetsCommand,
 } from "@aws-sdk/client-eventbridge";
-import { ACCOUNT_ID, consoleConfig, viaConsole } from "../it/helpers.ts";
+import { ACCOUNT_ID, branchingFlow, consoleConfig, viaConsole } from "../it/helpers.ts";
 import { choose, expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
 const flow = uniqueName("flow");
@@ -44,40 +44,7 @@ test.beforeAll(async () => {
     new CreateStateMachineCommand({
       name: flow,
       roleArn,
-      definition: JSON.stringify({
-        StartAt: "Check",
-        States: {
-          Check: {
-            Type: "Choice",
-            Choices: [{ Variable: "$.n", NumericGreaterThan: 1, Next: "Send" }],
-            Default: "Reject",
-          },
-          Send: {
-            Type: "Task",
-            Resource: "arn:aws:states:::sqs:sendMessage",
-            Parameters: { QueueUrl, "MessageBody.$": "$.msg" },
-            ResultPath: null,
-            Next: "Par",
-          },
-          Par: {
-            Type: "Parallel",
-            ResultPath: null,
-            Branches: [
-              { StartAt: "First", States: { First: { Type: "Pass", End: true } } },
-              { StartAt: "Second", States: { Second: { Type: "Pass", End: true } } },
-            ],
-            Next: "Each",
-          },
-          Each: {
-            Type: "Map",
-            ItemsPath: "$.items",
-            Iterator: { StartAt: "Item", States: { Item: { Type: "Pass", End: true } } },
-            Next: "Done",
-          },
-          Done: { Type: "Succeed" },
-          Reject: { Type: "Fail", Error: "TooSmall", Cause: "n must be above 1" },
-        },
-      }),
+      definition: JSON.stringify(branchingFlow(QueueUrl)),
     }),
   );
   await sfn.send(

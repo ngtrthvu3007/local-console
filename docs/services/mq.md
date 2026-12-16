@@ -49,19 +49,7 @@ Create RabbitMQ brokers in Floci, then manage queues, publish test messages and 
 
 ## MCP tools
 
-| Tool                 | What it does                                                                            |
-| -------------------- | --------------------------------------------------------------------------------------- |
-| `mq_read_broker`     | List brokers, or get one with its addresses and how to reach them.                      |
-| `mq_read_queue`      | List the queues of a broker with their type and message count.                          |
-| `mq_read_exchange`   | List the exchanges you can publish to.                                                  |
-| `mq_peek_message`    | Read up to 50 messages of a queue without taking them out; they are marked redelivered. |
-| `mq_create_broker`   | Create a RabbitMQ broker with one user.                                                 |
-| `mq_reboot_broker`   | Reboot a broker. Floci reports success but doesn't restart it.                          |
-| `mq_delete_broker`   | Delete brokers with their queues and messages.                                          |
-| `mq_create_queue`    | Create a durable or transient queue.                                                    |
-| `mq_delete_queue`    | Delete queues with their messages.                                                      |
-| `mq_purge_queue`     | Delete every message in a queue.                                                        |
-| `mq_publish_message` | Publish a message to an exchange, with a warning when no queue got it.                  |
+<!--@include: ../guide/mcp.md#mq-->
 
 See the [MCP guide](../guide/mcp).
 

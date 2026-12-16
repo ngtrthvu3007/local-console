@@ -1,3 +1,4 @@
+import { FLOCI_SERVICE_RUNNING } from "@localconsole/core/shared";
 import { z } from "zod";
 import { HEALTH_TIMEOUT_MS } from "../../constants.ts";
 import {
@@ -8,8 +9,6 @@ import {
 } from "../constants.ts";
 import { ok } from "../result.ts";
 import { defineTool, DESTROYS, READ_ONLY, type ToolGroup } from "../tool.ts";
-
-const RUNNING_STATE = "running";
 
 export const FLOCI_TOOLS: ToolGroup = {
   id: FLOCI_GROUP,
@@ -32,7 +31,7 @@ export const FLOCI_TOOLS: ToolGroup = {
         );
         const { services: states, ...rest } = info;
         const runningServices = Object.values(states).filter(
-          (state) => state === RUNNING_STATE,
+          (state) => state === FLOCI_SERVICE_RUNNING,
         ).length;
 
         return ok({ ...rest, groups, runningServices }, consoleUrl(CONSOLE_HOME_PATH));

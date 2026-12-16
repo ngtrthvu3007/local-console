@@ -1252,21 +1252,31 @@ describe("cognito_create_group", () => {
   });
 });
 
-describe("cognito_delete_group", () => {
-  it("deletes every group it finds and lists the ones it doesn't", async () => {
+describe.each([
+  { kind: "group", input: "groups", known: "admins", call: "deleteGroups", tab: "groups" },
+  { kind: "client", input: "clients", known: "c1", call: "deleteClients", tab: "clients" },
+  {
+    kind: "identity_provider",
+    input: "identityProviders",
+    known: "Corp",
+    call: "deleteProviders",
+    tab: "providers",
+  },
+])("cognito_delete_$kind", ({ kind, input, known, call, tab }) => {
+  it("deletes every one it finds and lists the ones it doesn't", async () => {
     const sent: [string, unknown][] = [];
     const result = await run(
-      "cognito_delete_group",
-      { userPool: POOL_ID, groups: ["admins", GHOST] },
+      `cognito_delete_${kind}`,
+      { userPool: POOL_ID, [input]: [known, GHOST] },
       fakeServices({ sent }),
     );
 
-    expect(sentTo(sent, "deleteGroups")).toEqual([[POOL_ID, ["admins", GHOST]]]);
+    expect(sentTo(sent, call)).toEqual([[POOL_ID, [known, GHOST]]]);
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({
       count: 1,
       failures: [`${GHOST}: not found`],
-      consoleUrl: `/cognito/user-pools/${POOL_ID}?tab=groups`,
+      consoleUrl: `/cognito/user-pools/${POOL_ID}?tab=${tab}`,
     });
   });
 });
@@ -1451,25 +1461,6 @@ describe("cognito_update_client", () => {
 
   it("warns that sign-in needs the password flow", () => {
     expect(tool("cognito_update_client").description).toContain(USER_PASSWORD_AUTH_FLOW);
-  });
-});
-
-describe("cognito_delete_client", () => {
-  it("deletes every client it finds and lists the ones it doesn't", async () => {
-    const sent: [string, unknown][] = [];
-    const result = await run(
-      "cognito_delete_client",
-      { userPool: POOL_ID, clients: ["c1", GHOST] },
-      fakeServices({ sent }),
-    );
-
-    expect(sentTo(sent, "deleteClients")).toEqual([[POOL_ID, ["c1", GHOST]]]);
-    expect(result.isError).toBe(true);
-    expect(result.structuredContent).toMatchObject({
-      count: 1,
-      failures: [`${GHOST}: not found`],
-      consoleUrl: `/cognito/user-pools/${POOL_ID}?tab=clients`,
-    });
   });
 });
 
@@ -1693,25 +1684,6 @@ describe("cognito_put_identity_provider", () => {
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toBe("getProvider refused");
     expect(sentTo(sent, "createProvider")).toEqual([]);
-  });
-});
-
-describe("cognito_delete_identity_provider", () => {
-  it("deletes every provider it finds and lists the ones it doesn't", async () => {
-    const sent: [string, unknown][] = [];
-    const result = await run(
-      "cognito_delete_identity_provider",
-      { userPool: POOL_ID, identityProviders: ["Corp", GHOST] },
-      fakeServices({ sent }),
-    );
-
-    expect(sentTo(sent, "deleteProviders")).toEqual([[POOL_ID, ["Corp", GHOST]]]);
-    expect(result.isError).toBe(true);
-    expect(result.structuredContent).toMatchObject({
-      count: 1,
-      failures: [`${GHOST}: not found`],
-      consoleUrl: `/cognito/user-pools/${POOL_ID}?tab=providers`,
-    });
   });
 });
 

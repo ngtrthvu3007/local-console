@@ -20,9 +20,9 @@ import {
   type Address,
   type DatabaseAction,
 } from "@localconsole/core/rds";
-import { orEmptyWhenNotFound, runEach } from "@localconsole/core/shared";
+import { containsText, orEmptyWhenNotFound, runEach } from "@localconsole/core/shared";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
-import { containsText, pageShape, required, requiredUnlessList, withoutEmpty } from "../input.ts";
+import { pageShape, required, requiredUnlessList, withoutEmpty } from "../input.ts";
 import { bulkResult, ok, page } from "../result.ts";
 import {
   CREATES,
@@ -106,7 +106,7 @@ const readDatabase = defineTool({
 
     if (method === LIST_METHOD) {
       const matching = (await rds.listDatabases()).filter(({ DBInstanceIdentifier }) =>
-        containsText(DBInstanceIdentifier, search),
+        containsText([DBInstanceIdentifier], search),
       );
       const { items, ...rest } = page(matching, limit, nextToken);
 

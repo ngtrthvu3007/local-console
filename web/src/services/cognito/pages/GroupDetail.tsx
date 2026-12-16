@@ -9,8 +9,8 @@ import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
@@ -170,11 +170,10 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
               </Header>
             }
             filter={
-              <TextFilter
+              <ListFilter
                 {...filterProps}
-                filteringPlaceholder='Find by username or email'
-                filteringAriaLabel='Find by username or email'
-                countText={`${filteredItemsCount ?? 0} matches`}
+                label='Find by username or email'
+                count={filteredItemsCount}
               />
             }
           />

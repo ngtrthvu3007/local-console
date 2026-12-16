@@ -64,13 +64,9 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import {
-  AdminCreateUserCommand,
-  AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
-  CreateUserPoolClientCommand,
   CreateUserPoolCommand,
   DeleteUserPoolCommand,
-  InitiateAuthCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { apiGatewaySourcesOf } from "../../core/src/services/apigateway/lambdaPermissions.ts";
 import { testInvokeUrl, webSocketUrl } from "../../core/src/services/apigateway/invokeUrl.ts";
@@ -81,6 +77,7 @@ import {
   consoleConfig,
   createTestFunction,
   createTestQueue,
+  idTokenOfNewUser,
   uniqueName,
   viaConsole,
   waitFor,
@@ -88,7 +85,6 @@ import {
 
 const STAGE = "test";
 const WS_WAIT_MS = 5000;
-const PASSWORD = "Passw0rd!Passw0rd!";
 const ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-apigw`;
 const EVENT_SOURCE = "lc.it.apigw";
 
@@ -473,39 +469,8 @@ describe("authorizers backed by other services", () => {
       await cognito.send(new CreateUserPoolCommand({ PoolName: uniqueName("apigw-pool") }))
     ).UserPool!.Id!;
     cleanups.push(() => cognito.send(new DeleteUserPoolCommand({ UserPoolId: poolId })));
-    const { UserPoolClient } = await cognito.send(
-      new CreateUserPoolClientCommand({
-        UserPoolId: poolId,
-        ClientName: uniqueName("apigw-client"),
-        ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
-      }),
-    );
-    const username = uniqueName("apigw-user");
-    await cognito.send(
-      new AdminCreateUserCommand({
-        UserPoolId: poolId,
-        Username: username,
-        TemporaryPassword: PASSWORD,
-        MessageAction: "SUPPRESS",
-      }),
-    );
-    await cognito.send(
-      new AdminSetUserPasswordCommand({
-        UserPoolId: poolId,
-        Username: username,
-        Password: PASSWORD,
-        Permanent: true,
-      }),
-    );
-    const { AuthenticationResult } = await cognito.send(
-      new InitiateAuthCommand({
-        ClientId: UserPoolClient!.ClientId,
-        AuthFlow: "USER_PASSWORD_AUTH",
-        AuthParameters: { USERNAME: username, PASSWORD },
-      }),
-    );
-    const idToken = AuthenticationResult!.IdToken!;
-    const issuer = JSON.parse(Buffer.from(idToken.split(".")[1], "base64url").toString()).iss;
+    const idToken = await idTokenOfNewUser(cognito, poolId);
+    const { iss, aud } = JSON.parse(Buffer.from(idToken.split(".")[1], "base64url").toString());
     const backend = await createFunction(
       'export const handler = async () => ({ statusCode: 200, body: "inside" });',
     );
@@ -519,7 +484,7 @@ describe("authorizers backed by other services", () => {
         Name: "jwt-auth",
         AuthorizerType: "JWT",
         IdentitySource: ["$request.header.Authorization"],
-        JwtConfiguration: { Issuer: issuer, Audience: [UserPoolClient!.ClientId!] },
+        JwtConfiguration: { Issuer: iss, Audience: [aud] },
       }),
     );
     const { IntegrationId } = await v2.send(
