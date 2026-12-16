@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                                           |
-| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `ecs`, `elasticache`, `cloudfront`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                                      |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                                |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                                             |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                                                      |
+| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `ecs`, `elasticache`, `cloudfront`, `appsync`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                                                 |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                                           |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                                                        |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -437,6 +437,28 @@ Not on by default: add `elasticache` to `services`, or use `services=all`. Value
 | `cloudfront_create_invalidation` |           | Invalidate paths, by default every file.                                                                                           |
 
 Not on by default: add `cloudfront` to `services`, or use `services=all`. Open a distribution at its local URL, not at the `*.cloudfront.net` domain; a disabled one answers 404 there. Floci doesn't cache and doesn't run CloudFront Functions or Lambda@Edge. An origin on your machine needs `FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS` ([Configuration](./configuration#cloudfront-origins-on-your-machine)).
+
+### AppSync (`appsync`)
+
+| Tool                         | Read only | What it does                                                                                                   |
+| ---------------------------- | :-------: | -------------------------------------------------------------------------------------------------------------- |
+| `appsync_read_api`           |    ✅     | List APIs, or read one: its settings and endpoints, schema, resolvers, data sources, functions or API keys.    |
+| `appsync_run_query`          |           | Run a query or mutation with an API key, a Cognito user or IAM, and get the response with its status and time. |
+| `appsync_create_api`         |           | Create an API with a sample schema; with API key authorization it gets a key too.                              |
+| `appsync_update_api`         |           | Rename an API or change its default and additional authorization.                                              |
+| `appsync_delete_api`         |           | Delete an API with everything in it.                                                                           |
+| `appsync_update_schema`      |           | Replace the schema; Floci's errors come back when it's invalid.                                                |
+| `appsync_put_resolver`       |           | Attach a resolver (unit or pipeline, JS or VTL) to a field, or edit it: fields you leave out keep their value. |
+| `appsync_delete_resolver`    |           | Delete a resolver.                                                                                             |
+| `appsync_put_data_source`    |           | Create a data source (DynamoDB table, Lambda function or none), or edit one.                                   |
+| `appsync_delete_data_source` |           | Delete a data source nothing uses.                                                                             |
+| `appsync_create_function`    |           | Create a pipeline function.                                                                                    |
+| `appsync_update_function`    |           | Edit a pipeline function's name, data source or code.                                                          |
+| `appsync_delete_function`    |           | Delete a pipeline function no resolver uses.                                                                   |
+| `appsync_create_api_key`     |           | Create an API key that lasts 1 to 365 days.                                                                    |
+| `appsync_delete_api_key`     |           | Delete an API key.                                                                                             |
+
+Not on by default: add `appsync` to `services`, or use `services=all`. `appsync_run_query` runs your real resolver code, so a query can change data too. Floci checks resolver and function code only when a query runs, so run one after you save. The helper containers Floci starts for schemas and JS code keep running after you delete an API. API keys, and the password of a Cognito user you sign in with, enter your assistant's context.
 
 ## Good to know
 

@@ -22,8 +22,12 @@ import {
   API_KEY_DAYS,
   AUTH_LABELS,
   AUTH_TYPES,
+  AUTHORIZATION_LOCKED,
   COGNITO_DEFAULT_ACTION,
+  DATA_SOURCE_LOCKED,
   EDITABLE_AUTH_TYPES,
+  FALLBACK_TYPES,
+  isDataSourceKind,
   JS_RUNTIME,
   QUERY_ALERTS,
   RESOLVER_KINDS,
@@ -33,7 +37,7 @@ import {
   VTL_VERSION,
   type AuthType,
 } from "./constants.ts";
-import type { FunctionForm, ResolverForm } from "./schemas.ts";
+import type { AuthorizationForm, DataSourceForm, FunctionForm, ResolverForm } from "./schemas.ts";
 
 // ---------- Endpoint ----------
 
@@ -88,6 +92,9 @@ export function readSchema(sdl: string): SchemaType[] | null {
     return null;
   }
 }
+
+export const schemaTypeNames = (types: readonly SchemaType[] | null) =>
+  types ? types.map(({ name }) => name) : FALLBACK_TYPES;
 
 interface WrappedSchema {
   schema?: { definition?: unknown };
@@ -156,9 +163,17 @@ export interface ResolverRow {
 
 // Resolvers on fields no longer in the schema (Floci accepts them) still get a row
 export function resolverRows(
-  types: readonly SchemaType[],
+  types: readonly SchemaType[] | null,
   resolvers: readonly Resolver[],
 ): ResolverRow[] {
+  if (!types)
+    return resolvers.map((resolver) => ({
+      typeName: resolver.typeName ?? "",
+      fieldName: resolver.fieldName ?? "",
+      resolver,
+      notInSchema: false,
+    }));
+
   const byType = (typeName: string) =>
     resolvers.filter((resolver) => resolver.typeName === typeName);
 
@@ -188,15 +203,23 @@ export function resolverRows(
 
 // ---------- Form resolver / function ↔ request ----------
 
-type CodeForm = Pick<ResolverForm, "runtime" | "code" | "request" | "response">;
+export type CodeForm = Pick<ResolverForm, "runtime" | "code" | "request" | "response">;
 
 const codeInput = ({ runtime, code, request, response }: CodeForm) =>
   runtime === RUNTIMES.js
     ? { runtime: { ...JS_RUNTIME }, code }
-    : { requestMappingTemplate: request, responseMappingTemplate: response || undefined };
+    : { requestMappingTemplate: request, responseMappingTemplate: response };
+
+/** Floci keeps what an update leaves out: JS code has to be emptied, or it keeps running after a switch to VTL. */
+export const clearedCode = ({ runtime }: CodeForm) =>
+  runtime === RUNTIMES.vtl ? { code: "" } : {};
+
+/** After a switch to VTL Floci still names the JS runtime, next to the emptied code. */
+const runtimeOf = ({ runtime, code }: Pick<Resolver, "runtime" | "code">) =>
+  runtime?.name === JS_RUNTIME.name && code !== "" ? RUNTIMES.js : RUNTIMES.vtl;
 
 const codeForm = (source: Resolver | FunctionConfiguration): CodeForm => ({
-  runtime: source.runtime?.name === JS_RUNTIME.name ? RUNTIMES.js : RUNTIMES.vtl,
+  runtime: runtimeOf(source),
   code: source.code ?? "",
   request: source.requestMappingTemplate ?? "",
   response: source.responseMappingTemplate ?? "",
@@ -238,6 +261,18 @@ export const formOfFunction = (fn: FunctionConfiguration): FunctionForm => ({
   dataSourceName: fn.dataSourceName ?? "",
   ...codeForm(fn),
 });
+
+export function formOfDataSource(dataSource: DataSource): DataSourceForm {
+  if (!isDataSourceKind(dataSource.type)) throw new Error(DATA_SOURCE_LOCKED);
+
+  return {
+    name: dataSource.name ?? "",
+    type: dataSource.type,
+    tableName: dataSource.dynamodbConfig?.tableName ?? "",
+    functionArn: dataSource.lambdaConfig?.lambdaFunctionArn ?? "",
+    description: dataSource.description ?? "",
+  };
+}
 
 export const fieldLabel = (resolver: Pick<Resolver, "typeName" | "fieldName">) =>
   `${resolver.typeName}.${resolver.fieldName}`;
@@ -289,9 +324,9 @@ export interface AuthorizationChange {
   region: string;
 }
 
+/** Floci keeps userPoolConfig after the default leaves Cognito, so it counts only while Cognito is the default. */
 export const managedPoolOf = (api: GraphqlApi) =>
-  api.userPoolConfig?.userPoolId ??
-  api.additionalAuthenticationProviders?.find(
+  [api, ...(api.additionalAuthenticationProviders ?? [])].find(
     (provider) => provider.authenticationType === AUTH_TYPES.cognito,
   )?.userPoolConfig?.userPoolId;
 
@@ -314,11 +349,13 @@ export function withAuthorization(
       provider.authenticationType === AUTH_TYPES.cognito &&
       provider.userPoolConfig?.userPoolId === managedPool,
   )?.userPoolConfig;
-  const added = additional.map((authenticationType): AdditionalAuthenticationProvider =>
-    authenticationType === AUTH_TYPES.cognito
-      ? { authenticationType, userPoolConfig: samePool(currentAdditional) ?? pool }
-      : { authenticationType },
-  );
+  const added = additional
+    .filter((type) => type !== defaultType)
+    .map((authenticationType): AdditionalAuthenticationProvider =>
+      authenticationType === AUTH_TYPES.cognito
+        ? { authenticationType, userPoolConfig: samePool(currentAdditional) ?? pool }
+        : { authenticationType },
+    );
 
   return {
     ...baseUpdate(api),
@@ -341,6 +378,20 @@ export function authTypesOf(api: GraphqlApi): AuthType[] {
     .sort((a, b) => types.indexOf(a) - types.indexOf(b));
 }
 
+export const additionalTypesOf = (api: GraphqlApi) =>
+  authTypesOf(api).filter((type) => type !== api.authenticationType);
+
+export function authorizationFormOf(api: GraphqlApi): AuthorizationForm {
+  const defaultType = authTypesOf(api).find((type) => type === api.authenticationType);
+  if (!defaultType) throw new Error(AUTHORIZATION_LOCKED);
+
+  return {
+    defaultType,
+    additional: additionalTypesOf(api),
+    userPoolId: managedPoolOf(api) ?? "",
+  };
+}
+
 // ---------- API key ----------
 
 const toHour = (round: (hours: number) => number, seconds: number) =>
@@ -361,10 +412,8 @@ export const apiKeyExpires = (days: number, nowMs: number) => {
 
 export const authLabel = (type?: string) => (type ? (AUTH_LABELS[type] ?? type) : NOT_AVAILABLE);
 
-export const runtimeLabel = (source?: Pick<Resolver, "runtime">) => {
-  if (!source) return NOT_AVAILABLE;
-  return source.runtime?.name === JS_RUNTIME.name ? RUNTIME_LABELS.js : RUNTIME_LABELS.vtl;
-};
+export const runtimeLabel = (source?: Pick<Resolver, "runtime" | "code">) =>
+  source ? RUNTIME_LABELS[runtimeOf(source)] : NOT_AVAILABLE;
 
 export const dataSourceOptions = (dataSources: readonly DataSource[]) =>
   dataSources.flatMap(({ name }) => (name ? [{ value: name, label: name }] : []));

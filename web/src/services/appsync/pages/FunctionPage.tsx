@@ -17,24 +17,21 @@ import {
   formOfFunction,
   DATA_SOURCE_TYPES,
   LAMBDA_INVOKE_NOTE,
-  RUNTIME_LABELS,
-  RUNTIMES,
-  templateFor,
+  codeTemplate,
+  newFunctionForm,
   functionSchema,
-  type FunctionForm,
   API_TABS,
   appsyncRoutes,
 } from "@localconsole/core/appsync";
-import { CodeSection, useCodeTemplate } from "../components/CodeSection.tsx";
+import {
+  CODE_NAMES,
+  CodeSection,
+  RUNTIME_ITEMS,
+  useCodeTemplate,
+} from "../components/CodeSection.tsx";
 import { useDataSources } from "../hooks/useDataSources.ts";
 import { useApiFunctions, useSaveFunction } from "../hooks/useFunctions.ts";
 import { apiCrumbs } from "../routes.ts";
-
-const RUNTIME_ITEMS = Object.values(RUNTIMES).map((value) => ({
-  value,
-  label: RUNTIME_LABELS[value],
-}));
-const CODE_NAMES = { code: "code", request: "request", response: "response" } as const;
 
 interface EditorProps {
   apiId: string;
@@ -47,22 +44,13 @@ function FunctionEditor({ apiId, fn, functions, dataSources }: EditorProps) {
   const navigate = useNavigate();
   const save = useSaveFunction(apiId);
   const backHref = appsyncRoutes.api(apiId, API_TABS.functions);
-  const firstDataSource = dataSources[0];
   const otherNames = functions.flatMap(({ name, functionId }) =>
     name && functionId !== fn?.functionId ? [name] : [],
   );
-  const initial: FunctionForm = fn
-    ? formOfFunction(fn)
-    : {
-        name: "",
-        dataSourceName: firstDataSource?.name ?? "",
-        runtime: RUNTIMES.js,
-        code: "",
-        request: "",
-        response: "",
-        ...templateFor(firstDataSource?.type ?? DATA_SOURCE_TYPES.none, RUNTIMES.js),
-      };
-  const form = useZodForm(functionSchema(otherNames), initial);
+  const form = useZodForm(
+    functionSchema(otherNames),
+    fn ? formOfFunction(fn) : newFunctionForm(dataSources),
+  );
   const [runtime, dataSourceName] = useWatch({
     control: form.control,
     name: ["runtime", "dataSourceName"],
@@ -70,7 +58,7 @@ function FunctionEditor({ apiId, fn, functions, dataSources }: EditorProps) {
   const dataSourceType = dataSources.find((dataSource) => dataSource.name === dataSourceName)?.type;
 
   useCodeTemplate(
-    templateFor(dataSourceType ?? DATA_SOURCE_TYPES.none, runtime),
+    codeTemplate(dataSources, { runtime, dataSourceName }),
     () => form.getValues(),
     (name, value) => form.setValue(name, value),
   );

@@ -80,10 +80,10 @@ import {
   type UserAction,
 } from "@localconsole/core/cognito";
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
-import { errorMessage, FLOCI_ACCOUNT_ID, MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
+import { errorMessage, FLOCI_ACCOUNT_ID } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
-  epochMsToIso,
+  epochSecondsToIso,
   formInput,
   pageShape,
   required,
@@ -1029,9 +1029,6 @@ const deleteIdentityProvider = defineTool({
       poolUrl(context, userPool, POOL_TABS.providers),
     ),
 });
-
-const epochSecondsToIso = (seconds?: number) =>
-  seconds === undefined ? undefined : epochMsToIso(seconds * MILLISECONDS_PER_SECOND);
 
 const decodedOf = (token?: string) => (token ? decodeJwt(token) : undefined);
 

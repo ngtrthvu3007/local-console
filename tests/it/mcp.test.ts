@@ -62,6 +62,7 @@ import {
   mappingAttributeInvalidError,
   userNotWaitingError,
 } from "@localconsole/core/cognito";
+import { QUERY_ALERTS, STARTER_SCHEMA } from "@localconsole/core/appsync";
 import { ORIGIN_TYPE_LOCKED } from "@localconsole/core/cloudfront";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
 import { newTaskDefinitionText } from "@localconsole/core/ecs";
@@ -156,6 +157,19 @@ const ECS_INACTIVE_MESSAGE = "must be INACTIVE before deletion";
 const ELASTICACHE_QUERY = "?services=elasticache";
 const CLOUDFRONT_QUERY = "?services=cloudfront,s3";
 const CLOUDFRONT_PAGE = "<h1>from-mcp</h1>";
+const APPSYNC_QUERY = "?services=appsync,dynamodb";
+const APPSYNC_RESPONSE = "export function response(ctx) { return ctx.result; }";
+const APPSYNC_PUT_ITEM = `import { util } from "@aws-appsync/utils";
+export function request(ctx) {
+  return {
+    operation: "PutItem",
+    key: util.dynamodb.toMapValues({ id: ctx.args.id }),
+    attributeValues: util.dynamodb.toMapValues({ title: ctx.args.title }),
+  };
+}
+${APPSYNC_RESPONSE}`;
+const appsyncStep = (text: string) =>
+  `export function request(ctx) { return { payload: "${text}" }; }\n${APPSYNC_RESPONSE}`;
 const ELASTICACHE_KEY_COUNT = 60;
 const ELASTICACHE_LIST_LENGTH = 120;
 const ELASTICACHE_PAGE = 50;
@@ -4548,5 +4562,167 @@ describe("CloudFront", () => {
       `Distribution ${distribution} not found.`,
     );
     distribution = undefined;
+  });
+});
+
+describe("AppSync", () => {
+  const name = uniqueName("mcp-appsync");
+  const todo = { id: "1", title: "xin chào" };
+  let api = "";
+  const gql = (tool: string, args: object = {}) =>
+    data(`appsync_${tool}`, { api, ...args }, APPSYNC_QUERY);
+  const failing = async (tool: string, args: object = {}) => {
+    const result = await call(`appsync_${tool}`, { api, ...args }, APPSYNC_QUERY);
+    expect(result.isError).toBe(true);
+    return result.content[0].text;
+  };
+  const query = async (text: string, args: object = {}) =>
+    (await gql("run_query", { query: text, ...args })).body;
+
+  beforeAll(async () => {
+    await data(
+      "dynamodb_create_table",
+      { table: name, partitionKey: { name: "id", type: "S" } },
+      APPSYNC_QUERY,
+    );
+    const created = await data("appsync_create_api", { name }, APPSYNC_QUERY);
+    expect(created.setupError).toBeUndefined();
+    ({ api } = created);
+  });
+
+  afterAll(async () => {
+    await call("appsync_delete_api", { api }, APPSYNC_QUERY);
+    await call("dynamodb_delete_table", { table: name }, APPSYNC_QUERY);
+  });
+
+  it("creates an API with the sample schema and a key that works", async () => {
+    expect((await gql("read_api", { method: "schema" })).schema.trim()).toBe(STARTER_SCHEMA);
+    expect(await query("{ __typename }")).toEqual({ data: { __typename: "Query" } });
+  });
+
+  it("writes and reads a table through resolvers, one from the template", async () => {
+    expect(await gql("put_data_source", { dataSource: "todos", table: name })).toMatchObject({
+      created: true,
+    });
+    await gql("put_resolver", {
+      typeName: "Mutation",
+      fieldName: "addTodo",
+      code: APPSYNC_PUT_ITEM,
+    });
+    await gql("put_resolver", { typeName: "Query", fieldName: "getTodo" });
+
+    await query("mutation ($id: ID!, $title: String) { addTodo(id: $id, title: $title) { id } }", {
+      variables: todo,
+    });
+    expect(await query('{ getTodo(id: "1") { id title } }')).toEqual({ data: { getTodo: todo } });
+    expect(await failing("run_query", { query: "subscription { onTodo }" })).toBe(
+      QUERY_ALERTS.subscription,
+    );
+  });
+
+  it("keeps the code when only the data source is sent", async () => {
+    const field = { typeName: "Query", fieldName: "getTodo" };
+    const before = await gql("read_api", { method: "resolvers", ...field });
+    expect(before.code).toContain("GetItem");
+    await gql("put_data_source", { dataSource: "copy", table: name });
+    expect(await gql("put_resolver", { ...field, dataSource: "copy" })).toMatchObject({
+      created: false,
+    });
+    expect(await gql("read_api", { method: "resolvers", ...field })).toEqual({
+      ...before,
+      dataSource: "copy",
+    });
+    expect(await failing("put_resolver", { ...field, dataSource: "nope" })).toBe(
+      "Data source nope not found.",
+    );
+    expect(await failing("put_resolver", { typeName: "Query", fieldName: "nope" })).toBe(
+      "Query.nope is not in the schema.",
+    );
+  });
+
+  it("runs a pipeline, then the new code of its function, and protects what it uses", async () => {
+    await gql("update_schema", {
+      schema: STARTER_SCHEMA.replace("type Query {", "type Query {\n  pipe: String"),
+    });
+    await gql("put_data_source", { dataSource: "none", type: "NONE" });
+    const { functionId } = await gql("create_function", {
+      name: "step",
+      dataSource: "none",
+      code: appsyncStep("one"),
+    });
+    await gql("put_resolver", {
+      typeName: "Query",
+      fieldName: "pipe",
+      kind: "PIPELINE",
+      functionIds: [functionId],
+    });
+    expect(await query("{ pipe }")).toEqual({ data: { pipe: "one" } });
+
+    await gql("update_function", { functionId, code: appsyncStep("two") });
+    expect(await query("{ pipe }")).toEqual({ data: { pipe: "two" } });
+
+    await gql("update_function", {
+      functionId,
+      runtime: "vtl",
+      request: '{ "version": "2018-05-29", "payload": "three" }',
+      response: "$util.toJson($ctx.result)",
+    });
+    expect(await query("{ pipe }")).toEqual({ data: { pipe: "three" } });
+    expect(await gql("read_api", { method: "functions", functionId })).toMatchObject({
+      runtime: "vtl",
+      usedBy: ["Query.pipe"],
+    });
+
+    expect(await failing("delete_function", { functionId })).toBe("Used by Query.pipe.");
+    expect(await failing("delete_data_source", { dataSource: "none" })).toBe(
+      "Used by function step.",
+    );
+    await gql("delete_resolver", { typeName: "Query", fieldName: "pipe" });
+    await gql("delete_function", { functionId });
+    expect(await gql("delete_data_source", { dataSource: "none" })).toMatchObject({
+      deleted: "none",
+    });
+  });
+
+  it("adds IAM next to the API key and calls the API with it", async () => {
+    const iam = { auth: { type: "AWS_IAM" }, query: "{ __typename }" };
+    expect(await failing("run_query", iam)).toBe("This API doesn't use AWS_IAM. It uses API_KEY.");
+    await gql("update_api", { additional: ["AWS_IAM"] });
+    expect(await gql("read_api", { method: "get" })).toMatchObject({
+      authType: "API_KEY",
+      additional: ["AWS_IAM"],
+    });
+    expect((await gql("run_query", iam)).status).toBe(200);
+
+    await gql("update_api", { additional: [] });
+    expect((await gql("read_api", { method: "get" })).additional).toBeUndefined();
+  });
+
+  it("creates and deletes an API key", async () => {
+    const { apiKey, expires } = await gql("create_api_key", { description: "it", days: 1 });
+    expect(new Date(expires).getTime()).toBeGreaterThan(Date.now());
+    const keys = (await gql("read_api", { method: "api_keys" })).items;
+    expect(keys).toContainEqual({ apiKey, description: "it", expires });
+    expect(await gql("delete_api_key", { apiKey })).toMatchObject({ deleted: apiKey });
+  });
+
+  it("reports what Floci would accept or answer with nothing", async () => {
+    const missing = uniqueName("mcp-appsync-missing");
+    expect(await failing("read_api", { method: "data_sources", api: missing })).toBe(
+      `API ${missing} not found.`,
+    );
+    expect(await failing("put_data_source", { dataSource: "ghost", table: missing })).toContain(
+      missing,
+    );
+    expect(
+      await failing("put_resolver", {
+        typeName: "Query",
+        fieldName: "pipe",
+        kind: "PIPELINE",
+        functionIds: ["nope"],
+      }),
+    ).toBe("Function nope not found.");
+    const { errors } = await query("query A { __typename }", { operationName: "Nope" });
+    expect(errors[0].message).toContain("Nope");
   });
 });

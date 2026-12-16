@@ -1,5 +1,13 @@
+import type { DataSource } from "@aws-sdk/client-appsync";
 import { lines } from "#shared/utils/format.ts";
-import { DATA_SOURCE_TYPES, RUNTIMES, VTL_VERSION, type Runtime } from "./constants.ts";
+import {
+  DATA_SOURCE_TYPES,
+  RESOLVER_KINDS,
+  RUNTIMES,
+  VTL_VERSION,
+  type Runtime,
+} from "./constants.ts";
+import type { FunctionForm, ResolverForm } from "./schemas.ts";
 
 export interface ResolverCode {
   code?: string; // JS
@@ -90,6 +98,47 @@ export const PIPELINE_TEMPLATE: Record<Runtime, ResolverCode> = {
   },
   [RUNTIMES.vtl]: { request: "{}", response: "$util.toJson($ctx.prev.result)" },
 };
+
+type CodeChoice = Pick<FunctionForm, "runtime" | "dataSourceName"> & { kind?: string };
+
+export function codeTemplate(
+  dataSources: readonly DataSource[],
+  { kind, runtime, dataSourceName }: CodeChoice,
+): ResolverCode {
+  if (kind === RESOLVER_KINDS.pipeline) return PIPELINE_TEMPLATE[runtime];
+
+  const type = dataSources.find(({ name }) => name === dataSourceName)?.type;
+  return templateFor(type ?? DATA_SOURCE_TYPES.none, runtime);
+}
+
+const newCode = (dataSources: readonly DataSource[]) => ({
+  dataSourceName: dataSources[0]?.name ?? "",
+  runtime: RUNTIMES.js,
+  code: "",
+  request: "",
+  response: "",
+});
+
+export function newResolverForm(
+  dataSources: readonly DataSource[],
+  sent: Partial<ResolverForm> = {},
+): ResolverForm {
+  const form = {
+    kind: RESOLVER_KINDS.unit,
+    functionIds: [""],
+    ...newCode(dataSources),
+    ...sent,
+  };
+  return { ...form, ...codeTemplate(dataSources, form), ...sent };
+}
+
+export function newFunctionForm(
+  dataSources: readonly DataSource[],
+  sent: Partial<FunctionForm> = {},
+): FunctionForm {
+  const form = { name: "", ...newCode(dataSources), ...sent };
+  return { ...form, ...codeTemplate(dataSources, form), ...sent };
+}
 
 export const STARTER_SCHEMA = lines(
   "type Todo {",

@@ -196,17 +196,21 @@ describe("resolverSchema", () => {
     functionIds: ["f1"],
   };
 
-  it("accepts a JS unit resolver and a VTL one without a response template", () => {
+  it("accepts a JS unit resolver and a VTL one with both templates", () => {
+    const vtl = { ...unit, runtime: RUNTIMES.vtl, code: "", request: "{}", response: "x" };
     expect(resolverSchema.safeParse(unit).success).toBe(true);
-    expect(
-      resolverSchema.safeParse({ ...unit, runtime: RUNTIMES.vtl, code: "", request: "{}" }).success,
-    ).toBe(true);
+    expect(resolverSchema.safeParse(vtl).success).toBe(true);
+    expect(issues(resolverSchema.safeParse({ ...vtl, response: " " }))).toEqual([
+      { path: "response", message: "Enter the response template." },
+    ]);
   });
 
   it("needs code for JS and a request template for VTL", () => {
     expect(issues(resolverSchema.safeParse({ ...unit, code: " \n " }))).toEqual([CODE_ERROR]);
     expect(
-      issues(resolverSchema.safeParse({ ...unit, runtime: RUNTIMES.vtl, request: "  " })),
+      issues(
+        resolverSchema.safeParse({ ...unit, runtime: RUNTIMES.vtl, request: "  ", response: "x" }),
+      ),
     ).toEqual([REQUEST_ERROR]);
   });
 
@@ -247,7 +251,7 @@ describe("functionSchema", () => {
     runtime: RUNTIMES.vtl,
     code: "",
     request: "{}",
-    response: "",
+    response: "x",
   };
 
   it("accepts a new function and trims its name", () => {

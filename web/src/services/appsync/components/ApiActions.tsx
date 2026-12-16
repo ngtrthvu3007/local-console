@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
 import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { DELETE_API_NOTE } from "@localconsole/core/appsync";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useDeleteApi } from "../hooks/useApis.ts";
 
@@ -43,7 +44,7 @@ export function useApiActions(api: GraphqlApi | undefined, onDeleted?: () => voi
       onConfirm={confirm}
       onDismiss={() => setConfirming(false)}
     >
-      Deletes the schema, data sources, resolvers, functions and API keys.
+      {DELETE_API_NOTE}
     </ConfirmModal>
   );
 

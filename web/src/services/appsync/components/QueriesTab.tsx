@@ -27,14 +27,16 @@ import {
   managedPoolOf,
   operationsOf,
   parseVariables,
-  queryAlert,
+  runGraphql,
   tokenExpired,
   AUTH_DIRECTIVES,
   AUTH_LABELS,
   AUTH_TYPES,
   QUERY_ALERTS,
+  SIGN_IN_UNFINISHED,
+  UNSUPPORTED_AUTH,
+  additionalAuthNote,
   type AuthType,
-  graphqlRequest,
   type QueryAuth,
   isValidKey,
   API_TABS,
@@ -90,7 +92,7 @@ function CognitoSignIn({
           if (result.kind === "tokens" && result.tokens.IdToken) {
             setError(undefined);
             onToken({ username, idToken: result.tokens.IdToken });
-          } else setError("Finish signing in on the user pool page.");
+          } else setError(SIGN_IN_UNFINISHED);
         },
         onError: (signInError) => setError(errorMessage(signInError)),
       },
@@ -182,11 +184,7 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
   const poolId = managedPoolOf(api);
 
   if (!authType) {
-    return (
-      <Alert type='info'>
-        The console can&apos;t call this API: it uses OpenID Connect or Lambda authorization.
-      </Alert>
-    );
+    return <Alert type='info'>{UNSUPPORTED_AUTH}</Alert>;
   }
 
   const auth = (): QueryAuth | undefined => {
@@ -200,10 +198,6 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
 
   const run = async () => {
     if (!requestAuth || parsedVariables.error) return;
-    if (operation?.kind === "subscription") {
-      setAlert(QUERY_ALERTS.subscription);
-      return;
-    }
     // Cognito tokens last about 1 hour: sign out on expiry to show the sign-in form again
     if (
       cognitoToken &&
@@ -217,26 +211,22 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
 
     setAlert(undefined);
     setRunning(true);
-    const body = JSON.stringify({
-      query,
-      variables: parsedVariables.value,
-      operationName: operation?.name,
-    });
 
     try {
-      const { url, headers } = await graphqlRequest({
-        graphqlUri: api.uris?.GRAPHQL ?? "",
-        proxyBase: proxyEndpoint(),
-        flociInternalUrl,
-        auth: requestAuth,
-        body,
-      });
-      const started = performance.now();
-      const result = await fetch(url, { method: "POST", headers, body });
-      const text = await result.text();
-      const ms = Math.round(performance.now() - started);
-      setResponse({ status: result.status, ms, body: reformatJson(text) });
-      setAlert(queryAlert(result.status, text));
+      const result = await runGraphql(
+        {
+          api,
+          query,
+          variables: parsedVariables.value,
+          operationName: operation?.name,
+          proxyBase: proxyEndpoint(),
+          flociInternalUrl,
+          auth: requestAuth,
+        },
+        fetch,
+      );
+      setResponse({ status: result.status, ms: result.ms, body: reformatJson(result.text) });
+      setAlert(result.alert);
     } catch (error) {
       setAlert(errorMessage(error));
     } finally {
@@ -272,8 +262,7 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
             <FormField
               label='Authorization'
               description={
-                authType !== api.authenticationType &&
-                `Additional authorization: fields need ${AUTH_DIRECTIVES[authType]} in the schema.`
+                authType !== api.authenticationType && additionalAuthNote(AUTH_DIRECTIVES[authType])
               }
             >
               <Select

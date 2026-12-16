@@ -1,5 +1,6 @@
 import { APIGatewayClient } from "@aws-sdk/client-api-gateway";
 import { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
+import { AppSyncClient } from "@aws-sdk/client-appsync";
 import { CloudFormationClient } from "@aws-sdk/client-cloudformation";
 import { CloudFrontClient } from "@aws-sdk/client-cloudfront";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
@@ -22,6 +23,7 @@ import { SSMClient } from "@aws-sdk/client-ssm";
 import { SNSClient } from "@aws-sdk/client-sns";
 import { SQSClient } from "@aws-sdk/client-sqs";
 import { createApiGatewayService } from "@localconsole/core/apigateway";
+import { createAppSyncService } from "@localconsole/core/appsync";
 import { createCloudFormationService } from "@localconsole/core/cloudformation";
 import { createCloudFrontService } from "@localconsole/core/cloudfront";
 import { createCognitoService } from "@localconsole/core/cognito";
@@ -112,6 +114,7 @@ export function createServices(config: Config) {
     apigateway,
     cloudformation: createCloudFormationService(awsClient(CloudFormationClient, options)),
     cloudfront: createCloudFrontService(awsClient(CloudFrontClient, options)),
+    appsync: createAppSyncService(awsClient(AppSyncClient, options), { region }),
     secretsmanager: secrets,
     lambdaTriggers: createLambdaTriggersService({
       lambda,

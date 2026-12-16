@@ -54,7 +54,7 @@ import {
   toArn,
   withoutEmpty,
 } from "../input.ts";
-import { bulkResult, ok, page } from "../result.ts";
+import { bulkResult, jsonOrText, ok, page } from "../result.ts";
 import type { Services } from "../services.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, UPDATES, type ToolGroup } from "../tool.ts";
 
@@ -75,18 +75,6 @@ interface EcsParametersLike {
 const jsonInput = z
   .union([z.string(), z.record(z.string(), z.unknown())])
   .transform((value) => (typeof value === "string" ? value : JSON.stringify(value)));
-
-/** Target and schedule input may be plain text (SQS, SNS): only a JSON object or array becomes data. */
-function jsonOrText(text?: string) {
-  if (!text) return undefined;
-
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return typeof parsed === "object" && parsed !== null ? parsed : text;
-  } catch {
-    return text;
-  }
-}
 
 const orMissing = <T>(lookup: Promise<T>) =>
   lookup.catch((error) => {

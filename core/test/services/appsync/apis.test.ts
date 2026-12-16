@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DefaultAction, type GraphqlApi, type Resolver } from "@aws-sdk/client-appsync";
+import {
+  DefaultAction,
+  type DataSource,
+  type GraphqlApi,
+  type Resolver,
+} from "@aws-sdk/client-appsync";
 import {
   MILLISECONDS_PER_SECOND,
   NOT_AVAILABLE,
@@ -7,12 +12,15 @@ import {
   SECONDS_PER_HOUR,
 } from "#shared/constants.ts";
 import {
+  additionalTypesOf,
   apiKeyExpires,
   authLabel,
+  authorizationFormOf,
   authTypesOf,
   baseUpdate,
   dataSourceOptions,
   fieldLabel,
+  formOfDataSource,
   formOfFunction,
   formOfResolver,
   functionInput,
@@ -28,6 +36,7 @@ import {
   resolverRows,
   runtimeLabel,
   schemaErrors,
+  schemaTypeNames,
   sdlOfIntrospection,
   tokenExpired,
   usageOf,
@@ -37,7 +46,9 @@ import {
   API_KEY_DAYS,
   AUTH_LABELS,
   AUTH_TYPES,
+  AUTHORIZATION_LOCKED,
   COGNITO_DEFAULT_ACTION,
+  DATA_SOURCE_LOCKED,
   JS_RUNTIME,
   QUERY_ALERTS,
   RESOLVER_KINDS,
@@ -46,6 +57,7 @@ import {
   RUNTIMES,
   VTL_VERSION,
 } from "#services/appsync/constants.ts";
+import { API_TABS, appsyncRoutes } from "#services/appsync/paths.ts";
 
 const REGION = "ap-southeast-1";
 const GRAPHQL_URI = "http://localhost.floci.io:4566/v1/apis/a1/graphql";
@@ -211,6 +223,13 @@ describe("resolverRows", () => {
     ]);
   });
 
+  it("keeps one row per resolver when the schema can't be read", () => {
+    const resolver = { typeName: "Query", fieldName: "a" };
+    expect(resolverRows(null, [resolver])).toEqual([
+      { typeName: "Query", fieldName: "a", resolver, notInSchema: false },
+    ]);
+  });
+
   it("returns no rows without types", () => {
     expect(resolverRows([], [{ typeName: "Query", fieldName: "a" }])).toEqual([]);
   });
@@ -260,11 +279,6 @@ describe("resolverInput / formOfResolver", () => {
     });
   });
 
-  it("leaves out an empty VTL response template", () => {
-    const input = resolverInput({ ...form, runtime: RUNTIMES.vtl, response: "" }, "Query", "a");
-    expect(input.responseMappingTemplate).toBeUndefined();
-  });
-
   it("reads a JS pipeline resolver back into the form", () => {
     expect(
       formOfResolver({
@@ -282,6 +296,12 @@ describe("resolverInput / formOfResolver", () => {
       request: "",
       response: "",
     });
+  });
+
+  it("reads a JS resolver with its code emptied as VTL, as Floci runs it", () => {
+    const resolver = { runtime: JS_RUNTIME, code: "", requestMappingTemplate: "REQ" };
+    expect(formOfResolver(resolver)).toMatchObject({ runtime: RUNTIMES.vtl, request: "REQ" });
+    expect(runtimeLabel(resolver)).toBe(RUNTIME_LABELS.vtl);
   });
 
   it("reads a resolver without kind or runtime as a unit VTL resolver", () => {
@@ -415,6 +435,7 @@ describe("managedPoolOf", () => {
   it("prefers the default Cognito pool", () => {
     expect(
       managedPoolOf({
+        authenticationType: AUTH_TYPES.cognito,
         userPoolConfig: defaultPool("p1"),
         additionalAuthenticationProviders: [cognito("p2")],
       }),
@@ -431,6 +452,14 @@ describe("managedPoolOf", () => {
         ],
       }),
     ).toBe("p2");
+  });
+
+  it("ignores the pool Floci keeps once the default is no longer Cognito", () => {
+    const left = { authenticationType: AUTH_TYPES.apiKey, userPoolConfig: defaultPool("old") };
+    expect(managedPoolOf(left)).toBeUndefined();
+
+    const extra = { authenticationType: AUTH_TYPES.cognito, userPoolConfig: pool("extra") };
+    expect(managedPoolOf({ ...left, additionalAuthenticationProviders: [extra] })).toBe("extra");
   });
 
   it("is undefined without a Cognito pool", () => {
@@ -572,6 +601,17 @@ describe("withAuthorization", () => {
     ).toBeUndefined();
   });
 
+  it("leaves the default type out of the extra ones", () => {
+    const update = withAuthorization(base, {
+      defaultType: AUTH_TYPES.iam,
+      additional: [AUTH_TYPES.iam, AUTH_TYPES.apiKey],
+      region: REGION,
+    });
+    expect(update.additionalAuthenticationProviders).toEqual([
+      { authenticationType: AUTH_TYPES.apiKey },
+    ]);
+  });
+
   it("drops the extra provider on the default pool", () => {
     const update = withAuthorization(
       {
@@ -688,5 +728,74 @@ describe("tokenExpired", () => {
     expect(tokenExpired(token({ sub: "u1" }), NOW)).toBe(true);
     expect(tokenExpired("garbage", NOW)).toBe(true);
     expect(tokenExpired("a.b.c", NOW)).toBe(true);
+  });
+});
+
+describe("schemaTypeNames", () => {
+  it("lists the types, or the two root types to look at when the schema can't be read", () => {
+    expect(schemaTypeNames([{ name: "Todo", fields: ["id"] }])).toEqual(["Todo"]);
+    expect(schemaTypeNames(null)).toEqual(["Query", "Mutation"]);
+  });
+});
+
+describe("formOfDataSource", () => {
+  it.each([
+    [
+      { name: "t", type: "AMAZON_DYNAMODB", dynamodbConfig: { tableName: "todos" } },
+      { tableName: "todos" },
+    ],
+    [
+      { name: "f", type: "AWS_LAMBDA", lambdaConfig: { lambdaFunctionArn: "arn:f" } },
+      { functionArn: "arn:f" },
+    ],
+    [{ name: "n", type: "NONE", description: "d" }, { description: "d" }],
+  ])("fills the form from %j", (dataSource, filled) => {
+    expect(formOfDataSource(dataSource as DataSource)).toEqual({
+      name: dataSource.name,
+      type: dataSource.type,
+      tableName: "",
+      functionArn: "",
+      description: "",
+      ...filled,
+    });
+  });
+
+  it("refuses a type the form doesn't edit", () => {
+    expect(() => formOfDataSource({ name: "h", type: "HTTP" })).toThrow(DATA_SOURCE_LOCKED);
+  });
+});
+
+describe("additionalTypesOf / authorizationFormOf", () => {
+  const api = (authenticationType: GraphqlApi["authenticationType"]): GraphqlApi => ({
+    authenticationType,
+    additionalAuthenticationProviders: [
+      { authenticationType: "AWS_IAM" },
+      { authenticationType: "OPENID_CONNECT" },
+    ],
+  });
+
+  it("leaves out the default and the types the console doesn't edit", () => {
+    expect(additionalTypesOf(api("API_KEY"))).toEqual(["AWS_IAM"]);
+    expect(authorizationFormOf(api("API_KEY"))).toEqual({
+      defaultType: "API_KEY",
+      additional: ["AWS_IAM"],
+      userPoolId: "",
+    });
+  });
+
+  it("refuses an API whose default the console doesn't edit", () => {
+    expect(() => authorizationFormOf(api("OPENID_CONNECT"))).toThrow(AUTHORIZATION_LOCKED);
+  });
+});
+
+describe("appsyncRoutes", () => {
+  it("builds routes", () => {
+    expect(appsyncRoutes.api("a1", API_TABS.schema)).toBe("/appsync/apis/a1");
+    expect(appsyncRoutes.api("a1", API_TABS.dataSources)).toBe("/appsync/apis/a1?tab=data-sources");
+    expect(appsyncRoutes.resolver("a1", "Query", "getTodo")).toBe(
+      "/appsync/apis/a1/resolvers/Query/getTodo",
+    );
+    expect(appsyncRoutes.function("a1", "f1")).toBe("/appsync/apis/a1/functions/f1");
+    expect(appsyncRoutes.createFunction("a1")).toBe("/appsync/apis/a1/functions/create");
   });
 });

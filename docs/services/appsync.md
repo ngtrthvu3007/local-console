@@ -67,6 +67,28 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 - [Amazon Cognito](./cognito): user pool authorization, with sign-in on the Queries tab.
 - [AWS CloudFormation](./cloudformation): APIs deployed by a stack link to it.
 
+## MCP tools
+
+| Tool                         | What it does                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `appsync_read_api`           | List APIs, or read one: its settings and endpoints, schema, resolvers, data sources, functions or API keys.    |
+| `appsync_run_query`          | Run a query or mutation with an API key, a Cognito user or IAM, and get the response with its status and time. |
+| `appsync_create_api`         | Create an API with a sample schema; with API key authorization it gets a key too.                              |
+| `appsync_update_api`         | Rename an API or change its default and additional authorization.                                              |
+| `appsync_delete_api`         | Delete an API with everything in it.                                                                           |
+| `appsync_update_schema`      | Replace the schema; Floci's errors come back when it's invalid.                                                |
+| `appsync_put_resolver`       | Attach a resolver (unit or pipeline, JS or VTL) to a field, or edit it: fields you leave out keep their value. |
+| `appsync_delete_resolver`    | Delete a resolver.                                                                                             |
+| `appsync_put_data_source`    | Create a data source (DynamoDB table, Lambda function or none), or edit one.                                   |
+| `appsync_delete_data_source` | Delete a data source nothing uses.                                                                             |
+| `appsync_create_function`    | Create a pipeline function.                                                                                    |
+| `appsync_update_function`    | Edit a pipeline function's name, data source or code.                                                          |
+| `appsync_delete_function`    | Delete a pipeline function no resolver uses.                                                                   |
+| `appsync_create_api_key`     | Create an API key that lasts 1 to 365 days.                                                                    |
+| `appsync_delete_api_key`     | Delete an API key.                                                                                             |
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci has no subscriptions (WebSocket), resolver testing, caching, merged APIs or event APIs.
