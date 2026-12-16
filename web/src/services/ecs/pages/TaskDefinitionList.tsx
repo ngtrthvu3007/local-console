@@ -5,12 +5,11 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SegmentedControl from "@cloudscape-design/components/segmented-control";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -42,7 +41,7 @@ export function TaskDefinitionList() {
     </Button>
   );
 
-  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
+  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount } =
     useCollectionParams<FamilyRow>(rows, {
       filtering: {
         empty: emptyOrError(
@@ -55,10 +54,8 @@ export function TaskDefinitionList() {
             action={status === STATUS.active ? createButton : undefined}
           />,
         ),
-        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: "family" } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
     });
 
   const columns: TableProps.ColumnDefinition<FamilyRow>[] = [
@@ -106,11 +103,10 @@ export function TaskDefinitionList() {
         }
         filter={
           <ResponsiveActions>
-            <TextFilter
+            <ListFilter
               {...filterProps}
-              filteringPlaceholder='Find task definitions by family'
-              filteringAriaLabel='Find task definitions by family'
-              countText={`${filteredItemsCount ?? 0} matches`}
+              label='Find task definitions by family'
+              count={filteredItemsCount}
             />
             <SegmentedControl
               label='Status'

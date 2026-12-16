@@ -4,13 +4,12 @@ import Box from "@cloudscape-design/components/box";
 import Header from "@cloudscape-design/components/header";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { DETAIL_SEPARATOR, formatDate } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -56,7 +55,7 @@ export function SmsInbox() {
   const [clearing, setClearing] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
-  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
+  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount } =
     useCollectionParams<Sms>(
       inbox.data ?? [],
       {
@@ -68,10 +67,8 @@ export function SmsInbox() {
               description='SMS your app sends through SNS shows up here.'
             />,
           ),
-          noMatch: noMatchState(() => actions.setFiltering("")),
           filteringFunction: matchesSearch,
         },
-        pagination: { pageSize: TABLE_PAGE_SIZE },
       },
       SEARCH_PARAMS.phone,
     );
@@ -155,11 +152,10 @@ export function SmsInbox() {
         wrapLines={compact}
         header={header}
         filter={
-          <TextFilter
+          <ListFilter
             {...filterProps}
-            filteringPlaceholder='Find by phone number or message'
-            filteringAriaLabel='Find by phone number or message'
-            countText={`${filteredItemsCount ?? 0} matches`}
+            label='Find by phone number or message'
+            count={filteredItemsCount}
           />
         }
         pagination={<Pagination {...paginationProps} />}

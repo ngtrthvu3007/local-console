@@ -63,6 +63,8 @@ If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`,
 
 ### S3 (`s3`)
 
+<!-- #region s3 -->
+
 | Tool                        | Read only | What it does                                                                                                                   |
 | --------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `s3_read_bucket`            | ✅        | List buckets, or read one's settings, totals, policy, CORS, lifecycle and notification rules, or incomplete multipart uploads. |
@@ -85,9 +87,13 @@ If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`,
 | `s3_delete_lifecycle_rule`  |           | Delete a lifecycle rule.                                                                                                       |
 | `s3_abort_multipart_upload` |           | Abort incomplete multipart uploads and delete their parts.                                                                     |
 
+<!-- #endregion s3 -->
+
 `s3_put_object` and `s3_get_object` move files up to 15,000 bytes; text is read up to 20,000 characters. Move bigger files in the console, or with a URL from `s3_presign_object`.
 
 ### Lambda (`lambda`)
+
+<!-- #region lambda -->
 
 | Tool                     | Read only | What it does                                                                          |
 | ------------------------ | :-------: | ------------------------------------------------------------------------------------- |
@@ -101,9 +107,13 @@ If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`,
 | `lambda_delete_trigger`  |           | Delete a trigger: queue or stream, S3 notification or SNS subscription.               |
 | `lambda_delete_function` |           | Delete functions with their log groups and queue / stream triggers.                   |
 
+<!-- #endregion lambda -->
+
 The first invocation downloads the runtime image (~440 MB), so it can take minutes. Code is read and changed only for Node.js and Python `.zip` packages up to 3 MB, like the Code tab.
 
 ### SQS (`sqs`)
+
+<!-- #region sqs -->
 
 | Tool                 | Read only | What it does                                                                                   |
 | -------------------- | :-------: | ---------------------------------------------------------------------------------------------- |
@@ -119,7 +129,11 @@ The first invocation downloads the runtime image (~440 MB), so it can take minut
 | `sqs_start_redrive`  |           | Move a dead-letter queue's messages back to their source queues.                               |
 | `sqs_add_trigger`    |           | Run a Lambda function when messages arrive in a queue.                                         |
 
+<!-- #endregion sqs -->
+
 ### SES (`ses`)
+
+<!-- #region ses -->
 
 | Tool                                 | Read only | What it does                                                                   |
 | ------------------------------------ | :-------: | ------------------------------------------------------------------------------ |
@@ -137,7 +151,11 @@ The first invocation downloads the runtime image (~440 MB), so it can take minut
 | `ses_delete_configuration_set`       |           | Delete configuration sets.                                                     |
 | `ses_delete_event_destination`       |           | Delete one event destination.                                                  |
 
+<!-- #endregion ses -->
+
 ### SNS (`sns`)
+
+<!-- #region sns -->
 
 | Tool                      | Read only | What it does                                                                 |
 | ------------------------- | :-------: | ---------------------------------------------------------------------------- |
@@ -152,9 +170,13 @@ The first invocation downloads the runtime image (~440 MB), so it can take minut
 | `sns_publish_sms`         |           | Send a text message to a phone number.                                       |
 | `sns_delete_sms`          |           | Delete every text message, in every region.                                  |
 
+<!-- #endregion sns -->
+
 Not on by default: add `sns` to `services`, or use `services=all`.
 
 ### DynamoDB (`dynamodb`)
+
+<!-- #region dynamodb -->
 
 | Tool                    | Read only | What it does                                                                   |
 | ----------------------- | :-------: | ------------------------------------------------------------------------------ |
@@ -169,9 +191,13 @@ Not on by default: add `sns` to `services`, or use `services=all`.
 | `dynamodb_clear_table`  |           | Delete every item but keep the table, its indexes, stream and TTL.             |
 | `dynamodb_add_trigger`  |           | Run a Lambda function on the item changes of a table's stream.                 |
 
+<!-- #endregion dynamodb -->
+
 `dynamodb_put_item` replaces the whole item, so attributes you leave out are removed. Unlike `dynamodb_delete_table`, `dynamodb_clear_table` keeps the table.
 
 ### SSM Parameter Store (`ssm`)
+
+<!-- #region ssm -->
 
 | Tool                   | Read only | What it does                                                                                     |
 | ---------------------- | :-------: | ------------------------------------------------------------------------------------------------ |
@@ -179,9 +205,13 @@ Not on by default: add `sns` to `services`, or use `services=all`.
 | `ssm_put_parameter`    |           | Create a parameter, or update it: only the fields you send change, and each save adds a version. |
 | `ssm_delete_parameter` |           | Delete parameters and their version history.                                                     |
 
+<!-- #endregion ssm -->
+
 Not on by default: add `ssm` to `services`, or use `services=all`. `SecureString` values are returned decrypted, so they enter your assistant's context.
 
 ### CloudWatch Logs (`logs`)
+
+<!-- #region logs -->
 
 | Tool                              | Read only | What it does                                                                                                        |
 | --------------------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------- |
@@ -194,9 +224,13 @@ Not on by default: add `ssm` to `services`, or use `services=all`. `SecureString
 | `logs_put_subscription_filter`    |           | Create a subscription filter to a Lambda function or Kinesis stream, or change it: only the fields you send change. |
 | `logs_delete_subscription_filter` |           | Delete subscription filters of a group.                                                                             |
 
+<!-- #endregion logs -->
+
 Not on by default: add `logs` to `services`, or use `services=all`. Reading a whole group reads its whole time range on every call, so narrow it with `rangeId` or `filterPattern`. Lowering the retention deletes older events for good once the group gets its next log.
 
 ### Step Functions (`stepfunctions`)
+
+<!-- #region stepfunctions -->
 
 | Tool                               | Read only | What it does                                                                                                       |
 | ---------------------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------ |
@@ -205,9 +239,13 @@ Not on by default: add `logs` to `services`, or use `services=all`. Reading a wh
 | `stepfunctions_start_execution`    |           | Start an execution, or start again with the same input as an earlier one.                                          |
 | `stepfunctions_stop_execution`     |           | Stop a running execution.                                                                                          |
 
+<!-- #endregion stepfunctions -->
+
 Not on by default: add `stepfunctions` to `services`, or use `services=all`. Inputs are limited to 256 KB, as on AWS. A step's input and output are read one step at a time, so a long run doesn't flood your assistant's context.
 
 ### DocumentDB (`docdb`)
+
+<!-- #region docdb -->
 
 | Tool                   | Read only | What it does                                                                                                        |
 | ---------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------- |
@@ -215,9 +253,13 @@ Not on by default: add `stepfunctions` to `services`, or use `services=all`. Inp
 | `docdb_create_cluster` |           | Create a cluster: Floci starts a real MongoDB container.                                                            |
 | `docdb_delete_cluster` |           | Delete clusters with their instances and data.                                                                      |
 
+<!-- #endregion docdb -->
+
 Not on by default: add `docdb` to `services`, or use `services=all`. The master password you send to `docdb_create_cluster` enters your assistant's context.
 
 ### RDS (`rds`)
+
+<!-- #region rds -->
 
 | Tool                  | Read only | What it does                                                                                       |
 | --------------------- | :-------: | -------------------------------------------------------------------------------------------------- |
@@ -226,9 +268,13 @@ Not on by default: add `docdb` to `services`, or use `services=all`. The master 
 | `rds_update_database` |           | Stop, start or reboot a database.                                                                  |
 | `rds_delete_database` |           | Delete databases with their data and their master user secret.                                     |
 
+<!-- #endregion rds -->
+
 Not on by default: add `rds` to `services`, or use `services=all`. No tool returns the master password. A password you send to `rds_create_database` enters your assistant's context, so prefer `credentials: secretsManager` and read the password from Secrets Manager when you need it.
 
 ### Kinesis (`kinesis`)
+
+<!-- #region kinesis -->
 
 | Tool                    | Read only | What it does                                                            |
 | ----------------------- | :-------: | ----------------------------------------------------------------------- |
@@ -239,9 +285,13 @@ Not on by default: add `rds` to `services`, or use `services=all`. No tool retur
 | `kinesis_add_trigger`   |           | Make a Lambda function run on the stream's records.                     |
 | `kinesis_delete_stream` |           | Delete streams and name the ones whose Lambda triggers are left behind. |
 
+<!-- #endregion kinesis -->
+
 Not on by default: add `kinesis` to `services`, or use `services=all`. Records you read enter your assistant's context. Floci keeps the Lambda triggers of a deleted stream: remove them with `lambda_delete_trigger`.
 
 ### KMS (`kms`)
+
+<!-- #region kms -->
 
 | Tool                      | Read only | What it does                                                                        |
 | ------------------------- | :-------: | ----------------------------------------------------------------------------------- |
@@ -253,9 +303,13 @@ Not on by default: add `kinesis` to `services`, or use `services=all`. Records y
 | `kms_delete_alias`        |           | Delete aliases.                                                                     |
 | `kms_delete_key`          |           | Schedule keys for deletion after 7 to 30 days.                                      |
 
+<!-- #endregion kms -->
+
 Not on by default: add `kms` to `services`, or use `services=all`. Results of `kms_read_key`, including the plaintext key of `generate_data_key`, enter your assistant's context. Floci doesn't stop other services from using a disabled key or a key pending deletion.
 
 ### CloudFormation (`cloudformation`)
+
+<!-- #region cloudformation -->
 
 | Tool                          | Read only | What it does                                                                                                                                        |
 | ----------------------------- | :-------: | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -263,9 +317,13 @@ Not on by default: add `kms` to `services`, or use `services=all`. Results of `k
 | `cloudformation_deploy_stack` |           | Create a stack, or update it from a whole new template (YAML or JSON).                                                                              |
 | `cloudformation_delete_stack` |           | Delete a stack with its resources and wait until it's gone.                                                                                         |
 
+<!-- #endregion cloudformation -->
+
 Not on by default: add `cloudformation` to `services`, or use `services=all`. Templates go up to 20,000 characters: deploy bigger CDK or SAM apps with `cdk deploy` or `sam deploy`, then debug them here. Parameters can't be passed yet.
 
 ### Secrets Manager (`secretsmanager`)
+
+<!-- #region secretsmanager -->
 
 | Tool                           | Read only | What it does                                                                        |
 | ------------------------------ | :-------: | ----------------------------------------------------------------------------------- |
@@ -274,6 +332,8 @@ Not on by default: add `cloudformation` to `services`, or use `services=all`. Te
 | `secretsmanager_update_secret` |           | Change the description, the value or the rotation: only the fields you send change. |
 | `secretsmanager_rotate_secret` |           | Rotate a secret now with its rotation function.                                     |
 | `secretsmanager_delete_secret` |           | Schedule secrets for deletion after 7 to 30 days.                                   |
+
+<!-- #endregion secretsmanager -->
 
 Not on by default: add `secretsmanager` to `services`, or use `services=all`. Only reading the value returns it, so listing and getting secrets keeps their values out of your assistant's context. Changing the value keeps the previous one as version `AWSPREVIOUS`, one version back only.
 
@@ -288,6 +348,8 @@ On by default. It reads states kept in S3 with the `s3` backend, and the state k
 
 ### EC2 (`ec2`)
 
+<!-- #region ec2 -->
+
 | Tool                     | Read only | What it does                                                             |
 | ------------------------ | :-------: | ------------------------------------------------------------------------ |
 | `ec2_read_instance`      |    ✅     | List instances (filter by state), or get one with its decoded user data. |
@@ -298,9 +360,13 @@ On by default. It reads states kept in S3 with the `s3` backend, and the state k
 | `ec2_reboot_instance`    |           | Reboot a running instance.                                               |
 | `ec2_terminate_instance` |           | Terminate an instance and its container for good.                        |
 
+<!-- #endregion ec2 -->
+
 Not on by default: add `ec2` to `services`, or use `services=all`. The tools return at once: read the instance again to see its new state. The first launch of an image downloads it, so give it about a minute. User data runs 40 to 80 seconds after the launch and enters your assistant's context when you get an instance.
 
 ### EventBridge (`eventbridge`)
+
+<!-- #region eventbridge -->
 
 | Tool                                | Read only | What it does                                                                                                      |
 | ----------------------------------- | :-------: | ----------------------------------------------------------------------------------------------------------------- |
@@ -322,9 +388,13 @@ Not on by default: add `ec2` to `services`, or use `services=all`. The tools ret
 | `eventbridge_set_schedule_state`    |           | Enable or disable schedules.                                                                                      |
 | `eventbridge_delete_schedule`       |           | Delete schedules.                                                                                                 |
 
+<!-- #endregion eventbridge -->
+
 Not on by default: add `eventbridge` to `services`, or use `services=all`. Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores the flexible time window. Floci never matches `anything-but` with `wildcard` in an event pattern, in `eventbridge_test_pattern` or in real routing.
 
 ### API Gateway (`apigateway`)
+
+<!-- #region apigateway -->
 
 | Tool                           | Read only | What it does                                                                                                                    |
 | ------------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -346,6 +416,8 @@ Not on by default: add `eventbridge` to `services`, or use `services=all`. Floci
 | `apigateway_delete_stage`      |           | Delete a stage.                                                                                                                 |
 | `apigateway_test_method`       |           | Call a method of a REST API through its first stage and get the response. It calls the real integration.                        |
 
+<!-- #endregion apigateway -->
+
 Not on by default: add `apigateway` to `services`, or use `services=all`. Floci doesn't check the Lambda invoke permission, so granting it only shows the API in Lambda › Triggers. Deployments have no effect: every stage serves the latest configuration. `apigateway_test_method` is for REST APIs only, and a method with `AWS_IAM` called unsigned answers 403. A JWT authorizer with a local Cognito issuer answers 401.
 
 ### Reset (`reset`)
@@ -357,6 +429,8 @@ Not on by default: add `apigateway` to `services`, or use `services=all`. Floci 
 `floci_reset_data` wipes everything, so it's only there when you ask for it with `?services=reset`. Add the other groups you need, for example `?services=sqs,ses,reset`. It's never available with `read_only=true`.
 
 ### Cognito (`cognito`)
+
+<!-- #region cognito -->
 
 | Tool                               | Read only | What it does                                                                                                                     |
 | ---------------------------------- | :-------: | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -384,9 +458,13 @@ Not on by default: add `apigateway` to `services`, or use `services=all`. Floci 
 | `cognito_delete_identity_provider` |           | Delete identity providers.                                                                                                       |
 | `cognito_sign_in_user`             |           | Sign a user in with a password and get the tokens, with the claims decoded. Answers a new-password challenge in a second call.   |
 
+<!-- #endregion cognito -->
+
 Not on by default: add `cognito` to `services`, or use `services=all`. Tokens, client secrets and passwords you send or read enter your assistant's context. `cognito_reset_user_password` doesn't email a code (a Floci limit, [#10657](https://github.com/floci-io/floci/issues/10657)), and there is no forgot-password tool: set a new password with `cognito_update_user`. Hosted UI opens from an app client's page in the console, not from a tool.
 
 ### ECS (`ecs`)
+
+<!-- #region ecs -->
 
 | Tool                             | Read only | What it does                                                                                          |
 | -------------------------------- | :-------: | ----------------------------------------------------------------------------------------------------- |
@@ -405,9 +483,13 @@ Not on by default: add `cognito` to `services`, or use `services=all`. Tokens, c
 | `ecs_deregister_task_definition` |           | Deregister revisions.                                                                                 |
 | `ecs_delete_task_definition`     |           | Delete deregistered revisions.                                                                        |
 
+<!-- #endregion ecs -->
+
 Not on by default: add `ecs` to `services`, or use `services=all`. Tasks run on Fargate as Docker containers: without subnets and security groups, a task or service gets the default ones. `ecs_run_task` returns at once, so read the task again for its status and exit code. Floci doesn't keep tasks across restarts. Environment values, overrides and logs you read enter your assistant's context.
 
 ### ElastiCache (`elasticache`)
+
+<!-- #region elasticache -->
 
 | Tool                         | Read only | What it does                                                                                                                |
 | ---------------------------- | :-------: | --------------------------------------------------------------------------------------------------------------------------- |
@@ -420,9 +502,13 @@ Not on by default: add `ecs` to `services`, or use `services=all`. Tasks run on 
 | `elasticache_delete_key`     |           | Delete keys.                                                                                                                |
 | `elasticache_flush_database` |           | Delete every key in database 0.                                                                                             |
 
+<!-- #endregion elasticache -->
+
 Not on by default: add `elasticache` to `services`, or use `services=all`. Values you read enter your assistant's context. Keys can't be read or changed in clusters with cluster mode on, AUTH or TLS, nor in Memcached clusters. A cache created again after a reset can get a new port, so read the cluster again for its connection string.
 
 ### CloudFront (`cloudfront`)
+
+<!-- #region cloudfront -->
 
 | Tool                             | Read only | What it does                                                                                                                       |
 | -------------------------------- | :-------: | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -436,9 +522,13 @@ Not on by default: add `elasticache` to `services`, or use `services=all`. Value
 | `cloudfront_delete_behavior`     |           | Delete a behavior, except the default one.                                                                                         |
 | `cloudfront_create_invalidation` |           | Invalidate paths, by default every file.                                                                                           |
 
+<!-- #endregion cloudfront -->
+
 Not on by default: add `cloudfront` to `services`, or use `services=all`. Open a distribution at its local URL, not at the `*.cloudfront.net` domain; a disabled one answers 404 there. Floci doesn't cache and doesn't run CloudFront Functions or Lambda@Edge. An origin on your machine needs `FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS` ([Configuration](./configuration#cloudfront-origins-on-your-machine)).
 
 ### AppSync (`appsync`)
+
+<!-- #region appsync -->
 
 | Tool                         | Read only | What it does                                                                                                   |
 | ---------------------------- | :-------: | -------------------------------------------------------------------------------------------------------------- |
@@ -458,9 +548,13 @@ Not on by default: add `cloudfront` to `services`, or use `services=all`. Open a
 | `appsync_create_api_key`     |           | Create an API key that lasts 1 to 365 days.                                                                    |
 | `appsync_delete_api_key`     |           | Delete an API key.                                                                                             |
 
+<!-- #endregion appsync -->
+
 Not on by default: add `appsync` to `services`, or use `services=all`. `appsync_run_query` runs your real resolver code, so a query can change data too. Floci checks resolver and function code only when a query runs, so run one after you save. The helper containers Floci starts for schemas and JS code keep running after you delete an API. API keys, and the password of a Cognito user you sign in with, enter your assistant's context.
 
 ### Amazon MQ (`mq`)
+
+<!-- #region mq -->
 
 | Tool                 | Read only | What it does                                                                            |
 | -------------------- | :-------: | --------------------------------------------------------------------------------------- |
@@ -475,6 +569,8 @@ Not on by default: add `appsync` to `services`, or use `services=all`. `appsync_
 | `mq_delete_queue`    |           | Delete queues with their messages.                                                      |
 | `mq_purge_queue`     |           | Delete every message in a queue.                                                        |
 | `mq_publish_message` |           | Publish a message to an exchange, with a warning when no queue got it.                  |
+
+<!-- #endregion mq -->
 
 Not on by default: add `mq` to `services`, or use `services=all`. The queue, exchange and message tools need the broker's username and password on every call, because neither AWS nor Floci returns the password and the MCP server keeps nothing. They enter your assistant's context, so use a throwaway password. RabbitMQ updates message counts about every 5 seconds. In a quorum queue each peek counts as a delivery, so past its delivery limit RabbitMQ drops or dead-letters the message.
 

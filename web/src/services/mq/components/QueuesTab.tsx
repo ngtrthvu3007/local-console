@@ -1,3 +1,4 @@
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
@@ -9,7 +10,6 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
 import { MESSAGE_COUNT_NOTE, type Queue } from "@server/routes/rabbitmq/contract.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -187,12 +187,7 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
         wrapLines={compact}
         header={header}
         filter={
-          <TextFilter
-            {...filterProps}
-            filteringPlaceholder='Find queues by name'
-            filteringAriaLabel='Find queues by name'
-            countText={`${filteredItemsCount ?? 0} matches`}
-          />
+          <ListFilter {...filterProps} label='Find queues by name' count={filteredItemsCount} />
         }
         pagination={<Pagination {...paginationProps} />}
       />

@@ -1,6 +1,6 @@
 import type { Parameter, ParameterHistory } from "@aws-sdk/client-ssm";
 import { z } from "zod";
-import { withQuery } from "@localconsole/core/shared";
+import { containsText, withQuery } from "@localconsole/core/shared";
 import {
   isParameterMissing,
   PARAMETER_DEFAULTS,
@@ -14,7 +14,7 @@ import {
   ssmRoutes,
 } from "@localconsole/core/ssm";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
-import { containsText, pageShape, required, sentFields } from "../input.ts";
+import { pageShape, required, sentFields } from "../input.ts";
 import { bulkResult, ok, page, tooLargeForMcp } from "../result.ts";
 import {
   defineTool,
@@ -94,7 +94,7 @@ const readParameter = defineTool({
 
     if (method === LIST_METHOD) {
       const matching = (await ssm.listParameters()).filter(({ Name }) =>
-        containsText(Name, search),
+        containsText([Name], search),
       );
       const { items, ...rest } = page(matching, limit, nextToken);
 

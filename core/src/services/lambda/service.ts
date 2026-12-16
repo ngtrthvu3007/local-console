@@ -13,7 +13,6 @@ import {
   deleteFunctions,
   type DeleteFunctionsInput,
   deployCode,
-  functionExists,
   getCodePackage,
   getFunction,
   getPolicy,
@@ -48,7 +47,6 @@ export const createLambdaService = (lambda: LambdaClient, deps: LambdaDeps) => (
   ...createLambdaPermissionService(lambda),
   ...bindClient(lambda, {
     listFunctions,
-    functionExists,
     getFunction,
     getPolicy,
     createFunction,

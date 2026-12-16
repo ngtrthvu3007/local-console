@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import {
   CreateStateMachineCommand,
   DeleteStateMachineCommand,
@@ -12,8 +11,9 @@ import {
   GetQueueUrlCommand,
   SQSClient,
 } from "@aws-sdk/client-sqs";
-import { ACCOUNT_ID, consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
+import { ACCOUNT_ID, branchingFlow, consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "../e2e/fixtures.ts";
+import { capture, checkLayout } from "./layout.ts";
 
 // Step Functions detail pages (they need real data, so they're not in responsive.spec.ts)
 
@@ -22,8 +22,6 @@ const express = uniqueName("uiexpress");
 const queue = uniqueName("uiqueue");
 const COLOR_MODE_KEY = "localconsole:color-mode";
 const PHONE_MAX_WIDTH_PX = 688;
-const UNNAMED_CONTROL =
-  /^\s*- (button|link|checkbox|radio|textbox|combobox|searchbox|switch|tab)( \[[^\]"]*\])*:?$/;
 
 let sfn: SFNClient;
 let sqs: SQSClient;
@@ -59,40 +57,7 @@ test.beforeAll(async () => {
     new CreateStateMachineCommand({
       name: flow,
       roleArn,
-      definition: JSON.stringify({
-        StartAt: "Check",
-        States: {
-          Check: {
-            Type: "Choice",
-            Choices: [{ Variable: "$.n", NumericGreaterThan: 1, Next: "Send" }],
-            Default: "Reject",
-          },
-          Send: {
-            Type: "Task",
-            Resource: "arn:aws:states:::sqs:sendMessage",
-            Parameters: { QueueUrl, "MessageBody.$": "$.msg" },
-            ResultPath: null,
-            Next: "Par",
-          },
-          Par: {
-            Type: "Parallel",
-            ResultPath: null,
-            Branches: [
-              { StartAt: "First", States: { First: { Type: "Pass", End: true } } },
-              { StartAt: "Second", States: { Second: { Type: "Pass", End: true } } },
-            ],
-            Next: "Each",
-          },
-          Each: {
-            Type: "Map",
-            ItemsPath: "$.items",
-            Iterator: { StartAt: "Item", States: { Item: { Type: "Pass", End: true } } },
-            Next: "Done",
-          },
-          Done: { Type: "Succeed" },
-          Reject: { Type: "Fail", Error: "TooSmall", Cause: "n must be above 1" },
-        },
-      }),
+      definition: JSON.stringify(branchingFlow(QueueUrl)),
     }),
   );
   await sfn.send(
@@ -151,28 +116,7 @@ for (const slug of Object.keys(PAGES)) {
       const dark = await page.evaluate(() => document.body.classList.contains("awsui-dark-mode"));
       expect(dark, `dark mode is ${mode}`).toBe(mode === "dark");
 
-      const overflow = await page.evaluate(() => ({
-        page: document.documentElement.scrollWidth,
-        viewport: document.documentElement.clientWidth,
-      }));
-      expect.soft(overflow.page, "no horizontal scroll").toBeLessThanOrEqual(overflow.viewport + 1);
-      expect.soft(await page.getByRole("heading", { level: 1 }).count(), "exactly one h1").toBe(1);
-
-      const snapshot = await page.locator("body").ariaSnapshot();
-      const unnamed = snapshot.split("\n").filter((line) => UNNAMED_CONTROL.test(line));
-      expect.soft(unnamed, "every control has an accessible name").toEqual([]);
-
-      await page.screenshot({
-        path: join(
-          testInfo.project.testDir,
-          "..",
-          "results",
-          "screens",
-          testInfo.project.name,
-          `stepfunctions-${slug}-${mode}.png`,
-        ),
-        fullPage: true,
-      });
+      await checkLayout(page, testInfo, `stepfunctions-${slug}-${mode}`);
     });
   }
 }
@@ -198,17 +142,7 @@ test("opening a step shows its panel inside the screen, and closing it works", a
   if (viewport.width <= PHONE_MAX_WIDTH_PX) {
     expect(box.y, "panel sits below the top bar").toBeGreaterThan(0);
   }
-  await page.screenshot({
-    path: join(
-      testInfo.project.testDir,
-      "..",
-      "results",
-      "screens",
-      testInfo.project.name,
-      "stepfunctions-step-panel.png",
-    ),
-    fullPage: true,
-  });
+  await capture(page, testInfo, "stepfunctions-step-panel");
 
   await page.getByRole("button", { name: /close/i }).last().click();
   await expect(panel).toBeHidden();

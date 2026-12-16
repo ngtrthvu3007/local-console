@@ -1,5 +1,5 @@
 import { busNotFoundMessage, type AddableTargetKind } from "@localconsole/core/eventbridge";
-import { MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
+import { isRecord, MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
 import { z } from "zod";
 import { ARN_PREFIX, LIST_METHOD, MCP_PAGE_SIZE } from "./constants.ts";
 import type { Services } from "./services.ts";
@@ -116,9 +116,6 @@ export function renamedFormInput<S extends z.ZodObject, E extends z.ZodRawShape>
 
 type AliasMap = Record<string, string>;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 function renameKeys(value: unknown, aliases: AliasMap): unknown {
   if (!isRecord(value)) return value;
 
@@ -160,9 +157,6 @@ export const epochSecondsToIso = (seconds?: number) =>
 
 const isPresent = (value: unknown) =>
   value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && !value.length);
-
-export const containsText = (text: string | undefined, search: string) =>
-  (text ?? "").toLowerCase().includes(search.toLowerCase());
 
 export const withoutEmpty = (fields: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(fields).filter(([, value]) => isPresent(value)));

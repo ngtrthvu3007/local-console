@@ -53,17 +53,7 @@ Put a distribution in front of an S3 bucket or your local API and open it at a l
 
 ## MCP tools
 
-| Tool                             | What it does                                                                                                                       |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `cloudfront_read_distribution`   | List distributions with their local URL, get one with its settings, error pages, origins and behaviors, or list its invalidations. |
-| `cloudfront_create_distribution` | Create a distribution in front of a bucket, optionally for a single-page app, and get its local URL.                               |
-| `cloudfront_update_distribution` | Change the description, default root object or single-page app setting, enable or disable.                                         |
-| `cloudfront_delete_distribution` | Delete a disabled distribution.                                                                                                    |
-| `cloudfront_put_origin`          | Create an origin (a bucket in Floci or a custom host), or edit one: fields you leave out keep their value.                         |
-| `cloudfront_delete_origin`       | Delete an origin no behavior uses.                                                                                                 |
-| `cloudfront_put_behavior`        | Send a path pattern to an origin: create a behavior, or edit, rename or move one up or down.                                       |
-| `cloudfront_delete_behavior`     | Delete a behavior, except the default one.                                                                                         |
-| `cloudfront_create_invalidation` | Invalidate paths, by default every file.                                                                                           |
+<!--@include: ../guide/mcp.md#cloudfront-->
 
 See the [MCP guide](../guide/mcp).
 

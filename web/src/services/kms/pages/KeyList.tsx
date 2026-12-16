@@ -3,18 +3,12 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { KMSClient } from "@aws-sdk/client-kms";
 import { countIn } from "@shared/aws.ts";
-import {
-  EmptyState,
-  emptyOrError,
-  noMatchState,
-  type OtherRegions,
-} from "@shared/components/TableStates.tsx";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -76,7 +70,7 @@ function KeyList({ manager }: { manager: KeyManager }) {
     </Button>
   );
 
-  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
+  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount } =
     useCollectionParams<KeyRow>(keys.data ?? [], {
       filtering: {
         empty: emptyOrError(
@@ -90,10 +84,8 @@ function KeyList({ manager }: { manager: KeyManager }) {
             action={customer ? createButton : undefined}
           />,
         ),
-        noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: matchesText,
       },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: (row) => keyIdOfRow(row) },
     });
 
@@ -177,11 +169,10 @@ function KeyList({ manager }: { manager: KeyManager }) {
         wrapLines={compact}
         header={header}
         filter={
-          <TextFilter
+          <ListFilter
             {...filterProps}
-            filteringPlaceholder='Find keys by alias or ID'
-            filteringAriaLabel='Find keys by alias or ID'
-            countText={`${filteredItemsCount ?? 0} matches`}
+            label='Find keys by alias or ID'
+            count={filteredItemsCount}
           />
         }
         pagination={<Pagination {...paginationProps} />}

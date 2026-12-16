@@ -1,4 +1,11 @@
 import {
+  AdminCreateUserCommand,
+  AdminSetUserPasswordCommand,
+  type CognitoIdentityProviderClient,
+  CreateUserPoolClientCommand,
+  InitiateAuthCommand,
+} from "@aws-sdk/client-cognito-identity-provider";
+import {
   CreateFunctionCommand,
   type LambdaClient,
   Runtime,
@@ -184,3 +191,66 @@ export const handler = async ({ SecretId, ClientRequestToken, Step }) => {
   }
 };
 `;
+
+const USER_PASSWORD = "Passw0rd!Passw0rd!";
+
+/** Signs in a new user of the pool; deleting the pool removes the user and the app client. */
+export async function idTokenOfNewUser(cognito: CognitoIdentityProviderClient, poolId: string) {
+  const { UserPoolClient } = await cognito.send(
+    new CreateUserPoolClientCommand({
+      UserPoolId: poolId,
+      ClientName: uniqueName("client"),
+      ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
+    }),
+  );
+  const user = { UserPoolId: poolId, Username: uniqueName("user") };
+  await cognito.send(new AdminCreateUserCommand({ ...user, MessageAction: "SUPPRESS" }));
+  await cognito.send(
+    new AdminSetUserPasswordCommand({ ...user, Password: USER_PASSWORD, Permanent: true }),
+  );
+  const { AuthenticationResult } = await cognito.send(
+    new InitiateAuthCommand({
+      ClientId: UserPoolClient!.ClientId,
+      AuthFlow: "USER_PASSWORD_AUTH",
+      AuthParameters: { USERNAME: user.Username, PASSWORD: USER_PASSWORD },
+    }),
+  );
+
+  return AuthenticationResult!.IdToken!;
+}
+
+/** Goes through every state type the execution page draws: n > 1 sends a message and succeeds, otherwise it fails. */
+export const branchingFlow = (QueueUrl?: string) => ({
+  StartAt: "Check",
+  States: {
+    Check: {
+      Type: "Choice",
+      Choices: [{ Variable: "$.n", NumericGreaterThan: 1, Next: "Send" }],
+      Default: "Reject",
+    },
+    Send: {
+      Type: "Task",
+      Resource: "arn:aws:states:::sqs:sendMessage",
+      Parameters: { QueueUrl, "MessageBody.$": "$.msg" },
+      ResultPath: null,
+      Next: "Par",
+    },
+    Par: {
+      Type: "Parallel",
+      ResultPath: null,
+      Branches: [
+        { StartAt: "First", States: { First: { Type: "Pass", End: true } } },
+        { StartAt: "Second", States: { Second: { Type: "Pass", End: true } } },
+      ],
+      Next: "Each",
+    },
+    Each: {
+      Type: "Map",
+      ItemsPath: "$.items",
+      Iterator: { StartAt: "Item", States: { Item: { Type: "Pass", End: true } } },
+      Next: "Done",
+    },
+    Done: { Type: "Succeed" },
+    Reject: { Type: "Fail", Error: "TooSmall", Cause: "n must be above 1" },
+  },
+});

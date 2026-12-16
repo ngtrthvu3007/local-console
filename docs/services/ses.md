@@ -56,21 +56,7 @@ Floci keeps every email your app sends instead of delivering it. The console sho
 
 ## MCP tools
 
-| Tool                                 | What it does                                                                   |
-| ------------------------------------ | ------------------------------------------------------------------------------ |
-| `ses_read_email`                     | List the emails apps sent (search by recipient, sender, subject), or read one. |
-| `ses_read_identity`                  | List or get sender identities with their default configuration set.            |
-| `ses_read_template`                  | List or get email templates.                                                   |
-| `ses_read_configuration_set`         | List or get configuration sets with their event destinations.                  |
-| `ses_delete_email`                   | Delete one email, or every email of the region.                                |
-| `ses_create_identity`                | Add a sender identity (verified at once on Floci).                             |
-| `ses_set_identity_configuration_set` | Set or remove an identity's default configuration set.                         |
-| `ses_delete_identity`                | Delete identities.                                                             |
-| `ses_delete_template`                | Delete templates.                                                              |
-| `ses_create_configuration_set`       | Create a configuration set.                                                    |
-| `ses_put_event_destination`          | Send a set's events to an SNS topic or the default event bus.                  |
-| `ses_delete_configuration_set`       | Delete configuration sets.                                                     |
-| `ses_delete_event_destination`       | Delete one event destination.                                                  |
+<!--@include: ../guide/mcp.md#ses-->
 
 See the [MCP guide](../guide/mcp).
 

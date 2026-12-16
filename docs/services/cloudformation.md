@@ -59,11 +59,7 @@ Most other services also show a **Stack: X** link on their resource pages.
 
 ## MCP tools
 
-| Tool                          | What it does                                                                                                                                        |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cloudformation_read_stack`   | List stacks, get one with its outputs and the resources Floci stubbed, read its events, resources or template, or find which stack made a resource. |
-| `cloudformation_deploy_stack` | Create a stack, or update it from a whole new template (YAML or JSON).                                                                              |
-| `cloudformation_delete_stack` | Delete a stack with its resources and wait until it's gone.                                                                                         |
+<!--@include: ../guide/mcp.md#cloudformation-->
 
 See the [MCP guide](../guide/mcp).
 

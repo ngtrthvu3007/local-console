@@ -5,18 +5,13 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { LambdaClient, ListFunctionsCommand } from "@aws-sdk/client-lambda";
 import { countIn } from "@shared/aws.ts";
-import {
-  EmptyState,
-  emptyOrError,
-  noMatchState,
-  type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { formatBytes, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
@@ -27,7 +22,6 @@ import { DeleteFunctionsModal } from "../components/FunctionModals.tsx";
 import { MEGABYTE_UNIT, logGroupOf, lambdaRoutes } from "@localconsole/core/lambda";
 import { useFunctions } from "../hooks/useFunctions.ts";
 import { lambdaBaseCrumbs } from "../routes.ts";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { LambdaHelp } from "../help.tsx";
 
 const FUNCTION_NAME_FIELD = "FunctionName";
@@ -69,10 +63,8 @@ export function FunctionList() {
     useCollectionParams<FunctionConfiguration>(functions.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: FUNCTION_NAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: FUNCTION_NAME_FIELD },
     });
 
@@ -141,12 +133,7 @@ export function FunctionList() {
   );
 
   const filter = (
-    <TextFilter
-      {...filterProps}
-      filteringPlaceholder='Find functions by name'
-      filteringAriaLabel='Find functions by name'
-      countText={`${filteredItemsCount ?? 0} matches`}
-    />
+    <ListFilter {...filterProps} label='Find functions by name' count={filteredItemsCount} />
   );
 
   const functionsToDelete = selected.map((item) => ({

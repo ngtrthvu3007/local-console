@@ -8,13 +8,9 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import {
-  AdminCreateUserCommand,
-  AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
-  CreateUserPoolClientCommand,
   CreateUserPoolCommand,
   DeleteUserPoolCommand,
-  InitiateAuthCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { GetQueueAttributesCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { DeleteEmailIdentityCommand, SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
@@ -96,6 +92,7 @@ import {
   consoleConfig,
   createTestFunction,
   deleteMails,
+  idTokenOfNewUser,
   uniqueName,
   viaConsole,
   waitFor,
@@ -135,7 +132,6 @@ const KINESIS_QUERY = "?services=kinesis,lambda";
 const KMS_QUERY = "?services=kms";
 const APIGATEWAY_QUERY = "?services=apigateway";
 const LAMBDA_REPLY = "from-mcp-apigw";
-const POOL_PASSWORD = "Passw0rd!Passw0rd!";
 const ALLOW_TOKEN = "allow";
 const AUTHORIZER_SOURCE = `export const handler = async (event) => ({
   principalId: "user",
@@ -3860,39 +3856,7 @@ describe("API Gateway", () => {
     );
     const poolId = UserPool!.Id!;
     poolIds.push(poolId);
-    const { UserPoolClient } = await cognito.send(
-      new CreateUserPoolClientCommand({
-        UserPoolId: poolId,
-        ClientName: uniqueName("client"),
-        ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
-      }),
-    );
-    const username = uniqueName("user");
-    await cognito.send(
-      new AdminCreateUserCommand({
-        UserPoolId: poolId,
-        Username: username,
-        TemporaryPassword: POOL_PASSWORD,
-        MessageAction: "SUPPRESS",
-      }),
-    );
-    await cognito.send(
-      new AdminSetUserPasswordCommand({
-        UserPoolId: poolId,
-        Username: username,
-        Password: POOL_PASSWORD,
-        Permanent: true,
-      }),
-    );
-    const { AuthenticationResult } = await cognito.send(
-      new InitiateAuthCommand({
-        ClientId: UserPoolClient!.ClientId,
-        AuthFlow: "USER_PASSWORD_AUTH",
-        AuthParameters: { USERNAME: username, PASSWORD: POOL_PASSWORD },
-      }),
-    );
-
-    return { poolId, token: AuthenticationResult!.IdToken! };
+    return { poolId, token: await idTokenOfNewUser(cognito, poolId) };
   };
 
   beforeAll(async () => {

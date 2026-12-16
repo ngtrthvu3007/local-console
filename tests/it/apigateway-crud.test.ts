@@ -8,13 +8,9 @@ import {
 import { ApiGatewayV2Client, GetIntegrationsCommand } from "@aws-sdk/client-apigatewayv2";
 import { DeleteFunctionCommand, GetPolicyCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import {
-  AdminCreateUserCommand,
-  AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
-  CreateUserPoolClientCommand,
   CreateUserPoolCommand,
   DeleteUserPoolCommand,
-  InitiateAuthCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { API_TYPES, type ApiType } from "../../core/src/services/apigateway/apis.ts";
 import { testInvokeUrl, webSocketUrl } from "../../core/src/services/apigateway/invokeUrl.ts";
@@ -39,13 +35,13 @@ import {
   CONSOLE_URL,
   consoleConfig,
   createTestFunction,
+  idTokenOfNewUser,
   uniqueName,
   viaConsole,
   waitFor,
 } from "./helpers.ts";
 
 const STAGE = "test";
-const PASSWORD = "Passw0rd!Passw0rd!";
 
 const WS_WAIT_MS = 5000;
 
@@ -506,38 +502,7 @@ describe("authorizers", () => {
       );
       const poolId = UserPool!.Id!;
       poolIds.push(poolId);
-      const { UserPoolClient } = await cognito.send(
-        new CreateUserPoolClientCommand({
-          UserPoolId: poolId,
-          ClientName: uniqueName("client"),
-          ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
-        }),
-      );
-      const username = uniqueName("user");
-      await cognito.send(
-        new AdminCreateUserCommand({
-          UserPoolId: poolId,
-          Username: username,
-          TemporaryPassword: PASSWORD,
-          MessageAction: "SUPPRESS",
-        }),
-      );
-      await cognito.send(
-        new AdminSetUserPasswordCommand({
-          UserPoolId: poolId,
-          Username: username,
-          Password: PASSWORD,
-          Permanent: true,
-        }),
-      );
-      const { AuthenticationResult } = await cognito.send(
-        new InitiateAuthCommand({
-          ClientId: UserPoolClient!.ClientId,
-          AuthFlow: "USER_PASSWORD_AUTH",
-          AuthParameters: { USERNAME: username, PASSWORD },
-        }),
-      );
-      return { poolId, token: AuthenticationResult!.IdToken! };
+      return { poolId, token: await idTokenOfNewUser(cognito, poolId) };
     };
     try {
       const first = await poolWithToken();

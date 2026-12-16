@@ -55,12 +55,7 @@ Run real PostgreSQL and MySQL databases in Floci. You can connect to them from y
 
 ## MCP tools
 
-| Tool                  | What it does                                                                                       |
-| --------------------- | -------------------------------------------------------------------------------------------------- |
-| `rds_read_database`   | List databases, or get one with how to connect: from Lambda and containers, and from your machine. |
-| `rds_create_database` | Create a PostgreSQL or MySQL database: Floci starts a real database container.                     |
-| `rds_update_database` | Stop, start or reboot a database.                                                                  |
-| `rds_delete_database` | Delete databases with their data and their master user secret.                                     |
+<!--@include: ../guide/mcp.md#rds-->
 
 See the [MCP guide](../guide/mcp).
 

@@ -61,18 +61,7 @@ Create topics, wire them to queues, functions and HTTP endpoints, and publish te
 
 ## MCP tools
 
-| Tool                      | What it does                                                                 |
-| ------------------------- | ---------------------------------------------------------------------------- |
-| `sns_read_topic`          | List topics, get one, or its subscriptions with filter policies.             |
-| `sns_read_sms`            | List the text messages apps sent in this region, filtered by number or text. |
-| `sns_create_topic`        | Create a standard or FIFO topic, optionally encrypted.                       |
-| `sns_delete_topic`        | Delete a topic and its subscriptions.                                        |
-| `sns_publish_message`     | Publish a message with attributes (group and deduplication IDs for FIFO).    |
-| `sns_create_subscription` | Subscribe a queue, a function or an HTTP(S) URL, with a filter policy.       |
-| `sns_update_subscription` | Change a subscription's filter policy or raw delivery.                       |
-| `sns_delete_subscription` | Delete a subscription.                                                       |
-| `sns_publish_sms`         | Send a text message to a phone number.                                       |
-| `sns_delete_sms`          | Delete every text message, in every region.                                  |
+<!--@include: ../guide/mcp.md#sns-->
 
 Not on by default: add `sns` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 

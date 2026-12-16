@@ -57,15 +57,7 @@ Create keys and aliases in Floci and try encryption, signing and MACs on them. Y
 
 ## MCP tools
 
-| Tool                      | What it does                                                                        |
-| ------------------------- | ----------------------------------------------------------------------------------- |
-| `kms_read_key`            | List keys, get one with its policy, or try it: encrypt, decrypt, sign, verify, MAC. |
-| `kms_create_key`          | Create a symmetric, asymmetric or HMAC key, with an optional alias.                 |
-| `kms_update_key`          | Change the description, or enable or disable the key.                               |
-| `kms_put_alias`           | Create an alias, or point an existing one to this key.                              |
-| `kms_cancel_key_deletion` | Cancel a scheduled deletion.                                                        |
-| `kms_delete_alias`        | Delete aliases.                                                                     |
-| `kms_delete_key`          | Schedule keys for deletion after 7 to 30 days.                                      |
+<!--@include: ../guide/mcp.md#kms-->
 
 See the [MCP guide](../guide/mcp).
 

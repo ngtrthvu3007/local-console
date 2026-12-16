@@ -5,20 +5,14 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
 import { createCognitoService } from "@localconsole/core/cognito";
 import { countIn } from "@shared/aws.ts";
-import {
-  EmptyState,
-  emptyOrError,
-  noMatchState,
-  type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -62,11 +56,9 @@ export function PoolList() {
     useCollectionParams<UserPoolDescriptionType>(pools.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: noMatchState(() => actions.setFiltering("")),
         fields: [POOL_NAME_FIELD],
       },
       sorting: { defaultState: { sortingColumn: { sortingField: POOL_NAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: POOL_ID_FIELD },
     });
 
@@ -134,12 +126,7 @@ export function PoolList() {
   );
 
   const filter = (
-    <TextFilter
-      {...filterProps}
-      filteringPlaceholder='Find user pools by name'
-      filteringAriaLabel='Find user pools by name'
-      countText={`${filteredItemsCount ?? 0} matches`}
-    />
+    <ListFilter {...filterProps} label='Find user pools by name' count={filteredItemsCount} />
   );
 
   return (

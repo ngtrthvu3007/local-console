@@ -42,11 +42,7 @@ Create, edit and read the configuration values your apps load at run time. Your 
 
 ## MCP tools
 
-| Tool                   | What it does                                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------------------- |
-| `ssm_read_parameter`   | List parameters, get one with its value, read its versions, or read everything under a path. |
-| `ssm_put_parameter`    | Create a parameter, or update it: only the fields you send change.                           |
-| `ssm_delete_parameter` | Delete parameters and their version history.                                                 |
+<!--@include: ../guide/mcp.md#ssm-->
 
 See the [MCP guide](../guide/mcp).
 

@@ -10,20 +10,11 @@ import { createLogsService } from "#services/logs/service.ts";
 import { createS3Service } from "#services/s3/service.ts";
 import { createSecretsService } from "#services/secretsmanager/service.ts";
 import { createSesService } from "#services/ses/service.ts";
+import { fakeClient } from "./fakeClient.ts";
 
 const QUEUE = "arn:aws:sqs:r:0:orders";
 const TOPIC = "arn:aws:sns:r:0:alerts";
 const FUNCTION = "arn:aws:lambda:r:0:function:target";
-
-// Fake client: paginators require a real SDK instance, so borrow the prototype and stub send by command name
-const fakeClient = <T extends object>(
-  Client: { prototype: T },
-  responses: Record<string, (input: never) => object>,
-) =>
-  Object.assign(Object.create(Client.prototype), {
-    send: async (command: { constructor: { name: string }; input: never }) =>
-      responses[command.constructor.name](command.input),
-  }) as T;
 
 const s3 = fakeClient(S3Client, {
   ListBucketsCommand: () => ({ Buckets: [{ Name: "uploads" }, { Name: "empty" }] }),

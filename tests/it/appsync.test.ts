@@ -25,13 +25,9 @@ import {
 import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DeleteFunctionCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import {
-  AdminCreateUserCommand,
-  AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
-  CreateUserPoolClientCommand,
   CreateUserPoolCommand,
   DeleteUserPoolCommand,
-  InitiateAuthCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { Sha256 } from "@aws-crypto/sha256-js";
 import { SignatureV4 } from "@smithy/signature-v4";
@@ -54,6 +50,7 @@ import {
   TEST_CREDENTIALS,
   consoleConfig,
   createTestFunction,
+  idTokenOfNewUser,
   uniqueName,
   viaConsole,
   waitFor,
@@ -169,7 +166,6 @@ afterAll(async () => {
 
 const HELLO = `export function request(ctx) { return { payload: "hi" }; }
 ${RESPONSE}`;
-const PASSWORD = "Passw0rd!x";
 
 async function cognitoApi(userPoolId: string, region: string) {
   const { graphqlApi } = await appsync.send(
@@ -403,35 +399,6 @@ describe("appsync", () => {
       (await cognito.send(new CreateUserPoolCommand({ PoolName: uniqueName("appsync") }))).UserPool
         ?.Id ?? "";
     try {
-      const { UserPoolClient } = await cognito.send(
-        new CreateUserPoolClientCommand({
-          UserPoolId: pool,
-          ClientName: "web",
-          ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
-        }),
-      );
-      await cognito.send(
-        new AdminCreateUserCommand({
-          UserPoolId: pool,
-          Username: "alice",
-          MessageAction: "SUPPRESS",
-        }),
-      );
-      await cognito.send(
-        new AdminSetUserPasswordCommand({
-          UserPoolId: pool,
-          Username: "alice",
-          Password: PASSWORD,
-          Permanent: true,
-        }),
-      );
-      const { AuthenticationResult } = await cognito.send(
-        new InitiateAuthCommand({
-          ClientId: UserPoolClient?.ClientId,
-          AuthFlow: "USER_PASSWORD_AUTH",
-          AuthParameters: { USERNAME: "alice", PASSWORD },
-        }),
-      );
       const api = await cognitoApi(pool, region);
       const graphqlUri = new URL(api?.uris?.GRAPHQL ?? "");
       const body = JSON.stringify({ query: "{ hello }" });
@@ -442,7 +409,7 @@ describe("appsync", () => {
           body,
         });
 
-      const token = AuthenticationResult?.IdToken ?? "";
+      const token = await idTokenOfNewUser(cognito, pool);
       for (const authorization of [token, `Bearer ${token}`]) {
         expect(await (await post({ authorization })).json()).toEqual({ data: { hello: "hi" } });
       }

@@ -50,12 +50,7 @@ Run the state machines you deployed to Floci with CDK or the AWS CLI. You can fo
 
 ## MCP tools
 
-| Tool                               | What it does                                                                                                       |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `stepfunctions_read_state_machine` | List state machines, or get one with its definition.                                                               |
-| `stepfunctions_read_execution`     | List executions, get one, read its steps in the order the console shows them, or open one step's input and output. |
-| `stepfunctions_start_execution`    | Start an execution, or start again with the same input as an earlier one.                                          |
-| `stepfunctions_stop_execution`     | Stop a running execution.                                                                                          |
+<!--@include: ../guide/mcp.md#stepfunctions-->
 
 See the [MCP guide](../guide/mcp).
 

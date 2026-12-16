@@ -7,18 +7,13 @@ import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { DynamoDBClient, ListTablesCommand } from "@aws-sdk/client-dynamodb";
 import { countIn } from "@shared/aws.ts";
-import {
-  EmptyState,
-  emptyOrError,
-  noMatchState,
-  type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
@@ -27,7 +22,6 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteTablesModal } from "../components/DeleteTablesModal.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { KeyLabel, keyText } from "../components/KeyLabel.tsx";
 import {
   TABLE_STATUS_ACTIVE,
@@ -111,10 +105,8 @@ export function TableList() {
     useCollectionParams<TableDescription>(tables.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: TABLE_NAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: TABLE_NAME_FIELD },
     });
 
@@ -187,12 +179,7 @@ export function TableList() {
   );
 
   const filter = (
-    <TextFilter
-      {...filterProps}
-      filteringPlaceholder='Find tables by name'
-      filteringAriaLabel='Find tables by name'
-      countText={`${filteredItemsCount ?? 0} matches`}
-    />
+    <ListFilter {...filterProps} label='Find tables by name' count={filteredItemsCount} />
   );
 
   return (

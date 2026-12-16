@@ -1,5 +1,12 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { parseCollectionParams } from "../../src/shared/hooks/useCollectionParams.ts";
+import { TABLE_PAGE_SIZE } from "../../src/shared/constants.ts";
+import {
+  parseCollectionParams,
+  useCollectionParams,
+} from "../../src/shared/hooks/useCollectionParams.ts";
 
 const parse = (query: string, filterParam?: string) =>
   parseCollectionParams(new URLSearchParams(query), filterParam);
@@ -36,5 +43,25 @@ describe("parseCollectionParams", () => {
 
   it("reads the filter from a page's own parameter", () => {
     expect(parse("search=a%40b.c&q=other", "search").filteringText).toBe("a@b.c");
+  });
+});
+
+describe("useCollectionParams", () => {
+  const rows = Array.from({ length: TABLE_PAGE_SIZE + 1 }, (_, index) => ({
+    name: `row-${index}`,
+  }));
+  const Rows = () => {
+    const { items, collectionProps } = useCollectionParams(rows, { filtering: { empty: "None" } });
+    return createElement("p", null, items.length, collectionProps.empty);
+  };
+  const render = (url: string) =>
+    renderToStaticMarkup(
+      createElement(MemoryRouter, { initialEntries: [url] }, createElement(Rows)),
+    );
+
+  it("pages the list and offers to clear a filter nothing matches, without options", () => {
+    expect(render("/")).toContain(`<p>${TABLE_PAGE_SIZE}`);
+    expect(render("/?page=2")).toContain("<p>1");
+    expect(render("/?q=nothing")).toMatch(/<p>0.*No matches.*Clear filter/s);
   });
 });

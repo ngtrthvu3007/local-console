@@ -39,13 +39,9 @@ import {
 } from "@aws-sdk/client-cloudformation";
 import { CFN_API_TYPES } from "../../core/src/services/apigateway/constants.ts";
 import {
-  AdminCreateUserCommand,
-  AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
-  CreateUserPoolClientCommand,
   CreateUserPoolCommand,
   DeleteUserPoolCommand,
-  InitiateAuthCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { isNotFoundError } from "../../core/src/shared/aws/errors.ts";
 import {
@@ -65,6 +61,7 @@ import {
   CONSOLE_URL,
   consoleConfig,
   createTestFunction,
+  idTokenOfNewUser,
   uniqueName,
   viaConsole,
   waitFor,
@@ -415,7 +412,6 @@ describe("testing a REST method through _user_request_", () => {
   const HEADER_NAME = "x-a";
   const HEADER_VALUE = "1";
   const BODY = '{"a":1}';
-  const PASSWORD = "Passw0rd!Passw0rd!";
   const ECHO_HANDLER = `export const handler = async (event) => ({
     statusCode: 200,
     body: JSON.stringify({
@@ -565,41 +561,6 @@ describe("testing a REST method through _user_request_", () => {
     await cognito.send(new DeleteUserPoolCommand({ UserPoolId: poolId })).catch(() => {});
   });
 
-  const idTokenOf = async () => {
-    const { UserPoolClient } = await cognito.send(
-      new CreateUserPoolClientCommand({
-        UserPoolId: poolId,
-        ClientName: uniqueName("client"),
-        ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
-      }),
-    );
-    const username = uniqueName("user");
-    await cognito.send(
-      new AdminCreateUserCommand({
-        UserPoolId: poolId,
-        Username: username,
-        TemporaryPassword: PASSWORD,
-        MessageAction: "SUPPRESS",
-      }),
-    );
-    await cognito.send(
-      new AdminSetUserPasswordCommand({
-        UserPoolId: poolId,
-        Username: username,
-        Password: PASSWORD,
-        Permanent: true,
-      }),
-    );
-    const { AuthenticationResult } = await cognito.send(
-      new InitiateAuthCommand({
-        ClientId: UserPoolClient!.ClientId,
-        AuthFlow: "USER_PASSWORD_AUTH",
-        AuthParameters: { USERNAME: username, PASSWORD },
-      }),
-    );
-    return AuthenticationResult!.IdToken!;
-  };
-
   it("path param, query, header and body reach the Lambda", async () => {
     const path = buildTestPath("/{id}", { id: PATH_VALUE });
     const response = await fetch(
@@ -619,7 +580,7 @@ describe("testing a REST method through _user_request_", () => {
   it("a Cognito method answers 401 without a token and 200 with the IdToken", async () => {
     const withoutToken = await fetch(testUrl(authedId, "/items"));
     const withToken = await fetch(testUrl(authedId, "/items"), {
-      headers: { Authorization: await idTokenOf() },
+      headers: { Authorization: await idTokenOfNewUser(cognito, poolId) },
     });
 
     expect(withoutToken.status).toBe(401);

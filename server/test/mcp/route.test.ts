@@ -12,6 +12,7 @@ import { createApp } from "../../src/app.ts";
 import { loadConfig } from "../../src/config.ts";
 import { MCP_MAX_FILE_BYTES } from "../../src/mcp/constants.ts";
 import { FLOCI_DOWN_MESSAGE } from "../../src/mcp/result.ts";
+import { S3_TOOLS } from "../../src/mcp/tools/s3.ts";
 
 const FLOCI_ANSWERS: Record<string, unknown> = {
   "/_floci/info": { version: "2.6.0" },
@@ -92,24 +93,9 @@ describe("POST /mcp", () => {
       (tool: { annotations: { readOnlyHint: boolean } }) => !tool.annotations.readOnlyHint,
     );
 
-    expect(writeTools.map((tool: { name: string }) => tool.name)).toEqual([
-      "s3_presign_object",
-      "s3_put_object",
-      "s3_create_folder",
-      "s3_delete_object",
-      "s3_transfer_object",
-      "s3_update_object",
-      "s3_restore_version",
-      "s3_create_bucket",
-      "s3_empty_bucket",
-      "s3_delete_bucket",
-      "s3_update_bucket",
-      "s3_create_notification",
-      "s3_delete_notification",
-      "s3_create_lifecycle_rule",
-      "s3_delete_lifecycle_rule",
-      "s3_abort_multipart_upload",
-    ]);
+    expect(writeTools.map((tool: { name: string }) => tool.name)).toEqual(
+      S3_TOOLS.tools.filter((tool) => !tool.annotations.readOnlyHint).map((tool) => tool.name),
+    );
     for (const { inputSchema } of writeTools)
       expect(inputSchema).toMatchObject({
         type: "object",

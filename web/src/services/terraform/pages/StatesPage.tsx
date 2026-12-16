@@ -1,11 +1,10 @@
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -29,7 +28,7 @@ export function StatesPage() {
   const { ref, compact } = useIsCompact();
   const states = useStates();
 
-  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
+  const { items, collectionProps, filterProps, paginationProps, filteredItemsCount } =
     useCollectionParams<StateListRow>(states.data ?? [], {
       filtering: {
         empty: emptyOrError(
@@ -39,9 +38,7 @@ export function StatesPage() {
             description={`Terraform and OpenTofu keep their state here when they use the S3 backend. The state key must end with ${STATE_KEY_SUFFIX}.`}
           />,
         ),
-        noMatch: noMatchState(() => actions.setFiltering("")),
       },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
     });
 
   const columns: TableProps.ColumnDefinition<StateListRow>[] = [
@@ -91,12 +88,7 @@ export function StatesPage() {
           </Header>
         }
         filter={
-          <TextFilter
-            {...filterProps}
-            filteringPlaceholder='Find states by key'
-            filteringAriaLabel='Find states by key'
-            countText={`${filteredItemsCount ?? 0} matches`}
-          />
+          <ListFilter {...filterProps} label='Find states by key' count={filteredItemsCount} />
         }
         pagination={<Pagination {...paginationProps} />}
       />
