@@ -7,6 +7,8 @@ description: "Local AWS KMS console for Floci. Create keys and aliases in Floci 
 
 Create keys and aliases in Floci and try encryption, signing and MACs on them. You can then pick them as the encryption key for other services' resources.
 
+![Encrypting text with a KMS key on the Try it tab](/images/kms.png)
+
 ## Features
 
 ### Keys

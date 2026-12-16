@@ -7,6 +7,8 @@ description: "Local Amazon ECS console for Floci. Run containers the way they ru
 
 Run containers the way they run on ECS. Register task definitions, run one-off tasks or keep services running on Fargate, and read each container's logs. Everything runs as Docker containers in Floci.
 
+![Services of an ECS cluster and code to run a task](/images/ecs.png)
+
 ## Features
 
 ### Clusters

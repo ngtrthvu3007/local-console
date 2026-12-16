@@ -7,6 +7,8 @@ description: "Local AWS Step Functions console for Floci. Run the state machines
 
 Run the state machines you deployed to Floci with CDK or the AWS CLI. You can follow each execution step by step and stop a run that's stuck.
 
+![Input, output and steps of a Step Functions execution](/images/stepfunctions.png)
+
 ## Features
 
 ### State machines

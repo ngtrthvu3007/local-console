@@ -7,6 +7,8 @@ description: "Local Amazon ElastiCache console for Floci. Create Valkey / Redis 
 
 Create Valkey / Redis OSS caches in Floci and copy their endpoints into your app. You can then browse and edit the keys your app writes.
 
+![Keys of a Valkey cluster with type and TTL](/images/elasticache.png)
+
 ## Features
 
 ### Clusters

@@ -7,6 +7,8 @@ description: "Local AWS CloudFormation console for Floci. See what CDK, SAM or t
 
 See what CDK, SAM or the AWS CLI deployed to Floci, why a deploy failed and which resources Floci only stubbed. You can also create and edit small stacks from a YAML template right here.
 
+![Resources of a CloudFormation stack with links to each one](/images/cloudformation.png)
+
 ## Features
 
 ### Stacks
@@ -69,5 +71,6 @@ See the [MCP guide](../guide/mcp).
 - A `Ref` to an undeclared parameter becomes a literal string. `OnFailure` and `DisableRollback` are ignored: a failed create always rolls back.
 - CDK Node.js custom resources (`autoDeleteObjects`, `BucketDeployment`, `AwsCustomResource`, `logRetention`) fail with `ECONNREFUSED …:443`. To fix it, run Floci with `FLOCI_TLS_ENABLED=true` (see [Configuration](../guide/configuration#floci-settings)).
 - If you delete a stack's resource by hand, the stack stays `CREATE_COMPLETE`. Recreate the resource with the same name before you delete the stack, or `DeleteStack` can end in `DELETE_FAILED`.
+- If a queue, topic, table or Lambda function with the name in your template already exists outside the stack, Floci takes it over instead of failing. It then deletes it, with its data, when the stack fails or is deleted. AWS refuses the stack, so use a new name in the template. The MCP tool checks this before it deploys; the console page doesn't yet.
 - If a bucket in the stack still has objects, `DeleteStack` ends in `DELETE_FAILED`.
 - A **Stack: X** link can take up to 30 seconds to appear after a stack is created, so give it a moment.

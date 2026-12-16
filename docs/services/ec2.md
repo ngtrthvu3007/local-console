@@ -7,6 +7,8 @@ description: "Local Amazon EC2 console for Floci. Launch instances that Floci ru
 
 Launch instances that Floci runs as Docker containers, give them user data, and stop, start, reboot or terminate them. Handy when you want to test a script or an app that expects to run on an EC2 host.
 
+![EC2 instances with their state](/images/ec2.png)
+
 ## Features
 
 ### Instances

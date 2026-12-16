@@ -7,6 +7,8 @@ description: "Local Amazon DynamoDB console for Floci. Create tables in Floci, b
 
 Create tables in Floci, browse and edit their items, and turn on TTL and streams so your Lambda functions can react when items change.
 
+![Items of a DynamoDB table](/images/dynamodb.png)
+
 ## Features
 
 ### Tables

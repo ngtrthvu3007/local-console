@@ -7,6 +7,8 @@ description: "Local SSM Parameter Store console for Floci. Create, edit and read
 
 Create, edit and read the configuration values your apps load at run time. Your local code reads the same parameter names it uses on AWS.
 
+![Parameters with their type and version](/images/ssm.png)
+
 ## Features
 
 ### Parameters

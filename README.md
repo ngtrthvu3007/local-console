@@ -51,9 +51,9 @@ Floci emulates AWS on your machine, but on its own you only have the AWS CLI to 
 | <img src="docs/public/icons/services/cognito.svg" width="20" height="20" alt="">        | [Cognito](https://ngtrthvu3007.github.io/local-console/services/cognito)                | User pools, users, groups, app clients, test sign-in with decoded tokens, Lambda triggers, hosted UI |
 | <img src="docs/public/icons/services/secretsmanager.svg" width="20" height="20" alt=""> | [Secrets Manager](https://ngtrthvu3007.github.io/local-console/services/secretsmanager) | Plaintext or key / value secrets, rotation with a Lambda function                                    |
 | <img src="docs/public/icons/services/kms.svg" width="20" height="20" alt="">            | [KMS](https://ngtrthvu3007.github.io/local-console/services/kms)                        | Keys and aliases, try encrypt / decrypt, sign / verify, HMAC                                         |
-| <img src="docs/public/icons/services/ssm.svg" width="20" height="20" alt="">            | [SSM Parameter Store](https://ngtrthvu3007.github.io/local-console/services/ssm)        | String, StringList and SecureString parameters                                                       |
+| <img src="docs/public/icons/services/ssm.svg" width="20" height="20" alt="">            | [SSM Parameter Store](https://ngtrthvu3007.github.io/local-console/services/ssm)        | String, StringList and SecureString parameters, version history                                      |
 
-Across the console: 🔗 resources link to each other like on AWS · 🔍 search services with `/` · 🔌 copy-paste settings and Node.js / Python code to connect your app · 🧹 reset all data in one click · 🌗 light and dark mode.
+Across the console: 🔗 resources link to each other like on AWS · 🔍 search services with `/` · 🔌 copy-paste settings and Node.js / Python code to connect your app · 🏗️ see your Terraform / OpenTofu states and unlock a stuck one · 🧹 reset all data in one click · 🌗 light and dark mode.
 
 Full tour: **[Services](https://ngtrthvu3007.github.io/local-console/services/)**.
 

@@ -7,6 +7,8 @@ description: "Local Amazon SNS console for Floci. Create topics, wire them to qu
 
 Create topics, wire them to queues, functions and HTTP endpoints, and publish test messages. Any text messages your app sends land in a local SMS inbox.
 
+![Subscriptions of an SNS topic](/images/sns.png)
+
 ## Features
 
 ### Topics

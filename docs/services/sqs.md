@@ -7,6 +7,8 @@ description: "Local Amazon SQS console for Floci. Create queues, see what your a
 
 Create queues, see what your app sent and act as a consumer yourself. Handy when you want to test producers, workers and dead-letter handling locally.
 
+![Messages waiting in an SQS queue](/images/sqs.png)
+
 ## Features
 
 ### Queues

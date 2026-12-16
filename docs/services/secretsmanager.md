@@ -7,6 +7,8 @@ description: "Local AWS Secrets Manager console for Floci. Store the credentials
 
 Store the credentials and settings your app reads at run time. You can also try out secret rotation with a Lambda function, all inside Floci.
 
+![Key/value pairs of a secret](/images/secretsmanager.png)
+
 ## Features
 
 ### Secrets
