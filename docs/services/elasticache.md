@@ -65,6 +65,7 @@ See the [MCP guide](../guide/mcp).
 - Floci always runs Valkey 8, so the engine you choose is only a label.
 - Floci clears the data in your clusters when it restarts.
 - "Created" shows "—" because Floci doesn't return a creation time.
+- Binary values inside hashes, lists, sets and sorted sets show as `�`. Don't edit those in the console: saving replaces the original bytes.
 - Key browsing isn't available for clusters with cluster mode on, with AUTH or TLS, or for Memcached. You can't view stream keys and other types, but you can still set their TTL or delete them.
 - The first cluster is slow to create because Floci downloads Valkey, and it fails if you're offline.
 - After **Reset data**, the cache containers keep running, so run `docker compose restart floci`. If you create a cache again after a reset, it can get a new port (6380…) while the old one stays open. Give your Redis client a timeout to cover that.

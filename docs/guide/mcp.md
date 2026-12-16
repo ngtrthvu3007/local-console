@@ -8,8 +8,8 @@ Local Console is also a [Model Context Protocol](https://modelcontextprotocol.io
 
 - **Endpoint:** `http://localhost:3701/mcp` (Streamable HTTP).
 - **Nothing to install, no token.** It's ready as soon as the console container is running.
-- **Same checks as the console.** Tool inputs go through the same rules as the console forms, and errors come back with the same messages.
-- **See the result.** Each tool returns a `consoleUrl`, so you can open the resource in the console and check what happened.
+- **Same checks as the console.** Tool inputs go through the same rules as the console forms, and an error names the input to fix.
+- **See the result.** Almost every answer has a `consoleUrl`, so you can open the resource in the console and check what happened.
 
 ::: tip
 Console Home has a **Connect your AI agent** card with these settings, filled in with the address you opened the console on.
@@ -56,7 +56,7 @@ If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`,
 ## What your assistant's answers mean
 
 - **Done means done.** A tool reports success only when the change is in Floci. A field the tool doesn't know, or a setting that would have no effect, is an error, and nothing changes. `cloudformation_deploy_stack` waits up to 30 seconds and, when the stack fails, says which resources broke and why.
-- **Call things by name.** Queues, topics and streams take a name or an ARN, and so do the targets of Lambda triggers, SNS subscriptions and EventBridge rules. They must exist in `AWS_REGION`: an ARN from another region is never matched to a resource with the same name here.
+- **Call things by name.** Queues, topics, streams, buckets and state machines take a name or an ARN, and so do the targets of Lambda triggers, SNS subscriptions and EventBridge rules. They must exist in `AWS_REGION`: an ARN from another region is never matched to a resource with the same name here.
 - **Deleting a list:** what exists is deleted, and the rest comes back in `failures` with the reason. S3 objects are the exception: S3 doesn't report a missing key.
 - **Emptying the SES mailbox** takes an explicit `all: true`, so a mistyped ID can't delete every email.
 
@@ -64,9 +64,9 @@ If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`,
 
 ### Floci (`floci`)
 
-| Tool                | Read only | What it does                                                                            |
-| ------------------- | :-------: | --------------------------------------------------------------------------------------- |
-| `floci_read_status` |    ✅     | Whether Floci is running, its version, the region in use and the state of each service. |
+| Tool                | Read only | What it does                                                                                   |
+| ------------------- | :-------: | ---------------------------------------------------------------------------------------------- |
+| `floci_read_status` |    ✅     | Whether Floci is running, its version, the region in use and the state behind each tool group. |
 
 ### S3 (`s3`)
 
@@ -116,7 +116,7 @@ If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`,
 
 <!-- #endregion lambda -->
 
-The first invocation downloads the runtime image (~440 MB), so it can take minutes. Code is read and changed only for Node.js and Python `.zip` packages up to 3 MB, like the Code tab.
+The first invocation downloads the runtime image (Node.js is about 140 MB), so it can take minutes. Code is read and changed only for Node.js and Python `.zip` packages up to 3 MB, like the Code tab.
 
 ### SQS (`sqs`)
 

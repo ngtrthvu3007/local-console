@@ -26,11 +26,7 @@ function StringEditor({ cluster, value }: { cluster: string; value: StringValue 
 
   // Binary or too large: saving the decoded string back would corrupt the original data
   if (value.value === null) {
-    return (
-      <Box color='text-body-secondary'>
-        {binaryValueNote(value.length)}
-      </Box>
-    );
+    return <Box color='text-body-secondary'>{binaryValueNote(value.length)}</Box>;
   }
 
   const save = () =>
@@ -78,10 +74,7 @@ export function KeyValueBody({ cluster, name, query, value }: Props) {
       return <StringEditor key={value.name} cluster={cluster} value={value} />;
     case "unsupported":
       return (
-        <EmptyState
-          title={unsupportedKeyTitle(value.type)}
-          description={UNSUPPORTED_KEY_NOTE}
-        />
+        <EmptyState title={unsupportedKeyTitle(value.type)} description={UNSUPPORTED_KEY_NOTE} />
       );
     default:
       return (

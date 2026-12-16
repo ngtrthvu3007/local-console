@@ -201,7 +201,7 @@ docker compose up -d --force-recreate floci
 
 **Why it happens:** your assistant called a tool whose group isn't in `services`. Without `services`, only the [default groups](./mcp#query-parameters) are on.
 
-**How to fix it:** add the group the error names to `services` in your client's MCP config, for example `?services=floci,s3,lambda,sqs,ses,logs`, or use `?services=all`. Then reload the server in your client.
+**How to fix it:** add the group the error names to `services` in your client's MCP config, or use `?services=all`. `services` replaces the default groups, so list those you still need: `?services=floci,s3,lambda,sqs,dynamodb,ses,terraform,logs` adds `logs` to the defaults. Then reload the server in your client.
 
 ### Create, update or delete tools are missing
 

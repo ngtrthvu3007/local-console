@@ -51,7 +51,7 @@ More on the [CloudFormation page](../services/cloudformation#limitations).
 | [SNS](../services/sns#limitations)                             | Email and SMS subscriptions never deliver. Publish straight to a phone number, or send email with SES.                             |
 | [Kinesis](../services/kinesis#limitations)                     | Floci keeps a deleted stream's Lambda triggers.                                                                                    |
 | [EventBridge](../services/eventbridge#limitations)             | `anything-but` with `wildcard` never matches, and schedules don't deliver to Kinesis.                                              |
-| [AppSync](../services/appsync#limitations)                     | No subscriptions, resolver testing or caching. The first query starts two helper containers.                                       |
+| [AppSync](../services/appsync#limitations)                     | No subscriptions, resolver testing or caching. Its helper containers keep running after you delete every API.                      |
 | [Step Functions](../services/stepfunctions#limitations)        | `Wait` and `Retry` are cut at 30 seconds, and only some `aws-sdk:*` integrations run.                                              |
 | [Amazon MQ](../services/mq#limitations)                        | **Reboot** reports success without restarting the broker.                                                                          |
 | [SES](../services/ses#limitations)                             | Nothing is delivered: every email stays in the mailbox. Domain identities stay pending until their DKIM records exist in Route 53. |

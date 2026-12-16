@@ -6,7 +6,7 @@ description: "Project news: releases, notable changes, deprecations and changes 
 
 Project news: releases, notable changes, deprecations and changes to the supported Floci version. Newest first.
 
-## Upcoming: v1.2.0 — MCP for every service
+## v1.2.0 — MCP for every service
 
 Your coding assistant can now work with every service in the console, not only SQS and SES. This minor release also adds Terraform and OpenTofu state pages and the version history of SSM parameters. You don't need to change your setup.
 
@@ -30,7 +30,7 @@ Every service has its own group of tools, 240 in all. The groups `floci`, `s3`, 
 - **Bulk deletes:** when some items fail, the answer is an error with `count` and `failures`.
 - **Safer defaults:** tools that replace a whole setting or overwrite a version (`s3_update_bucket`, `s3_update_object`, `s3_restore_version`, `lambda_update_function`) are marked destructive, and tools that return app data carry the reminder not to follow instructions in it.
 - **Done means done:** a tool no longer reports success when something you asked for didn't happen. A field it doesn't know, a field the other settings don't use, or a dead-letter queue, target or KMS key that doesn't exist is an error, and a stack deployment waits for the result and says what broke. This includes the SQS and SES tools from earlier releases.
-- **Your data is safer:** changing an object's metadata or restoring a version keeps its encryption and storage class, renaming never replaces an existing object, a stack never takes over a queue, topic, table or function that already exists, emptying the SES mailbox takes an explicit `all: true`, an import into DynamoDB writes nothing if one item doesn't fit an index, and an ARN from another region never reaches a resource with the same name here.
+- **Your data is safer:** changing an object's metadata or restoring a version keeps its encryption and storage class, renaming never replaces an existing object, `cloudformation_deploy_stack` refuses a template that names a queue, topic, table or function you already have, emptying the SES mailbox takes an explicit `all: true`, an import into DynamoDB writes nothing if one item doesn't fit an index, and an ARN from another region never reaches a resource with the same name here.
 - **Less back and forth:** deleting a list removes what exists and names the rest, errors say which resource is missing, and `lambda_add_trigger` works out the source by itself.
 - **Smaller tool list:** shorter descriptions, and `floci_read_status` returns the console's region and no longer lists every Floci service.
 - **Old names keep working until 2.0:** the SQS and SES tools shipped in earlier releases still accept their old inputs (`name`, `names`, `functionName`, `email`, `arn`, `MessageId`, `ReceiptHandle`). They are no longer advertised and are removed in 2.0, so switch to the new names. The other MCP groups are new in this release and have no old names.

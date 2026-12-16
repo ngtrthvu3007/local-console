@@ -24,7 +24,7 @@ Everything the console shows comes from Floci, so your app and the console alway
 - [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
 - Floci **2.6.0** or newer (tested with 2.6.0).
 
-The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. `latest` is fine to start with. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.1`) so everyone runs the same console.
+The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. `latest` is fine to start with. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.2`) so everyone runs the same console.
 
 ## Run with Docker Compose
 
