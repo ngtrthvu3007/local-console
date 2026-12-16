@@ -10,9 +10,8 @@ import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { bucketOptions } from "@localconsole/core/s3";
+import { bucketOptions, s3Routes } from "@localconsole/core/s3";
 import { useBuckets } from "../../s3/hooks/useBuckets.ts";
-import { s3Routes } from "@localconsole/core/s3";
 import {
   CREATE_DISTRIBUTION_DEFAULTS,
   DEFAULT_ROOT_OBJECT,

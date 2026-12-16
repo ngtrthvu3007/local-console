@@ -75,7 +75,7 @@ export function OriginModal({ distributionId, config, origin, onDismiss }: Props
   }, [editing, form, originDomain]);
 
   const submit = form.handleSubmit((values) => {
-    const next = originFromForm({ ...values, port: Number(values.port) }, region, origin);
+    const next = originFromForm(values, region, origin);
     update.mutate(
       (latest) => withOrigin(latest, next, { replace: editing }),
       notifyOutcome({

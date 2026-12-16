@@ -6,10 +6,6 @@ import { DISABLED_URL_NOTE, withEnabled } from "@localconsole/core/cloudfront";
 import { useDeleteDistribution, useUpdateDistribution } from "../hooks/useDistributions.ts";
 
 const ACTIONS = { enable: "enable", disable: "disable", delete: "delete" } as const;
-type DistributionAction = (typeof ACTIONS)[keyof typeof ACTIONS];
-
-const isAction = (id: string): id is DistributionAction =>
-  Object.values<string>(ACTIONS).includes(id);
 
 interface ActionTarget {
   id: string;
@@ -21,7 +17,7 @@ export function useDistributionActions(target: ActionTarget | undefined, onDelet
   const id = target?.id ?? "";
   const update = useUpdateDistribution(id);
   const remove = useDeleteDistribution();
-  const [confirming, setConfirming] = useState<DistributionAction | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
   const busy = update.isPending || remove.isPending;
 
   const menuItems: ButtonDropdownProps.Item[] = [
@@ -62,12 +58,8 @@ export function useDistributionActions(target: ActionTarget | undefined, onDelet
       }),
     );
 
-  const onMenuItemClick = (itemId: string) => {
-    if (!isAction(itemId)) return;
-
-    if (itemId === ACTIONS.enable) setEnabled(true);
-    else setConfirming(itemId);
-  };
+  const onMenuItemClick = (itemId: string) =>
+    itemId === ACTIONS.enable ? setEnabled(true) : setConfirming(itemId);
 
   const modal = target && confirming === ACTIONS.disable && (
     <ConfirmModal

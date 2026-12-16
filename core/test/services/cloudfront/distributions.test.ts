@@ -51,8 +51,9 @@ import {
   withoutBehavior,
   withoutOrigin,
   withSettings,
-  type OriginInput,
 } from "#services/cloudfront/distributions.ts";
+import { cloudfrontRoutes } from "#services/cloudfront/paths.ts";
+import type { OriginForm } from "#services/cloudfront/schemas.ts";
 import { fixture } from "./fixture.ts";
 
 const REGION = "ap-southeast-1";
@@ -211,6 +212,51 @@ describe("isSpa", () => {
 });
 
 describe("withSettings", () => {
+  it("keeps error pages when only the description changes", () => {
+    const only403 = {
+      ...fixture,
+      CustomErrorResponses: {
+        Quantity: 1,
+        Items: [{ ErrorCode: 403, ResponsePagePath: "/index.html", ResponseCode: "200" }],
+      },
+    };
+    const kept = withSettings(only403, {
+      description: "new",
+      defaultRootObject: "index.html",
+      spa: false,
+    });
+    expect(kept.CustomErrorResponses).toEqual(only403.CustomErrorResponses);
+
+    const nested = {
+      ...fixture,
+      CustomErrorResponses: {
+        Quantity: 2,
+        Items: [403, 404].map((ErrorCode) => ({
+          ErrorCode,
+          ResponsePagePath: "/app/index.html",
+          ResponseCode: "200",
+          ErrorCachingMinTTL: 0,
+        })),
+      },
+    };
+    const same = withSettings(nested, {
+      description: "new",
+      defaultRootObject: "index.html",
+      spa: true,
+    });
+    expect(same.CustomErrorResponses).toEqual(nested.CustomErrorResponses);
+
+    const moved = withSettings(nested, {
+      description: "",
+      defaultRootObject: "app.html",
+      spa: true,
+    });
+    expect(errorResponsesOf(moved)[0]).toMatchObject({
+      ResponsePagePath: "/app.html",
+      ErrorCachingMinTTL: 0,
+    });
+  });
+
   it("changes only description and root object when SPA and root object stay the same", () => {
     const next = withSettings(fixture, { description: "new", defaultRootObject: ROOT, spa: false });
     expect(next).toEqual({ ...fixture, Comment: "new", DefaultRootObject: ROOT });
@@ -387,21 +433,21 @@ describe("originTypeOf / protocolOf / portOf", () => {
 });
 
 describe("originFromForm", () => {
-  const s3Form: OriginInput = {
+  const s3Form: OriginForm = {
     type: ORIGIN_TYPES.s3,
     bucket: BUCKET,
     domain: "",
     protocol: ORIGIN_PROTOCOLS.http,
-    port: 80,
+    port: "80",
     path: "/web",
     id: "site",
   };
-  const customForm: OriginInput = {
+  const customForm: OriginForm = {
     type: ORIGIN_TYPES.custom,
     bucket: "",
     domain: "api.example.com",
     protocol: ORIGIN_PROTOCOLS.https,
-    port: 8443,
+    port: "8443",
     path: "",
     id: API,
   };
@@ -452,7 +498,7 @@ describe("originFromForm", () => {
   });
 
   it("creates an HTTP custom origin with the default HTTPS port", () => {
-    const form = { ...customForm, protocol: ORIGIN_PROTOCOLS.http, port: 8080 };
+    const form = { ...customForm, protocol: ORIGIN_PROTOCOLS.http, port: "8080" };
     expect(originFromForm(form, REGION).CustomOriginConfig).toEqual({
       OriginProtocolPolicy: ORIGIN_PROTOCOLS.http,
       HTTPPort: 8080,
@@ -470,7 +516,7 @@ describe("originFromForm", () => {
         OriginProtocolPolicy: "match-viewer" as const,
       },
     };
-    const http = { ...customForm, protocol: ORIGIN_PROTOCOLS.http, port: 81 };
+    const http = { ...customForm, protocol: ORIGIN_PROTOCOLS.http, port: "81" };
     expect(originFromForm(http, REGION, viewer).CustomOriginConfig).toEqual({
       OriginProtocolPolicy: "match-viewer",
       HTTPPort: 81,
@@ -489,7 +535,7 @@ describe("originFromForm", () => {
       DomainName: "x",
       CustomOriginConfig: { HTTPPort: 80, HTTPSPort: 443, OriginProtocolPolicy: undefined },
     };
-    const http = { ...customForm, protocol: ORIGIN_PROTOCOLS.http, port: 80 };
+    const http = { ...customForm, protocol: ORIGIN_PROTOCOLS.http, port: "80" };
     expect(originFromForm(http, REGION, noPolicy).CustomOriginConfig?.OriginProtocolPolicy).toBe(
       ORIGIN_PROTOCOLS.http,
     );
@@ -807,5 +853,15 @@ describe("newDistributionConfig", () => {
     const first = newDistributionConfig({ ...input, spa: false });
     const second = newDistributionConfig({ ...input, spa: false });
     expect(first.CallerReference).not.toBe(second.CallerReference);
+  });
+});
+
+describe("cloudfrontRoutes", () => {
+  it("builds distribution links", () => {
+    expect(cloudfrontRoutes.distribution("E2ABC")).toBe("/cloudfront/distributions/E2ABC");
+    expect(cloudfrontRoutes.createDistribution("my.site")).toBe(
+      "/cloudfront/distributions/create?bucket=my.site",
+    );
+    expect(cloudfrontRoutes.createDistribution()).toBe("/cloudfront/distributions/create");
   });
 });

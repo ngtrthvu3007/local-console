@@ -341,10 +341,11 @@ const putOrigin = defineTool({
         ...form,
         id: id ?? defaultOriginId(form, region),
       });
-      const origin = originFromForm({ ...values, port: Number(values.port) }, region, current);
       saved = { created: !current, id: values.id };
 
-      return withOrigin(latest, origin, { replace: Boolean(current) });
+      return withOrigin(latest, originFromForm(values, region, current), {
+        replace: Boolean(current),
+      });
     });
 
     return ok(saved, distributionUrl(context, distribution, DISTRIBUTION_TABS.origins));

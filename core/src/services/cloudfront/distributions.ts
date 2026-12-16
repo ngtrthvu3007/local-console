@@ -6,6 +6,7 @@ import type {
   DistributionSummary,
   Origin,
 } from "@aws-sdk/client-cloudfront";
+import type { z } from "zod";
 import { moveAt } from "#shared/utils/array.ts";
 import { usedByText } from "#shared/utils/format.ts";
 import {
@@ -31,7 +32,7 @@ import {
   type OriginType,
 } from "./constants.ts";
 import type { PolicyNames } from "./operations/policies.ts";
-import type { OriginForm } from "./schemas.ts";
+import type { OriginForm, settingsSchema } from "./schemas.ts";
 
 // CloudFront requires resending the whole config, so these helpers keep fields the console doesn't show
 // (OAC, headers, functions, ForwardedValues…) and change only the edited part
@@ -103,11 +104,7 @@ export const isSpa = (config: DistributionConfig) =>
     ),
   );
 
-export interface DistributionSettings {
-  description: string;
-  defaultRootObject: string;
-  spa: boolean;
-}
+export type DistributionSettings = z.output<typeof settingsSchema>;
 
 // Only touch error pages when SPA or the root object changes, so IaC-set pages (e.g. only 403, or SPA
 // pointing to /app/index.html) survive other edits. Turning SPA off removes just the two SPA entries
@@ -178,19 +175,9 @@ export const portOf = (origin: Origin, protocol: OriginProtocol) =>
     ? origin.CustomOriginConfig?.HTTPSPort
     : origin.CustomOriginConfig?.HTTPPort) ?? ORIGIN_PORTS[protocol];
 
-export interface OriginInput {
-  type: OriginType;
-  bucket: string;
-  domain: string;
-  protocol: OriginProtocol;
-  port: number;
-  path: string;
-  id: string;
-}
-
 // On edit keep what the user didn't change: the global S3 domain for the same bucket, match-viewer while
 // HTTP is still chosen, the other protocol's port, S3OriginConfig (OAI)
-export function originFromForm(input: OriginInput, region: string, current?: Origin): Origin {
+export function originFromForm(input: OriginForm, region: string, current?: Origin): Origin {
   if (current && originTypeOf(current) !== input.type) throw new Error(ORIGIN_TYPE_LOCKED);
   const base = { Id: input.id, OriginPath: input.path };
 
@@ -208,14 +195,15 @@ export function originFromForm(input: OriginInput, region: string, current?: Ori
   const currentPolicy = config?.OriginProtocolPolicy;
   const keepPolicy = currentPolicy && current && protocolOf(current) === input.protocol;
   const https = input.protocol === ORIGIN_PROTOCOLS.https;
+  const port = Number(input.port);
 
   return {
     ...base,
     DomainName: input.domain,
     CustomOriginConfig: {
       OriginProtocolPolicy: keepPolicy ? currentPolicy : input.protocol,
-      HTTPPort: https ? (config?.HTTPPort ?? ORIGIN_PORTS[ORIGIN_PROTOCOLS.http]) : input.port,
-      HTTPSPort: https ? input.port : (config?.HTTPSPort ?? ORIGIN_PORTS[ORIGIN_PROTOCOLS.https]),
+      HTTPPort: https ? (config?.HTTPPort ?? ORIGIN_PORTS[ORIGIN_PROTOCOLS.http]) : port,
+      HTTPSPort: https ? port : (config?.HTTPSPort ?? ORIGIN_PORTS[ORIGIN_PROTOCOLS.https]),
     },
   };
 }
