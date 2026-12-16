@@ -96,7 +96,7 @@ export const NOTIFICATION_EVENT_TYPES = [
 ] as const satisfies readonly Event[];
 
 type NotificationEvent = (typeof NOTIFICATION_EVENT_TYPES)[number];
-export const DEFAULT_NOTIFICATION_EVENTS: NotificationEvent[] = ["s3:ObjectCreated:*"];
+const DEFAULT_NOTIFICATION_EVENTS: NotificationEvent[] = ["s3:ObjectCreated:*"];
 export const FILTER_RULE_NAMES = { prefix: "prefix", suffix: "suffix" } as const;
 
 export const NOTIFICATION_DESTINATIONS = {

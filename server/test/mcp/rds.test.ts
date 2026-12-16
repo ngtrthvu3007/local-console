@@ -274,6 +274,6 @@ describe("RDS tools", () => {
   it("says the managed secret goes too and the volume stays", () => {
     const { description } = tool("rds_delete_database");
     expect(description).toContain("secret");
-    expect(description).toContain("docker volume rm");
+    expect(description).toContain("docker volume ls");
   });
 });

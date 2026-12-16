@@ -6,7 +6,7 @@ import {
   type S3Client,
   type _Object,
 } from "@aws-sdk/client-s3";
-import { isNotFoundError } from "#shared/aws/errors.ts";
+import { undefinedWhenMissing } from "#shared/aws/errors.ts";
 import { MILLISECONDS_PER_SECOND, SECONDS_PER_MINUTE } from "#shared/constants.ts";
 import {
   DEFAULT_WORKSPACE,
@@ -46,22 +46,13 @@ const sortRows = (left: StateListRow, right: StateListRow) =>
 
 const stateKeyOfLock = (lockKey: string) => lockKey.slice(0, -LOCK_KEY_SUFFIX.length);
 
-const orUndefinedWhenMissing = async <T>(request: () => Promise<T>): Promise<T | undefined> => {
-  try {
-    return await request();
-  } catch (error) {
-    if (isNotFoundError(error)) return undefined;
-    throw error;
-  }
-};
-
 const getObjectText = async (s3: S3Client, bucket: string, key: string) =>
   (await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }))).Body?.transformToString();
 
 const readLockText = (s3: S3Client, bucket: string, stateKey: string) =>
-  orUndefinedWhenMissing(() => getObjectText(s3, bucket, lockKeyOf(stateKey)));
+  undefinedWhenMissing(() => getObjectText(s3, bucket, lockKeyOf(stateKey)));
 
-const readLock = async (
+export const readLock = async (
   s3: S3Client,
   bucket: string,
   stateKey: string,
@@ -149,13 +140,13 @@ export async function listStates(s3: S3Client): Promise<StateListRow[]> {
  * sort before it. Fine for one local developer; upgrade by paging with ContinuationToken.
  */
 export async function getState(s3: S3Client, bucket: string, key: string): Promise<StateDetail> {
-  const listed = await orUndefinedWhenMissing(() =>
+  const listed = await undefinedWhenMissing(() =>
     s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: key })),
   );
   const listedKeys = new Set(listed?.Contents?.map((object) => object.Key));
   const readListed = (objectKey: string) =>
     listedKeys.has(objectKey)
-      ? orUndefinedWhenMissing(() => getObjectText(s3, bucket, objectKey))
+      ? undefinedWhenMissing(() => getObjectText(s3, bucket, objectKey))
       : undefined;
   const [text, lockText] = await Promise.all([readListed(key), readListed(lockKeyOf(key))]);
 

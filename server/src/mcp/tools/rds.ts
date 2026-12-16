@@ -48,7 +48,7 @@ const databaseId = z
   .string()
   .trim()
   .min(1, "Enter a DB identifier.")
-  .describe("DB identifier, like app-db.");
+  .describe("DB identifier or ARN, like app-db.");
 const createFields = createDatabaseSchema.shape;
 
 const databaseUrl = ({ consoleUrl }: ToolContext, id: string) => consoleUrl(rdsRoutes.database(id));
@@ -60,8 +60,12 @@ async function databaseNamed({ services }: ToolContext, id: string) {
 }
 
 async function runAllowedAction(context: ToolContext, id: string, action: DatabaseAction) {
-  assertActionAllowed(await databaseNamed(context, id), action);
-  return context.services.rds.runDatabaseAction({ id, action });
+  const database = await databaseNamed(context, id);
+  assertActionAllowed(database, action);
+  return context.services.rds.runDatabaseAction({
+    id: required(database.DBInstanceIdentifier, "database"),
+    action,
+  });
 }
 
 const databaseRow = (database: DBInstance) =>
@@ -155,9 +159,7 @@ const createDatabase = defineTool({
         ),
       databaseName: createFields.databaseName
         .default("")
-        .describe(
-          "Initial database. Empty: one named after username on PostgreSQL, none on MySQL.",
-        ),
+        .describe("Initial database. Empty: one named after username."),
       storageEncrypted: createFields.storageEncrypted.default(false),
       kmsKeyId: createFields.kmsKeyId
         .default("")
@@ -215,7 +217,7 @@ const updateDatabase = defineTool({
 const deleteDatabase = defineTool({
   name: "rds_delete_database",
   description:
-    "Deletes RDS databases with their data, without a final snapshot. A master user secret in Secrets Manager is deleted too. Floci leaves each database's Docker volume behind: remove it with docker volume rm.",
+    "Deletes RDS databases with their data, without a final snapshot. A master user secret in Secrets Manager is deleted too. Floci leaves each database's Docker volume behind, named floci-aws-rds-…: find it with docker volume ls.",
   inputSchema: z.strictObject({ databases: z.array(databaseId).min(1) }),
   annotations: DESTROYS,
   handler: async ({ databases }, context) =>

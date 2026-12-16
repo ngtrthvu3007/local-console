@@ -91,6 +91,8 @@ interface EmailAttachment {
 interface EmailContent {
   subject?: string;
   to: string[];
+  cc?: string[];
+  bcc?: string[];
   html?: string;
   text?: string;
   headers: HeaderLine[];
@@ -101,24 +103,33 @@ export async function readEmail(email: Email): Promise<EmailContent> {
   if (!email.RawData) return contentFromFields(email);
 
   try {
-    return await contentFromMime(email.RawData);
+    return await contentFromMime(email.RawData, email.Destination);
   } catch {
     // Broken RawData (bad base64, bad MIME): still show the fields Floci parsed
     return contentFromFields(email);
   }
 }
 
-async function contentFromMime(rawData: string): Promise<EmailContent> {
+async function contentFromMime(
+  rawData: string,
+  destination: Email["Destination"],
+): Promise<EmailContent> {
   const bytes = Uint8Array.fromBase64(rawData);
   // Load postal-mime only when opening mail with RawData
   const { default: PostalMime } = await import("postal-mime");
   const mime = await PostalMime.parse(bytes);
 
+  const addressesOf = (field: "to" | "cc" | "bcc") =>
+    (mime[field] ?? [])
+      .flatMap((address) => address.group ?? address)
+      .map(({ address }) => address);
+  const bcc = addressesOf("bcc");
+
   return {
     subject: mime.subject,
-    to: (mime.to ?? [])
-      .flatMap((address) => address.group ?? address)
-      .map(({ address }) => address),
+    to: addressesOf("to"),
+    cc: addressesOf("cc"),
+    bcc: bcc.length ? bcc : (destination?.BccAddresses ?? []),
     html: mime.html,
     text: mime.text,
     headers: mime.headers.map(({ key, value }) => ({ name: key, value })),
@@ -134,6 +145,8 @@ async function contentFromMime(rawData: string): Promise<EmailContent> {
 const contentFromFields = (email: Email): EmailContent => ({
   subject: email.Subject ?? undefined,
   to: email.Destination?.ToAddresses ?? [],
+  cc: email.Destination?.CcAddresses ?? [],
+  bcc: email.Destination?.BccAddresses ?? [],
   html: email.Body?.html_part ?? undefined,
   text: email.Body?.text_part ?? undefined,
   headers: headersFromFields(email),
@@ -146,12 +159,18 @@ export function needsMimeFields(email: Email): boolean {
 }
 
 // Don't overwrite values Floci returned: only fill the gaps
-export function withMimeFields(email: Email, fields: Pick<EmailContent, "subject" | "to">): Email {
+export function withMimeFields(
+  email: Email,
+  { subject, to, cc = [], bcc = [] }: Pick<EmailContent, "subject" | "to" | "cc" | "bcc">,
+): Email {
+  const hasRecipients = to.length + cc.length + bcc.length > 0;
+
   return {
     ...email,
-    Subject: email.Subject || fields.subject,
+    Subject: email.Subject || subject,
     Destination:
-      email.Destination ?? (fields.to.length ? { ToAddresses: fields.to } : email.Destination),
+      email.Destination ??
+      (hasRecipients ? { ToAddresses: to, CcAddresses: cc, BccAddresses: bcc } : email.Destination),
   };
 }
 

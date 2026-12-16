@@ -30,8 +30,10 @@ import {
   updateKey,
 } from "../../routes/redis/client.ts";
 import {
+  ALL_KEYS_PATTERN,
   createKeyInputSchema,
   deleteKeysSchema,
+  isBinaryText,
   keysQuerySchema,
   keyUpdateSchema,
   REDIS_ERROR_CODES,
@@ -55,7 +57,7 @@ import {
   requiredUnlessList,
   withoutEmpty,
 } from "../input.ts";
-import { bulkResult, ok, page, tooLargeForMcp } from "../result.ts";
+import { actOnFound, bulkResult, ok, page, tooLargeForMcp } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -65,6 +67,8 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
+/** The browser stops at 10,000 keys to stay quick. Here a key it missed would look deleted. */
+const SCAN_LIMIT = 1_000_000;
 const KEY_REMOVED_WARNING = "The change removed the key, so ttl was not set.";
 const UNSUPPORTED_CLUSTERS =
   "Clusters with cluster mode on, AUTH or TLS, and Memcached clusters, can't be read or changed here.";
@@ -116,6 +120,25 @@ async function clusterDetails({ services }: ToolContext, cluster: Cluster) {
   });
 }
 
+const BINARY_ITEMS_NOTE =
+  "Items with binary: true aren't text, so their value isn't shown. Read and change them with a Redis client.";
+const binaryNamesNote = (count: number) =>
+  `${count} more ${count === 1 ? "key has" : "keys have"} a name that isn't text (Java serialization writes such names): use a Redis client for them.`;
+
+function itemsView(items: readonly (object | string)[]) {
+  const views = items.map((item) => {
+    if (typeof item === "string") return isBinaryText(item) ? { binary: true } : item;
+
+    const textParts = Object.entries(item).filter(([, part]) => !isBinaryText(String(part)));
+    return textParts.length === Object.keys(item).length
+      ? item
+      : { ...Object.fromEntries(textParts), binary: true };
+  });
+  const hasBinary = items.some((item, position) => item !== views[position]);
+
+  return { items: views, ...(hasBinary && { note: BINARY_ITEMS_NOTE }) };
+}
+
 /** An empty string is a real Redis value, so value is kept even when empty. */
 function keyValueView(value: KeyValue) {
   const base = withoutEmpty({ key: value.name, type: value.type, ttl: value.ttl });
@@ -134,7 +157,7 @@ function keyValueView(value: KeyValue) {
       return {
         ...base,
         length: value.length,
-        items: value.items,
+        ...itemsView(value.items),
         ...(value.cursor && { nextToken: value.cursor }),
       };
   }
@@ -171,32 +194,42 @@ const readCluster = defineTool({
 
 const readKeyTool = defineTool({
   name: "elasticache_read_key",
-  description: `Reads keys in database 0 of a cluster. method list: keys matching pattern (and type) with their type and ttl; one call scans a limited number of keys, so truncated: true means narrow with pattern or type. get: one key with its value; hashes, lists, sets and sorted sets come in pages of limit elements, small hashes and sets whole. ttl is seconds left; no ttl means no expiry. A value too large for MCP is refused with a console link: a smaller limit helps only for lists, sorted sets and large hashes or sets. ${UNSUPPORTED_CLUSTERS} ${APP_DATA_WARNING}`,
+  description: `Reads keys in database 0 of a cluster. method list: keys matching pattern (and type) with their type and ttl; truncated: true means the database has too many keys to scan them all, so narrow with pattern or type. get: one key with its value; hashes, lists, sets and sorted sets come in pages of limit elements, small hashes and sets whole. ttl is seconds left; no ttl means no expiry. A value too large for MCP is refused with a console link: a smaller limit helps only for lists, sorted sets and large hashes or sets. ${UNSUPPORTED_CLUSTERS} ${APP_DATA_WARNING}`,
   inputSchema: z
     .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
       cluster: clusterName,
       key: z.string().min(1).optional().describe("Key name. Required unless method is list."),
-      pattern: keysQuerySchema.shape.pattern.describe("Glob for list, for example user:*."),
+      pattern: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(`Glob for list, for example user:*. Default ${ALL_KEYS_PATTERN}.`),
       type: keysQuerySchema.shape.type,
       ...pageShape,
       limit: pageShape.limit.describe("Keys per page for list, elements per page for get."),
     })
     .superRefine(requiredUnlessList("key"))
-    .superRefine(onlyWith("method", { type: [LIST_METHOD] })),
+    .superRefine(onlyWith("method", { type: [LIST_METHOD], pattern: [LIST_METHOD] })),
   annotations: READ_ONLY,
   handler: async ({ method, cluster, key, pattern, type, limit, nextToken }, context) => {
     const { redis } = context.services;
     if (method === LIST_METHOD) {
+      const pageEnd = Number(nextToken ?? 0) + (limit ?? MCP_PAGE_SIZE);
       const listing = await redis(cluster, (client) =>
-        listKeys(client, { pattern, type, cursor: START_CURSOR }),
+        listKeys(
+          client,
+          { pattern: pattern ?? ALL_KEYS_PATTERN, type, cursor: START_CURSOR },
+          { wanted: pageEnd + 1, scanLimit: SCAN_LIMIT },
+        ),
       );
       const { items, ...rest } = page(listing.keys, limit, nextToken);
       return ok(
         {
           ...rest,
           items: items.map(({ name, ...summary }) => withoutEmpty({ key: name, ...summary })),
-          ...(listing.cursor && { truncated: true }),
+          ...(listing.cursor && listing.keys.length <= pageEnd && { truncated: true }),
+          ...(listing.binaryNames && { note: binaryNamesNote(listing.binaryNames) }),
         },
         clusterUrl(context, cluster),
       );
@@ -237,23 +270,15 @@ const deleteCluster = defineTool({
   description: `Deletes clusters. ${DELETE_CLUSTERS_WARNING}`,
   inputSchema: z.strictObject({ clusters: z.array(clusterName).min(1) }),
   annotations: DESTROYS,
-  handler: async ({ clusters }, context) => {
-    const { elasticache } = context.services;
-    const found = (await elasticache.listClusters()).filter(({ id }) => clusters.includes(id));
-    const missing = clusters.filter((name) => !found.some(({ id }) => id === name));
-    const { count, failures } = await elasticache.deleteClusters(found);
-
-    return bulkResult(
-      {
-        count,
-        failures: [
-          ...failures,
-          ...missing.map((name) => `${name}: ${clusterNotFoundMessage(name)}`),
-        ],
-      },
+  handler: async ({ clusters }, context) =>
+    bulkResult(
+      await actOnFound(
+        clusters,
+        (name) => clusterNamed(context, name),
+        context.services.elasticache.deleteClusters,
+      ),
       clustersUrl(context),
-    );
-  },
+    ),
 });
 
 const ttlInput = z
@@ -296,7 +321,11 @@ const updateKeyTool = defineTool({
   handler: async ({ cluster, key, change, ttl }, context) => {
     const { redis } = context.services;
     const url = keyUrl(context, cluster, key);
-    if (change) await redis(cluster, (client) => updateKey(client, key, change));
+    if (change)
+      await redis(cluster, (client) => updateKey(client, key, change)).catch((error: unknown) => {
+        if (ttl === undefined) throw error;
+        throw new Error(`${errorMessage(error)} ttl was not set.`, { cause: error });
+      });
     if (ttl === undefined) return ok({ key }, url);
 
     try {

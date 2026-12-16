@@ -29,7 +29,7 @@ export function summarizeFilterPolicy(text?: string): string {
 export const filterPolicyError = (text: string) =>
   jsonObjectError(text, "A filter policy is a JSON object.");
 
-export interface FilterPolicyInput {
+interface FilterPolicyInput {
   filterPolicy: string;
   filterScope: FilterScope;
 }

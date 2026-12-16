@@ -45,7 +45,7 @@ export function editLockReason(
 export const isNoUpdatesError = (error: unknown) =>
   error instanceof Error && error.message.includes(NO_UPDATES_MESSAGE);
 
-export type StatusGroup = "in-progress" | "error" | "success" | "info";
+type StatusGroup = "in-progress" | "error" | "success" | "info";
 
 // A completed rollback still counts as an error
 export function statusGroup(status = ""): StatusGroup {

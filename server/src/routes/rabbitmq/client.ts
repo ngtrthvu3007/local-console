@@ -66,7 +66,7 @@ export function createRabbitConnector(mq: MqClient, flociUrl: string) {
       throw new HttpError(
         HTTP_CONFLICT,
         RABBIT_ERROR_CODES.brokerNotReady,
-        `Broker ${broker} is not running`,
+        `Broker ${broker} is not running. A new broker needs a few seconds to start.`,
       );
     }
     const url = new URL(consoleUrl);

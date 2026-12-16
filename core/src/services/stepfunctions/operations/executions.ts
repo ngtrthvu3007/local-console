@@ -19,19 +19,24 @@ export interface StartExecutionInput {
 export const isExecutionMissing = (error: unknown) =>
   error instanceof ExecutionDoesNotExist || isNotFoundError(error);
 
-// Empty statusFilter = every status
-export const listExecutions = (
+/** Empty statusFilter = every status. Newest first like AWS; Floci sorts by stop time. */
+export async function listExecutions(
   sfn: SFNClient,
   machineArn: string,
   statusFilter: ExecutionStatus | "",
-) =>
-  collectPages(
+) {
+  const executions = await collectPages(
     paginateListExecutions(
       { client: sfn },
       { stateMachineArn: machineArn, statusFilter: statusFilter || undefined },
     ),
     (page) => page.executions,
   );
+
+  return executions.sort(
+    (one, other) => (other.startDate?.getTime() ?? 0) - (one.startDate?.getTime() ?? 0),
+  );
+}
 
 export const getExecution = (sfn: SFNClient, arn: string) =>
   sfn.send(new DescribeExecutionCommand({ executionArn: arn }));

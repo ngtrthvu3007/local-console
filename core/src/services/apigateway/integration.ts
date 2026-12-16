@@ -9,7 +9,7 @@ import {
   LAMBDA_URI_MARKER,
 } from "./constants.ts";
 
-export type IntegrationView =
+type IntegrationView =
   | { kind: "lambda"; proxy: boolean; functionName?: string }
   | { kind: "http"; url: string }
   | { kind: "mock" }

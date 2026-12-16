@@ -50,6 +50,7 @@ import {
   withProtocolPort,
   withoutBehavior,
   withoutOrigin,
+  withoutSpa,
   withSettings,
 } from "#services/cloudfront/distributions.ts";
 import { cloudfrontRoutes } from "#services/cloudfront/paths.ts";
@@ -251,10 +252,27 @@ describe("withSettings", () => {
       defaultRootObject: "app.html",
       spa: true,
     });
-    expect(errorResponsesOf(moved)[0]).toMatchObject({
-      ResponsePagePath: "/app.html",
-      ErrorCachingMinTTL: 0,
-    });
+    expect(moved.CustomErrorResponses).toEqual(nested.CustomErrorResponses);
+  });
+
+  it.each([
+    ["both codes", SPA_ERROR_CODES, true],
+    ["one code, as IaC can set it", SPA_ERROR_CODES.slice(0, 1), false],
+  ])("moves the pages that served the old root object: %s", (_case, codes, spa) => {
+    const config = {
+      ...withResponses(codes.map((code) => ({ ...spaResponse(code), ErrorCachingMinTTL: 5 }))),
+      DefaultRootObject: ROOT,
+    };
+    const next = withSettings(config, { description: "", defaultRootObject: "app.html", spa });
+
+    expect(errorResponsesOf(next)).toEqual(
+      codes.map((code) => ({ ...spaResponse(code, "app.html"), ErrorCachingMinTTL: 5 })),
+    );
+  });
+
+  it("withoutSpa also removes a single fallback page", () => {
+    const config = withResponses([spaResponse(SPA_ERROR_CODES[1]), NO_CODE]);
+    expect(errorResponsesOf(withoutSpa(config))).toEqual([NO_CODE]);
   });
 
   it("changes only description and root object when SPA and root object stay the same", () => {

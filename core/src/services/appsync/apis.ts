@@ -69,7 +69,7 @@ directive @aws_auth(cognito_groups: [String]) on OBJECT | FIELD_DEFINITION
 directive @aws_subscribe(mutations: [String]) on FIELD_DEFINITION
 `;
 
-export interface SchemaType {
+interface SchemaType {
   name: string;
   fields: string[];
 }
@@ -317,7 +317,7 @@ export const baseUpdate = (api: GraphqlApi): UpdateGraphqlApiRequest => ({
   resolverCountLimit: api.resolverCountLimit,
 });
 
-export interface AuthorizationChange {
+interface AuthorizationChange {
   defaultType: AuthType;
   additional: AuthType[];
   userPoolId?: string;

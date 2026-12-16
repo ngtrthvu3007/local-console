@@ -20,7 +20,7 @@ export type ResourceRow = {
   href?: string;
 };
 export type StateOutput = { name: string; sensitive: boolean };
-export type ParsedState =
+type ParsedState =
   | { encrypted: true }
   | {
       encrypted: false;

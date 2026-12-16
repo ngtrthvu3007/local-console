@@ -57,7 +57,7 @@ const clusterSummary = (row: ClusterRow) => ({
 const readCluster = defineTool({
   name: "docdb_read_cluster",
   description:
-    "Reads DocumentDB clusters (real MongoDB containers in Floci). method list: every cluster with status and endpoint; get: instances and connectivity: appConnectionString for apps and Lambda in the compose network, socatCommand that forwards the cluster to 127.0.0.1, localConnectionString for Compass or mongosh once it runs. Replace <password> with the master password.",
+    "Reads DocumentDB clusters (real MongoDB containers in Floci). method list: every cluster with status and endpoint; get: instances and connectivity: appConnectionString for apps and Lambda in the compose network, socatCommand that forwards the cluster to 127.0.0.1, localConnectionString for Compass or mongosh once it runs. Replace <password> with the master password, percent-encoded (# is %23, : is %3A).",
   inputSchema: z
     .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
@@ -124,7 +124,8 @@ const createCluster = defineTool({
 
 const deleteCluster = defineTool({
   name: "docdb_delete_cluster",
-  description: "Deletes DocumentDB clusters with their instances. The MongoDB data goes with them.",
+  description:
+    "Deletes DocumentDB clusters with their instances. The MongoDB data goes with them; Floci leaves the Docker volume, named floci-aws-docdb-…, behind.",
   inputSchema: z.strictObject({ clusters: z.array(clusterId).min(1) }),
   annotations: DESTROYS,
   handler: async ({ clusters }, context) =>

@@ -20,8 +20,8 @@ import { mappingSourceOf } from "./helpers.ts";
 import { mappingDetails } from "./mappingOptions.ts";
 
 const ROTATION_DETAILS = "Rotation";
-export const ANY_API_RESOURCE = "Any API";
-export const ANY_API_DETAILS = "Permission has no source ARN";
+const ANY_API_RESOURCE = "Any API";
+const ANY_API_DETAILS = "Permission has no source ARN";
 export const NO_INVOKE_PERMISSION = "No invoke permission for API Gateway";
 const LAMBDA_INVOKE_RESOURCE = "arn:aws:states:::lambda:invoke";
 const TASK_STATE_TYPE = "Task";

@@ -100,7 +100,7 @@ export const createTableSchema = z
     });
   });
 
-export type CreateTableForm = z.input<typeof createTableSchema>;
+type CreateTableForm = z.input<typeof createTableSchema>;
 
 export const EMPTY_KEY = { name: "", type: "S" } as const satisfies CreateTableForm["partitionKey"];
 

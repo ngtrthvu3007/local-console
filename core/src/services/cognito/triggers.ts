@@ -16,7 +16,7 @@ export const LAMBDA_TRIGGERS = [
   { key: "UserMigration", label: "User migration" },
 ] as const satisfies readonly TriggerDefinition[];
 
-export type TriggerKey = (typeof LAMBDA_TRIGGERS)[number]["key"];
+type TriggerKey = (typeof LAMBDA_TRIGGERS)[number]["key"];
 
 // Custom senders need KMS: view only, kept as is on edit
 const CUSTOM_SENDER_TRIGGERS = [

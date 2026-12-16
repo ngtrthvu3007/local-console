@@ -19,7 +19,14 @@ import {
   STOP_DURATION_NOTE,
 } from "@localconsole/core/ec2";
 import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
-import { formInput, pageShape, required, requiredUnlessList, withoutEmpty } from "../input.ts";
+import {
+  formInput,
+  onlyWith,
+  pageShape,
+  required,
+  requiredUnlessList,
+  withoutEmpty,
+} from "../input.ts";
 import { fail, ok, page } from "../result.ts";
 import {
   CREATES,
@@ -78,13 +85,14 @@ const readInstance = defineTool({
       instance: instanceRef.optional().describe("Instance id. Required for get."),
       state: z
         .enum([STATE_FILTER_ALL, ...Object.values(INSTANCE_STATES)])
-        .default(STATE_FILTER_ALL)
+        .optional()
         .describe("Only for list: show instances in this state."),
       ...pageShape,
     })
-    .superRefine(requiredUnlessList("instance")),
+    .superRefine(requiredUnlessList("instance"))
+    .superRefine(onlyWith("method", { state: [LIST_METHOD] })),
   annotations: READ_ONLY,
-  handler: async ({ method, instance, state, limit, nextToken }, context) => {
+  handler: async ({ method, instance, state = STATE_FILTER_ALL, limit, nextToken }, context) => {
     const { ec2 } = context.services;
     if (method === LIST_METHOD) {
       const instances = (await ec2.listInstances()).filter(
@@ -143,7 +151,11 @@ const launchInstance = defineTool({
     const { ec2 } = context.services;
     const images = await ec2.listImages();
     const chosen = image ? images.find((item) => item.ImageId === image) : defaultImage(images);
-    const imageId = image || chosen?.ImageId;
+    if (image && !chosen)
+      throw new Error(
+        `Image ${image} isn't in Floci's catalog, so Floci would start Amazon Linux 2023 instead. ec2_read_image lists the images.`,
+      );
+    const imageId = chosen?.ImageId;
     if (!imageId) return fail(NO_DEFAULT_IMAGE);
 
     const instance = await ec2.launchInstance({ ...form, imageId });

@@ -292,3 +292,86 @@ describe("formatElapsed", () => {
     expect(formatElapsed()).toBe("—");
   });
 });
+
+describe("a branch or iteration that fails", () => {
+  const at = new Date("2026-12-16T10:00:00Z");
+  const started = (index: number) => ({ mapIterationStartedEventDetails: { name: "M", index } });
+  const entered = (name: string) => ({ stateEnteredEventDetails: { name } });
+  const exited = (name: string, output = "{}") => ({ stateExitedEventDetails: { name, output } });
+  const history = (rows: [number, number, string, object?][]) =>
+    rows.map(([id, previousEventId, type, details]) => ({
+      id,
+      previousEventId,
+      type,
+      timestamp: at,
+      ...details,
+    })) as Parameters<typeof buildSteps>[0];
+  const flat = (rows: StepRow[]): StepRow[] => rows.flatMap((row) => [row, ...flat(row.children)]);
+  const summary = (rows: StepRow[]) =>
+    flat(rows).map(({ name, status, error }) => [name, status, error]);
+
+  const CAUGHT = '{"Error":"Boom","Cause":"why"}';
+  const parallel = (output: string) =>
+    history([
+      [2, 0, "ParallelStateEntered", entered("P")],
+      [3, 2, "ParallelStateStarted"],
+      [4, 3, "FailStateEntered", entered("F")],
+      [5, 3, "PassStateEntered", entered("Ok")],
+      [6, 5, "PassStateExited", exited("Ok")],
+      [7, 4, "ParallelStateFailed"],
+      [8, 7, "ParallelStateExited", exited("P", output)],
+      [9, 8, "PassStateEntered", entered("Done")],
+      [10, 9, "PassStateExited", exited("Done")],
+      [11, 10, "ExecutionSucceeded"],
+    ]);
+
+  it.each([
+    ["in the output", CAUGHT],
+    ["under its ResultPath", `{"orderId":1,"error":${CAUGHT}}`],
+  ])("shows a caught Parallel as caught, with the error %s", (_where, output) => {
+    expect(summary(buildSteps(parallel(output), "SUCCEEDED"))).toEqual([
+      ["P", "caught", "Boom"],
+      ["Branch: F", "failed", "Boom"],
+      ["F", "failed", "Boom"],
+      ["Branch: Ok", "succeeded", undefined],
+      ["Ok", "succeeded", undefined],
+      ["Done", "succeeded", undefined],
+    ]);
+  });
+
+  it("still says it failed when the error isn't in the output", () => {
+    expect(summary(buildSteps(parallel("{}"), "SUCCEEDED")).slice(0, 3)).toEqual([
+      ["P", "caught", undefined],
+      ["Branch: F", "failed", undefined],
+      ["F", "failed", undefined],
+    ]);
+  });
+
+  it("blames only the failing step of a Map, not the iterations it stopped", () => {
+    const events = history([
+      [2, 0, "MapStateEntered", entered("M")],
+      [3, 2, "MapStateStarted"],
+      [4, 3, "MapIterationStarted", started(0)],
+      [5, 4, "WaitStateEntered", entered("Good")],
+      [8, 3, "MapIterationStarted", started(1)],
+      [14, 8, "FailStateEntered", entered("Bad")],
+      [9, 3, "MapIterationStarted", started(2)],
+      [15, 9, "WaitStateEntered", entered("Good")],
+      [16, 14, "MapIterationAborted"],
+      [17, 14, "WaitStateAborted"],
+      [20, 14, "MapIterationFailed"],
+      [21, 14, "MapStateFailed"],
+      [22, 21, "ExecutionFailed", { executionFailedEventDetails: { error: "Boom", cause: "why" } }],
+    ]);
+
+    expect(summary(buildSteps(events, "FAILED"))).toEqual([
+      ["M", "failed", "Boom"],
+      ["Iteration #0", "aborted", undefined],
+      ["Good", "aborted", undefined],
+      ["Iteration #1", "failed", "Boom"],
+      ["Bad", "failed", "Boom"],
+      ["Iteration #2", "aborted", undefined],
+      ["Good", "aborted", undefined],
+    ]);
+  });
+});

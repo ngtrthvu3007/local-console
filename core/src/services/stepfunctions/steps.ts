@@ -1,7 +1,8 @@
 import type { HistoryEvent } from "@aws-sdk/client-sfn";
+import { z } from "zod";
 import { MILLISECONDS_PER_SECOND, NOT_AVAILABLE } from "#shared/constants.ts";
 import { formatDuration } from "#shared/utils/format.ts";
-import { STEP_STATUS_OF_EXECUTION, type StepStatus } from "./constants.ts";
+import { RUNNING_STATUS, STEP_STATUS_OF_EXECUTION, type StepStatus } from "./constants.ts";
 import { taskResourceOf, type TaskResource } from "./taskResource.ts";
 
 export interface StepRow {
@@ -36,11 +37,10 @@ const SECONDS_ONLY_LIMIT_MS = 10 * MILLISECONDS_PER_SECOND;
 const ENTERED_EVENT = /^(.+)StateEntered$/;
 const EXITED_EVENT = /^(.+)StateExited$/;
 
-const ITERATION_SETTLED_EVENTS = new Set([
-  "MapIterationSucceeded",
-  "MapIterationFailed",
-  "MapIterationAborted",
-]);
+const ITERATION_SETTLED_EVENTS = new Set(["MapIterationSucceeded", "MapIterationFailed"]);
+
+/** A branch or iteration failed: the state ends here, and its Catch (if any) takes over. */
+const CONTAINER_FAILED_EVENT = /^(Parallel|Map)StateFailed$/;
 
 const TASK_SUCCESS_EVENTS = new Set([
   "TaskSucceeded",
@@ -52,6 +52,10 @@ interface Failure {
   error?: string;
   cause?: string;
 }
+
+const caughtErrorSchema = z
+  .object({ Error: z.string().optional(), Cause: z.string().optional() })
+  .catch({});
 
 // A failed attempt of a Task step. Retries produce several; the last one decides Succeeded
 // or Caught error
@@ -72,6 +76,7 @@ interface Node {
   enteredAt?: Date;
   exited: boolean;
   settled: boolean;
+  hasFailed: boolean; // a Parallel / Map that a branch or iteration brought down
   failure?: Failure;
   branches: number;
   order: number; // Map iteration index; Floci emits iterations out of order
@@ -99,6 +104,7 @@ function newNode(
     isState,
     exited: false,
     settled: false,
+    hasFailed: false,
     branches: 0,
     order: 0,
   };
@@ -109,12 +115,49 @@ function newNode(
 
 // The exiting step is usually the previous event's current step. For Parallel / Map the previous event sits
 // inside a branch / iteration, so walk up the grouping rows
-function openStateNamed(context: Context, name?: string): Node | undefined {
+function openState(context: Context, isWanted: (row: StepRow) => boolean): Node | undefined {
   for (let node = context.current ?? context.parent; node; node = node.parent) {
-    if (node.isState && !node.exited && node.row.name === name) return node;
+    if (node.isState && !node.exited && isWanted(node.row)) return node;
   }
 
   return undefined;
+}
+
+/** A container's failure carries no error; Catch puts it in the output, whole or under its ResultPath. */
+function caughtFailureOf(output = ""): Failure | undefined {
+  try {
+    const parsed: unknown = JSON.parse(output);
+    const found = caughtErrorSchema
+      .array()
+      .parse([parsed, ...Object.values(Object(parsed))])
+      .find(({ Error: error }) => error);
+    return found && { error: found.Error, cause: found.Cause };
+  } catch {
+    return undefined;
+  }
+}
+
+const isInside = (node: Node, container: Node): boolean =>
+  node.parent === container || (node.parent !== undefined && isInside(node.parent, container));
+
+const isStopped = (node: Node): boolean =>
+  node.parent !== undefined &&
+  (node.parent.exited || node.parent.hasFailed || isStopped(node.parent));
+
+/** FailStateEntered has no error, so every open Fail state gets it; without one, the last open step does. */
+function blame(states: readonly Node[], failure: Failure) {
+  const open = states.filter((node) => !node.exited);
+  const failing = open.filter((node) => node.row.type === FAIL_STATE_TYPE);
+  for (const node of failing) node.failure ??= failure;
+
+  const last = open.at(-1);
+  if (last && !failing.length && !open.some((node) => node.failure)) last.failure = failure;
+}
+
+/** A step its container or the execution left behind: only the one that failed is "failed". */
+function openStatusOf(node: Node, executionStatus: string): StepStatus {
+  const status = isStopped(node) ? "failed" : STEP_STATUS_OF_EXECUTION[executionStatus];
+  return status === "failed" && !node.failure ? "aborted" : (status ?? "running");
 }
 
 // `executionStatus` tells whether unexited steps are still running or stopped with the execution
@@ -130,6 +173,7 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
     const type = event.type ?? "";
     const entered = ENTERED_EVENT.exec(type);
     const exited = EXITED_EVENT.exec(type);
+    const failedContainer = CONTAINER_FAILED_EVENT.exec(type)?.[1];
 
     if (entered) {
       const details = event.stateEnteredEventDetails;
@@ -174,7 +218,7 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
       context = { parent, current: node };
     } else if (exited) {
       const details = event.stateExitedEventDetails;
-      const node = openStateNamed(previous, details?.name);
+      const node = openState(previous, ({ name }) => name === details?.name);
 
       if (node) {
         node.exited = true;
@@ -183,6 +227,14 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
 
         if (node.enteredAt && event.timestamp) {
           node.row.durationMs = event.timestamp.getTime() - node.enteredAt.getTime();
+        }
+
+        if (node.hasFailed) {
+          node.failure = caughtFailureOf(details?.output) ?? {};
+          blame(
+            states.filter((state) => isInside(state, node)),
+            node.failure,
+          );
         }
       }
 
@@ -216,6 +268,12 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
         // Iteration events carry no error / cause, only whether the iteration failed
         iteration.failure = type === "MapIterationSucceeded" ? undefined : {};
       }
+    } else if (failedContainer) {
+      const container = openState(previous, (row) => row.type === failedContainer);
+      if (container) {
+        container.hasFailed = true;
+        context = { parent: container.parent, current: container };
+      }
     } else if (event.taskScheduledEventDetails || event.lambdaFunctionScheduledEventDetails) {
       if (previous.current) {
         previous.current.row.resource = taskResourceOf(event);
@@ -238,15 +296,7 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
     if (event.id !== undefined) contexts.set(event.id, context);
   }
 
-  // The execution error goes to the last unexited step and every unexited Fail state (FailStateEntered has no error / cause)
-  if (executionFailure) {
-    const open = states.filter((node) => !node.exited && !node.failure);
-    const stalled = open[open.length - 1];
-
-    for (const node of open) {
-      if (node === stalled || node.row.type === FAIL_STATE_TYPE) node.failure = executionFailure;
-    }
-  }
+  if (executionFailure) blame(states, executionFailure);
 
   // Children before parents: a Parallel branch settles once every step in it does
   for (const node of [...nodes].reverse()) {
@@ -260,19 +310,19 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
 
     // Iteration / branch events carry no error, nor do grouping rows stopped midway: take the first
     // failed child's
-    const failedWithoutReason = !node.isState && node.failure && !node.failure.error;
-    const stoppedContainer =
-      !node.settled && !node.failure && node.kids.length > 0 && executionStatus !== "RUNNING";
+    const hasStopped = isStopped(node) || node.hasFailed || executionStatus !== RUNNING_STATUS;
+    const needsReason = node.failure ? !node.failure.error : !node.settled && hasStopped;
 
-    if (failedWithoutReason || stoppedContainer) {
-      const failedKid = node.kids.find((kid) => kid.row.error);
+    if (needsReason) {
+      const failedKids = node.kids.filter((kid) => kid.row.status === "failed");
+      const failedKid = failedKids.find((kid) => kid.row.error) ?? failedKids[0];
       if (failedKid) node.failure = { error: failedKid.row.error, cause: failedKid.row.cause };
     }
 
     node.row.error = node.failure?.error;
     node.row.cause = node.failure?.cause;
 
-    if (!node.settled) node.row.status = STEP_STATUS_OF_EXECUTION[executionStatus] ?? "running";
+    if (!node.settled) node.row.status = openStatusOf(node, executionStatus);
     else if (!node.failure) node.row.status = "succeeded";
     else node.row.status = node.isState ? "caught" : "failed";
   }

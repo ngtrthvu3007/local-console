@@ -6,11 +6,13 @@ import {
   LOCK_KEY_SUFFIX,
   NO_STATE_MESSAGE,
   type ResourceRow,
+  type StateDetail,
   type StateLock,
   STATE_KEY_SUFFIX,
   TERRAFORM_SERVICE_ID,
   terraformRoutes,
 } from "@localconsole/core/terraform";
+import { errorMessage } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import { pageShape, required, requiredUnlessList } from "../input.ts";
 import { ok, page } from "../result.ts";
@@ -18,7 +20,7 @@ import { defineTool, DESTROYS, READ_ONLY, type ToolContext, type ToolGroup } fro
 
 const RESOURCES_METHOD = "resources";
 const MANAGED_MODE = "managed";
-const WRONG_KEY_MESSAGE = `Send the state key, like app/terraform${STATE_KEY_SUFFIX}, not the ${LOCK_KEY_SUFFIX} key.`;
+const WRONG_KEY_MESSAGE = `Send the state key, which ends with ${STATE_KEY_SUFFIX}, like app/terraform${STATE_KEY_SUFFIX}.`;
 const otherRegionsHint = (region: string) =>
   `Resources in other regions have no consoleUrl: this server uses ${region}. Switch region in the console to open them.`;
 
@@ -55,6 +57,22 @@ const resourceRow = (context: ToolContext) => (row: ResourceRow) => ({
       consoleUrl: context.consoleUrl(row.href),
     }),
 });
+
+/** A broken state can still be locked, and its lock ID is what terraform_force_unlock needs. */
+async function stateOrLock(
+  { services }: ToolContext,
+  bucket: string,
+  key: string,
+): Promise<Partial<StateDetail> & { stateError?: string }> {
+  try {
+    return await services.terraform.getState(bucket, key);
+  } catch (error) {
+    const lock = await services.terraform.getLock(bucket, key).catch(() => undefined);
+    if (!lock) throw error;
+
+    return { lock, stateError: errorMessage(error) };
+  }
+}
 
 const readState = defineTool({
   name: "terraform_read_state",
@@ -100,10 +118,14 @@ const readState = defineTool({
     const name = required(bucket, "bucket");
     const path = required(key, "key");
     const url = stateUrl(context, name, path);
-    const { state, lock, lockError, workspace } = await terraform.getState(name, path);
+    const { state, lock, lockError, workspace, stateError } = await stateOrLock(
+      context,
+      name,
+      path,
+    );
 
     if (method === RESOURCES_METHOD) {
-      if (!state) throw new Error(NO_STATE_MESSAGE);
+      if (!state) throw new Error(stateError ?? NO_STATE_MESSAGE);
       if (state.encrypted) throw new Error(ENCRYPTED_STATE_MESSAGE);
       const { items, ...rest } = page(state.resources, limit, nextToken);
       const rows = items.map(resourceRow(context));
@@ -122,7 +144,7 @@ const readState = defineTool({
         bucket: name,
         key: path,
         workspace,
-        ...(!state && { noState: true }),
+        ...(!state && (stateError ? { stateError } : { noState: true })),
         ...(state?.encrypted && { encrypted: true }),
         ...(state &&
           !state.encrypted && {

@@ -145,7 +145,7 @@ export const publishSchema = ({ fifo, contentBasedDedup }: PublishTarget) =>
         addIssue("dedupId", "Enter a deduplication ID, or turn on content-based deduplication.");
     });
 
-export type PublishForm = z.input<ReturnType<typeof publishSchema>>;
+type PublishForm = z.input<ReturnType<typeof publishSchema>>;
 
 export const PUBLISH_DEFAULTS = {
   subject: "",

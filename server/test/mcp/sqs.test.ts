@@ -96,6 +96,12 @@ describe("SQS tools", () => {
     ]);
   });
 
+  it("refuses a queue that method list would ignore", () => {
+    expect(messagesOf("sqs_read_queue", { method: "list", queue: "q" })).toEqual([
+      "Method list doesn't use queue: use another method.",
+    ]);
+  });
+
   it("needs something to change on update", () => {
     expect(messagesOf("sqs_update_queue", { queue: "q" })).toEqual([
       "Send settings, deadLetter or both.",

@@ -101,7 +101,7 @@ describe("SES tools", () => {
         eventTypes: ["SEND"],
         arn: TOPIC_ARN,
       }),
-    ).toMatchObject({ configurationSet: "s", name: "d", arn: TOPIC_ARN, kind: "sns" });
+    ).toMatchObject({ configurationSet: "s", eventDestination: "d", target: TOPIC_ARN });
 
     expect(advertised("ses_read_identity")).not.toContain('"name"');
     expect(advertised("ses_create_identity")).not.toContain('"email"');
@@ -144,6 +144,88 @@ describe("SES tools", () => {
       },
     );
     expect(addEventDestination.mock.calls[0][0].input.arn).toBe(BUS_ARN);
+  });
+
+  describe("editing an event destination", () => {
+    const edit = async (current: object, input: object) => {
+      const updateEventDestination = vi.fn();
+      const result = await run(
+        "ses_put_event_destination",
+        { configurationSet: "s", eventDestination: "d", ...input },
+        {
+          ses: {
+            listEventDestinations: async () => [{ Name: "d", ...current }],
+            updateEventDestination,
+          },
+          sns: { getTopic: async () => ({ arn: TOPIC_ARN }) },
+        },
+      );
+      return { result, saved: updateEventDestination.mock.calls.map(([change]) => change.input) };
+    };
+    const topic = {
+      Enabled: false,
+      MatchingEventTypes: ["SEND", "REJECT"],
+      SnsDestination: { TopicArn: "arn:aws:sns:us-east-1:000000000000:old" },
+    };
+    const cloudWatch = {
+      Enabled: true,
+      MatchingEventTypes: ["SEND"],
+      CloudWatchDestination: { DimensionConfigurations: [{ DimensionName: "app" }] },
+    };
+
+    it("keeps what isn't sent", async () => {
+      expect((await edit(topic, { eventTypes: ["BOUNCE"] })).saved).toEqual([
+        { ...topic, MatchingEventTypes: ["BOUNCE"] },
+      ]);
+      expect((await edit(topic, { target: "mail-events" })).saved).toEqual([
+        { ...topic, SnsDestination: { TopicArn: TOPIC_ARN } },
+      ]);
+      expect((await edit(cloudWatch, { enabled: false })).saved).toEqual([
+        { ...cloudWatch, Enabled: false },
+      ]);
+    });
+
+    it("takes back the event types it returned, but no new one Floci never sends", async () => {
+      const { result, saved } = await edit(topic, { eventTypes: ["SEND", "REJECT"] });
+      expect(saved).toHaveLength(1);
+      expect(result.structuredContent?.eventDestinations).toEqual([
+        {
+          eventDestination: "d",
+          enabled: false,
+          eventTypes: ["SEND", "REJECT"],
+          kind: "sns",
+          target: topic.SnsDestination.TopicArn,
+        },
+      ]);
+
+      const refused = await edit(topic, { eventTypes: ["OPEN"] });
+      expect(refused.result.content[0].text).toContain("Floci never sends OPEN events");
+      expect(refused.saved).toEqual([]);
+    });
+
+    it("doesn't replace a CloudWatch target", async () => {
+      const { result, saved } = await edit(cloudWatch, { target: "mail-events" });
+      expect(result.content[0].text).toContain("only its eventTypes and enabled can change");
+      expect(saved).toEqual([]);
+    });
+  });
+
+  it("warns that an identity still uses a deleted configuration set", async () => {
+    const { structuredContent } = await run(
+      "ses_delete_configuration_set",
+      { configurationSets: ["used", "free"] },
+      {
+        ses: {
+          listIdentities: async () => [{ IdentityName: "a@b.co" }, { IdentityName: "c@d.co" }],
+          getIdentityConfigurationSet: async (name: string) => (name === "a@b.co" ? "used" : ""),
+          deleteConfigurationSets: async () => ({ count: 2, failures: [] }),
+          listConfigurationSets: async () => [],
+        },
+      },
+    );
+    expect(structuredContent?.warnings).toEqual([
+      expect.stringContaining("a@b.co still uses used, so its emails fail."),
+    ]);
   });
 
   describe("ses_delete_email", () => {
