@@ -1,5 +1,6 @@
 import { APIGATEWAY_SERVICE_ID } from "@localconsole/core/apigateway";
 import { CLOUDFORMATION_SERVICE_ID } from "@localconsole/core/cloudformation";
+import { CLOUDFRONT_SERVICE_ID } from "@localconsole/core/cloudfront";
 import { COGNITO_SERVICE_ID } from "@localconsole/core/cognito";
 import { DOCDB_SERVICE_ID } from "@localconsole/core/docdb";
 import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
@@ -63,6 +64,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [COGNITO_SERVICE_ID]: "cognito-idp",
   [ECS_SERVICE_ID]: "ecs",
   [ELASTICACHE_SERVICE_ID]: "elasticache",
+  [CLOUDFRONT_SERVICE_ID]: "cloudfront",
 };
 
 /** Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that. */

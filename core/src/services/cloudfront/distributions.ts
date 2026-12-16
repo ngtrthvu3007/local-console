@@ -342,11 +342,12 @@ export const defaultOriginId = (
 ) => (type === ORIGIN_TYPES.s3 ? (bucket ? s3OriginDomain(bucket, region) : "") : domain);
 
 /** A new protocol sent without a port takes that protocol's port, as the form does while the port is untouched. */
-export const withProtocolPort = (form: OriginForm, sent: Partial<OriginForm>): OriginForm => ({
-  ...form,
-  ...sent,
-  ...(sent.protocol && sent.port === undefined && { port: String(ORIGIN_PORTS[sent.protocol]) }),
-});
+export function withProtocolPort(form: OriginForm, sent: Partial<OriginForm>): OriginForm {
+  const next = { ...form, ...sent };
+  const keepsPort = sent.port !== undefined || next.protocol === form.protocol;
+
+  return keepsPort ? next : { ...next, port: String(ORIGIN_PORTS[next.protocol]) };
+}
 
 export const hasFunctions = (behavior: CacheBehavior) =>
   Boolean(behavior.FunctionAssociations?.Quantity || behavior.LambdaFunctionAssociations?.Quantity);

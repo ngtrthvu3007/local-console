@@ -723,6 +723,11 @@ describe("defaultOriginId / withProtocolPort", () => {
     );
     expect(withProtocolPort(form, { path: "/v2" })).toEqual({ ...form, path: "/v2" });
   });
+
+  it("keeps a custom port when the current protocol is sent again", () => {
+    const form = { ...originFormOf(apiOrigin), port: "8443" };
+    expect(withProtocolPort(form, { protocol: ORIGIN_PROTOCOLS.https }).port).toBe("8443");
+  });
 });
 
 describe("hasFunctions / behaviorPolicyNames", () => {

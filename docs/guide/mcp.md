@@ -44,12 +44,12 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                             |
-| ---------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `ecs`, `elasticache`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                        |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                  |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                               |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                                           |
+| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `ecs`, `elasticache`, `cloudfront`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                                      |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                                |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                                             |
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
@@ -421,6 +421,22 @@ Not on by default: add `ecs` to `services`, or use `services=all`. Tasks run on 
 | `elasticache_flush_database` |           | Delete every key in database 0.                                                                                             |
 
 Not on by default: add `elasticache` to `services`, or use `services=all`. Values you read enter your assistant's context. Keys can't be read or changed in clusters with cluster mode on, AUTH or TLS, nor in Memcached clusters. A cache created again after a reset can get a new port, so read the cluster again for its connection string.
+
+### CloudFront (`cloudfront`)
+
+| Tool                             | Read only | What it does                                                                                                                       |
+| -------------------------------- | :-------: | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `cloudfront_read_distribution`   |    ✅     | List distributions with their local URL, get one with its settings, error pages, origins and behaviors, or list its invalidations. |
+| `cloudfront_create_distribution` |           | Create a distribution in front of a bucket, optionally for a single-page app, and get its local URL.                               |
+| `cloudfront_update_distribution` |           | Change the description, default root object or single-page app setting, enable or disable.                                         |
+| `cloudfront_delete_distribution` |           | Delete a disabled distribution.                                                                                                    |
+| `cloudfront_put_origin`          |           | Create an origin (a bucket in Floci or a custom host), or edit one: fields you leave out keep their value.                         |
+| `cloudfront_delete_origin`       |           | Delete an origin no behavior uses.                                                                                                 |
+| `cloudfront_put_behavior`        |           | Send a path pattern to an origin: create a behavior, or edit, rename or move one up or down.                                       |
+| `cloudfront_delete_behavior`     |           | Delete a behavior, except the default one.                                                                                         |
+| `cloudfront_create_invalidation` |           | Invalidate paths, by default every file.                                                                                           |
+
+Not on by default: add `cloudfront` to `services`, or use `services=all`. Open a distribution at its local URL, not at the `*.cloudfront.net` domain; a disabled one answers 404 there. Floci doesn't cache and doesn't run CloudFront Functions or Lambda@Edge. An origin on your machine needs `FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS` ([Configuration](./configuration#cloudfront-origins-on-your-machine)).
 
 ## Good to know
 
