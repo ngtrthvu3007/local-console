@@ -60,7 +60,7 @@ export async function graphqlRequest({
   return { url, headers: { ...base, ...(await signedHeaders(endpoint, auth.region, body)) } };
 }
 
-export interface GraphqlRun extends Pick<RequestInput, "proxyBase" | "flociInternalUrl" | "auth"> {
+interface GraphqlRun extends Pick<RequestInput, "proxyBase" | "flociInternalUrl" | "auth"> {
   api: Pick<GraphqlApi, "uris">;
   query: string;
   variables?: Record<string, unknown>;

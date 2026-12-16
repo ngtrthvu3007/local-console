@@ -592,7 +592,7 @@ const putResolver = defineTool({
     kind: resolverSchema.shape.kind.optional(),
     dataSource: dataSourceName.optional().describe("For kind UNIT: data source name."),
     functionIds: z
-      .array(z.string())
+      .array(functionId)
       .optional()
       .describe("For kind PIPELINE: function IDs in the order they run. Replaces the whole list."),
     ...codeFields,

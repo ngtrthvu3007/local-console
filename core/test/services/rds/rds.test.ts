@@ -1,3 +1,4 @@
+import type { RDSClient } from "@aws-sdk/client-rds";
 import { describe, expect, it } from "vitest";
 import {
   DATABASE_ACTIONS,
@@ -22,6 +23,7 @@ import {
   statusLabel,
 } from "#services/rds/databases.ts";
 import { createDatabaseSchema, type CreateDatabaseForm } from "#services/rds/schemas.ts";
+import { getDatabase } from "#services/rds/operations/databases.ts";
 import { rdsRoutes } from "#services/rds/paths.ts";
 
 const VALID: CreateDatabaseForm = {
@@ -249,5 +251,17 @@ describe("databases", () => {
 
   it("builds the database link", () => {
     expect(rdsRoutes.database("app-db")).toBe("/rds/databases/app-db");
+  });
+});
+
+describe("getDatabase", () => {
+  it("doesn't find an instance of a DocumentDB cluster, which RDS lists too", async () => {
+    const rds = (Engine: string) =>
+      ({
+        send: async () => ({ DBInstances: [{ DBInstanceIdentifier: "a", Engine }] }),
+      }) as unknown as RDSClient;
+
+    expect(await getDatabase(rds("docdb"), "a")).toBeNull();
+    expect(await getDatabase(rds("postgres"), "a")).toMatchObject({ Engine: "postgres" });
   });
 });

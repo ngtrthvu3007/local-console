@@ -11,7 +11,7 @@ import {
   type S3Client,
   type HeadObjectOutput,
 } from "@aws-sdk/client-s3";
-import { isBadRequestError, isNotFoundError } from "#shared/aws/errors.ts";
+import { isBadRequestError, isNotFoundError, undefinedWhenMissing } from "#shared/aws/errors.ts";
 import type { KeyValue } from "#shared/types/keyValue.ts";
 import { SSE_KMS_ALGORITHM } from "#services/s3/constants.ts";
 import { copySource, fromS3TagSet, toS3TagSet } from "#services/s3/helpers.ts";
@@ -123,12 +123,11 @@ export async function headForCopy(
   key: string,
   versionId?: string,
 ): Promise<HeadObjectOutput> {
-  try {
-    return await headObject(s3, bucket, key, versionId);
-  } catch (error) {
-    if (isNotFoundError(error) || isBadRequestError(error)) return {};
-    throw error;
-  }
+  const head = await undefinedWhenMissing(
+    () => headObject(s3, bucket, key, versionId),
+    (error) => isNotFoundError(error) || isBadRequestError(error),
+  );
+  return head ?? {};
 }
 
 /** S3 can't edit metadata in place: copy the object onto itself. REPLACE drops every header the request leaves out. */

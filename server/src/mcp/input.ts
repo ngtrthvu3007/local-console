@@ -37,7 +37,7 @@ export const nameOf = (what: string) => z.string().trim().min(1, `Enter a ${what
 
 /** Object or JSON text: core takes the same text the form would send. */
 export const jsonInput = z
-  .union([z.string(), z.record(z.string(), z.unknown())])
+  .union([z.string(), z.record(z.string(), z.unknown())], "Send text or a JSON object.")
   .transform((value) => (typeof value === "string" ? value : JSON.stringify(value)));
 
 export const sentFields = <T extends object>(changes: T): Partial<T> =>
@@ -45,16 +45,20 @@ export const sentFields = <T extends object>(changes: T): Partial<T> =>
     Object.entries(changes).filter(([, value]) => value !== undefined),
   ) as Partial<T>;
 
-// Read tools are grouped by method: every method except list needs an identifier
+/** Read tools are grouped by method. list returns everything, so an identifier sent with it would be dropped. */
 export const requiredUnlessList =
   (key: string) =>
   (values: { method: string } & Record<string, unknown>, context: z.RefinementCtx) => {
-    if (values.method !== LIST_METHOD && !values[key])
-      context.addIssue({
-        code: "custom",
-        path: [key],
-        message: `Enter ${key} for method "${values.method}".`,
-      });
+    const isList = values.method === LIST_METHOD;
+    if (isList !== Boolean(values[key])) return;
+
+    context.addIssue({
+      code: "custom",
+      path: [key],
+      message: isList
+        ? `Method ${LIST_METHOD} doesn't use ${key}: use another method.`
+        : `Enter ${key} for method "${values.method}".`,
+    });
   };
 
 export function required<T>(value: T | undefined, name: string): T {

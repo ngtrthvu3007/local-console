@@ -161,7 +161,7 @@ export const getPolicy = (lambda: LambdaClient, name: string) =>
     "",
   );
 
-export interface AddPermissionInput {
+interface AddPermissionInput {
   functionArn: string;
   statementId: string;
   sourceArn: string;

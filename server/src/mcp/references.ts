@@ -4,7 +4,12 @@ import {
   type AddableTargetKind,
 } from "@localconsole/core/eventbridge";
 import { AWS_ALIAS_PREFIX } from "@localconsole/core/kms";
-import { ARN_SEPARATOR, isArnOrQualified, isNotFoundError } from "@localconsole/core/shared";
+import {
+  ARN_SEPARATOR,
+  isArnOrQualified,
+  isNotFoundError,
+  undefinedWhenMissing,
+} from "@localconsole/core/shared";
 import { queueNameOfUrl } from "@localconsole/core/sqs";
 import { ARN_PREFIX } from "./constants.ts";
 import { required } from "./input.ts";
@@ -58,12 +63,10 @@ async function named<T>(
 ): Promise<T> {
   if (isArn(ref) && targetKindOfArn(ref) !== kind) throw notFound(kind, ref);
 
-  let resource: T | null | undefined;
-  try {
-    resource = await get(isArn(ref) ? nameOfArn(kind, ref) : ref);
-  } catch (error) {
-    if (!isNotFoundError(error) && !MISSING_ERROR_NAME.test((error as Error).name)) throw error;
-  }
+  const resource = await undefinedWhenMissing(
+    () => get(isArn(ref) ? nameOfArn(kind, ref) : ref),
+    (error) => isNotFoundError(error) || MISSING_ERROR_NAME.test((error as Error).name),
+  );
 
   if (!resource || (isArn(ref) && !isArnOrQualified(ref, arnOf(resource) ?? "")))
     throw notFound(kind, ref);
@@ -109,14 +112,16 @@ export const busNamed = ({ eventbridge }: Services, ref: string) =>
     ({ arn }) => arn,
   );
 
+export const stateMachineNamed = ({ stepfunctions }: Services, ref: string) =>
+  named("stepfunctions", ref, stepfunctions.getStateMachine, ({ arn }) => arn);
+
 const ARN_OF: Record<AddableTargetKind, (services: Services, ref: string) => Promise<string>> = {
   sqs: async (services, ref) => (await queueNamed(services, ref)).arn,
   sns: async (services, ref) => (await topicNamed(services, ref)).arn,
   lambda: async (services, ref) =>
     required((await functionNamed(services, ref)).Configuration?.FunctionArn, "function"),
   eventbus: async (services, ref) => (await busNamed(services, ref)).arn,
-  stepfunctions: async ({ stepfunctions }, ref) =>
-    (await named("stepfunctions", ref, stepfunctions.getStateMachine, ({ arn }) => arn)).arn,
+  stepfunctions: async (services, ref) => (await stateMachineNamed(services, ref)).arn,
   ecs: async ({ ecs }, ref) =>
     required(
       (await named("ecs", ref, ecs.getCluster, ({ clusterArn }) => clusterArn)).clusterArn,

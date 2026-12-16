@@ -4711,7 +4711,7 @@ describe("Amazon MQ", () => {
   beforeAll(async () => {
     const created = await mq("create_broker");
     expect(created).toMatchObject({ name });
-    expect(await failing("read_queue")).toBe(`Broker ${created.broker} is not running`);
+    expect(await failing("read_queue")).toContain(`Broker ${created.broker} is not running`);
     await waitFor("broker to run", async () => {
       const { state } = await readBroker();
       return state === "RUNNING" ? state : undefined;

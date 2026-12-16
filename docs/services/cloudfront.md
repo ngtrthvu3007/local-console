@@ -7,6 +7,8 @@ description: "Local Amazon CloudFront console for Floci. Put a distribution in f
 
 Put a distribution in front of an S3 bucket or your local API and open it at a local URL. Handy when you want to test a static site, a single-page app or path-based routing before you deploy.
 
+![Behaviors of a CloudFront distribution](/images/cloudfront.png)
+
 ## Features
 
 ### Distributions

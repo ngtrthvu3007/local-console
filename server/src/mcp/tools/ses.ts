@@ -1,4 +1,9 @@
-import type { IdentityInfo as IdentityInfoSummary } from "@aws-sdk/client-sesv2";
+import {
+  type EventDestination,
+  type EventDestinationDefinition,
+  EventType,
+  type IdentityInfo as IdentityInfoSummary,
+} from "@aws-sdk/client-sesv2";
 import { z } from "zod";
 import {
   ADD_DESTINATION_DEFAULTS,
@@ -6,6 +11,7 @@ import {
   addEmailSchema,
   createConfigurationSetSchema,
   type Email,
+  EVENT_TYPE_LABELS,
   matchesSearch,
   needsMimeFields,
   SEARCH_PARAMS,
@@ -13,6 +19,8 @@ import {
   sesRoutes,
   type SesService,
   setConfigurationSetSchema,
+  toDefinition,
+  toInput,
   withMimeFields,
 } from "@localconsole/core/ses";
 import { withQuery } from "@localconsole/core/shared";
@@ -23,10 +31,12 @@ import {
   renamedFormInput,
   required,
   requiredUnlessList,
+  sentFields,
   withAliases,
   withoutEmpty,
 } from "../input.ts";
 import { toArn } from "../references.ts";
+import type { Services } from "../services.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -174,8 +184,18 @@ const readTemplate = defineTool({
   annotations: READ_ONLY,
   handler: async ({ method, template: name, limit, nextToken }, context) => {
     const { ses } = context.services;
-    if (method === LIST_METHOD)
-      return ok(page(await ses.listTemplates(), limit, nextToken), templateUrl(context));
+    if (method === LIST_METHOD) {
+      const { items, ...rest } = page(await ses.listTemplates(), limit, nextToken);
+      return ok(
+        {
+          ...rest,
+          items: items.map(({ TemplateName, CreatedTimestamp }) =>
+            withoutEmpty({ name: TemplateName, createdAt: CreatedTimestamp }),
+          ),
+        },
+        templateUrl(context),
+      );
+    }
 
     const { Html, Text, Subject } = await ses.getTemplate(required(name, "template"));
     return ok(
@@ -189,6 +209,26 @@ const readTemplate = defineTool({
     );
   },
 });
+
+const eventDestinationView = ({
+  Name,
+  Enabled,
+  MatchingEventTypes,
+  SnsDestination,
+  EventBridgeDestination,
+  ...other
+}: EventDestination) =>
+  withoutEmpty({
+    eventDestination: Name,
+    enabled: Enabled,
+    eventTypes: MatchingEventTypes,
+    kind: SnsDestination ? "sns" : EventBridgeDestination && "eventbus",
+    target: SnsDestination?.TopicArn ?? EventBridgeDestination?.EventBusArn,
+    ...other,
+  });
+
+const eventDestinationsOf = async ({ services }: ToolContext, set: string) =>
+  (await services.ses.listEventDestinations(set)).map(eventDestinationView);
 
 const readConfigurationSet = defineTool({
   name: "ses_read_configuration_set",
@@ -213,7 +253,7 @@ const readConfigurationSet = defineTool({
     const { ses } = context.services;
     const withDestinations = async (set: string) => ({
       name: set,
-      eventDestinations: await ses.listEventDestinations(set),
+      eventDestinations: await eventDestinationsOf(context, set),
     });
 
     if (method === GET_METHOD)
@@ -333,39 +373,105 @@ const createConfigurationSet = defineTool({
   },
 });
 
+const destinationFields = {
+  eventTypes: z
+    .array(z.enum(EventType))
+    .min(1, "Choose at least one event type.")
+    .optional()
+    .describe('Events to send, e.g. ["SEND","BOUNCE"]. The list replaces the current one.'),
+  kind: addDestinationSchema.shape.kind
+    .optional()
+    .describe(`Default for a new one: ${ADD_DESTINATION_DEFAULTS.kind}.`),
+  target: z
+    .string()
+    .trim()
+    .min(1, "Enter a target.")
+    .optional()
+    .describe("Name or ARN: the SNS topic for kind sns, the event bus (default) for eventbus."),
+  enabled: z.boolean().optional().describe("Default for a new one: true."),
+};
+
+type DestinationChanges = z.output<z.ZodObject<typeof destinationFields>>;
+
+/** Update overwrites the whole destination, so keep what wasn't sent, also a target these tools can't set. */
+async function editedDestination(
+  services: Services,
+  { Name, ...current }: EventDestination,
+  { kind, target, eventTypes, enabled }: DestinationChanges,
+): Promise<EventDestinationDefinition> {
+  const known = toInput({ Name, ...current });
+  const changesTarget = kind !== undefined || target !== undefined;
+  if (changesTarget && !known)
+    throw new Error(
+      `${Name} sends to a target these tools can't set, like CloudWatch: only its eventTypes and enabled can change.`,
+    );
+  if (kind && kind !== known?.kind) required(target, "target");
+
+  const kept = {
+    ...current,
+    Enabled: enabled ?? current.Enabled,
+    MatchingEventTypes: eventTypes ?? current.MatchingEventTypes,
+  };
+  if (!target || !known) return kept;
+
+  const newKind = kind ?? known.kind;
+  return toDefinition({
+    kind: newKind,
+    arn: await toArn(services, newKind, target),
+    eventTypes: kept.MatchingEventTypes ?? [],
+    enabled: Boolean(kept.Enabled),
+  });
+}
+
 const putEventDestination = defineTool({
   name: "ses_put_event_destination",
   description:
-    "Creates or replaces an event destination of an SES configuration set: an SNS topic (kind sns) or the default event bus (kind eventbus) that receives the chosen event types. target is its name or ARN. Floci sends Delivery and Bounce events only for mail to success@ and bounce@simulator.amazonses.com.",
+    "Creates an event destination of an SES configuration set, or edits it when it exists: fields not sent stay as they are. It sends the chosen event types to an SNS topic (kind sns) or the default event bus (kind eventbus). target is its name or ARN. A new one needs eventTypes and target. Floci sends Delivery and Bounce events only for mail to success@ and bounce@simulator.amazonses.com.",
   inputSchema: withAliases(
-    renamedFormInput(
-      addDestinationSchema,
-      ADD_DESTINATION_DEFAULTS,
-      { configurationSet: configurationSetName },
-      {
-        name: { to: "eventDestination" },
-        arn: {
-          to: "target",
-          describe:
-            "Name or ARN: the SNS topic for kind sns, the event bus (default) for eventbus.",
-        },
-      },
-    ),
+    z.strictObject({
+      configurationSet: configurationSetName,
+      eventDestination: addDestinationSchema.shape.name,
+      ...destinationFields,
+    }),
     { name: "eventDestination", arn: "target" },
   ),
   annotations: UPDATES,
-  handler: async ({ configurationSet, name, ...input }, context) => {
-    const { ses } = context.services;
-    const existing = await ses.listEventDestinations(configurationSet);
-    const arn = await toArn(context.services, input.kind, input.arn);
-    const change = { set: configurationSet, name, input: { ...input, arn } };
+  handler: async ({ configurationSet, eventDestination: name, ...sent }, context) => {
+    const { services } = context;
+    const { ses } = services;
+    const current = (await ses.listEventDestinations(configurationSet)).find(
+      (destination) => destination.Name === name,
+    );
+    const neverSent = sent.eventTypes?.find(
+      (type) => !(type in EVENT_TYPE_LABELS) && !current?.MatchingEventTypes?.includes(type),
+    );
+    if (neverSent)
+      throw new Error(
+        `Floci never sends ${neverSent} events: use ${Object.keys(EVENT_TYPE_LABELS).join(", ")}.`,
+      );
 
-    if (existing.some((destination) => destination.Name === name))
-      await ses.updateEventDestination(change);
-    else await ses.addEventDestination(change);
+    if (current)
+      await ses.updateEventDestination({
+        set: configurationSet,
+        name,
+        input: await editedDestination(services, current, sent),
+      });
+    else {
+      const { kind, enabled } = { ...ADD_DESTINATION_DEFAULTS, ...sentFields(sent) };
+      await ses.addEventDestination({
+        set: configurationSet,
+        name,
+        input: {
+          kind,
+          enabled,
+          eventTypes: required(sent.eventTypes, "eventTypes"),
+          arn: await toArn(services, kind, required(sent.target, "target")),
+        },
+      });
+    }
 
     return ok(
-      { name, eventDestinations: await ses.listEventDestinations(configurationSet) },
+      { name, eventDestinations: await eventDestinationsOf(context, configurationSet) },
       setUrl(context, configurationSet),
     );
   },
@@ -378,8 +484,25 @@ const deleteConfigurationSet = defineTool({
     names: "configurationSets",
   }),
   annotations: DESTROYS,
-  handler: async ({ configurationSets: sets }, context) =>
-    bulkResult(await context.services.ses.deleteConfigurationSets(sets), setUrl(context)),
+  handler: async ({ configurationSets: sets }, context) => {
+    const { ses } = context.services;
+    const users = await Promise.all(
+      (await ses.listIdentities()).map(async ({ IdentityName = "" }) => ({
+        identity: IdentityName,
+        set: await ses.getIdentityConfigurationSet(IdentityName),
+      })),
+    );
+    const result = await ses.deleteConfigurationSets(sets);
+    const left = new Set(await ses.listConfigurationSets());
+    const warnings = users
+      .filter(({ set }) => sets.includes(set) && !left.has(set))
+      .map(
+        ({ identity, set }) =>
+          `${identity} still uses ${set}, so its emails fail. Change that with ses_set_identity_configuration_set.`,
+      );
+
+    return bulkResult(result, setUrl(context), warnings.length ? { warnings } : {});
+  },
 });
 
 const deleteEventDestination = defineTool({

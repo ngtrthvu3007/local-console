@@ -64,7 +64,7 @@ import {
   withoutEmpty,
 } from "../input.ts";
 import { eventRow } from "../logEvents.ts";
-import { bulkResult, ok, page } from "../result.ts";
+import { actOnFound, bulkResult, ok, page } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -640,7 +640,6 @@ const registerTaskDefinition = defineTool({
   },
 });
 
-/** Unknown revisions become failures in the same "<name>: <message>" form runEach gives. */
 async function revisionAction(
   context: ToolContext,
   family: string,
@@ -648,20 +647,18 @@ async function revisionAction(
   action: (arns: readonly string[]) => Promise<{ count: number; failures: string[] }>,
 ) {
   const rows = await context.services.ecs.listRevisions(family);
-  const arns = rows.filter((row) => revisions.includes(row.revision)).map((row) => row.arn);
-  const missing = revisions.filter((revision) => !rows.some((row) => row.revision === revision));
-  const { count, failures } = await action(arns);
+  const arnOf = async (label: string) => {
+    const row = rows.find(({ revision }) => revisionLabel(family, revision) === label);
+    if (!row) throw new Error(`${label} not found.`);
+    return row.arn;
+  };
 
   return bulkResult(
-    {
-      count,
-      failures: [
-        ...failures,
-        ...missing.map(
-          (revision) => `${revisionLabel(family, revision)}: ${revisionNotFound(family, revision)}`,
-        ),
-      ],
-    },
+    await actOnFound(
+      revisions.map((revision) => revisionLabel(family, revision)),
+      arnOf,
+      action,
+    ),
     context.consoleUrl(ecsRoutes.family(family)),
   );
 }

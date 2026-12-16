@@ -11,7 +11,7 @@ import {
   MEMCACHED_ENGINE,
   type Address,
 } from "@localconsole/core/elasticache";
-import { chunks, MEBIBYTE } from "@localconsole/core/shared";
+import { chunks, MEBIBYTE, undefinedWhenMissing } from "@localconsole/core/shared";
 import {
   HTTP_BAD_GATEWAY,
   HTTP_BAD_REQUEST,
@@ -21,6 +21,7 @@ import {
 import { reachableHost } from "../../flociHost.ts";
 import { HttpError } from "../../middleware/error.ts";
 import {
+  isBinaryText,
   REDIS_ERROR_CODES,
   type CreateKeyInput,
   type KeyPage,
@@ -37,6 +38,7 @@ const COMMAND_TIMEOUT_MS = 5000;
 const READY_STATUS = "ready";
 
 const NOT_FOUND_FAULTS = new Set(["ReplicationGroupNotFoundFault", "CacheClusterNotFoundFault"]);
+const isClusterMissing = (error: unknown) => NOT_FOUND_FAULTS.has((error as Error).name);
 const REDIS_ENGINE = "redis";
 
 const UNSUPPORTED_REASONS = {
@@ -72,7 +74,7 @@ const nextCursor = (cursor: string) => (cursor === SCAN_DONE ? null : cursor);
 
 const PAIR_SIZE = 2;
 
-const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
+const utf8Decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 // Saving back a string decoded from binary data would corrupt it, so binary returns null
 function utf8OrNull(buffer: Buffer | null): string | null {
   if (!buffer) return null;
@@ -103,23 +105,15 @@ const alreadyExists = (message: string) =>
 export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: string) {
   const connections = new Map<string, Redis>();
 
-  async function orUndefinedWhenNotFound<T>(request: () => Promise<T>): Promise<T | undefined> {
-    try {
-      return await request();
-    } catch (error) {
-      if (NOT_FOUND_FAULTS.has((error as Error).name)) return undefined;
-      throw error;
-    }
-  }
-
   const unsupported = (reason: string) =>
     new HttpError(HTTP_BAD_REQUEST, REDIS_ERROR_CODES.unsupportedCluster, reason);
 
   // The browser only sends the cluster name; the address is always looked up from Floci, never taken from the client
   async function addressOf(cluster: string): Promise<Address> {
     let endpoint: Endpoint | undefined;
-    const groups = await orUndefinedWhenNotFound(() =>
-      elastiCache.send(new DescribeReplicationGroupsCommand({ ReplicationGroupId: cluster })),
+    const groups = await undefinedWhenMissing(
+      () => elastiCache.send(new DescribeReplicationGroupsCommand({ ReplicationGroupId: cluster })),
+      isClusterMissing,
     );
     const group = groups?.ReplicationGroups?.[0];
     if (group) {
@@ -129,10 +123,12 @@ export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: s
       }
       endpoint = group.NodeGroups?.[0]?.PrimaryEndpoint;
     } else {
-      const clusters = await orUndefinedWhenNotFound(() =>
-        elastiCache.send(
-          new DescribeCacheClustersCommand({ CacheClusterId: cluster, ShowCacheNodeInfo: true }),
-        ),
+      const clusters = await undefinedWhenMissing(
+        () =>
+          elastiCache.send(
+            new DescribeCacheClustersCommand({ CacheClusterId: cluster, ShowCacheNodeInfo: true }),
+          ),
+        isClusterMissing,
       );
       const node = clusters?.CacheClusters?.[0];
       if (!node) {
@@ -215,6 +211,7 @@ export type WithRedis = ReturnType<typeof createRedisConnector>;
 export async function listKeys(
   redis: Redis,
   query: { pattern: string; type?: RedisKeyType; cursor: string },
+  { wanted = KEYS_PAGE_SIZE, scanLimit = SCAN_LIMIT_PER_REQUEST } = {},
 ): Promise<KeyPage> {
   const names: string[] = [];
   let cursor = query.cursor;
@@ -236,22 +233,26 @@ export async function listKeys(
     scanned += SCAN_BATCH_SIZE;
   } while (
     cursor !== SCAN_DONE &&
-    names.length < KEYS_PAGE_SIZE &&
-    scanned < SCAN_LIMIT_PER_REQUEST
+    names.filter((name) => !isBinaryText(name)).length < wanted &&
+    scanned < scanLimit
   );
 
   const pipeline = redis.pipeline();
   for (const name of names) pipeline.type(name).ttl(name);
   const replies = (await pipeline.exec()) ?? [];
   const keys: KeySummary[] = [];
+  let binaryNames = 0;
   names.forEach((name, position) => {
     const type = replies[position * 2]?.[1] as string;
     const ttl = replies[position * 2 + 1]?.[1] as number;
-    // Key expired or was deleted during the scan
-    if (type === TYPE_NONE || ttl === TTL_KEY_MISSING) return;
+    // Key expired or was deleted during the scan, or its name isn't text so it can't be looked up
+    if (type === TYPE_NONE || ttl === TTL_KEY_MISSING) {
+      if (isBinaryText(name)) binaryNames += 1;
+      return;
+    }
     keys.push({ name, type, ttl: ttlOrNull(ttl) });
   });
-  return { keys, cursor: nextCursor(cursor) };
+  return { keys, cursor: nextCursor(cursor), ...(binaryNames && { binaryNames }) };
 }
 
 export async function readKey(
@@ -373,6 +374,7 @@ export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
       else await redis.rpush(name, update.value);
       return;
     case "setIndex":
+      if (update.index >= (await redis.llen(name))) throw itemNotFound(`Index ${update.index}`);
       await redis.lset(name, update.index, update.value);
       return;
     case "deleteIndexes": {

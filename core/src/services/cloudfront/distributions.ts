@@ -106,30 +106,54 @@ export const isSpa = (config: DistributionConfig) =>
 
 export type DistributionSettings = z.output<typeof settingsSchema>;
 
-// Only touch error pages when SPA or the root object changes, so IaC-set pages (e.g. only 403, or SPA
-// pointing to /app/index.html) survive other edits. Turning SPA off removes just the two SPA entries
-// and keeps the rest (e.g. 404 → /404.html of a static site)
+const withResponses = (config: DistributionConfig, responses: CustomErrorResponse[]) => ({
+  ...config,
+  CustomErrorResponses: listOf(responses),
+});
+
+/** Keeps the other error pages, like 404 → /404.html of a static site. */
+export const withoutSpa = (config: DistributionConfig): DistributionConfig =>
+  withResponses(
+    config,
+    errorResponsesOf(config).filter((response) => !isSpaResponse(response)),
+  );
+
+/**
+ * Error pages change only with what they follow: turning SPA on or off, or a page that served the old root
+ * object. Others (only 403, or a page at /app/index.html) come from IaC and survive every other edit.
+ */
 export function withSettings(
   config: DistributionConfig,
   { description, defaultRootObject, spa }: DistributionSettings,
 ): DistributionConfig {
   const settings = { ...config, Comment: description, DefaultRootObject: defaultRootObject };
-  if (spa === isSpa(config) && defaultRootObject === config.DefaultRootObject) return settings;
-
   const responses = errorResponsesOf(config);
-  const kept = responses.filter((response) =>
-    spa ? !SPA_ERROR_CODES.includes(response.ErrorCode ?? 0) : !isSpaResponse(response),
-  );
-  const spaResponses = spa
-    ? SPA_ERROR_CODES.map((code) => ({
-        ...responses.find((response) => response.ErrorCode === code),
-        ErrorCode: code,
-        ResponsePagePath: `/${defaultRootObject}`,
-        ResponseCode: SPA_RESPONSE_CODE,
-      }))
-    : [];
+  const page = `/${defaultRootObject}`;
 
-  return { ...settings, CustomErrorResponses: listOf([...kept, ...spaResponses]) };
+  if (spa === isSpa(config)) {
+    const oldPage = `/${config.DefaultRootObject}`;
+    const followsRoot = (response: CustomErrorResponse) =>
+      isSpaResponse(response) && response.ResponsePagePath === oldPage;
+    if (!defaultRootObject || oldPage === page) return settings;
+
+    return withResponses(
+      settings,
+      responses.map((response) =>
+        followsRoot(response) ? { ...response, ResponsePagePath: page } : response,
+      ),
+    );
+  }
+  if (!spa) return withoutSpa(settings);
+
+  return withResponses(settings, [
+    ...responses.filter((response) => !SPA_ERROR_CODES.includes(response.ErrorCode ?? 0)),
+    ...SPA_ERROR_CODES.map((code) => ({
+      ...responses.find((response) => response.ErrorCode === code),
+      ErrorCode: code,
+      ResponsePagePath: page,
+      ResponseCode: SPA_RESPONSE_CODE,
+    })),
+  ]);
 }
 
 // Merge into the origin with the same Id to keep timeouts, headers, OAC… With replace, fail if the edited
@@ -229,7 +253,7 @@ function policiesFor(config: DistributionConfig, originId: string) {
     : S3_ORIGIN_POLICIES;
 }
 
-export interface BehaviorChange {
+interface BehaviorChange {
   originalPath?: string;
   path: string;
   originId: string;
@@ -356,7 +380,7 @@ export const withEnabled = (config: DistributionConfig, enabled: boolean): Distr
   Enabled: enabled,
 });
 
-export interface NewDistribution extends DistributionSettings {
+interface NewDistribution extends DistributionSettings {
   bucket: string;
   region: string;
 }

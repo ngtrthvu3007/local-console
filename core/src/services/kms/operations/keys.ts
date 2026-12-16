@@ -14,7 +14,7 @@ import {
   type KeyMetadata,
 } from "@aws-sdk/client-kms";
 import { collectPages } from "#shared/aws/pagination.ts";
-import { existsUnlessMissing } from "#shared/aws/errors.ts";
+import { existsUnlessMissing, undefinedWhenMissing } from "#shared/aws/errors.ts";
 import { errorMessage } from "#shared/utils/errorMessage.ts";
 import { prettyJson } from "#shared/utils/json.ts";
 import type { KeyManager } from "#services/kms/constants.ts";
@@ -63,14 +63,9 @@ export async function listKeys(kms: KMSClient, manager: KeyManager): Promise<Key
 }
 
 export async function getKey(kms: KMSClient, key: string): Promise<KeyRow | null> {
-  try {
-    const meta = await describeKey(kms, key);
-    if (!meta?.KeyId) return null;
-    return { meta, aliases: aliasesOf(await listAliases(kms, meta.KeyId), meta.KeyId) };
-  } catch (error) {
-    if (isKeyMissing(error)) return null;
-    throw error;
-  }
+  const meta = await undefinedWhenMissing(() => describeKey(kms, key), isKeyMissing);
+  if (!meta?.KeyId) return null;
+  return { meta, aliases: aliasesOf(await listAliases(kms, meta.KeyId), meta.KeyId) };
 }
 
 export const keyExists = (kms: KMSClient, key: string) =>

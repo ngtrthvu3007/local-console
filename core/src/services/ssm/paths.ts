@@ -7,7 +7,7 @@ export const SEARCH_PARAMS = { name: "name", path: "path", recursive: "recursive
 export const RECURSIVE_VALUE = "1";
 
 export const PARAMETER_TABS = { details: "details", history: "history" } as const;
-export type ParameterTab = (typeof PARAMETER_TABS)[keyof typeof PARAMETER_TABS];
+type ParameterTab = (typeof PARAMETER_TABS)[keyof typeof PARAMETER_TABS];
 
 export const SSM_ROUTE_PATTERNS = {
   parameters: "parameters",

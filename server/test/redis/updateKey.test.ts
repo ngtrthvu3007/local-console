@@ -1,6 +1,6 @@
 import type { Redis } from "ioredis";
 import { describe, expect, it } from "vitest";
-import type { KeyUpdate } from "../../src/routes/redis/contract.ts";
+import { keyUpdateSchema, type KeyUpdate } from "../../src/routes/redis/contract.ts";
 import { updateKey } from "../../src/routes/redis/client.ts";
 
 const FIELDS: Record<string, string> = { a: "1", b: "2" };
@@ -70,6 +70,19 @@ describe("updateKey", () => {
 
     await expect(updateKey(redis, "cart", update)).rejects.toMatchObject({ message });
     expect(written.filter(([name]) => name === command)).toHaveLength(1);
+  });
+
+  it("names a list index that isn't there", async () => {
+    const { redis } = fakeRedis("list");
+    await expect(
+      updateKey(redis, "cart", { operation: "setIndex", index: 2, value: "x" }),
+    ).rejects.toMatchObject({ message: "Index 2 not found." });
+  });
+
+  it("takes a score back as the text Redis returned", () => {
+    const update = { operation: "setScore", member: "a", score: "20" };
+    expect(keyUpdateSchema.parse(update)).toMatchObject({ score: 20 });
+    expect(keyUpdateSchema.safeParse({ ...update, score: "inf" }).success).toBe(false);
   });
 
   it.each<[KeyUpdate, unknown[]]>([

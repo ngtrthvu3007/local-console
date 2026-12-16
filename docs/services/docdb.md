@@ -7,6 +7,8 @@ description: "Local Amazon DocumentDB console for Floci. Create MongoDB-compatib
 
 Create MongoDB-compatible clusters that Floci runs as real MongoDB containers. You get connection strings for your apps and for MongoDB Compass or mongosh.
 
+![Endpoints and connection strings of a DocumentDB cluster](/images/docdb.png)
+
 ## Features
 
 ### Clusters

@@ -178,7 +178,104 @@ describe("ElastiCache tools", () => {
     ]);
   });
 
-  it("lists keys by pattern, paged by offset, truncated when the scan stopped early", async () => {
+  const scanningClient = (pages: [string, string[]][], scans: unknown[][] = []) => {
+    const replies: [null, unknown][] = [];
+    return {
+      scan: async (...args: unknown[]) => {
+        const page = pages[Math.min(scans.length, pages.length - 1)];
+        scans.push(args);
+        return page;
+      },
+      pipeline: () => {
+        replies.length = 0;
+        const pipe = {
+          type: (name: string) => (
+            replies.push([null, name.includes("\uFFFD") ? "none" : "string"]),
+            pipe
+          ),
+          ttl: () => (replies.push([null, -1]), pipe),
+          exec: async () => [...replies],
+        };
+        return pipe;
+      },
+    };
+  };
+  const listKeysOf = async (client: object, input: object = {}) =>
+    (
+      await run(
+        "elasticache_read_key",
+        { method: "list", cluster: "orders", ...input },
+        services(client),
+      )
+    ).structuredContent;
+
+  it("keeps scanning a big database until it finds the key", async () => {
+    const empty: [string, string[]] = ["7", []];
+    const pages: [string, string[]][] = [...Array(25).fill(empty), ["0", ["order:5"]]];
+
+    expect(await listKeysOf(scanningClient(pages), { pattern: "order:5" })).toMatchObject({
+      items: [{ key: "order:5" }],
+    });
+    expect(await listKeysOf(scanningClient([empty]), { pattern: "order:5" })).toMatchObject({
+      items: [],
+      truncated: true,
+    });
+  });
+
+  it("says how many keys have a name that isn't text", async () => {
+    const client = scanningClient([["0", ["user:1", "\uFFFD\uFFFD\u0000"]]]);
+    const listed = await listKeysOf(client);
+
+    expect(listed?.items).toMatchObject([{ key: "user:1" }]);
+    expect(listed?.note).toContain("1 more key has a name that isn't text");
+  });
+
+  it("marks binary items instead of showing text that would destroy them", async () => {
+    const binary = Buffer.from([0xff, 0xfe, 0x00, 0x80]).toString();
+    const base = { ttl: async () => -1 };
+    const get = async (client: object) =>
+      (
+        await run(
+          "elasticache_read_key",
+          { method: "get", cluster: "c", key: "k" },
+          services({ ...base, ...client }),
+        )
+      ).structuredContent;
+
+    const hash = await get({
+      type: async () => "hash",
+      hlen: async () => 2,
+      hscan: async () => ["0", ["name", "Vu", "blob", binary]],
+    });
+    expect(hash?.items).toEqual([
+      { field: "name", value: "Vu" },
+      { field: "blob", binary: true },
+    ]);
+    expect(hash?.note).toContain("aren't text");
+
+    const list = await get({
+      type: async () => "list",
+      llen: async () => 1,
+      lrange: async () => [binary],
+    });
+    expect(list?.items).toEqual([{ index: 0, binary: true }]);
+
+    const set = await get({
+      type: async () => "set",
+      scard: async () => 2,
+      sscan: async () => ["0", ["a", binary]],
+    });
+    expect(set?.items).toEqual(["a", { binary: true }]);
+
+    const zset = await get({
+      type: async () => "zset",
+      zcard: async () => 1,
+      zrange: async () => [binary, "2.5"],
+    });
+    expect(zset?.items).toEqual([{ score: "2.5", binary: true }]);
+  });
+
+  it("lists keys by pattern, paged by offset", async () => {
     const scans: unknown[][] = [];
     const client = {
       scan: async (...args: unknown[]) => {
@@ -207,13 +304,11 @@ describe("ElastiCache tools", () => {
         { key: "user:2", type: "hash" },
       ],
       nextToken: "2",
-      truncated: true,
     });
+    expect(result.structuredContent).not.toHaveProperty("truncated");
     expect(
-      tool("elasticache_read_key").inputSchema.parse({ method: "list", cluster: "c" }),
-    ).toMatchObject({
-      pattern: "*",
-    });
+      messagesOf("elasticache_read_key", { method: "get", cluster: "c", key: "k", pattern: "a*" }),
+    ).toEqual(["Set method to list to use pattern."]);
     expect(
       messagesOf("elasticache_read_key", { method: "list", cluster: "c", type: "stream" }),
     ).toHaveLength(1);
@@ -382,7 +477,7 @@ describe("ElastiCache tools", () => {
       services(hashClient([])),
     );
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe("Key ghost not found.");
+    expect(result.content[0].text).toBe("Key ghost not found. ttl was not set.");
   });
 
   it("names the keys that didn't exist and flushes the database", async () => {

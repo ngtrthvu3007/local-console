@@ -84,7 +84,9 @@ describe("Terraform tools", () => {
     ]);
     expect(messagesOf(READ, { method: "list" })).toBeUndefined();
     const wrong = messagesOf(READ, { method: "get", bucket: BUCKET, key: `${KEY}.tflock` });
-    expect(wrong).toEqual(["Send the state key, like app/terraform.tfstate, not the .tflock key."]);
+    expect(wrong).toEqual([
+      "Send the state key, which ends with .tfstate, like app/terraform.tfstate.",
+    ]);
     expect(messagesOf(UNLOCK, { bucket: BUCKET, key: KEY })).toEqual([expect.any(String)]);
     expect(messagesOf(UNLOCK, { bucket: BUCKET, key: KEY, lockId: " " })).toEqual([
       "Enter lockId.",
@@ -135,6 +137,24 @@ describe("Terraform tools", () => {
       noState: true,
     });
     expect(third).toMatchObject({ key: "c.tfstate", lockError: NOT_A_LOCK_MESSAGE });
+  });
+
+  it("gives the lock of a broken state, so it can be unlocked", async () => {
+    const broken = {
+      getState: async () => {
+        throw new Error("Not a Terraform state.");
+      },
+    };
+    const input = { method: "get", bucket: BUCKET, key: KEY };
+
+    const locked = await run(READ, input, { ...broken, getLock: async () => lockAt(0) });
+    expect(dataOf(locked)).toMatchObject({
+      stateError: "Not a Terraform state.",
+      lock: { id: lockAt(0).id },
+    });
+
+    const unlocked = await run(READ, input, { ...broken, getLock: async () => undefined });
+    expect(unlocked.isError).toBe(true);
   });
 
   it("pages list by 50", async () => {

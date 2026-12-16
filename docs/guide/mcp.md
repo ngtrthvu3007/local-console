@@ -142,21 +142,21 @@ The first invocation downloads the runtime image (~440 MB), so it can take minut
 
 <!-- #region ses -->
 
-| Tool                                 | Read only | What it does                                                                   |
-| ------------------------------------ | :-------: | ------------------------------------------------------------------------------ |
-| `ses_read_email`                     |    ✅     | List the emails apps sent (search by recipient, sender, subject), or read one. |
-| `ses_read_identity`                  |    ✅     | List or get sender identities with their default configuration set.            |
-| `ses_read_template`                  |    ✅     | List or get email templates.                                                   |
-| `ses_read_configuration_set`         |    ✅     | List or get configuration sets with their event destinations.                  |
-| `ses_delete_email`                   |           | Delete one email, or every email of the region.                                |
-| `ses_create_identity`                |           | Add an email identity (verified at once on Floci).                             |
-| `ses_set_identity_configuration_set` |           | Set or remove an identity's default configuration set.                         |
-| `ses_delete_identity`                |           | Delete identities.                                                             |
-| `ses_delete_template`                |           | Delete templates.                                                              |
-| `ses_create_configuration_set`       |           | Create a configuration set.                                                    |
-| `ses_put_event_destination`          |           | Send a set's events to an SNS topic or the default event bus.                  |
-| `ses_delete_configuration_set`       |           | Delete configuration sets.                                                     |
-| `ses_delete_event_destination`       |           | Delete one event destination.                                                  |
+| Tool                                 | Read only | What it does                                                                                                                |
+| ------------------------------------ | :-------: | --------------------------------------------------------------------------------------------------------------------------- |
+| `ses_read_email`                     |    ✅     | List the emails apps sent (search by recipient, sender, subject), or read one.                                              |
+| `ses_read_identity`                  |    ✅     | List or get sender identities with their default configuration set.                                                         |
+| `ses_read_template`                  |    ✅     | List or get email templates.                                                                                                |
+| `ses_read_configuration_set`         |    ✅     | List or get configuration sets with their event destinations.                                                               |
+| `ses_delete_email`                   |           | Delete one email, or every email of the region.                                                                             |
+| `ses_create_identity`                |           | Add an email identity (verified at once on Floci).                                                                          |
+| `ses_set_identity_configuration_set` |           | Set or remove an identity's default configuration set.                                                                      |
+| `ses_delete_identity`                |           | Delete identities.                                                                                                          |
+| `ses_delete_template`                |           | Delete templates.                                                                                                           |
+| `ses_create_configuration_set`       |           | Create a configuration set.                                                                                                 |
+| `ses_put_event_destination`          |           | Send a set's events to an SNS topic or the default event bus, or edit a destination: fields you leave out keep their value. |
+| `ses_delete_configuration_set`       |           | Delete configuration sets.                                                                                                  |
+| `ses_delete_event_destination`       |           | Delete one event destination.                                                                                               |
 
 <!-- #endregion ses -->
 
@@ -318,11 +318,11 @@ Not on by default: add `kms` to `services`, or use `services=all`. Results of `k
 
 <!-- #region cloudformation -->
 
-| Tool                          | Read only | What it does                                                                                                                                        |
-| ----------------------------- | :-------: | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cloudformation_read_stack`   |    ✅     | List stacks, get one with its outputs and the resources Floci stubbed, read its events, resources or template, or find which stack made a resource. |
-| `cloudformation_deploy_stack` |           | Create a stack, or update it from a whole new template (YAML or JSON).                                                                              |
-| `cloudformation_delete_stack` |           | Delete a stack with its resources and wait until it's gone.                                                                                         |
+| Tool                          | Read only | What it does                                                                                                                                          |
+| ----------------------------- | :-------: | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cloudformation_read_stack`   |    ✅     | List stacks, get one with its outputs and the resources Floci stubbed, read its events, resources or template, or find which stack made a resource.   |
+| `cloudformation_deploy_stack` |           | Create a stack, or update it from a whole new template (YAML or JSON). It refuses to take over a queue, topic, table or function that already exists. |
+| `cloudformation_delete_stack` |           | Delete a stack with its resources and wait until it's gone.                                                                                           |
 
 <!-- #endregion cloudformation -->
 

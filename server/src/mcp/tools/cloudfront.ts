@@ -22,6 +22,7 @@ import {
   defaultOriginId,
   DISABLED_URL_NOTE,
   DISTRIBUTION_TABS,
+  type DistributionSettings,
   DOMAIN_DESCRIPTION,
   errorResponsesOf,
   firstOriginId,
@@ -32,6 +33,7 @@ import {
   isSpa,
   LOCAL_URL_NOTE,
   localUrl,
+  MANAGED_CACHING_OPTIMIZED_ID,
   moveBehavior,
   newDistributionConfig,
   NO_CACHE_NOTE,
@@ -40,6 +42,7 @@ import {
   ORIGIN_TYPES,
   originFormOf,
   originFromForm,
+  type OriginProtocol,
   originSchema,
   originsOf,
   originTypeOf,
@@ -55,6 +58,7 @@ import {
   withOrigin,
   withoutBehavior,
   withoutOrigin,
+  withoutSpa,
   withProtocolPort,
   withSettings,
   type OriginForm,
@@ -259,13 +263,20 @@ const createDistribution = defineTool({
   },
 });
 
+/** IaC can store settings the form refuses: only what is sent is checked. */
+function editedSettings(latest: DistributionConfig, sent: Partial<DistributionSettings>) {
+  const settings = { ...settingsFormOf(latest), ...sent };
+  const isChecked = sent.spa !== undefined || sent.defaultRootObject !== undefined;
+  return isChecked ? settingsSchema.parse(settings) : settings;
+}
+
 const updateDistribution = defineTool({
   name: "cloudfront_update_distribution",
   description: `Edits the settings of a distribution, enables or disables it: fields not sent stay as they are. enabled: false: ${DISABLED_URL_NOTE} spa: false removes only the single-page app error pages and keeps the others.`,
   inputSchema: z
     .strictObject({
       distribution: distributionId,
-      description: z.string().optional(),
+      description: settingsSchema.shape.description.optional(),
       defaultRootObject: z.string().optional().describe("File served at /, like index.html."),
       spa: z.boolean().optional().describe(SPA_DESCRIPTION),
       enabled: z.boolean().optional(),
@@ -279,9 +290,8 @@ const updateDistribution = defineTool({
     const hasSettings = Object.keys(settings).length > 0;
 
     await context.services.cloudfront.updateDistribution(distribution, (latest) => {
-      const next = hasSettings
-        ? withSettings(latest, settingsSchema.parse({ ...settingsFormOf(latest), ...settings }))
-        : latest;
+      const edited = hasSettings ? withSettings(latest, editedSettings(latest, settings)) : latest;
+      const next = settings.spa === false ? withoutSpa(edited) : edited;
 
       return enabled === undefined ? next : withEnabled(next, enabled);
     });
@@ -302,6 +312,15 @@ const deleteDistribution = defineTool({
     return ok({ deleted: distribution }, context.consoleUrl(cloudfrontRoutes.distributions));
   },
 });
+
+/** The form shows match-viewer as http-only and keeps it; a protocol sent here must really be set. */
+const withSentProtocol = (origin: Origin, protocol?: OriginProtocol): Origin =>
+  protocol && origin.CustomOriginConfig
+    ? {
+        ...origin,
+        CustomOriginConfig: { ...origin.CustomOriginConfig, OriginProtocolPolicy: protocol },
+      }
+    : origin;
 
 const putOrigin = defineTool({
   name: "cloudfront_put_origin",
@@ -345,9 +364,11 @@ const putOrigin = defineTool({
       });
       saved = { created: !current, id: values.id };
 
-      return withOrigin(latest, originFromForm(values, region, current), {
-        replace: Boolean(current),
-      });
+      return withOrigin(
+        latest,
+        withSentProtocol(originFromForm(values, region, current), sent.protocol),
+        { replace: Boolean(current) },
+      );
     });
 
     return ok(saved, distributionUrl(context, distribution, DISTRIBUTION_TABS.origins));
@@ -368,6 +389,9 @@ const deleteOrigin = defineTool({
     return ok({ deleted: id }, distributionUrl(context, distribution, DISTRIBUTION_TABS.origins));
   },
 });
+
+const KEPT_POLICY_WARNING =
+  "The behavior keeps CachingOptimized, so this origin gets no query string, cookie or Authorization header. A new behavior for its paths forwards them.";
 
 const putBehavior = defineTool({
   name: "cloudfront_put_behavior",
@@ -395,6 +419,10 @@ const putBehavior = defineTool({
     let saved: object = {};
 
     await context.services.cloudfront.updateDistribution(distribution, (latest) => {
+      const isCustom = (id?: string) =>
+        originsOf(latest).some(
+          (origin) => origin.Id === id && originTypeOf(origin) === ORIGIN_TYPES.custom,
+        );
       const existing = behaviorsOf(latest).find(({ PathPattern }) => PathPattern === currentPath);
       const currentOriginId = existing ? existing.TargetOriginId : firstOriginId(latest);
       const schema = behaviorSchema(
@@ -412,6 +440,9 @@ const putBehavior = defineTool({
       saved = {
         created: !existing,
         behaviors: behaviorsOf(next).map(({ PathPattern = "" }) => PathPattern),
+        ...(existing?.CachePolicyId === MANAGED_CACHING_OPTIMIZED_ID &&
+          !isCustom(existing.TargetOriginId) &&
+          isCustom(values.originId) && { warning: KEPT_POLICY_WARNING }),
       };
 
       return next;

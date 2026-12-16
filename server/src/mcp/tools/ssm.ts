@@ -1,7 +1,7 @@
 import type { Parameter, ParameterHistory } from "@aws-sdk/client-ssm";
 import { z } from "zod";
 import { checkKmsKey } from "../references.ts";
-import { containsText, withQuery } from "@localconsole/core/shared";
+import { containsText, undefinedWhenMissing, withQuery } from "@localconsole/core/shared";
 import {
   isParameterMissing,
   PARAMETER_DEFAULTS,
@@ -196,10 +196,7 @@ const putParameter = defineTool({
   annotations: UPDATES,
   handler: async ({ parameter: name, ...changes }, context) => {
     const { ssm } = context.services;
-    const existing = await ssm.getParameter(name).catch((error) => {
-      if (isParameterMissing(error)) return undefined;
-      throw error;
-    });
+    const existing = await undefinedWhenMissing(() => ssm.getParameter(name), isParameterMissing);
     const editing = existing !== undefined;
     const base = editing ? parameterFormValues(name, existing) : { ...PARAMETER_DEFAULTS, name };
     const sent = sentFields(changes);

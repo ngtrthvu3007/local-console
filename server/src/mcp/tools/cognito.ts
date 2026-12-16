@@ -81,7 +81,7 @@ import {
   type UserAction,
 } from "@localconsole/core/cognito";
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
-import { errorMessage, FLOCI_ACCOUNT_ID } from "@localconsole/core/shared";
+import { errorMessage, FLOCI_ACCOUNT_ID, undefinedWhenMissing } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   epochSecondsToIso,
@@ -96,7 +96,7 @@ import {
   withoutEmpty,
 } from "../input.ts";
 import { toArn } from "../references.ts";
-import { bulkResult, ok, page } from "../result.ts";
+import { actOnFound, bulkResult, ok, page } from "../result.ts";
 import type { Services } from "../services.ts";
 import {
   CREATES,
@@ -117,8 +117,6 @@ const SESSION_WITH_PASSWORD_ERROR = "Send newPassword with session, not password
 const NEW_PASSWORD_WITHOUT_SESSION_ERROR = "Send the session from the first call with newPassword.";
 
 const ISSUER_DESCRIPTION = `${ISSUER_NOTE.beforeHost}${ISSUER_NOTE.host}${ISSUER_NOTE.beforeClaim}${ISSUER_NOTE.claim}${ISSUER_NOTE.afterClaim}`;
-
-const userPoolMissingError = (id: string) => `${id}: User pool not found.`;
 
 const userPool = z
   .string()
@@ -557,13 +555,16 @@ const deleteUserPool = defineTool({
   inputSchema: z.strictObject({ userPools: z.array(userPool).min(1) }),
   annotations: DESTROYS,
   handler: async ({ userPools }, context) => {
-    const existing = await context.services.cognito.listUserPools();
-    const found = existing.filter(({ Id }) => Id && userPools.includes(Id));
-    const missing = userPools.filter((id) => !existing.some(({ Id }) => Id === id));
-    const { count, failures } = await context.services.cognito.deleteUserPools(found);
+    const { cognito } = context.services;
+    const existing = await cognito.listUserPools();
+    const find = async (id: string) => {
+      const pool = existing.find(({ Id }) => Id === id);
+      if (!pool) throw new Error("User pool not found.");
+      return pool;
+    };
 
     return bulkResult(
-      { count, failures: [...missing.map(userPoolMissingError), ...failures] },
+      await actOnFound(userPools, find, cognito.deleteUserPools),
       context.consoleUrl(cognitoRoutes.pools),
     );
   },
@@ -968,15 +969,6 @@ const deleteClient = defineTool({
 const mappingRows = (mapping: Record<string, string>) =>
   Object.entries(mapping).map(([poolAttribute, idpClaim]) => ({ poolAttribute, idpClaim }));
 
-async function findProvider({ cognito }: Services, poolId: string, name: string) {
-  try {
-    return await cognito.getProvider(poolId, name);
-  } catch (error) {
-    if (isCognitoMissing(error)) return undefined;
-    throw error;
-  }
-}
-
 /** Google gives these itself: a value sent for them would be dropped. */
 const FIELDS_OF_PROVIDER = {
   issuer: [PROVIDER_TYPES.OIDC],
@@ -1014,7 +1006,10 @@ const putIdentityProvider = defineTool({
     const { services } = context;
     const { cognito, flociPublicUrl } = services;
     const providerName = type === PROVIDER_TYPES.Google ? GOOGLE_PROVIDER_NAME : identityProvider;
-    const current = await findProvider(services, userPool, providerName);
+    const current = await undefinedWhenMissing(
+      () => cognito.getProvider(userPool, providerName),
+      isCognitoMissing,
+    );
     if (current && providerName !== identityProvider)
       throw new Error(
         `The pool already has its one Google provider: send identityProvider ${GOOGLE_PROVIDER_NAME} to change it.`,

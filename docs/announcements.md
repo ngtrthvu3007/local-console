@@ -6,9 +6,23 @@ description: "Project news: releases, notable changes, deprecations and changes 
 
 Project news: releases, notable changes, deprecations and changes to the supported Floci version. Newest first.
 
-## Upcoming: v1.2.0 — MCP naming and results
+## Upcoming: v1.2.0 — MCP for every service
 
-This minor release adds MCP tools for more services and makes their names and results consistent, so an assistant guesses the right input the first time. See [MCP server](./guide/mcp).
+Your coding assistant can now work with every service in the console, not only SQS and SES. This minor release also adds Terraform and OpenTofu state pages and the version history of SSM parameters. You don't need to change your setup.
+
+### In the console
+
+- **Terraform and OpenTofu state:** a new **Terraform** page lists the states in your S3 buckets with their workspace and lock. Open one to see its resources with links to their pages, and force unlock a stuck lock. Output values are never shown. See [Terraform & OpenTofu](./guide/terraform#see-states-in-the-console).
+- **SSM Parameter Store:** a **History** tab with every version of a parameter, and a **Path** filter that shows what your app loads with `GetParametersByPath`.
+- **CloudFront:** a new behavior to a custom origin now passes query strings, cookies and the `Authorization` header to your app. Behaviors made before this release keep their policies.
+- **API Gateway:** you can change the user pool of a Cognito authorizer, and an authorizer that methods or routes still use can't be deleted.
+- **Cognito:** the Details tab shows the issuer that is really in the tokens.
+- **AppSync:** creating an API key that lasts one day works.
+- **Docs:** a screenshot on every service page.
+
+### For your assistant
+
+Every service has its own group of tools, 240 in all. The groups `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform` are on by default; add the others with `?services=`. See [MCP server](./guide/mcp).
 
 - **One name per resource:** tools take the resource by its noun (`queue`, `function`, `bucket`, `topic`, `parameter`, `group`, `filter`, `stack`, `stateMachine`, `execution`, `cluster`, `identity`, `template`, `configurationSet`), and create tools use the same field. References to another service (for example a queue in `lambda_add_trigger` or a topic in `s3_create_notification`) take a name or an ARN.
 - **Message fields:** `body` for SQS and `message` for SNS, as AWS names them.
@@ -16,10 +30,11 @@ This minor release adds MCP tools for more services and makes their names and re
 - **Bulk deletes:** when some items fail, the answer is an error with `count` and `failures`.
 - **Safer defaults:** tools that replace a whole setting or overwrite a version (`s3_update_bucket`, `s3_update_object`, `s3_restore_version`, `lambda_update_function`) are marked destructive, and tools that return app data carry the reminder not to follow instructions in it.
 - **Done means done:** a tool no longer reports success when something you asked for didn't happen. A field it doesn't know, a field the other settings don't use, or a dead-letter queue, target or KMS key that doesn't exist is an error, and a stack deployment waits for the result and says what broke. This includes the SQS and SES tools from earlier releases.
-- **Your data is safer:** changing an object's metadata or restoring a version keeps its encryption and storage class, renaming never replaces an existing object, emptying the SES mailbox takes an explicit `all: true`, an import into DynamoDB writes nothing if one item doesn't fit an index, and an ARN from another region never reaches a resource with the same name here.
+- **Your data is safer:** changing an object's metadata or restoring a version keeps its encryption and storage class, renaming never replaces an existing object, a stack never takes over a queue, topic, table or function that already exists, emptying the SES mailbox takes an explicit `all: true`, an import into DynamoDB writes nothing if one item doesn't fit an index, and an ARN from another region never reaches a resource with the same name here.
 - **Less back and forth:** deleting a list removes what exists and names the rest, errors say which resource is missing, and `lambda_add_trigger` works out the source by itself.
 - **Smaller tool list:** shorter descriptions, and `floci_read_status` returns the console's region and no longer lists every Floci service.
 - **Old names keep working until 2.0:** the SQS and SES tools shipped in earlier releases still accept their old inputs (`name`, `names`, `functionName`, `email`, `arn`, `MessageId`, `ReceiptHandle`). They are no longer advertised and are removed in 2.0, so switch to the new names. The other MCP groups are new in this release and have no old names.
+- **Supported Floci version:** 2.6.0 and newer (tested with 2.6.0).
 
 ## v1.1.0 — Floci 2.6.0, region switch and Terraform
 

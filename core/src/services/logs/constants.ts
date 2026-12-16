@@ -31,7 +31,7 @@ export const STREAM_NAME_PATTERN = /^[^:*]+$/;
 export const STREAM_NAME_RULE = `Use 1–${NAME_MAX_LENGTH} characters, without : or *.`;
 export const FILTER_PATTERN_MAX_LENGTH = 1024;
 
-export const DEFAULT_TEST_STREAM = "console-test";
+const DEFAULT_TEST_STREAM = "console-test";
 
 export const CREATE_LOG_GROUP_DEFAULTS = { name: "", retention: NEVER_EXPIRE };
 export const TEST_EVENT_DEFAULTS = { stream: DEFAULT_TEST_STREAM, message: "" };

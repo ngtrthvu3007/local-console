@@ -241,20 +241,25 @@ describe("stepfunctions_read_execution", () => {
     expect(result.structuredContent?.output).toHaveLength(MCP_MAX_TEXT_CHARS);
   });
 
-  it("fails when the input is too large for MCP", async () => {
+  it("cuts an input too large for MCP and still gives the status", async () => {
     const result = await run(
       "stepfunctions_read_execution",
       { method: "get", execution: EXECUTION_ARN },
       {
         getExecution: async () => ({
           name: "run-1",
+          status: "FAILED",
           input: "a".repeat(MCP_MAX_TEXT_CHARS + 1),
         }),
       },
     );
 
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toMatch(/^Input is too large for MCP, use the console: /);
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({
+      status: "FAILED",
+      input: "a".repeat(MCP_MAX_TEXT_CHARS),
+      truncated: true,
+    });
   });
 
   it("flattens the steps, parents before children, with parentId and branch labels", async () => {
@@ -306,12 +311,31 @@ describe("stepfunctions_read_execution", () => {
 });
 
 describe("stepfunctions_start_execution", () => {
+  const getStateMachine = async () => ({ name: MACHINE, arn: MACHINE_ARN });
+
+  it("takes the state machine by ARN", async () => {
+    const started: unknown[] = [];
+    await run(
+      "stepfunctions_start_execution",
+      { stateMachine: MACHINE_ARN },
+      {
+        getStateMachine,
+        startExecution: async (arn: string) => {
+          started.push(arn);
+          return EXECUTION_ARN;
+        },
+      },
+    );
+    expect(started).toEqual([MACHINE_ARN]);
+  });
+
   it("starts with the default input", async () => {
     const calls: unknown[][] = [];
     const result = await run(
       "stepfunctions_start_execution",
       { stateMachine: MACHINE },
       {
+        getStateMachine,
         startExecution: async (...args: unknown[]) => {
           calls.push(args);
           return EXECUTION_ARN;
@@ -329,6 +353,7 @@ describe("stepfunctions_start_execution", () => {
       "stepfunctions_start_execution",
       { fromExecution: EXECUTION_ARN, execution: "again" },
       {
+        getStateMachine,
         getExecution: async () => ({ name: "run-1", input: '{"n":1}' }),
         startExecution: async (...args: unknown[]) => {
           calls.push(args);
@@ -344,7 +369,10 @@ describe("stepfunctions_start_execution", () => {
     const result = await run(
       "stepfunctions_start_execution",
       { fromExecution: EXECUTION_ARN },
-      { getExecution: async () => ({ name: "run-1", inputDetails: { included: false } }) },
+      {
+        getStateMachine,
+        getExecution: async () => ({ name: "run-1", inputDetails: { included: false } }),
+      },
     );
 
     expect(result.isError).toBe(true);

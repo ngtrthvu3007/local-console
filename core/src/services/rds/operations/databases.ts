@@ -32,12 +32,12 @@ export async function listDatabases(rds: RDSClient) {
   return databases.filter((database) => isSupportedEngine(database.Engine));
 }
 
-// null = not found
+/** null = not found. DocumentDB instances answer to the same API: acting on one here would break its cluster. */
 export async function getDatabase(rds: RDSClient, id: string) {
   const { DBInstances = [] } = await rds.send(
     new DescribeDBInstancesCommand({ DBInstanceIdentifier: id }),
   );
-  return DBInstances[0] ?? null;
+  return DBInstances.find((database) => isSupportedEngine(database.Engine)) ?? null;
 }
 
 export const createDatabase = (rds: RDSClient, database: NewDatabase) =>

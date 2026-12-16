@@ -7,6 +7,8 @@ description: "Local Amazon Kinesis console for Floci. Create data streams, put t
 
 Create data streams, put test records and read them shard by shard. Handy when you want to test your producers and the Lambda functions that consume them.
 
+![Records in the Kinesis data viewer](/images/kinesis.png)
+
 ## Features
 
 ### Data streams

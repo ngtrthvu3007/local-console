@@ -44,7 +44,7 @@ import {
   wrapSampleEvent,
 } from "@localconsole/core/eventbridge";
 import { taskDefinitionLabel, withDefaultNetwork } from "@localconsole/core/ecs";
-import { isNotFoundError, jsonObjectError, numericText } from "@localconsole/core/shared";
+import { jsonObjectError, numericText, undefinedWhenMissing } from "@localconsole/core/shared";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   jsonInput,
@@ -78,12 +78,6 @@ interface EcsParametersLike {
     awsvpcConfiguration?: { Subnets?: string[]; SecurityGroups?: string[] };
   };
 }
-
-const orMissing = <T>(lookup: Promise<T>) =>
-  lookup.catch((error) => {
-    if (isNotFoundError(error)) return undefined;
-    throw error;
-  });
 
 const fifoArnsOf = async ({ sqs }: Pick<Services, "sqs">) =>
   new Set((await sqs.listQueues()).filter((queue) => queue.fifo).map((queue) => queue.arn));
@@ -377,7 +371,7 @@ const putRule = defineTool({
   annotations: UPDATES,
   handler: async ({ bus: busValue, rule, ...changes }, { services, consoleUrl }) => {
     const { eventbridge } = services;
-    const existing = await orMissing(eventbridge.getRule(busValue, rule));
+    const existing = await undefinedWhenMissing(() => eventbridge.getRule(busValue, rule));
     const sent = sentFields(changes);
     const values = parseForm(
       ruleSchema,
@@ -665,7 +659,7 @@ const putSchedule = defineTool({
   handler: async (input, { services, consoleUrl }) => {
     const { eventbridge, ec2, region } = services;
     const { group, schedule, targetKind, target, messageGroupId, ...changes } = input;
-    const existing = await orMissing(eventbridge.getSchedule(group, schedule));
+    const existing = await undefinedWhenMissing(() => eventbridge.getSchedule(group, schedule));
     const base = scheduleFormValues(group, existing);
     const sent = {
       ...sentFields(changes),

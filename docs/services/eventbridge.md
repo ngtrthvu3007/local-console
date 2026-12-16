@@ -7,6 +7,8 @@ description: "Local Amazon EventBridge console for Floci. Send events through bu
 
 Send events through buses, route them with rules, and run targets on a schedule with EventBridge Scheduler. Use it to test your event-driven flows locally against Floci.
 
+![Targets of an EventBridge rule](/images/eventbridge.png)
+
 ## Features
 
 ### Event buses

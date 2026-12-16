@@ -7,6 +7,8 @@ description: "Local Amazon RDS console for Floci. Run real PostgreSQL and MySQL 
 
 Run real PostgreSQL and MySQL databases in Floci. You can connect to them from your machine, from Lambda functions or from apps in the same Docker Compose.
 
+![Connection details of a PostgreSQL database](/images/rds.png)
+
 ## Features
 
 ### Databases

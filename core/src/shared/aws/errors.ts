@@ -24,19 +24,24 @@ export function isNotFoundError(error: unknown): boolean {
 export const isBadRequestError = (error: unknown) =>
   (error as AwsError)?.$metadata?.httpStatusCode === HTTP_BAD_REQUEST;
 
-/** false = resource gone; other errors still throw. isMissing: for services reporting missing with another code (SQS returns 400). */
-export async function existsUnlessMissing(
-  request: () => Promise<unknown>,
+/** Other errors still throw. isMissing: for services reporting missing with another code (SQS returns 400). */
+export async function undefinedWhenMissing<T>(
+  request: () => Promise<T>,
   isMissing: (error: unknown) => boolean = isNotFoundError,
-): Promise<boolean> {
+): Promise<T | undefined> {
   try {
-    await request();
-    return true;
+    return await request();
   } catch (error) {
-    if (isMissing(error)) return false;
+    if (isMissing(error)) return undefined;
     throw error;
   }
 }
+
+/** false = resource gone, see undefinedWhenMissing. */
+export const existsUnlessMissing = async (
+  request: () => Promise<unknown>,
+  isMissing?: (error: unknown) => boolean,
+) => Boolean(await undefinedWhenMissing(() => request().then(() => true), isMissing));
 
 export async function orEmptyWhenNotFound<T>(request: () => Promise<T>, emptyValue: T): Promise<T> {
   try {

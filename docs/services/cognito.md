@@ -7,6 +7,8 @@ description: "Local Amazon Cognito console for Floci. Create user pools in Floci
 
 Create user pools in Floci, add users and app clients, and test sign-in, Lambda triggers and federated sign-in against your app, all without a real AWS account.
 
+![Users of a Cognito user pool](/images/cognito.png)
+
 ## Features
 
 ### User pools

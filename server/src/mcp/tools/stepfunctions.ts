@@ -7,13 +7,13 @@ import {
   rerunInputOf,
   STEPFUNCTIONS_SERVICE_ID,
   startExecutionSchema,
-  stateMachineArn,
   stateMachineOfExecutionArn,
   stepfunctionsRoutes,
   type StepRow,
 } from "@localconsole/core/stepfunctions";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import { onlyWith, pageShape, parseForm, required, requiredUnlessList } from "../input.ts";
+import { stateMachineNamed } from "../references.ts";
 import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -38,11 +38,12 @@ const machineName = z
   .string()
   .trim()
   .min(1, "Enter a state machine name.")
-  .describe("State machine name, like order-flow.");
+  .describe("State machine name or ARN, like order-flow.");
 const executionRef = z.string().trim().min(1).describe("Execution ARN.");
 const executionStatus = z
   .enum(ExecutionStatus)
-  .describe("Only executions with this status. Empty returns every status.");
+  .exclude(["PENDING_REDRIVE"])
+  .describe("Only executions with this status.");
 const startFields = startExecutionSchema.shape;
 
 const machineUrl = ({ consoleUrl }: ToolContext, name: string) =>
@@ -93,7 +94,7 @@ const readStateMachine = defineTool({
   inputSchema: z
     .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
-      stateMachine: machineName.optional().describe("State machine name. Required for get."),
+      stateMachine: machineName.optional().describe("State machine name or ARN. Required for get."),
       ...pageShape,
     })
     .superRefine(requiredUnlessList("stateMachine")),
@@ -109,9 +110,11 @@ const readStateMachine = defineTool({
       );
     }
 
-    const name = required(stateMachine, "stateMachine");
+    const { name, definition, arn, type, createdAt } = await stateMachineNamed(
+      context.services,
+      required(stateMachine, "stateMachine"),
+    );
     const url = machineUrl(context, name);
-    const { definition, arn, type, createdAt } = await stepfunctions.getStateMachine(name);
     if (definition.length > MCP_MAX_TEXT_CHARS) throw tooLargeForMcp("Definition", url);
 
     return ok({ name, arn, type, createdAt, definition }, url);
@@ -124,7 +127,9 @@ const readExecution = defineTool({
   inputSchema: z
     .strictObject({
       method: z.enum(EXECUTION_METHODS),
-      stateMachine: machineName.optional().describe("State machine name. Required for list."),
+      stateMachine: machineName
+        .optional()
+        .describe("State machine name or ARN. Required for list."),
       status: executionStatus.optional(),
       execution: executionRef.optional().describe("Required for get, steps and step."),
       stepId: z
@@ -154,8 +159,10 @@ const readExecution = defineTool({
   ) => {
     const { stepfunctions } = context.services;
     if (method === LIST_METHOD) {
-      const name = required(stateMachine, "stateMachine");
-      const { arn: machineArn } = await stepfunctions.getStateMachine(name);
+      const { name, arn: machineArn } = await stateMachineNamed(
+        context.services,
+        required(stateMachine, "stateMachine"),
+      );
       const { items, ...rest } = page(
         await stepfunctions.listExecutions(machineArn, status ?? ""),
         limit,
@@ -182,7 +189,7 @@ const readExecution = defineTool({
     const execution = await stepfunctions.getExecution(target);
 
     if (method === GET_METHOD) {
-      if ((execution.input?.length ?? 0) > MCP_MAX_TEXT_CHARS) throw tooLargeForMcp("Input", url);
+      const input = payload(execution.input);
       const output = payload(execution.output);
       const error = payload(execution.error);
       const cause = payload(execution.cause);
@@ -195,12 +202,12 @@ const readExecution = defineTool({
           status: execution.status,
           startDate: execution.startDate,
           stopDate: execution.stopDate,
-          input: execution.input,
+          input: input.value,
           inputIncluded: execution.inputDetails?.included !== false,
           output: output.value,
           error: error.value,
           cause: cause.value,
-          truncated: output.truncated || error.truncated || cause.truncated,
+          truncated: input.truncated || output.truncated || error.truncated || cause.truncated,
         },
         url,
       );
@@ -218,7 +225,9 @@ const readExecution = defineTool({
 
     const id = required(stepId, "stepId");
     const step = walkSteps(rows).find((entry) => entry.row.id === id)?.row;
-    if (!step?.openable) throw new Error(`Step ${id} not found; read the steps again.`);
+    if (!step) throw new Error(`Step ${id} not found; read the steps again.`);
+    if (!step.openable)
+      throw new Error(`${step.name} only groups steps: read one with parentId ${id}.`);
     const input = payload(step.input, step.inputTruncated);
     const output = payload(step.output, step.outputTruncated);
     const parameters = payload(step.parameters, step.parametersTruncated);
@@ -248,7 +257,7 @@ const startExecution = defineTool({
     .strictObject({
       stateMachine: machineName
         .optional()
-        .describe("State machine name. Required without fromExecution."),
+        .describe("State machine name or ARN. Required without fromExecution."),
       execution: startFields.name.optional().describe("New execution name. Empty generates an ID."),
       input: startFields.input
         .optional()
@@ -265,11 +274,14 @@ const startExecution = defineTool({
     }),
   annotations: CREATES,
   handler: async ({ stateMachine, execution: name = "", input, fromExecution }, context) => {
-    const { stepfunctions, region } = context.services;
+    const { stepfunctions } = context.services;
     const source = fromExecution ? await stepfunctions.getExecution(fromExecution) : undefined;
-    const machine = fromExecution
-      ? stateMachineOfExecutionArn(fromExecution)
-      : required(stateMachine, "stateMachine");
+    const { name: machine, arn: machineArn } = await stateMachineNamed(
+      context.services,
+      fromExecution
+        ? stateMachineOfExecutionArn(fromExecution)
+        : required(stateMachine, "stateMachine"),
+    );
     const values = parseForm(
       startExecutionSchema,
       {
@@ -278,7 +290,7 @@ const startExecution = defineTool({
       },
       { name: "execution" },
     );
-    const arn = await stepfunctions.startExecution(stateMachineArn(region, machine), values);
+    const arn = await stepfunctions.startExecution(machineArn, values);
 
     return ok({ execution: arn, stateMachine: machine }, executionUrl(context, arn));
   },

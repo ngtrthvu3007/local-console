@@ -227,6 +227,7 @@ describe("CloudFormation tools", () => {
       {
         getStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
         editLock: async () => undefined,
+        listResources: async () => [],
         listEvents: async () => [],
         waitForStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
         deployStack: async () => {
@@ -241,6 +242,25 @@ describe("CloudFormation tools", () => {
       changed: false,
       notice: NO_CHANGES_NOTICE,
     });
+  });
+
+  it("passes on why an update left a resource behind", async () => {
+    const result = await run(
+      "cloudformation_deploy_stack",
+      { stack: STACK, template: STARTER_TEMPLATE },
+      {
+        getStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
+        editLock: async () => undefined,
+        listResources: async () => [],
+        listEvents: async () => [],
+        deployStack: async () => undefined,
+        waitForStack: async () => ({
+          StackStatus: "UPDATE_COMPLETE",
+          StackStatusReason: "Bucket could not be deleted",
+        }),
+      },
+    );
+    expect(result.structuredContent).toMatchObject({ warning: "Bucket could not be deleted" });
   });
 
   const failedEvent = (EventId: string, LogicalResourceId: string, reason: string) => ({
@@ -279,6 +299,7 @@ describe("CloudFormation tools", () => {
       {
         getStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
         editLock: async () => undefined,
+        listResources: async () => [],
         deployStack: async () => {
           updated = true;
         },
@@ -331,5 +352,87 @@ describe("CloudFormation tools", () => {
   it("says when the template is CDK or SAM friendly", () => {
     expect(tool("cloudformation_deploy_stack").description).toContain("cdk deploy");
     expect(tool("cloudformation_deploy_stack").description).toContain("YAML or JSON");
+  });
+});
+
+describe("a template that names what already exists", () => {
+  const missing = async () => {
+    throw Object.assign(new Error("missing"), { name: "ResourceNotFoundException" });
+  };
+  const existing = (name: string) => ({
+    sqs: {
+      getQueue: async (queue: string) =>
+        queue === name ? { name, arn: `arn:aws:sqs:us-east-1:0:${name}` } : missing(),
+    },
+    dynamodb: { getTable: async (table: string) => (table === name ? {} : missing()) },
+    sns: { getTopic: missing },
+    lambda: { getFunction: missing },
+  });
+  const deploy = async (template: string, name: string, stack: object = {}) => {
+    const deployed: unknown[] = [];
+    const result = await kitRun(
+      "cloudformation_deploy_stack",
+      { stack: STACK, template },
+      {
+        ...existing(name),
+        cloudformation: {
+          getStack: async () => {
+            throw MISSING;
+          },
+          deployStack: async (...args: unknown[]) => void deployed.push(args),
+          waitForStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
+          ...stack,
+        },
+      },
+    );
+    return { text: result.content[0].text, deployed };
+  };
+
+  const YAML = `Resources:
+  Orders:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 30
+      QueueName: orders
+`;
+  const JSON_TEMPLATE = JSON.stringify({
+    Resources: {
+      Carts: { Type: "AWS::DynamoDB::Table", Properties: { TableName: "carts" } },
+    },
+  });
+
+  it.each([
+    ["YAML", YAML, "orders", "AWS::SQS::Queue orders"],
+    ["JSON", JSON_TEMPLATE, "carts", "AWS::DynamoDB::Table carts"],
+  ])("is refused before Floci can take it over: %s", async (_format, template, name, what) => {
+    const { text, deployed } = await deploy(template, name);
+
+    expect(text).toContain(`${what} already exists outside this stack.`);
+    expect(deployed).toEqual([]);
+  });
+
+  it("deploys when the name is free, or belongs to the stack", async () => {
+    expect((await deploy(YAML, "other")).deployed).toHaveLength(1);
+
+    const own = await deploy(YAML, "orders", {
+      getStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
+      editLock: async () => undefined,
+      listEvents: async () => [],
+      listResources: async () => [
+        { PhysicalResourceId: "http://localhost:4566/000000000000/orders" },
+      ],
+    });
+    expect(own.deployed).toHaveLength(1);
+  });
+
+  it("doesn't mistake a reference in another resource for a table of the stack", async () => {
+    const source = `Resources:
+  Source:
+    Type: AWS::AppSync::DataSource
+    Properties:
+      DynamoDBConfig:
+        TableName: carts
+`;
+    expect((await deploy(source, "carts")).deployed).toHaveLength(1);
   });
 });

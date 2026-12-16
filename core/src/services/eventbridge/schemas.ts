@@ -112,7 +112,7 @@ export const addTargetSchema = (fifoArns: ReadonlySet<string>) =>
       if (values.kind === "ecs") checkEcsTarget(values, addIssue);
     });
 
-export type AddTargetForm = z.input<ReturnType<typeof addTargetSchema>>;
+type AddTargetForm = z.input<ReturnType<typeof addTargetSchema>>;
 
 export const ADD_TARGET_DEFAULTS: AddTargetForm = {
   kind: "lambda",

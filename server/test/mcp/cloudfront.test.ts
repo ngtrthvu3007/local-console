@@ -344,6 +344,23 @@ describe("cloudfront_update_distribution", () => {
     expect(state.config).toEqual({ ...CONFIG, Comment: "new", Enabled: false });
   });
 
+  it("doesn't blame stored settings the edit leaves alone", async () => {
+    for (const DefaultRootObject of ["", "/index.html"]) {
+      const { state, services } = setup({ ...CONFIG, DefaultRootObject });
+      await data(name, { distribution: ID, description: "new" }, services);
+      expect(state.config).toEqual({ ...CONFIG, DefaultRootObject, Comment: "new" });
+    }
+  });
+
+  it("removes a single fallback page with spa: false", async () => {
+    const { state, services } = setup({
+      ...CONFIG,
+      CustomErrorResponses: { Quantity: 2, Items: [errorResponsesOf(CONFIG)[1], ERROR_PAGE] },
+    });
+    await data(name, { distribution: ID, spa: false }, services);
+    expect(errorResponsesOf(state.config)).toEqual([ERROR_PAGE]);
+  });
+
   it("removes only the single-page app error pages with spa: false", async () => {
     const { state, services } = setup({
       ...CONFIG,
@@ -601,5 +618,59 @@ describe("links of the write tools", () => {
     expect(await urlOf("cloudfront_create_invalidation", {})).toBe(
       `${DETAIL_PATH}?tab=invalidations`,
     );
+  });
+});
+
+describe("what an edit would otherwise hide", () => {
+  it("really sets a protocol sent for a match-viewer origin", async () => {
+    const origins = originsOf(CONFIG).map((origin) =>
+      origin.CustomOriginConfig
+        ? {
+            ...origin,
+            CustomOriginConfig: {
+              ...origin.CustomOriginConfig,
+              OriginProtocolPolicy: "match-viewer" as const,
+            },
+          }
+        : origin,
+    );
+    const policyAfter = async (change: object) => {
+      const { state, services } = setup({
+        ...CONFIG,
+        Origins: { Quantity: origins.length, Items: origins },
+      });
+      await data("cloudfront_put_origin", { distribution: ID, id: "api", ...change }, services);
+      return originsOf(state.config).find(({ Id }) => Id === "api")?.CustomOriginConfig
+        ?.OriginProtocolPolicy;
+    };
+
+    expect(await policyAfter({ path: "/v2" })).toBe("match-viewer");
+    expect(await policyAfter({ protocol: "http-only" })).toBe("http-only");
+  });
+
+  it("warns when a cached behavior moves to a custom origin", async () => {
+    const moved = { distribution: ID, path: "/assets/*", originId: "api" };
+    const cached = (CachePolicyId: string) =>
+      setup({
+        ...CONFIG,
+        CacheBehaviors: {
+          Quantity: 1,
+          Items: [
+            {
+              PathPattern: "/assets/*",
+              TargetOriginId: SITE_DOMAIN,
+              ViewerProtocolPolicy: "allow-all",
+              CachePolicyId,
+            },
+          ],
+        },
+      }).services;
+
+    expect(
+      (await data("cloudfront_put_behavior", moved, cached(MANAGED_CACHING_OPTIMIZED_ID))).warning,
+    ).toContain("gets no query string, cookie or Authorization header");
+    expect(
+      await data("cloudfront_put_behavior", moved, cached(MANAGED_CACHING_DISABLED_ID)),
+    ).not.toHaveProperty("warning");
   });
 });

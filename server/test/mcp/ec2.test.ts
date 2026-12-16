@@ -175,6 +175,16 @@ describe("EC2 tools", () => {
       expect(launchInstance).not.toHaveBeenCalled();
     });
 
+    it("refuses an image Floci would silently replace", async () => {
+      const launchInstance = vi.fn();
+      const result = await launch(
+        { image: "ami-nope" },
+        { listImages: async () => [ARM, AL2023], launchInstance },
+      );
+      expect(result.content[0].text).toContain("Image ami-nope isn't in Floci's catalog");
+      expect(launchInstance).not.toHaveBeenCalled();
+    });
+
     it("warns when the chosen image is arm64", async () => {
       const launchInstance = vi.fn(async () => "i-new");
       const result = await launch(

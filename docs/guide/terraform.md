@@ -52,6 +52,8 @@ Run `terraform init` with the same variables as `apply`. While a plan or apply r
 
 The **Terraform** page lists every state in your S3 buckets with its workspace, last modified time and lock. Open one to see its resources, data sources and output names. Output values and attributes other than `id` and `region` are never shown.
 
+![Resources and outputs of a Terraform state](/images/terraform.png)
+
 - **S3 backend only.** States kept elsewhere (local file, remote service) don't appear.
 - **The key must end with `.tfstate`.** Other keys are ignored.
 - **A resource in another region** links to its page and switches the console to that region first.
