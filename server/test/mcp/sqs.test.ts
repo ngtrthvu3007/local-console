@@ -100,10 +100,8 @@ describe("SQS tools", () => {
     expect(messagesOf("sqs_update_queue", { queue: "q" })).toEqual([
       "Send settings, deadLetter or both.",
     ]);
-    expect(messagesOf("sqs_update_queue", { queue: "q", deadLetter: { enabled: true } })).toEqual([
-      "Choose a queue.",
-    ]);
   });
+
   it("still takes the names the released tools used, and advertises only the new ones", () => {
     const parse = (name: string, input: unknown) => tool(name).inputSchema.parse(input);
 
@@ -218,5 +216,191 @@ describe("SQS tools", () => {
     expect(read.structuredContent?.triggers).toEqual([
       { id: "mapping:u-1", function: "worker", state: "Enabled", batchSize: 10 },
     ]);
+  });
+});
+
+describe("SQS queue references", () => {
+  const deleteQueues = vi.fn(async (queues: object[]) => ({ count: queues.length, failures: [] }));
+  const getQueue = vi.fn(async (name: string) => {
+    if (name !== "orders") throw Object.assign(new Error("wsdl"), { name: "QueueDoesNotExist" });
+    return QUEUE;
+  });
+  const sqs = { getQueue, deleteQueues, purgeQueue: async () => undefined };
+
+  it("deletes the queues that exist and lists the others", async () => {
+    const result = await run("sqs_delete_queue", { queues: ["nope", "orders"] }, { sqs });
+
+    expect(deleteQueues).toHaveBeenCalledWith([QUEUE]);
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      count: 1,
+      failures: ["nope: Queue nope not found."],
+    });
+  });
+
+  it("lists every queue when none exists", async () => {
+    const result = await run("sqs_delete_queue", { queues: ["a", "b"] }, { sqs });
+
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      count: 0,
+      failures: ["a: Queue a not found.", "b: Queue b not found."],
+    });
+  });
+
+  it("answers an ARN with the name and link of the queue", async () => {
+    const read = await run("sqs_read_queue", { method: "get", queue: ARN }, { sqs });
+    const purged = await run("sqs_purge_queue", { queue: ARN }, { sqs });
+
+    expect(read.structuredContent).toMatchObject({
+      name: "orders",
+      consoleUrl: "/sqs/queues/orders",
+    });
+    expect(purged.structuredContent).toEqual({
+      purged: "orders",
+      consoleUrl: "/sqs/queues/orders",
+    });
+    expect(getQueue).toHaveBeenLastCalledWith("orders");
+  });
+});
+
+describe("sqs_create_queue kmsKeyId", () => {
+  it("needs encryption sse-kms", () => {
+    expect(messagesOf("sqs_create_queue", { queue: "orders", kmsKeyId: "alias/app" })).toEqual([
+      "Set encryption to sse-kms to use kmsKeyId.",
+    ]);
+  });
+});
+
+describe("sqs_update_queue deadLetter", () => {
+  const DLQ_ARN = `${ARN}-dlq`;
+  const update = async (deadLetter?: object, settings?: object, redrivePolicy?: object) => {
+    const sent: unknown[] = [];
+    const sqs = {
+      getQueue: async (name: string) => {
+        if (name === "nope") throw Object.assign(new Error("x"), { name: "QueueDoesNotExist" });
+        if (name === "orders") return { ...QUEUE, settings: {}, redrivePolicy };
+        return { name, arn: ARN.replace("orders", name), fifo: name.endsWith(".fifo") };
+      },
+      updateSettings: async () => void sent.push("settings"),
+      updateRedrivePolicy: async (_queue: unknown, policy: unknown) => void sent.push(policy),
+    };
+    const result = await run(
+      "sqs_update_queue",
+      { queue: "orders", deadLetter, settings },
+      { sqs },
+    );
+    return { result, sent };
+  };
+
+  it.each(["orders-dlq", DLQ_ARN])("takes the queue as %s", async (deadLetterTargetArn) => {
+    const { sent } = await update({ deadLetterTargetArn, maxReceiveCount: 3 });
+    expect(sent).toEqual([{ deadLetterTargetArn: DLQ_ARN, maxReceiveCount: 3 }]);
+  });
+
+  it.each([
+    ["nope", "Queue nope not found."],
+    ["orders-dlq.fifo", "The dead-letter queue must be a standard queue, like orders."],
+  ])("refuses %s before changing anything", async (deadLetterTargetArn, message) => {
+    const { result, sent } = await update({ deadLetterTargetArn }, { delay: 5 });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(message);
+    expect(sent).toEqual([]);
+  });
+
+  it("keeps the part that isn't sent", async () => {
+    const current = { deadLetterTargetArn: DLQ_ARN, maxReceiveCount: 9 };
+
+    expect((await update({ deadLetterTargetArn: "other" }, undefined, current)).sent).toEqual([
+      { deadLetterTargetArn: ARN.replace("orders", "other"), maxReceiveCount: 9 },
+    ]);
+    expect((await update({ maxReceiveCount: 2 }, undefined, current)).sent).toEqual([
+      { deadLetterTargetArn: DLQ_ARN, maxReceiveCount: 2 },
+    ]);
+  });
+
+  it("needs a queue when there is none yet", async () => {
+    const { result, sent } = await update({ maxReceiveCount: 2 });
+    expect(result.content[0].text).toContain("Choose a queue.");
+    expect(sent).toEqual([]);
+  });
+
+  it("refuses the queue itself and a FIFO-only setting", async () => {
+    expect((await update({ deadLetterTargetArn: "orders" })).result.content[0].text).toBe(
+      "A queue can't be its own dead-letter queue.",
+    );
+    const { result, sent } = await update(undefined, { contentBasedDedup: true });
+    expect(result.content[0].text).toBe("contentBasedDedup is for FIFO queues only.");
+    expect(sent).toEqual([]);
+  });
+
+  it("turns it off", async () => {
+    expect((await update({ enabled: false })).sent).toEqual([undefined]);
+  });
+});
+
+describe("sqs_add_trigger", () => {
+  const addWith = async (input: object) => {
+    const addTrigger = vi.fn(async () => ({ UUID: "u1" }));
+    const sqs = { getQueue: async () => QUEUE, addTrigger };
+    const result = await run(
+      "sqs_add_trigger",
+      { queue: ARN, function: "sync", ...input },
+      { sqs },
+    );
+    return { result, addTrigger };
+  };
+
+  it("says what it connected", async () => {
+    expect((await addWith({})).result.structuredContent).toMatchObject({
+      id: "mapping:u1",
+      queue: "orders",
+      function: "sync",
+      enabled: true,
+    });
+  });
+
+  it("points a failure destination to the dead-letter queue, where a queue sends failures", async () => {
+    const { result, addTrigger } = await addWith({ onFailureArn: "arn:aws:sns:x" });
+
+    expect(addTrigger).not.toHaveBeenCalled();
+    expect(result.content[0].text).toBe(
+      "onFailureArn has no effect on a trigger of source sqs. A queue retries a message maxReceiveCount times, then moves it to its dead-letter queue: set both with sqs_update_queue deadLetter.",
+    );
+  });
+});
+
+describe("SQS messages", () => {
+  it("deletes messages exactly as sqs_poll_message returns them", async () => {
+    const deleted: unknown[] = [];
+    const sqs = {
+      getQueue: async () => QUEUE,
+      pollMessages: async () => [
+        { MessageId: "m", ReceiptHandle: "r", Body: "x", Attributes: { SentTimestamp: "1" } },
+      ],
+      deleteMessages: async (_queue: unknown, messages: unknown[]) => {
+        deleted.push(...messages);
+        return { count: messages.length, failures: [] };
+      },
+    };
+    const polled = await run("sqs_poll_message", { queue: "orders" }, { sqs });
+    const result = await run(
+      "sqs_delete_message",
+      { queue: "orders", messages: polled.structuredContent?.messages },
+      { sqs },
+    );
+
+    expect(result.isError, result.content[0].text).toBeFalsy();
+    expect(deleted).toHaveLength(1);
+  });
+
+  it.each(["groupId", "dedupId"])("refuses %s on a standard queue", async (field) => {
+    const result = await run(
+      "sqs_send_message",
+      { queue: "orders", body: "x", [field]: "g" },
+      { sqs: { getQueue: async () => ({ ...QUEUE, settings: {} }) } },
+    );
+    expect(result.content[0].text).toBe(`${field} is for FIFO queues and topics only.`);
   });
 });

@@ -80,6 +80,8 @@ function hashClient(fields: [string, string][], sent: [string, unknown[]][] = []
       sent.push(["hscan", args]);
       return ["0", flat];
     },
+    hmget: async (_key: string, ...names: string[]) =>
+      names.map((name) => fields.find(([field]) => field === name)?.[1] ?? null),
     hdel: async (_key: string, ...names: string[]) => {
       fields.splice(0, fields.length, ...fields.filter(([field]) => !names.includes(field)));
     },
@@ -383,17 +385,41 @@ describe("ElastiCache tools", () => {
     expect(result.content[0].text).toBe("Key ghost not found.");
   });
 
-  it("counts deleted keys and flushes the database", async () => {
-    const client = { del: async (...keys: string[]) => keys.length - 1, flushdb: async () => "OK" };
+  it("names the keys that didn't exist and flushes the database", async () => {
+    const client = { del: async (key: string) => (key === "a" ? 1 : 0), flushdb: async () => "OK" };
     const deleted = await run(
       "elasticache_delete_key",
       { cluster: "c", keys: ["a", "b"] },
       services(client),
     );
-    expect(deleted.structuredContent).toMatchObject({ count: 1 });
+    expect(deleted.isError).toBe(true);
+    expect(deleted.structuredContent).toMatchObject({ count: 1, failures: ["b: not found"] });
     expect(messagesOf("elasticache_delete_key", { cluster: "c", keys: [] })).toHaveLength(1);
 
     const flushed = await run("elasticache_flush_database", { cluster: "c" }, services(client));
     expect(flushed.structuredContent).toMatchObject({ flushed: true });
+  });
+});
+
+describe("ElastiCache ttl", () => {
+  const parse = (name: string, input: object) => tool(name).inputSchema.safeParse(input);
+
+  it.each([60, "60"])("takes %j", (ttl) => {
+    expect(parse("elasticache_update_key", { cluster: "c", key: "k", ttl }).data).toMatchObject({
+      ttl: 60,
+    });
+    expect(
+      parse("elasticache_create_key", { cluster: "c", key: "k", type: "string", value: "v", ttl })
+        .data,
+    ).toMatchObject({ ttl: 60 });
+  });
+
+  it("still takes null and refuses other text", () => {
+    const update = { cluster: "c", key: "k" };
+    expect(parse("elasticache_update_key", { ...update, ttl: null }).data).toMatchObject({
+      ttl: null,
+    });
+    for (const ttl of ["soon", "0", -1, 1.5])
+      expect(parse("elasticache_update_key", { ...update, ttl }).success, String(ttl)).toBe(false);
   });
 });

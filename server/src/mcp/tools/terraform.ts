@@ -60,7 +60,7 @@ const readState = defineTool({
   name: "terraform_read_state",
   description: `Reads Terraform and OpenTofu states kept in S3 (backend s3, keys ending in ${STATE_KEY_SUFFIX}). method list: every state in every bucket with workspace and lock; get: the lock with the lockId terraform_force_unlock needs, output names, resource counts, encrypted for OpenTofu state encryption; resources: address, type, id, region and console link of each resource. Never returns output values or attributes other than id and region. ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD, RESOURCES_METHOD]),
       bucket: bucketField
         .optional()

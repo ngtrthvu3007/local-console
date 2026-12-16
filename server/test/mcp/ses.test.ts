@@ -4,7 +4,7 @@ import { APP_DATA_WARNING } from "../../src/mcp/constants.ts";
 import { SES_TOOLS } from "../../src/mcp/tools/ses.ts";
 import { toolKit } from "./toolKit.ts";
 
-const { tool, namesWith, run } = toolKit(SES_TOOLS);
+const { tool, namesWith, messagesOf, run } = toolKit(SES_TOOLS);
 
 const TOPIC_ARN = "arn:aws:sns:us-east-1:000000000000:mail-events";
 const advertised = (name: string) =>
@@ -123,7 +123,62 @@ describe("SES tools", () => {
 
     await run("ses_put_event_destination", { ...input, target: TOPIC_ARN }, services);
     expect(addEventDestination.mock.calls[1][0].input.arn).toBe(TOPIC_ARN);
-    expect(services.sns.getTopic).toHaveBeenCalledTimes(1);
+    expect(services.sns.getTopic).toHaveBeenLastCalledWith("mail-events");
+  });
+
+  it("takes the default event bus by name", async () => {
+    const BUS_ARN = "arn:aws:events:us-east-1:000000000000:event-bus/default";
+    const addEventDestination = vi.fn();
+    await run(
+      "ses_put_event_destination",
+      {
+        configurationSet: "s",
+        eventDestination: "d",
+        eventTypes: ["SEND"],
+        kind: "eventbus",
+        target: "default",
+      },
+      {
+        ses: { listEventDestinations: async () => [], addEventDestination },
+        eventbridge: { listBuses: async () => [{ name: "default", arn: BUS_ARN }] },
+      },
+    );
+    expect(addEventDestination.mock.calls[0][0].input.arn).toBe(BUS_ARN);
+  });
+
+  describe("ses_delete_email", () => {
+    const mailbox = () => {
+      const deleteEmails = vi.fn(async (ids: string[]) => ({ count: ids.length, failures: [] }));
+      const ses = { listEmails: async () => [{ Id: "e1" }, { Id: "e2" }], deleteEmails };
+      return { ses, deleteEmails };
+    };
+    const ID_OR_ALL = "Send id, or all: true to delete every email of this region.";
+
+    it.each([
+      ["nothing", {}, ID_OR_ALL],
+      ["id with all", { id: "e1", all: true }, ID_OR_ALL],
+      ["all false", { all: false }, ID_OR_ALL],
+      ["a mistyped id", { ids: ["e1"] }, 'Unrecognized key: "ids"'],
+    ])("refuses %s instead of emptying the mailbox", (_case, input, message) => {
+      expect(messagesOf("ses_delete_email", input)).toContain(message);
+    });
+
+    it("deletes one email, or every one with all", async () => {
+      const { ses, deleteEmails } = mailbox();
+
+      await run("ses_delete_email", { id: "e2" }, { ses });
+      await run("ses_delete_email", { all: true }, { ses });
+      expect(deleteEmails.mock.calls).toEqual([[["e2"]], [["e1", "e2"]]]);
+    });
+
+    it("says an email isn't there instead of counting it", async () => {
+      const { ses, deleteEmails } = mailbox();
+      const result = await run("ses_delete_email", { id: "nope" }, { ses });
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toBe("Email nope not found.");
+      expect(deleteEmails).not.toHaveBeenCalled();
+    });
   });
 
   it("lists emails in camelCase without empty fields", async () => {

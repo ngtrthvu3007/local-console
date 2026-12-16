@@ -68,16 +68,18 @@ import {
   epochSecondsToIso,
   formInput,
   nameOf,
+  onlyWith,
   pageShape,
+  parseForm,
   renamedFormInput,
   required,
   requiredUnlessList,
   sentFields,
-  toArn,
   withoutEmpty,
 } from "../input.ts";
-import { jsonOrText, ok, page, tooLargeForMcp, truncateText } from "../result.ts";
+import { toArn } from "../references.ts";
 import type { Services } from "../services.ts";
+import { jsonOrText, ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -87,6 +89,9 @@ import {
   type ToolContext,
   type ToolGroup,
 } from "../tool.ts";
+import { agentText } from "../wording.ts";
+
+const DATA_SOURCE_INPUT = { dataSourceName: "dataSource" };
 
 const SCHEMA_METHOD = "schema";
 const RESOLVERS_METHOD = "resolvers";
@@ -100,7 +105,7 @@ const NO_API_CHANGES = "Send name, defaultType, additional or userPool.";
 const USER_POOL_UNUSED = "userPool is for Cognito authorization only.";
 const NO_VALID_KEY = "No valid API key: create one with appsync_create_api_key.";
 const SIGN_IN_REQUIRED = `Send auth with type ${AUTH_TYPES.cognito}, client, username and password.`;
-const CODE_NOTE = `${CODE_CHECK_NOTE} appsync_run_query runs one.`;
+const CODE_NOTE = agentText(CODE_CHECK_NOTE);
 const FIRST_DATA_SOURCE_NOTE =
   "Without dataSource a new one uses the first that appsync_read_api method data_sources lists; the result names it.";
 
@@ -249,6 +254,13 @@ const readApi = defineTool({
       ...pageShape,
     })
     .superRefine(requiredUnlessList("api"))
+    .superRefine(
+      onlyWith("method", {
+        typeName: [RESOLVERS_METHOD],
+        fieldName: [RESOLVERS_METHOD],
+        functionId: [FUNCTIONS_METHOD],
+      }),
+    )
     .refine((input) => !input.fieldName || input.typeName, TYPE_NAME_REQUIRED),
   annotations: READ_ONLY,
   handler: async ({ method, limit, nextToken, ...input }, context) => {
@@ -442,7 +454,7 @@ const createApi = defineTool({
   description:
     "Creates a GraphQL API with a sample schema; with API key authorization it also gets a key. setupError: the API exists, but its schema or key is missing.",
   inputSchema: renamedFormInput(
-    createApiSchema.strict(),
+    createApiSchema,
     CREATE_API_DEFAULTS,
     {},
     { userPoolId: { to: "userPool", describe: "Cognito user pool ID, for Cognito only." } },
@@ -465,7 +477,11 @@ async function authorizationUpdate(
   api: GraphqlApi,
   sent: Partial<AuthorizationForm>,
 ) {
-  const values = authorizationSchema.parse({ ...authorizationFormOf(api), ...sent });
+  const values = parseForm(
+    authorizationSchema,
+    { ...authorizationFormOf(api), ...sent },
+    { userPoolId: "userPool" },
+  );
   const usesCognito = [values.defaultType, ...values.additional].includes(AUTH_TYPES.cognito);
   if (sent.userPoolId && !usesCognito) throw new Error(USER_POOL_UNUSED);
   if (sent.userPoolId) await services.cognito.getUserPool(sent.userPoolId);
@@ -516,9 +532,25 @@ const deleteApi = defineTool({
   },
 });
 
+/** Floci keeps the resolver of a removed field but no longer lists it, so its data source looks unused. */
+async function refuseOrphans({ appsync }: Pick<Services, "appsync">, id: string, schema: string) {
+  const current = readSchema((await appsync.getSchema(id)) ?? "");
+  const next = readSchema(schema);
+  if (!current || !next) return;
+
+  const has = (types: typeof next, { typeName, fieldName }: Resolver) =>
+    types.some(({ name, fields }) => name === typeName && fields.includes(fieldName ?? ""));
+  const resolvers = await appsync.listResolvers(id, schemaTypeNames(current));
+  const orphans = resolvers.filter((resolver) => has(current, resolver) && !has(next, resolver));
+  if (orphans.length)
+    throw new Error(
+      `Delete these resolvers first with appsync_delete_resolver, or keep their fields in the schema: ${orphans.map(fieldLabel).join(", ")}.`,
+    );
+}
+
 const updateSchema = defineTool({
   name: "appsync_update_schema",
-  description: `Replaces the whole schema; read it first to add to it. ${SCHEMA_SAVE_NOTE} An invalid one is refused and the old schema stays.`,
+  description: `Replaces the whole schema; read it first to add to it. ${SCHEMA_SAVE_NOTE} An invalid one, or one without a field that still has a resolver, is refused and the old schema stays.`,
   inputSchema: z.strictObject({
     api: apiId,
     schema: z.string().min(1).describe("The complete schema in GraphQL SDL."),
@@ -526,6 +558,7 @@ const updateSchema = defineTool({
   annotations: DESTROYS,
   handler: async ({ api: id, schema }, context) => {
     await apiOrThrow(context, id);
+    await refuseOrphans(context.services, id, schema);
     await context.services.appsync.saveSchema(id, schema);
 
     return ok({ api: id }, apiUrl(context, id));
@@ -586,7 +619,7 @@ const putResolver = defineTool({
     else refuseFields(fields, ["functionIds"], `kind ${RESOLVER_KINDS.pipeline}`);
     refuseMissing(dataSources, dataSource);
 
-    const values = resolverSchema.parse(form);
+    const values = parseForm(resolverSchema, form, DATA_SOURCE_INPUT);
     const missing = fields.functionIds?.find(
       (step) => !functions.some((fn) => fn.functionId === step),
     );
@@ -617,14 +650,6 @@ const deleteResolver = defineTool({
 
 const tableNameOf = (table: string) =>
   table.startsWith(ARN_PREFIX) ? table.slice(table.lastIndexOf("/") + 1) : table;
-
-/** Floci saves a data source on a function that doesn't exist, and toArn looks up names only. */
-async function lambdaArn(services: Services, value: string) {
-  const arn = await toArn(services, "lambda", value);
-  if (arn === value) await services.lambda.getFunction(arn);
-
-  return arn;
-}
 
 const dataSourceFields = dataSourceSchema([]).shape;
 
@@ -661,13 +686,17 @@ const putDataSource = defineTool({
     if (type !== DATA_SOURCE_TYPES.lambda)
       refuseFields(fields, ["function"], `type ${DATA_SOURCE_TYPES.lambda}`);
 
-    const values = dataSourceSchema([]).parse({
-      ...base,
-      ...sentFields(sent),
-      name,
-      ...(table && { tableName: tableNameOf(table) }),
-      ...(target && { functionArn: await lambdaArn(context.services, target) }),
-    });
+    const values = parseForm(
+      dataSourceSchema([]),
+      {
+        ...base,
+        ...sentFields(sent),
+        name,
+        ...(table && { tableName: tableNameOf(table) }),
+        ...(target && { functionArn: await toArn(context.services, "lambda", target) }),
+      },
+      { name: "dataSource", tableName: "table", functionArn: "function" },
+    );
     if (table) await dynamodb.getTable(values.tableName);
     await appsync.saveDataSource(id, { ...values, current });
 
@@ -716,7 +745,11 @@ const createFunction = defineTool({
       sentFields({ ...fields, dataSourceName: dataSource }),
     );
     refuseUnusedCode(form.runtime, fields);
-    const values = functionSchema(functions.map(({ name }) => name ?? "")).parse(form);
+    const values = parseForm(
+      functionSchema(functions.map(({ name }) => name ?? "")),
+      form,
+      DATA_SOURCE_INPUT,
+    );
     const created = await appsync.saveFunction(id, { form: values });
 
     return ok(
@@ -753,7 +786,7 @@ const updateFunction = defineTool({
     const others = functions.filter((fn) => fn !== current).map(({ name }) => name ?? "");
     await appsync.saveFunction(id, {
       functionId: target,
-      form: functionSchema(others).parse(form),
+      form: parseForm(functionSchema(others), form, DATA_SOURCE_INPUT),
     });
 
     return ok({ functionId: target }, context.consoleUrl(appsyncRoutes.function(id, target)));
@@ -777,7 +810,7 @@ const deleteFunction = defineTool({
 const createApiKey = defineTool({
   name: "appsync_create_api_key",
   description: "Creates an API key and returns it. Floci keeps at most 2 keys per API.",
-  inputSchema: formInput(apiKeySchema.strict(), API_KEY_DEFAULTS, { api: apiId }),
+  inputSchema: formInput(apiKeySchema, API_KEY_DEFAULTS, { api: apiId }),
   annotations: CREATES,
   handler: async ({ api: id, ...values }, context) => {
     const { appsync } = context.services;

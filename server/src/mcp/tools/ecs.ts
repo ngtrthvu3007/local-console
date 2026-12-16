@@ -3,6 +3,7 @@ import type {
   RegisterTaskDefinitionCommandInput,
   Service,
   Task,
+  TaskDefinition,
 } from "@aws-sdk/client-ecs";
 import { z } from "zod";
 import {
@@ -19,7 +20,6 @@ import {
   awslogsTarget,
   clusterNameOf,
   LONG_RUNNING_SERVICE_NOTE,
-  newTaskDefinitionText,
   NO_AWSLOGS_TEXT,
   revisionText,
   revisionToSelect,
@@ -54,7 +54,9 @@ import {
 import {
   awsPageShape,
   nameOf,
+  onlyWith,
   pageShape,
+  parseForm,
   renamedFormInput,
   required,
   requiredUnlessList,
@@ -72,6 +74,7 @@ import {
   type ToolContext,
   type ToolGroup,
 } from "../tool.ts";
+import { agentText } from "../wording.ts";
 
 const LOGS_METHOD = "logs";
 const REVISIONS_METHOD = "revisions";
@@ -209,10 +212,26 @@ async function definitionOrThrow({ services }: ToolContext, family: string, revi
   return definition;
 }
 
-/** Like the forms: no revision means the latest Active one; none left leaves it empty, so the form schema says "Choose a revision." */
+/** Like the forms: no revision means the latest Active one. */
 async function revisionOrLatest({ services }: ToolContext, family: string, revision?: number) {
   if (revision !== undefined) return String(revision);
-  return revisionToSelect(await services.ecs.listRevisions(family), "") ?? "";
+
+  const latest = revisionToSelect(await services.ecs.listRevisions(family), "");
+  if (!latest) throw new Error(`Task definition ${family} has no active revision.`);
+  return latest;
+}
+
+/** Floci runs the task and drops an override for a container it doesn't know. */
+function refuseUnknownContainers(
+  { family = "", revision = 0, containerDefinitions = [] }: TaskDefinition,
+  overrides: readonly { container: string }[],
+) {
+  const known = containerDefinitions.map(({ name }) => name);
+  const unknown = overrides.find(({ container }) => !known.includes(container))?.container;
+  if (unknown)
+    throw new Error(
+      `Container ${unknown} is not in ${revisionLabel(family, revision)}. It has: ${known.join(", ")}.`,
+    );
 }
 
 async function networkOrDefault(
@@ -229,7 +248,7 @@ const readCluster = defineTool({
   description:
     "Reads ECS clusters. method list: every cluster with its count of active services, running and pending tasks; get: one cluster, with its ARN.",
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
       cluster: z.string().optional().describe("Cluster name. Required unless method is list."),
       ...pageShape,
@@ -256,7 +275,7 @@ const readService = defineTool({
   description:
     "Reads the services of a cluster. method list: every service with its desired and running count and task definition (family, revision); get: one service with its network, deployments and events (newest first).",
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
       cluster: clusterName,
       service: z.string().optional().describe("Service name. Required unless method is list."),
@@ -281,7 +300,7 @@ const readTask = defineTool({
   name: "ecs_read_task",
   description: `Reads the tasks of a cluster. method list: tasks with desiredStatus (default RUNNING), optionally of one service, newest first; get: one task with each container's status, exit code, image and the command / environment override of this run; logs: the CloudWatch Logs events of a container (default: the first one that sends logs), newest first; nextToken gives older ones. group and stream can be read further with the logs tools. ${TASKS_NOT_KEPT} ${ENVIRONMENT_WARNING} ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD, LOGS_METHOD]),
       cluster: clusterName,
       task: taskRef.optional().describe("Task ID or ARN. Required unless method is list."),
@@ -291,7 +310,8 @@ const readTask = defineTool({
       ...awsPageShape,
       nextToken: awsPageShape.nextToken.describe("From the previous page, sent back as is."),
     })
-    .superRefine(requiredUnlessList("task")),
+    .superRefine(requiredUnlessList("task"))
+    .superRefine(onlyWith("method", { service: [LIST_METHOD], container: [LOGS_METHOD] })),
   annotations: READ_ONLY,
   handler: async (
     { method, cluster, task, desiredStatus, service, container, limit, nextToken },
@@ -350,35 +370,47 @@ const readTaskDefinition = defineTool({
   name: "ecs_read_task_definition",
   description: `Reads task definitions. method list: families with status (default ACTIVE); revisions: the revisions of a family with their status; get: one revision; taskDefinition can be sent back to ecs_register_task_definition as json. ${ENVIRONMENT_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, REVISIONS_METHOD, GET_METHOD]),
       family: z
         .string()
         .optional()
         .describe("Task definition family. Required unless method is list."),
-      revision: revisionNumber.optional().describe("Revision, for get."),
-      status: z.enum(FAMILY_STATUSES).default(STATUS.active),
+      revision: revisionNumber
+        .optional()
+        .describe("Revision, for get. Default: the latest Active one."),
+      status: z
+        .enum(FAMILY_STATUSES)
+        .optional()
+        .describe("list: default ACTIVE. revisions: keeps only this status."),
       ...pageShape,
     })
-    .superRefine(requiredUnlessList("family")),
+    .superRefine(requiredUnlessList("family"))
+    .superRefine(
+      onlyWith("method", { revision: [GET_METHOD], status: [LIST_METHOD, REVISIONS_METHOD] }),
+    ),
   annotations: READ_ONLY,
   handler: async ({ method, family, revision, status, limit, nextToken }, context) => {
     const { ecs } = context.services;
     if (method === LIST_METHOD) {
-      const families = await ecs.listFamilies(status);
+      const families = await ecs.listFamilies(status ?? STATUS.active);
       return ok(page(families, limit, nextToken), context.consoleUrl(ecsRoutes.taskDefinitions));
     }
 
     const name = required(family, "family");
     if (method === REVISIONS_METHOD) {
-      const { items, ...rest } = page(await ecs.listRevisions(name), limit, nextToken);
+      const revisions = (await ecs.listRevisions(name)).filter(
+        (row) => status === undefined || row.status === status,
+      );
+      const { items, ...rest } = page(revisions, limit, nextToken);
+
       return ok(
         { ...rest, items: items.map((row) => ({ revision: row.revision, status: row.status })) },
         context.consoleUrl(ecsRoutes.family(name)),
       );
     }
 
-    const number = required(revision, "revision");
+    const number = Number(await revisionOrLatest(context, name, revision));
     const definition = await definitionOrThrow(context, name, number);
     return ok(
       {
@@ -411,7 +443,7 @@ const createCluster = defineTool({
 const deleteCluster = defineTool({
   name: "ecs_delete_cluster",
   description: `Deletes clusters. ${DELETE_CLUSTERS_NOTE}`,
-  inputSchema: z.object({ clusters: z.array(clusterName).min(1) }),
+  inputSchema: z.strictObject({ clusters: z.array(clusterName).min(1) }),
   annotations: DESTROYS,
   handler: async ({ clusters }, context) =>
     bulkResult(await context.services.ecs.deleteClusters(clusters), clustersUrl(context)),
@@ -420,7 +452,7 @@ const deleteCluster = defineTool({
 const createService = defineTool({
   name: "ecs_create_service",
   description: `Creates a Fargate service that keeps desiredCount tasks running (default 1). ${LONG_RUNNING_SERVICE_NOTE} ${LATEST_REVISION_NOTE} ${DEFAULT_NETWORK_NOTE}`,
-  inputSchema: z.object({
+  inputSchema: z.strictObject({
     cluster: clusterName,
     service: serviceName.describe("Name of the new service."),
     family: familyName,
@@ -430,14 +462,22 @@ const createService = defineTool({
   }),
   annotations: CREATES,
   handler: async ({ cluster, service, family, revision, desiredCount, ...network }, context) => {
-    const values = serviceSchema.parse({
-      ...CREATE_SERVICE_DEFAULTS,
-      ...sentFields({ desiredCount }),
-      ...(await networkOrDefault(context, network.subnets, network.securityGroups)),
-      name: service,
-      family,
-      revision: await revisionOrLatest(context, family, revision),
-    });
+    if (await context.services.ecs.getService(cluster, service))
+      throw new Error(
+        `Service ${service} already exists in cluster ${cluster}: change it with ecs_update_service.`,
+      );
+    const values = parseForm(
+      serviceSchema,
+      {
+        ...CREATE_SERVICE_DEFAULTS,
+        ...sentFields({ desiredCount }),
+        ...(await networkOrDefault(context, network.subnets, network.securityGroups)),
+        name: service,
+        family,
+        revision: await revisionOrLatest(context, family, revision),
+      },
+      { name: "service" },
+    );
     await context.services.ecs.createService(cluster, values);
     return ok({ cluster, service }, serviceUrl(context, cluster, service));
   },
@@ -460,7 +500,7 @@ const updateService = defineTool({
   name: "ecs_update_service",
   description: `Changes a service: desiredCount (${ZERO_DESIRED_NOTE}) and / or the task definition it runs. Only revision keeps the service's family; only family takes its latest Active revision. Fields not sent keep their value. ${ROLLING_UPDATE_NOTE}`,
   inputSchema: z
-    .object({
+    .strictObject({
       cluster: clusterName,
       service: serviceName,
       desiredCount: updateServiceSchema.shape.desiredCount.optional(),
@@ -498,7 +538,7 @@ const updateService = defineTool({
 const deleteService = defineTool({
   name: "ecs_delete_service",
   description: `Deletes services, even with running tasks. ${DELETE_SERVICES_NOTE} ${STOP_TASK_SECONDS_NOTE}`,
-  inputSchema: z.object({ cluster: clusterName, services: z.array(serviceName).min(1) }),
+  inputSchema: z.strictObject({ cluster: clusterName, services: z.array(serviceName).min(1) }),
   annotations: DESTROYS,
   handler: async ({ cluster, services }, context) =>
     bulkResult(
@@ -509,8 +549,8 @@ const deleteService = defineTool({
 
 const runTask = defineTool({
   name: "ecs_run_task",
-  description: `Runs 1 to 10 tasks (count, default 1) of a task definition on Fargate. ${RUN_TASK_NOTE} It returns at once with the task IDs: read them with ecs_read_task method get. overrides change the command or add environment variables of some containers for this run only. ${LATEST_REVISION_NOTE} ${DEFAULT_NETWORK_NOTE}`,
-  inputSchema: z.object({
+  description: `Runs 1 to 10 tasks (count, default 1) of a task definition on Fargate. ${agentText(RUN_TASK_NOTE)} It returns at once with the task IDs: read them with ecs_read_task method get. overrides change the command or add environment variables of some containers for this run only. ${LATEST_REVISION_NOTE} ${DEFAULT_NETWORK_NOTE}`,
+  inputSchema: z.strictObject({
     cluster: clusterName,
     family: familyName,
     revision: revisionNumber.optional(),
@@ -518,7 +558,7 @@ const runTask = defineTool({
     ...networkShape,
     overrides: z
       .array(
-        z.object({
+        z.strictObject({
           container: nameOf("container").describe("Container name in the task definition."),
           command: z
             .array(z.string())
@@ -533,14 +573,23 @@ const runTask = defineTool({
       .default([]),
   }),
   annotations: CREATES,
-  handler: async ({ cluster, family, revision, count, overrides, ...network }, context) => {
+  handler: async (
+    { cluster, family, revision: sentRevision, count, overrides, ...network },
+    context,
+  ) => {
+    const revision = await revisionOrLatest(context, family, sentRevision);
+    if (overrides.length) {
+      const definition = await definitionOrThrow(context, family, Number(revision));
+      refuseUnknownContainers(definition, overrides);
+    }
+
     const values = runTaskSchema.parse({
       ...RUN_TASK_DEFAULTS,
       ...sentFields({ count }),
       ...(await networkOrDefault(context, network.subnets, network.securityGroups)),
       cluster,
       family,
-      revision: await revisionOrLatest(context, family, revision),
+      revision,
       overrides: overrides.map(({ container, command, environment = {} }) => ({
         container,
         command: command ? JSON.stringify(command) : "",
@@ -558,7 +607,7 @@ const runTask = defineTool({
 const stopTask = defineTool({
   name: "ecs_stop_task",
   description: `Stops tasks. ${STOP_TASKS_NOTE} ${STOP_TASK_SECONDS_NOTE}`,
-  inputSchema: z.object({
+  inputSchema: z.strictObject({
     cluster: clusterName,
     tasks: z.array(taskRef).min(1).describe("Task IDs or ARNs."),
   }),
@@ -570,20 +619,19 @@ const stopTask = defineTool({
 const registerTaskDefinition = defineTool({
   name: "ecs_register_task_definition",
   description:
-    "Registers a new revision of a task definition from json, the input of RegisterTaskDefinition (family and containerDefinitions are required). Without json it registers the sample my-task (busybox, logs to CloudWatch Logs). To change a revision, read it with ecs_read_task_definition method get and send its taskDefinition back changed.",
-  inputSchema: z.object({
+    "Registers a new revision of a task definition from json, the input of RegisterTaskDefinition (family and containerDefinitions are required). To change a revision, read it with ecs_read_task_definition method get and send its taskDefinition back changed.",
+  inputSchema: z.strictObject({
     json: z
       .looseObject({})
-      .optional()
       .describe(
         'For example {"family":"worker","containerDefinitions":[{"name":"main","image":"busybox","essential":true}]}.',
       ),
   }),
   annotations: CREATES,
   handler: async ({ json }, context) => {
-    const { ecs, region } = context.services;
+    const { ecs } = context.services;
     const values = taskDefinitionFormSchema.parse({
-      json: json ? JSON.stringify(json) : newTaskDefinitionText(region),
+      json: JSON.stringify(json),
     });
     const { family, revision } = await ecs.registerTaskDefinition(
       values.json as RegisterTaskDefinitionCommandInput,
@@ -618,7 +666,7 @@ async function revisionAction(
   );
 }
 
-const revisionsInput = z.object({
+const revisionsInput = z.strictObject({
   family: familyName,
   revisions: z.array(revisionNumber).min(1),
 });

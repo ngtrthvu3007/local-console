@@ -6,7 +6,7 @@ import {
   busNotFoundMessage,
 } from "#services/eventbridge/constants.ts";
 import { deleteBuses, putEvent } from "#services/eventbridge/operations/buses.ts";
-import { addTarget } from "#services/eventbridge/operations/rules.ts";
+import { addTarget, putRule } from "#services/eventbridge/operations/rules.ts";
 
 const ORDERS_ARN = "arn:aws:events:us-east-1:0:event-bus/orders";
 
@@ -65,6 +65,37 @@ describe("addTarget", () => {
     const { events, sent } = fakeEvents();
     await addTarget(events, "default", "r", { arn: ORDERS_ARN, id: "t" });
     expect(sent.map(({ name }) => name)).toEqual(["PutTargetsCommand"]);
+  });
+});
+
+describe("putRule", () => {
+  const input = {
+    bus: "default",
+    name: "r",
+    description: "new",
+    type: "schedule" as const,
+    eventPattern: "",
+    scheduleExpression: "rate(1 day)",
+    enabled: true,
+  };
+  const existing = {
+    name: "r",
+    bus: "default",
+    arn: "",
+    enabled: true,
+    scheduleExpression: "rate(1 day)",
+  };
+
+  it("keeps the pattern of a rule that also has a schedule", async () => {
+    const { events, sent } = fakeEvents();
+    await putRule(events, input, { ...existing, eventPattern: "{}" });
+    expect(sent[0].input).toMatchObject({ EventPattern: "{}", ScheduleExpression: "rate(1 day)" });
+  });
+
+  it("drops the schedule when a schedule rule becomes a pattern rule", async () => {
+    const { events, sent } = fakeEvents();
+    await putRule(events, { ...input, type: "pattern", eventPattern: "{}" }, existing);
+    expect(sent[0].input).toMatchObject({ EventPattern: "{}", ScheduleExpression: undefined });
   });
 });
 

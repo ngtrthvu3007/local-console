@@ -3,12 +3,15 @@ import { z } from "zod";
 import {
   awsPageShape,
   epochMsToIso,
+  formInput,
   jsonOfToken,
+  onlyWith,
   NEXT_TOKEN_MESSAGE,
   pageShape,
+  parseForm,
+  renamedFormInput,
   required,
   tokenOf,
-  toArn,
   withAliases,
 } from "../../src/mcp/input.ts";
 
@@ -70,6 +73,84 @@ describe("withAliases", () => {
   });
 });
 
+const issuesOf = (schema: z.ZodType, input: unknown) =>
+  schema.safeParse(input).error?.issues.map(({ path, message }) => [path.join("."), message]);
+
+describe("form inputs", () => {
+  const form = z
+    .object({ name: z.string(), size: z.number(), label: z.string().min(1, "Enter a label.") })
+    .superRefine(({ name }, context) => {
+      if (name.includes(" ")) context.addIssue({ code: "custom", path: ["name"], message: "Bad." });
+    });
+  const defaults = { size: 1, label: "" };
+  const renamed = renamedFormInput(form, defaults, {}, { name: { to: "queue" } });
+
+  it("names the tool's input in an error the whole form raises", () => {
+    expect(issuesOf(renamed, { queue: "a b", label: "x" })).toEqual([["queue", "Bad."]]);
+    expect(renamed.parse({ queue: "a", label: "x" })).toEqual({ name: "a", size: 1, label: "x" });
+  });
+
+  it("refuses unknown fields, also next to an old name", () => {
+    const aliased = withAliases(renamed, { name: "queue" });
+
+    expect(issuesOf(aliased, { name: "a", label: "x", other: 1 })).toEqual([
+      ["", 'Unrecognized key: "other"'],
+    ]);
+    expect(issuesOf(formInput(form, defaults, {}), { name: "a", label: "x", other: 1 })).toEqual([
+      ["", 'Unrecognized key: "other"'],
+    ]);
+  });
+
+  it.each([
+    ["formInput", formInput(form, defaults, {}), "name"],
+    ["renamedFormInput", renamed, "queue"],
+  ])("%s requires a field whose default the field itself refuses", (_name, schema, nameField) => {
+    expect(z.toJSONSchema(schema, { io: "input" }).required?.toSorted()).toEqual(
+      ["label", nameField].toSorted(),
+    );
+    expect(issuesOf(schema, { [nameField]: "a" })?.map(([path]) => path)).toEqual(["label"]);
+  });
+});
+
+describe("parseForm", () => {
+  const form = z.object({
+    targetArn: z.string().min(1, "Choose a target."),
+    overrides: z.array(z.object({ command: z.string() })),
+  });
+
+  it("returns the parsed values", () => {
+    const values = { targetArn: "arn", overrides: [] };
+    expect(parseForm(form, values, { targetArn: "target" })).toEqual(values);
+  });
+
+  it("names the tool's input and keeps the rest of the path", () => {
+    const values = { targetArn: "", overrides: [{ command: 1 }] };
+
+    expect(() => parseForm(form, values, { targetArn: "target", overrides: "runs" })).toThrow(
+      expect.objectContaining({
+        issues: [
+          expect.objectContaining({ path: ["target"], message: "Choose a target." }),
+          expect.objectContaining({ path: ["runs", 0, "command"] }),
+        ],
+      }),
+    );
+  });
+});
+
+describe("onlyWith", () => {
+  const schema = z
+    .strictObject({ kmsKeyId: z.string(), encrypted: z.boolean() })
+    .superRefine(onlyWith("encrypted", { kmsKeyId: [true] }));
+
+  it("refuses a field whose setting is off, which would drop it", () => {
+    expect(issuesOf(schema, { kmsKeyId: "k", encrypted: false })).toEqual([
+      ["kmsKeyId", "Set encrypted to true to use kmsKeyId."],
+    ]);
+    expect(issuesOf(schema, { kmsKeyId: "k", encrypted: true })).toBeUndefined();
+    expect(issuesOf(schema, { kmsKeyId: "", encrypted: false })).toBeUndefined();
+  });
+});
+
 describe("epochMsToIso", () => {
   it("formats epoch milliseconds as ISO 8601", () => {
     expect(epochMsToIso(1_700_000_000_000)).toBe("2023-11-14T22:13:20.000Z");
@@ -102,42 +183,5 @@ describe("awsPageShape tokens", () => {
 
   it("accepts a non-numeric nextToken", () => {
     expect(awsPageShape.nextToken.parse("abc_-")).toBe("abc_-");
-  });
-});
-
-describe("toArn", () => {
-  const BUS_ARN = "arn:aws:events:us-east-1:000000000000:event-bus/orders";
-  const calls: string[] = [];
-  const services = {
-    eventbridge: {
-      listBuses: async () => {
-        calls.push("listBuses");
-        return [{ name: "orders", arn: BUS_ARN }];
-      },
-    },
-    stepfunctions: { getStateMachine: async (name: string) => ({ arn: `arn:sfn:${name}` }) },
-    ecs: {
-      getCluster: async (name: string) => (name === "dev" ? { clusterArn: "arn:ecs:dev" } : null),
-    },
-  } as unknown as Parameters<typeof toArn>[0];
-
-  it("turns a bus, state machine or cluster name into its ARN", async () => {
-    expect(await toArn(services, "eventbus", "orders")).toBe(BUS_ARN);
-    expect(await toArn(services, "stepfunctions", "flow")).toBe("arn:sfn:flow");
-    expect(await toArn(services, "ecs", "dev")).toBe("arn:ecs:dev");
-  });
-
-  it("passes an ARN through without asking a facade", async () => {
-    calls.length = 0;
-
-    expect(await toArn(services, "eventbus", BUS_ARN)).toBe(BUS_ARN);
-    expect(calls).toEqual([]);
-  });
-
-  it("says when the bus or cluster doesn't exist", async () => {
-    await expect(toArn(services, "eventbus", "nope")).rejects.toThrow(
-      "Event bus nope doesn't exist.",
-    );
-    await expect(toArn(services, "ecs", "nope")).rejects.toThrow("Cluster nope not found.");
   });
 });

@@ -116,6 +116,19 @@ describe("RDS tools", () => {
     });
   });
 
+  it("names the log group and link after the database when it is read by ARN", async () => {
+    const result = await run(
+      "rds_read_database",
+      { method: "get", database: "arn:aws:rds:us-east-1:000000000000:db:app-db" },
+      { getDatabase: async () => APP_DB },
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      errorLogGroup: "/aws/rds/instance/app-db/error",
+      consoleUrl: "/rds/databases/app-db",
+    });
+  });
+
   it("leaves out the connection while the database has no endpoint yet", async () => {
     const creating = { ...APP_DB, DBInstanceStatus: "creating", Endpoint: undefined };
     const result = await run(
@@ -252,6 +265,7 @@ describe("RDS tools", () => {
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toEqual({
       count: 1,
+      note: "The others are done.",
       failures: ["nope: Database nope not found.", "old-db: old-db is already being deleted."],
       consoleUrl: "/rds/databases",
     });

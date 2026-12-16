@@ -20,7 +20,8 @@ import {
 } from "@localconsole/core/appsync";
 import { APP_DATA_WARNING, DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { APPSYNC_TOOLS } from "../../src/mcp/tools/appsync.ts";
-import { toolKit } from "./toolKit.ts";
+import { agentText } from "../../src/mcp/wording.ts";
+import { dataOf, errorTextOf, toolKit } from "./toolKit.ts";
 
 const { tool, namesWith, messagesOf, run: kitRun } = toolKit(APPSYNC_TOOLS);
 
@@ -147,7 +148,8 @@ function setup({
     },
     lambda: {
       getFunction: async (name: string) => {
-        if (name.endsWith("nope")) throw new Error(`Function not found: ${name}`);
+        if (name.endsWith("nope"))
+          throw Object.assign(new Error(name), { name: "ResourceNotFoundException" });
         return { Configuration: { FunctionArn: FUNCTION_ARN } };
       },
     },
@@ -167,19 +169,9 @@ function setup({
 const run = (name: string, input: unknown, services: object = setup().services) =>
   kitRun(`appsync_${name}`, input, services);
 
-async function data(name: string, input: unknown, services?: object) {
-  const result = await run(name, input, services);
-  expect(result.isError, result.content[0].text).toBeFalsy();
-  const body = { ...result.structuredContent };
-  delete body.consoleUrl;
-  return body;
-}
+const data = (...args: Parameters<typeof run>) => dataOf(run(...args));
 
-async function errorOf(name: string, input: unknown, services?: object) {
-  const result = await run(name, input, services);
-  expect(result.isError).toBe(true);
-  return result.content[0].text;
-}
+const errorOf = (...args: Parameters<typeof run>) => errorTextOf(run(...args));
 
 describe("appsync tools", () => {
   it("lists the tools in the spec order with their annotations, off by default", () => {
@@ -221,10 +213,10 @@ describe("appsync tools", () => {
       appsync_run_query: APP_DATA_WARNING,
       appsync_delete_api: DELETE_API_NOTE,
       appsync_update_schema: SCHEMA_SAVE_NOTE,
-      appsync_put_resolver: CODE_CHECK_NOTE,
+      appsync_put_resolver: agentText(CODE_CHECK_NOTE),
       appsync_put_data_source: LAMBDA_INVOKE_NOTE,
-      appsync_create_function: CODE_CHECK_NOTE,
-      appsync_update_function: CODE_CHECK_NOTE,
+      appsync_create_function: agentText(CODE_CHECK_NOTE),
+      appsync_update_function: agentText(CODE_CHECK_NOTE),
     };
     for (const [name, note] of Object.entries(notes))
       expect(tool(name).description).toContain(note);
@@ -486,6 +478,26 @@ describe("appsync_update_schema, delete_api and API keys", () => {
     );
   });
 
+  it("refuses a schema that drops a field which still has a resolver", async () => {
+    const { services, sentTo } = setup({
+      sdl: "type Query { todos: String gone: String extra: String }",
+    });
+
+    expect(
+      await errorOf("update_schema", { api: ID, schema: "type Query { todos: String }" }, services),
+    ).toBe(
+      "Delete these resolvers first with appsync_delete_resolver, or keep their fields in the schema: Query.gone.",
+    );
+    expect(sentTo("saveSchema")).toEqual([]);
+
+    await data(
+      "update_schema",
+      { api: ID, schema: "type Query { todos: String gone: String }" },
+      services,
+    );
+    expect(sentTo("saveSchema")).toHaveLength(1);
+  });
+
   it("deletes an API or a key", async () => {
     expect(await data("delete_api", { api: ID })).toEqual({ deleted: ID });
     expect(await data("delete_api_key", { api: ID, apiKey: "da2-old" })).toEqual({
@@ -577,7 +589,7 @@ describe("appsync_run_query", () => {
     expect(calls[0].headers.authorization).toBe("id-token");
 
     const unfinished = setup({ api: COGNITO_API, signInResult: { kind: "newPassword" } });
-    expect(await failing({ auth }, unfinished.services)).toBe(SIGN_IN_UNFINISHED);
+    expect(await failing({ auth }, unfinished.services)).toBe(agentText(SIGN_IN_UNFINISHED));
     expect(calls).toHaveLength(1);
   });
 
@@ -641,7 +653,7 @@ describe("appsync_put_data_source", () => {
     );
     expect(
       await failing({ dataSource: "a", type: "AWS_LAMBDA", function: missing }, services),
-    ).toBe(`Function not found: ${missing}`);
+    ).toBe(`Function ${missing} not found.`);
     expect(await failing({ dataSource: "a" }, services)).toContain("Choose a table.");
     expect(sentTo("saveDataSource")).toEqual([]);
   });

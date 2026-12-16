@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { issueAdder, type AddIssue } from "#shared/validation/schemas.ts";
 import { API_TYPES, type ApiType } from "./apis.ts";
-import { isLambdaAuthorizer, readsOneSource } from "./authorizers.ts";
+import { isLambdaAuthorizer, isWholeSource, readsOneSource } from "./authorizers.ts";
 import {
   AUTHORIZER_TYPES,
   AUTHORIZER_TYPES_BY_API,
@@ -214,7 +214,9 @@ export const authorizerSchema = (existingNames: readonly string[], apiType: ApiT
       const names = splitList(values.identityNames);
       const text = IDENTITY_TEXT[values.identityKind];
       if (!names.length) addIssue("identityNames", `Enter a ${text}.`);
-      else if (!names.every((name) => IDENTITY_NAME[values.identityKind].test(name))) {
+      else if (
+        !names.every((name) => isWholeSource(name) || IDENTITY_NAME[values.identityKind].test(name))
+      ) {
         addIssue("identityNames", `Use letters, numbers and hyphens (-) in each ${text} name.`);
       } else if (readsOneSource(values.type) && names.length > 1) {
         addIssue("identityNames", `Enter one ${text}.`);

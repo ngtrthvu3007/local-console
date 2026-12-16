@@ -9,7 +9,9 @@ import {
   type DeleteMarkerEntry,
   type ObjectVersion,
   type S3Client,
+  type HeadObjectOutput,
 } from "@aws-sdk/client-s3";
+import { isBadRequestError, isNotFoundError } from "#shared/aws/errors.ts";
 import type { KeyValue } from "#shared/types/keyValue.ts";
 import { SSE_KMS_ALGORITHM } from "#services/s3/constants.ts";
 import { copySource, fromS3TagSet, toS3TagSet } from "#services/s3/helpers.ts";
@@ -107,13 +109,37 @@ export const putObjectTags = (s3: S3Client, bucket: string, { key, tags }: Objec
     }),
   );
 
-/** S3 can't edit metadata in place: copy the object onto itself with REPLACE. */
-export const editMetadata = (
+/** A copy gets the bucket's default encryption and storage class unless the request repeats the object's own. */
+export const storageOf = (head: HeadObjectOutput) => ({
+  ServerSideEncryption: head.ServerSideEncryption,
+  SSEKMSKeyId: head.SSEKMSKeyId,
+  StorageClass: head.StorageClass,
+});
+
+/** A HEAD error has no message, so a missing object or version is left for the copy to name. */
+export async function headForCopy(
+  s3: S3Client,
+  bucket: string,
+  key: string,
+  versionId?: string,
+): Promise<HeadObjectOutput> {
+  try {
+    return await headObject(s3, bucket, key, versionId);
+  } catch (error) {
+    if (isNotFoundError(error) || isBadRequestError(error)) return {};
+    throw error;
+  }
+}
+
+/** S3 can't edit metadata in place: copy the object onto itself. REPLACE drops every header the request leaves out. */
+export async function editMetadata(
   s3: S3Client,
   bucket: string,
   { key, contentType, metadata }: MetadataInput,
-) =>
-  s3.send(
+) {
+  const head = await headForCopy(s3, bucket, key);
+
+  return s3.send(
     new CopyObjectCommand({
       Bucket: bucket,
       Key: key,
@@ -121,18 +147,30 @@ export const editMetadata = (
       MetadataDirective: "REPLACE",
       ContentType: contentType || undefined,
       Metadata: metadata,
+      CacheControl: head.CacheControl,
+      ContentDisposition: head.ContentDisposition,
+      ContentEncoding: head.ContentEncoding,
+      ContentLanguage: head.ContentLanguage,
+      Expires: head.Expires,
+      WebsiteRedirectLocation: head.WebsiteRedirectLocation,
+      ...storageOf(head),
     }),
   );
+}
 
-export const restoreVersion = (
+export async function restoreVersion(
   s3: S3Client,
   bucket: string,
   { key, versionId }: VersionReference,
-) =>
-  s3.send(
+) {
+  const head = await headForCopy(s3, bucket, key, versionId);
+
+  return s3.send(
     new CopyObjectCommand({
       Bucket: bucket,
       Key: key,
       CopySource: copySource(bucket, key, versionId),
+      ...storageOf(head),
     }),
   );
+}

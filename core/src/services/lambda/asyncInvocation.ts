@@ -53,13 +53,21 @@ export const fromInvokeConfig = (config?: FunctionEventInvokeConfig): AsyncInvoc
         onFailureArn: config.DestinationConfig?.OnFailure?.Destination ?? "",
       };
 
+/** A destination the form can't show (an S3 bucket) reads as "none" with its ARN: keep it. */
+const destinationOf = (kind: DestinationKind, arn: string) =>
+  kind !== "none" || (arn && destinationKindOf(arn) === "none") ? { Destination: arn } : undefined;
+
 // Put overwrites the whole config, so a "None" destination means dropping that key
 export function toInvokeParams(
   values: AsyncInvocationInput,
 ): Omit<PutFunctionEventInvokeConfigCommandInput, "FunctionName"> {
-  const destination: DestinationConfig = {};
-  if (values.onSuccessKind !== "none") destination.OnSuccess = { Destination: values.onSuccessArn };
-  if (values.onFailureKind !== "none") destination.OnFailure = { Destination: values.onFailureArn };
+  const onSuccess = destinationOf(values.onSuccessKind, values.onSuccessArn);
+  const onFailure = destinationOf(values.onFailureKind, values.onFailureArn);
+  const destination: DestinationConfig = {
+    ...(onSuccess && { OnSuccess: onSuccess }),
+    ...(onFailure && { OnFailure: onFailure }),
+  };
+
   return {
     MaximumRetryAttempts: values.retryAttempts,
     MaximumEventAgeInSeconds: values.maxEventAge,

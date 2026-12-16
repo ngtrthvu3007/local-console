@@ -11,7 +11,7 @@ import { APP_DATA_WARNING, DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/
 import { MQ_TOOLS } from "../../src/mcp/tools/mq.ts";
 import { HttpError } from "../../src/middleware/error.ts";
 import { NOT_ROUTED_TEXT, PEEK_NOTE } from "../../src/routes/rabbitmq/contract.ts";
-import { toolKit } from "./toolKit.ts";
+import { dataOf, errorTextOf, toolKit } from "./toolKit.ts";
 
 const { tool, namesWith, messagesOf, run: kitRun } = toolKit(MQ_TOOLS);
 
@@ -75,19 +75,9 @@ function setup(answer: (call: Call) => unknown = () => null) {
 const run = (name: string, input: unknown, services: object = setup().services) =>
   kitRun(`mq_${name}`, input, services);
 
-async function data(name: string, input: unknown, services?: object) {
-  const result = await run(name, input, services);
-  expect(result.isError, result.content[0].text).toBeFalsy();
-  const body = { ...result.structuredContent };
-  delete body.consoleUrl;
-  return body;
-}
+const data = (...args: Parameters<typeof run>) => dataOf(run(...args));
 
-async function errorOf(name: string, input: unknown, services?: object) {
-  const result = await run(name, input, services);
-  expect(result.isError).toBe(true);
-  return result.content[0].text;
-}
+const errorOf = (...args: Parameters<typeof run>) => errorTextOf(run(...args));
 
 describe("mq_read_broker", () => {
   const ROW = { broker: ID, name: NAME, state: "RUNNING", createdAt: CREATED.toISOString() };
@@ -275,6 +265,7 @@ describe("queues", () => {
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toEqual({
       count: 1,
+      note: "The others are done.",
       failures: [`nope: ${NOT_FOUND}`],
       consoleUrl: DETAIL_PATH,
     });
@@ -294,7 +285,7 @@ describe("queues", () => {
 describe("mq_publish_message", () => {
   it("publishes to the default exchange unless one is named", async () => {
     const { services, sent } = setup(() => ({ routed: true }));
-    const message = { routingKey: "jobs", payload: "hi" };
+    const message = { routingKey: "jobs", payload: { id: 1 } };
     expect(await data("publish_message", { ...SIGN_IN, ...message }, services)).toEqual({
       routed: true,
     });
@@ -304,7 +295,7 @@ describe("mq_publish_message", () => {
         "rabbit",
         {
           path: "/exchanges/%2F/amq.default/publish",
-          body: { routing_key: "jobs", payload: "hi" },
+          body: { routing_key: "jobs", payload: '{"id":1}' },
         },
       ],
       ["rabbit", { path: "/exchanges/%2F/amq.fanout/publish", body: { routing_key: "" } }],

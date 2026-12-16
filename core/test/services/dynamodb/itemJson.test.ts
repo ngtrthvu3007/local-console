@@ -224,6 +224,23 @@ describe("key helpers", () => {
 });
 
 describe("parseImportText", () => {
+  it("checks the key type of every index, where an item may lack the attribute", () => {
+    const keys = { partitionKey: { name: "id", type: "S" } } as const;
+    const indexes = [
+      { name: "byStatus", keys: { partitionKey: { name: "status", type: "S" } } },
+    ] as const;
+    const parse = (items: object[]) =>
+      parseImportText(JSON.stringify(items), "json", keys, indexes);
+
+    expect(parse([{ id: "1" }, { id: "2", status: "open" }])).toHaveLength(2);
+    expect(() => parse([{ id: "1" }, { id: "2", status: 5 }])).toThrow(
+      'Item 2: The partition key "status" of index byStatus must be a String.',
+    );
+    expect(() => parse([{ id: "1", status: "" }])).toThrow(
+      'Item 1: The partition key "status" of index byStatus can\'t be empty.',
+    );
+  });
+
   it("reads a JSON array of items", () => {
     expect(parseImportText('[{"pk": "a"}, {"pk": "b"}]', "json", hashOnly)).toEqual([
       { pk: { S: "a" } },

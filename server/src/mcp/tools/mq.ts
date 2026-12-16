@@ -47,6 +47,7 @@ import {
 } from "../../routes/rabbitmq/contract.ts";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import {
+  jsonInput,
   nameOf,
   pageShape,
   renamedFormInput,
@@ -149,7 +150,7 @@ const createBroker = defineTool({
   name: "mq_create_broker",
   description: `Creates a RabbitMQ broker with one user. It takes a few seconds, longer the first time while Floci downloads RabbitMQ: read it with mq_read_broker until state is ${BROKER_RUNNING}; ${FAILED_STATES.join(" or ")} means it failed. ${PASSWORD_NOTE} The queue and message tools need it too.`,
   inputSchema: renamedFormInput(
-    createBrokerSchema.strict(),
+    createBrokerSchema,
     {},
     {},
     { name: { to: "broker", describe: "Name of the new broker." } },
@@ -282,7 +283,7 @@ const peekMessage = defineTool({
 const createQueue = defineTool({
   name: "mq_create_queue",
   description: `Creates a queue. durable (default true): ${DURABLE_NOTE} ${SIGN_IN_NOTE}`,
-  inputSchema: renamedFormInput(createQueueSchema.strict(), CREATE_QUEUE_DEFAULTS, signInFields, {
+  inputSchema: renamedFormInput(createQueueSchema, CREATE_QUEUE_DEFAULTS, signInFields, {
     name: { to: "queue", describe: "Name of the new queue." },
   }),
   annotations: CREATES,
@@ -326,9 +327,9 @@ const publishMessage = defineTool({
   name: "mq_publish_message",
   description: `Publishes a message to an exchange. routed says whether a queue got it. ${DEFAULT_EXCHANGE_NOTE} ${SIGN_IN_NOTE}`,
   inputSchema: renamedFormInput(
-    publishSchema.strict(),
+    publishSchema,
     { exchange: DEFAULT_EXCHANGE, routingKey: "" },
-    signInFields,
+    { ...signInFields, payload: jsonInput.describe("Message text; an object is sent as JSON.") },
     { exchange: { to: "exchange", describe: "Exchange name, as in mq_read_exchange." } },
   ),
   annotations: CREATES,

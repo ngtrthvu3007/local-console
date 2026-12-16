@@ -5,6 +5,7 @@ import {
   CREATE_TOPIC_DEFAULTS,
   createSubscriptionSchema,
   createTopicSchema,
+  DEFAULT_FILTER_SCOPE,
   DEFAULT_SMS_TYPE,
   filterPolicyError,
   HTTP_PROTOCOLS,
@@ -15,27 +16,33 @@ import {
   publishSchema,
   publishSmsSchema,
   SEARCH_PARAMS,
+  sentAt,
+  type Sms,
   SMS_NUMBER_NOTE,
   SNS_KEY_SERVICE,
-  sentAt,
   SNS_SERVICE_ID,
   snsRoutes,
+  type Subscription,
   SUBSCRIPTION_DEFAULTS,
   subscriptionChanges,
-  type Sms,
-  type Subscription,
 } from "@localconsole/core/sns";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   epochMsToIso,
   formInput,
+  jsonInput,
+  onlyWith,
   pageShape,
+  parseForm,
+  refuseFifoFields,
+  refuseUnused,
   renamedFormInput,
   required,
   requiredUnlessList,
-  toArn,
+  sentFields,
   withoutEmpty,
 } from "../input.ts";
+import { checkKmsKey, toArn, topicNamed } from "../references.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -47,13 +54,16 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const topicName = z.string().trim().min(1, "Enter a topic name.");
+const topicName = z.string().trim().min(1, "Enter a topic name.").describe("Topic name or ARN.");
 const subscriptionArn = z
   .string()
   .trim()
   .min(1, "Enter a subscription ARN.")
   .describe("From sns_read_topic method subscriptions.");
 const subscriptionShape = createSubscriptionSchema.shape;
+const filterPolicyInput = jsonInput.describe(
+  'Filter policy: an object or JSON text, e.g. {"type":["order"]}. Empty = every message.',
+);
 
 const topicUrl = ({ consoleUrl }: ToolContext, name: string) => consoleUrl(snsRoutes.topic(name));
 const smsUrl = ({ consoleUrl }: ToolContext, search?: string) =>
@@ -89,9 +99,13 @@ const readTopic = defineTool({
   description:
     "Reads SNS topics. method list: topics with type and subscription count; get: one topic; subscriptions: protocol, endpoint, raw delivery and filter policy of a topic's subscriptions.",
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD, "subscriptions"]),
-      topic: z.string().trim().optional().describe("Topic name. Required unless method is list."),
+      topic: z
+        .string()
+        .trim()
+        .optional()
+        .describe("Topic name or ARN. Required unless method is list."),
       ...pageShape,
     })
     .superRefine(requiredUnlessList("topic")),
@@ -104,7 +118,7 @@ const readTopic = defineTool({
         context.consoleUrl(snsRoutes.topics),
       );
 
-    const target = await sns.getTopic(required(topic, "topic"));
+    const target = await topicNamed(context.services, required(topic, "topic"));
     if (method === GET_METHOD) return ok(target, topicUrl(context, target.name));
 
     const { items, ...rest } = page(await sns.listSubscriptions(target.arn), limit, nextToken);
@@ -116,7 +130,7 @@ const readTopic = defineTool({
 const readSms = defineTool({
   name: "sns_read_sms",
   description: `Reads the text messages apps sent through SNS in this region (Floci keeps them), newest first, filtered by search (phone number or text). ${APP_DATA_WARNING}`,
-  inputSchema: z.object({
+  inputSchema: z.strictObject({
     search: z.string().default("").describe("Phone number or message contains this text."),
     ...pageShape,
   }),
@@ -139,10 +153,13 @@ const createTopic = defineTool({
     CREATE_TOPIC_DEFAULTS,
     {},
     { name: { to: "topic", describe: "Topic name." } },
-  ),
+  )
+    .superRefine(onlyWith("encrypted", { kmsKeyId: [true] }))
+    .superRefine(onlyWith("type", { contentBasedDedup: ["fifo"] })),
   annotations: CREATES,
   handler: async (input, context) => {
     const { sns } = context.services;
+    await checkKmsKey(context.services, input.kmsKeyId);
     await sns.createTopic(input);
     return ok(await sns.getTopic(input.name), topicUrl(context, input.name));
   },
@@ -151,11 +168,11 @@ const createTopic = defineTool({
 const deleteTopic = defineTool({
   name: "sns_delete_topic",
   description: "Deletes an SNS topic and its subscriptions.",
-  inputSchema: z.object({ topic: topicName }),
+  inputSchema: z.strictObject({ topic: topicName }),
   annotations: DESTROYS,
   handler: async ({ topic }, context) => {
     const { sns } = context.services;
-    const target = await sns.getTopic(topic);
+    const target = await topicNamed(context.services, topic);
     return bulkResult(await sns.deleteTopics([target]), context.consoleUrl(snsRoutes.topics));
   },
 });
@@ -173,38 +190,71 @@ const publishMessage = defineTool({
   annotations: CREATES,
   handler: async ({ topic, ...message }, context) => {
     const { sns } = context.services;
-    const target = await sns.getTopic(topic);
-    const { MessageId } = await sns.publish(target, publishSchema(target).parse(message));
+    const target = await topicNamed(context.services, topic);
+    if (!target.fifo) refuseFifoFields(message);
+    const { MessageId } = await sns.publish(
+      target,
+      parseForm(publishSchema(target), message, { body: "message" }),
+    );
 
     return ok({ messageId: MessageId }, topicUrl(context, target.name));
   },
 });
 
+const RAW_DELIVERY_USE = { rawDelivery: ["sqs", ...HTTP_PROTOCOLS] };
+
+function protocolOf({
+  protocol,
+  queue,
+  function: fn,
+  url,
+}: Partial<Record<"protocol" | "queue" | "function" | "url", string>>) {
+  const found = [
+    queue && "sqs",
+    fn && "lambda",
+    url && (url.startsWith("https:") ? "https" : "http"),
+  ].filter(Boolean);
+  if (found.length !== 1 || (protocol && protocol !== found[0]))
+    throw new Error(
+      "Send exactly one of queue, function and url; protocol, when sent, must match it.",
+    );
+  return found[0];
+}
+
 const createSubscription = defineTool({
   name: "sns_create_subscription",
   description:
-    "Subscribes an SQS queue, a Lambda function or an HTTP(S) URL to an SNS topic. Set queue (name or ARN) for sqs, function (name or ARN) for lambda, url for http and https. A FIFO topic delivers only to SQS queues, and only to FIFO ones. filterPolicy matches message attributes, or the body with filterScope MessageBody. An HTTP(S) endpoint must call the SubscribeURL of its SubscriptionConfirmation before it gets messages.",
-  inputSchema: renamedFormInput(
-    createSubscriptionSchema,
-    SUBSCRIPTION_DEFAULTS,
-    { topic: topicName },
-    {
-      queueArn: { to: "queue", describe: "SQS queue name or ARN, for protocol sqs." },
-      functionArn: {
-        to: "function",
-        describe: "Lambda function name or ARN, for protocol lambda.",
-      },
-    },
-  ),
+    "Subscribes an SQS queue, a Lambda function or an HTTP(S) URL to an SNS topic. Send one of queue, function (name or ARN) and url. A FIFO topic delivers only to SQS queues, and only to FIFO ones. filterPolicy matches message attributes, or the body with filterScope MessageBody. An HTTP(S) endpoint must call the SubscribeURL of its SubscriptionConfirmation before it gets messages.",
+  inputSchema: z.strictObject({
+    topic: topicName,
+    protocol: subscriptionShape.protocol.optional().describe("Default: from the field you send."),
+    queue: z.string().optional().describe("SQS queue name or ARN."),
+    function: z.string().optional().describe("Lambda function name or ARN."),
+    url: subscriptionShape.url.optional(),
+    rawDelivery: subscriptionShape.rawDelivery.optional(),
+    filterPolicy: filterPolicyInput.optional(),
+    filterScope: subscriptionShape.filterScope.optional(),
+  }),
   annotations: CREATES,
-  handler: async ({ topic, ...form }, context) => {
+  handler: async ({ topic, queue, function: fn, ...sent }, context) => {
     const { sns } = context.services;
-    const target = await sns.getTopic(topic);
-    const values = {
-      ...form,
-      queueArn: form.queueArn && (await toArn(context.services, "sqs", form.queueArn)),
-      functionArn: form.functionArn && (await toArn(context.services, "lambda", form.functionArn)),
-    };
+    const protocol = protocolOf({ ...sent, queue, function: fn });
+    refuseUnused("protocol", RAW_DELIVERY_USE, { ...sent, protocol });
+    if (sent.filterScope && sent.filterScope !== DEFAULT_FILTER_SCOPE && !sent.filterPolicy)
+      throw new Error("filterScope needs a filterPolicy.");
+
+    const target = await topicNamed(context.services, topic);
+    const values = parseForm(
+      createSubscriptionSchema,
+      {
+        ...SUBSCRIPTION_DEFAULTS,
+        ...sentFields(sent),
+        protocol,
+        ...(queue && { queueArn: await toArn(context.services, "sqs", queue) }),
+        ...(fn && { functionArn: await toArn(context.services, "lambda", fn) }),
+      },
+      { queueArn: "queue", functionArn: "function" },
+    );
     const { SubscriptionArn } = await sns.createSubscription(target, values);
     const local = HTTP_PROTOCOLS.includes(values.protocol) && isLocalUrl(values.url);
 
@@ -220,9 +270,9 @@ const updateSubscription = defineTool({
   description:
     "Changes the filter policy and / or raw delivery of an SNS subscription. Only the fields sent change. filterPolicy empty removes the filter; filterScope needs a filter policy.",
   inputSchema: z
-    .object({
+    .strictObject({
       subscriptionArn,
-      filterPolicy: subscriptionShape.filterPolicy.optional(),
+      filterPolicy: filterPolicyInput.optional(),
       filterScope: subscriptionShape.filterScope.optional(),
       rawDelivery: subscriptionShape.rawDelivery.optional(),
     })
@@ -251,7 +301,7 @@ const updateSubscription = defineTool({
 const deleteSubscription = defineTool({
   name: "sns_delete_subscription",
   description: "Deletes an SNS subscription: the topic stops delivering to its endpoint.",
-  inputSchema: z.object({ subscriptionArn }),
+  inputSchema: z.strictObject({ subscriptionArn }),
   annotations: DESTROYS,
   handler: async ({ subscriptionArn }, context) => {
     const { sns } = context.services;
@@ -277,7 +327,7 @@ const deleteSms = defineTool({
   name: "sns_delete_sms",
   description:
     "Deletes every text message in Floci's SMS inbox, in every region: Floci can't delete one message or one region.",
-  inputSchema: z.object({}),
+  inputSchema: z.strictObject({}),
   annotations: DESTROYS,
   handler: async (_input, context) => {
     await context.services.sns.clearSms();

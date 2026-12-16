@@ -1,5 +1,6 @@
 import type { Resource } from "@aws-sdk/client-api-gateway";
 import { z } from "zod";
+import { isCognitoMissing } from "@localconsole/core/cognito";
 import {
   ACCESS_TOKEN_NOTE,
   ANY_METHOD,
@@ -31,6 +32,7 @@ import {
   methodFormOf,
   methodSchema,
   PATH_PART_HINT,
+  pathParamsOf,
   resourceNotFoundMessage,
   resourceSchema,
   restInvokeUrl,
@@ -56,21 +58,27 @@ import {
   type RouteRow,
   type StageRow,
 } from "@localconsole/core/apigateway";
-import { errorMessage } from "@localconsole/core/shared";
+import { errorMessage, existsUnlessMissing } from "@localconsole/core/shared";
 import { FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
 import { APP_DATA_WARNING, ARN_PREFIX, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   nameOf,
+  onlyWith,
   pageShape,
+  parseForm,
+  refuseUnused,
   required,
   requiredUnlessList,
   sentFields,
-  toArn,
   withoutEmpty,
 } from "../input.ts";
+import { toArn } from "../references.ts";
 import { ok, page, truncateText } from "../result.ts";
 import type { Services } from "../services.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, UPDATES, type ToolGroup } from "../tool.ts";
+import { agentText } from "../wording.ts";
+
+const FUNCTION_INPUT = { functionArn: "function" };
 
 const RESOURCES_METHOD = "resources";
 const ROUTES_METHOD = "routes";
@@ -106,6 +114,15 @@ async function apiOf({ apigateway }: Pick<Services, "apigateway">, api: string) 
 
   return { ref: { version: found.version, apiId: found.id }, type: found.type };
 }
+
+/** The field names the integration: "point this route at my function" must not need integration too. */
+const integrationOf = ({ function: target, url }: { function?: string; url?: string }) => {
+  if (target && url) throw new Error("Send function or url, not both.");
+  if (target) return { integration: "lambda" as const };
+  return url ? { integration: "http" as const } : {};
+};
+
+const TARGET_OF_INTEGRATION = { function: ["lambda"], url: ["http"] };
 
 /** An integration the console can't edit (IaC) is kept: asking to change its target would otherwise be dropped without a word. */
 const refuseRetarget = (
@@ -287,6 +304,11 @@ const authorizer = nameOf("authorizer").describe("Authorizer ID.");
 const functionName = z.string().trim().optional().describe("Lambda function name or ARN.");
 const grant = z.boolean().optional().describe(GRANT_DESCRIPTION);
 
+const refuseRouteSelection = (type: string, routeSelection?: string) => {
+  if (routeSelection !== undefined && type !== API_TYPES.websocket)
+    throw new Error("routeSelection is for WebSocket APIs only.");
+};
+
 const createApi = defineTool({
   name: "apigateway_create_api",
   description:
@@ -306,12 +328,17 @@ const createApi = defineTool({
   handler: async ({ function: target, ...changes }, { services, consoleUrl }) => {
     if (target && (changes.type ?? API_FORM_DEFAULTS.type) !== API_TYPES.http)
       throw new Error(FUNCTION_HTTP_ONLY);
+    refuseRouteSelection(changes.type ?? API_FORM_DEFAULTS.type, changes.routeSelection);
 
-    const values = apiSchema.parse({
-      ...API_FORM_DEFAULTS,
-      ...sentFields(changes),
-      ...(target && { functionArn: await toArn(services, "lambda", target) }),
-    });
+    const values = parseForm(
+      apiSchema,
+      {
+        ...API_FORM_DEFAULTS,
+        ...sentFields(changes),
+        ...(target && { functionArn: await toArn(services, "lambda", target) }),
+      },
+      FUNCTION_INPUT,
+    );
     const { api: created, failures } = await services.apigateway.createApi(values);
 
     return ok(
@@ -337,6 +364,7 @@ const updateApi = defineTool({
 
     const { ref, type } = await apiOf(services, id);
     const detail = await services.apigateway.getApi(ref);
+    refuseRouteSelection(type, sent.routeSelection);
     const values = apiSchema.parse({
       ...API_FORM_DEFAULTS,
       type,
@@ -411,19 +439,21 @@ const deleteResource = defineTool({
 const putMethod = defineTool({
   name: "apigateway_put_method",
   description: `Creates a method on a REST API resource, or edits it when it exists: fields not sent stay as they are. A method whose integration is not Lambda or HTTP proxy keeps it. ${LOCKED_INTEGRATION}`,
-  inputSchema: z.strictObject({
-    api,
-    resource,
-    httpMethod,
-    integration: z.enum(["lambda", "http"]).optional(),
-    function: functionName,
-    grant,
-    url: z.string().optional().describe(HTTP_PROXY_URL_HINT),
-    authorization: z
-      .string()
-      .optional()
-      .describe("NONE, AWS_IAM or an authorizer ID from apigateway_read_api method authorizers."),
-  }),
+  inputSchema: z
+    .strictObject({
+      api,
+      resource,
+      httpMethod,
+      integration: z.enum(["lambda", "http"]).optional(),
+      function: functionName,
+      grant,
+      url: z.string().optional().describe(HTTP_PROXY_URL_HINT),
+      authorization: z
+        .string()
+        .optional()
+        .describe("NONE, AWS_IAM or an authorizer ID from apigateway_read_api method authorizers."),
+    })
+    .superRefine(onlyWith("integration", TARGET_OF_INTEGRATION)),
   annotations: UPDATES,
   handler: async (
     { api: id, resource: resourceId, httpMethod: method, function: target, ...changes },
@@ -439,11 +469,16 @@ const putMethod = defineTool({
       : { ...METHOD_FORM_DEFAULTS, httpMethod: method };
     refuseRetarget(form.integration, { function: target, ...sent });
 
-    const values = methodSchema.parse({
-      ...form,
-      ...sent,
-      ...(target && { functionArn: await toArn(services, "lambda", target) }),
-    });
+    const values = parseForm(
+      methodSchema,
+      {
+        ...form,
+        ...integrationOf({ function: target, ...sent }),
+        ...sent,
+        ...(target && { functionArn: await toArn(services, "lambda", target) }),
+      },
+      FUNCTION_INPUT,
+    );
     const { failures } = await services.apigateway.saveMethod(
       id,
       { id: found.id ?? resourceId, path: found.path ?? "" },
@@ -519,6 +554,7 @@ async function routeValues(
   const sent = sentFields(changes);
   if (type === API_TYPES.http && sent.routeKey !== undefined)
     throw new Error(HTTP_ROUTE_FIELDS_ONLY);
+  if (type === API_TYPES.http && sent.twoWay) throw new Error("twoWay is for WebSocket APIs only.");
 
   if (
     type === API_TYPES.websocket &&
@@ -528,17 +564,29 @@ async function routeValues(
 
   refuseRetarget(form.integration, { function: target, ...sent });
 
-  return routeSchema(type, existingKeys).parse({
-    ...form,
-    ...sent,
-    ...(target && { functionArn: await toArn(services, "lambda", target) }),
-  });
+  const hasPath = sent.method !== undefined || sent.path !== undefined;
+  if (hasPath && sent.isDefault)
+    throw new Error("$default takes every request: send isDefault, or method and path.");
+
+  return parseForm(
+    routeSchema(type, existingKeys),
+    {
+      ...form,
+      ...(hasPath && { isDefault: false }),
+      ...integrationOf({ function: target, ...sent }),
+      ...sent,
+      ...(target && { functionArn: await toArn(services, "lambda", target) }),
+    },
+    FUNCTION_INPUT,
+  );
 }
 
 const createRoute = defineTool({
   name: "apigateway_create_route",
   description: `Creates a route of an HTTP or WebSocket API. HTTP: method and path, or isDefault for $default. WebSocket: routeKey. Without integration the route calls function. ${SELECTION_EXPRESSION_REPLIES}`,
-  inputSchema: z.strictObject({ api, ...routeFields }),
+  inputSchema: z
+    .strictObject({ api, ...routeFields })
+    .superRefine(onlyWith("integration", TARGET_OF_INTEGRATION)),
   annotations: CREATES,
   handler: async ({ api: id, ...changes }, { services, consoleUrl }) => {
     const { ref, type } = await apiOf(services, id);
@@ -556,12 +604,14 @@ const createRoute = defineTool({
 
 const updateRoute = defineTool({
   name: "apigateway_update_route",
-  description: `Edits a route of an HTTP or WebSocket API: fields not sent stay as they are, the integration included. ${TWO_WAY_LOCKED} ${SELECTION_EXPRESSION_REPLIES}`,
-  inputSchema: z.strictObject({
-    api,
-    route,
-    ...routeFields,
-  }),
+  description: `Edits a route of an HTTP or WebSocket API: fields not sent stay as they are, the integration included. ${agentText(TWO_WAY_LOCKED)} ${SELECTION_EXPRESSION_REPLIES}`,
+  inputSchema: z
+    .strictObject({
+      api,
+      route,
+      ...routeFields,
+    })
+    .superRefine(onlyWith("integration", TARGET_OF_INTEGRATION)),
   annotations: UPDATES,
   handler: async ({ api: id, route: routeId, ...changes }, { services, consoleUrl }) => {
     if (!Object.keys(sentFields(changes)).length) throw new Error(NO_CHANGES);
@@ -634,6 +684,21 @@ type AuthorizerChanges = Partial<z.infer<z.ZodObject<typeof authorizerFields>>>;
 const poolIdOf = (pool: string) =>
   pool.startsWith(ARN_PREFIX) ? cognitoPoolIdOfProviderArn(pool) : pool;
 
+/** Floci saves an authorizer on a pool that doesn't exist, then refuses every call. */
+async function existingPoolId({ cognito }: Services, userPool: string) {
+  const id = poolIdOf(userPool);
+  if (!(await existsUnlessMissing(() => cognito.getUserPool(id), isCognitoMissing)))
+    throw new Error(`User pool ${userPool} not found: send its ID or ARN.`);
+  return id;
+}
+
+const FIELDS_OF_AUTHORIZER = {
+  function: [AUTHORIZER_TYPES.token, AUTHORIZER_TYPES.request],
+  userPool: [AUTHORIZER_TYPES.cognito],
+  issuer: [AUTHORIZER_TYPES.jwt],
+  audience: [AUTHORIZER_TYPES.jwt],
+};
+
 async function authorizerValues(
   services: Services,
   type: ApiType,
@@ -641,18 +706,29 @@ async function authorizerValues(
   form: AuthorizerForm,
   { function: target, userPool, audience, identityNames, ...changes }: AuthorizerChanges,
 ) {
+  refuseUnused("type", FIELDS_OF_AUTHORIZER, {
+    ...changes,
+    function: target,
+    userPool,
+    audience,
+    type: changes.type ?? form.type,
+  });
   const sent = sentFields({
     ...changes,
-    poolId: userPool === undefined ? undefined : poolIdOf(userPool),
+    poolId: userPool && (await existingPoolId(services, userPool)),
     audience: audience?.join(IDENTITY_LIST_SEPARATOR),
     identityNames: identityNames?.join(IDENTITY_LIST_SEPARATOR),
   });
 
-  return authorizerSchema(existingNames, type).parse({
-    ...form,
-    ...sent,
-    ...(target && { functionArn: await toArn(services, "lambda", target) }),
-  });
+  return parseForm(
+    authorizerSchema(existingNames, type),
+    {
+      ...form,
+      ...sent,
+      ...(target && { functionArn: await toArn(services, "lambda", target) }),
+    },
+    { ...FUNCTION_INPUT, poolId: "userPool" },
+  );
 }
 
 const createAuthorizer = defineTool({
@@ -740,7 +816,7 @@ const createStage = defineTool({
   handler: async ({ api: id, stage: name }, { services, consoleUrl }) => {
     const { ref, type } = await apiOf(services, id);
     const existing = (await services.apigateway.listStages(ref)).map((row) => row.name);
-    const values = stageSchema(type, existing).parse({ name });
+    const values = parseForm(stageSchema(type, existing), { name }, { name: "stage" });
     await services.apigateway.createStage(ref, values.name, type === API_TYPES.http);
 
     return ok(
@@ -792,6 +868,9 @@ const testMethod = defineTool({
     const declared = found.resourceMethods?.[method];
     const path = found.path ?? "";
     if (!declared) throw new Error(methodNotOnMessage(method, path));
+    const missing = pathParamsOf(path).filter(({ name }) => !request.pathParams?.[name]);
+    if (missing.length)
+      throw new Error(`Send pathParams for: ${missing.map(({ name }) => name).join(", ")}.`);
 
     const result = await runMethodTest(
       {

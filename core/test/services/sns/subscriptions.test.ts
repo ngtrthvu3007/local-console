@@ -109,6 +109,10 @@ describe("subscriptionChanges", () => {
     });
   });
 
+  it("accepts the default scope without a policy, and changes nothing", () => {
+    expect(subscriptionChanges({ filterScope: "MessageAttributes" }, subscriptionOf())).toEqual({});
+  });
+
   it("refuses a scope without a policy", () => {
     expect(() => subscriptionChanges({ filterScope: "MessageBody" }, subscriptionOf())).toThrow(
       FILTER_SCOPE_NEEDS_POLICY,

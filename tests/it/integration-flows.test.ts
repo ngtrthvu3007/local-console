@@ -30,7 +30,7 @@ import {
   SNSClient,
   SubscribeCommand,
 } from "@aws-sdk/client-sns";
-import { DeleteQueueCommand, ReceiveMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
+import { DeleteQueueCommand, SQSClient } from "@aws-sdk/client-sqs";
 import {
   ACCOUNT_ID,
   FUNCTION_TIMEOUT_SECONDS,
@@ -40,6 +40,7 @@ import {
   uniqueName,
   viaConsole,
   waitFor,
+  receiveMessages,
 } from "./helpers.ts";
 
 const sourceFunction = uniqueName("src");
@@ -88,17 +89,7 @@ const makeQueue = async (name: string) => {
 };
 
 const bodies = async (name: string) =>
-  (
-    (
-      await sqs.send(
-        new ReceiveMessageCommand({
-          QueueUrl: queueUrls[name],
-          WaitTimeSeconds: 1,
-          MaxNumberOfMessages: 10,
-        }),
-      )
-    ).Messages ?? []
-  ).map((message) => message.Body ?? "");
+  (await receiveMessages(sqs, queueUrls[name])).map((message) => message.Body ?? "");
 
 const waitForBodies = (description: string, name: string) =>
   waitFor(description, async () => {

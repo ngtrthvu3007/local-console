@@ -95,6 +95,34 @@ describe("ssm_read_parameter", () => {
     });
   });
 
+  it("reads a parameter by ARN like by name", async () => {
+    const arn = `arn:aws:ssm:us-east-1:000000000000:parameter${NAME}`;
+    const asked: string[] = [];
+    const ssm = {
+      getParameter: async (name: string) => {
+        asked.push(name);
+        return {
+          parameter: { Name: NAME, ARN: arn, Type: "SecureString", Value: "v" },
+          description: "",
+          keyId: name === NAME ? "alias/aws/ssm" : "",
+        };
+      },
+      getParameterHistory: async (name: string) => {
+        asked.push(name);
+        return [{ Version: 1, Value: "v" }];
+      },
+    };
+
+    const get = await run("ssm_read_parameter", { method: "get", parameter: arn }, ssm);
+    expect(get.structuredContent).toMatchObject({
+      name: NAME,
+      keyId: "alias/aws/ssm",
+      consoleUrl: `/ssm/parameters/detail?name=${encodeURIComponent(NAME)}`,
+    });
+    await run("ssm_read_parameter", { method: "history", parameter: arn }, ssm);
+    expect(asked).toEqual([arn, NAME, arn, NAME]);
+  });
+
   it("fails when a value is too large for MCP", async () => {
     const result = await run(
       "ssm_read_parameter",
@@ -151,6 +179,27 @@ describe("ssm_read_parameter", () => {
 });
 
 describe("ssm_put_parameter", () => {
+  it.each([
+    ["a new String", undefined],
+    ["an existing String", "String"],
+  ])("refuses keyId on %s, which would drop it", async (_case, Type) => {
+    const putParameter = async () => {
+      throw new Error("must not save");
+    };
+    const getParameter = async () => {
+      if (!Type) throw Object.assign(new Error("x"), { name: "ParameterNotFound" });
+      return { parameter: { Name: NAME, Type, Value: "v" }, description: "", keyId: "" };
+    };
+    const result = await run(
+      "ssm_put_parameter",
+      { parameter: NAME, value: "db", keyId: "alias/app" },
+      { getParameter, putParameter },
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe("Set type to SecureString to use keyId.");
+  });
+
   it("creates a missing parameter with the form defaults", async () => {
     const puts: unknown[][] = [];
     const result = await run(

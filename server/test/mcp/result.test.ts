@@ -7,6 +7,7 @@ import {
   FLOCI_TIMEOUT_MESSAGE,
   ok,
   page,
+  resolveEach,
   truncateText,
 } from "../../src/mcp/result.ts";
 
@@ -41,6 +42,20 @@ describe("page", () => {
   });
 });
 
+describe("resolveEach", () => {
+  it("keeps what it finds and lists the rest as failures", async () => {
+    const resolve = async (name: string) => {
+      if (name === "nope") throw new Error("Queue nope not found.");
+      return { name };
+    };
+
+    expect(await resolveEach(["nope", "orders"], resolve)).toEqual({
+      found: [{ name: "orders" }],
+      failures: ["nope: Queue nope not found."],
+    });
+  });
+});
+
 describe("ok", () => {
   it("returns structured content with the console URL and the same JSON as text", () => {
     const result = ok({ a: 1, at: new Date(0) }, "http://localhost:3701/sqs/queues/q");
@@ -54,6 +69,18 @@ describe("ok", () => {
 });
 
 describe("fail", () => {
+  it("lists validation errors like the SDK does for tool input", () => {
+    const error = new z.ZodError([
+      { code: "custom", path: ["queue"], message: "Enter a queue name.", input: "" },
+      { code: "custom", path: ["tags", 0, "key"], message: "Enter a key.", input: "" },
+      { code: "custom", path: [], message: "Send id or all.", input: {} },
+    ]);
+
+    expect(textOf(fail(error))).toBe(
+      "queue: Enter a queue name., tags.0.key: Enter a key., Send id or all.",
+    );
+  });
+
   it("says Floci is busy when the request times out", () => {
     const result = fail(new DOMException("x", "TimeoutError"));
     expect(result.isError).toBe(true);
@@ -103,8 +130,11 @@ describe("bulkResult", () => {
     expect(result.structuredContent).toEqual({
       count: 1,
       failures: ["a: denied", "b: missing"],
+      note: "The others are done.",
       consoleUrl: "http://console/",
     });
+    const none = bulkResult({ count: 0, failures: ["a: denied"] }, "http://console/");
+    expect(none.structuredContent).not.toHaveProperty("note");
     expect(JSON.parse(textOf(result)).failures).toHaveLength(2);
   });
 });

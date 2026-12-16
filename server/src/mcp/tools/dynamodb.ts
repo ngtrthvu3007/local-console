@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { checkKmsKey } from "../references.ts";
 import {
   CREATE_TABLE_DEFAULTS,
   createTableSchema,
@@ -10,12 +11,14 @@ import {
   FILTER_VALUE_TYPES,
   hasLostDigits,
   type IndexKeys,
+  indexKeysOf,
   type Item,
   ITEM_FORMATS,
   type ItemFormat,
   itemSearchSchema,
   keyChanged,
   keyError,
+  keyLabel,
   keySchemaOf,
   needsDynamoJson,
   parseEditorText,
@@ -24,6 +27,7 @@ import {
   SORT_KEY_OPERATORS,
   streamChangeWarning,
   streamSchema,
+  TABLE_ENCRYPTION,
   TABLE_TABS,
   toCreateTableInput,
   toEditorText,
@@ -33,10 +37,11 @@ import {
   ttlSchema,
 } from "@localconsole/core/dynamodb";
 import { mappingRow } from "@localconsole/core/lambda";
-import { enumOfKeys, withTab } from "@localconsole/core/shared";
+import { enumOfKeys, errorMessage, withTab } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import {
   awsPageShape,
+  onlyWith,
   renamedFormInput,
   jsonOfToken,
   NEXT_TOKEN_MESSAGE,
@@ -140,7 +145,7 @@ const readTable = defineTool({
   description:
     "Reads DynamoDB tables. method list: every table with its description; get: the description (key schema, indexes, stream, encryption) and the TTL settings; triggers: the Lambda triggers of the table's stream.",
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD, "triggers"]),
       table: z.string().trim().optional().describe("Table name. Required unless method is list."),
       ...pageShape,
@@ -211,9 +216,9 @@ const nextTokenOf = (tableKeys: IndexKeys, lastKey?: Item, startKey?: Item) => {
 
 const readItem = defineTool({
   name: "dynamodb_read_item",
-  description: `Reads items of a DynamoDB table, like the Items tab. method scan: every item, or of indexName; query: items with partitionKeyValue, narrowed by sortKey; get: one whole item by key. scan and query take filters, return a page of up to limit items and a nextToken while more remain; a page can be empty and still have a nextToken when filters skip items. ${APP_DATA_WARNING}`,
+  description: `Reads items of a DynamoDB table. method scan: every item, or of indexName; query: items with partitionKeyValue, narrowed by sortKey; get: one whole item by key. scan and query take filters, return a page of up to limit items and a nextToken while more remain; a page can be empty and still have a nextToken when filters skip items. ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([SEARCH_MODES.scan, SEARCH_MODES.query, GET_METHOD]),
       table: writeTable,
       format: itemFormat,
@@ -232,22 +237,35 @@ const readItem = defineTool({
         .optional()
         .describe("Partition key value, required for method query."),
       sortKey: z
-        .object({
+        .strictObject({
           operator: enumOfKeys(SORT_KEY_OPERATORS),
-          value: searchValue("Sort key value."),
+          value: exactTextOrNumber()
+            .refine((value) => value.trim(), "Enter a sort key value.")
+            .describe("Sort key value."),
           secondValue: searchValue("End of the range for operator between."),
         })
         .optional()
         .describe("Sort key condition for method query."),
       filters: z
         .array(
-          z.object({
-            attribute: z.string().describe("Attribute name."),
-            operator: enumOfKeys(FILTER_OPERATORS),
-            type: enumOfKeys(FILTER_VALUE_TYPES).describe("Type of value."),
-            value: searchValue("Value, not needed for exists / not_exists."),
-            secondValue: searchValue("End of the range for operator between."),
-          }),
+          z
+            .strictObject({
+              attribute: z.string().describe("Attribute name."),
+              operator: enumOfKeys(FILTER_OPERATORS),
+              type: enumOfKeys(FILTER_VALUE_TYPES).describe("Type of value."),
+              value: z
+                .union([z.boolean(), exactTextOrNumber()])
+                .transform(String)
+                .optional()
+                .describe("Value, not needed for exists / not_exists."),
+              secondValue: searchValue("End of the range for operator between."),
+            })
+            .refine(
+              ({ operator, value }) =>
+                value !== undefined || operator === "exists" || operator === "not_exists",
+              { path: ["value"], message: "Enter a value, or use operator exists or not_exists." },
+            )
+            .transform(({ value = "", ...filter }) => ({ ...filter, value })),
         )
         .optional(),
       descending: z.boolean().optional().describe("Query in descending sort key order."),
@@ -260,7 +278,17 @@ const readItem = defineTool({
           path: ["key"],
           message: `Enter key for method "${GET_METHOD}".`,
         });
-    }),
+    })
+    .superRefine(
+      onlyWith("method", {
+        key: [GET_METHOD],
+        indexName: [SEARCH_MODES.scan, SEARCH_MODES.query],
+        filters: [SEARCH_MODES.scan, SEARCH_MODES.query],
+        partitionKeyValue: [SEARCH_MODES.query],
+        sortKey: [SEARCH_MODES.query],
+        descending: [SEARCH_MODES.query],
+      }),
+    ),
   annotations: READ_ONLY,
   handler: async ({ method, table, format, key, limit, nextToken, ...search }, context) => {
     const { dynamodb } = context.services;
@@ -284,6 +312,10 @@ const readItem = defineTool({
     const keysFor = (indexName: string) => keySchemaOf(description, indexName || undefined);
     if (search.indexName && !keysFor(search.indexName).partitionKey)
       throw indexNotFound(search.indexName, table);
+    if (search.sortKey && !keysFor(search.indexName ?? "").sortKey)
+      throw new Error(
+        `${search.indexName ? `Index ${search.indexName}` : `Table ${table}`} has no sort key: leave sortKey out.`,
+      );
     const form = itemSearchSchema(keysFor).parse({ ...EMPTY_SEARCH, ...search, mode: method });
     const keys = keysFor(form.indexName);
     const startKey = nextToken === undefined ? undefined : startKeyOf(nextToken, [tableKeys, keys]);
@@ -314,7 +346,7 @@ const putItem = defineTool({
   name: "dynamodb_put_item",
   description:
     "Creates an item, or replaces the whole item that has the same key: attributes not sent are removed, so read it with dynamodb_read_item get first and send every attribute. Put with a new key to duplicate an item. Returns created true or false.",
-  inputSchema: z.object({
+  inputSchema: z.strictObject({
     table: writeTable,
     format: itemFormat,
     item: itemObject.describe(
@@ -338,8 +370,9 @@ const putItem = defineTool({
 
 const deleteItem = defineTool({
   name: "dynamodb_delete_item",
-  description: "Deletes items of a DynamoDB table by their key.",
-  inputSchema: z.object({
+  description:
+    "Deletes items of a DynamoDB table by their key; failures lists the keys that aren't in the table.",
+  inputSchema: z.strictObject({
     table: writeTable,
     format: itemFormat,
     items: z
@@ -352,15 +385,37 @@ const deleteItem = defineTool({
     const { dynamodb } = context.services;
     const keys = keySchemaOf(await dynamodb.getTable(table));
     const keyItems = parseImportText(itemsText(items, format), format, keys);
-    return bulkResult(await dynamodb.deleteItems(table, keys, keyItems), itemsUrl(context, table));
+    const existing = await Promise.all(keyItems.map((key) => dynamodb.getItem(table, key, keys)));
+    const isFound = (_key: Item, index: number) => Boolean(existing[index]);
+    const missing = keyItems.filter((key, index) => !isFound(key, index));
+    const deleted = await dynamodb.deleteItems(table, keys, keyItems.filter(isFound));
+
+    return bulkResult(
+      {
+        count: deleted.count,
+        failures: [
+          ...missing.map((key) => `${keyLabel(key, keys)}: ${ITEM_NOT_FOUND_MESSAGE}`),
+          ...deleted.failures,
+        ],
+      },
+      itemsUrl(context, table),
+    );
   },
 });
+
+function checkedItems(...input: Parameters<typeof parseImportText>) {
+  try {
+    return parseImportText(...input);
+  } catch (error) {
+    throw new Error(`${errorMessage(error)} Nothing was written.`);
+  }
+}
 
 const importItem = defineTool({
   name: "dynamodb_import_item",
   description:
-    "Writes a list of items to a DynamoDB table, like Import items in the console. The whole list is checked first (keys, the same key twice) and nothing is written if one item is wrong; an item whose key is already in the table is replaced.",
-  inputSchema: z.object({
+    "Writes a list of items to a DynamoDB table, like Import items in the console. The whole list is checked first (keys, index keys, the same key twice) and nothing is written if one item is wrong; an item whose key is already in the table is replaced.",
+  inputSchema: z.strictObject({
     table: writeTable,
     format: itemFormat,
     items: z
@@ -374,11 +429,10 @@ const importItem = defineTool({
     const text = itemsText(items, format);
     if (text.length > MCP_MAX_TEXT_CHARS) throw itemListTooLarge(url);
     const { dynamodb } = context.services;
-    const keys = keySchemaOf(await dynamodb.getTable(table));
-    return bulkResult(
-      await dynamodb.importItems(table, keys, parseImportText(text, format, keys)),
-      url,
-    );
+    const description = await dynamodb.getTable(table);
+    const keys = keySchemaOf(description);
+    const parsed = checkedItems(text, format, keys, indexKeysOf(description));
+    return bulkResult(await dynamodb.importItems(table, keys, parsed), url);
   },
 });
 
@@ -395,23 +449,27 @@ const createTable = defineTool({
     createTableDefaults,
     {},
     { name: { to: "table", describe: "Name of the new table." } },
-  ),
+  ).superRefine(onlyWith("encryption", { kmsKeyId: [TABLE_ENCRYPTION.customer] })),
   annotations: CREATES,
   handler: async (values, context) => {
+    await checkKmsKey(context.services, values.kmsKeyId);
     await context.services.dynamodb.createTable(toCreateTableInput(values));
     return ok({ table: values.name }, settingsUrl(context, values.name));
   },
 });
 
+const switchedOff = (setting: string) =>
+  new Error(`${setting} is off on this table: send ${setting}.enabled true to turn it on.`);
+
 const updateTable = defineTool({
   name: "dynamodb_update_table",
   description:
-    "Changes the TTL and / or the stream of a DynamoDB table, like the Settings tab. Fields not sent keep their current value. Turning TTL on lets DynamoDB delete expired items. Turning the stream off or changing its view type stops its Lambda triggers from getting item changes; warning says how many.",
+    "Changes the TTL and / or the stream of a DynamoDB table. Fields not sent keep their current value. Turning TTL on lets DynamoDB delete expired items. Turning the stream off or changing its view type stops its Lambda triggers from getting item changes; warning says how many.",
   inputSchema: z
-    .object({
+    .strictObject({
       table: writeTable,
-      timeToLive: z.object(ttlSchema.shape).partial().optional(),
-      stream: streamSchema.partial().optional(),
+      timeToLive: z.strictObject(ttlSchema.shape).partial().optional(),
+      stream: streamSchema.partial().strict().optional(),
     })
     .refine((input) => input.timeToLive || input.stream, "Send timeToLive, stream or both."),
   annotations: DESTROYS,
@@ -419,15 +477,18 @@ const updateTable = defineTool({
     const { dynamodb } = context.services;
     const url = settingsUrl(context, table);
 
-    if (timeToLive) {
-      const change = toTimeToLiveChange(timeToLive, await dynamodb.getTimeToLive(table));
-      await dynamodb.updateTimeToLive(table, ttlSchema.parse(change));
-    }
-    if (!stream) return ok({}, url);
+    const description = stream && (await dynamodb.getTable(table));
+    const current = description?.StreamSpecification;
+    const change = stream && toStreamChange(stream, current);
+    if (change && !change.enabled && stream.enabled === undefined) throw switchedOff("stream");
 
-    const description = await dynamodb.getTable(table);
-    const current = description.StreamSpecification;
-    const change = toStreamChange(stream, current);
+    if (timeToLive) {
+      const ttlChange = toTimeToLiveChange(timeToLive, await dynamodb.getTimeToLive(table));
+      if (!ttlChange.enabled && timeToLive.enabled === undefined) throw switchedOff("timeToLive");
+      await dynamodb.updateTimeToLive(table, ttlSchema.parse(ttlChange));
+    }
+    if (!description || !change) return ok({}, url);
+
     const triggerCount = (await streamMappingsOf(context, description)).length;
     await dynamodb.updateStream(table, change);
     const warning = streamChangeWarning(current, change, triggerCount);
@@ -438,7 +499,7 @@ const updateTable = defineTool({
 const deleteTable = defineTool({
   name: "dynamodb_delete_table",
   description: "Deletes a DynamoDB table with all its items, like Delete in the console.",
-  inputSchema: z.object({ table: writeTable }),
+  inputSchema: z.strictObject({ table: writeTable }),
   annotations: DESTROYS,
   handler: async ({ table }, context) =>
     bulkResult(
@@ -451,7 +512,7 @@ const clearTable = defineTool({
   name: "dynamodb_clear_table",
   description:
     "Deletes every item of a DynamoDB table and keeps the table, its indexes, stream and TTL, like Delete all items in the console.",
-  inputSchema: z.object({ table: writeTable }),
+  inputSchema: z.strictObject({ table: writeTable }),
   annotations: DESTROYS,
   handler: async ({ table }, context) => {
     const { dynamodb } = context.services;

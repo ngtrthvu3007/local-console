@@ -32,6 +32,8 @@ async function run(name: string, input: unknown, current: object, s3Fake: object
       },
       ...s3Fake,
     },
+    sqs: { getQueue: async (queue: string) => ({ arn: QUEUE_ARN.replace("orders", queue) }) },
+    sns: { getTopic: async (topic: string) => ({ arn: TOPIC_ARN.replace("orders", topic) }) },
   });
   return { result, saved: saved[0] };
 }
@@ -55,6 +57,20 @@ describe("S3 tools", () => {
     expect(messagesOf("s3_read_bucket", { method: "list" })).toBeUndefined();
   });
 
+  it("takes a bucket by name or ARN", () => {
+    for (const bucket of ["orders", "arn:aws:s3:::orders"]) {
+      expect(tool("s3_read_bucket").inputSchema.parse({ method: "get", bucket })).toMatchObject({
+        bucket: "orders",
+      });
+      expect(tool("s3_delete_bucket").inputSchema.parse({ bucket })).toMatchObject({
+        bucket: "orders",
+      });
+    }
+    expect(messagesOf("s3_delete_bucket", { bucket: "arn:aws:s3:::" })).toEqual([
+      "Enter a bucket name.",
+    ]);
+  });
+
   it("readObject needs key for get and history", () => {
     expect(messagesOf("s3_read_object", { method: "get", bucket: "orders" })).toEqual([
       'Enter key for method "get".',
@@ -67,7 +83,7 @@ describe("S3 tools", () => {
 
   it("tells agents about contentType, truncated lists and partial bucket saves", () => {
     expect(tool("s3_put_object").description).toContain(
-      "Set contentType for web files; without it S3 stores binary/octet-stream.",
+      "Set contentType for web files; without it Floci stores application/octet-stream.",
     );
     expect(tool("s3_read_object").description).toContain(
       `up to ${MAX_KEYS_PER_PAGE} entries; truncated: true means narrow with prefix or search.`,
@@ -265,6 +281,45 @@ describe("S3 tools", () => {
     expect(await refusal({ move: true })).toBe(message);
   });
 
+  it.each([
+    ["a file", ["src/a.txt"], "b.txt", "src/b.txt"],
+    ["a folder", ["src/"], "lib", "lib/"],
+  ])("doesn't rename over %s that is already there", async (_what, keys, newName, existing) => {
+    const transfers: unknown[] = [];
+    const fake = {
+      listObjectRows: async () => ({ rows: [{ key: existing }], truncated: false }),
+      transferObjects: async (...args: unknown[]) => void transfers.push(args),
+    };
+    const { result } = await run("s3_transfer_object", { bucket: BUCKET, keys, newName }, {}, fake);
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(
+      `${existing} already exists: delete it first, or send another newName.`,
+    );
+    expect(transfers).toEqual([]);
+  });
+
+  it("finds the folder of the key it renames", async () => {
+    const transfers: unknown[] = [];
+    const transferObjects = async (_bucket: string, input: unknown) => {
+      transfers.push(input);
+      return { count: 1, failures: [] };
+    };
+    const rename = { bucket: BUCKET, keys: ["src/a.txt"], newName: "b.txt" };
+    const listObjectRows = async () => ({ rows: [{ key: "src/b.txt.bak" }], truncated: false });
+    await run("s3_transfer_object", rename, {}, { transferObjects, listObjectRows });
+
+    expect(transfers).toEqual([
+      expect.objectContaining({
+        sourcePrefix: "src/",
+        newName: "b.txt",
+        destinationBucket: BUCKET,
+        destinationPrefix: "src/",
+        move: true,
+      }),
+    ]);
+  });
+
   it("refuses newName on a key that isn't a direct child of prefix", async () => {
     const refusal = async (input: object) =>
       (await run("s3_transfer_object", { bucket: BUCKET, newName: "b.txt", ...input }, {})).result
@@ -272,7 +327,7 @@ describe("S3 tools", () => {
 
     const message =
       "newName renames one item directly under prefix: set prefix to the folder that contains the key.";
-    expect(await refusal({ keys: ["src/a.txt"] })).toBe(message);
+    expect(await refusal({ keys: ["src/deep/a.txt"], prefix: "src/" })).toBe(message);
     expect(await refusal({ keys: ["src/"], prefix: "src/" })).toBe(message);
   });
 
@@ -561,9 +616,9 @@ describe("lifecycle rule tools", () => {
       expireDays: 1,
       deleteExpiredMarkers: LIFECYCLE_DEFAULTS.deleteExpiredMarkers,
     });
-    expect(messagesOf("s3_create_lifecycle_rule", { bucket: BUCKET, expireDays: "1" })).toEqual([
-      "Enter a rule name.",
-    ]);
+    expect(
+      messagesOf("s3_create_lifecycle_rule", { bucket: BUCKET, id: "", expireDays: "1" }),
+    ).toEqual(["Enter a rule name."]);
     expect(messagesOf("s3_create_lifecycle_rule", { bucket: BUCKET, id: "tmp" })).toEqual([
       "Set at least one action.",
     ]);
@@ -852,10 +907,53 @@ describe("s3_presign_object", () => {
     });
   });
 
+  it.each([
+    ["the bucket", { bucket: false, status: 404 }, undefined, `Bucket ${BUCKET} not found.`],
+    [
+      "the object",
+      { bucket: true, status: 404 },
+      undefined,
+      `Object a.txt doesn't exist in bucket ${BUCKET}.`,
+    ],
+    [
+      "the version",
+      { bucket: true, status: 404 },
+      "v1",
+      `Version v1 of object a.txt not found in bucket ${BUCKET}.`,
+    ],
+    [
+      "a malformed version",
+      { bucket: true, status: 400 },
+      "v1",
+      `Version v1 of object a.txt not found in bucket ${BUCKET}.`,
+    ],
+  ])("says %s is missing", async (_what, floci, versionId, message) => {
+    const failWith = (httpStatusCode: number) =>
+      Object.assign(new Error("UnknownError"), { name: "Unknown", $metadata: { httpStatusCode } });
+    const fake = {
+      headObject: async () => {
+        throw failWith(floci.status);
+      },
+      headBucket: async () => {
+        if (!floci.bucket) throw failWith(404);
+      },
+    };
+    const { result } = await run(
+      "s3_get_object",
+      { bucket: BUCKET, key: "a.txt", versionId },
+      {},
+      fake,
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(message);
+  });
+
   it("checks that the object exists before signing a GET", async () => {
     const missing = Object.assign(new Error("Not Found"), { $metadata: { httpStatusCode: 404 } });
     const signed: object[] = [];
     const fake = {
+      headBucket: async () => undefined,
       headObject: async () => {
         throw missing;
       },
@@ -910,6 +1008,30 @@ describe("s3_empty_bucket and s3_abort_multipart_upload", () => {
     expect(result.isError).toBeFalsy();
     expect(aborted).toEqual([{ bucket: BUCKET, sent: uploads }]);
     expect(JSON.parse(result.content[0].text)).toMatchObject({ count: 1 });
+  });
+
+  it("names the upload that is gone and aborts the others", async () => {
+    const { result } = await run(
+      "s3_abort_multipart_upload",
+      {
+        bucket: BUCKET,
+        uploads: [
+          { key: "gone.zip", uploadId: "u0" },
+          { key: "big.zip", uploadId: "u1" },
+        ],
+      },
+      {},
+      {
+        abortMultipartUploads: async (_bucket: string, [{ uploadId }]: { uploadId: string }[]) => {
+          if (uploadId === "u0") throw new Error("NoSuchUpload");
+        },
+      },
+    );
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(result.content[0].text)).toMatchObject({
+      count: 1,
+      failures: ["gone.zip: NoSuchUpload"],
+    });
   });
 });
 
@@ -1066,5 +1188,26 @@ describe("S3 names, ARNs and results", () => {
     );
 
     expect(JSON.parse(result.content[0].text).policy).toEqual(policy);
+  });
+});
+
+describe("s3_update_object metadata", () => {
+  it.each([
+    ["rows", [{ key: "team", value: "web" }]],
+    ["the object s3_read_object returns", { team: "web" }],
+  ])("takes %s", async (_form, metadata) => {
+    const edits: object[] = [];
+    const { result } = await run(
+      "s3_update_object",
+      { bucket: BUCKET, key: "a.txt", metadata },
+      {},
+      {
+        headObject: async () => ({ ContentType: "text/plain" }),
+        editMetadata: async (_bucket: string, edit: object) => void edits.push(edit),
+      },
+    );
+
+    expect(result.isError, result.content[0].text).toBeFalsy();
+    expect(edits).toMatchObject([{ metadata: { team: "web" } }]);
   });
 });

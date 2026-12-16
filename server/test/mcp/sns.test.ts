@@ -53,6 +53,9 @@ describe("SNS tools", () => {
     expect(messagesOf("sns_create_topic", { topic: "events.fifo" })).toEqual([
       expect.stringMatching(/Only FIFO/),
     ]);
+    expect(messagesOf("sns_create_topic", { topic: "events", kmsKeyId: "alias/app" })).toEqual([
+      "Set encrypted to true to use kmsKeyId.",
+    ]);
     expect(tool("sns_create_topic").inputSchema.parse({ topic: "events" })).toEqual({
       name: "events",
       type: "standard",
@@ -119,29 +122,90 @@ describe("SNS names, ARNs and results", () => {
     expect(propertiesOf("sns_publish_message").body).toBeUndefined();
   });
 
-  it("subscribes a queue and a function by name or ARN", async () => {
-    const created: { protocol: string; queueArn: string; functionArn: string }[] = [];
-    const services = {
-      sns: {
-        getTopic: async () => topic,
-        createSubscription: async (_topic: object, values: (typeof created)[number]) => {
-          created.push(values);
-          return { SubscriptionArn: "sub" };
+  interface Created {
+    protocol: string;
+    queueArn: string;
+    functionArn: string;
+  }
+
+  const subscribe = (input: object, created: Created[]) =>
+    run(
+      "sns_create_subscription",
+      { topic: "events", ...input },
+      {
+        sns: {
+          getTopic: async () => topic,
+          createSubscription: async (_topic: object, values: Created) => {
+            created.push(values);
+            return { SubscriptionArn: "sub" };
+          },
+        },
+        sqs: {
+          getQueue: async (name: string) => ({ arn: `arn:aws:sqs:us-east-1:000000000000:${name}` }),
+        },
+        lambda: {
+          getFunction: async (name: string) => ({
+            Configuration: {
+              FunctionArn: `arn:aws:lambda:us-east-1:000000000000:function:${name}`,
+            },
+          }),
         },
       },
-      sqs: {
-        getQueue: async (name: string) => ({ arn: `arn:aws:sqs:us-east-1:000000000000:${name}` }),
-      },
-      lambda: {
-        getFunction: async (name: string) => ({
-          Configuration: { FunctionArn: `arn:aws:lambda:us-east-1:000000000000:function:${name}` },
-        }),
-      },
-    };
-    const send = (input: object) =>
-      run("sns_create_subscription", { topic: "events", ...input }, services);
+    );
 
-    await send({ protocol: "sqs", queue: "orders" });
+  it.each([
+    ["sqs", { queue: "orders" }],
+    ["lambda", { function: "resize" }],
+    ["https", { url: "https://example.com/hook" }],
+    ["http", { url: "http://example.com/hook" }],
+  ])("tells protocol %s from the field sent", async (protocol, input) => {
+    const created: Created[] = [];
+    await subscribe(input, created);
+    expect(created).toMatchObject([{ protocol }]);
+  });
+
+  const ONE_TARGET =
+    "Send exactly one of queue, function and url; protocol, when sent, must match it.";
+
+  it.each([
+    [{}, ONE_TARGET],
+    [{ queue: "orders", url: "http://example.com" }, ONE_TARGET],
+    [{ protocol: "lambda", queue: "orders" }, ONE_TARGET],
+    [{ queue: "orders", filterScope: "MessageBody" }, "filterScope needs a filterPolicy."],
+    [
+      { function: "resize", rawDelivery: true },
+      "Set protocol to sqs or http or https to use rawDelivery.",
+    ],
+  ])("refuses %j instead of dropping a field", async (input, message) => {
+    const created: Created[] = [];
+    const result = await subscribe(input, created);
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(message);
+    expect(created).toEqual([]);
+  });
+
+  it("accepts the default filterScope that sns_read_topic returns", async () => {
+    const created: Created[] = [];
+    await subscribe({ queue: "orders", filterScope: "MessageAttributes" }, created);
+    expect(created).toHaveLength(1);
+  });
+
+  it("refuses groupId on a standard topic", async () => {
+    const result = await run(
+      "sns_publish_message",
+      { topic: "events", message: "x", groupId: "g" },
+      { sns: { getTopic: async () => topic } },
+    );
+    expect(result.content[0].text).toBe("groupId is for FIFO queues and topics only.");
+  });
+
+  it("subscribes a queue and a function by name or ARN", async () => {
+    const created: Created[] = [];
+    const send = (input: object) => subscribe(input, created);
+
+    await send({ protocol: "sqs", queue: "orders", filterPolicy: { type: ["new"] } });
+    expect(created[0]).toMatchObject({ filterPolicy: '{"type":["new"]}' });
     await send({ protocol: "sqs", queue: "arn:aws:sqs:us-east-1:000000000000:other" });
     await send({ protocol: "lambda", function: "resize" });
 

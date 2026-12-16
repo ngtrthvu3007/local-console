@@ -28,7 +28,7 @@ import {
   SFNClient,
   StartExecutionCommand,
 } from "@aws-sdk/client-sfn";
-import { ACCOUNT_ID, consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
+import { ACCOUNT_ID, consoleConfig, viaConsole, waitFor, runTaskFlow } from "../it/helpers.ts";
 import { choose, expect, test, uniqueName } from "./fixtures.ts";
 
 const cluster = uniqueName("ecs-int");
@@ -144,26 +144,10 @@ test("adds an ECS task target to a rule, and a matching event runs the task", as
 
 test("a Step Functions step that runs a task links to its cluster", async ({ page }) => {
   const sfn = new SFNClient(config);
-  const definition = {
-    StartAt: "Run",
-    States: {
-      Run: {
-        Type: "Task",
-        Resource: "arn:aws:states:::ecs:runTask.sync",
-        End: true,
-        Parameters: {
-          Cluster: clusterArn,
-          TaskDefinition: taskDefinitionArn,
-          LaunchType: "FARGATE",
-          NetworkConfiguration: { AwsvpcConfiguration: { Subnets: [subnet] } },
-        },
-      },
-    },
-  };
   ({ stateMachineArn = "" } = await sfn.send(
     new CreateStateMachineCommand({
       name: stateMachine,
-      definition: JSON.stringify(definition),
+      definition: JSON.stringify(runTaskFlow(clusterArn, taskDefinitionArn, subnet)),
       roleArn: `arn:aws:iam::${ACCOUNT_ID}:role/lc-e2e-sfn`,
     }),
   ));

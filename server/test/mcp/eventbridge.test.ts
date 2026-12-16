@@ -9,7 +9,8 @@ import {
 } from "@localconsole/core/eventbridge";
 import { DEFAULT_GROUPS } from "../../src/mcp/constants.ts";
 import { EVENTBRIDGE_TOOLS } from "../../src/mcp/tools/eventbridge.ts";
-import { toolKit } from "./toolKit.ts";
+import { agentText } from "../../src/mcp/wording.ts";
+import { failsWith, toolKit } from "./toolKit.ts";
 
 const { tool, namesWith, messagesOf, run } = toolKit(EVENTBRIDGE_TOOLS);
 
@@ -115,6 +116,18 @@ const services = (overrides: object = {}) => ({
       { arn: QUEUE_ARN, fifo: true },
       { arn: "arn:std", fifo: false },
     ],
+    getQueue: async (name: string) => ({ name, arn: `arn:aws:sqs:us-east-1:000000000000:${name}` }),
+  },
+  lambda: {
+    getFunction: async (name: string) => ({
+      Configuration: { FunctionArn: `arn:aws:lambda:us-east-1:000000000000:function:${name}` },
+    }),
+  },
+  ecs: {
+    getTaskDefinition: async (family: string) => (family === "worker" ? {} : null),
+    getCluster: async (name: string) => ({
+      clusterArn: `arn:aws:ecs:us-east-1:000000000000:cluster/${name}`,
+    }),
   },
   ec2: {
     listNetworkOptions: async () => ({
@@ -122,16 +135,6 @@ const services = (overrides: object = {}) => ({
     }),
   },
 });
-
-const failsWith = async (
-  result: Promise<{ isError?: boolean; content: { text: string }[] }>,
-  message: string,
-) => {
-  const failed = await result;
-
-  expect(failed.isError).toBe(true);
-  expect(failed.content[0].text).toContain(message);
-};
 
 const notFound = () => Object.assign(new Error("missing"), { name: "ResourceNotFoundException" });
 
@@ -386,20 +389,26 @@ describe("EventBridge write tools", () => {
     reset("deleteBuses");
     const result = await run(
       "eventbridge_delete_bus",
-      { buses: ["orders", "default"] },
+      { buses: ["nope", "orders", "default"] },
       services({
-        deleteBuses: async (buses: unknown) => {
-          record("deleteBuses", buses);
+        deleteBuses: async (buses: { name: string }[]) => {
+          record(
+            "deleteBuses",
+            buses.map(({ name }) => name),
+          );
           return { count: 1, failures: ["default: The default event bus can't be deleted."] };
         },
       }),
     );
 
-    expect(sent("deleteBuses")).toEqual([[{ name: "orders" }, { name: "default" }]]);
+    expect(sent("deleteBuses")).toEqual([["orders", "default"]]);
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({
       count: 1,
-      failures: ["default: The default event bus can't be deleted."],
+      failures: [
+        "nope: Event bus nope not found.",
+        "default: The default event bus can't be deleted.",
+      ],
     });
     expect(tool("eventbridge_delete_bus").description).toContain("every rule and target");
   });
@@ -423,6 +432,14 @@ describe("EventBridge write tools", () => {
       { bus: "default", source: "my.app", detailType: "OrderCreated", detail: '{"id":1}' },
       { bus: "default", source: "my.app", detailType: "T", detail: '{\n  "message": "hello"\n}' },
     ]);
+    await failsWith(
+      run(
+        "eventbridge_put_event",
+        { bus: BUS_ARN.replace(REGION, "eu-west-1"), detailType: "T" },
+        services(fake),
+      ),
+      "not found",
+    );
     const arnResult = await run(
       "eventbridge_put_event",
       { bus: "arn:aws:events:us-east-1:000000000000:event-bus/orders", detailType: "T" },
@@ -433,7 +450,7 @@ describe("EventBridge write tools", () => {
       consoleUrl: expect.stringContaining("bus=orders"),
     });
     expect(result.structuredContent).toMatchObject({ eventId: "evt-1" });
-    expect(tool("eventbridge_put_event").description).toContain("peek the target queues");
+    expect(tool("eventbridge_put_event").description).toContain("peek the target queue");
   });
 
   describe("put_rule", () => {
@@ -601,6 +618,7 @@ describe("EventBridge write tools", () => {
           record(name, args);
         },
         listBuses: async () => [{ name: "orders", arn: BUS_ARN }],
+        listTargets: async () => [],
         ...overrides,
       });
 
@@ -633,7 +651,7 @@ describe("EventBridge write tools", () => {
     it("needs a message group ID for a FIFO queue, compared on the ARN", async () => {
       await failsWith(
         run("eventbridge_add_target", { rule: "a", kind: "sqs", target: QUEUE_ARN }, add("fifo")),
-        "Enter a message group ID.",
+        "messageGroupId: Enter a message group ID.",
       );
 
       reset("fifo");
@@ -647,6 +665,57 @@ describe("EventBridge write tools", () => {
         "a",
         { arn: QUEUE_ARN, messageGroupId: "g1" },
       ]);
+    });
+
+    it("refuses a message group ID on a standard queue and a target the rule already has", async () => {
+      const target = "arn:aws:sqs:us-east-1:000000000000:q";
+      reset("refused");
+      await failsWith(
+        run(
+          "eventbridge_add_target",
+          { rule: "a", kind: "sqs", target, messageGroupId: "g1" },
+          add("refused"),
+        ),
+        "messageGroupId",
+      );
+      const result = await run(
+        "eventbridge_add_target",
+        { rule: "a", kind: "sqs", target },
+        add("refused", { listTargets: async () => [{ Id: "mine", Arn: target }] }),
+      );
+
+      expect(result.content[0].text).toContain("already sends to this target, as mine.");
+      expect(sent("refused")).toEqual([]);
+    });
+
+    it("gives a second target its own id when the names are cut to the same one", async () => {
+      const target = `arn:aws:sqs:us-east-1:000000000000:${"a".repeat(70)}-new`;
+      reset("long");
+      const result = await run(
+        "eventbridge_add_target",
+        { rule: "a", kind: "sqs", target },
+        add("long", {
+          listTargets: async () => [
+            { Id: `sqs-${"a".repeat(60)}`, Arn: target.replace("-new", "-old") },
+          ],
+        }),
+      );
+
+      expect(result.structuredContent?.id).toBe(`sqs-${"a".repeat(58)}-2`);
+    });
+
+    it("refuses a task definition that isn't there", async () => {
+      reset("task");
+      const ecsTarget = {
+        target: "arn:aws:ecs:us-east-1:000000000000:cluster/dev",
+        taskFamily: "nope",
+        taskRevision: 9,
+      };
+      await failsWith(
+        run("eventbridge_add_target", { rule: "a", kind: "ecs", ...ecsTarget }, add("task")),
+        "Task definition nope:9 not found.",
+      );
+      expect(sent("task")).toEqual([]);
     });
 
     it("resolves an event bus name to its ARN", async () => {
@@ -719,18 +788,21 @@ describe("EventBridge write tools", () => {
     reset("removeTargets");
     const result = await run(
       "eventbridge_remove_target",
-      { bus: "orders", rule: "audit", ids: ["a", "b"] },
+      { bus: "orders", rule: "audit", ids: ["nope", "sqs-audit", "bare"] },
       services({
         removeTargets: async (...args: unknown[]) => {
           record("removeTargets", args);
-          return { FailedEntries: [{ TargetId: "b", ErrorMessage: "gone" }] };
+          return { FailedEntries: [{ TargetId: "bare", ErrorMessage: "gone" }] };
         },
       }),
     );
 
-    expect(sent("removeTargets")).toEqual([["orders", "audit", ["a", "b"]]]);
+    expect(sent("removeTargets")).toEqual([["orders", "audit", ["sqs-audit", "bare"]]]);
     expect(result.isError).toBe(true);
-    expect(result.structuredContent).toMatchObject({ count: 1, failures: ["b: gone"] });
+    expect(result.structuredContent).toMatchObject({
+      count: 1,
+      failures: ["nope: Target nope not found on rule audit.", "bare: gone"],
+    });
   });
 });
 
@@ -790,10 +862,10 @@ describe("EventBridge schedule tools", () => {
     };
     const field = (name: string) => properties[name].description;
 
-    expect(description).toContain(AT_DESCRIPTION);
+    expect(description).toContain(agentText(AT_DESCRIPTION));
     expect(description).toContain(FLEXIBLE_DESCRIPTION);
     expect(field("atTime")).toContain("2026-12-31T09:00:00");
-    expect(field("atTime")).toContain(AT_DESCRIPTION);
+    expect(field("atTime")).toContain(agentText(AT_DESCRIPTION));
     expect(field("cron")).toContain(CRON_DESCRIPTION);
     expect(field("input")).toContain(INPUT_DESCRIPTION);
     expect(field("flexMode")).toContain(FLEXIBLE_DESCRIPTION);
@@ -834,7 +906,7 @@ describe("EventBridge schedule tools", () => {
       );
       await run(
         "eventbridge_put_schedule",
-        { ...create, cron: "0 9 ? * MON-FRI *" },
+        { ...create, cron: "cron(0 9 ? * MON-FRI *)" },
         saving("kinds", missing),
       );
       const [at, cron] = sent("kinds").map((call) => (call as [Record<string, any>])[0]);
@@ -947,7 +1019,10 @@ describe("EventBridge schedule tools", () => {
       };
       const sqs = { schedule: "a", rateValue: 1, targetKind: "sqs", target: "audit.fifo" };
 
-      await failsWith(run("eventbridge_put_schedule", sqs, withQueue), "Enter a message group ID.");
+      await failsWith(
+        run("eventbridge_put_schedule", sqs, withQueue),
+        "messageGroupId: Enter a message group ID.",
+      );
       await run("eventbridge_put_schedule", { ...sqs, messageGroupId: "g" }, withQueue);
       expect(sent("fifo")[0]).toMatchObject([
         { Target: { Arn: QUEUE_ARN, SqsParameters: { MessageGroupId: "g" } } },

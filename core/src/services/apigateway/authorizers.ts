@@ -25,8 +25,14 @@ export const authorizerTypeLabel = (type: string) => AUTHORIZER_TYPE_LABELS[type
 
 export type IdentityKind = "header" | "querystring";
 
+/** identityNamesOf leaves a source of another kind ("$context.…", a header next to a query string) whole. */
+export const isWholeSource = (name: string) =>
+  /^(\$|(method|route)\.request\.|context\.|stageVariables\.)/.test(name);
+
 export const identitySources = (apiType: ApiType, kind: IdentityKind, names: readonly string[]) =>
-  names.map((name) => `${IDENTITY_PREFIXES[apiType]}${kind}.${name}`);
+  names.map((name) =>
+    isWholeSource(name) ? name : `${IDENTITY_PREFIXES[apiType]}${kind}.${name}`,
+  );
 
 // REST identity sources are joined with ","; v2 ones were already joined with ", " on read
 export function identityNamesOf(identitySource: string): { kind: IdentityKind; names: string[] } {

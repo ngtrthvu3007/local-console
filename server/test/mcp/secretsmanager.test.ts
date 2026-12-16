@@ -190,6 +190,8 @@ describe("secretsmanager_read_secret", () => {
   });
 });
 
+const VALUE_MESSAGE = "Send entries (type keyValue) or plaintext (type plaintext).";
+
 describe("secretsmanager_create_secret", () => {
   it("takes the name as secret and saves key/value as JSON", async () => {
     const created: object[] = [];
@@ -210,19 +212,43 @@ describe("secretsmanager_create_secret", () => {
     expect(result.structuredContent).toEqual({ secret: NAME, arn: "arn:x", consoleUrl: URL });
   });
 
-  it("refuses a bad name and a duplicate key with the form's messages", () => {
-    expect(messagesOf("secretsmanager_create_secret", { secret: "a b" })).toEqual([
-      "Use only letters, numbers and / _ + = . @ -",
+  it("saves the plaintext sent without a type", async () => {
+    const created: object[] = [];
+    const createSecret = async (input: object) => {
+      created.push(input);
+      return { ARN: "arn:x" };
+    };
+    await run("secretsmanager_create_secret", { secret: NAME, plaintext: "s3" }, { createSecret });
+
+    expect(created).toEqual([expect.objectContaining({ name: NAME, value: "s3" })]);
+  });
+
+  it.each([
+    ["no value", {}],
+    ["both values", { entries: [{ key: "a", value: "1" }], plaintext: "x" }],
+    ["a type that doesn't match", { type: "keyValue", plaintext: "x" }],
+  ])("refuses %s instead of saving an empty secret", (_case, value) => {
+    expect(messagesOf("secretsmanager_create_secret", { secret: NAME, ...value })).toEqual([
+      VALUE_MESSAGE,
     ]);
+  });
+
+  it("refuses a bad name and a duplicate key with the form's messages", async () => {
+    const errorOf = async (input: object) =>
+      (await run("secretsmanager_create_secret", input, {})).content[0].text;
+
+    expect(await errorOf({ secret: "a b", plaintext: "x" })).toBe(
+      "secret: Use only letters, numbers and / _ + = . @ -",
+    );
     expect(
-      messagesOf("secretsmanager_create_secret", {
+      await errorOf({
         secret: NAME,
         entries: [
           { key: "a", value: "1" },
           { key: "a", value: "2" },
         ],
       }),
-    ).toEqual(["Duplicate key."]);
+    ).toBe("entries.1.key: Duplicate key.");
   });
 });
 
@@ -244,13 +270,13 @@ describe("secretsmanager_update_secret", () => {
   });
 
   it("needs the field that matches the type", () => {
-    const message = ["Send type keyValue with entries, or type plaintext with plaintext."];
+    const message = [VALUE_MESSAGE];
     expect(messagesOf("secretsmanager_update_secret", { secret: NAME, type: "keyValue" })).toEqual(
       message,
     );
-    expect(messagesOf("secretsmanager_update_secret", { secret: NAME, plaintext: "x" })).toEqual(
-      message,
-    );
+    expect(
+      messagesOf("secretsmanager_update_secret", { secret: NAME, plaintext: "x" }),
+    ).toBeUndefined();
   });
 
   it("turns rotation on with a function name and days, keeping the rest", async () => {

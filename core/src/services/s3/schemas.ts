@@ -54,7 +54,7 @@ const tagSchema = z.object({
   markedForRemoval: z.boolean().optional(),
 });
 
-const tagRulesSchema = z.object({
+const tagRulesSchema = z.strictObject({
   key: z
     .string()
     .trim()
@@ -118,7 +118,7 @@ const ASCII_ONLY = "Use ASCII characters only: S3 sends metadata as HTTP headers
 export const metadataSchema = z.object({
   contentType: z.string().trim().regex(HEADER_VALUE, ASCII_ONLY),
   entries: z.array(
-    z.object({
+    z.strictObject({
       key: z.string().trim().regex(HEADER_NAME, "Use letters, numbers and - _ . only, no spaces."),
       value: z.string().regex(HEADER_VALUE, ASCII_ONLY),
     }),

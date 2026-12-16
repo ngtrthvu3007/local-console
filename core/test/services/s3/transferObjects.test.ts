@@ -51,3 +51,34 @@ describe("transferObjects", () => {
     expect(sent).toContain("CopyObjectCommand");
   });
 });
+
+describe("a renamed object", () => {
+  it("keeps its encryption and storage class", async () => {
+    const copies: object[] = [];
+    const client = new S3Client({ region: "us-east-1" });
+    client.send = (async (command: { constructor: { name: string }; input: object }) => {
+      if (command.constructor.name === "HeadObjectCommand")
+        return { ServerSideEncryption: "aws:kms", SSEKMSKeyId: "k", StorageClass: "STANDARD_IA" };
+      if (command.constructor.name === "CopyObjectCommand") copies.push(command.input);
+      return {};
+    }) as unknown as typeof client.send;
+
+    await transferObjects(client, BUCKET, {
+      rows: rows(["x"]),
+      sourcePrefix: "",
+      destinationBucket: BUCKET,
+      destinationPrefix: "",
+      newName: "y",
+      move: true,
+    });
+
+    expect(copies).toEqual([
+      expect.objectContaining({
+        Key: "y",
+        ServerSideEncryption: "aws:kms",
+        SSEKMSKeyId: "k",
+        StorageClass: "STANDARD_IA",
+      }),
+    ]);
+  });
+});

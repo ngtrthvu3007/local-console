@@ -115,7 +115,7 @@ export function createApiGatewayService(
       values: MethodValues,
       existing?: Method,
     ) => {
-      await saveMethod(clients, apiId, resource.id, values, !existing);
+      await saveMethod(clients, apiId, resource.id, values, existing);
       const granted = grantIfChanged(values, existing && methodFormOf(existing).functionArn);
       const target: PermissionTarget = {
         kind: "method",

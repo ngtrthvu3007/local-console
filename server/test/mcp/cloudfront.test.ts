@@ -22,7 +22,7 @@ import {
 } from "@localconsole/core/cloudfront";
 import { DEFAULT_GROUPS } from "../../src/mcp/constants.ts";
 import { CLOUDFRONT_TOOLS } from "../../src/mcp/tools/cloudfront.ts";
-import { toolKit } from "./toolKit.ts";
+import { dataOf, errorTextOf, toolKit } from "./toolKit.ts";
 
 const { tool, namesWith, messagesOf, run: kitRun } = toolKit(CLOUDFRONT_TOOLS);
 
@@ -147,11 +147,7 @@ function setup(initial: DistributionConfig = CONFIG) {
 const run = (name: string, input: unknown, services: object = setup().services) =>
   kitRun(name, input, services);
 
-async function data(name: string, input: unknown, services?: object) {
-  const body = { ...(await run(name, input, services)).structuredContent };
-  delete body.consoleUrl;
-  return body;
-}
+const data = (...args: Parameters<typeof run>) => dataOf(run(...args));
 
 const SUMMARY = {
   distribution: ID,
@@ -161,11 +157,7 @@ const SUMMARY = {
   modifiedAt: MODIFIED_AT.toISOString(),
 };
 
-async function errorOf(name: string, input: unknown, services?: object) {
-  const result = await run(name, input, services);
-  expect(result.isError).toBe(true);
-  return result.content[0].text;
-}
+const errorOf = (...args: Parameters<typeof run>) => errorTextOf(run(...args));
 
 describe("cloudfront tools", () => {
   it("lists the tools in the spec order with their annotations, off by default", () => {

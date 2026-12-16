@@ -136,7 +136,7 @@ describe("DocumentDB tools", () => {
     expect(result.structuredContent?.failures).toEqual(["catalog-2: boom"]);
   });
 
-  it("deletes known clusters and refuses an unknown one before deleting", async () => {
+  it("deletes the clusters that exist and lists the others", async () => {
     const deleted: unknown[] = [];
     const docdb = {
       listClusters: async () => [CLUSTER],
@@ -150,10 +150,13 @@ describe("DocumentDB tools", () => {
     expect(ok.structuredContent).toMatchObject({ count: 1 });
     expect(deleted).toEqual([CLUSTER]);
 
-    const unknown = await run("docdb_delete_cluster", { clusters: ["catalog", "nope"] }, docdb);
-    expect(unknown.isError).toBe(true);
-    expect(unknown.content[0].text).toBe("Cluster nope not found.");
-    expect(deleted).toHaveLength(1);
+    const mixed = await run("docdb_delete_cluster", { clusters: ["nope", "catalog"] }, docdb);
+    expect(mixed.isError).toBe(true);
+    expect(mixed.structuredContent).toMatchObject({
+      count: 1,
+      failures: ["nope: Cluster nope not found."],
+    });
+    expect(deleted).toEqual([CLUSTER, CLUSTER]);
   });
 
   it("warns that the master password enters the context", () => {

@@ -34,12 +34,7 @@ import {
   SNSClient,
   SubscribeCommand,
 } from "@aws-sdk/client-sns";
-import {
-  DeleteQueueCommand,
-  ReceiveMessageCommand,
-  SendMessageCommand,
-  SQSClient,
-} from "@aws-sdk/client-sqs";
+import { DeleteQueueCommand, SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import {
   ACCOUNT_ID,
   FUNCTION_TIMEOUT_SECONDS,
@@ -49,6 +44,7 @@ import {
   deleteMails,
   viaConsole,
   waitFor,
+  receiveMessages,
 } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
@@ -103,17 +99,7 @@ const makeTopicInto = async (name: string, queue: string) => {
 };
 
 const bodiesOf = async (queue: string) =>
-  (
-    (
-      await sqs.send(
-        new ReceiveMessageCommand({
-          QueueUrl: queueUrls[queue],
-          WaitTimeSeconds: 1,
-          MaxNumberOfMessages: 10,
-        }),
-      )
-    ).Messages ?? []
-  ).map((message) => message.Body ?? "");
+  (await receiveMessages(sqs, queueUrls[queue])).map((message) => message.Body ?? "");
 
 const waitForQueue = (description: string, queue: string) =>
   waitFor(description, async () => {

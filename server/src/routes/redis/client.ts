@@ -85,8 +85,18 @@ function utf8OrNull(buffer: Buffer | null): string | null {
 
 const keyNotFound = (name: string) =>
   new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.keyNotFound, `Key ${name} not found.`);
-const memberNotFound = (member: string) =>
-  new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.memberNotFound, `Member ${member} not found.`);
+const itemNotFound = (item: string, rest = "") =>
+  new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.memberNotFound, `${item} not found.${rest}`);
+
+/** Redis deletes what it finds and stays silent about the rest. */
+function reportMissing(what: string, names: readonly unknown[], found: readonly unknown[]) {
+  const missing = names.filter((_name, index) => !found[index]);
+  if (!missing.length) return;
+
+  const rest = missing.length < names.length ? " The others are deleted." : "";
+  throw itemNotFound(`${what} ${missing.join(", ")}`, rest);
+}
+
 const alreadyExists = (message: string) =>
   new HttpError(HTTP_CONFLICT, REDIS_ERROR_CODES.alreadyExists, message);
 
@@ -324,12 +334,25 @@ export async function createKey(redis: Redis, input: CreateKeyInput) {
   await transaction.exec();
 }
 
+const isThere = (value: string | null) => value !== null;
+
+/** SET replaces a key of any type, and KEEPTTL keeps the expiry the app set. */
+async function setString(redis: Redis, name: string, value: string) {
+  const type = await redis.type(name);
+  if (type !== "string")
+    throw new HttpError(
+      HTTP_CONFLICT,
+      REDIS_ERROR_CODES.wrongType,
+      `Key ${name} is a ${type}, not a string.`,
+    );
+  await redis.set(name, value, "KEEPTTL");
+}
+
 export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
   if (!(await redis.exists(name))) throw keyNotFound(name);
   switch (update.operation) {
     case "setString":
-      // Editing the value must not drop the TTL the backend set
-      await redis.set(name, update.value, "KEEPTTL");
+      await setString(redis, name, update.value);
       return;
     case "addField":
       if (!(await redis.hsetnx(name, update.field, update.value))) {
@@ -339,9 +362,12 @@ export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
     case "setField":
       await redis.hset(name, update.field, update.value);
       return;
-    case "deleteFields":
+    case "deleteFields": {
+      const found = (await redis.hmget(name, ...update.fields)).map(isThere);
       await redis.hdel(name, ...update.fields);
+      reportMissing("Field", update.fields, found);
       return;
+    }
     case "push":
       if (update.end === "head") await redis.lpush(name, update.value);
       else await redis.rpush(name, update.value);
@@ -350,12 +376,16 @@ export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
       await redis.lset(name, update.index, update.value);
       return;
     case "deleteIndexes": {
+      const length = await redis.llen(name);
+      const found = update.indexes.map((index) => index < length);
       // Redis can't delete by index: mark each position, then remove the marker, in one transaction
       const marker = `__localconsole_deleted_${randomUUID()}__`;
       const transaction = redis.multi();
-      for (const index of update.indexes) transaction.lset(name, index, marker);
+      for (const index of update.indexes.filter((_index, at) => found[at]))
+        transaction.lset(name, index, marker);
       transaction.lrem(name, 0, marker);
       await transaction.exec();
+      reportMissing("Index", update.indexes, found);
       return;
     }
     case "addMembers":
@@ -363,21 +393,28 @@ export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
         throw alreadyExists(`Member ${update.members[0]} already exists`);
       }
       return;
-    case "deleteMembers":
+    case "deleteMembers": {
+      const found = await redis.smismember(name, ...update.members);
       await redis.srem(name, ...update.members);
+      reportMissing("Member", update.members, found);
       return;
+    }
     case "addScoredMember":
       if (!(await redis.zadd(name, "NX", update.score, update.member))) {
         throw alreadyExists(`Member ${update.member} already exists`);
       }
       return;
     case "setScore":
-      if ((await redis.zscore(name, update.member)) === null) throw memberNotFound(update.member);
+      if ((await redis.zscore(name, update.member)) === null)
+        throw itemNotFound(`Member ${update.member}`);
       await redis.zadd(name, "XX", update.score, update.member);
       return;
-    case "deleteScoredMembers":
+    case "deleteScoredMembers": {
+      const found = (await redis.zmscore(name, ...update.members)).map(isThere);
       await redis.zrem(name, ...update.members);
+      reportMissing("Member", update.members, found);
       return;
+    }
   }
 }
 

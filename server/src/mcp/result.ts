@@ -1,8 +1,9 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { errorMessage, FLOCI_START_COMMAND } from "@localconsole/core/shared";
+import { errorMessage, FLOCI_START_COMMAND, runEach } from "@localconsole/core/shared";
 import { HEALTH_TIMEOUT_MS } from "../constants.ts";
 import { MCP_MAX_TEXT_CHARS, MCP_PAGE_SIZE } from "./constants.ts";
+import { agentText } from "./wording.ts";
 
 export const FLOCI_DOWN_MESSAGE = `Floci isn't running. Start it from the folder with the console's docker-compose.yml: ${FLOCI_START_COMMAND}`;
 
@@ -36,19 +37,30 @@ export function ok(data: object, consoleUrl?: string): CallToolResult {
   return { content: [{ type: "text", text }], structuredContent: JSON.parse(text) };
 }
 
+/** Same form as the SDK's own input errors, so every validation error reads alike. */
+const validationMessage = ({ issues }: z.ZodError) =>
+  issues
+    .map(({ path, message }) => (path.length ? `${path.join(".")}: ${message}` : message))
+    .join(", ");
+
 export function fail(error: unknown): CallToolResult {
-  if (error instanceof z.ZodError) return textResult(z.prettifyError(error), true);
+  if (error instanceof z.ZodError) return textResult(validationMessage(error), true);
   if ((error as Error)?.name === TIMEOUT_ERROR) return textResult(FLOCI_TIMEOUT_MESSAGE, true);
 
   return textResult(
-    isUnreachable(error as NetworkError) ? FLOCI_DOWN_MESSAGE : errorMessage(error),
+    isUnreachable(error as NetworkError) ? FLOCI_DOWN_MESSAGE : agentText(errorMessage(error)),
     true,
   );
 }
 
+interface BulkOutcome {
+  count: number;
+  failures: string[];
+}
+
 // Core bulk operations (runEach) don't throw; they return failures
 export function bulkResult(
-  result: { count: number; failures: string[] },
+  result: BulkOutcome,
   consoleUrl: string,
   extra: object = {},
 ): CallToolResult {
@@ -56,12 +68,33 @@ export function bulkResult(
     {
       count: result.count,
       ...(result.failures.length && { failures: result.failures }),
+      ...(result.failures.length && result.count && { note: "The others are done." }),
       ...extra,
     },
     consoleUrl,
   );
 
   return result.failures.length ? { ...body, isError: true } : body;
+}
+
+/** One wrong name must not stop the rest: resolve each, then act on found and report failures. */
+export async function resolveEach<T>(
+  refs: readonly string[],
+  resolve: (ref: string) => Promise<T>,
+) {
+  const found: T[] = [];
+  const { failures } = await runEach(refs, String, async (ref) => found.push(await resolve(ref)));
+  return { found, failures };
+}
+
+export async function actOnFound<T>(
+  refs: readonly string[],
+  resolve: (ref: string) => Promise<T>,
+  act: (found: T[]) => Promise<BulkOutcome>,
+): Promise<BulkOutcome> {
+  const { found, failures } = await resolveEach(refs, resolve);
+  const outcome = await act(found);
+  return { count: outcome.count, failures: [...failures, ...outcome.failures] };
 }
 
 export const tooLargeForMcp = (what: string, consoleUrl: string) =>
