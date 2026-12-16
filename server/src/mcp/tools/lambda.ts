@@ -1,29 +1,30 @@
 import { z } from "zod";
 import {
   ADD_TRIGGER_DEFAULTS,
-  asyncInvocationSchema,
   assertEditable,
+  asyncInvocationSchema,
   canEditInline,
   CREATE_FUNCTION_DEFAULTS,
   createFunctionSchema,
   DEFAULT_BATCH_SIZES,
   DEFAULT_EVENT_TEMPLATE,
   DELETE_WARNINGS,
+  DESTINATION_KINDS,
   editTriggerSchema,
   environmentSchema,
   eventTemplates,
+  fromInvokeConfig,
+  fromMapping,
   FUNCTION_TABS,
   functionRefOf,
   type FunctionTab,
-  fromInvokeConfig,
-  fromMapping,
-  MAPPING_PREFIX,
   generalConfigurationSchema,
   INLINE_EDIT_UNAVAILABLE,
   INVOCATION_TYPES,
   LAMBDA_SERVICE_ID,
   lambdaRoutes,
   logGroupOf,
+  MAPPING_PREFIX,
   mappingOptionsShape,
   mappingSourceOf,
   NOT_EDITABLE_MESSAGE,
@@ -32,7 +33,6 @@ import {
   toEnvironmentChanges,
   toGeneralChanges,
   triggerSchema,
-  withParsedBody,
   zipPackage,
 } from "@localconsole/core/lambda";
 import { DEFAULT_LOG_RANGE } from "@localconsole/core/logs";
@@ -47,15 +47,39 @@ import {
 } from "../constants.ts";
 import { eventRows, logFilterFields } from "../logEvents.ts";
 import {
+  jsonInput,
+  onlyWith,
   pageShape,
+  parseForm,
   renamedFormInput,
   required,
   requiredUnlessList,
+  rowsOf,
   sentFields,
-  toArn,
 } from "../input.ts";
-import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
-import { addedTriggerId, mappingId } from "../triggers.ts";
+import {
+  checkKmsKey,
+  functionNamed,
+  streamNamed,
+  toArn,
+  wholeFunctionNamed,
+} from "../references.ts";
+import {
+  bulkResult,
+  jsonOrText,
+  ok,
+  page,
+  resolveEach,
+  tooLargeForMcp,
+  truncateText,
+} from "../result.ts";
+import {
+  addedTriggerId,
+  mappingId,
+  refuseUnusedOptions,
+  TRIGGER_DESTINATIONS,
+  withDestination,
+} from "../triggers.ts";
 import {
   CREATES,
   defineTool,
@@ -65,6 +89,7 @@ import {
   type ToolGroup,
   UPDATES,
 } from "../tool.ts";
+import { agentText } from "../wording.ts";
 
 const S3_PREFIX = "s3:";
 const SNS_PREFIX = "sns:";
@@ -83,9 +108,6 @@ const functionName = z.string().trim().min(1, "Enter a function name.");
 const withMappingPrefix = (id: string) => (UUID_PATTERN.test(id) ? mappingId(id) : id);
 const triggerId = z.string().trim().transform(withMappingPrefix);
 
-const rowsOf = (variables: Record<string, string>) =>
-  Object.entries(variables).map(([key, value]) => ({ key, value }));
-
 const environmentObject = z
   .record(z.string(), z.string())
   .transform(rowsOf)
@@ -96,7 +118,7 @@ const functionUrl = ({ consoleUrl }: ToolContext, name: string, tab?: FunctionTa
   consoleUrl(lambdaRoutes.function(name, tab));
 
 async function configurationOf(context: ToolContext, name: string) {
-  const { Configuration, Code } = await context.services.lambda.getFunction(name);
+  const { Configuration, Code } = await functionNamed(context.services, name);
   return { configuration: Configuration!, codeLocation: Code?.Location ?? "" };
 }
 
@@ -122,7 +144,7 @@ const readFunction = defineTool({
   name: "lambda_read_function",
   description: `Reads Lambda functions. method list: functions; get: configuration and async invocation settings; code: package files (path, bytes, text), or with path one whole text file; triggers: every trigger (id is what lambda_update_trigger and lambda_delete_trigger take); logs: log events in rangeId, newest first, filtered by filterPattern, errorsOnly keeps error lines. ${ENVIRONMENT_WARNING} ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum(FUNCTION_METHODS),
       function: z
         .string()
@@ -135,7 +157,10 @@ const readFunction = defineTool({
       errorsOnly: logFilterFields.errorsOnly.default(false),
       ...pageShape,
     })
-    .superRefine(requiredUnlessList("function")),
+    .superRefine(requiredUnlessList("function"))
+    .superRefine(
+      onlyWith("method", { path: ["code"], filterPattern: ["logs"], errorsOnly: ["logs"] }),
+    ),
   annotations: READ_ONLY,
   handler: async (
     { method, function: name, path, rangeId, filterPattern, errorsOnly, limit, nextToken },
@@ -202,7 +227,7 @@ const createFunction = defineTool({
   description:
     "Creates a Lambda function with Hello world code. Node.js and Python only, so lambda_read_function and lambda_deploy_code can edit the code.",
   inputSchema: renamedFormInput(
-    createFunctionSchema.omit({ environment: true }).strict(),
+    createFunctionSchema.omit({ environment: true }),
     createDefaults,
     {
       environment: environmentObject.prefault({}),
@@ -219,6 +244,23 @@ const createFunction = defineTool({
     );
   },
 });
+
+const ASYNC_DESTINATIONS = Object.keys(DESTINATION_KINDS).filter((kind) => kind !== "none");
+
+/** "none" drops the current destination, also one the console can't show (an S3 bucket). */
+const withoutDropped = <S extends { onSuccessKind?: string; onFailureKind?: string }>(sent: S) => ({
+  ...sent,
+  ...(sent.onSuccessKind === "none" && { onSuccessArn: "" }),
+  ...(sent.onFailureKind === "none" && { onFailureArn: "" }),
+});
+
+const withDestinations = async <S extends object>({ services }: ToolContext, sent: S) =>
+  withDestination(
+    services,
+    await withDestination(services, withoutDropped(sent), "onSuccess", ASYNC_DESTINATIONS),
+    "onFailure",
+    ASYNC_DESTINATIONS,
+  );
 
 const updateFunction = defineTool({
   name: "lambda_update_function",
@@ -256,31 +298,35 @@ const updateFunction = defineTool({
     context,
   ) => {
     const { lambda } = context.services;
-    const { configuration } = await configurationOf(context, name);
+    const configuration = await wholeFunctionNamed(context.services, name);
 
     const changes = {
       ...(general && toGeneralChanges(general)),
       ...((environment !== undefined || kmsKeyArn !== undefined) &&
         toEnvironmentChanges(
-          environmentSchema.parse({
-            entries: environment ?? rowsOf(configuration.Environment?.Variables ?? {}),
-            kmsKeyArn: kmsKeyArn ?? configuration.KMSKeyArn ?? "",
-          }),
+          parseForm(
+            environmentSchema,
+            {
+              entries: environment ?? rowsOf(configuration.Environment?.Variables ?? {}),
+              kmsKeyArn: kmsKeyArn ?? configuration.KMSKeyArn ?? "",
+            },
+            { entries: "environment" },
+          ),
           configuration,
         )),
     };
-    if (Object.keys(changes).length) await lambda.updateConfiguration(name, changes);
+    await checkKmsKey(context.services, kmsKeyArn);
+    const current = asyncInvocation !== undefined && (await lambda.getAsyncInvocation(name));
+    const asyncValues =
+      asyncInvocation &&
+      asyncInvocationSchema.parse({
+        ...fromInvokeConfig(current || undefined),
+        ...(await withDestinations(context, asyncInvocation)),
+      });
 
-    if (asyncInvocation !== undefined) {
-      const current = await lambda.getAsyncInvocation(name);
-      if (asyncInvocation) {
-        const values = asyncInvocationSchema.parse({
-          ...fromInvokeConfig(current ?? undefined),
-          ...asyncInvocation,
-        });
-        await lambda.putAsyncInvocation(name, values);
-      } else if (current) await lambda.removeAsyncInvocation(name);
-    }
+    if (Object.keys(changes).length) await lambda.updateConfiguration(name, changes);
+    if (asyncValues) await lambda.putAsyncInvocation(name, asyncValues);
+    else if (current) await lambda.removeAsyncInvocation(name);
 
     return ok(
       {
@@ -294,7 +340,7 @@ const updateFunction = defineTool({
 
 const deployCode = defineTool({
   name: "lambda_deploy_code",
-  description: `Changes text files of a function's package and deploys it. files maps a path from lambda_read_function method code to its whole new content; only existing text files, each up to ${MCP_MAX_TEXT_CHARS} characters. ${INLINE_EDIT_UNAVAILABLE}`,
+  description: `Changes text files of a function's package and deploys it. files maps a path from lambda_read_function method code to its whole new content; only existing text files, each up to ${MCP_MAX_TEXT_CHARS} characters. ${agentText(INLINE_EDIT_UNAVAILABLE)}`,
   inputSchema: z.strictObject({
     function: functionName,
     files: z
@@ -305,6 +351,7 @@ const deployCode = defineTool({
   annotations: DESTROYS,
   handler: async ({ function: name, files: edits }, context) => {
     const url = functionUrl(context, name, FUNCTION_TABS.code);
+    await wholeFunctionNamed(context.services, name);
     const { files, textFile } = await codePackageOf(context, name);
     for (const [path, text] of Object.entries(edits)) {
       textFile(path);
@@ -318,11 +365,14 @@ const deployCode = defineTool({
 
 const invokeFunction = defineTool({
   name: "lambda_invoke_function",
-  description: `Invokes a Lambda function. Send payload (JSON text) or template (a sample event), not both; neither = the "${DEFAULT_EVENT_TEMPLATE}" template. sync returns status, response and logs; async only queues the event (logs: lambda_read_function method logs). The code may change data. The first invocation downloads the runtime image (~440 MB) and can take minutes. ${APP_DATA_WARNING}`,
+  description: `Invokes a Lambda function. Send payload or template (a sample event), not both; neither = the "${DEFAULT_EVENT_TEMPLATE}" template. sync returns status, response and logs; async only queues the event (logs: lambda_read_function method logs). The code may change data. The first invocation downloads the runtime image (~440 MB) and can take minutes. ${APP_DATA_WARNING}`,
   inputSchema: z
     .strictObject({
       function: functionName,
-      payload: jsonText.optional().describe('Event as JSON text, e.g. {"key":"value"}.'),
+      payload: jsonInput
+        .pipe(jsonText)
+        .optional()
+        .describe('Event: an object or JSON text, e.g. {"key":"value"}.'),
       template: templateName.optional().describe("Sample event."),
       invocationType: enumOfKeys(INVOCATION_TYPES).default("sync"),
     })
@@ -345,21 +395,19 @@ const invokeFunction = defineTool({
 
     const logs = truncateText(result.logs ?? "");
     const response = truncateText(result.response ?? "");
-    const parsedBody = response.truncated ? undefined : withParsedBody(response.text);
     return ok(
       {
         ...result,
-        response: response.text,
+        response: response.truncated ? response.text : (jsonOrText(response.text) ?? ""),
         logs: logs.text,
         ...((logs.truncated || response.truncated) && { truncated: true }),
-        ...(parsedBody !== undefined && { parsedBody }),
       },
       functionUrl(context, name, FUNCTION_TABS.test),
     );
   },
 });
 
-const { batchSize: _sqsBatchSize, ...triggerDefaults } = ADD_TRIGGER_DEFAULTS;
+const { batchSize: _sqsBatchSize, source: _s3Source, ...triggerDefaults } = ADD_TRIGGER_DEFAULTS;
 const onFailureArn = mappingOptionsShape.onFailureArn.describe(
   "SQS queue or SNS topic ARN for failing records (streams only).",
 );
@@ -369,35 +417,59 @@ const triggerFields = {
   table: triggerSchema.shape.table.describe(
     "DynamoDB table with its stream on, for source dynamodb.",
   ),
-  stream: triggerSchema.shape.stream.describe(
-    "ARN of the Kinesis data stream, for source kinesis.",
-  ),
+  stream: triggerSchema.shape.stream.describe("Name or ARN of the Kinesis data stream."),
   onFailureArn,
 };
 
+const SOURCE_FIELDS = [
+  { field: "bucket", source: "s3" },
+  { field: "queueArn", source: "sqs" },
+  { field: "table", source: "dynamodb" },
+  { field: "stream", source: "kinesis" },
+] as const;
+
+type SourceInput = Partial<Record<(typeof SOURCE_FIELDS)[number]["field"] | "source", string>>;
+
+function triggerSourceOf(input: SourceInput) {
+  const [sent, ...others] = SOURCE_FIELDS.filter(({ field }) => input[field]);
+  if (!sent || others.length || (input.source && input.source !== sent.source))
+    throw new Error(
+      "Send exactly one of bucket, queue, table and stream; source, when sent, must match it.",
+    );
+  return sent.source;
+}
+
 const addTrigger = defineTool({
   name: "lambda_add_trigger",
-  description: `Makes a Lambda function run on events from S3, SQS, a DynamoDB stream or a Kinesis stream. source s3 uses bucket, events, prefix, suffix; sqs uses queue (name or ARN); dynamodb uses table (stream on); kinesis uses stream. batchSize defaults to ${DEFAULT_BATCH_SIZES.sqs} (sqs) and ${DEFAULT_BATCH_SIZES.kinesis} (streams). A source triggers a function once.`,
+  description: `Makes a Lambda function run on events from S3, SQS, a DynamoDB stream or a Kinesis stream. Send one of bucket (with events, prefix, suffix), queue, table (its stream must be on) and stream. batchSize defaults to ${DEFAULT_BATCH_SIZES.sqs} (sqs) and ${DEFAULT_BATCH_SIZES.kinesis} (streams). A source triggers a function once.`,
   inputSchema: renamedFormInput(
     z.strictObject(triggerFields),
     triggerDefaults,
     {
       function: functionName,
       batchSize: triggerSchema.shape.batchSize.optional(),
+      source: triggerSchema.shape.source.optional().describe("Default: from the field you send."),
     },
     { queueArn: { to: "queue" } },
   ),
   annotations: CREATES,
   handler: async ({ function: name, ...input }, context) => {
     const { lambdaTriggers } = context.services;
-    const values = triggerSchema.parse({
-      ...input,
-      queueArn: input.queueArn && (await toArn(context.services, "sqs", input.queueArn)),
-      batchSize:
-        input.batchSize ??
-        String(DEFAULT_BATCH_SIZES[input.source] ?? ADD_TRIGGER_DEFAULTS.batchSize),
-    });
-    const fn = functionRefOf((await configurationOf(context, name)).configuration);
+    const source = triggerSourceOf(input);
+    refuseUnusedOptions(source, input);
+    const values = parseForm(
+      triggerSchema,
+      {
+        ...(await withDestination(context.services, input, "onFailure", TRIGGER_DESTINATIONS)),
+        source,
+        queueArn: input.queueArn && (await toArn(context.services, "sqs", input.queueArn)),
+        stream: input.stream && (await streamNamed(context.services, input.stream)).StreamARN,
+        batchSize:
+          input.batchSize ?? String(DEFAULT_BATCH_SIZES[source] ?? ADD_TRIGGER_DEFAULTS.batchSize),
+      },
+      { queueArn: "queue" },
+    );
+    const fn = functionRefOf(await wholeFunctionNamed(context.services, name));
     const added =
       values.source === "s3"
         ? await inBucketQueue(values.bucket, () => lambdaTriggers.addTrigger(fn, values))
@@ -428,7 +500,7 @@ const updateTrigger = defineTool({
         .refine((id) => id.startsWith(MAPPING_PREFIX), NOT_EDITABLE_MESSAGE)
         .describe("Trigger id, mapping:<UUID> or the bare UUID."),
       batchSize: triggerSchema.shape.batchSize.optional(),
-      ...z.object(mappingOptionsShape).partial().shape,
+      ...z.strictObject(mappingOptionsShape).partial().shape,
       onFailureArn: onFailureArn.optional(),
       enabled: z.boolean().optional(),
     })
@@ -445,7 +517,13 @@ const updateTrigger = defineTool({
     const source = mappingSourceOf(mapping.EventSourceArn ?? "").source;
     assertEditable(source);
 
-    const sent = sentFields(changes);
+    refuseUnusedOptions(source, changes);
+    const sent = await withDestination(
+      context.services,
+      sentFields(changes),
+      "onFailure",
+      TRIGGER_DESTINATIONS,
+    );
     if (Object.keys(sent).length) {
       const values = editTriggerSchema(source).parse({
         batchSize: String(mapping.BatchSize),
@@ -512,10 +590,10 @@ const deleteFunction = defineTool({
   annotations: DESTROYS,
   handler: async ({ functions: names, deleteLogGroups, deleteTriggers }, context) => {
     const { lambda, cognito } = context.services;
-    const configurations = await Promise.all(
-      names.map(async (name) => (await configurationOf(context, name)).configuration),
+    const { found, failures: missing } = await resolveEach(names, (name) =>
+      wholeFunctionNamed(context.services, name),
     );
-    const functions = configurations.map((configuration) => ({
+    const functions = found.map((configuration) => ({
       ...functionRefOf(configuration),
       logGroup: logGroupOf(configuration),
     }));
@@ -527,7 +605,10 @@ const deleteFunction = defineTool({
       ...(cognitoUses.length ? [DELETE_WARNINGS.cognito(cognitoUses)] : []),
       ...(rotationUses.length ? [DELETE_WARNINGS.rotation(rotationUses)] : []),
     ];
-    if (!deleteTriggers && (await lambda.listFunctionsWithTriggers(names)).length)
+    if (
+      !deleteTriggers &&
+      (await lambda.listFunctionsWithTriggers(functions.map(({ name }) => name))).length
+    )
       warnings.push(DELETE_WARNINGS.triggersKept);
 
     const { count, failures } = await lambda.deleteFunctions({
@@ -535,10 +616,11 @@ const deleteFunction = defineTool({
       deleteLogGroups,
       deleteTriggers,
     });
-    if (failures.length) throw new Error(failures.join("\n"));
-    return ok(
-      { count, ...(warnings.length && { warnings }) },
+
+    return bulkResult(
+      { count, failures: [...missing, ...failures] },
       context.consoleUrl(lambdaRoutes.functions),
+      warnings.length ? { warnings } : {},
     );
   },
 });

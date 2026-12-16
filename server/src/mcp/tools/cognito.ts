@@ -16,6 +16,7 @@ import {
   CREATE_GROUP_DEFAULTS,
   CREATE_POOL_DEFAULTS,
   CREATE_USER_DEFAULTS,
+  COGNITO_PROVIDER,
   COGNITO_SERVICE_ID,
   CUSTOM_SENDER_HINT,
   DELETE_POOLS_NOTE,
@@ -85,13 +86,16 @@ import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   epochSecondsToIso,
   formInput,
+  onlyWith,
   pageShape,
+  parseForm,
+  refuseUnused,
   required,
   requiredUnlessList,
   sentFields,
-  toArn,
   withoutEmpty,
 } from "../input.ts";
+import { toArn } from "../references.ts";
 import { bulkResult, ok, page } from "../result.ts";
 import type { Services } from "../services.ts";
 import {
@@ -103,6 +107,9 @@ import {
   type ToolContext,
   type ToolGroup,
 } from "../tool.ts";
+import { agentText } from "../wording.ts";
+
+const PROVIDER_INPUT = { name: "identityProvider" };
 
 const CLIENT_SECRET_CHANGE_ERROR = "The client secret setting can't change after creation.";
 const PROVIDER_TYPE_CHANGE_ERROR = "The provider type can't change.";
@@ -273,7 +280,8 @@ const readUser = defineTool({
         .describe("list: only users with this status."),
       ...pageShape,
     })
-    .superRefine(requiredUnlessList("username")),
+    .superRefine(requiredUnlessList("username"))
+    .superRefine(onlyWith("method", { search: [LIST_METHOD] })),
   annotations: READ_ONLY,
   handler: async ({ method, userPool, username, search, status, limit, nextToken }, context) => {
     const { cognito } = context.services;
@@ -448,7 +456,7 @@ const createUserPool = defineTool({
   name: "cognito_create_user_pool",
   description:
     "Creates a user pool. Send only name for the usual pool: users sign in with a username and the email is auto-verified. signInWith email makes users sign in with their email; their username is then a UUID.",
-  inputSchema: formInput(createPoolSchema.strict(), CREATE_POOL_DEFAULTS, {}),
+  inputSchema: formInput(createPoolSchema, CREATE_POOL_DEFAULTS, {}),
   annotations: CREATES,
   handler: async (input, context) => {
     const id = await context.services.cognito.createUserPool(input);
@@ -566,7 +574,7 @@ const toAttributes = (attributes: Record<string, string>): AttributeType[] =>
 
 const createUser = defineTool({
   name: "cognito_create_user",
-  description: `Creates a user. Send username, or email in a pool that signs in with email (the username in the result is then a UUID), plus a temporaryPassword or inviteEmail / inviteSms. emailVerified defaults to true. phone is E.164: ${SMS_NUMBER_NOTE} ${NO_INVITATION_NOTE} ${TEMPORARY_PASSWORD_NOTE} The invitation email lands in the SES mailbox (read it with ses_read_email), the SMS in sns_read_sms.`,
+  description: `Creates a user. Send username, or email in a pool that signs in with email (the username in the result is then a UUID), plus a temporaryPassword or inviteEmail / inviteSms. emailVerified defaults to true. phone is E.164: ${SMS_NUMBER_NOTE} ${agentText(NO_INVITATION_NOTE)} ${TEMPORARY_PASSWORD_NOTE} The invitation email lands in the SES mailbox (read it with ses_read_email), the SMS in sns_read_sms.`,
   inputSchema: formInput(z.strictObject(createUserSchema(false).shape), CREATE_USER_DEFAULTS, {
     userPool,
   }),
@@ -769,11 +777,15 @@ const createGroup = defineTool({
   handler: async ({ userPool, group, description, precedence }, context) => {
     const created = await context.services.cognito.createGroup(
       userPool,
-      createGroupSchema.parse({
-        name: group,
-        description,
-        precedence: precedence ?? CREATE_GROUP_DEFAULTS.precedence,
-      }),
+      parseForm(
+        createGroupSchema,
+        {
+          name: group,
+          description,
+          precedence: precedence ?? CREATE_GROUP_DEFAULTS.precedence,
+        },
+        { name: "group" },
+      ),
     );
 
     return ok(
@@ -874,6 +886,24 @@ const clientFormFrom = (
     ...(logoutUrls && { logoutUrls: urlRows(logoutUrls) }),
   });
 
+/** Floci saves a client with a provider the pool doesn't have, and drops scopes while OAuth is off. */
+async function checkClient(
+  { cognito }: Services,
+  poolId: string,
+  sent: { scopes?: string[]; providers?: string[] },
+  form: ClientForm,
+) {
+  if (sent.scopes?.length && !form.oauthFlows.length)
+    throw new Error("Send oauthFlows to use scopes: OAuth is off for this client.");
+
+  const external = sent.providers?.filter((name) => name !== COGNITO_PROVIDER) ?? [];
+  if (!external.length) return;
+
+  const known = new Set((await cognito.listProviders(poolId)).map((item) => item.ProviderName));
+  const missing = external.filter((name) => !known.has(name));
+  if (missing.length) throw new Error(`The pool has no identity provider ${missing.join(", ")}.`);
+}
+
 const clientName = clientSchema.shape.name.describe("Client name.");
 
 const createClient = defineTool({
@@ -887,10 +917,9 @@ const createClient = defineTool({
   }),
   annotations: CREATES,
   handler: async ({ userPool, ...fields }, context) => {
-    const id = await context.services.cognito.createClient(
-      userPool,
-      clientFormFrom(clientFormOf(), fields),
-    );
+    const form = clientFormFrom(clientFormOf(), fields);
+    await checkClient(context.services, userPool, fields, form);
+    const id = await context.services.cognito.createClient(userPool, form);
 
     return ok({ client: id }, context.consoleUrl(cognitoRoutes.client(userPool, id)));
   },
@@ -912,7 +941,9 @@ const updateClient = defineTool({
 
     const { cognito } = context.services;
     const current = await cognito.getClient(userPool, client);
-    await cognito.updateClient(userPool, client, clientFormFrom(clientFormOf(current), fields));
+    const form = clientFormFrom(clientFormOf(current), fields);
+    await checkClient(context.services, userPool, fields, form);
+    await cognito.updateClient(userPool, client, form);
 
     return ok({ client }, context.consoleUrl(cognitoRoutes.client(userPool, client)));
   },
@@ -946,6 +977,16 @@ async function findProvider({ cognito }: Services, poolId: string, name: string)
   }
 }
 
+/** Google gives these itself: a value sent for them would be dropped. */
+const FIELDS_OF_PROVIDER = {
+  issuer: [PROVIDER_TYPES.OIDC],
+  authorizeUrl: [PROVIDER_TYPES.OIDC],
+  tokenUrl: [PROVIDER_TYPES.OIDC],
+  attributesUrl: [PROVIDER_TYPES.OIDC],
+  jwksUri: [PROVIDER_TYPES.OIDC],
+  attributesRequestMethod: [PROVIDER_TYPES.OIDC],
+};
+
 const putIdentityProvider = defineTool({
   name: "cognito_put_identity_provider",
   description: `Creates or updates an identity provider (Google, OIDC): created is true for a new one. On update, fields you leave out keep their value, but mapping replaces the whole set (pool attribute to IdP claim, for example { "name": "full_name" }). A new provider needs type (default ${PROVIDER_TYPES.OIDC}), clientId and clientSecret, the ones the IdP gave Cognito (not an app client of the pool); OIDC also needs issuer, authorizeUrl, tokenUrl, attributesUrl and jwksUri, and its name has no underscore. A Google provider is always named ${GOOGLE_PROVIDER_NAME} and the result gives the redirectUri to register at Google. The type can't change. Floci calls tokenUrl and attributesUrl from its own container, so a localhost URL there comes back in warnings.`,
@@ -974,9 +1015,21 @@ const putIdentityProvider = defineTool({
     const { cognito, flociPublicUrl } = services;
     const providerName = type === PROVIDER_TYPES.Google ? GOOGLE_PROVIDER_NAME : identityProvider;
     const current = await findProvider(services, userPool, providerName);
+    if (current && providerName !== identityProvider)
+      throw new Error(
+        `The pool already has its one Google provider: send identityProvider ${GOOGLE_PROVIDER_NAME} to change it.`,
+      );
     const existing = providerFormOf(current);
+    const currentValues = new Map<string, unknown>(Object.entries(existing));
     if (current && type !== undefined && type !== existing.type)
       throw new Error(PROVIDER_TYPE_CHANGE_ERROR);
+
+    refuseUnused("type", FIELDS_OF_PROVIDER, {
+      ...Object.fromEntries(
+        Object.entries(fields).filter(([field, value]) => value !== currentValues.get(field)),
+      ),
+      type: type ?? existing.type,
+    });
 
     if (mapping) {
       const pool = await cognito.getUserPool(userPool);
@@ -996,8 +1049,9 @@ const putIdentityProvider = defineTool({
     const isGoogle = form.type === PROVIDER_TYPES.Google;
     const name = isGoogle ? GOOGLE_PROVIDER_NAME : identityProvider;
 
-    if (current) await cognito.updateProvider(userPool, providerEditSchema.parse(form));
-    else await cognito.createProvider(userPool, providerSchema.parse(form));
+    if (current)
+      await cognito.updateProvider(userPool, parseForm(providerEditSchema, form, PROVIDER_INPUT));
+    else await cognito.createProvider(userPool, parseForm(providerSchema, form, PROVIDER_INPUT));
 
     return ok(
       withoutEmpty({

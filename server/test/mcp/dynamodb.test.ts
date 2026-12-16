@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { McpServer, ToolAnnotations } from "@modelcontextprotocol/server";
+import type { ToolAnnotations } from "@modelcontextprotocol/server";
 import {
   DYNAMODB_SERVICE_ID,
   dynamodbRoutes,
@@ -14,7 +14,8 @@ import { APP_DATA_WARNING, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts
 import { jsonOfToken, NEXT_TOKEN_MESSAGE, tokenOf } from "../../src/mcp/input.ts";
 import { selectTools } from "../../src/mcp/registry.ts";
 import { DYNAMODB_TOOLS } from "../../src/mcp/tools/dynamodb.ts";
-import { CREATES, DESTROYS, READ_ONLY, type ToolContext } from "../../src/mcp/tool.ts";
+import { CREATES, DESTROYS, READ_ONLY } from "../../src/mcp/tool.ts";
+import { toolKit } from "./toolKit.ts";
 
 const TABLE = "orders";
 const TABLE_DESCRIPTION = {
@@ -38,6 +39,7 @@ const NUMBER_KEY_TABLE_DESCRIPTION = {
   KeySchema: [{ AttributeName: "orderId", KeyType: "HASH" }],
   AttributeDefinitions: [{ AttributeName: "orderId", AttributeType: "N" }],
 };
+const FOUND_ITEM = { userId: { S: "u1" } };
 const INDEX_NAME = "byStatus";
 const INDEXED_TABLE_DESCRIPTION = {
   ...TABLE_DESCRIPTION,
@@ -51,30 +53,18 @@ const INDEXED_TABLE_DESCRIPTION = {
 };
 const STREAM_ARN = `arn:aws:dynamodb:us-east-1:000000000000:table/${TABLE}/stream/2026-12-11T00:00:00.000`;
 
-const tool = (name: string) => DYNAMODB_TOOLS.tools.find((candidate) => candidate.name === name)!;
+const { tool, run: kitRun } = toolKit(DYNAMODB_TOOLS);
 const namesWhere = (matches: (annotations: ToolAnnotations) => boolean | undefined) =>
   DYNAMODB_TOOLS.tools.filter((item) => matches(item.annotations)).map((item) => item.name);
 const parse = (name: string, input: unknown) => tool(name).inputSchema.safeParse(input);
 
-async function run(name: string, input: unknown, dynamodbFake: object, lambdaFake: object = {}) {
-  let callback: (input: unknown) => Promise<{
-    isError?: boolean;
-    content: { text: string }[];
-    structuredContent?: Record<string, unknown>;
-  }>;
-  const server = {
-    registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
-      callback = handler;
-    },
-  } as unknown as McpServer;
-  const context = {
-    services: { dynamodb: dynamodbFake, lambda: lambdaFake, region: "us-east-1" },
-    consoleUrl: (path: string) => path,
-  } as unknown as ToolContext;
-  const found = tool(name);
-  found.register(server, context);
-  return callback!(found.inputSchema.parse(input));
-}
+const run = (name: string, input: unknown, dynamodb: object, lambda: object = {}) =>
+  kitRun(name, input, {
+    dynamodb,
+    lambda,
+    kms: { keyExists: async () => true },
+    region: "us-east-1",
+  });
 
 describe("DynamoDB tools", () => {
   it("has the 2 read tools, both READ_ONLY", () => {
@@ -597,6 +587,62 @@ describe("DynamoDB table tools", () => {
     ]);
   });
 
+  it.each([
+    ["timeToLive", { attributeName: "expiresAt" }],
+    ["stream", { viewType: "NEW_IMAGE" }],
+  ])("update_table says %s is off instead of saving nothing", async (setting, change) => {
+    const saved: unknown[] = [];
+    const result = await run(
+      "dynamodb_update_table",
+      { table: TABLE, [setting]: change },
+      {
+        getTable: async () => TABLE_DESCRIPTION,
+        getTimeToLive: async () => ({ TimeToLiveStatus: "DISABLED" }),
+        updateTimeToLive: async (...args: unknown[]) => void saved.push(args),
+        updateStream: async (...args: unknown[]) => void saved.push(args),
+      },
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(
+      `${setting} is off on this table: send ${setting}.enabled true to turn it on.`,
+    );
+    expect(saved).toEqual([]);
+  });
+
+  it("update_table changes neither setting when one of them can't apply", async () => {
+    const saved: unknown[] = [];
+    const result = await run(
+      "dynamodb_update_table",
+      {
+        table: TABLE,
+        timeToLive: { enabled: true, attributeName: "expiresAt" },
+        stream: { viewType: "NEW_IMAGE" },
+      },
+      {
+        getTable: async () => TABLE_DESCRIPTION,
+        getTimeToLive: async () => ({ TimeToLiveStatus: "DISABLED" }),
+        updateTimeToLive: async (...args: unknown[]) => void saved.push(args),
+      },
+    );
+
+    expect(result.content[0].text).toContain("stream is off");
+    expect(saved).toEqual([]);
+  });
+
+  it("add_trigger refuses an alias: the trigger would go to the whole function", async () => {
+    const result = await kitRun(
+      "dynamodb_add_trigger",
+      { table: TABLE, function: "sync-orders:prod" },
+      {
+        lambda: {
+          getFunction: async () => ({ Configuration: { FunctionName: "sync-orders" } }),
+        },
+      },
+    );
+    expect(result.content[0].text).toContain("is a version or alias");
+  });
+
   it("update_table with only stream off changes the stream, not TTL, and warns about its 1 trigger", async () => {
     const streamChanges: unknown[] = [];
     const ttlCalls: unknown[] = [];
@@ -733,12 +779,37 @@ describe("DynamoDB table tools", () => {
       { table: TABLE, ...input },
       {
         getTable: async () => TABLE_DESCRIPTION,
+        getItem: async () => FOUND_ITEM,
         [method]: async () => ({ count: 0, failures: [failure] }),
       },
     );
 
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({ count: 0, failures: [failure] });
+  });
+
+  it("delete_item deletes the items that exist and lists the others", async () => {
+    const deleted: unknown[] = [];
+    const result = await run(
+      "dynamodb_delete_item",
+      { table: TABLE, items: [{ userId: "gone" }, { userId: "u1" }] },
+      {
+        getTable: async () => TABLE_DESCRIPTION,
+        getItem: async (_table: string, key: { userId: { S: string } }) =>
+          key.userId.S === "u1" ? key : undefined,
+        deleteItems: async (_table: string, _keys: unknown, items: unknown[]) => {
+          deleted.push(...items);
+          return { count: items.length, failures: [] };
+        },
+      },
+    );
+
+    expect(deleted).toEqual([{ userId: { S: "u1" } }]);
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      count: 1,
+      failures: ["userId = gone: Item not found."],
+    });
   });
 
   it("delete_table deletes the one table and returns its count", async () => {
@@ -820,30 +891,15 @@ describe("DynamoDB table tools", () => {
         return { Configuration: { FunctionName: functionRef.name, FunctionArn: functionRef.arn } };
       },
     };
-    let callback!: (input: unknown) => Promise<{
-      isError?: boolean;
-      content: { text: string }[];
-      structuredContent?: Record<string, unknown>;
-    }>;
-    const server = {
-      registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
-        callback = handler;
-      },
-    } as unknown as McpServer;
-    const context = {
-      services: { dynamodb: {}, lambda, lambdaTriggers, region: "us-east-1" },
-      consoleUrl: (path: string) => path,
-    } as unknown as ToolContext;
-    const found = tool("dynamodb_add_trigger");
-    found.register(server, context);
-
-    const result = await callback(
-      found.inputSchema.parse({
+    const result = await kitRun(
+      "dynamodb_add_trigger",
+      {
         table: TABLE,
         function: functionRef.name,
         batchSize: 100,
         startingPosition: "TRIM_HORIZON",
-      }),
+      },
+      { dynamodb: {}, lambda, lambdaTriggers, region: "us-east-1" },
     );
 
     const { functionName: _defaultName, ...streamDefaults } = STREAM_TRIGGER_DEFAULTS;
@@ -868,40 +924,23 @@ describe("DynamoDB table tools", () => {
     });
   });
 
-  it("add_trigger takes a function ARN, passes it to getFunction and returns it as function", async () => {
+  it("add_trigger takes a function ARN and returns the function name", async () => {
     const arn = "arn:aws:lambda:us-east-1:000000000000:function:sync-orders";
     const fetched: unknown[] = [];
-    let callback!: (input: unknown) => Promise<{
-      isError?: boolean;
-      content: { text: string }[];
-      structuredContent?: Record<string, unknown>;
-    }>;
-    const server = {
-      registerTool: (_name: string, _config: unknown, handler: typeof callback) => {
-        callback = handler;
+    const lambda = {
+      getFunction: async (name: string) => {
+        fetched.push(name);
+        return { Configuration: { FunctionName: "sync-orders", FunctionArn: arn } };
       },
-    } as unknown as McpServer;
-    const context = {
-      services: {
-        dynamodb: {},
-        lambda: {
-          getFunction: async (name: string) => {
-            fetched.push(name);
-            return { Configuration: { FunctionName: "sync-orders", FunctionArn: arn } };
-          },
-        },
-        lambdaTriggers: { addTrigger: async () => ({ UUID: "u-1" }) },
-        region: "us-east-1",
-      },
-      consoleUrl: (path: string) => path,
-    } as unknown as ToolContext;
-    const found = tool("dynamodb_add_trigger");
-    found.register(server, context);
-
-    const result = await callback(found.inputSchema.parse({ table: TABLE, function: arn }));
+    };
+    const result = await kitRun(
+      "dynamodb_add_trigger",
+      { table: TABLE, function: arn },
+      { lambda, lambdaTriggers: { addTrigger: async () => ({ UUID: "u-1" }) } },
+    );
 
     expect(result.isError, result.content[0].text).toBeFalsy();
-    expect(fetched).toEqual([arn]);
+    expect(fetched).toEqual(["sync-orders"]);
     expect(result.structuredContent).toMatchObject({ table: TABLE, function: "sync-orders" });
   });
 
@@ -1017,6 +1056,7 @@ describe("DynamoDB item tools", () => {
       { table: TABLE, items: [{ userId: "u1", createdAt: 1 }] },
       {
         getTable: async () => COMPOSITE_TABLE_DESCRIPTION,
+        getItem: async () => FOUND_ITEM,
         deleteItems: async (...args: unknown[]) => {
           deletes.push(args);
           return { count: 1, failures: [] };
@@ -1038,6 +1078,7 @@ describe("DynamoDB item tools", () => {
       { table: TABLE, items: [{ userId: "u1" }] },
       {
         getTable: async () => COMPOSITE_TABLE_DESCRIPTION,
+        getItem: async () => FOUND_ITEM,
         deleteItems: async (...args: unknown[]) => {
           deletes.push(args);
           return { count: 0, failures: [] };
@@ -1058,6 +1099,7 @@ describe("DynamoDB item tools", () => {
       { table: TABLE, items: [{ userId: "u1", createdAt: 1 }, { userId: "u2" }] },
       {
         getTable: async () => COMPOSITE_TABLE_DESCRIPTION,
+        getItem: async () => FOUND_ITEM,
         deleteItems: async (...args: unknown[]) => {
           deletes.push(args);
           return { count: 0, failures: [] };
@@ -1117,7 +1159,7 @@ describe("DynamoDB item tools", () => {
     );
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe("Item 2: Same key as item 1.");
+    expect(result.content[0].text).toBe("Item 2: Same key as item 1. Nothing was written.");
     expect(imports).toEqual([]);
   });
 
@@ -1204,6 +1246,7 @@ describe("DynamoDB item tools", () => {
         { table: TABLE, items: [{ userId: "u1", createdAt: roundedId }] },
         {
           getTable: async () => COMPOSITE_TABLE_DESCRIPTION,
+          getItem: async () => FOUND_ITEM,
           deleteItems: async (...args: unknown[]) => {
             deletes.push(args);
             return { count: 1, failures: [] };
@@ -1500,6 +1543,7 @@ describe("DynamoDB item tools", () => {
         { table: TABLE, format: ITEM_FORMATS.dynamodb, items: [dynamoKey] },
         {
           getTable: async () => COMPOSITE_TABLE_DESCRIPTION,
+          getItem: async () => FOUND_ITEM,
           deleteItems: async (...args: unknown[]) => {
             deletes.push(args);
             return { count: 1, failures: [] };
@@ -1542,6 +1586,7 @@ describe("DynamoDB item tools", () => {
         { table: TABLE, format: ITEM_FORMATS.dynamodb, items: [exactKey] },
         {
           getTable: async () => COMPOSITE_TABLE_DESCRIPTION,
+          getItem: async () => FOUND_ITEM,
           deleteItems: async (...args: unknown[]) => {
             deletes.push(args);
             return { count: 1, failures: [] };
@@ -1570,5 +1615,67 @@ describe("DynamoDB item tools", () => {
 
       expect(imports).toEqual([[TABLE, compositeKeys, [dynamoItem]]]);
     });
+  });
+});
+
+describe("DynamoDB checks before Floci", () => {
+  const errorOf = async (name: string, input: object, fake: object) => {
+    const result = await run(name, { table: TABLE, ...input }, fake);
+    expect(result.isError).toBe(true);
+    return result.content[0].text;
+  };
+  const indexed = { getTable: async () => INDEXED_TABLE_DESCRIPTION };
+
+  it("import_item writes nothing when an item has the wrong type for an index key", async () => {
+    const items = [{ userId: "u1" }, { userId: "u2", status: "open" }, { userId: "u3", status: 5 }];
+
+    expect(await errorOf("dynamodb_import_item", { items }, indexed)).toBe(
+      'Item 3: The partition key "status" of index byStatus must be a String. Nothing was written.',
+    );
+  });
+
+  it("refuses a sort key condition that can't apply", async () => {
+    const query = { method: "query", partitionKeyValue: "u1" };
+    const sortKey = { operator: "=", value: "x" };
+
+    expect(await errorOf("dynamodb_read_item", { ...query, sortKey }, indexed)).toBe(
+      `Table ${TABLE} has no sort key: leave sortKey out.`,
+    );
+    expect(
+      await errorOf("dynamodb_read_item", { ...query, indexName: INDEX_NAME, sortKey }, indexed),
+    ).toBe(`Index ${INDEX_NAME} has no sort key: leave sortKey out.`);
+    expect(
+      parse("dynamodb_read_item", { table: TABLE, ...query, sortKey: { operator: "=" } }).error
+        ?.issues[0].path,
+    ).toEqual(["sortKey", "value"]);
+    expect(
+      parse("dynamodb_read_item", {
+        table: TABLE,
+        ...query,
+        sortKey: { operator: "=", value: " " },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("read_item takes true as true or text for a BOOL filter", () => {
+    const valueOf = (value: unknown) =>
+      parse("dynamodb_read_item", {
+        table: TABLE,
+        method: "scan",
+        filters: [{ attribute: "paid", operator: "=", type: "BOOL", value }],
+      }).data;
+    expect(valueOf(true)).toEqual(valueOf("true"));
+    expect(valueOf(true)).toBeDefined();
+  });
+
+  it("create_table refuses a KMS key its encryption doesn't use", () => {
+    const created = parse("dynamodb_create_table", {
+      table: "orders",
+      partitionKey: { name: "id", type: "S" },
+      kmsKeyId: "alias/app",
+    });
+    expect(created.error?.issues.map(({ message }) => message)).toEqual([
+      "Set encryption to customer to use kmsKeyId.",
+    ]);
   });
 });

@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { expect } from "vitest";
 import type { ToolContext, ToolGroup } from "../../src/mcp/tool.ts";
 
 export interface ToolResult {
@@ -36,3 +37,20 @@ export function toolKit(group: ToolGroup) {
 
   return { tool, namesWith, messagesOf, handlerOf, run };
 }
+
+/** The structured content of a call that worked, without consoleUrl. */
+export async function dataOf(result: Promise<ToolResult>) {
+  const { isError, content, structuredContent } = await result;
+  expect(isError, content[0].text).toBeFalsy();
+  const { consoleUrl: _consoleUrl, ...data } = structuredContent ?? {};
+  return data;
+}
+
+export async function errorTextOf(result: Promise<ToolResult>) {
+  const { isError, content } = await result;
+  expect(isError).toBe(true);
+  return content[0].text;
+}
+
+export const failsWith = async (result: Promise<ToolResult>, message: string) =>
+  expect(await errorTextOf(result)).toContain(message);

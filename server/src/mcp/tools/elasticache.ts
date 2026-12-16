@@ -19,7 +19,7 @@ import {
   unsupportedKeyTitle,
   type Cluster,
 } from "@localconsole/core/elasticache";
-import { errorMessage, withQuery, withTab } from "@localconsole/core/shared";
+import { errorMessage, runEach, withQuery, withTab } from "@localconsole/core/shared";
 import { HttpError } from "../../middleware/error.ts";
 import {
   createKey,
@@ -48,6 +48,7 @@ import {
 } from "../constants.ts";
 import {
   nameOf,
+  onlyWith,
   pageShape,
   renamedFormInput,
   required,
@@ -144,7 +145,7 @@ const readCluster = defineTool({
   description:
     "Reads ElastiCache clusters (Valkey, Redis OSS). method list: every cluster. get: one cluster with its nodes, how to connect (connectionString from your machine, composeConnectionString from containers in the console's docker compose) and live serverInfo; warning says why serverInfo is missing, for example while the cluster is creating. Floci runs Valkey 8 for every cluster, so a Redis OSS cluster reports engine valkey in serverInfo.",
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
       cluster: z.string().optional().describe("Cluster name. Required unless method is list."),
       ...pageShape,
@@ -172,7 +173,7 @@ const readKeyTool = defineTool({
   name: "elasticache_read_key",
   description: `Reads keys in database 0 of a cluster. method list: keys matching pattern (and type) with their type and ttl; one call scans a limited number of keys, so truncated: true means narrow with pattern or type. get: one key with its value; hashes, lists, sets and sorted sets come in pages of limit elements, small hashes and sets whole. ttl is seconds left; no ttl means no expiry. A value too large for MCP is refused with a console link: a smaller limit helps only for lists, sorted sets and large hashes or sets. ${UNSUPPORTED_CLUSTERS} ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
       cluster: clusterName,
       key: z.string().min(1).optional().describe("Key name. Required unless method is list."),
@@ -181,7 +182,8 @@ const readKeyTool = defineTool({
       ...pageShape,
       limit: pageShape.limit.describe("Keys per page for list, elements per page for get."),
     })
-    .superRefine(requiredUnlessList("key")),
+    .superRefine(requiredUnlessList("key"))
+    .superRefine(onlyWith("method", { type: [LIST_METHOD] })),
   annotations: READ_ONLY,
   handler: async ({ method, cluster, key, pattern, type, limit, nextToken }, context) => {
     const { redis } = context.services;
@@ -233,7 +235,7 @@ const createCluster = defineTool({
 const deleteCluster = defineTool({
   name: "elasticache_delete_cluster",
   description: `Deletes clusters. ${DELETE_CLUSTERS_WARNING}`,
-  inputSchema: z.object({ clusters: z.array(clusterName).min(1) }),
+  inputSchema: z.strictObject({ clusters: z.array(clusterName).min(1) }),
   annotations: DESTROYS,
   handler: async ({ clusters }, context) => {
     const { elasticache } = context.services;
@@ -254,15 +256,22 @@ const deleteCluster = defineTool({
   },
 });
 
+const ttlInput = z
+  .union([z.number(), z.null(), z.string().trim().min(1).transform(Number)])
+  .pipe(ttlInputSchema.shape.seconds);
+
 const createKeyTool = defineTool({
   name: "elasticache_create_key",
   description: `Creates a key in database 0 with its first value: the string, or the first field of a hash (needs field), element of a list or set, or member of a sorted set (needs score). ttl is in seconds; leave it out for no expiry. Fails when the key exists.`,
   inputSchema: renamedFormInput(
     createKeyInputSchema,
-    { ttl: null },
-    { cluster: clusterName },
+    {},
+    {
+      cluster: clusterName,
+      ttl: ttlInput.default(null).describe("Seconds until the key expires. Default: no expiry."),
+    },
     { name: { to: "key", describe: "Name of the new key." } },
-  ),
+  ).superRefine(onlyWith("type", { field: ["hash"], score: ["zset"] })),
   annotations: CREATES,
   handler: async ({ cluster, ...input }, context) => {
     await context.services.redis(cluster, (client) => createKey(client, input));
@@ -272,15 +281,13 @@ const createKeyTool = defineTool({
 
 const updateKeyTool = defineTool({
   name: "elasticache_update_key",
-  description: `Changes a key: change edits its value (pick one operation; addField, addMembers and addScoredMember fail when the item exists, setScore when the member is missing), ttl sets its expiry. Send change, ttl or both; a missing key is an error, never created. When change removes the last element, the key is gone and warning says ttl was not set.`,
+  description: `Changes a key: change edits its value (pick one operation; addField and addScoredMember fail when the item exists, addMembers when all of them do, setScore when the member is missing), ttl sets its expiry. Send change, ttl or both; a missing key is an error, never created. When change removes the last element, the key is gone and warning says ttl was not set.`,
   inputSchema: z
-    .object({
+    .strictObject({
       cluster: clusterName,
       key: keyName,
       change: keyUpdateSchema.optional(),
-      ttl: ttlInputSchema.shape.seconds
-        .optional()
-        .describe("Seconds until the key expires; null removes the expiry."),
+      ttl: ttlInput.optional().describe("Seconds until the key expires; null removes the expiry."),
     })
     .refine(({ change, ttl }) => change !== undefined || ttl !== undefined, {
       message: "Send change, ttl or both.",
@@ -305,19 +312,24 @@ const updateKeyTool = defineTool({
 
 const deleteKeyTool = defineTool({
   name: "elasticache_delete_key",
-  description: `Deletes keys. count is how many of them existed.`,
-  inputSchema: z.object({ cluster: clusterName, keys: deleteKeysSchema.shape.names }),
+  description:
+    "Deletes keys. A key that doesn't exist is listed in failures while the others are still deleted.",
+  inputSchema: z.strictObject({ cluster: clusterName, keys: deleteKeysSchema.shape.names }),
   annotations: DESTROYS,
   handler: async ({ cluster, keys }, context) => {
-    const count = await context.services.redis(cluster, (client) => client.del(...keys));
-    return ok({ count }, clusterUrl(context, cluster));
+    const result = await context.services.redis(cluster, (client) =>
+      runEach(keys, String, async (key) => {
+        if (!(await client.del(key))) throw new Error("not found");
+      }),
+    );
+    return bulkResult(result, clusterUrl(context, cluster));
   },
 });
 
 const flushDatabaseTool = defineTool({
   name: "elasticache_flush_database",
   description: `Deletes every key in database 0 of a cluster. This can't be undone.`,
-  inputSchema: z.object({ cluster: clusterName }),
+  inputSchema: z.strictObject({ cluster: clusterName }),
   annotations: DESTROYS,
   handler: async ({ cluster }, context) => {
     await context.services.redis(cluster, (client) => client.flushdb());

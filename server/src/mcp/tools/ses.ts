@@ -18,14 +18,15 @@ import {
 import { withQuery } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
+  onlyWith,
   pageShape,
   renamedFormInput,
   required,
   requiredUnlessList,
-  toArn,
   withAliases,
   withoutEmpty,
 } from "../input.ts";
+import { toArn } from "../references.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -37,7 +38,6 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const SNS_KIND = "sns";
 const readMethod = z.enum([LIST_METHOD, GET_METHOD]);
 const names = (label: string) =>
   z.array(z.string().trim().min(1)).min(1).describe(`${label} names.`);
@@ -78,13 +78,14 @@ const readEmail = defineTool({
   name: "ses_read_email",
   description: `Reads the emails apps sent through SES (Floci keeps them). method list: newest first, filtered by search (recipient, sender or subject); get: one email with its HTML, text, headers and attachment names. ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: readMethod,
       id: z.string().trim().optional().describe("Email id from list. Required for get."),
       search: z.string().default("").describe("Recipient, sender or subject contains this text."),
       ...pageShape,
     })
-    .superRefine(requiredUnlessList("id")),
+    .superRefine(requiredUnlessList("id"))
+    .superRefine(onlyWith("method", { search: [LIST_METHOD] })),
   annotations: READ_ONLY,
   handler: async ({ method, id, search, limit, nextToken }, context) => {
     const { ses } = context.services;
@@ -120,7 +121,7 @@ const readIdentity = defineTool({
     "Reads SES verified identities (sender email addresses) with their default configuration set. method list: every identity; get: one identity.",
   inputSchema: withAliases(
     z
-      .object({
+      .strictObject({
         method: readMethod,
         identity: z
           .string()
@@ -162,7 +163,7 @@ const readTemplate = defineTool({
   description: `Reads SES email templates. method list: every template; get: subject, HTML and text of one template. ${APP_DATA_WARNING}`,
   inputSchema: withAliases(
     z
-      .object({
+      .strictObject({
         method: readMethod,
         template: z.string().trim().optional().describe("Template name. Required for get."),
         ...pageShape,
@@ -195,7 +196,7 @@ const readConfigurationSet = defineTool({
     "Reads SES configuration sets with their event destinations (SNS topic or event bus). method list: every set; get: one set.",
   inputSchema: withAliases(
     z
-      .object({
+      .strictObject({
         method: readMethod,
         configurationSet: z
           .string()
@@ -223,19 +224,29 @@ const readConfigurationSet = defineTool({
   },
 });
 
+const ID_OR_ALL = "Send id, or all: true to delete every email of this region.";
+
 const deleteEmail = defineTool({
   name: "ses_delete_email",
   description:
-    "Deletes emails from the local SES mailbox. Without id, deletes every email of this region.",
-  inputSchema: z.object({
-    id: z.string().trim().optional().describe("Email id from ses_read_email."),
-  }),
+    "Deletes one email from the local SES mailbox, or with all: true every email of this region.",
+  inputSchema: z
+    .strictObject({
+      id: z.string().trim().min(1).optional().describe("Email id from ses_read_email."),
+      all: z.boolean().optional().describe("true deletes every email of this region."),
+    })
+    .refine(({ id, all }) => (id === undefined) === (all === true), ID_OR_ALL),
   annotations: DESTROYS,
   handler: async ({ id }, context) => {
     const { ses } = context.services;
-    // Delete this region's mail one by one: DELETE without an id also wipes other regions
-    const ids = id ? [id] : (await ses.listEmails()).map((email) => email.Id);
-    return bulkResult(await ses.deleteEmails(ids), emailUrl(context));
+    const inMailbox = (await ses.listEmails()).map((email) => email.Id);
+    if (id && !inMailbox.includes(id)) throw new Error(`Email ${id} not found.`);
+
+    return bulkResult(
+      await ses.deleteEmails(id ? [id] : inMailbox),
+      emailUrl(context),
+      id ? { deleted: id } : {},
+    );
   },
 });
 
@@ -265,9 +276,7 @@ const setIdentityConfigurationSet = defineTool({
   name: "ses_set_identity_configuration_set",
   description:
     "Sets the default configuration set of an SES identity, so its emails send events to that set's destinations. Empty configurationSet removes it.",
-  inputSchema: setConfigurationSetSchema.extend({
-    identity: z.string().trim().min(1),
-  }),
+  inputSchema: setConfigurationSetSchema.extend({ identity: z.string().trim().min(1) }).strict(),
   annotations: UPDATES,
   handler: async ({ identity, configurationSet }, context) => {
     await context.services.ses.setIdentityConfigurationSet({
@@ -281,7 +290,9 @@ const setIdentityConfigurationSet = defineTool({
 const deleteIdentity = defineTool({
   name: "ses_delete_identity",
   description: "Deletes SES identities; apps can no longer send from them.",
-  inputSchema: withAliases(z.object({ identities: names("Identity") }), { names: "identities" }),
+  inputSchema: withAliases(z.strictObject({ identities: names("Identity") }), {
+    names: "identities",
+  }),
   annotations: DESTROYS,
   handler: async ({ identities }, context) =>
     bulkResult(
@@ -293,7 +304,9 @@ const deleteIdentity = defineTool({
 const deleteTemplate = defineTool({
   name: "ses_delete_template",
   description: "Deletes SES email templates.",
-  inputSchema: withAliases(z.object({ templates: names("Template") }), { names: "templates" }),
+  inputSchema: withAliases(z.strictObject({ templates: names("Template") }), {
+    names: "templates",
+  }),
   annotations: DESTROYS,
   handler: async ({ templates }, context) =>
     bulkResult(await context.services.ses.deleteTemplates(templates), templateUrl(context)),
@@ -323,7 +336,7 @@ const createConfigurationSet = defineTool({
 const putEventDestination = defineTool({
   name: "ses_put_event_destination",
   description:
-    "Creates or replaces an event destination of an SES configuration set: an SNS topic (kind sns) or the default event bus (kind eventbus) that receives the chosen event types. target is the topic name or ARN.",
+    "Creates or replaces an event destination of an SES configuration set: an SNS topic (kind sns) or the default event bus (kind eventbus) that receives the chosen event types. target is its name or ARN. Floci sends Delivery and Bounce events only for mail to success@ and bounce@simulator.amazonses.com.",
   inputSchema: withAliases(
     renamedFormInput(
       addDestinationSchema,
@@ -333,7 +346,8 @@ const putEventDestination = defineTool({
         name: { to: "eventDestination" },
         arn: {
           to: "target",
-          describe: "SNS topic name or ARN for kind sns; event bus ARN for kind eventbus.",
+          describe:
+            "Name or ARN: the SNS topic for kind sns, the event bus (default) for eventbus.",
         },
       },
     ),
@@ -343,8 +357,7 @@ const putEventDestination = defineTool({
   handler: async ({ configurationSet, name, ...input }, context) => {
     const { ses } = context.services;
     const existing = await ses.listEventDestinations(configurationSet);
-    const arn =
-      input.kind === SNS_KIND ? await toArn(context.services, "sns", input.arn) : input.arn;
+    const arn = await toArn(context.services, input.kind, input.arn);
     const change = { set: configurationSet, name, input: { ...input, arn } };
 
     if (existing.some((destination) => destination.Name === name))
@@ -361,7 +374,7 @@ const putEventDestination = defineTool({
 const deleteConfigurationSet = defineTool({
   name: "ses_delete_configuration_set",
   description: "Deletes SES configuration sets and their event destinations.",
-  inputSchema: withAliases(z.object({ configurationSets: names("Configuration set") }), {
+  inputSchema: withAliases(z.strictObject({ configurationSets: names("Configuration set") }), {
     names: "configurationSets",
   }),
   annotations: DESTROYS,
@@ -373,7 +386,7 @@ const deleteEventDestination = defineTool({
   name: "ses_delete_event_destination",
   description: "Deletes one event destination of an SES configuration set.",
   inputSchema: withAliases(
-    z.object({
+    z.strictObject({
       configurationSet: configurationSetName,
       eventDestination: z.string().trim().min(1),
     }),

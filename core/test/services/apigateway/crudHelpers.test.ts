@@ -97,6 +97,12 @@ describe("identity sources", () => {
     ]);
   });
 
+  it("round-trips a source of another kind than the rest", () => {
+    const source = "method.request.header.Authorization,method.request.querystring.q,context.path";
+    const { kind, names } = identityNamesOf(source);
+    expect(identitySources(API_TYPES.rest, kind, names).join(",")).toBe(source);
+  });
+
   it("reads names back from an identity source", () => {
     expect(identityNamesOf("method.request.header.A, method.request.header.B")).toEqual({
       kind: "header",

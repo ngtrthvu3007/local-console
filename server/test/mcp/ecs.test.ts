@@ -11,7 +11,7 @@ import {
 } from "@localconsole/core/ecs";
 import { DEFAULT_GROUPS } from "../../src/mcp/constants.ts";
 import { ECS_TOOLS } from "../../src/mcp/tools/ecs.ts";
-import { toolKit } from "./toolKit.ts";
+import { dataOf, toolKit } from "./toolKit.ts";
 
 const { tool, namesWith, messagesOf, run: kitRun } = toolKit(ECS_TOOLS);
 
@@ -152,12 +152,7 @@ function services(sent: [string, unknown][] = [], options: Options = {}) {
 
 const run = (name: string, input: unknown, context: object = services()) =>
   kitRun(name, input, context);
-/** The result without consoleUrl. */
-async function data(name: string, input: unknown, context?: object) {
-  const body = { ...(await run(name, input, context)).structuredContent };
-  delete body.consoleUrl;
-  return body;
-}
+const data = (...args: Parameters<typeof run>) => dataOf(run(...args));
 const sentOf = (sent: [string, unknown][], call: string) =>
   sent.filter(([name]) => name === call).map(([, input]) => input);
 
@@ -339,6 +334,14 @@ describe("ecs read tools", () => {
       { revision: 2, status: "ACTIVE" },
       { revision: 1, status: "ACTIVE" },
     ]);
+    const active = await data("ecs_read_task_definition", {
+      method: "revisions",
+      family: "api",
+      status: "ACTIVE",
+    });
+    expect(active.items.map(({ revision }: { revision: number }) => revision)).toEqual([2, 1]);
+    const latest = await data("ecs_read_task_definition", { method: "get", family: "api" });
+    expect(latest.revision).toBe(2);
     const got = await data("ecs_read_task_definition", {
       method: "get",
       family: "api",
@@ -367,14 +370,14 @@ describe("ecs write tools", () => {
     const sent: [string, unknown][] = [];
     await run(
       "ecs_create_service",
-      { cluster: "app", service: "web", family: "api" },
+      { cluster: "app", service: "new", family: "api" },
       services(sent),
     );
     expect(sentOf(sent, "createService")).toEqual([
       {
         cluster: "app",
         values: {
-          name: "web",
+          name: "new",
           family: "api",
           revision: "2",
           desiredCount: 1,
@@ -387,7 +390,7 @@ describe("ecs write tools", () => {
       "ecs_create_service",
       {
         cluster: "app",
-        service: "web",
+        service: "new",
         family: "api",
         revision: 1,
         desiredCount: 0,
@@ -399,8 +402,17 @@ describe("ecs write tools", () => {
       values: { revision: "1", desiredCount: 0, subnets: ["s"], securityGroups: [] },
     });
 
-    const none = await run("ecs_create_service", { cluster: "app", service: "web", family: "x" });
-    expect(none.content[0].text).toContain("Choose a revision.");
+    const none = await run("ecs_create_service", { cluster: "app", service: "new", family: "x" });
+    expect(none.content[0].text).toBe("Task definition x has no active revision.");
+    const taken = await run("ecs_create_service", {
+      cluster: "app",
+      service: "web",
+      family: "api",
+    });
+    expect(taken.content[0].text).toBe(
+      "Service web already exists in cluster app: change it with ecs_update_service.",
+    );
+    expect(sentOf(sent, "createService")).toHaveLength(2);
   });
 
   it("updates only what is sent", async () => {
@@ -460,15 +472,36 @@ describe("ecs write tools", () => {
     );
   });
 
-  it("registers the sample task definition without json", async () => {
+  it("registers the json sent, and nothing without it", async () => {
     const sent: [string, unknown][] = [];
-    expect(await data("ecs_register_task_definition", {}, services(sent))).toEqual({
+    const json = { family: "api", containerDefinitions: [{ name: "main", image: "busybox" }] };
+    expect(await data("ecs_register_task_definition", { json }, services(sent))).toEqual({
       family: "api",
       revision: 4,
     });
-    expect(sentOf(sent, "registerTaskDefinition")[0]).toMatchObject({ family: "my-task" });
+    expect(sentOf(sent, "registerTaskDefinition")).toEqual([json]);
+
+    expect(messagesOf("ecs_register_task_definition", {})).toHaveLength(1);
+    expect(messagesOf("ecs_register_task_definition", { json, ...json })).toEqual([
+      'Unrecognized keys: "family", "containerDefinitions"',
+    ]);
     const bad = await run("ecs_register_task_definition", { json: { family: "api" } });
     expect(bad.isError).toBe(true);
+  });
+
+  it("refuses an override for a container the task definition doesn't have", async () => {
+    const sent: [string, unknown][] = [];
+    const result = await run(
+      "ecs_run_task",
+      { cluster: "app", family: "api", overrides: [{ container: "web", command: ["ls"] }] },
+      services(sent),
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(
+      "Container web is not in api:2. It has: plain, main, side.",
+    );
+    expect(sentOf(sent, "runTask")).toEqual([]);
   });
 
   it("deregisters revisions and reports unknown ones as failures", async () => {

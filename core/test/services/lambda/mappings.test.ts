@@ -55,6 +55,13 @@ describe("createQueueTrigger / createStreamTrigger", () => {
     expect(created(send)).toBe(false);
   });
 
+  it("knows the function by its ARN too", async () => {
+    const { lambda } = clientWith([FUNCTION_ARN]);
+    await expect(
+      createQueueTrigger(lambda, { ...queueInput, functionName: FUNCTION_ARN }),
+    ).rejects.toThrow("Already has a trigger for this source.");
+  });
+
   it("creates the mapping when another function uses the source", async () => {
     const { lambda, send } = clientWith([`${FUNCTION_ARN}-other`]);
     await expect(createQueueTrigger(lambda, queueInput)).resolves.toEqual({ UUID: "new" });

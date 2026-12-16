@@ -1,5 +1,6 @@
 import type { LogGroup } from "@aws-sdk/client-cloudwatch-logs";
 import { z } from "zod";
+import { targetKindOfArn } from "@localconsole/core/eventbridge";
 import {
   CREATE_LOG_GROUP_DEFAULTS,
   createLogGroupSchema,
@@ -22,12 +23,15 @@ import {
   awsPageShape,
   epochMsToIso,
   formInput,
+  onlyWith,
   pageShape,
+  parseForm,
   renamedFormInput,
   required,
   requiredUnlessList,
   sentFields,
 } from "../input.ts";
+import { functionNamed, streamNamed } from "../references.ts";
 import { bulkResult, ok, page } from "../result.ts";
 import {
   CREATES,
@@ -70,13 +74,14 @@ const readLogGroup = defineTool({
   name: "logs_read_log_group",
   description: `Reads CloudWatch log groups. method list: groups whose name starts with prefix, with retention (no retentionInDays = never expires), bytes and creation time; get: one group and what writes to it; streams: latest event first; subscription_filters: filters and destinations.`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum(GROUP_METHODS),
       group: groupName.optional().describe("Log group name. Required unless method is list."),
       prefix: z.string().default("").describe("list: group name starts with this text."),
       ...pageShape,
     })
-    .superRefine(requiredUnlessList("group")),
+    .superRefine(requiredUnlessList("group"))
+    .superRefine(onlyWith("method", { prefix: [LIST_METHOD] })),
   annotations: READ_ONLY,
   handler: async ({ method, group, prefix, limit, nextToken }, context) => {
     const { logs } = context.services;
@@ -138,7 +143,7 @@ const readEvent = defineTool({
   name: "logs_read_event",
   description: `Reads log events, newest first. Without stream: the whole group in rangeId (default ${DEFAULT_LOG_RANGE}), filtered by filterPattern, errorsOnly keeps error lines; every call reads the whole range, so narrow it. With stream: the latest events of that stream, page by page; nextToken gives older ones, none means no more. ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       group: groupName,
       stream: z.string().trim().min(1).optional(),
       rangeId: logFilterFields.rangeId.optional(),
@@ -230,7 +235,7 @@ const updateLogGroup = defineTool({
   name: "logs_update_log_group",
   description:
     "Changes the retention of a CloudWatch log group. Events older than it are deleted for good the next time the group receives a log.",
-  inputSchema: z.object({ group: groupName, retention: retentionInput }),
+  inputSchema: z.strictObject({ group: groupName, retention: retentionInput }),
   annotations: DESTROYS,
   handler: async ({ group, retention }, context) => {
     await context.services.logs.putRetention({ name: group, days: retentionDays(retention) });
@@ -243,7 +248,7 @@ const deleteLogGroup = defineTool({
   name: "logs_delete_log_group",
   description:
     "Deletes CloudWatch log groups by name, with their streams, events and subscription filters.",
-  inputSchema: z.object({ groups: z.array(groupName).min(1) }),
+  inputSchema: z.strictObject({ groups: z.array(groupName).min(1) }),
   annotations: DESTROYS,
   handler: async ({ groups }, context) =>
     bulkResult(
@@ -265,11 +270,19 @@ const sendEvent = defineTool({
   },
 });
 
+/** Floci saves a filter on a destination that isn't there, then no event arrives. */
+async function checkDestination({ services }: ToolContext, arn: string) {
+  const kind = targetKindOfArn(arn);
+  if (kind === "lambda") await functionNamed(services, arn);
+  else if (kind === "kinesis") await streamNamed(services, arn);
+  else throw new Error("destinationArn must be the ARN of a Lambda function or a Kinesis stream.");
+}
+
 const putSubscriptionFilter = defineTool({
   name: "logs_put_subscription_filter",
   description:
     "Creates a subscription filter that sends matching events of a log group to a Lambda function or a Kinesis stream, or changes it when it exists (only the fields you send change). Floci accepts more than the 2 filters per group AWS allows.",
-  inputSchema: z.object({
+  inputSchema: z.strictObject({
     group: groupName,
     filter: filterFields.name.describe("Filter name; it does not change after creation."),
     filterPattern: filterFields.filterPattern
@@ -294,10 +307,8 @@ const putSubscriptionFilter = defineTool({
       : { ...SUBSCRIPTION_FILTER_DEFAULTS, name };
     const sent = sentFields(changes);
     if (!existing && sent.destinationArn === undefined) throw new Error(DESTINATION_NEEDED);
-    const values = filterSchema.parse({
-      ...base,
-      ...sent,
-    });
+    const values = parseForm(filterSchema, { ...base, ...sent }, { name: "filter" });
+    if (sent.destinationArn) await checkDestination(context, sent.destinationArn);
     await logs.putSubscriptionFilter(group, values);
 
     return ok(
@@ -316,7 +327,7 @@ const putSubscriptionFilter = defineTool({
 const deleteSubscriptionFilter = defineTool({
   name: "logs_delete_subscription_filter",
   description: "Deletes subscription filters of a log group by name.",
-  inputSchema: z.object({ group: groupName, filters: z.array(filterFields.name).min(1) }),
+  inputSchema: z.strictObject({ group: groupName, filters: z.array(filterFields.name).min(1) }),
   annotations: DESTROYS,
   handler: async ({ group, filters }, context) =>
     bulkResult(

@@ -1,5 +1,7 @@
 export const STACK_POLL_INTERVAL_MS = 2000;
 export const DELETE_WAIT_MAX_POLLS = 30;
+/** Under 30 seconds: many MCP clients stop waiting for a tool after 60. */
+export const DEPLOY_WAIT_MAX_POLLS = 15;
 
 // Reason Floci writes for stubbed resources (only in events)
 export const STUB_REASON_MARKER = "was stubbed and nothing was created";

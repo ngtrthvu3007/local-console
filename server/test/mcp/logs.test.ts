@@ -15,8 +15,16 @@ const STREAM = "main";
 const ISO_1 = new Date(1).toISOString();
 const ISO_2 = new Date(2).toISOString();
 
+const lambda = {
+  getFunction: async (name: string) => {
+    if (name === "nope")
+      throw Object.assign(new Error(name), { name: "ResourceNotFoundException" });
+    return { Configuration: { FunctionArn: NEW_FILTER_ARN } };
+  },
+};
+
 const run = (name: string, input: unknown, logs: object) =>
-  kitRun(name, input, { logs: { logGroupExists: async () => true, ...logs } });
+  kitRun(name, input, { logs: { logGroupExists: async () => true, ...logs }, lambda });
 
 describe("Logs tools", () => {
   it("has the 8 tools of the spec", () => {
@@ -329,7 +337,9 @@ describe("logs_send_event", () => {
     );
 
     expect(sent).toEqual([{ group: GROUP, stream: "console-test", message: "ERROR x" }]);
-    expect(messagesOf("logs_send_event", { group: GROUP })).toEqual(["Enter a message."]);
+    expect(messagesOf("logs_send_event", { group: GROUP, message: "" })).toEqual([
+      "Enter a message.",
+    ]);
   });
 });
 
@@ -351,6 +361,22 @@ describe("logs_put_subscription_filter", () => {
       [GROUP, { name: "f", filterPattern: "", destinationArn: NEW_FILTER_ARN }],
     ]);
     expect(result.structuredContent).toMatchObject({ group: GROUP, filter: "f", created: true });
+  });
+
+  it("refuses a destination that doesn't exist", async () => {
+    const puts: unknown[] = [];
+    const result = await run(
+      "logs_put_subscription_filter",
+      { group: GROUP, filter: "f", destinationArn: NEW_FILTER_ARN.replace(/[^:]+$/, "nope") },
+      {
+        listSubscriptionFilters: async () => [],
+        putSubscriptionFilter: async (...args: unknown[]) => void puts.push(args),
+      },
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("not found");
+    expect(puts).toEqual([]);
   });
 
   it("needs a destination to create", async () => {

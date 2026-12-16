@@ -11,6 +11,7 @@ import {
   KEY_ACTIONS,
   KEY_MANAGERS,
   KEY_SPECS,
+  KEY_STATES,
   KEY_TABS,
   KEY_USAGES,
   KMS_SERVICE_ID,
@@ -28,7 +29,14 @@ import {
 } from "@localconsole/core/kms";
 import { enumOfKeys, runEach } from "@localconsole/core/shared";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
-import { pageShape, required, requiredUnlessList, withoutEmpty } from "../input.ts";
+import {
+  onlyWith,
+  pageShape,
+  parseForm,
+  required,
+  requiredUnlessList,
+  withoutEmpty,
+} from "../input.ts";
 import { bulkResult, ok, page } from "../result.ts";
 import {
   CREATES,
@@ -64,7 +72,7 @@ const PROOF_OF_METHOD: Partial<Record<string, "signature" | "mac">> = {
   [CRYPTO_METHODS.verifyMac]: "mac",
 };
 
-const keyRef = z.string().trim().min(1, "Enter a key.").describe("Key ID, ARN or alias (alias/…).");
+const keyRef = z.string().trim().min(1, "Enter a key.").describe("Key ID, ARN or alias.");
 const aliasRef = z
   .string()
   .trim()
@@ -75,7 +83,7 @@ const keyUrl = ({ consoleUrl }: ToolContext, id: string, tab?: string) =>
   consoleUrl(kmsRoutes.key(id, tab));
 
 async function keyNamed({ services }: ToolContext, key: string) {
-  const row = await services.kms.getKey(key);
+  const row = (await services.kms.getKey(key)) ?? (await services.kms.getKey(normalizeAlias(key)));
   if (!row) throw new Error(`Key ${key} not found.`);
   return { row, id: row.meta.KeyId ?? key };
 }
@@ -179,7 +187,7 @@ function runCrypto(
     case CRYPTO_METHODS.decrypt:
       return kms.decrypt(encryption()).then((plaintext) => ({ plaintext }));
     case CRYPTO_METHODS.generateDataKey:
-      return kms.generateDataKey(keyId);
+      return kms.generateDataKey(keyId, contextRows(values.context));
     case CRYPTO_METHODS.sign:
       return kms
         .sign({ keyId, input: input(), algorithm: signingAlgorithm() })
@@ -227,12 +235,16 @@ function checkCryptoInput(values: { method: string } & CryptoValues, context: z.
 const readKey = defineTool({
   name: "kms_read_key",
   description:
-    "Reads KMS keys and tries them out; nothing is saved. method list: keys with aliases and state (manager aws: the AWS managed keys); get: one key with its algorithms, policy and, for asymmetric keys, the public key (PEM). encrypt (input text, symmetric or RSA encryption key), decrypt (input base64), generate_data_key (AES-256, the plaintext key enters your context), sign / verify (signature base64), generate_mac / verify_mac (mac base64). context: encryption context, symmetric keys only; decrypt needs the same pairs as encrypt, or Floci fails with UnknownError.",
+    "Reads KMS keys and tries them out; nothing is saved. method list: keys with aliases and state (manager aws: the AWS managed keys), without the pendingDeletion ones Floci keeps forever; get: one key with its algorithms, policy and, for asymmetric keys, the public key (PEM). encrypt (input text, symmetric or RSA encryption key), decrypt (input base64), generate_data_key (AES-256, the plaintext key enters your context), sign / verify (signature base64), generate_mac / verify_mac (mac base64). context: encryption context, symmetric keys only; decrypt needs the same pairs as encrypt, or Floci fails with UnknownError.",
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD, ...Object.values(CRYPTO_METHODS)]),
       key: keyRef.optional().describe("Key ID, ARN or alias. Required unless method is list."),
       manager: enumOfKeys(KEY_MANAGERS).default("customer").describe("list: customer or aws."),
+      includePendingDeletion: z
+        .boolean()
+        .default(false)
+        .describe("list: true also lists the keys scheduled for deletion."),
       input: z.string().optional().describe("Text to encrypt, sign or MAC; base64 to decrypt."),
       context: z.record(z.string(), z.string()).optional(),
       algorithm: z
@@ -246,15 +258,31 @@ const readKey = defineTool({
       ...pageShape,
     })
     .superRefine(requiredUnlessList("key"))
+    .superRefine(
+      onlyWith("method", {
+        includePendingDeletion: [LIST_METHOD],
+        context: [CRYPTO_METHODS.encrypt, CRYPTO_METHODS.decrypt, CRYPTO_METHODS.generateDataKey],
+        signature: [CRYPTO_METHODS.verify],
+        mac: [CRYPTO_METHODS.verifyMac],
+      }),
+    )
     .superRefine(checkCryptoInput),
   annotations: READ_ONLY,
-  handler: async ({ method, key, manager, limit, nextToken, ...values }, context) => {
+  handler: async (
+    { method, key, manager, includePendingDeletion, limit, nextToken, ...values },
+    context,
+  ) => {
     if (method === LIST_METHOD) {
       const rows = await context.services.kms.listKeys(KEY_MANAGERS[manager]);
-      const { items, ...rest } = page(rows, limit, nextToken);
+      const active = rows.filter(({ meta }) => meta.KeyState !== KEY_STATES.pendingDeletion);
+      const pendingDeletion = rows.length - active.length;
+      const { items, ...rest } = page(includePendingDeletion ? rows : active, limit, nextToken);
       const url = KEY_MANAGERS[manager] === KEY_MANAGERS.aws ? kmsRoutes.awsKeys : kmsRoutes.keys;
 
-      return ok({ ...rest, items: items.map(keyView) }, context.consoleUrl(url));
+      return ok(
+        { ...rest, items: items.map(keyView), ...(pendingDeletion && { pendingDeletion }) },
+        context.consoleUrl(url),
+      );
     }
 
     const { row, id } = await keyNamed(context, required(key, "key"));
@@ -346,7 +374,7 @@ const putAlias = defineTool({
   annotations: UPDATES,
   handler: async ({ alias, key, replace }, context) => {
     const { row, id } = await keyNamed(context, key);
-    const { name } = aliasSchema(row.aliases).parse({ name: alias });
+    const { name } = parseForm(aliasSchema(row.aliases), { name: alias }, { name: "alias" });
     await context.services.kms.saveAlias({ name, keyId: id, replace });
 
     return ok({ alias: name, key: id, created: !replace }, keyUrl(context, id, KEY_TABS.aliases));

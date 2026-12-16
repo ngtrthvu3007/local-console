@@ -73,7 +73,7 @@ const readInstance = defineTool({
   name: "ec2_read_instance",
   description: `Reads EC2 instances (real containers in Floci). method list: instances, filtered by state; get: one instance with its decoded userData. ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, "get"]),
       instance: instanceRef.optional().describe("Instance id. Required for get."),
       state: z
@@ -127,7 +127,7 @@ const launchInstance = defineTool({
   name: "ec2_launch_instance",
   description: `Launches one instance. Without image it uses Amazon Linux 2023. ${LAUNCH_TIMINGS} warning says when the image may not start. ${RETURNS_AT_ONCE}`,
   inputSchema: formInput(
-    launchInstanceSchema.omit({ imageId: true }).strict(),
+    launchInstanceSchema.omit({ imageId: true }),
     { name: "", instanceType: DEFAULT_INSTANCE_TYPE },
     {
       image: launchFields.imageId

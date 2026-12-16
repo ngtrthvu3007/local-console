@@ -189,6 +189,7 @@ describe("stepfunctions_read_execution", () => {
       "stepfunctions_read_execution",
       { method: "list", stateMachine: MACHINE, status: "ABORTED" },
       {
+        getStateMachine: async () => ({ arn: MACHINE_ARN }),
         listExecutions: async (...args: unknown[]) => {
           calls.push(args);
           return [{ name: "run-1", executionArn: EXECUTION_ARN, status: "ABORTED" }];
@@ -200,6 +201,19 @@ describe("stepfunctions_read_execution", () => {
     expect(result.structuredContent?.items).toEqual([
       { name: "run-1", execution: EXECUTION_ARN, status: "ABORTED" },
     ]);
+  });
+
+  it("says so when the state machine doesn't exist, not an empty list", async () => {
+    const result = await run(
+      "stepfunctions_read_execution",
+      { method: "list", stateMachine: "nope" },
+      {
+        getStateMachine: async () => Promise.reject(new Error("State machine not found")),
+        listExecutions: async () => [],
+      },
+    );
+
+    expect(result.isError).toBe(true);
   });
 
   it("gets an execution with its input and a truncated output", async () => {

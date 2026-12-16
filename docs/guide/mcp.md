@@ -53,13 +53,20 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
 
+## What your assistant's answers mean
+
+- **Done means done.** A tool reports success only when the change is in Floci. A field the tool doesn't know, or a setting that would have no effect, is an error, and nothing changes. `cloudformation_deploy_stack` waits up to 30 seconds and, when the stack fails, says which resources broke and why.
+- **Call things by name.** Queues, topics and streams take a name or an ARN, and so do the targets of Lambda triggers, SNS subscriptions and EventBridge rules. They must exist in `AWS_REGION`: an ARN from another region is never matched to a resource with the same name here.
+- **Deleting a list:** what exists is deleted, and the rest comes back in `failures` with the reason. S3 objects are the exception: S3 doesn't report a missing key.
+- **Emptying the SES mailbox** takes an explicit `all: true`, so a mistyped ID can't delete every email.
+
 ## Tools
 
 ### Floci (`floci`)
 
-| Tool                | Read only | What it does                                                         |
-| ------------------- | :-------: | -------------------------------------------------------------------- |
-| `floci_read_status` |    ✅     | Whether Floci is running, its version and the state of each service. |
+| Tool                | Read only | What it does                                                                            |
+| ------------------- | :-------: | --------------------------------------------------------------------------------------- |
+| `floci_read_status` |    ✅     | Whether Floci is running, its version, the region in use and the state of each service. |
 
 ### S3 (`s3`)
 
@@ -293,15 +300,15 @@ Not on by default: add `kinesis` to `services`, or use `services=all`. Records y
 
 <!-- #region kms -->
 
-| Tool                      | Read only | What it does                                                                        |
-| ------------------------- | :-------: | ----------------------------------------------------------------------------------- |
-| `kms_read_key`            |    ✅     | List keys, get one with its policy, or try it: encrypt, decrypt, sign, verify, MAC. |
-| `kms_create_key`          |           | Create a symmetric, asymmetric or HMAC key, with an optional alias.                 |
-| `kms_update_key`          |           | Change the description, or enable or disable the key.                               |
-| `kms_put_alias`           |           | Create an alias, or point an existing one to this key.                              |
-| `kms_cancel_key_deletion` |           | Cancel a scheduled deletion.                                                        |
-| `kms_delete_alias`        |           | Delete aliases.                                                                     |
-| `kms_delete_key`          |           | Schedule keys for deletion after 7 to 30 days.                                      |
+| Tool                      | Read only | What it does                                                                                                                  |
+| ------------------------- | :-------: | ----------------------------------------------------------------------------------------------------------------------------- |
+| `kms_read_key`            |    ✅     | List keys (those pending deletion are only counted), get one with its policy, or try it: encrypt, decrypt, sign, verify, MAC. |
+| `kms_create_key`          |           | Create a symmetric, asymmetric or HMAC key, with an optional alias.                                                           |
+| `kms_update_key`          |           | Change the description, or enable or disable the key.                                                                         |
+| `kms_put_alias`           |           | Create an alias, or point an existing one to this key.                                                                        |
+| `kms_cancel_key_deletion` |           | Cancel a scheduled deletion.                                                                                                  |
+| `kms_delete_alias`        |           | Delete aliases.                                                                                                               |
+| `kms_delete_key`          |           | Schedule keys for deletion after 7 to 30 days.                                                                                |
 
 <!-- #endregion kms -->
 
@@ -479,7 +486,7 @@ Not on by default: add `cognito` to `services`, or use `services=all`. Tokens, c
 | `ecs_delete_service`             |           | Delete services and stop their tasks.                                                                 |
 | `ecs_run_task`                   |           | Run 1 to 10 tasks, with command or environment overrides per container.                               |
 | `ecs_stop_task`                  |           | Stop tasks.                                                                                           |
-| `ecs_register_task_definition`   |           | Register a task definition revision from JSON, or the sample one.                                     |
+| `ecs_register_task_definition`   |           | Register a task definition revision from JSON.                                                        |
 | `ecs_deregister_task_definition` |           | Deregister revisions.                                                                                 |
 | `ecs_delete_task_definition`     |           | Delete deregistered revisions.                                                                        |
 
@@ -537,7 +544,7 @@ Not on by default: add `cloudfront` to `services`, or use `services=all`. Open a
 | `appsync_create_api`         |           | Create an API with a sample schema; with API key authorization it gets a key too.                              |
 | `appsync_update_api`         |           | Rename an API or change its default and additional authorization.                                              |
 | `appsync_delete_api`         |           | Delete an API with everything in it.                                                                           |
-| `appsync_update_schema`      |           | Replace the schema; Floci's errors come back when it's invalid.                                                |
+| `appsync_update_schema`      |           | Replace the schema. An invalid one, or one that drops a field with a resolver, is refused.                     |
 | `appsync_put_resolver`       |           | Attach a resolver (unit or pipeline, JS or VTL) to a field, or edit it: fields you leave out keep their value. |
 | `appsync_delete_resolver`    |           | Delete a resolver.                                                                                             |
 | `appsync_put_data_source`    |           | Create a data source (DynamoDB table, Lambda function or none), or edit one.                                   |

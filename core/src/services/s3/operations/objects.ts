@@ -21,6 +21,7 @@ import {
   TRANSFER_INTO_SOURCE_MESSAGE,
 } from "#services/s3/constants.ts";
 import { asFolderKey, copySource } from "#services/s3/helpers.ts";
+import { headForCopy, storageOf } from "./objectDetails.ts";
 
 export interface ObjectReference {
   key: string;
@@ -271,12 +272,13 @@ async function copyObjects(
   const { failures } = await runEach(
     pairs,
     (pair) => pair.from,
-    ({ from, to }) =>
+    async ({ from, to }) =>
       s3.send(
         new CopyObjectCommand({
           Bucket: destinationBucket,
           Key: to,
           CopySource: copySource(sourceBucket, from),
+          ...storageOf(await headForCopy(s3, sourceBucket, from)),
         }),
       ),
   );

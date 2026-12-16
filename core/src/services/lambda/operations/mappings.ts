@@ -12,7 +12,11 @@ import {
   type StartingPosition,
   type TriggerRowSource,
 } from "#services/lambda/constants.ts";
-import { assertEditable, functionNameOfMapping } from "#services/lambda/helpers.ts";
+import {
+  assertEditable,
+  FUNCTION_ARN_MARKER,
+  functionNameOfMapping,
+} from "#services/lambda/helpers.ts";
 import { toMappingParams, type MappingOptions } from "#services/lambda/mappingOptions.ts";
 
 export interface StreamTriggerInput extends MappingOptions {
@@ -58,7 +62,8 @@ export const hasMappings = async (lambda: LambdaClient, sourceArn: string) =>
 
 async function assertNotTriggered(lambda: LambdaClient, functionName: string, sourceArn: string) {
   const mappings = await listMappings(lambda, { sourceArn });
-  if (mappings.some((mapping) => functionNameOfMapping(mapping) === functionName))
+  const name = functionName.split(FUNCTION_ARN_MARKER).at(-1);
+  if (mappings.some((mapping) => functionNameOfMapping(mapping) === name))
     throw new Error(`${functionName}: ${ALREADY_TRIGGERED}.`);
 }
 

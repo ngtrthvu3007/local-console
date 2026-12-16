@@ -19,7 +19,7 @@ import {
   SNSClient,
   SubscribeCommand,
 } from "@aws-sdk/client-sns";
-import { DeleteQueueCommand, ReceiveMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
+import { DeleteQueueCommand, SQSClient } from "@aws-sdk/client-sqs";
 import {
   DeleteRuleCommand,
   EventBridgeClient,
@@ -35,6 +35,7 @@ import {
   uniqueName,
   viaConsole,
   waitFor,
+  receiveMessages,
 } from "./helpers.ts";
 
 const sender = `${uniqueName("sender")}@example.com`;
@@ -70,17 +71,7 @@ const makeQueue = async (name: string) => {
 };
 
 const bodies = async (name: string) =>
-  (
-    (
-      await sqs.send(
-        new ReceiveMessageCommand({
-          QueueUrl: queueUrls[name],
-          WaitTimeSeconds: 1,
-          MaxNumberOfMessages: 10,
-        }),
-      )
-    ).Messages ?? []
-  ).map((message) => message.Body ?? "");
+  (await receiveMessages(sqs, queueUrls[name])).map((message) => message.Body ?? "");
 
 beforeAll(async () => {
   const { region } = await consoleConfig();

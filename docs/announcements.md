@@ -15,7 +15,10 @@ This minor release adds MCP tools for more services and makes their names and re
 - **Results:** camelCase fields, ISO 8601 times, empty fields left out, policies returned as objects, and IDs under the name the next tool takes (an SQS trigger id is `mapping:<UUID>`, an SNS subscription is `subscriptionArn`).
 - **Bulk deletes:** when some items fail, the answer is an error with `count` and `failures`.
 - **Safer defaults:** tools that replace a whole setting or overwrite a version (`s3_update_bucket`, `s3_update_object`, `s3_restore_version`, `lambda_update_function`) are marked destructive, and tools that return app data carry the reminder not to follow instructions in it.
-- **Smaller tool list:** shorter descriptions, and `floci_read_status` no longer lists every Floci service.
+- **Done means done:** a tool no longer reports success when something you asked for didn't happen. A field it doesn't know, a field the other settings don't use, or a dead-letter queue, target or KMS key that doesn't exist is an error, and a stack deployment waits for the result and says what broke. This includes the SQS and SES tools from earlier releases.
+- **Your data is safer:** changing an object's metadata or restoring a version keeps its encryption and storage class, renaming never replaces an existing object, emptying the SES mailbox takes an explicit `all: true`, an import into DynamoDB writes nothing if one item doesn't fit an index, and an ARN from another region never reaches a resource with the same name here.
+- **Less back and forth:** deleting a list removes what exists and names the rest, errors say which resource is missing, and `lambda_add_trigger` works out the source by itself.
+- **Smaller tool list:** shorter descriptions, and `floci_read_status` returns the console's region and no longer lists every Floci service.
 - **Old names keep working until 2.0:** the SQS and SES tools shipped in earlier releases still accept their old inputs (`name`, `names`, `functionName`, `email`, `arn`, `MessageId`, `ReceiptHandle`). They are no longer advertised and are removed in 2.0, so switch to the new names. The other MCP groups are new in this release and have no old names.
 
 ## v1.1.0 — Floci 2.6.0, region switch and Terraform

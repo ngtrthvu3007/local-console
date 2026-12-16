@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { DEFAULT_GROUPS, FLOCI_SERVICE_OF_GROUP } from "../../src/mcp/constants.ts";
 import { McpQueryError, selectTools, unavailableToolMessage } from "../../src/mcp/registry.ts";
 
@@ -43,6 +44,39 @@ describe("selectTools", () => {
     expect(() => namesOf({ services: ["sqs", "nope"], readOnly: false })).toThrow(McpQueryError);
     expect(() => namesOf({ services: ["nope"], readOnly: false })).toThrow(/nope.*sqs, ses.*all/);
   });
+});
+
+/** JSON schema paths of the objects that would drop an unknown field without an error. */
+function looseObjects(node: unknown, path = ""): string[] {
+  if (typeof node !== "object" || node === null) return [];
+  const isLoose = "properties" in node && "type" in node && !("additionalProperties" in node);
+
+  return [
+    ...(isLoose ? [path || "/"] : []),
+    ...Object.entries(node).flatMap(([key, value]) => looseObjects(value, `${path}/${key}`)),
+  ];
+}
+
+describe("descriptions", () => {
+  it.each(selectTools({ services: ["all", "reset"], readOnly: false }))(
+    "$name doesn't point at something only the UI shows",
+    ({ description, inputSchema }) => {
+      const schema = z.toJSONSchema(inputSchema, { io: "input", unrepresentable: "any" });
+      expect(`${description} ${JSON.stringify(schema)}`).not.toMatch(
+        /\b(tabs?|buttons?|below|unticked|task page|once this is on)\b/i,
+      );
+    },
+  );
+});
+
+describe("input schemas", () => {
+  it.each(selectTools({ services: ["all", "reset"], readOnly: false }))(
+    "$name refuses unknown fields at every level",
+    ({ inputSchema }) => {
+      const schema = z.toJSONSchema(inputSchema, { io: "input", unrepresentable: "any" });
+      expect(looseObjects(schema)).toEqual([]);
+    },
+  );
 });
 
 describe("unavailableToolMessage", () => {

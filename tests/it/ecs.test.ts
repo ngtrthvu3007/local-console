@@ -58,7 +58,14 @@ import {
   DeleteSecretCommand,
   SecretsManagerClient,
 } from "@aws-sdk/client-secrets-manager";
-import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
+import {
+  ACCOUNT_ID,
+  consoleConfig,
+  uniqueName,
+  viaConsole,
+  waitFor,
+  runTaskFlow,
+} from "./helpers.ts";
 
 const BUSYBOX = "public.ecr.aws/docker/library/busybox:latest";
 const MISSING_REVISION = 99;
@@ -543,26 +550,10 @@ describe("Scheduler and Step Functions", () => {
 
   // The execution page reads Cluster from the step parameters to link to the cluster page
   it("runs a task from a state machine and keeps the cluster in the step parameters", async () => {
-    const definition = {
-      StartAt: "Run",
-      States: {
-        Run: {
-          Type: "Task",
-          Resource: "arn:aws:states:::ecs:runTask.sync",
-          End: true,
-          Parameters: {
-            Cluster: clusterArn,
-            TaskDefinition: taskDefinitionArn,
-            LaunchType: "FARGATE",
-            NetworkConfiguration: { AwsvpcConfiguration: { Subnets: [subnet] } },
-          },
-        },
-      },
-    };
     ({ stateMachineArn = "" } = await sfn.send(
       new CreateStateMachineCommand({
         name: machine,
-        definition: JSON.stringify(definition),
+        definition: JSON.stringify(runTaskFlow(clusterArn, taskDefinitionArn, subnet)),
         roleArn: ROLE,
       }),
     ));

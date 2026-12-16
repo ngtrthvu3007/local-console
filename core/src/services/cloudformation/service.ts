@@ -11,6 +11,7 @@ import {
   listResources,
   listStacks,
   listStacksWithResources,
+  waitForStack,
 } from "./operations/stacks.ts";
 
 export const createCloudFormationService = (cloudformation: CloudFormationClient) =>
@@ -23,6 +24,7 @@ export const createCloudFormationService = (cloudformation: CloudFormationClient
     listResources,
     listStacksWithResources,
     deployStack,
+    waitForStack,
     deleteStack,
     editLock,
   });

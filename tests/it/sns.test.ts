@@ -3,7 +3,6 @@ import {
   CreateQueueCommand,
   DeleteQueueCommand,
   GetQueueAttributesCommand,
-  ReceiveMessageCommand,
   SQSClient,
 } from "@aws-sdk/client-sqs";
 import {
@@ -18,7 +17,14 @@ import {
   SNSClient,
   SubscribeCommand,
 } from "@aws-sdk/client-sns";
-import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
+import {
+  ACCOUNT_ID,
+  consoleConfig,
+  uniqueName,
+  viaConsole,
+  waitFor,
+  receiveMessages,
+} from "./helpers.ts";
 
 const topicName = uniqueName("topic");
 const fifoTopicName = `${uniqueName("fifo")}.fifo`;
@@ -49,16 +55,9 @@ async function createQueue(name: string, attributes?: Record<string, string>) {
   return url;
 }
 
-async function drain(url: string) {
-  const { Messages = [] } = await sqs.send(
-    new ReceiveMessageCommand({ QueueUrl: url, MaxNumberOfMessages: 10, WaitTimeSeconds: 1 }),
-  );
-  return Messages;
-}
-
 const receive = (url: string, count: number) =>
   waitFor(`${count} message(s) in the queue`, async () => {
-    const messages = await drain(url);
+    const messages = await receiveMessages(sqs, url);
     return messages.length >= count ? messages : undefined;
   });
 
@@ -138,7 +137,7 @@ describe("SNS through the console proxy", () => {
     const envelope = JSON.parse(onlyOrder.Body!) as { Type: string; Message: string };
     expect(envelope.Type).toBe("Notification");
     expect(envelope.Message).toBe("body-order");
-    expect(await drain(filteredUrl)).toHaveLength(0);
+    expect(await receiveMessages(sqs, filteredUrl)).toHaveLength(0);
   });
 
   it("reads subscription attributes the way the Subscriptions tab does", async () => {
@@ -209,6 +208,6 @@ describe("SNS through the console proxy", () => {
       );
     const messages = await receive(fifoQueueUrl, 1);
     expect(messages).toHaveLength(1);
-    expect(await drain(fifoQueueUrl)).toHaveLength(0);
+    expect(await receiveMessages(sqs, fifoQueueUrl)).toHaveLength(0);
   });
 });

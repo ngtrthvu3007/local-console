@@ -97,18 +97,26 @@ export const createKeyInputSchema = z
 export type CreateKeyInput = z.infer<typeof createKeyInputSchema>;
 
 export const keyUpdateSchema = z.discriminatedUnion("operation", [
-  z.object({ operation: z.literal("setString"), value: textSchema }),
-  z.object({ operation: z.literal("addField"), field: textSchema, value: textSchema }),
-  z.object({ operation: z.literal("setField"), field: textSchema, value: textSchema }),
-  z.object({ operation: z.literal("deleteFields"), fields: membersSchema }),
-  z.object({ operation: z.literal("push"), value: textSchema, end: z.enum(["head", "tail"]) }),
-  z.object({ operation: z.literal("setIndex"), index: indexSchema, value: textSchema }),
-  z.object({ operation: z.literal("deleteIndexes"), indexes: z.array(indexSchema).min(1) }),
-  z.object({ operation: z.literal("addMembers"), members: membersSchema }),
-  z.object({ operation: z.literal("deleteMembers"), members: membersSchema }),
-  z.object({ operation: z.literal("addScoredMember"), member: textSchema, score: scoreSchema }),
-  z.object({ operation: z.literal("setScore"), member: textSchema, score: scoreSchema }),
-  z.object({ operation: z.literal("deleteScoredMembers"), members: membersSchema }),
+  z.strictObject({ operation: z.literal("setString"), value: textSchema }),
+  z.strictObject({ operation: z.literal("addField"), field: textSchema, value: textSchema }),
+  z.strictObject({ operation: z.literal("setField"), field: textSchema, value: textSchema }),
+  z.strictObject({ operation: z.literal("deleteFields"), fields: membersSchema }),
+  z.strictObject({
+    operation: z.literal("push"),
+    value: textSchema,
+    end: z.enum(["head", "tail"]),
+  }),
+  z.strictObject({ operation: z.literal("setIndex"), index: indexSchema, value: textSchema }),
+  z.strictObject({ operation: z.literal("deleteIndexes"), indexes: z.array(indexSchema).min(1) }),
+  z.strictObject({ operation: z.literal("addMembers"), members: membersSchema }),
+  z.strictObject({ operation: z.literal("deleteMembers"), members: membersSchema }),
+  z.strictObject({
+    operation: z.literal("addScoredMember"),
+    member: textSchema,
+    score: scoreSchema,
+  }),
+  z.strictObject({ operation: z.literal("setScore"), member: textSchema, score: scoreSchema }),
+  z.strictObject({ operation: z.literal("deleteScoredMembers"), members: membersSchema }),
 ]);
 
 export type KeyUpdate = z.infer<typeof keyUpdateSchema>;

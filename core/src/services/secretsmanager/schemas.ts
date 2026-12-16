@@ -20,7 +20,7 @@ import {
 } from "./constants.ts";
 
 // Keys aren't trimmed: saving must keep the exact key name the app reads
-const entrySchema = z.object({ key: z.string(), value: z.string() });
+const entrySchema = z.strictObject({ key: z.string(), value: z.string() });
 
 const addKeyIssues = (entries: readonly { key: string }[], context: z.RefinementCtx) => {
   const keys = entries.map(({ key }) => key);

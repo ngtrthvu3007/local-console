@@ -11,8 +11,8 @@ import {
   socatCommand,
 } from "@localconsole/core/docdb";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
-import { pageShape, required, requiredUnlessList } from "../input.ts";
-import { bulkResult, ok, page } from "../result.ts";
+import { pageShape, required, requiredUnlessList, parseForm } from "../input.ts";
+import { actOnFound, bulkResult, ok, page } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -33,14 +33,10 @@ const clusterNotFound = (id: string) => new Error(`Cluster ${id} not found.`);
 
 const clusterUrl = ({ consoleUrl }: ToolContext, id: string) => consoleUrl(docdbRoutes.cluster(id));
 
-async function clustersNamed({ services }: ToolContext, ids: readonly string[]) {
-  const rows = await services.docdb.listClusters();
-
-  return ids.map((id) => {
-    const row = rows.find((candidate) => candidate.id === id);
-    if (!row) throw clusterNotFound(id);
-    return row;
-  });
+async function clusterNamed({ services }: ToolContext, id: string) {
+  const row = (await services.docdb.listClusters()).find((candidate) => candidate.id === id);
+  if (!row) throw clusterNotFound(id);
+  return row;
 }
 
 const instanceRow = (instance: DBInstance) => ({
@@ -63,7 +59,7 @@ const readCluster = defineTool({
   description:
     "Reads DocumentDB clusters (real MongoDB containers in Floci). method list: every cluster with status and endpoint; get: instances and connectivity: appConnectionString for apps and Lambda in the compose network, socatCommand that forwards the cluster to 127.0.0.1, localConnectionString for Compass or mongosh once it runs. Replace <password> with the master password.",
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
       cluster: clusterId.optional().describe("Cluster identifier. Required for get."),
       ...pageShape,
@@ -81,7 +77,7 @@ const readCluster = defineTool({
       );
     }
 
-    const [row] = await clustersNamed(context, [required(cluster, "cluster")]);
+    const row = await clusterNamed(context, required(cluster, "cluster"));
 
     return ok(
       {
@@ -115,11 +111,11 @@ const createCluster = defineTool({
   }),
   annotations: CREATES,
   handler: async ({ cluster, ...values }, context) => {
-    const form = createClusterSchema.parse({
-      ...values,
-      identifier: cluster,
-      confirmPassword: values.password,
-    });
+    const form = parseForm(
+      createClusterSchema,
+      { ...values, identifier: cluster, confirmPassword: values.password },
+      { identifier: "cluster" },
+    );
     const { id, failures } = await context.services.docdb.createCluster(form);
 
     return ok({ cluster: id, ...(failures.length && { failures }) }, clusterUrl(context, id));
@@ -133,7 +129,11 @@ const deleteCluster = defineTool({
   annotations: DESTROYS,
   handler: async ({ clusters }, context) =>
     bulkResult(
-      await context.services.docdb.deleteClusters(await clustersNamed(context, clusters)),
+      await actOnFound(
+        clusters,
+        (id) => clusterNamed(context, id),
+        context.services.docdb.deleteClusters,
+      ),
       context.consoleUrl(docdbRoutes.clusters),
     ),
 });

@@ -50,6 +50,19 @@ describe("async invocation config", () => {
     });
     expect(fromInvokeConfig({ ...params })).toEqual(values);
   });
+
+  it("keeps a destination the form can't show", () => {
+    const DestinationConfig = { OnFailure: { Destination: "arn:aws:s3:::failed-events" } };
+    const values = fromInvokeConfig({ DestinationConfig });
+    expect(values.onFailureKind).toBe("none");
+    expect(
+      toInvokeParams({ ...values, retryAttempts: 1, maxEventAge: 60 }).DestinationConfig,
+    ).toEqual(DestinationConfig);
+    expect(
+      toInvokeParams({ ...values, retryAttempts: 1, maxEventAge: 60, onFailureArn: QUEUE })
+        .DestinationConfig,
+    ).toEqual({});
+  });
 });
 
 describe("asyncInvocationSchema", () => {

@@ -124,6 +124,28 @@ describe("KMS tools", () => {
     expect(aws.structuredContent?.consoleUrl).toBe("/kms/aws-keys");
   });
 
+  it("leaves keys pending deletion out of the list and counts them", async () => {
+    const pending = {
+      meta: { ...HMAC, KeyId: "k-gone", KeyState: "PendingDeletion" },
+      aliases: [],
+    };
+    const kms = { ...fakeKms(), listKeys: async () => [...ROWS, pending, pending] };
+    const keysOf = (items: { key: string }[]) => items.map(({ key }) => key);
+
+    const { structuredContent: active } = await run("kms_read_key", { method: "list" }, kms);
+    expect(keysOf(active?.items)).not.toContain("k-gone");
+    expect(active?.pendingDeletion).toBe(2);
+
+    const all = { method: "list", includePendingDeletion: true };
+    const { structuredContent: everyKey } = await run("kms_read_key", all, kms);
+    expect(keysOf(everyKey?.items).filter((key) => key === "k-gone")).toHaveLength(2);
+  });
+
+  it("finds a key by an alias sent without alias/", async () => {
+    const result = await run("kms_read_key", { method: "get", key: "app" });
+    expect(result.structuredContent).toMatchObject({ aliases: ["alias/app"] });
+  });
+
   it("gets a key by alias with its policy as an object, the public key only when asymmetric", async () => {
     const sent: [string, unknown][] = [];
     const symmetric = await run("kms_read_key", { method: "get", key: "alias/app" }, fakeKms(sent));

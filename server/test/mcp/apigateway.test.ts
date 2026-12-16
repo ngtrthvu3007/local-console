@@ -17,7 +17,8 @@ import {
 } from "@localconsole/core/apigateway";
 import { APP_DATA_WARNING, DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { APIGATEWAY_TOOLS } from "../../src/mcp/tools/apigateway.ts";
-import { toolKit } from "./toolKit.ts";
+import { agentText } from "../../src/mcp/wording.ts";
+import { failsWith, toolKit } from "./toolKit.ts";
 
 const { tool, namesWith, messagesOf, run } = toolKit(APIGATEWAY_TOOLS);
 
@@ -113,17 +114,15 @@ const services = (overrides: object = {}) => ({
   region: REGION,
   flociPublicUrl: PUBLIC_URL,
   flociUrl: INTERNAL_URL,
+  cognito,
   apigateway: fakeApigateway(overrides),
 });
 
-const failsWith = async (
-  result: Promise<{ isError?: boolean; content: { text: string }[] }>,
-  message: string,
-) => {
-  const failed = await result;
-
-  expect(failed.isError).toBe(true);
-  expect(failed.content[0].text).toContain(message);
+const cognito = {
+  getUserPool: async (id: string) => {
+    if (id === "nope") throw Object.assign(new Error("x"), { name: "ResourceNotFoundException" });
+    return { Id: id };
+  },
 };
 
 const read = async (input: object, overrides: object = {}) =>
@@ -638,6 +637,38 @@ describe("API Gateway write tools", () => {
     }
   });
 
+  it("asks for a missing path parameter instead of calling the API", async () => {
+    const original = globalThis.fetch;
+    const calls: string[] = [];
+    globalThis.fetch = (async (url: string) => {
+      calls.push(url);
+      return new Response("ok");
+    }) as typeof fetch;
+
+    try {
+      const testWith = (pathParams?: object) =>
+        writeRun(
+          "apigateway_test_method",
+          { api: "rest1", resource: "one", httpMethod: "GET", pathParams },
+          {
+            getResource: async () => ({
+              id: "one",
+              path: "/orders/{id}/{proxy+}",
+              resourceMethods: { GET: { httpMethod: "GET" } },
+            }),
+          },
+        );
+
+      await failsWith(testWith({ id: "1" }), "Send pathParams for: proxy.");
+      await failsWith(testWith(), "Send pathParams for: id, proxy.");
+      expect(calls).toEqual([]);
+      expect((await testWith({ id: "1", proxy: "a/b" })).isError).toBeUndefined();
+      expect(calls[0]).toContain("/orders/1/a/b");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it("sends requestMethod for an ANY method, and reports truncated only when the body is cut", async () => {
     const original = globalThis.fetch;
     const methods: (string | undefined)[] = [];
@@ -688,7 +719,7 @@ describe("API Gateway write tools", () => {
         { api: "rest1", resource: "items", httpMethod: "GET" },
         { listStages: async () => [] },
       ),
-      NO_STAGE_HINT,
+      agentText(NO_STAGE_HINT),
     );
   });
 
@@ -773,6 +804,83 @@ describe("API Gateway write tools", () => {
     );
   });
 
+  it.each([
+    [{ url: "http://x.test" }, { integration: "http", url: "http://x.test" }],
+    [{ function: "todo" }, { integration: "lambda", functionArn: FUNCTION_ARN }],
+    [{ path: "/new" }, { routeKey: "GET /new" }],
+  ])("points a route at what is sent: %j", async (change, expected) => {
+    const { seen, record } = calls();
+    const result = await writeRun(
+      "apigateway_update_route",
+      { api: "http1", route: "r1", ...change },
+      { listRoutes: async () => ROUTE_ROWS, updateRoute: record("updateRoute", { failures: [] }) },
+    );
+
+    expect(result.isError, result.content[0].text).toBeFalsy();
+    expect(seen.updateRoute[3]).toMatchObject(expected);
+  });
+
+  it.each([
+    [{ function: "todo", url: "http://x.test" }, "Send function or url, not both."],
+    [
+      { isDefault: true, path: "/x" },
+      "$default takes every request: send isDefault, or method and path.",
+    ],
+  ])("refuses %j instead of dropping a field", async (change, message) => {
+    const { seen, record } = calls();
+    await failsWith(
+      writeRun(
+        "apigateway_update_route",
+        { api: "http1", route: "r1", ...change },
+        { listRoutes: async () => ROUTE_ROWS, updateRoute: record("updateRoute") },
+      ),
+      message,
+    );
+    expect(seen).not.toHaveProperty("updateRoute");
+  });
+
+  it("refuses the fields of another API, authorizer or integration type", async () => {
+    expect(
+      messagesOf("apigateway_update_route", {
+        api: "http1",
+        route: "r1",
+        integration: "lambda",
+        url: "http://x.test",
+      }),
+    ).toEqual(["Set integration to http to use url."]);
+
+    const { seen, record } = calls();
+    await failsWith(
+      writeRun("apigateway_update_api", { api: "http1", routeSelection: "$request.body.x" }),
+      "routeSelection is for WebSocket APIs only.",
+    );
+    await failsWith(
+      writeRun("apigateway_create_route", {
+        api: "http1",
+        method: "GET",
+        path: "/x",
+        twoWay: true,
+      }),
+      "twoWay is for WebSocket APIs only.",
+    );
+    await failsWith(
+      writeRun(
+        "apigateway_create_authorizer",
+        {
+          api: "http1",
+          name: "a",
+          type: "JWT",
+          issuer: "https://i",
+          audience: ["a"],
+          function: "f",
+        },
+        { createAuthorizer: record("createAuthorizer") },
+      ),
+      "Set type to TOKEN or REQUEST to use function.",
+    );
+    expect(seen).not.toHaveProperty("createAuthorizer");
+  });
+
   it("keeps an integration the console can't edit", async () => {
     const lockedRoute = { id: "r3", key: "GET /iac", twoWay: false, integrationType: "MOCK" };
     const update = (input: object) =>
@@ -829,7 +937,7 @@ describe("API Gateway write tools", () => {
   it("describes the route tools with the reply and two-way notes", () => {
     expect(tool("apigateway_create_route").description).toContain(SELECTION_EXPRESSION_REPLIES);
     expect(tool("apigateway_update_route").description).toContain(SELECTION_EXPRESSION_REPLIES);
-    expect(tool("apigateway_update_route").description).toContain(TWO_WAY_LOCKED);
+    expect(tool("apigateway_update_route").description).toContain(agentText(TWO_WAY_LOCKED));
   });
 
   it("creates an authorizer: lists joined for the form, user pool ARN to ID, type per API", async () => {
@@ -897,7 +1005,11 @@ describe("API Gateway write tools", () => {
     );
     await failsWith(
       create({ api: "rest1", name: "mine", type: "COGNITO_USER_POOLS" }),
-      "Choose a user pool.",
+      "userPool: Choose a user pool.",
+    );
+    await failsWith(
+      create({ api: "rest1", name: "mine", type: "COGNITO_USER_POOLS", userPool: "nope" }),
+      "User pool nope not found: send its ID or ARN.",
     );
     await failsWith(create({ api: "rest1", name: "pool", function: "todo" }), "already exists.");
   });

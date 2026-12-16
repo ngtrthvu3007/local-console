@@ -14,12 +14,7 @@ import {
   UpdateEventSourceMappingCommand,
 } from "@aws-sdk/client-lambda";
 import { CloudWatchLogsClient, FilterLogEventsCommand } from "@aws-sdk/client-cloudwatch-logs";
-import {
-  DeleteQueueCommand,
-  ReceiveMessageCommand,
-  SendMessageCommand,
-  SQSClient,
-} from "@aws-sdk/client-sqs";
+import { DeleteQueueCommand, SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import {
   FUNCTION_TIMEOUT_SECONDS,
   consoleConfig,
@@ -28,6 +23,7 @@ import {
   uniqueName,
   viaConsole,
   waitFor,
+  receiveMessages,
 } from "./helpers.ts";
 
 const functionName = uniqueName("fn");
@@ -56,17 +52,6 @@ const makeQueue = async (name: string) => {
   queueUrls.push(url);
   queueArns[name] = arn;
 };
-
-const messagesIn = async (queueUrl: string) =>
-  (
-    await sqs.send(
-      new ReceiveMessageCommand({
-        QueueUrl: queueUrl,
-        WaitTimeSeconds: 1,
-        MaxNumberOfMessages: 10,
-      }),
-    )
-  ).Messages ?? [];
 
 const markerBodies = async () =>
   (
@@ -151,7 +136,7 @@ describe("asynchronous invocation", () => {
       }),
     );
     const found = await waitFor("success record", async () => {
-      const messages = await messagesIn(await queueUrlOf(resultQueueName));
+      const messages = await receiveMessages(sqs, await queueUrlOf(resultQueueName));
       return messages.length ? messages : undefined;
     });
     expect(found[0].Body).toContain("requestContext");
@@ -166,7 +151,7 @@ describe("asynchronous invocation", () => {
       }),
     );
     const found = await waitFor("failure record", async () => {
-      const messages = await messagesIn(await queueUrlOf(failureQueueName));
+      const messages = await receiveMessages(sqs, await queueUrlOf(failureQueueName));
       return messages.length ? messages : undefined;
     });
     expect(found[0].Body).toContain("boom");

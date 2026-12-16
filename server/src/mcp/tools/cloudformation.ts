@@ -7,6 +7,7 @@ import {
   DELETE_FAILED_HINT,
   DELETE_FAILED_STATUS,
   deleteFailures,
+  DEPLOY_WAIT_MAX_POLLS,
   EDIT_TEMPLATE_NOTE,
   isFailed,
   isNoUpdatesError,
@@ -16,13 +17,16 @@ import {
   NO_CHANGES_NOTICE,
   ownersOf,
   resourceHref,
+  STACK_POLL_INTERVAL_MS,
   STARTER_TEMPLATE,
   stackTemplateSchema,
+  statusGroup,
   stubbedResources,
   TLS_HINT,
 } from "@localconsole/core/cloudformation";
+import { existsUnlessMissing, MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
 import { GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
-import { pageShape, required } from "../input.ts";
+import { onlyWith, pageShape, parseForm, required } from "../input.ts";
 import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import { defineTool, DESTROYS, READ_ONLY, type ToolContext, type ToolGroup } from "../tool.ts";
 
@@ -94,7 +98,7 @@ const readStack = defineTool({
   description:
     "Reads CloudFormation stacks, also those made by cdk deploy or sam deploy. method list: stacks with status; get: outputs, the resources Floci stubbed (created nothing for them) and, when deleting failed, why; events: newest first, failuresOnly keeps failed ones (childStack names a nested stack to read next); resources: physical IDs with a console link; template: the deployed template; owner: the stack that made the resource with this physical ID (queue URL or name, function name…). Changing or deleting a stack's resource by hand leaves the stack out of step and can make its deletion fail: change the template and deploy again.",
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([
         LIST_METHOD,
         GET_METHOD,
@@ -126,7 +130,8 @@ const readStack = defineTool({
           path: ["physicalId"],
           message: `Enter physicalId for method "${method}".`,
         });
-    }),
+    })
+    .superRefine(onlyWith("method", { failuresOnly: [EVENTS_METHOD], physicalId: [OWNER_METHOD] })),
   annotations: READ_ONLY,
   handler: async ({ method, stack, failuresOnly, physicalId, limit, nextToken }, context) => {
     const { cloudformation } = context.services;
@@ -229,9 +234,19 @@ const readStack = defineTool({
   },
 });
 
+const failureLine = (failure: {
+  LogicalResourceId?: string;
+  ResourceType?: string;
+  reason?: string;
+}) =>
+  `${failure.LogicalResourceId} (${failure.ResourceType})${failure.reason ? `: ${failure.reason}` : ""}`;
+
+const DEPLOY_WAIT_SECONDS =
+  (DEPLOY_WAIT_MAX_POLLS * STACK_POLL_INTERVAL_MS) / MILLISECONDS_PER_SECOND;
+
 const deployStack = defineTool({
   name: "cloudformation_deploy_stack",
-  description: `Creates a stack, or updates it from a whole new template (YAML or JSON). Resources left out of the template are deleted. A new stack without template gets a sample SQS queue. Templates up to ${MCP_MAX_TEXT_CHARS} characters; deploy bigger apps with cdk deploy or sam deploy. Parameters can't be passed: a template whose parameters lack defaults fails. Stacks made by CDK can't be updated here. ${EDIT_TEMPLATE_NOTE} The stack may still be in progress on return: read it with cloudformation_read_stack method get until it settles, and check stubbed for types Floci doesn't create.`,
+  description: `Creates a stack, or updates it from a whole new template (YAML or JSON). Resources left out of the template are deleted. A new stack without template gets a sample SQS queue. Templates up to ${MCP_MAX_TEXT_CHARS} characters; deploy bigger apps with cdk deploy or sam deploy. Parameters can't be passed: a template whose parameters lack defaults fails. Stacks made by CDK can't be updated here. ${EDIT_TEMPLATE_NOTE} Waits up to ${DEPLOY_WAIT_SECONDS} seconds and fails with the broken resources when the stack rolls back; a status still IN_PROGRESS needs cloudformation_read_stack method get until it settles. Check stubbed there for types Floci doesn't create.`,
   inputSchema: z.strictObject({
     stack: stackName,
     template: z
@@ -256,10 +271,12 @@ const deployStack = defineTool({
       if (lock) throw new Error(lock);
     }
 
-    const values = stackTemplateSchema(editing).parse({
-      name,
-      template: template ?? STARTER_TEMPLATE,
-    });
+    const eventsBefore = editing ? await cloudformation.listEvents(name) : [];
+    const values = parseForm(
+      stackTemplateSchema(editing),
+      { name, template: template ?? STARTER_TEMPLATE },
+      { name: "stack" },
+    );
     const changed = await cloudformation.deployStack(values, editing).then(
       () => true,
       (error) => {
@@ -267,7 +284,20 @@ const deployStack = defineTool({
         throw error;
       },
     );
-    const { StackStatus } = await cloudformation.getStack(name);
+    const { StackStatus } = await cloudformation.waitForStack(name);
+    if (changed && statusGroup(StackStatus) === "error") {
+      const known = new Set(eventsBefore.map((event) => event.EventId));
+      const failures = (await cloudformation.listEvents(name)).filter(
+        (event) => !known.has(event.EventId) && isFailed(event.ResourceStatus),
+      );
+      const ended = `Stack ${name} ended ${StackStatus}.${editing ? "" : " Delete it before deploying again."}`;
+      throw new Error(
+        [
+          ended,
+          ...failures.map((event) => failureLine({ ...event, reason: event.ResourceStatusReason })),
+        ].join("\n"),
+      );
+    }
 
     return ok(
       {
@@ -282,13 +312,6 @@ const deployStack = defineTool({
   },
 });
 
-const failureLine = (failure: {
-  LogicalResourceId?: string;
-  ResourceType?: string;
-  reason?: string;
-}) =>
-  `${failure.LogicalResourceId} (${failure.ResourceType})${failure.reason ? `: ${failure.reason}` : ""}`;
-
 const deleteStack = defineTool({
   name: "cloudformation_delete_stack",
   description:
@@ -297,6 +320,8 @@ const deleteStack = defineTool({
   annotations: DESTROYS,
   handler: async ({ stack: name }, context) => {
     const { cloudformation } = context.services;
+    if (!(await existsUnlessMissing(() => cloudformation.getStack(name), isStackMissing)))
+      throw new Error(`Stack ${name} not found.`);
     try {
       await cloudformation.deleteStack(name);
     } catch (error) {

@@ -62,17 +62,12 @@ import { QUERY_ALERTS, STARTER_SCHEMA } from "@localconsole/core/appsync";
 import { ORIGIN_TYPE_LOCKED } from "@localconsole/core/cloudfront";
 import { BINARY_KEY_REASON } from "@localconsole/core/dynamodb";
 import { newTaskDefinitionText } from "@localconsole/core/ecs";
-import {
-  busNotFoundMessage,
-  DEFAULT_BUS_DELETE_MESSAGE,
-  SELF_TARGET_MESSAGE,
-} from "@localconsole/core/eventbridge";
+import { DEFAULT_BUS_DELETE_MESSAGE, SELF_TARGET_MESSAGE } from "@localconsole/core/eventbridge";
 import {
   AUTHORIZER_TYPE_LOCKED,
   authorizerTypesMessage,
   CONNECT_ONLY_AUTHORIZER,
   HAS_CHILDREN_REASON,
-  TWO_WAY_LOCKED,
 } from "@localconsole/core/apigateway";
 import { ALREADY_TRIGGERED } from "@localconsole/core/lambda";
 import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
@@ -366,7 +361,7 @@ describe("SQS lifecycle", () => {
 
     const missing = await call("sqs_read_queue", { method: "get", queue: name });
     expect(missing.isError).toBe(true);
-    expect(missing.content[0].text).toMatch(/does not exist/i);
+    expect(missing.content[0].text).toBe(`Queue ${name} not found.`);
   });
 
   it("answers created: false for a queue that exists, and keeps the old input names working", async () => {
@@ -1281,7 +1276,7 @@ describe("Lambda", () => {
     });
     expect(result).toMatchObject({ status: "succeeded" });
     expect(result.durationMs).toBeGreaterThanOrEqual(0);
-    expect(result.response).toContain("Hello from Lambda!");
+    expect(JSON.stringify(result.response)).toContain("Hello from Lambda!");
     expect(result.consoleUrl).toBe(`${CONSOLE_URL}/lambda/functions/${name}?tab=test`);
 
     const line = await waitFor("log line", async () => {
@@ -1302,7 +1297,7 @@ describe("Lambda", () => {
     expect(deployed.deployed).toEqual(["index.mjs"]);
     await waitFor("new code", async () => {
       const { response } = await data("lambda_invoke_function", { function: name, payload: "{}" });
-      return response.includes("v2") ? true : undefined;
+      return JSON.stringify(response).includes("v2") ? true : undefined;
     });
 
     const missing = await call("lambda_deploy_code", {
@@ -1512,7 +1507,7 @@ describe("SNS topics and SMS", () => {
     await sns("sns_delete_topic", { topic });
     const missing = await call("sns_delete_topic", { topic }, ALL_SERVICES);
     expect(missing.isError).toBe(true);
-    expect(missing.content[0].text).toMatch(/does not exist/i);
+    expect(missing.content[0].text).toBe(`Topic ${topic} not found.`);
   });
 });
 
@@ -1579,22 +1574,21 @@ describe("SNS fan-out", () => {
 
   it("refuses the targets AWS refuses and warns about localhost", async () => {
     await sns("sns_create_topic", { topic: fifoTopic, type: "fifo" });
-    const toLambda = await call(
+    const toUrl = await call(
       "sns_create_subscription",
-      {
-        topic: fifoTopic,
-        protocol: "lambda",
-        function: `arn:aws:lambda:${region}:${ACCOUNT_ID}:function:none`,
-      },
+      { topic: fifoTopic, protocol: "http", url: "http://example.com/sns" },
       ALL_SERVICES,
     );
-    expect(toLambda.content[0].text).toBe(FIFO_TOPIC_SQS_ONLY);
+    expect(toUrl.content[0].text).toBe(FIFO_TOPIC_SQS_ONLY);
 
+    const fifoQueue = `${uniqueName("mcp")}.fifo`;
+    await data("sqs_create_queue", { queue: fifoQueue, type: "fifo" });
     const toFifoQueue = await call(
       "sns_create_subscription",
-      { topic, queue: `arn:aws:sqs:${region}:${ACCOUNT_ID}:none.fifo` },
+      { topic, queue: fifoQueue },
       ALL_SERVICES,
     );
+    await data("sqs_delete_queue", { queues: [fifoQueue] });
     expect(toFifoQueue.content[0].text).toBe(FIFO_QUEUE_NEEDS_FIFO_TOPIC);
 
     const local = await sns("sns_create_subscription", {
@@ -1946,7 +1940,7 @@ describe("DynamoDB item tools", () => {
     });
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe("Item 2: Same key as item 1.");
+    expect(result.content[0].text).toBe("Item 2: Same key as item 1. Nothing was written.");
     expect(await countItems()).toBe(putCount + importCount);
     expect((await getItem({ userId: "x", createdAt: 1 })).content[0].text).toBe("Item not found.");
   });
@@ -3035,8 +3029,15 @@ describe("CloudFormation", () => {
   it("keeps the failed events of a stack whose template is wrong", async () => {
     const bad =
       "Resources:\n  Q:\n    Type: AWS::SQS::Queue\n    Properties:\n      QueueName: notfifo\n      FifoQueue: true\n";
-    await cfn("cloudformation_deploy_stack", { stack: broken, template: bad });
-    await settled(broken);
+    const deployed = await call(
+      "cloudformation_deploy_stack",
+      { stack: broken, template: bad },
+      CFN_QUERY,
+    );
+    expect(deployed.isError).toBe(true);
+    expect(deployed.content[0].text).toMatch(
+      /^Stack .+ ended ROLLBACK_COMPLETE\. Delete it before deploying again\.\nQ \(AWS::SQS::Queue\): .*\.fifo/,
+    );
     const { items } = await cfn("cloudformation_read_stack", {
       method: "events",
       stack: broken,
@@ -3399,7 +3400,7 @@ describe("EventBridge", () => {
       detailType: "OrderCreated",
     });
     expect(missing.isError).toBe(true);
-    expect(missing.content[0].text).toBe(busNotFoundMessage(missingBus));
+    expect(missing.content[0].text).toBe(`Event bus ${missingBus} not found.`);
 
     const own = await failing("eventbridge_add_target", {
       bus,
@@ -4090,7 +4091,7 @@ describe("API Gateway", () => {
       twoWay: false,
     });
     expect(stuck.isError).toBe(true);
-    expect(stuck.content[0].text).toContain(TWO_WAY_LOCKED);
+    expect(stuck.content[0].text).toContain("Floci keeps replying once twoWay is on.");
 
     const authorizer = await apigw("apigateway_create_authorizer", {
       api,
@@ -4244,9 +4245,12 @@ describe("ElastiCache", () => {
   });
 
   it("deletes keys, then flushes the database", async () => {
-    expect(await cache("elasticache_delete_key", { keys: ["user:1", "nope"] })).toMatchObject({
-      count: 1,
-    });
+    const deleted = await call(
+      "elasticache_delete_key",
+      { cluster, keys: ["user:1", "nope"] },
+      ELASTICACHE_QUERY,
+    );
+    expect(deleted.structuredContent).toMatchObject({ count: 1, failures: ["nope: not found"] });
     await cache("elasticache_flush_database");
     const left = await cache("elasticache_read_key", { method: "list" });
     expect(left.items).toEqual([]);
@@ -4786,5 +4790,165 @@ describe("Amazon MQ", () => {
       (await call("mq_read_broker", { method: "get", broker: name }, MQ_QUERY)).content[0].text,
     ).toBe(`Broker ${name} not found.`);
     await call("logs_delete_log_group", { groups: [logGroup] }, MQ_QUERY);
+  });
+});
+
+describe("an answer matches what is in Floci", () => {
+  const name = uniqueName("mcp-true");
+  const all = (tool: string, args: object = {}) => data(tool, args, ALL_SERVICES);
+  const failing = async (tool: string, args: object = {}) => {
+    const result = await call(tool, args, ALL_SERVICES);
+    expect(result.isError, JSON.stringify(result.structuredContent)).toBe(true);
+    return result.structuredContent ?? result.content[0].text;
+  };
+
+  afterAll(async () => {
+    await call("sqs_delete_queue", { queues: [name, `${name}-dlq`] });
+    await call("dynamodb_delete_table", { table: name });
+    await call("eventbridge_delete_rule", { rules: [name] }, ALL_SERVICES);
+    await call("s3_empty_bucket", { bucket: name });
+    await call("s3_delete_bucket", { bucket: name });
+  });
+
+  it("refuses a field it doesn't know instead of creating something else", async () => {
+    expect(await failing("logs_create_log_group", { group: name, retentionInDays: 7 })).toContain(
+      'Unrecognized key: "retentionInDays"',
+    );
+    expect(await failing("logs_read_log_group", { method: "get", group: name })).toContain(
+      "not found",
+    );
+  });
+
+  it("moves failed messages to a dead-letter queue set by name", async () => {
+    await all("sqs_create_queue", { queue: name });
+    await all("sqs_create_queue", { queue: `${name}-dlq` });
+    await all("sqs_update_queue", {
+      queue: name,
+      settings: { visibilityTimeout: 0 },
+      deadLetter: { deadLetterTargetArn: `${name}-dlq`, maxReceiveCount: 1 },
+    });
+    await all("sqs_send_message", { queue: name, body: "poison" });
+
+    const [moved] = await waitFor("message in the dead-letter queue", async () => {
+      await all("sqs_poll_message", { queue: name });
+      const { items } = await all("sqs_peek_message", { queue: `${name}-dlq` });
+      return items.length ? items : undefined;
+    });
+    expect(moved.body).toBe("poison");
+
+    const typo = { deadLetterTargetArn: `${name}-typo` };
+    expect(await failing("sqs_update_queue", { queue: name, deadLetter: typo })).toBe(
+      `Queue ${name}-typo not found.`,
+    );
+  });
+
+  it("never falls back to a queue of the same name in another region", async () => {
+    const elsewhere = `arn:aws:sqs:${region === "eu-west-3" ? "eu-west-1" : "eu-west-3"}:${ACCOUNT_ID}:${name}`;
+
+    expect(await failing("sqs_delete_queue", { queues: [elsewhere] })).toMatchObject({
+      count: 0,
+      failures: [`${elsewhere}: Queue ${elsewhere} not found.`],
+    });
+    expect(await all("sqs_read_queue", { method: "get", queue: name })).toMatchObject({ name });
+  });
+
+  it("deletes the queues that exist and names the others", async () => {
+    expect(
+      await failing("sqs_delete_queue", { queues: [`${name}-typo`, `${name}-dlq`] }),
+    ).toMatchObject({ count: 1, failures: [`${name}-typo: Queue ${name}-typo not found.`] });
+  });
+
+  it("imports nothing when one item doesn't fit an index", async () => {
+    await all("dynamodb_create_table", {
+      table: name,
+      partitionKey: { name: "id", type: "S" },
+      indexes: [
+        {
+          name: "byStatus",
+          partitionKey: { name: "status", type: "S" },
+          sortKey: { name: "", type: "S" },
+        },
+      ],
+    });
+    const items = Array.from({ length: 30 }, (_, index) => ({
+      id: `o${index + 1}`,
+      status: index === 28 ? 5 : "open",
+    }));
+
+    expect(await failing("dynamodb_import_item", { table: name, items })).toBe(
+      'Item 29: The partition key "status" of index byStatus must be a String. Nothing was written.',
+    );
+    expect((await all("dynamodb_read_item", { method: "scan", table: name })).items).toEqual([]);
+    expect(
+      await failing("dynamodb_delete_item", { table: name, items: [{ id: "none" }] }),
+    ).toMatchObject({ count: 0, failures: ["id = none: Item not found."] });
+  });
+
+  it("refuses a target that isn't there and doesn't count what it didn't remove", async () => {
+    await all("eventbridge_put_rule", { rule: name, scheduleExpression: "rate(1 day)" });
+    const topicArn = `arn:aws:sns:${region}:${ACCOUNT_ID}:${name}`;
+
+    expect(
+      await failing("eventbridge_add_target", { rule: name, kind: "sqs", target: topicArn }),
+    ).toBe(`Queue ${topicArn} not found.`);
+    expect(await failing("eventbridge_remove_target", { rule: name, ids: ["none"] })).toMatchObject(
+      { count: 0, failures: [`none: Target none not found on rule ${name}.`] },
+    );
+    expect(await failing("eventbridge_delete_bus", { buses: [name] })).toMatchObject({ count: 0 });
+    expect(await failing("ses_delete_email", { id: name })).toBe(`Email ${name} not found.`);
+    expect(await failing("cloudformation_delete_stack", { stack: name })).toBe(
+      `Stack ${name} not found.`,
+    );
+  });
+
+  it("refuses an authorizer on a user pool that isn't there", async () => {
+    const { api } = await all("apigateway_create_api", { name, type: "REST" });
+    const userPool = `${region}_nopool`;
+    const refused = await failing("apigateway_create_authorizer", {
+      api,
+      name: "pool",
+      type: "COGNITO_USER_POOLS",
+      userPool,
+    });
+    await all("apigateway_delete_api", { api });
+
+    expect(refused).toBe(`User pool ${userPool} not found: send its ID or ARN.`);
+  });
+
+  it("keeps a field of the AppSync schema while a resolver uses it", async () => {
+    const { api } = await all("appsync_create_api", { name });
+    try {
+      const schema = "type Query { a: String }\ntype Mutation { b: String }";
+      await all("appsync_update_schema", { api, schema });
+      await all("appsync_put_data_source", { api, dataSource: "none", type: "NONE" });
+      await all("appsync_put_resolver", {
+        api,
+        typeName: "Mutation",
+        fieldName: "b",
+        dataSource: "none",
+      });
+
+      const smaller = { api, schema: "type Query { a: String }" };
+      expect(await failing("appsync_update_schema", smaller)).toContain("Mutation.b");
+      await all("appsync_delete_resolver", { api, typeName: "Mutation", fieldName: "b" });
+      await all("appsync_update_schema", smaller);
+    } finally {
+      await all("appsync_delete_api", { api });
+    }
+  });
+
+  it("says whether the bucket, the object or the version is missing", async () => {
+    await all("s3_create_bucket", { bucket: name });
+    await all("s3_update_bucket", { bucket: name, versioning: { status: "Enabled" } });
+    await all("s3_put_object", { bucket: name, key: "a.txt", contentBase64: "aGk=" });
+    const read = (args: object) =>
+      failing("s3_get_object", { bucket: name, key: "a.txt", ...args });
+
+    expect(await read({ bucket: `${name}-typo` })).toBe(`Bucket ${name}-typo not found.`);
+    expect(await read({ key: "b.txt" })).toBe(`Object b.txt doesn't exist in bucket ${name}.`);
+    for (const versionId of ["bad", crypto.randomUUID()])
+      expect(await read({ versionId })).toBe(
+        `Version ${versionId} of object a.txt not found in bucket ${name}.`,
+      );
   });
 });

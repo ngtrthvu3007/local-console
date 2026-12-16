@@ -12,7 +12,7 @@ import {
   NUMBER_TEXT_PATTERN,
   type ItemFormat,
 } from "./constants.ts";
-import { keyAttributesOf, type IndexKeys, type KeyAttribute } from "./keys.ts";
+import { keyAttributesOf, type IndexKeys, type KeyAttribute, type NamedIndexKeys } from "./keys.ts";
 
 export type Item = Record<string, AttributeValue>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
@@ -195,19 +195,34 @@ const keyRoles = (keys: IndexKeys) =>
     keys.sortKey && { role: "sort key", attribute: keys.sortKey },
   ].filter((entry) => entry !== undefined);
 
+/** DynamoDB also rejects an empty string or binary as a key. */
+function keyValueError(value: AttributeValue, { type }: KeyAttribute, label: string) {
+  if (!KEY_TYPE_CHECKS[type](value)) return `The ${label} must be a ${KEY_TYPES[type]}.`;
+  if (value.S === "" || value.B?.length === 0) return `The ${label} can't be empty.`;
+  return undefined;
+}
+
 export function keyError(item: Item, keys: IndexKeys): string | undefined {
   for (const { role, attribute } of keyRoles(keys)) {
     const value = item[attribute.name];
     if (!value) return `Missing ${role} "${attribute.name}".`;
 
-    if (!KEY_TYPE_CHECKS[attribute.type](value)) {
-      return `The ${role} "${attribute.name}" must be a ${KEY_TYPES[attribute.type]}.`;
-    }
-
-    // DynamoDB rejects an empty string or empty binary as a key
-    if (value.S === "" || value.B?.length === 0)
-      return `The ${role} "${attribute.name}" can't be empty.`;
+    const error = keyValueError(value, attribute, `${role} "${attribute.name}"`);
+    if (error) return error;
   }
+
+  return undefined;
+}
+
+/** Unlike the table's keys, an item may lack an index key: it is then left out of that index. */
+function indexKeyError(item: Item, indexes: readonly NamedIndexKeys[]): string | undefined {
+  for (const { name, keys } of indexes)
+    for (const { role, attribute } of keyRoles(keys)) {
+      const value = item[attribute.name];
+      const label = `${role} "${attribute.name}" of index ${name}`;
+      const error = value && keyValueError(value, attribute, label);
+      if (error) return error;
+    }
 
   return undefined;
 }
@@ -223,7 +238,12 @@ export const keyChanged = (original: Item, next: Item, keys: IndexKeys) =>
 
 // ---------- File import ----------
 
-export function parseImportText(text: string, format: ItemFormat, keys: IndexKeys): Item[] {
+export function parseImportText(
+  text: string,
+  format: ItemFormat,
+  keys: IndexKeys,
+  indexes: readonly NamedIndexKeys[] = [],
+): Item[] {
   const raw = parseJson(text, format);
   if (!Array.isArray(raw)) throw new Error("The file must contain a JSON array of items.");
   const positionById = new Map<string, number>();
@@ -233,7 +253,7 @@ export function parseImportText(text: string, format: ItemFormat, keys: IndexKey
 
     try {
       const item = toItem(entry, format);
-      const error = keyError(item, keys);
+      const error = keyError(item, keys) ?? indexKeyError(item, indexes);
       if (error) throw new Error(error);
       const id = itemId(item, keys);
       const firstPosition = positionById.get(id);

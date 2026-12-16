@@ -363,6 +363,26 @@ describe("scheduleFormValues and toSaveScheduleInput", () => {
     expect(input.Target).toBe(existing.Target);
   });
 
+  it("keeps a task definition without a revision", () => {
+    const TaskDefinitionArn = "arn:aws:ecs:us-east-1:0:task-definition/web";
+    const latest: Schedule = {
+      ...existing,
+      Target: {
+        ...existing.Target!,
+        EcsParameters: { ...existing.Target!.EcsParameters!, TaskDefinitionArn },
+      },
+    };
+    const save = (change: object) =>
+      toSaveScheduleInput(
+        parse({ ...scheduleFormValues("ops", latest), ...change }),
+        latest,
+        options,
+      ).Target?.EcsParameters?.TaskDefinitionArn;
+
+    expect(save({ description: "new" })).toBe(TaskDefinitionArn);
+    expect(save({ taskRevision: "4" })).toMatch(/task-definition\/web:4$/);
+  });
+
   it("keeps the old time zone for rate and deletes after an at run", () => {
     const rate = { ...scheduleFormValues("ops", existing), kind: "rate" as const, rateValue: "5" };
     expect(

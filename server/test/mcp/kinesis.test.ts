@@ -276,11 +276,19 @@ describe("Kinesis tools", () => {
 
     const result = await run(
       "kinesis_put_record",
-      { stream: "clicks", partitionKey: "user-1", data: '{"n":1}' },
+      { stream: "clicks", partitionKey: "user-1", data: { n: 1 } },
+      { kinesis },
+    );
+    await run(
+      "kinesis_put_record",
+      { stream: "clicks", partitionKey: "user-1", data: "plain text" },
       { kinesis },
     );
 
-    expect(sent).toEqual([["clicks", { partitionKey: "user-1", data: '{"n":1}' }]]);
+    expect(sent).toEqual([
+      ["clicks", { partitionKey: "user-1", data: '{"n":1}' }],
+      ["clicks", { partitionKey: "user-1", data: "plain text" }],
+    ]);
     expect(result.structuredContent).toEqual({
       shardId: FIRST_SHARD,
       sequenceNumber: "49",
@@ -353,7 +361,7 @@ describe("Kinesis tools", () => {
         checked.push(...streams);
         return ["clicks"];
       },
-      deleteStreams: async () => ({ count: 1, failures: ["nope: Stream nope not found"] }),
+      deleteStreams: async (names: string[]) => ({ count: names.length, failures: [] }),
     });
 
     const result = await run("kinesis_delete_stream", { streams: ["clicks", "nope"] }, { kinesis });
@@ -362,7 +370,8 @@ describe("Kinesis tools", () => {
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toEqual({
       count: 1,
-      failures: ["nope: Stream nope not found"],
+      failures: ["nope: Stream nope not found."],
+      note: "The others are done.",
       streamsWithTriggers: ["clicks"],
       consoleUrl: "/kinesis/streams",
     });

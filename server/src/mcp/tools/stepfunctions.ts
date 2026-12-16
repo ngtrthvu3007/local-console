@@ -13,7 +13,7 @@ import {
   type StepRow,
 } from "@localconsole/core/stepfunctions";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
-import { pageShape, required, requiredUnlessList } from "../input.ts";
+import { onlyWith, pageShape, parseForm, required, requiredUnlessList } from "../input.ts";
 import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -91,7 +91,7 @@ const readStateMachine = defineTool({
   description:
     "Reads Step Functions state machines. method list: every one with its type; get: one with its definition (Amazon States Language).",
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
       stateMachine: machineName.optional().describe("State machine name. Required for get."),
       ...pageShape,
@@ -122,7 +122,7 @@ const readExecution = defineTool({
   name: "stepfunctions_read_execution",
   description: `Reads Step Functions executions. method list: executions of a state machine (status filters), newest first; get: status, times, input, output, error; steps: its steps, parents before children (parentId links a child to its Map or Parallel row; no payloads); step: input, output and parameters of one row of steps. ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum(EXECUTION_METHODS),
       stateMachine: machineName.optional().describe("State machine name. Required for list."),
       status: executionStatus.optional(),
@@ -145,17 +145,19 @@ const readExecution = defineTool({
       if (values.method === LIST_METHOD && !values.stateMachine) needs("stateMachine");
       if (EXECUTION_METHODS_BY_ARN.includes(values.method) && !values.execution) needs("execution");
       if (values.method === STEP_METHOD && !values.stepId) needs("stepId");
-    }),
+    })
+    .superRefine(onlyWith("method", { status: [LIST_METHOD], stepId: [STEP_METHOD] })),
   annotations: READ_ONLY,
   handler: async (
     { method, stateMachine, status, execution: arn, stepId, limit, nextToken },
     context,
   ) => {
-    const { stepfunctions, region } = context.services;
+    const { stepfunctions } = context.services;
     if (method === LIST_METHOD) {
       const name = required(stateMachine, "stateMachine");
+      const { arn: machineArn } = await stepfunctions.getStateMachine(name);
       const { items, ...rest } = page(
-        await stepfunctions.listExecutions(stateMachineArn(region, name), status ?? ""),
+        await stepfunctions.listExecutions(machineArn, status ?? ""),
         limit,
         nextToken,
       );
@@ -243,7 +245,7 @@ const startExecution = defineTool({
   name: "stepfunctions_start_execution",
   description: `Starts an execution of a state machine and returns its ARN; read it to follow the run. fromExecution (an execution ARN) starts again on that execution's state machine with the same input; send neither input nor stateMachine then. Floci cuts Wait and Retry at 30 s (FLOCI_SERVICES_STEPFUNCTIONS_MAX_WAIT_SECONDS). ${AWS_SDK_TASKS_NOTE}`,
   inputSchema: z
-    .object({
+    .strictObject({
       stateMachine: machineName
         .optional()
         .describe("State machine name. Required without fromExecution."),
@@ -268,10 +270,14 @@ const startExecution = defineTool({
     const machine = fromExecution
       ? stateMachineOfExecutionArn(fromExecution)
       : required(stateMachine, "stateMachine");
-    const values = startExecutionSchema.parse({
-      name,
-      input: source ? rerunInputOf(source) : (input ?? DEFAULT_EXECUTION_INPUT),
-    });
+    const values = parseForm(
+      startExecutionSchema,
+      {
+        name,
+        input: source ? rerunInputOf(source) : (input ?? DEFAULT_EXECUTION_INPUT),
+      },
+      { name: "execution" },
+    );
     const arn = await stepfunctions.startExecution(stateMachineArn(region, machine), values);
 
     return ok({ execution: arn, stateMachine: machine }, executionUrl(context, arn));
@@ -282,7 +288,7 @@ const stopExecution = defineTool({
   name: "stepfunctions_stop_execution",
   description:
     "Stops a running execution (status ABORTED, can't run on). One that is not running is refused.",
-  inputSchema: z.object({ execution: executionRef }),
+  inputSchema: z.strictObject({ execution: executionRef }),
   annotations: DESTROYS,
   handler: async ({ execution: arn }, context) => {
     const { stepfunctions } = context.services;

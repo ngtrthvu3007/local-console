@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   asFolderKey,
   BUCKET_TABS,
+  bucketArn,
   type BucketTab,
   bucketPolicySchema,
   bucketTagsSchema,
@@ -46,25 +47,47 @@ import {
   withoutTrailingDelimiter,
   withRuleId,
 } from "@localconsole/core/s3";
-import { errorMessage, isNotFoundError } from "@localconsole/core/shared";
+import {
+  errorMessage,
+  existsUnlessMissing,
+  isBadRequestError,
+  isNotFoundError,
+  runEach,
+} from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_FILE_BYTES } from "../constants.ts";
 import {
   formInput,
+  onlyWith,
   pageShape,
+  parseForm,
   renamedFormInput,
   required,
   requiredUnlessList,
-  toArn,
+  rowsOf,
   withoutEmpty,
 } from "../input.ts";
+import { checkKmsKey, toArn } from "../references.ts";
 import { bulkResult, ok, page, tooLargeForMcp, truncateText } from "../result.ts";
-import { CREATES, defineTool, DESTROYS, READ_ONLY, type ToolGroup } from "../tool.ts";
+import {
+  CREATES,
+  defineTool,
+  DESTROYS,
+  READ_ONLY,
+  type ToolContext,
+  type ToolGroup,
+} from "../tool.ts";
 
 const ACCESS_DENIED_ERROR = "AccessDenied";
 const FILE_LABEL = "File";
 
-const bucketName = z.string().trim().min(1, "Enter a bucket name.");
+const bucketRef = z
+  .string()
+  .trim()
+  .transform((ref) => ref.replace(bucketArn(""), ""));
+const bucketName = bucketRef
+  .pipe(z.string().min(1, "Enter a bucket name."))
+  .describe("Bucket name or ARN.");
 const objectKey = z.string().min(1, "Enter an object key.").describe("Full object key.");
 
 const parsePolicy = (policy: string | null): unknown =>
@@ -102,33 +125,27 @@ const versionSummary = (entry: VersionEntry) =>
 interface ObjectLocation {
   bucket: string;
   key: string;
+  versionId?: string;
 }
 
+/** S3 answers 404 for a missing bucket, object or version alike, and 400 for a malformed version. */
 async function whenObjectExists<T>(
-  { bucket, key }: ObjectLocation,
+  { services: { s3 } }: ToolContext,
+  { bucket, key, versionId }: ObjectLocation,
   request: () => Promise<T>,
 ): Promise<T> {
   try {
     return await request();
   } catch (error) {
-    if (isNotFoundError(error)) throw new Error(`Object ${key} doesn't exist in bucket ${bucket}.`);
-    throw error;
+    const isBadVersion = versionId !== undefined && isBadRequestError(error);
+    if (!isNotFoundError(error) && !isBadVersion) throw error;
+    if (!(await existsUnlessMissing(() => s3.headBucket(bucket))))
+      throw new Error(`Bucket ${bucket} not found.`);
+    if (versionId !== undefined)
+      throw new Error(`Version ${versionId} of object ${key} not found in bucket ${bucket}.`);
+    throw new Error(`Object ${key} doesn't exist in bucket ${bucket}.`);
   }
 }
-
-const kmsKeyNeedsSseKms =
-  (sseKms: string) =>
-  (
-    { encryption, kmsKeyId }: { encryption: string; kmsKeyId: string },
-    context: z.RefinementCtx,
-  ) => {
-    if (kmsKeyId && encryption !== sseKms)
-      context.addIssue({
-        code: "custom",
-        path: ["kmsKeyId"],
-        message: `Set encryption to ${sseKms} to use kmsKeyId.`,
-      });
-  };
 
 interface Paging {
   limit?: number;
@@ -210,9 +227,9 @@ const readBucket = defineTool({
   description:
     "Reads S3 buckets. method list: every bucket; get: region, default encryption, versioning, tags; totals: object count and bytes; policy; cors; lifecycle: rules; notifications: event rules (id = rule name, or ARN when unnamed) and whether EventBridge is on; multipart: incomplete uploads.",
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum(BUCKET_METHODS),
-      bucket: z.string().trim().optional().describe("Bucket name. Required unless method is list."),
+      bucket: bucketRef.optional().describe("Bucket name or ARN. Required unless method is list."),
       ...pageShape,
     })
     .superRefine(requiredUnlessList("bucket")),
@@ -238,7 +255,7 @@ const readObject = defineTool({
   name: "s3_read_object",
   description: `Reads S3 objects. method list: folders and objects under prefix whose name starts with search (showVersions adds versions and delete markers), up to ${MAX_KEYS_PER_PAGE} entries; truncated: true means narrow with prefix or search. get: metadata and tags of one object; history: every version and delete marker of one key, newest first. Content: s3_get_object. ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD, "history"]),
       bucket: bucketName,
       key: z.string().optional().describe("Full object key. Required unless method is list."),
@@ -247,7 +264,14 @@ const readObject = defineTool({
       showVersions: z.boolean().default(false),
       ...pageShape,
     })
-    .superRefine(requiredUnlessList("key")),
+    .superRefine(requiredUnlessList("key"))
+    .superRefine(
+      onlyWith("method", {
+        prefix: [LIST_METHOD],
+        search: [LIST_METHOD],
+        showVersions: [LIST_METHOD],
+      }),
+    ),
   annotations: READ_ONLY,
   handler: async (
     { method, bucket, key, prefix, search, showVersions, limit, nextToken },
@@ -270,13 +294,19 @@ const readObject = defineTool({
     const location = { bucket, key: required(key, "key") };
     const objectUrl = context.consoleUrl(s3Routes.object(bucket, location.key));
     if (method === GET_METHOD) {
-      const [{ $metadata: _metadata, ...head }, tags] = await whenObjectExists(location, () =>
-        Promise.all([s3.headObject(bucket, location.key), s3.getObjectTags(bucket, location.key)]),
+      const [{ $metadata: _metadata, ...head }, tags] = await whenObjectExists(
+        context,
+        location,
+        () =>
+          Promise.all([
+            s3.headObject(bucket, location.key),
+            s3.getObjectTags(bucket, location.key),
+          ]),
       );
       return ok(objectSummary(location.key, head, tags), objectUrl);
     }
 
-    const history = await whenObjectExists(location, () =>
+    const history = await whenObjectExists(context, location, () =>
       s3.getObjectHistory(bucket, location.key),
     );
     const { items, ...rest } = page(history, limit, nextToken);
@@ -288,7 +318,7 @@ const readObject = defineTool({
 const getObject = defineTool({
   name: "s3_get_object",
   description: `Reads the content of an S3 object. Text and JSON come back as text (truncated: true when cut); other files as base64, up to ${MCP_MAX_FILE_BYTES} bytes; a bigger file is refused with a console link. ${APP_DATA_WARNING}`,
-  inputSchema: z.object({
+  inputSchema: z.strictObject({
     bucket: bucketName,
     key: objectKey,
     versionId: z.string().min(1).optional().describe("Version to read. Omit for the latest."),
@@ -298,7 +328,7 @@ const getObject = defineTool({
     const { s3 } = context.services;
     const objectUrl = context.consoleUrl(s3Routes.object(bucket, key));
 
-    return whenObjectExists({ bucket, key }, async () => {
+    return whenObjectExists(context, { bucket, key, versionId }, async () => {
       const head = await s3.headObject(bucket, key, versionId);
       const size = head.ContentLength ?? 0;
       const file = { key, contentType: head.ContentType, size };
@@ -336,7 +366,7 @@ const presignObject = defineTool({
   handler: async ({ bucket, key, method, expiresIn }, context) => {
     const { s3 } = context.services;
     if (method === DOWNLOAD_METHOD)
-      await whenObjectExists({ bucket, key }, () => s3.headObject(bucket, key));
+      await whenObjectExists(context, { bucket, key }, () => s3.headObject(bucket, key));
 
     const url = await s3.presign({ bucket, key, method, expiresIn });
     return ok({ url, method, expiresIn }, context.consoleUrl(s3Routes.object(bucket, key)));
@@ -345,21 +375,22 @@ const presignObject = defineTool({
 
 const putObject = defineTool({
   name: "s3_put_object",
-  description: `Uploads a file to S3; a same-key object is replaced. Set contentType for web files; without it S3 stores binary/octet-stream. contentBase64 is up to ${MCP_MAX_FILE_BYTES} bytes before encoding; a bigger file is refused with a console link. encryption sse-kms uses kmsKeyId (empty = aws/s3).`,
-  inputSchema: formInput(uploadEncryptionSchema.strict(), UPLOAD_ENCRYPTION_DEFAULTS, {
+  description: `Uploads a file to S3; a same-key object is replaced. Set contentType for web files; without it Floci stores application/octet-stream. contentBase64 is up to ${MCP_MAX_FILE_BYTES} bytes before encoding; a bigger file is refused with a console link. encryption sse-kms uses kmsKeyId (empty = aws/s3).`,
+  inputSchema: formInput(uploadEncryptionSchema, UPLOAD_ENCRYPTION_DEFAULTS, {
     bucket: bucketName,
     key: objectKey,
     contentBase64: z.base64(),
     contentType: metadataSchema.shape.contentType
       .optional()
       .describe("Content-Type, e.g. application/json."),
-  }).superRefine(kmsKeyNeedsSseKms(UPLOAD_ENCRYPTION.sseKms)),
+  }).superRefine(onlyWith("encryption", { kmsKeyId: [UPLOAD_ENCRYPTION.sseKms] })),
   annotations: DESTROYS,
   handler: async ({ bucket, key, contentBase64, contentType, encryption, kmsKeyId }, context) => {
     const body = Uint8Array.fromBase64(contentBase64);
     if (body.byteLength > MCP_MAX_FILE_BYTES)
       throw tooLargeForMcp(FILE_LABEL, context.consoleUrl(s3Routes.upload(bucket)));
 
+    await checkKmsKey(context.services, kmsKeyId);
     const { VersionId, ETag } = await context.services.s3.putObject(bucket, {
       key,
       body,
@@ -377,7 +408,7 @@ const createFolder = defineTool({
   name: "s3_create_folder",
   description: `Creates an empty folder marker in an S3 bucket. prefix is the parent folder (ending with ${PATH_DELIMITER}); folder can't contain ${PATH_DELIMITER}.`,
   inputSchema: renamedFormInput(
-    createFolderSchema.strict(),
+    createFolderSchema,
     {},
     {
       bucket: bucketName,
@@ -396,7 +427,7 @@ const createFolder = defineTool({
 
 const deleteObject = defineTool({
   name: "s3_delete_object",
-  description: `Deletes S3 objects. A key ending in ${PATH_DELIMITER} is a folder: everything under it goes. With versionId, only that version or delete marker; without it, a versioned bucket keeps old versions behind a delete marker.`,
+  description: `Deletes S3 objects. A key ending in ${PATH_DELIMITER} is a folder: everything under it goes. With versionId, only that version or delete marker; without it, a versioned bucket keeps old versions behind a delete marker. A key that doesn't exist still counts, as in S3.`,
   inputSchema: z.strictObject({
     bucket: bucketName,
     objects: z
@@ -425,8 +456,26 @@ const deleteObject = defineTool({
 
 const RENAME_WITH_DESTINATION_MESSAGE =
   "newName renames in place: leave destinationBucket, destinationFolder and move out.";
+const folderOf = (key: string) => {
+  const name = withoutTrailingDelimiter(key);
+  return name.slice(0, name.lastIndexOf(PATH_DELIMITER) + 1);
+};
+
 const RENAME_NOT_DIRECT_CHILD_MESSAGE =
   "newName renames one item directly under prefix: set prefix to the folder that contains the key.";
+
+/** A rename is a copy, and a copy replaces the file or merges into the folder that has the name. */
+async function refuseTakenName(
+  { services }: ToolContext,
+  bucket: string,
+  prefix: string,
+  name: string,
+) {
+  const { rows } = await services.s3.listObjectRows({ bucket, prefix, search: name });
+  const taken = rows.find(({ key }) => withoutTrailingDelimiter(key) === `${prefix}${name}`);
+  if (taken)
+    throw new Error(`${taken.key} already exists: delete it first, or send another newName.`);
+}
 
 const transferObject = defineTool({
   name: "s3_transfer_object",
@@ -435,8 +484,10 @@ const transferObject = defineTool({
     bucket: bucketName,
     prefix: z
       .string()
-      .default("")
-      .describe("Folder the keys are under, ending with /. Empty = root."),
+      .optional()
+      .describe(
+        "Folder the keys are under, ending with /. Default: root; with newName, the key's folder.",
+      ),
     keys: z.array(objectKey).min(1),
     destinationBucket: bucketName
       .optional()
@@ -447,9 +498,10 @@ const transferObject = defineTool({
   }),
   annotations: DESTROYS,
   handler: async (
-    { bucket, prefix: givenPrefix, keys, destinationBucket, destinationFolder, move, newName },
+    { bucket, prefix: sentPrefix, keys, destinationBucket, destinationFolder, move, newName },
     context,
   ) => {
+    const givenPrefix = sentPrefix ?? (newName === undefined ? "" : folderOf(keys[0]));
     const prefix = givenPrefix && asFolderKey(givenPrefix);
     const outsidePrefix = keys.find((key) => !key.startsWith(prefix));
     if (outsidePrefix !== undefined)
@@ -470,6 +522,7 @@ const transferObject = defineTool({
       if (!currentName || currentName.includes(PATH_DELIMITER))
         throw new Error(RENAME_NOT_DIRECT_CHILD_MESSAGE);
       renamedTo = renameSchema(currentName).parse({ newName }).newName;
+      await refuseTakenName(context, bucket, prefix, renamedTo);
     } else {
       const form = transferSchema(bucket, prefix).parse({
         destinationBucket: destinationBucket ?? "",
@@ -497,6 +550,8 @@ const transferObject = defineTool({
   },
 });
 
+const metadataEntries = metadataSchema.shape.entries;
+
 const updateObject = defineTool({
   name: "s3_update_object",
   description:
@@ -511,9 +566,15 @@ const updateObject = defineTool({
         .describe(
           "Content-Type, e.g. application/json. An empty string sends no Content-Type, like clearing the field in the console; S3 then sets binary/octet-stream.",
         ),
-      metadata: metadataSchema.shape.entries
+      metadata: z
+        .union([
+          metadataEntries,
+          z.record(z.string(), z.string()).transform(rowsOf).pipe(metadataEntries),
+        ])
         .optional()
-        .describe("All user-defined metadata of the object. [] removes it all."),
+        .describe(
+          'All user-defined metadata of the object, as rows or as s3_read_object returns it: {"team":"web"}. [] removes it all.',
+        ),
     })
     .refine(
       ({ tags, contentType, metadata }) =>
@@ -523,7 +584,7 @@ const updateObject = defineTool({
   annotations: DESTROYS,
   handler: async ({ bucket, key, tags, contentType, metadata }, context) => {
     const { s3 } = context.services;
-    await whenObjectExists({ bucket, key }, async () => {
+    await whenObjectExists(context, { bucket, key }, async () => {
       if (tags) await s3.putObjectTags(bucket, { key, tags });
       if (contentType === undefined && !metadata) return;
       await inBucketQueue(bucket, async () => {
@@ -562,13 +623,14 @@ const createBucket = defineTool({
   name: "s3_create_bucket",
   description: `Creates an S3 bucket. encryption sse-kms sets default SSE-KMS with kmsKeyId (empty = aws/s3).`,
   inputSchema: renamedFormInput(
-    createBucketSchema.omit({ tags: true, tagsValid: true }).strict(),
+    createBucketSchema.omit({ tags: true, tagsValid: true }),
     CREATE_BUCKET_DEFAULTS,
     { tags: bucketTagsSchema.default([]) },
-    { name: { to: "bucket", describe: "Bucket name." } },
-  ).superRefine(kmsKeyNeedsSseKms(ENCRYPTION_TYPES.sseKms)),
+    { name: { to: "bucket", describe: "Name of the new bucket." } },
+  ).superRefine(onlyWith("encryption", { kmsKeyId: [ENCRYPTION_TYPES.sseKms] })),
   annotations: CREATES,
   handler: async (values, context) => {
+    await checkKmsKey(context.services, values.kmsKeyId);
     await context.services.s3.createBucket(toCreateBucketInput(values));
     return ok({ name: values.name }, context.consoleUrl(s3Routes.bucket(values.name)));
   },
@@ -601,6 +663,9 @@ const deleteBucket = defineTool({
   },
 });
 
+const PUBLIC_POLICY_NOTE =
+  "As on AWS, a new bucket rejects a public policy until its Block Public Access settings are deleted with the CLI or SDK (DeletePublicAccessBlock).";
+
 const updateBucket = defineTool({
   name: "s3_update_bucket",
   description: `Changes S3 bucket settings; only the fields sent change. versioning can't go back to never versioned after Enabled. cors, policy: null deletes. tags replaces all ([] removes them). Floci stores the policy but doesn't enforce it. ${BLOCK_PUBLIC_ACCESS_NOTE} eventBridge toggles Amazon EventBridge notifications and keeps the rules; S3 refuses it while a rule has a missing target. The policy is saved first; if a field fails, earlier fields stay saved (read the bucket again).`,
@@ -624,7 +689,7 @@ const updateBucket = defineTool({
     if (policy !== undefined)
       await s3.saveBucketPolicy(bucket, policy && JSON.stringify(policy)).catch((error) => {
         if ((error as Error).name !== ACCESS_DENIED_ERROR) throw error;
-        throw new Error(`${errorMessage(error)}. ${BLOCK_PUBLIC_ACCESS_NOTE}`);
+        throw new Error(`${errorMessage(error)}. ${PUBLIC_POLICY_NOTE}`);
       });
     if (eventBridge !== undefined) {
       await inBucketQueue(bucket, async () => {
@@ -682,7 +747,9 @@ const createNotification = defineTool({
       const current = await s3.getBucketNotifications(bucket);
       const rules = toNotificationRules(current);
       const parsed = withRuleId(
-        notificationSchema(rules.map(notificationRuleId), rules).parse(values),
+        parseForm(notificationSchema(rules.map(notificationRuleId), rules), values, {
+          arn: "target",
+        }),
       );
       await s3.saveBucketNotifications(
         bucket,
@@ -728,7 +795,7 @@ const createLifecycleRule = defineTool({
   name: "s3_create_lifecycle_rule",
   description:
     'Creates an S3 lifecycle rule. id is the unique rule name. prefix limits the rule (empty = whole bucket). expireDays, noncurrentDays and abortDays are days as text, e.g. "30" (empty = skip): expire current versions (a delete marker with versioning on), delete noncurrent versions, abort incomplete multipart uploads. deleteExpiredMarkers can\'t combine with expireDays. Set at least one action. Floci applies rules about once a minute; days round up to the next midnight UTC.',
-  inputSchema: formInput(lifecycleSchema([]).strict(), LIFECYCLE_DEFAULTS, { bucket: bucketName }),
+  inputSchema: formInput(lifecycleSchema([]), LIFECYCLE_DEFAULTS, { bucket: bucketName }),
   annotations: CREATES,
   handler: async ({ bucket, ...values }, context) => {
     const { s3 } = context.services;
@@ -788,9 +855,13 @@ const abortMultipartUpload = defineTool({
   }),
   annotations: DESTROYS,
   handler: async ({ bucket, uploads }, context) => {
-    await context.services.s3.abortMultipartUploads(bucket, uploads);
-    return ok(
-      { count: uploads.length },
+    const { s3 } = context.services;
+    return bulkResult(
+      await runEach(
+        uploads,
+        ({ key }) => key,
+        (upload) => s3.abortMultipartUploads(bucket, [upload]),
+      ),
       context.consoleUrl(s3Routes.bucket(bucket, { tab: BUCKET_TABS.properties })),
     );
   },

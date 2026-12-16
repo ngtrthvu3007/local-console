@@ -245,7 +245,7 @@ const readDistribution = defineTool({
 const createDistribution = defineTool({
   name: "cloudfront_create_distribution",
   description: `Creates a distribution in front of an S3 bucket and returns its localUrl, which works at once. spa: true: ${SPA_DESCRIPTION} localUrl: ${LOCAL_URL_NOTE}`,
-  inputSchema: formInput(createDistributionSchema.strict(), CREATE_DISTRIBUTION_DEFAULTS, {}),
+  inputSchema: formInput(createDistributionSchema, CREATE_DISTRIBUTION_DEFAULTS, {}),
   annotations: CREATES,
   handler: async (values, context) => {
     const { cloudfront, flociPublicUrl, region } = context.services;
@@ -320,7 +320,9 @@ const putOrigin = defineTool({
     protocol: z
       .enum(ORIGIN_PROTOCOLS)
       .optional()
-      .describe(`Custom only. Default ${ORIGIN_DEFAULTS.protocol}.`),
+      .describe(
+        `Custom only. Default ${ORIGIN_DEFAULTS.protocol}. Changing it moves port to 80 or 443 unless you send port.`,
+      ),
     port: z.int().optional().describe("Custom only. Default: the port of the protocol, 80 or 443."),
     path: z.string().optional().describe("Path added before the request path, like /v1."),
   }),

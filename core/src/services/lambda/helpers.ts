@@ -28,7 +28,7 @@ import {
 export const logGroupOf = (configuration: FunctionConfiguration) =>
   configuration.LoggingConfig?.LogGroup ?? `${LOG_GROUP_PREFIX}${configuration.FunctionName}`;
 
-const FUNCTION_ARN_MARKER = ":function:";
+export const FUNCTION_ARN_MARKER = ":function:";
 
 export const functionNameOfArn = (arn: string) =>
   arn.split(FUNCTION_ARN_MARKER)[1]?.split(ARN_SEPARATOR)[0] ?? NOT_AVAILABLE;

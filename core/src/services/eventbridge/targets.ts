@@ -6,7 +6,7 @@ import type { addTargetSchema } from "./schemas.ts";
 import type { z } from "zod";
 
 const ARN_SERVICE_INDEX = 2;
-const MAX_TARGET_ID_LENGTH = 64;
+export const MAX_TARGET_ID_LENGTH = 64;
 
 export const TARGET_KINDS = {
   lambda: "Lambda",
@@ -55,6 +55,7 @@ export const busNameOfArn = (arn: string) => arn.split(BUS_ARN_MARKER).pop() ?? 
 const resourceNameOf = (kind: TargetKind, arn: string) => {
   if (kind === "eventbus") return busNameOfArn(arn);
   if (kind === "ecs") return clusterNameOf(arn);
+  if (kind === "lambda" && qualifierOfArn(arn)) return arn.split(ARN_SEPARATOR).slice(-2).join("-");
   return lastArnPart(arn);
 };
 

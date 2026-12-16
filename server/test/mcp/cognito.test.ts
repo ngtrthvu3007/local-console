@@ -39,6 +39,7 @@ import {
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
 import { APP_DATA_WARNING, DEFAULT_GROUPS } from "../../src/mcp/constants.ts";
 import { COGNITO_TOOLS } from "../../src/mcp/tools/cognito.ts";
+import { agentText } from "../../src/mcp/wording.ts";
 import { toolKit } from "./toolKit.ts";
 
 const { tool, namesWith, messagesOf, run: kitRun } = toolKit(COGNITO_TOOLS);
@@ -335,7 +336,8 @@ function fakeServices({
     listFunctions: async () =>
       knownFunctions.map((name) => ({ FunctionName: name, FunctionArn: `${FUNCTION_ARN}${name}` })),
     getFunction: async (name: string) => {
-      if (!knownFunctions.includes(name)) throw new Error(`Function not found: ${name}`);
+      if (!knownFunctions.includes(name))
+        throw Object.assign(new Error(name), { name: "ResourceNotFoundException" });
       return { Configuration: { FunctionArn: `${FUNCTION_ARN}${name}` } };
     },
   };
@@ -755,7 +757,7 @@ describe("cognito_update_user_pool", () => {
         userPool: POOL_ID,
         triggers: { PreSignUp: "", CustomMessage: `${FUNCTION_ARN}msg` },
       },
-      fakeServices({ sent }),
+      fakeServices({ sent, knownFunctions: ["msg"] }),
     );
 
     expect(changeOf(sent)).toEqual({
@@ -772,7 +774,7 @@ describe("cognito_update_user_pool", () => {
     );
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe("Function not found: ghost");
+    expect(result.content[0].text).toBe("Function ghost not found.");
     expect(sentTo(sent, "updateUserPool")).toEqual([]);
   });
 
@@ -958,7 +960,7 @@ describe("cognito_create_user", () => {
   it("points to the invitation mailboxes and the phone format", () => {
     const { description } = tool("cognito_create_user");
     expect(description).toContain(SMS_NUMBER_NOTE);
-    expect(description).toContain(NO_INVITATION_NOTE);
+    expect(description).toContain(agentText(NO_INVITATION_NOTE));
     expect(description).toContain("ses_read_email");
   });
 });
@@ -1391,6 +1393,30 @@ describe("cognito_create_client", () => {
     expect(sentTo(sent, "createClient")).toEqual([]);
   });
 
+  it.each([
+    [{ scopes: ["openid"] }, "Send oauthFlows to use scopes: OAuth is off for this client."],
+    [{ providers: ["COGNITO", "Nope"] }, "The pool has no identity provider Nope."],
+  ])("refuses %j, which Floci would drop or save without a word", async (fields, message) => {
+    const sent: [string, unknown][] = [];
+    const result = await run(
+      "cognito_create_client",
+      { userPool: POOL_ID, name: "web", ...fields },
+      fakeServices({ sent }),
+    );
+
+    expect(result.content[0].text).toBe(message);
+    expect(sentTo(sent, "createClient")).toEqual([]);
+  });
+
+  it("accepts a provider the pool has", async () => {
+    const result = await run(
+      "cognito_create_client",
+      { userPool: POOL_ID, name: "web", providers: ["COGNITO", "Google"] },
+      fakeServices(),
+    );
+    expect(result.isError).toBeFalsy();
+  });
+
   it("says the secret setting is fixed at creation", () => {
     expect(tool("cognito_create_client").description).toContain(CLIENT_SECRET_LOCKED_NOTE);
   });
@@ -1555,24 +1581,31 @@ describe("cognito_put_identity_provider", () => {
     expect(sentTo(sent, "updateProvider")).toEqual([]);
   });
 
-  it("updates the Google provider under its fixed name, whatever name was sent", async () => {
+  it("refuses an OIDC URL on Google, which would be dropped", async () => {
     const sent: [string, unknown][] = [];
     const result = await run(
       "cognito_put_identity_provider",
-      { userPool: POOL_ID, identityProvider: "my-google", type: "Google", scopes: "openid" },
+      { userPool: POOL_ID, identityProvider: "Google", tokenUrl: "https://x.test/token" },
       fakeServices({ sent }),
     );
 
-    expect(sentTo(sent, "getProvider")).toEqual([[GOOGLE_PROVIDER_NAME]]);
-    expect(formOf(sent, "updateProvider")).toMatchObject({
-      type: "Google",
-      name: GOOGLE_PROVIDER_NAME,
-      scopes: "openid",
-    });
-    expect(result.structuredContent).toMatchObject({
-      created: false,
-      identityProvider: GOOGLE_PROVIDER_NAME,
-    });
+    expect(result.content[0].text).toBe("Set type to OIDC to use tokenUrl.");
+    expect(sentTo(sent, "updateProvider")).toEqual([]);
+  });
+
+  it("doesn't overwrite the Google provider when another name is sent", async () => {
+    const sent: [string, unknown][] = [];
+    const result = await run(
+      "cognito_put_identity_provider",
+      { userPool: POOL_ID, identityProvider: "Okta", type: "Google", clientId: "new" },
+      fakeServices({ sent }),
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(
+      "The pool already has its one Google provider: send identityProvider Google to change it.",
+    );
+    expect(sentTo(sent, "updateProvider")).toEqual([]);
   });
 
   it("keeps the type of the existing Google provider when type is left out", async () => {

@@ -16,6 +16,7 @@ import {
   type CreateQueueCommandInput,
   GetQueueAttributesCommand,
   type SQSClient,
+  ReceiveMessageCommand,
 } from "@aws-sdk/client-sqs";
 import { strToU8, zipSync } from "fflate";
 
@@ -153,6 +154,13 @@ export async function createTestQueue(
   return { url: QueueUrl, arn: Attributes?.QueueArn ?? "" };
 }
 
+export async function receiveMessages(sqs: SQSClient, QueueUrl: string) {
+  const { Messages = [] } = await sqs.send(
+    new ReceiveMessageCommand({ QueueUrl, MaxNumberOfMessages: 10, WaitTimeSeconds: 1 }),
+  );
+  return Messages;
+}
+
 export async function consoleApi(
   method: string,
   path: string,
@@ -252,5 +260,22 @@ export const branchingFlow = (QueueUrl?: string) => ({
     },
     Done: { Type: "Succeed" },
     Reject: { Type: "Fail", Error: "TooSmall", Cause: "n must be above 1" },
+  },
+});
+
+export const runTaskFlow = (Cluster: string, TaskDefinition: string, subnet: string) => ({
+  StartAt: "Run",
+  States: {
+    Run: {
+      Type: "Task",
+      Resource: "arn:aws:states:::ecs:runTask.sync",
+      End: true,
+      Parameters: {
+        Cluster,
+        TaskDefinition,
+        LaunchType: "FARGATE",
+        NetworkConfiguration: { AwsvpcConfiguration: { Subnets: [subnet] } },
+      },
+    },
   },
 });

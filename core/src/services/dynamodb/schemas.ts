@@ -38,7 +38,7 @@ const resourceName = (noun: string) =>
       "Use only letters, numbers, underscores (_), hyphens (-) and dots (.).",
     );
 
-const keyField = z.object({ name: z.string().trim(), type: enumOfKeys(KEY_TYPES) });
+const keyField = z.strictObject({ name: z.string().trim(), type: enumOfKeys(KEY_TYPES) });
 
 export const createTableSchema = z
   .object({
@@ -46,7 +46,7 @@ export const createTableSchema = z
     partitionKey: keyField,
     sortKey: keyField,
     indexes: z.array(
-      z.object({ name: z.string().trim(), partitionKey: keyField, sortKey: keyField }),
+      z.strictObject({ name: z.string().trim(), partitionKey: keyField, sortKey: keyField }),
     ),
     encryption: z.enum([
       TABLE_ENCRYPTION.awsOwned,

@@ -91,19 +91,23 @@ export const getRule = async (events: EventBridgeClient, bus: string, name: stri
   bus,
 });
 
-// PutRule overwrites the whole rule: on edit keep fields the form lacks (RoleArn of IaC-made rules)
-export const putRule = (events: EventBridgeClient, input: PutRuleInput, existing?: Rule) =>
-  events.send(
+/** PutRule overwrites the whole rule: on edit keep what the form lacks (the role, the second half of a rule with a pattern and a schedule). */
+export const putRule = (events: EventBridgeClient, input: PutRuleInput, existing?: Rule) => {
+  const both = existing?.eventPattern && existing.scheduleExpression ? existing : undefined;
+
+  return events.send(
     new PutRuleCommand({
       EventBusName: input.bus,
       Name: input.name,
       Description: input.description || undefined,
-      EventPattern: input.type === "pattern" ? input.eventPattern : undefined,
-      ScheduleExpression: input.type === "schedule" ? input.scheduleExpression : undefined,
+      EventPattern: input.type === "pattern" ? input.eventPattern : both?.eventPattern,
+      ScheduleExpression:
+        input.type === "schedule" ? input.scheduleExpression : both?.scheduleExpression,
       State: input.enabled ? RULE_STATES.enabled : RULE_STATES.disabled,
       RoleArn: existing?.roleArn,
     }),
   );
+};
 
 export const setRulesEnabled = (
   events: EventBridgeClient,

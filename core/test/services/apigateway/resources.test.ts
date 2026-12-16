@@ -95,21 +95,56 @@ describe("saveMethod", () => {
   it("stops when the authorizer no longer exists", async () => {
     const gateway = client();
     await expect(
-      saveMethod(gateway, "a1", "items", { ...METHOD, authorization: "gone" }, true),
+      saveMethod(gateway, "a1", "items", { ...METHOD, authorization: "gone" }),
     ).rejects.toThrow(MISSING_AUTHORIZER);
     expect(gateway.sent).not.toContain("PutMethodCommand");
   });
 
   it("updates an existing method instead of putting it again", async () => {
     const gateway = client();
-    await saveMethod(gateway, "a1", "items", METHOD, false);
+    await saveMethod(gateway, "a1", "items", METHOD, {});
     expect(gateway.sent).toContain("UpdateMethodCommand");
     expect(gateway.sent).not.toContain("PutMethodCommand");
   });
 
+  const PROXY = {
+    httpMethod: "GET",
+    methodIntegration: {
+      type: "HTTP_PROXY" as const,
+      httpMethod: "POST",
+      uri: "http://app/{proxy}",
+      requestParameters: { "integration.request.path.proxy": "method.request.path.proxy" },
+    },
+  };
+  const proxyValues = { ...METHOD, integration: "http" as const, functionArn: "" };
+
+  it("doesn't rewrite the integration when only the authorization changes", async () => {
+    const gateway = client();
+    const values = { ...proxyValues, url: "http://app/{proxy}", authorization: "AWS_IAM" };
+    await saveMethod(gateway, "a1", "proxy", values, PROXY);
+
+    expect(gateway.sent).toContain("UpdateMethodCommand");
+    expect(gateway.sent).not.toContain("PutIntegrationCommand");
+  });
+
+  it("keeps the backend method and path mapping when the URL changes", async () => {
+    const gateway = client();
+    await saveMethod(gateway, "a1", "proxy", { ...proxyValues, url: "http://new/{proxy}" }, PROXY);
+
+    expect(gateway.v1.send).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        input: expect.objectContaining({
+          uri: "http://new/{proxy}",
+          integrationHttpMethod: "POST",
+          requestParameters: PROXY.methodIntegration.requestParameters,
+        }),
+      }),
+    );
+  });
+
   it("leaves an IaC integration alone", async () => {
     const gateway = client();
-    await saveMethod(gateway, "a1", "items", { ...METHOD, integration: "other" }, true);
+    await saveMethod(gateway, "a1", "items", { ...METHOD, integration: "other" });
     expect(gateway.sent).not.toContain("PutIntegrationCommand");
   });
 });

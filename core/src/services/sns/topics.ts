@@ -96,8 +96,10 @@ export function subscriptionChanges(
   current: Subscription,
 ): Record<string, string> {
   const policy = filterPolicy ?? current.filterPolicy ?? "";
-  if (filterScope !== undefined && !policy.trim()) throw new Error(FILTER_SCOPE_NEEDS_POLICY);
-  const filterSent = filterPolicy !== undefined || filterScope !== undefined;
+  const hasPolicy = Boolean(policy.trim());
+  if (!hasPolicy && filterScope !== undefined && filterScope !== DEFAULT_FILTER_SCOPE)
+    throw new Error(FILTER_SCOPE_NEEDS_POLICY);
+  const filterSent = filterPolicy !== undefined || (hasPolicy && filterScope !== undefined);
 
   return {
     ...(filterSent &&

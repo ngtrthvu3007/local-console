@@ -154,6 +154,20 @@ export function scheduleFormValues(
   };
 }
 
+/** A task definition without a revision means the latest one, which the form can't show: keep the ARN unless it changed. */
+function ecsChange(
+  values: z.output<ReturnType<typeof scheduleSchema>>,
+  region: string,
+  currentArn?: string,
+) {
+  const target = ecsTargetOf(values, region);
+  if (!currentArn) return target;
+
+  const { family, revision } = taskDefinitionRefOf(currentArn);
+  const isSame = values.taskFamily === family && values.taskRevision === String(revision);
+  return isSame ? { ...target, taskDefinitionArn: currentArn } : target;
+}
+
 /** Edit merges with GetSchedule so StartDate, EndDate and KmsKeyArn survive the overwrite. */
 export function toSaveScheduleInput(
   values: z.output<ReturnType<typeof scheduleSchema>>,
@@ -181,7 +195,10 @@ export function toSaveScheduleInput(
                 values.targetKind === "eventbus"
                   ? { source: values.source, detailType: values.detailType }
                   : undefined,
-              ecs: values.targetKind === "ecs" ? ecsTargetOf(values, region) : undefined,
+              ecs:
+                values.targetKind === "ecs"
+                  ? ecsChange(values, region, existing?.Target?.EcsParameters?.TaskDefinitionArn)
+                  : undefined,
             },
             existing?.Target,
           ),

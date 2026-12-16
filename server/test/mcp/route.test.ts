@@ -402,6 +402,10 @@ describe("S3 tools through the S3 wiring", () => {
         outgoing.end();
         return;
       }
+      if (pathname === `/${S3_BUCKET}/`) {
+        outgoing.end();
+        return;
+      }
       if (pathname !== `/${S3_BUCKET}/${BIG_BINARY_KEY}`) {
         outgoing.statusCode = 404;
         outgoing.end();
@@ -490,11 +494,11 @@ describe("S3 tools through the S3 wiring", () => {
   });
 
   it("sends SSE-KMS with the key for encryption sse-kms", async () => {
-    await putObject(1, { encryption: "sse-kms", kmsKeyId: "alias/invoices-key" });
+    await putObject(1, { encryption: "sse-kms", kmsKeyId: "alias/aws/s3" });
 
     expect(putHeaders).toMatchObject({
       "x-amz-server-side-encryption": "aws:kms",
-      "x-amz-server-side-encryption-aws-kms-key-id": "alias/invoices-key",
+      "x-amz-server-side-encryption-aws-kms-key-id": "alias/aws/s3",
     });
   });
 

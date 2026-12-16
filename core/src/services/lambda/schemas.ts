@@ -119,7 +119,7 @@ const streamBatchSizeSchema = wholeNumberIn(STREAM_BATCH_SIZE, "records");
 
 export const mappingOptionsShape = {
   filterPatterns: z.array(
-    z.object({
+    z.strictObject({
       pattern: z.string().describe('JSON filter pattern, e.g. {"body":{"level":["high"]}}'),
     }),
   ),

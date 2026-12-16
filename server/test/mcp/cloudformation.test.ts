@@ -183,12 +183,13 @@ describe("CloudFormation tools", () => {
       {
         getStack: async () => {
           if (!created) throw MISSING;
-          return { StackStatus: "CREATE_IN_PROGRESS" };
+          return {};
         },
         deployStack: async (values: unknown, editing: boolean) => {
           deployed.push({ values, editing });
           created = true;
         },
+        waitForStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
       },
     );
 
@@ -198,7 +199,7 @@ describe("CloudFormation tools", () => {
     expect(result.structuredContent).toMatchObject({
       created: true,
       changed: true,
-      status: "CREATE_IN_PROGRESS",
+      status: "CREATE_COMPLETE",
     });
   });
 
@@ -226,6 +227,8 @@ describe("CloudFormation tools", () => {
       {
         getStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
         editLock: async () => undefined,
+        listEvents: async () => [],
+        waitForStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
         deployStack: async () => {
           throw NO_UPDATES;
         },
@@ -240,11 +243,79 @@ describe("CloudFormation tools", () => {
     });
   });
 
+  const failedEvent = (EventId: string, LogicalResourceId: string, reason: string) => ({
+    EventId,
+    LogicalResourceId,
+    ResourceType: "AWS::IAM::Policy",
+    ResourceStatus: "CREATE_FAILED",
+    ResourceStatusReason: reason,
+  });
+
+  it("is an error naming the broken resources when a new stack rolls back", async () => {
+    const result = await run(
+      "cloudformation_deploy_stack",
+      { stack: STACK, template: STARTER_TEMPLATE },
+      {
+        getStack: async () => {
+          throw MISSING;
+        },
+        deployStack: async () => undefined,
+        waitForStack: async () => ({ StackStatus: "ROLLBACK_COMPLETE" }),
+        listEvents: async () => [failedEvent("1", "R", "missing PolicyName")],
+      },
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(
+      "Stack app ended ROLLBACK_COMPLETE. Delete it before deploying again.\nR (AWS::IAM::Policy): missing PolicyName",
+    );
+  });
+
+  it("reports only the failures of this update", async () => {
+    let updated = false;
+    const result = await run(
+      "cloudformation_deploy_stack",
+      { stack: STACK, template: STARTER_TEMPLATE },
+      {
+        getStack: async () => ({ StackStatus: "CREATE_COMPLETE" }),
+        editLock: async () => undefined,
+        deployStack: async () => {
+          updated = true;
+        },
+        waitForStack: async () => ({ StackStatus: "UPDATE_ROLLBACK_COMPLETE" }),
+        listEvents: async () => [
+          ...(updated ? [failedEvent("2", "New", "new reason")] : []),
+          failedEvent("1", "Old", "old reason"),
+        ],
+      },
+    );
+
+    expect(result.content[0].text).toBe(
+      "Stack app ended UPDATE_ROLLBACK_COMPLETE.\nNew (AWS::IAM::Policy): new reason",
+    );
+  });
+
+  it("says a stack isn't there instead of deleting it", async () => {
+    const result = await run(
+      "cloudformation_delete_stack",
+      { stack: "nope" },
+      {
+        getStack: async () => {
+          throw MISSING;
+        },
+      },
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe("Stack nope not found.");
+  });
+
   it("lists the resources Floci couldn't delete", async () => {
     const result = await run(
       "cloudformation_delete_stack",
       { stack: STACK },
       {
+        getStack: async () => ({}),
         deleteStack: async () => {
           throw new Error("DELETE_FAILED");
         },
