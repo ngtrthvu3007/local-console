@@ -1,5 +1,4 @@
 import {
-  CreateApiKeyCommand,
   CreateGraphqlApiCommand,
   DeleteGraphqlApiCommand,
   GetGraphqlApiCommand,
@@ -11,10 +10,10 @@ import {
 import { orEmptyWhenNotFound } from "#shared/aws/errors.ts";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { errorMessage } from "#shared/utils/errorMessage.ts";
-import { apiKeyExpires } from "#services/appsync/apis.ts";
 import { API_KEY_DAYS, AUTH_TYPES, COGNITO_DEFAULT_ACTION } from "#services/appsync/constants.ts";
 import { STARTER_SCHEMA } from "#services/appsync/resolverTemplates.ts";
 import type { CreateApiForm } from "#services/appsync/schemas.ts";
+import { createApiKey } from "./apiKeys.ts";
 import { saveSchema } from "./schema.ts";
 
 export const listApis = (appsync: AppSyncClient) =>
@@ -47,12 +46,7 @@ export async function createApi(
   try {
     await saveSchema(appsync, apiId, STARTER_SCHEMA);
     if (authType === AUTH_TYPES.apiKey) {
-      await appsync.send(
-        new CreateApiKeyCommand({
-          apiId,
-          expires: apiKeyExpires(API_KEY_DAYS.default, Date.now()),
-        }),
-      );
+      await createApiKey(appsync, apiId, { description: "", days: API_KEY_DAYS.default });
     }
     return { apiId };
   } catch (error) {

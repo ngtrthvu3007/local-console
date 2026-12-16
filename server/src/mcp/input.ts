@@ -1,4 +1,5 @@
 import { busNotFoundMessage, type AddableTargetKind } from "@localconsole/core/eventbridge";
+import { MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
 import { z } from "zod";
 import { ARN_PREFIX, LIST_METHOD, MCP_PAGE_SIZE } from "./constants.ts";
 import type { Services } from "./services.ts";
@@ -153,6 +154,9 @@ export function withAliases<S extends z.ZodType>(
 
 export const epochMsToIso = (epochMs?: number) =>
   epochMs === undefined ? undefined : new Date(epochMs).toISOString();
+
+export const epochSecondsToIso = (seconds?: number) =>
+  seconds === undefined ? undefined : epochMsToIso(seconds * MILLISECONDS_PER_SECOND);
 
 const isPresent = (value: unknown) =>
   value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && !value.length);

@@ -12,8 +12,7 @@ import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useUserPools } from "../../cognito/hooks/usePools.ts";
 import {
-  authTypesOf,
-  managedPoolOf,
+  authorizationFormOf,
   withAuthorization,
   AUTH_LABELS,
   AUTH_TYPES,
@@ -30,13 +29,7 @@ export function AuthorizationModal({ api, onDismiss }: { api: GraphqlApi; onDism
   const { region } = useLoadedConfig();
   const update = useUpdateApi();
   const pools = useUserPools();
-  // The modal opens only for an editable default auth, so the first entry is always the default
-  const [defaultType = AUTH_TYPES.apiKey, ...enabled] = authTypesOf(api);
-  const form = useZodForm(authorizationSchema, {
-    defaultType,
-    additional: enabled,
-    userPoolId: managedPoolOf(api) ?? "",
-  });
+  const form = useZodForm(authorizationSchema, authorizationFormOf(api));
   const [chosenDefault, additional] = useWatch({
     control: form.control,
     name: ["defaultType", "additional"],
@@ -45,11 +38,7 @@ export function AuthorizationModal({ api, onDismiss }: { api: GraphqlApi; onDism
 
   const submit = form.handleSubmit((values) =>
     update.mutate(
-      withAuthorization(api, {
-        ...values,
-        additional: values.additional.filter((type) => type !== values.defaultType),
-        region,
-      }),
+      withAuthorization(api, { ...values, region }),
       notifyOutcome({
         success: `Saved authorization of ${api.name}`,
         errorHeader: "Couldn't save authorization",

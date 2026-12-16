@@ -15,14 +15,19 @@ import { MILLISECONDS_PER_SECOND, NOT_AVAILABLE, formatDate } from "@localconsol
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import { API_KEY_DAYS, apiKeySchema, isValidKey } from "@localconsole/core/appsync";
+import {
+  API_KEY_DAYS,
+  API_KEY_DEFAULTS,
+  apiKeySchema,
+  isValidKey,
+} from "@localconsole/core/appsync";
 import { useApiKeys, useCreateApiKey, useDeleteApiKey } from "../hooks/useApiKeys.ts";
 
 const DELETE_ACTION = "delete";
 
 function CreateApiKeyModal({ apiId, onDismiss }: { apiId: string; onDismiss: () => void }) {
   const create = useCreateApiKey(apiId);
-  const form = useZodForm(apiKeySchema, { description: "", days: String(API_KEY_DAYS.default) });
+  const form = useZodForm(apiKeySchema, API_KEY_DEFAULTS);
 
   const submit = form.handleSubmit((values) =>
     create.mutate(

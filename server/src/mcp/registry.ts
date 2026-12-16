@@ -1,6 +1,7 @@
 import { ALL_GROUPS, DEFAULT_GROUPS, RESET_GROUP } from "./constants.ts";
 import type { McpTool, ToolGroup } from "./tool.ts";
 import { APIGATEWAY_TOOLS } from "./tools/apigateway.ts";
+import { APPSYNC_TOOLS } from "./tools/appsync.ts";
 import { CLOUDFORMATION_TOOLS } from "./tools/cloudformation.ts";
 import { CLOUDFRONT_TOOLS } from "./tools/cloudfront.ts";
 import { COGNITO_TOOLS } from "./tools/cognito.ts";
@@ -52,6 +53,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   ECS_TOOLS,
   ELASTICACHE_TOOLS,
   CLOUDFRONT_TOOLS,
+  APPSYNC_TOOLS,
 ];
 
 export class McpQueryError extends Error {}

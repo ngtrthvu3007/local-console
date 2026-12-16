@@ -73,6 +73,18 @@ export function truncateText(text: string, max = MCP_MAX_TEXT_CHARS) {
     : { text, truncated: false };
 }
 
+/** Data may be plain text (SQS and SNS input, an error page): only a JSON object or array becomes data. */
+export function jsonOrText(text?: string) {
+  if (!text) return undefined;
+
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return typeof parsed === "object" && parsed !== null ? parsed : text;
+  } catch {
+    return text;
+  }
+}
+
 // nextToken is an offset: core reads the whole list (local data is small), MCP only pages to keep agent context small
 export function page<T>(items: readonly T[], limit = MCP_PAGE_SIZE, nextToken?: string) {
   const start = Number(nextToken ?? 0);

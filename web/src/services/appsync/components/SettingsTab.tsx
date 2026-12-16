@@ -18,6 +18,7 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useUserPool } from "../../cognito/hooks/usePools.ts";
 import { cognitoRoutes } from "@localconsole/core/cognito";
 import {
+  AUTHORIZATION_LOCKED,
   authLabel,
   authTypesOf,
   baseUpdate,
@@ -122,7 +123,7 @@ export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolea
             actions={
               <Button
                 disabled={!authEditable}
-                disabledReason='Edit this authorization with CDK.'
+                disabledReason={AUTHORIZATION_LOCKED}
                 onClick={() => setEditing("authorization")}
               >
                 Edit

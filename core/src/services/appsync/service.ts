@@ -3,15 +3,15 @@ import { bindClient } from "#shared/utils/bindClient.ts";
 import type { CreateApiForm } from "./schemas.ts";
 import { createApiKey, deleteApiKey, listApiKeys } from "./operations/apiKeys.ts";
 import {
-  deleteDataSource,
   listDataSources,
   saveDataSource,
   type SaveDataSourceInput,
 } from "./operations/dataSources.ts";
-import { deleteFunction, listFunctions, saveFunction } from "./operations/functions.ts";
+import { listFunctions, saveFunction } from "./operations/functions.ts";
 import { createApi, deleteApi, getApi, listApis, updateApi } from "./operations/graphqlApis.ts";
 import { deleteResolver, listResolvers, saveResolver } from "./operations/resolvers.ts";
 import { getSchema, saveSchema } from "./operations/schema.ts";
+import { apiUsage, deleteDataSource, deleteFunction } from "./operations/usage.ts";
 
 interface AppSyncDeps {
   region: string;
@@ -28,6 +28,7 @@ export const createAppSyncService = (appsync: AppSyncClient, { region }: AppSync
     listApiKeys,
     createApiKey,
     deleteApiKey,
+    apiUsage,
     listDataSources,
     deleteDataSource,
     listFunctions,

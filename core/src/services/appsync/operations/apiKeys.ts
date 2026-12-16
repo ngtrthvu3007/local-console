@@ -4,13 +4,12 @@ import {
   paginateListApiKeys,
   type AppSyncClient,
 } from "@aws-sdk/client-appsync";
+import type { z } from "zod";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { apiKeyExpires } from "#services/appsync/apis.ts";
+import type { apiKeySchema } from "#services/appsync/schemas.ts";
 
-export interface NewApiKey {
-  description: string;
-  days: number;
-}
+export type NewApiKey = z.output<typeof apiKeySchema>;
 
 export const listApiKeys = (appsync: AppSyncClient, apiId: string) =>
   collectPages(paginateListApiKeys({ client: appsync }, { apiId }), (page) => page.apiKeys);

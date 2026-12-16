@@ -13,13 +13,13 @@ import { useTables } from "../../dynamodb/hooks/useTables.ts";
 import { dynamodbRoutes } from "@localconsole/core/dynamodb";
 import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import {
+  DATA_SOURCE_DEFAULTS,
   DATA_SOURCE_LABELS,
   DATA_SOURCE_TYPES,
   LAMBDA_INVOKE_NOTE,
-  isDataSourceKind,
   type DataSourceKind,
   dataSourceSchema,
-  type DataSourceForm,
+  formOfDataSource,
 } from "@localconsole/core/appsync";
 import { useSaveDataSource } from "../hooks/useDataSources.ts";
 
@@ -33,16 +33,6 @@ const TYPE_ITEMS = Object.values(DATA_SOURCE_TYPES).map((value) => ({
   label: DATA_SOURCE_LABELS[value],
   description: TYPE_DESCRIPTIONS[value],
 }));
-
-function initialValues(dataSource?: DataSource): DataSourceForm {
-  return {
-    name: dataSource?.name ?? "",
-    type: isDataSourceKind(dataSource?.type) ? dataSource.type : DATA_SOURCE_TYPES.dynamodb,
-    tableName: dataSource?.dynamodbConfig?.tableName ?? "",
-    functionArn: dataSource?.lambdaConfig?.lambdaFunctionArn ?? "",
-    description: dataSource?.description ?? "",
-  };
-}
 
 interface Props {
   apiId: string;
@@ -58,12 +48,15 @@ export function DataSourceModal({ apiId, existingNames, dataSource, onDismiss }:
   const functions = useFunctions();
   const editing = Boolean(dataSource);
   const others = existingNames.filter((name) => name !== dataSource?.name);
-  const form = useZodForm(dataSourceSchema(others), initialValues(dataSource));
+  const form = useZodForm(
+    dataSourceSchema(others),
+    dataSource ? formOfDataSource(dataSource) : { name: "", ...DATA_SOURCE_DEFAULTS },
+  );
   const type = useWatch({ control: form.control, name: "type" });
 
   const submit = form.handleSubmit((values) =>
     save.mutate(
-      { ...values, editing },
+      { ...values, current: dataSource },
       notifyOutcome({
         success: `Saved data source ${values.name}`,
         errorHeader: "Couldn't save data source",
