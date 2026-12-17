@@ -31,15 +31,15 @@ features:
   - icon:
       src: /icons/features/wired.svg
     title: Wired like AWS
-    details: S3 notifications, queue and stream triggers, SNS fan-out. Connected resources link to each other, and you'll see when something points at a resource that's gone.
+    details: S3 notifications, queue and stream triggers, SNS fan-out. Follow the links from one resource to the next, and spot the ones that point at something you deleted.
   - icon:
       src: /icons/features/errors.svg
     title: Error paths you can see
-    details: Read every email your app sent, peek at queue messages without consuming them, redrive dead-letter queues and spot stack resources Floci only stubbed.
+    details: Read every email your app sent, peek at a queue without taking its messages, and send failed messages back for another try.
   - icon:
       src: /icons/features/mcp.svg
     title: MCP server built in
-    details: Let your coding assistant read and change the resources of every service at /mcp, with the same checks as the console forms.
+    details: Your coding assistant can look around and change things too, in every service, with the same checks as the console forms.
   - icon:
       src: /icons/features/container.svg
     title: One container

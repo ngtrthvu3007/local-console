@@ -23,7 +23,7 @@ Create, edit and read the configuration values your apps load at run time. Your 
 ### Parameter page
 
 - Type, version, last modified date, description, ARN and, for a `SecureString`, the encryption key with a link to KMS.
-- `SecureString` values are hidden until you choose **Show**, in the form and on the page.
+- `SecureString` values are hidden until you choose **Show** on the page or tick **Show value** in the form.
 - **History** tab: every version with its value, type, date and description.
 - **Stack: X** link to the CloudFormation stack that created the parameter.
 - **Connect** card with Node.js and Python code that reads the parameter (decrypting a `SecureString`, splitting a `StringList`).
@@ -52,4 +52,4 @@ See the [MCP guide](../guide/mcp).
 
 - A `SecureString` written by Floci before 2.5.0, or with a disabled or pending-deletion key, stays in plain text, so reading it without `WithDecryption` still returns the value. To fix it, write the parameter again with an enabled key.
 - Floci stores the KMS key of a `SecureString` but ignores its state, so a disabled key keeps working.
-- Floci keeps a description only on the version that set it, so **History** shows it on that version alone.
+- Floci keeps a description only on the versions saved with one. The console sends it on every save, but a version your app or the CLI writes without a description shows none in **History**.

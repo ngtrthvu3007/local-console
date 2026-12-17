@@ -16,6 +16,16 @@ This roadmap shows where the project is heading, not a commitment. Plans may cha
 | Management                    | [CloudFormation](https://ngtrthvu3007.github.io/local-console/services/cloudformation), [CloudWatch Logs](https://ngtrthvu3007.github.io/local-console/services/logs), [SSM Parameter Store](https://ngtrthvu3007.github.io/local-console/services/ssm), [Terraform & OpenTofu state](https://ngtrthvu3007.github.io/local-console/guide/terraform)                                                                                                                                                                                                                                                      |
 | MCP server                    | [Floci status and every service above](https://ngtrthvu3007.github.io/local-console/guide/mcp)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
+## Next
+
+What we plan to work on next, in no fixed order.
+
+- **Help panels for every service**, with how to turn on its MCP tools.
+- **Search across resources**, to find a queue, table or function by name from anywhere.
+- **Testing HTTP APIs** from the API Gateway page.
+- **More EventBridge options**: input transformers and dead-letter queues.
+- **Safer edits**: a warning before a CloudFormation stack takes over a resource you already have, and binary values in ElastiCache kept intact.
+
 ## Researching
 
 Ideas we're exploring. Any of them may change shape or be dropped.

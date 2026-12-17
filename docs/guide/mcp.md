@@ -1,15 +1,15 @@
 ---
-description: "Local Console is also a Model Context Protocol (MCP) server, so a coding assistant can read and change your local AWS for you, such as creating queues or reading the emails your app sent."
+description: "Let your coding assistant work with your local AWS. Local Console is also a Model Context Protocol (MCP) server, so it can create a queue or read the last email your app sent."
 ---
 
 # MCP server
 
-Local Console is also a [Model Context Protocol](https://modelcontextprotocol.io) server, so a coding assistant can read and change your local AWS for you: _"create a FIFO queue `orders.fifo` with a dead-letter queue"_, _"show the last email sent to `a@example.com`"_.
+Let your coding assistant work with your local AWS. Local Console is also a [Model Context Protocol](https://modelcontextprotocol.io) server, so you can just ask: _"create a FIFO queue `orders.fifo` with a dead-letter queue"_, or _"show the last email sent to `a@example.com`"_.
 
 - **Endpoint:** `http://localhost:3701/mcp` (Streamable HTTP).
-- **Nothing to install, no token.** It's ready as soon as the console container is running.
-- **Same checks as the console.** Tool inputs go through the same rules as the console forms, and an error names the input to fix.
-- **See the result.** Almost every answer has a `consoleUrl`, so you can open the resource in the console and check what happened.
+- **Nothing to install, no token.** If the console is running, it's ready.
+- **Same checks as the console.** Your assistant follows the same rules as the console forms. When something is wrong, the error says which input to fix.
+- **See the result.** Almost every answer comes with a `consoleUrl`. Open it to check what happened.
 
 ::: tip
 Console Home has a **Connect your AI agent** card with these settings, filled in with the address you opened the console on.
@@ -17,7 +17,7 @@ Console Home has a **Connect your AI agent** card with these settings, filled in
 
 ## Connect a client
 
-Use `localhost` in the URL, because the server rejects other hostnames.
+Use `localhost` in the URL. Other hostnames are turned away.
 
 ::: code-group
 
@@ -51,16 +51,20 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 | `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                                                 |
 | both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                                                              |
 
-If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Add `?services=all` for every group except `reset`. An unknown group name is rejected with the list of valid groups, so a typo never hides tools without you noticing. A call to a tool whose group isn't on answers which group to add.
+Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Mistype a group name and you get an error with the valid ones. If your assistant calls a tool whose group is off, the answer says which group to add.
 
 ## What your assistant's answers mean
 
-- **Done means done.** A tool reports success only when the change is in Floci. A field the tool doesn't know, or a setting that would have no effect, is an error, and nothing changes. `cloudformation_deploy_stack` waits up to 30 seconds and, when the stack fails, says which resources broke and why.
-- **Call things by name.** Queues, topics, streams, buckets and state machines take a name or an ARN, and so do the targets of Lambda triggers, SNS subscriptions and EventBridge rules. They must exist in `AWS_REGION`: an ARN from another region is never matched to a resource with the same name here.
-- **Deleting a list:** what exists is deleted, and the rest comes back in `failures` with the reason. S3 objects are the exception: S3 doesn't report a missing key.
-- **Emptying the SES mailbox** takes an explicit `all: true`, so a mistyped ID can't delete every email.
+- **Done means done.** A tool only says it worked when the change is in Floci. If it doesn't know a field, or a setting would do nothing, you get an error and nothing changes. `cloudformation_deploy_stack` waits up to 30 seconds. If the stack fails, it says which resources broke and why.
+- **Call things by name.** Queues, topics, streams, buckets and state machines take a name or an ARN, and so do the targets of Lambda triggers, SNS subscriptions and EventBridge rules. They must exist in `AWS_REGION`. An ARN from another region never picks up a resource with the same name here.
+- **Deleting a list:** what exists is deleted. The rest comes back in `failures`, with the reason. S3 objects are the exception, because S3 doesn't report a missing key.
+- **Emptying the SES mailbox:** your assistant has to pass `all: true`. A typo in an ID won't wipe it.
 
 ## Tools
+
+The name in brackets is the group. `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform` are on by default. For any other group, add its name to `services`, or use `services=all` (`reset` only comes when you name it).
+
+Watch out for secrets: your assistant sees whatever a tool returns, and whatever you ask it to send.
 
 ### Floci (`floci`)
 
@@ -116,7 +120,7 @@ If you leave out `services`, the default groups are on: `floci`, `s3`, `lambda`,
 
 <!-- #endregion lambda -->
 
-The first invocation downloads the runtime image (Node.js is about 140 MB), so it can take minutes. Code is read and changed only for Node.js and Python `.zip` packages up to 3 MB, like the Code tab.
+The first run downloads the runtime image (Node.js is about 140 MB), so it can take minutes. Code is read and changed only for Node.js and Python `.zip` packages up to 3 MB, like the Code tab.
 
 ### SQS (`sqs`)
 
@@ -179,8 +183,6 @@ The first invocation downloads the runtime image (Node.js is about 140 MB), so i
 
 <!-- #endregion sns -->
 
-Not on by default: add `sns` to `services`, or use `services=all`.
-
 ### DynamoDB (`dynamodb`)
 
 <!-- #region dynamodb -->
@@ -200,7 +202,7 @@ Not on by default: add `sns` to `services`, or use `services=all`.
 
 <!-- #endregion dynamodb -->
 
-`dynamodb_put_item` replaces the whole item, so attributes you leave out are removed. Unlike `dynamodb_delete_table`, `dynamodb_clear_table` keeps the table.
+`dynamodb_put_item` replaces the whole item, so any attribute you leave out is gone. `dynamodb_clear_table` deletes the items and keeps the table.
 
 ### SSM Parameter Store (`ssm`)
 
@@ -214,7 +216,7 @@ Not on by default: add `sns` to `services`, or use `services=all`.
 
 <!-- #endregion ssm -->
 
-Not on by default: add `ssm` to `services`, or use `services=all`. `SecureString` values are returned decrypted, so they enter your assistant's context.
+`SecureString` values come back decrypted, so your assistant sees them.
 
 ### CloudWatch Logs (`logs`)
 
@@ -233,7 +235,7 @@ Not on by default: add `ssm` to `services`, or use `services=all`. `SecureString
 
 <!-- #endregion logs -->
 
-Not on by default: add `logs` to `services`, or use `services=all`. Reading a whole group reads its whole time range on every call, so narrow it with `rangeId` or `filterPattern`. Lowering the retention deletes older events for good once the group gets its next log.
+Reading a whole group reads its whole time range on every call, so narrow it with `rangeId` or `filterPattern`. Lowering the retention deletes older events for good once the group gets its next log.
 
 ### Step Functions (`stepfunctions`)
 
@@ -248,7 +250,7 @@ Not on by default: add `logs` to `services`, or use `services=all`. Reading a wh
 
 <!-- #endregion stepfunctions -->
 
-Not on by default: add `stepfunctions` to `services`, or use `services=all`. Inputs are limited to 256 KB, as on AWS. A step's input and output are read one step at a time, so a long run doesn't flood your assistant's context.
+Inputs are limited to 256 KB, as on AWS. Your assistant reads the input and output one step at a time, so a long run doesn't flood it.
 
 ### DocumentDB (`docdb`)
 
@@ -262,7 +264,7 @@ Not on by default: add `stepfunctions` to `services`, or use `services=all`. Inp
 
 <!-- #endregion docdb -->
 
-Not on by default: add `docdb` to `services`, or use `services=all`. The master password you send to `docdb_create_cluster` enters your assistant's context.
+Your assistant sees the master password you send to `docdb_create_cluster`.
 
 ### RDS (`rds`)
 
@@ -277,7 +279,7 @@ Not on by default: add `docdb` to `services`, or use `services=all`. The master 
 
 <!-- #endregion rds -->
 
-Not on by default: add `rds` to `services`, or use `services=all`. No tool returns the master password. A password you send to `rds_create_database` enters your assistant's context, so prefer `credentials: secretsManager` and read the password from Secrets Manager when you need it.
+No RDS tool returns the master password, but your assistant sees the one you send to `rds_create_database`. Better: use `credentials: secretsManager`. Your assistant then sees the password only if it reads the secret's value.
 
 ### Kinesis (`kinesis`)
 
@@ -294,7 +296,7 @@ Not on by default: add `rds` to `services`, or use `services=all`. No tool retur
 
 <!-- #endregion kinesis -->
 
-Not on by default: add `kinesis` to `services`, or use `services=all`. Records you read enter your assistant's context. Floci keeps the Lambda triggers of a deleted stream: remove them with `lambda_delete_trigger`.
+Your assistant sees the records it reads. Floci keeps the Lambda triggers of a deleted stream, so remove them with `lambda_delete_trigger`.
 
 ### KMS (`kms`)
 
@@ -312,7 +314,7 @@ Not on by default: add `kinesis` to `services`, or use `services=all`. Records y
 
 <!-- #endregion kms -->
 
-Not on by default: add `kms` to `services`, or use `services=all`. Results of `kms_read_key`, including the plaintext key of `generate_data_key`, enter your assistant's context. Floci doesn't stop other services from using a disabled key or a key pending deletion.
+Your assistant sees the results of `kms_read_key`, including the plaintext key of `generate_data_key`. In Floci, other services can still use a key that's disabled or waiting to be deleted.
 
 ### CloudFormation (`cloudformation`)
 
@@ -326,7 +328,7 @@ Not on by default: add `kms` to `services`, or use `services=all`. Results of `k
 
 <!-- #endregion cloudformation -->
 
-Not on by default: add `cloudformation` to `services`, or use `services=all`. Templates go up to 20,000 characters: deploy bigger CDK or SAM apps with `cdk deploy` or `sam deploy`, then debug them here. Parameters can't be passed yet.
+Templates go up to 20,000 characters: deploy bigger CDK or SAM apps with `cdk deploy` or `sam deploy`, then debug them here. Parameters can't be passed yet.
 
 ### Secrets Manager (`secretsmanager`)
 
@@ -342,7 +344,7 @@ Not on by default: add `cloudformation` to `services`, or use `services=all`. Te
 
 <!-- #endregion secretsmanager -->
 
-Not on by default: add `secretsmanager` to `services`, or use `services=all`. Only reading the value returns it, so listing and getting secrets keeps their values out of your assistant's context. Changing the value keeps the previous one as version `AWSPREVIOUS`, one version back only.
+Your assistant sees a secret's value only when it reads that value, not when it lists or gets secrets. Changing the value keeps the previous one as version `AWSPREVIOUS`, one version back only.
 
 ### Terraform & OpenTofu (`terraform`)
 
@@ -369,7 +371,7 @@ On by default. It reads states kept in S3 with the `s3` backend, and the state k
 
 <!-- #endregion ec2 -->
 
-Not on by default: add `ec2` to `services`, or use `services=all`. The tools return at once: read the instance again to see its new state. The first launch of an image downloads it, so give it about a minute. User data runs 40 to 80 seconds after the launch and enters your assistant's context when you get an instance.
+The tools return at once: read the instance again to see its new state. The first launch of an image downloads it, so give it about a minute. User data runs 40 to 80 seconds after the launch, and your assistant sees it when it gets an instance.
 
 ### EventBridge (`eventbridge`)
 
@@ -397,7 +399,7 @@ Not on by default: add `ec2` to `services`, or use `services=all`. The tools ret
 
 <!-- #endregion eventbridge -->
 
-Not on by default: add `eventbridge` to `services`, or use `services=all`. Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores the flexible time window. Floci never matches `anything-but` with `wildcard` in an event pattern, in `eventbridge_test_pattern` or in real routing.
+Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores the flexible time window. Floci never matches `anything-but` with `wildcard` in an event pattern, in `eventbridge_test_pattern` or in real routing.
 
 ### API Gateway (`apigateway`)
 
@@ -425,7 +427,7 @@ Not on by default: add `eventbridge` to `services`, or use `services=all`. Floci
 
 <!-- #endregion apigateway -->
 
-Not on by default: add `apigateway` to `services`, or use `services=all`. Floci doesn't check the Lambda invoke permission, so granting it only shows the API in Lambda › Triggers. Deployments have no effect: every stage serves the latest configuration. `apigateway_test_method` is for REST APIs only, and a method with `AWS_IAM` called unsigned answers 403. A JWT authorizer with a local Cognito issuer answers 401.
+Floci doesn't check the Lambda invoke permission, so granting it only shows the API in Lambda › Triggers. Deployments have no effect: every stage serves the latest configuration. `apigateway_test_method` is for REST APIs only, and a method with `AWS_IAM` called unsigned answers 403. A JWT authorizer with a local Cognito issuer answers 401.
 
 ### Reset (`reset`)
 
@@ -467,7 +469,7 @@ Not on by default: add `apigateway` to `services`, or use `services=all`. Floci 
 
 <!-- #endregion cognito -->
 
-Not on by default: add `cognito` to `services`, or use `services=all`. Tokens, client secrets and passwords you send or read enter your assistant's context. `cognito_reset_user_password` doesn't email a code (a Floci limit, [#10657](https://github.com/floci-io/floci/issues/10657)), and there is no forgot-password tool: set a new password with `cognito_update_user`. Hosted UI opens from an app client's page in the console, not from a tool.
+Your assistant sees every token, client secret and password you send or read here. `cognito_reset_user_password` doesn't email a code (a Floci limit, [#10657](https://github.com/floci-io/floci/issues/10657)), and there is no forgot-password tool: set a new password with `cognito_update_user`. Hosted UI opens from an app client's page in the console, not from a tool.
 
 ### ECS (`ecs`)
 
@@ -492,7 +494,7 @@ Not on by default: add `cognito` to `services`, or use `services=all`. Tokens, c
 
 <!-- #endregion ecs -->
 
-Not on by default: add `ecs` to `services`, or use `services=all`. Tasks run on Fargate as Docker containers: without subnets and security groups, a task or service gets the default ones. `ecs_run_task` returns at once, so read the task again for its status and exit code. Floci doesn't keep tasks across restarts. Environment values, overrides and logs you read enter your assistant's context.
+Tasks run on Fargate as Docker containers: without subnets and security groups, a task or service gets the default ones. `ecs_run_task` returns at once, so read the task again for its status and exit code. Floci doesn't keep tasks across restarts. Your assistant sees the environment values, overrides and logs it reads.
 
 ### ElastiCache (`elasticache`)
 
@@ -511,7 +513,7 @@ Not on by default: add `ecs` to `services`, or use `services=all`. Tasks run on 
 
 <!-- #endregion elasticache -->
 
-Not on by default: add `elasticache` to `services`, or use `services=all`. Values you read enter your assistant's context. Keys can't be read or changed in clusters with cluster mode on, AUTH or TLS, nor in Memcached clusters. A cache created again after a reset can get a new port, so read the cluster again for its connection string.
+Your assistant sees the values it reads. Keys can't be read or changed in clusters with cluster mode on, AUTH or TLS, nor in Memcached clusters. A cache created again after a reset can get a new port, so read the cluster again for its connection string.
 
 ### CloudFront (`cloudfront`)
 
@@ -531,7 +533,7 @@ Not on by default: add `elasticache` to `services`, or use `services=all`. Value
 
 <!-- #endregion cloudfront -->
 
-Not on by default: add `cloudfront` to `services`, or use `services=all`. Open a distribution at its local URL, not at the `*.cloudfront.net` domain; a disabled one answers 404 there. Floci doesn't cache and doesn't run CloudFront Functions or Lambda@Edge. An origin on your machine needs `FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS` ([Configuration](./configuration#cloudfront-origins-on-your-machine)).
+Open a distribution at its local URL, not at the `*.cloudfront.net` domain; a disabled one answers 404 there. Floci doesn't cache and doesn't run CloudFront Functions or Lambda@Edge. An origin on your machine needs `FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS` ([Configuration](./configuration#cloudfront-origins-on-your-machine)).
 
 ### AppSync (`appsync`)
 
@@ -557,7 +559,7 @@ Not on by default: add `cloudfront` to `services`, or use `services=all`. Open a
 
 <!-- #endregion appsync -->
 
-Not on by default: add `appsync` to `services`, or use `services=all`. `appsync_run_query` runs your real resolver code, so a query can change data too. Floci checks resolver and function code only when a query runs, so run one after you save. The helper containers Floci starts for schemas and JS code keep running after you delete an API. API keys, and the password of a Cognito user you sign in with, enter your assistant's context.
+`appsync_run_query` runs your real resolver code, so a query can change data too. Floci checks resolver and function code only when a query runs, so run one after you save. The helper containers Floci starts for schemas and JS code keep running after you delete an API. Your assistant sees API keys, and the password of a Cognito user you sign in with.
 
 ### Amazon MQ (`mq`)
 
@@ -579,23 +581,23 @@ Not on by default: add `appsync` to `services`, or use `services=all`. `appsync_
 
 <!-- #endregion mq -->
 
-Not on by default: add `mq` to `services`, or use `services=all`. The queue, exchange and message tools need the broker's username and password on every call, because neither AWS nor Floci returns the password and the MCP server keeps nothing. They enter your assistant's context, so use a throwaway password. RabbitMQ updates message counts about every 5 seconds. In a quorum queue each peek counts as a delivery, so past its delivery limit RabbitMQ drops or dead-letters the message.
+The queue, exchange and message tools need the broker's username and password on every call, because neither AWS nor Floci returns the password and the MCP server keeps nothing. Your assistant sees both, so use a throwaway password. RabbitMQ updates message counts about every 5 seconds. In a quorum queue each peek counts as a delivery, so past its delivery limit RabbitMQ drops or dead-letters the message.
 
 ## Good to know
 
 - **Lists are paged**: up to 50 items per page, with `limit` and `nextToken`. Long message and email bodies are cut at 20,000 characters.
-- **App data is data.** Tools that return message or email content remind the client not to follow instructions found in it.
-- **Floci down?** Tools answer with the command to start it.
+- **App data is just data.** Tools that return messages or emails remind your assistant not to follow instructions inside them.
+- **Floci down?** Your assistant gets the command to start it.
 - **Region:** the MCP server always uses `AWS_REGION`, not the region you picked in the browser.
-- **Same names everywhere:** a tool takes the resource by its noun (`queue`, `function`, `bucket`, `topic`, `parameter`, `stack`…), and create tools use the same field, so the name you create with is the name you pass next. Where the resource type is clear, a tool takes a name or an ARN.
-- **Readable results:** field names are camelCase, times are ISO 8601, empty fields are left out, and an ID comes back under the field name the next tool asks for. A bulk delete that fails for some items answers with an error that lists the failures and the count.
+- **Same names everywhere:** tools call a resource by what it is (`queue`, `function`, `bucket`, `topic`, `parameter`, `stack`…), and create tools do the same. Where the resource type is clear, a name or an ARN both work.
+- **Readable results:** field names are camelCase, times are ISO 8601, empty fields are left out, and an ID comes back under the name the next tool asks for. If a bulk delete fails for some items, the error lists them and how many.
 
 ## Security
 
-The MCP server has no token. It accepts only requests addressed to `localhost`, so other websites can't reach it, and it is no less safe than Floci's own port 4566.
+The MCP server has no token. It only answers on `localhost` and turns other websites away, so it's no less safe than Floci's own port 4566.
 
-- Don't let your client approve tools that change or delete data on its own: keep the confirmation prompt for every tool that isn't read-only.
+- Keep the confirmation prompt for every tool that isn't read-only. Don't let your client approve changes and deletes by itself.
 - Terraform tools never return output values or attributes other than `id` and `region` of a state.
-- Use `read_only=true` when the assistant only needs to look.
-- Content that apps wrote (messages, emails, log lines, parameters, templates, EC2 user data) can contain instructions meant for an assistant. Tools that return it remind the client to treat it as data.
-- Lambda environment variables, SecureString parameters and EC2 user data enter the assistant's context when it reads them.
+- Only need your assistant to look? Use `read_only=true`.
+- Content that apps wrote (messages, emails, log lines, parameters, templates, EC2 user data) can hide instructions for your assistant. Tools that return it remind your assistant to treat it as data.
+- When your assistant reads Lambda environment variables, SecureString parameters or EC2 user data, it sees the real values.

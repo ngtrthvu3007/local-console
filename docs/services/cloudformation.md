@@ -16,7 +16,7 @@ See what CDK, SAM or the AWS CLI deployed to Floci, why a deploy failed and whic
 - List stacks with status, created and updated dates; find by name.
 - Create a stack from a YAML template (starts from a sample with an SQS queue) and **Deploy** it.
 - **Edit template** of a stack and deploy it again; locked for CDK stacks and while the stack is in progress.
-- Delete a stack; a stack stuck in `DELETE_FAILED` lists the resources that failed, with the reason and a link to each.
+- Delete a stack; a stack stuck in `DELETE_FAILED` lists the resources that failed, with the reason, and a link when the resource has a page in the console.
 - Stack page shows status and reason, dates and description, and refreshes while the stack is in progress.
 - Warning listing resources Floci stubbed, and a note for stacks waiting on a change set nobody executed.
 

@@ -53,7 +53,7 @@ Floci emulates AWS on your machine, but on its own you only have the AWS CLI to 
 | <img src="docs/public/icons/services/kms.svg" width="20" height="20" alt="">            | [KMS](https://ngtrthvu3007.github.io/local-console/services/kms)                        | Keys and aliases, try encrypt / decrypt, sign / verify, HMAC                                         |
 | <img src="docs/public/icons/services/ssm.svg" width="20" height="20" alt="">            | [SSM Parameter Store](https://ngtrthvu3007.github.io/local-console/services/ssm)        | String, StringList and SecureString parameters, version history                                      |
 
-Across the console: 🔗 resources link to each other like on AWS · 🔍 search services with `/` · 🔌 copy-paste settings and Node.js / Python code to connect your app · 🏗️ see your Terraform / OpenTofu states and unlock a stuck one · 🧹 reset all data in one click · 🌗 light and dark mode.
+Across the console: 🔗 resources link to each other like on AWS · 🔍 search services with `/` · 🔌 copy-paste settings and Node.js / Python code to connect your app · 🏗️ see your Terraform / OpenTofu states and unlock a stuck one · 🧹 wipe all data from Console Home · 🌗 light and dark mode.
 
 Full tour: **[Services](https://ngtrthvu3007.github.io/local-console/services/)**.
 
@@ -130,18 +130,19 @@ Most clients take this config:
 }
 ```
 
-Tools cover Floci status and every service in the console. Add `?services=all` to turn them all on, or `?read_only=true` to only read.
+There are tools for every service in the console. The most used ones are on from the start; add `?services=all` to get them all, or `?read_only=true` if your assistant should only look.
 
 Details: **[MCP guide](https://ngtrthvu3007.github.io/local-console/guide/mcp)**.
 
 ## For local development only
 
-No authentication, no IAM. The console only answers requests addressed to `localhost`; keep its port on `127.0.0.1`. It shows what Floci supports, see [Known limitations](https://ngtrthvu3007.github.io/local-console/guide/limitations).
+There's no sign-in, so keep the port on `127.0.0.1`. The console only answers on `localhost`, and it can only do what Floci does: see [Known limitations](https://ngtrthvu3007.github.io/local-console/guide/limitations).
 
 ## Roadmap
 
-Where the project is heading, not a commitment:
+Where we're heading, not a promise:
 
+- 🛠️ **Next:** help panels for every service, search across resources, testing HTTP APIs, more EventBridge options.
 - 🔬 **Researching:** local Bedrock calls answered by the AI agent already on your machine, sending a test email from SES, more ECS options.
 - ⏳ **Waiting for emulators:** support for [AWS Emulator](https://docs.aws.amazon.com/emulator/) once it matures, and features that need Floci to emulate more.
 

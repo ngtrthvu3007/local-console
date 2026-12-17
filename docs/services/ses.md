@@ -14,7 +14,7 @@ Floci keeps every email your app sends instead of delivering it. The console sho
 ### Mailbox
 
 - List the emails sent in the current region: recipients, subject, sender and time; find by recipient, sender or subject.
-- Open an email to see its HTML (rendered safely), text, headers and raw message, and download attachments.
+- Open an email to see its HTML (rendered safely), text and headers, and download attachments. The raw message shows too when Floci kept it, which it does for emails sent raw or with attachments.
 - Rejected emails show the reason.
 - **Auto refresh** shows new emails as they arrive.
 - Delete one or several emails, or **Delete all** emails of the region.

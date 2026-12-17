@@ -110,4 +110,4 @@ See the [MCP guide](../guide/mcp).
 - Floci keeps a deleted function's queue and stream triggers, and they run again if you create a function with the same name. The delete dialog removes them by default, and queue, table and stream pages offer **Remove broken triggers**.
 - Floci accepts a second trigger for the same queue or stream and function, but the console blocks it.
 - Floci stores the environment encryption key but ignores its state, so a disabled key keeps working.
-- The **Other senders** list scans every bucket, function and SES configuration set when the page opens, so it's slow if you have hundreds of them.
+- The **Triggers** tab checks every bucket, API, state machine and function each time you open it, so it gets slow once you have hundreds of them.

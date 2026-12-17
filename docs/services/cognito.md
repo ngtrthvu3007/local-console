@@ -26,7 +26,7 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 - **Confirm**, **Enable**, **Disable** and **Delete** one or more users.
 - User page: username, `sub`, status, dates, email (with a **View emails** link to the SES mailbox), phone number (with a **View SMS** link) and an **Email verified** toggle.
 - **Set password** (permanent or temporary), **Confirm sign-up**, **Reset password**, **Enable** / **Disable**, **Sign out everywhere** and **Delete**.
-- Attributes: add, edit and delete user attributes (required ones and `sub` / `identities` are protected); federated identities are listed one per line.
+- Attributes: add, edit and delete user attributes (required ones can't be deleted, and `sub` and `identities` can't be changed); federated identities are listed one per line.
 - Groups: see the user's groups, **Add to group** and **Remove**.
 
 ### Groups
@@ -40,7 +40,7 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 - **App clients** tab: list clients with client ID and whether they have a secret; find by name or client ID; delete clients.
 - **Create app client** and **Edit**: name, client secret (none or generated, set at creation), auth flows, callback URLs, sign-out URLs, OAuth flows (authorization code, implicit), OAuth scopes and identity providers.
 - Client page: client ID, client secret (show, hide, copy), auth flows and OAuth settings.
-- **Open hosted UI**: choose an identity provider (or the Cognito form) and a callback URL, and open the sign-in page; it redirects to your callback with `?code=`.
+- **Open hosted UI**: choose an identity provider (or the Cognito form) and a callback URL, and open the sign-in page; it redirects to your callback with `?code=`. The pool needs a domain first, and the client needs a callback URL and the authorization code flow.
 - **Connect** card with Node.js and Python code that signs a user in with this client.
 
 ### Identity providers
@@ -64,7 +64,7 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 
 1. Open **User pools** and choose **Create user pool**.
 2. On the **App clients** tab, choose **Create app client**. Keep the default auth flows (they include `ALLOW_USER_PASSWORD_AUTH`) and create it.
-3. On the **Users** tab, choose **Create user** and give it an email and a temporary password.
+3. On the **Users** tab, choose **Create user** and give it a username, an email and a temporary password.
 4. Choose **Test sign-in** and pick the app client. Sign in with the temporary password, set a new one when asked, and check the decoded tokens.
 5. Copy the code from the app client's **Connect** card. Then point your app's token checks at the issuer and JWKS URL on the **Details** tab.
 

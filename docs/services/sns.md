@@ -75,4 +75,4 @@ Not on by default: add `sns` to `services`, or use `services=all`. See the [MCP 
 - Floci calls HTTP(S) endpoints from its container, where `localhost` is Floci itself. To reach an app on your machine, use `host.docker.internal`.
 - Floci accepts standard topic → FIFO queue and FIFO topic → Lambda or HTTP(S) subscriptions, which AWS rejects, so the console blocks them.
 - Floci stores the KMS key of a topic but ignores its state, so a disabled key keeps working.
-- The **Other senders** list scans every bucket, function and SES configuration set when the page opens, so it gets slow once you have hundreds of them.
+- **Other senders** checks every bucket, function and SES configuration set each time you open the **Details** tab, so it gets slow once you have hundreds of them.

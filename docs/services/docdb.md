@@ -20,7 +20,7 @@ Create MongoDB-compatible clusters that Floci runs as real MongoDB containers. Y
 
 ### Connectivity tab
 
-- Endpoint, reader endpoint, port and master username, ready to copy.
+- Endpoint and reader endpoint, ready to copy, plus the port and master username.
 - Link to the cluster's CloudWatch Logs group (`/aws/docdb/cluster/<id>/audit`).
 - Connection string for apps in Docker Compose or Lambda.
 - A `docker run` (`socat`) command that forwards the cluster to `127.0.0.1`, plus the connection string for MongoDB Compass or mongosh.

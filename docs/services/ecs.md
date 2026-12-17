@@ -40,7 +40,7 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 
 - List families, filtered by Active or Inactive status; find by family.
 - **Create new task definition** from JSON (the input of `RegisterTaskDefinition`), starting from a template that runs on Floci as is (Fargate, a small public image, logs to CloudWatch Logs).
-- Revisions page, newest first: **Create new revision** (prefilled from the revision), **Deregister**, **Delete**.
+- Revisions page, newest first: **Create new revision** (prefilled from the newest one), **Deregister**, **Delete**.
 - Revision page: overview (roles, network mode, CPU, memory), **Containers** tab (image, port mappings, command, environment variables, secrets, log settings) and **JSON** tab; **Run task** from the revision.
 - Container secrets link to the Secrets Manager secret or Parameter Store parameter they read.
 
@@ -49,7 +49,7 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 1. On **Task definitions**, choose **Create new task definition**. Edit the template's image and command, then choose **Create**.
 2. On **Clusters**, choose **Create cluster**. Open it and choose **Run task**.
 3. Pick the task definition, keep the default subnet and choose **Run task**.
-4. Open the task from the **Tasks** tab and read its output on the **Logs** tab.
+4. The task page opens. Read the output on its **Logs** tab. To find the task later, open the cluster's **Tasks** tab and choose **Stopped**.
 5. To keep it running, go back to the cluster's **Services** tab and choose **Create**.
 
 ## Works with
