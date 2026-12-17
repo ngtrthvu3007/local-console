@@ -16,6 +16,16 @@ This roadmap shows where the project is heading, not a commitment. Plans may cha
 | Management                    | [CloudFormation](https://ngtrthvu3007.github.io/local-console/services/cloudformation), [CloudWatch Logs](https://ngtrthvu3007.github.io/local-console/services/logs), [SSM Parameter Store](https://ngtrthvu3007.github.io/local-console/services/ssm), [Terraform & OpenTofu state](https://ngtrthvu3007.github.io/local-console/guide/terraform)                                                                                                                                                                                                                                                      |
 | MCP server                    | [Floci status and every service above](https://ngtrthvu3007.github.io/local-console/guide/mcp)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
+## Next
+
+What we plan to work on next, in no fixed order.
+
+- **Stay on the Floci you trust**: pick the Floci version you run, and the console and MCP server adapt to it. A new console version won't mean upgrading Floci right away.
+- **A faster Home and sidebar**: pin the services you use most, and go back to the page you had open.
+- **Help panels for every service**, with common tasks step by step and how to turn on its MCP tools.
+- **Safer edits**: a warning before a CloudFormation stack takes over a resource you already have, and binary values in ElastiCache kept intact.
+- **More to work with**: search across resources, testing HTTP APIs from the API Gateway page, EventBridge input transformers and dead-letter queues.
+
 ## Researching
 
 Ideas we're exploring. Any of them may change shape or be dropped.

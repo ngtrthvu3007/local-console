@@ -1,5 +1,5 @@
 ---
-description: "Run Terraform or OpenTofu against Floci. Point AWS_ENDPOINT_URL at it, keep the state in an S3 bucket with use_lockfile, and clear a stuck lock from the S3 page."
+description: "Run Terraform or OpenTofu against Floci. Point AWS_ENDPOINT_URL at it, keep the state in an S3 bucket with use_lockfile, see it on the Terraform page, and force unlock a stuck lock."
 ---
 
 # Terraform & OpenTofu
@@ -76,7 +76,7 @@ StatusCode: 412, ... api error PreconditionFailed: At least
 one of the pre-conditions you specified did not hold
 ```
 
-Open the state bucket on the S3 page, delete the `.tflock` object next to the state, and run again. Before you delete it, make sure no other run is in progress: the lock is what stops two runs from writing the state at once.
+Open the state on the **Terraform** page, choose **Force unlock**, and run again. Before you unlock, make sure no other run is in progress: the lock is what stops two runs from writing the state at once.
 
 With an assistant connected to the [MCP server](./mcp), ask why the state is locked: it reads who holds the lock, for which operation and since when. After you agree, it calls `terraform_force_unlock` with the lock ID, which removes the lock only if it hasn't changed since it was read.
 
@@ -95,9 +95,9 @@ On your machine, the fix is to use `AWS_ENDPOINT_URL=http://localhost.floci.io:4
 
 ## MCP tools
 
-| Tool                     | What it does                                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `terraform_read_state`   | List the states in every bucket with their locks, get one with its lock ID, or list its resources. |
-| `terraform_force_unlock` | Remove the lock of a state, only when the lock ID still matches.                                   |
+| Tool                     | What it does                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `terraform_read_state`   | List the states in every bucket with their locks, get one with its lock ID, outputs and counts, or list its resources. |
+| `terraform_force_unlock` | Remove the lock of a state, only when the lock ID still matches.                                                       |
 
 See the [MCP guide](./mcp) to connect your assistant. Output values and attributes other than `id` and `region` are never returned.

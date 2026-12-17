@@ -25,11 +25,11 @@ Create tables in Floci, browse and edit their items, and turn on TTL and streams
 - **Scan** or **Query** the table or any GSI / LSI from the **Scan or query items** form.
 - Query by partition key value, with an optional sort key condition (`=`, `<`, `<=`, `>`, `>=`, Begins with, Between) and **Sort descending**.
 - Filters on any attribute: `=`, `≠`, `<`, `<=`, `>`, `>=`, Begins with, Contains, Between, Exists, Not exists; String, Number or Boolean values.
-- Results load 50 at a time with **Load 50 more**; a summary line shows what ran and how many items came back.
+- Results load 50 at a time with **Load 50 more** (pick another page size, and the columns to show, in the table preferences); a summary line shows what ran and how many items came back.
 - Columns follow the attributes of the items on screen, keys first.
 - **Create item**, **Edit**, **Duplicate** (copy with a new key) and **Delete** items in a JSON editor.
 - Switch the editor between plain JSON and DynamoDB JSON; items with sets, binary values or very large numbers open in DynamoDB JSON.
-- **Import** a `.json` file (up to 10 MB) in DynamoDB JSON or plain JSON; the whole file is checked before anything is written, and items with an existing key are overwritten.
+- **Import** a `.json` file (up to 10 MB) in DynamoDB JSON or plain JSON; the format and table keys of every item are checked before anything is written, and items with an existing key are overwritten.
 - **Export** every item of the table to a DynamoDB JSON file.
 - **Delete all items** empties the table with Scan and BatchWriteItem; the table, its indexes, stream and TTL stay.
 

@@ -42,7 +42,7 @@ Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP back
 - REST: Lambda (TOKEN or REQUEST) and Cognito user pools.
 - HTTP: Lambda (REQUEST) and JWT.
 - WebSocket: Lambda (REQUEST), attached to `$connect`.
-- Identity source from headers or query string parameters; target links to the Lambda function or Cognito user pool.
+- Identity source from headers, or from query string parameters on WebSocket APIs (a REST or HTTP authorizer that already reads the query string can still be edited); target links to the Lambda function or Cognito user pool.
 
 ### Stages
 

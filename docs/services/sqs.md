@@ -74,4 +74,4 @@ See the [MCP guide](../guide/mcp).
 - If you delete a dead-letter queue, Floci drops the source queue's failed messages for good.
 - Floci accepts a second trigger for the same queue and function, but the console blocks it.
 - Floci stores the KMS key of a queue but ignores its state, so a disabled key keeps working.
-- The **Other senders** list scans every bucket, function and SES configuration set when the page opens, so it gets slow once you have hundreds of them.
+- **Other senders** checks every bucket and function each time you open the **Settings** tab, so it gets slow once you have hundreds of them.

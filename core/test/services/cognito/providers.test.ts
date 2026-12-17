@@ -24,9 +24,7 @@ describe("emailIdentityError", () => {
   });
 
   it("accepts an email identity", () => {
-    expect(
-      emailIdentityError(ses, [{ name: "a@x.com", type: "EMAIL_ADDRESS" }]),
-    ).toBeUndefined();
+    expect(emailIdentityError(ses, [{ name: "a@x.com", type: "EMAIL_ADDRESS" }])).toBeUndefined();
   });
 });
 

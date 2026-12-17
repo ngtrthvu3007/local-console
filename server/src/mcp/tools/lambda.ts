@@ -365,7 +365,7 @@ const deployCode = defineTool({
 
 const invokeFunction = defineTool({
   name: "lambda_invoke_function",
-  description: `Invokes a Lambda function. Send payload or template (a sample event), not both; neither = the "${DEFAULT_EVENT_TEMPLATE}" template. sync returns status, response and logs; async only queues the event (logs: lambda_read_function method logs). The code may change data. The first invocation downloads the runtime image (~440 MB) and can take minutes. ${APP_DATA_WARNING}`,
+  description: `Invokes a Lambda function. Send payload or template (a sample event), not both; neither = the "${DEFAULT_EVENT_TEMPLATE}" template. sync returns status, response and logs; async only queues the event (logs: lambda_read_function method logs). The code may change data. The first invocation downloads the runtime image (Node.js is about 140 MB) and can take minutes. ${APP_DATA_WARNING}`,
   inputSchema: z
     .strictObject({
       function: functionName,

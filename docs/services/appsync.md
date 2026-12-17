@@ -14,15 +14,15 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 ### APIs
 
 - List APIs with their authorization type and local GraphQL endpoint; find by name or ID.
-- Create an API with API key, Cognito user pool or AWS IAM authorization; it starts with a sample schema (an API key is created for you).
+- Create an API with API key, Cognito user pool or AWS IAM authorization; it starts with a sample schema. With API key authorization, a key is created for you.
 - Delete an API with its schema, data sources, resolvers, functions and API keys.
 - **Stack: X** link to CloudFormation when the API was deployed by a stack.
 
 ### Schema
 
 - Edit the schema in a GraphQL editor and **Save schema**; Floci's validation errors are shown above the editor.
-- Resolvers table: every field of the schema, filtered by type, with its resolver, data source and runtime.
-- **Attach resolver** to a field, **Edit** or **Delete** an existing one; resolvers on fields no longer in the schema are flagged.
+- Resolvers table: every Query, Mutation and Subscription field, plus the fields of other types that have a resolver. Each row shows the data source (or pipeline) and runtime; filter by type.
+- **Attach resolver** to a field, **Edit** or **Delete** an existing one; resolvers on a field you removed from a type are flagged. Remove the whole type and its resolvers no longer show, so delete them first.
 - Unsaved schema or resolver changes ask before you leave the page.
 
 ### Resolvers
@@ -52,7 +52,7 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 - Details: name (editable), API ID, ARN, GraphQL endpoint for your machine and for containers in the same compose.
 - **Edit** authorization: default type, additional types, user pool (link to Cognito).
 - API keys: create (description, expiry in days), copy, delete; expired keys are marked.
-- **Connect** card with Node.js and Python samples that call the endpoint with the API's authorization.
+- **Connect** card with Node.js and Python samples that call the endpoint. With an API key they're ready to run. For Cognito, add your ID token; for IAM, sign the request.
 
 ## Typical workflow
 
@@ -81,5 +81,5 @@ See the [MCP guide](../guide/mcp).
 - The console creates None, DynamoDB and Lambda data sources only. HTTP data sources created by other tools still work. In a VTL response template, Floci 2.6.0 gives you `$ctx.result.body` of a JSON response as a parsed map, not the raw string.
 - Floci checks resolver and function code only when a query runs, not when you save. After saving, run a query in **Queries** to catch errors early.
 - Floci passes arguments to Lambda only through an `Invoke` request, so a Lambda resolver without code gets an empty event.
-- The console can't run queries for APIs that use OpenID Connect or Lambda authorization, and can't edit that authorization. Change it with your IaC instead.
+- The console can't run queries for APIs that only use OpenID Connect or Lambda authorization. It also can't edit the authorization when one of those is the default. Change it with your IaC instead.
 - Saving the first schema starts a GraphQL helper container, and the first JS resolver run starts another. They publish ports on `0.0.0.0` and keep running even after you delete every API, so stop them by hand when you're done.

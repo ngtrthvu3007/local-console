@@ -16,7 +16,7 @@ See what CDK, SAM or the AWS CLI deployed to Floci, why a deploy failed and whic
 - List stacks with status, created and updated dates; find by name.
 - Create a stack from a YAML template (starts from a sample with an SQS queue) and **Deploy** it.
 - **Edit template** of a stack and deploy it again; locked for CDK stacks and while the stack is in progress.
-- Delete a stack; a stack stuck in `DELETE_FAILED` lists the resources that failed, with the reason and a link to each.
+- Delete a stack; a stack stuck in `DELETE_FAILED` lists the resources that failed, with the reason, and a link when the resource has a page in the console.
 - Stack page shows status and reason, dates and description, and refreshes while the stack is in progress.
 - Warning listing resources Floci stubbed, and a note for stacks waiting on a change set nobody executed.
 
@@ -71,6 +71,6 @@ See the [MCP guide](../guide/mcp).
 - A `Ref` to an undeclared parameter becomes a literal string. `OnFailure` and `DisableRollback` are ignored: a failed create always rolls back.
 - CDK Node.js custom resources (`autoDeleteObjects`, `BucketDeployment`, `AwsCustomResource`, `logRetention`) fail with `ECONNREFUSED …:443`. To fix it, run Floci with `FLOCI_TLS_ENABLED=true` (see [Configuration](../guide/configuration#floci-settings)).
 - If you delete a stack's resource by hand, the stack stays `CREATE_COMPLETE`. Recreate the resource with the same name before you delete the stack, or `DeleteStack` can end in `DELETE_FAILED`.
-- If a queue, topic, table or Lambda function with the name in your template already exists outside the stack, Floci takes it over instead of failing. It then deletes it, with its data, when the stack fails or is deleted. AWS refuses the stack, so use a new name in the template. The MCP tool checks this before it deploys; the console page doesn't yet.
+- If a queue, topic, table or Lambda function with the name in your template already exists outside the stack, Floci takes it over instead of failing. It then deletes it, with its data, when the stack fails or is deleted. AWS refuses the stack, so use a new name in the template. The MCP tool refuses a template that spells out such a name, but misses names built with `Ref` or `Fn::Sub`. The console page doesn't check yet.
 - If a bucket in the stack still has objects, `DeleteStack` ends in `DELETE_FAILED`.
 - A **Stack: X** link can take up to 30 seconds to appear after a stack is created, so give it a moment.
