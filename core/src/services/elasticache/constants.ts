@@ -1,3 +1,5 @@
+import { formatBytes } from "#shared/utils/format.ts";
+
 export const ENGINE_LABELS: Record<string, string> = {
   valkey: "Valkey",
   redis: "Redis OSS",
@@ -15,3 +17,18 @@ export const CLUSTER_NAME_MAX_LENGTH = 40;
 
 export const CLUSTER_STATUS_AVAILABLE = "available";
 export const FAILED_STATUSES = ["create-failed", "restore-failed", "incompatible-network"];
+
+export const REDIS_URL_SCHEME = "redis://";
+
+export const clusterNotFoundMessage = (cluster: string) => `Cluster ${cluster} not found.`;
+
+export const CREATE_CLUSTER_NOTE = "One node, cluster mode off, no password.";
+export const DELETE_CLUSTERS_WARNING =
+  "Every key in these clusters is deleted. This can't be undone.";
+export const RESET_PORT_NOTE =
+  "A cache created again after a reset can get a new port; give your Redis client a timeout.";
+
+export const binaryValueNote = (bytes: number) =>
+  `Binary or large value (${formatBytes(bytes)}) can't be edited here.`;
+export const unsupportedKeyTitle = (type: string) => `Viewing ${type} keys isn't supported`;
+export const UNSUPPORTED_KEY_NOTE = "You can still set its TTL or delete it.";

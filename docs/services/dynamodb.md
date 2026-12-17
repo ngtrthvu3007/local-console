@@ -7,6 +7,8 @@ description: "Local Amazon DynamoDB console for Floci. Create tables in Floci, b
 
 Create tables in Floci, browse and edit their items, and turn on TTL and streams so your Lambda functions can react when items change.
 
+![Items of a DynamoDB table](/images/dynamodb.png)
+
 ## Features
 
 ### Tables
@@ -23,11 +25,11 @@ Create tables in Floci, browse and edit their items, and turn on TTL and streams
 - **Scan** or **Query** the table or any GSI / LSI from the **Scan or query items** form.
 - Query by partition key value, with an optional sort key condition (`=`, `<`, `<=`, `>`, `>=`, Begins with, Between) and **Sort descending**.
 - Filters on any attribute: `=`, `≠`, `<`, `<=`, `>`, `>=`, Begins with, Contains, Between, Exists, Not exists; String, Number or Boolean values.
-- Results load 50 at a time with **Load 50 more**; a summary line shows what ran and how many items came back.
+- Results load 50 at a time with **Load 50 more** (pick another page size, and the columns to show, in the table preferences); a summary line shows what ran and how many items came back.
 - Columns follow the attributes of the items on screen, keys first.
 - **Create item**, **Edit**, **Duplicate** (copy with a new key) and **Delete** items in a JSON editor.
 - Switch the editor between plain JSON and DynamoDB JSON; items with sets, binary values or very large numbers open in DynamoDB JSON.
-- **Import** a `.json` file (up to 10 MB) in DynamoDB JSON or plain JSON; the whole file is checked before anything is written, and items with an existing key are overwritten.
+- **Import** a `.json` file (up to 10 MB) in DynamoDB JSON or plain JSON; the format and table keys of every item are checked before anything is written, and items with an existing key are overwritten.
 - **Export** every item of the table to a DynamoDB JSON file.
 - **Delete all items** empties the table with Scan and BatchWriteItem; the table, its indexes, stream and TTL stay.
 
@@ -55,9 +57,19 @@ Create tables in Floci, browse and edit their items, and turn on TTL and streams
 - [AWS AppSync](./appsync): tables can back DynamoDB data sources.
 - [AWS Step Functions](./stepfunctions): task states that use a table link to it.
 
+## MCP tools
+
+<!--@include: ../guide/mcp.md#dynamodb-->
+
+`dynamodb_put_item` replaces the whole item, so attributes you leave out are removed. Unlike `dynamodb_delete_table`, `dynamodb_clear_table` keeps the table.
+
+Floci delivers stream records to Lambda triggers (checked on Floci 2.6.0). After a `dynamodb_put_item`, a trigger added with `dynamodb_add_trigger` (default `LATEST`) runs your function in about 1–2 seconds. The first run can take minutes, because Floci downloads the runtime image first, and it fails if you're offline. After you turn the stream off, new item changes are not delivered.
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci deletes expired TTL items every 60 seconds. Until then, you can still read them.
 - Changing the stream's record data turns the stream off and on again, so its ARN changes. Any Lambda triggers on the old stream have to be added again, and the console warns you about this.
-- You can only add indexes when you create the table.
+- The console only adds indexes when you create the table. To add one later, use `UpdateTable` from the CLI or IaC.
 - Floci stores the table's KMS key but ignores its state, so a disabled key keeps working.

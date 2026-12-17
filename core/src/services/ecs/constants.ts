@@ -33,3 +33,24 @@ export const AWSLOGS_OPTIONS = {
 } as const;
 
 export const STOP_REASON = "Stopped from Local Console";
+
+export const TASKS_NOT_KEPT = "Floci doesn't keep tasks across restarts.";
+export const ROLLING_UPDATE_NOTE =
+  "Floci starts new tasks before stopping old ones; running count settles after a few seconds.";
+export const NO_AWSLOGS_TEXT = "This container doesn't send logs to CloudWatch Logs.";
+export const SUBNET_NOTE =
+  "Floci needs a subnet that exists; the default subnets are there from the start.";
+export const ZERO_DESIRED_NOTE = "0 stops every task and keeps the service.";
+export const STOP_TASKS_NOTE =
+  "Floci stops the containers. A task that belongs to a service is replaced by a new one.";
+export const DELETE_SERVICES_NOTE = "Floci stops the running tasks of these services.";
+export const DELETE_CLUSTERS_NOTE =
+  "Delete or scale down the services of a cluster and stop its tasks first: a cluster that still has them can't be deleted.";
+export const DEREGISTER_REVISIONS_NOTE =
+  "On AWS, deregistered revisions can't start new tasks or services (Floci still allows it). Running tasks keep running.";
+export const DELETE_REVISIONS_NOTE =
+  "Floci keeps deleted revisions as Delete in progress, the same way AWS does until nothing uses them.";
+export const RUN_TASK_NOTE =
+  "Floci runs each task as Docker containers on Fargate. A task whose image fails to pull stops with the reason shown on the task page.";
+export const LONG_RUNNING_SERVICE_NOTE =
+  "The service replaces any task that stops. The sample task definition exits at once, so use a long-running command.";

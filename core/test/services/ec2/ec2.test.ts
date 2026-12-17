@@ -1,25 +1,30 @@
+import type { Image } from "@aws-sdk/client-ec2";
 import { describe, expect, it } from "vitest";
-import { NAME_MAX_LENGTH, USER_DATA_MAX_BYTES } from "#services/ec2/constants.ts";
-import { amiWarning } from "#services/ec2/images.ts";
+import {
+  DEFAULT_AMI_ARCHITECTURE,
+  NAME_MAX_LENGTH,
+  USER_DATA_MAX_BYTES,
+} from "#services/ec2/constants.ts";
+import { amiWarning, defaultImage } from "#services/ec2/images.ts";
 import { ACTION_ALLOWED, instanceName } from "#services/ec2/instances.ts";
 import { launchInstanceSchema } from "#services/ec2/schemas.ts";
-import { decodeUserData, encodeUserData } from "#services/ec2/userData.ts";
+import { base64ToUtf8, utf8ToBase64 } from "#shared/utils/encoding.ts";
 import { ec2Routes } from "#services/ec2/paths.ts";
 
 describe("userData", () => {
   it("encodes UTF-8 as base64 that AWS decodes", () => {
-    expect(encodeUserData("#!/bin/bash\necho hi")).toBe(
+    expect(utf8ToBase64("#!/bin/bash\necho hi")).toBe(
       Buffer.from("#!/bin/bash\necho hi").toString("base64"),
     );
   });
 
   it("round-trips Vietnamese text and emoji", () => {
     const script = "#!/bin/bash\necho 'xin chào, Việt Nam 🚀' > /tmp/hello";
-    expect(decodeUserData(encodeUserData(script))).toBe(script);
+    expect(base64ToUtf8(utf8ToBase64(script))).toBe(script);
   });
 
   it("decodes what Floci returns", () => {
-    expect(decodeUserData(Buffer.from("xin chào").toString("base64"))).toBe("xin chào");
+    expect(base64ToUtf8(Buffer.from("xin chào").toString("base64"))).toBe("xin chào");
   });
 });
 
@@ -47,12 +52,28 @@ describe("launchInstanceSchema", () => {
 
   it("limits the name to 256 characters", () => {
     expect(messages({ name: "a".repeat(NAME_MAX_LENGTH) })).toEqual([]);
-    expect(messages({ name: "a".repeat(NAME_MAX_LENGTH + 1) })).toHaveLength(1);
+    expect(messages({ name: "a".repeat(NAME_MAX_LENGTH + 1) })).toEqual([
+      `Must be at most ${NAME_MAX_LENGTH} characters.`,
+    ]);
+  });
+
+  it("trims the name before checking its length", () => {
+    const name = ` ${"a".repeat(NAME_MAX_LENGTH)} `;
+    expect(launchInstanceSchema.parse({ ...VALID, name }).name).toBe("a".repeat(NAME_MAX_LENGTH));
+  });
+
+  it("accepts only the listed instance types", () => {
+    expect(messages({ instanceType: "t3.medium" })).toEqual([]);
+    const issues = launchInstanceSchema.safeParse({ ...VALID, instanceType: "m5.large" }).error
+      ?.issues;
+    expect(issues?.map((issue) => issue.path)).toEqual([["instanceType"]]);
   });
 
   it("limits user data to 16 KB counted in bytes, not characters", () => {
     expect(messages({ userData: "a".repeat(USER_DATA_MAX_BYTES) })).toEqual([]);
-    expect(messages({ userData: "a".repeat(USER_DATA_MAX_BYTES + 1) })).toHaveLength(1);
+    expect(messages({ userData: "a".repeat(USER_DATA_MAX_BYTES + 1) })).toEqual([
+      `Must be at most ${USER_DATA_MAX_BYTES} bytes.`,
+    ]);
     // A 2-byte character: within the character count but over the byte limit
     expect(messages({ userData: "à".repeat(USER_DATA_MAX_BYTES / 2 + 1) })).toHaveLength(1);
   });
@@ -65,10 +86,33 @@ describe("amiWarning", () => {
     expect(amiWarning({ Architecture: "x86_64", Name: "alpine-linux-latest" })).toMatch(/Alpine/);
   });
 
+  it("reads the description too", () => {
+    expect(amiWarning({ Name: "base", Description: "Microsoft WINDOWS Server" })).toMatch(
+      /Windows/,
+    );
+  });
+
   it("stays quiet for images that work", () => {
     expect(amiWarning({ Architecture: "x86_64", Name: "al2023-ami" })).toBeUndefined();
     expect(amiWarning({ Architecture: "x86_64", Name: "ubuntu-jammy-22.04" })).toBeUndefined();
     expect(amiWarning(undefined)).toBeUndefined();
+  });
+});
+
+describe("defaultImage", () => {
+  const al2023: Image = {
+    ImageId: "ami-x86",
+    Description: "Amazon Linux 2023 AMI",
+    Architecture: DEFAULT_AMI_ARCHITECTURE,
+  };
+  const arm: Image = { ...al2023, ImageId: "ami-arm", Architecture: "arm64" };
+
+  it("picks the x86_64 Amazon Linux 2023 image", () => {
+    expect(defaultImage([arm, al2023])).toBe(al2023);
+  });
+
+  it("is undefined without one", () => {
+    expect(defaultImage([arm])).toBeUndefined();
   });
 });
 

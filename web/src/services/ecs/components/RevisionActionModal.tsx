@@ -1,4 +1,8 @@
-import { taskDefinitionLabel } from "@localconsole/core/ecs";
+import {
+  DELETE_REVISIONS_NOTE,
+  DEREGISTER_REVISIONS_NOTE,
+  taskDefinitionLabel,
+} from "@localconsole/core/ecs";
 import { useDeleteRevisions, useDeregisterRevisions } from "../hooks/useTaskDefinitions.ts";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 
@@ -13,12 +17,12 @@ const TEXT = {
   deregister: {
     verb: "Deregister",
     done: "Deregistered",
-    body: "Deregistered revisions can't start new tasks or services. Running tasks keep running.",
+    body: DEREGISTER_REVISIONS_NOTE,
   },
   delete: {
     verb: "Delete",
     done: "Deleted",
-    body: "Floci keeps deleted revisions as Delete in progress, the same way AWS does until nothing uses them.",
+    body: DELETE_REVISIONS_NOTE,
   },
 } as const;
 

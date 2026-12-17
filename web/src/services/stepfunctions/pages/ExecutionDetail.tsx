@@ -23,6 +23,7 @@ import {
   RUNNING_STATUS,
   stateMachineOfExecutionArn,
   buildSteps,
+  canRerun,
   isExecutionMissing,
   SEARCH_PARAMS,
   stepfunctionsRoutes,
@@ -54,9 +55,9 @@ function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutpu
 
   const menuItems = [
     { id: MENU_ITEMS.copy, text: "Copy ARN" },
-    ...(execution.inputDetails?.included === false
-      ? []
-      : [{ id: MENU_ITEMS.rerun, text: "New execution with same input" }]),
+    ...(canRerun(execution)
+      ? [{ id: MENU_ITEMS.rerun, text: "New execution with same input" }]
+      : []),
   ];
 
   const onMenuItemClick = (id: string) =>

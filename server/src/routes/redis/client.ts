@@ -7,6 +7,12 @@ import {
 } from "@aws-sdk/client-elasticache";
 import { Redis } from "ioredis";
 import {
+  clusterNotFoundMessage,
+  MEMCACHED_ENGINE,
+  type Address,
+} from "@localconsole/core/elasticache";
+import { chunks, MEBIBYTE, undefinedWhenMissing } from "@localconsole/core/shared";
+import {
   HTTP_BAD_GATEWAY,
   HTTP_BAD_REQUEST,
   HTTP_CONFLICT,
@@ -15,6 +21,7 @@ import {
 import { reachableHost } from "../../flociHost.ts";
 import { HttpError } from "../../middleware/error.ts";
 import {
+  isBinaryText,
   REDIS_ERROR_CODES,
   type CreateKeyInput,
   type KeyPage,
@@ -31,7 +38,7 @@ const COMMAND_TIMEOUT_MS = 5000;
 const READY_STATUS = "ready";
 
 const NOT_FOUND_FAULTS = new Set(["ReplicationGroupNotFoundFault", "CacheClusterNotFoundFault"]);
-const MEMCACHED_ENGINE = "memcached";
+const isClusterMissing = (error: unknown) => NOT_FOUND_FAULTS.has((error as Error).name);
 const REDIS_ENGINE = "redis";
 
 const UNSUPPORTED_REASONS = {
@@ -47,7 +54,7 @@ const SCAN_LIMIT_PER_REQUEST = 10_000;
 const SCAN_DONE = "0";
 const COLLECTION_PAGE_SIZE = 100;
 // Strings larger than this only report their size, not their content
-const STRING_VALUE_MAX_BYTES = 1024 * 1024;
+const STRING_VALUE_MAX_BYTES = MEBIBYTE;
 
 const TTL_NO_EXPIRY = -1;
 const TTL_KEY_MISSING = -2;
@@ -62,24 +69,12 @@ const isReplyError = (error: unknown): error is Error =>
 const INFO_LINE_SEPARATOR = "\r\n";
 const INFO_FIELD_SEPARATOR = ":";
 
-interface Address {
-  host: string;
-  port: number;
-}
-
 const ttlOrNull = (ttl: number) => (ttl === TTL_NO_EXPIRY ? null : ttl);
 const nextCursor = (cursor: string) => (cursor === SCAN_DONE ? null : cursor);
 
-// [a, 1, b, 2] → [[a, 1], [b, 2]]
-function pairs(flat: string[]): [string, string][] {
-  const result: [string, string][] = [];
-  for (let position = 0; position < flat.length; position += 2) {
-    result.push([flat[position], flat[position + 1]]);
-  }
-  return result;
-}
+const PAIR_SIZE = 2;
 
-const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
+const utf8Decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 // Saving back a string decoded from binary data would corrupt it, so binary returns null
 function utf8OrNull(buffer: Buffer | null): string | null {
   if (!buffer) return null;
@@ -91,21 +86,24 @@ function utf8OrNull(buffer: Buffer | null): string | null {
 }
 
 const keyNotFound = (name: string) =>
-  new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.keyNotFound, `Key ${name} no longer exists`);
+  new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.keyNotFound, `Key ${name} not found.`);
+const itemNotFound = (item: string, rest = "") =>
+  new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.memberNotFound, `${item} not found.${rest}`);
+
+/** Redis deletes what it finds and stays silent about the rest. */
+function reportMissing(what: string, names: readonly unknown[], found: readonly unknown[]) {
+  const missing = names.filter((_name, index) => !found[index]);
+  if (!missing.length) return;
+
+  const rest = missing.length < names.length ? " The others are deleted." : "";
+  throw itemNotFound(`${what} ${missing.join(", ")}`, rest);
+}
+
 const alreadyExists = (message: string) =>
   new HttpError(HTTP_CONFLICT, REDIS_ERROR_CODES.alreadyExists, message);
 
 export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: string) {
   const connections = new Map<string, Redis>();
-
-  async function orUndefinedWhenNotFound<T>(request: () => Promise<T>): Promise<T | undefined> {
-    try {
-      return await request();
-    } catch (error) {
-      if (NOT_FOUND_FAULTS.has((error as Error).name)) return undefined;
-      throw error;
-    }
-  }
 
   const unsupported = (reason: string) =>
     new HttpError(HTTP_BAD_REQUEST, REDIS_ERROR_CODES.unsupportedCluster, reason);
@@ -113,8 +111,9 @@ export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: s
   // The browser only sends the cluster name; the address is always looked up from Floci, never taken from the client
   async function addressOf(cluster: string): Promise<Address> {
     let endpoint: Endpoint | undefined;
-    const groups = await orUndefinedWhenNotFound(() =>
-      elastiCache.send(new DescribeReplicationGroupsCommand({ ReplicationGroupId: cluster })),
+    const groups = await undefinedWhenMissing(
+      () => elastiCache.send(new DescribeReplicationGroupsCommand({ ReplicationGroupId: cluster })),
+      isClusterMissing,
     );
     const group = groups?.ReplicationGroups?.[0];
     if (group) {
@@ -124,17 +123,19 @@ export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: s
       }
       endpoint = group.NodeGroups?.[0]?.PrimaryEndpoint;
     } else {
-      const clusters = await orUndefinedWhenNotFound(() =>
-        elastiCache.send(
-          new DescribeCacheClustersCommand({ CacheClusterId: cluster, ShowCacheNodeInfo: true }),
-        ),
+      const clusters = await undefinedWhenMissing(
+        () =>
+          elastiCache.send(
+            new DescribeCacheClustersCommand({ CacheClusterId: cluster, ShowCacheNodeInfo: true }),
+          ),
+        isClusterMissing,
       );
       const node = clusters?.CacheClusters?.[0];
       if (!node) {
         throw new HttpError(
           HTTP_NOT_FOUND,
           REDIS_ERROR_CODES.clusterNotFound,
-          `Cluster ${cluster} not found`,
+          clusterNotFoundMessage(cluster),
         );
       }
       if (node.Engine === MEMCACHED_ENGINE) throw unsupported(UNSUPPORTED_REASONS.memcached);
@@ -186,7 +187,7 @@ export function createRedisConnector(elastiCache: ElastiCacheClient, flociUrl: s
           throw new HttpError(
             HTTP_CONFLICT,
             REDIS_ERROR_CODES.wrongType,
-            "Key type changed. Reload the key.",
+            "This change doesn't fit the key's type. Read the key again to see its type.",
           );
         }
         throw new HttpError(HTTP_BAD_REQUEST, REDIS_ERROR_CODES.redisError, error.message);
@@ -210,6 +211,7 @@ export type WithRedis = ReturnType<typeof createRedisConnector>;
 export async function listKeys(
   redis: Redis,
   query: { pattern: string; type?: RedisKeyType; cursor: string },
+  { wanted = KEYS_PAGE_SIZE, scanLimit = SCAN_LIMIT_PER_REQUEST } = {},
 ): Promise<KeyPage> {
   const names: string[] = [];
   let cursor = query.cursor;
@@ -231,32 +233,40 @@ export async function listKeys(
     scanned += SCAN_BATCH_SIZE;
   } while (
     cursor !== SCAN_DONE &&
-    names.length < KEYS_PAGE_SIZE &&
-    scanned < SCAN_LIMIT_PER_REQUEST
+    names.filter((name) => !isBinaryText(name)).length < wanted &&
+    scanned < scanLimit
   );
 
   const pipeline = redis.pipeline();
   for (const name of names) pipeline.type(name).ttl(name);
   const replies = (await pipeline.exec()) ?? [];
   const keys: KeySummary[] = [];
+  let binaryNames = 0;
   names.forEach((name, position) => {
     const type = replies[position * 2]?.[1] as string;
     const ttl = replies[position * 2 + 1]?.[1] as number;
-    // Key expired or was deleted during the scan
-    if (type === TYPE_NONE || ttl === TTL_KEY_MISSING) return;
+    // Key expired or was deleted during the scan, or its name isn't text so it can't be looked up
+    if (type === TYPE_NONE || ttl === TTL_KEY_MISSING) {
+      if (isBinaryText(name)) binaryNames += 1;
+      return;
+    }
     keys.push({ name, type, ttl: ttlOrNull(ttl) });
   });
-  return { keys, cursor: nextCursor(cursor) };
+  return { keys, cursor: nextCursor(cursor), ...(binaryNames && { binaryNames }) };
 }
 
-export async function readKey(redis: Redis, name: string, cursor: string): Promise<KeyValue> {
+export async function readKey(
+  redis: Redis,
+  name: string,
+  cursor: string,
+  count = COLLECTION_PAGE_SIZE,
+): Promise<KeyValue> {
   const [type, ttl] = await Promise.all([redis.type(name), redis.ttl(name)]);
   if (type === TYPE_NONE) throw keyNotFound(name);
   const base = { name, type, ttl: ttlOrNull(ttl) };
   const offset = Number(cursor);
-  const lastOnPage = offset + COLLECTION_PAGE_SIZE - 1;
-  const nextOffset = (length: number) =>
-    offset + COLLECTION_PAGE_SIZE < length ? String(offset + COLLECTION_PAGE_SIZE) : null;
+  const lastOnPage = offset + count - 1;
+  const nextOffset = (length: number) => (offset + count < length ? String(offset + count) : null);
 
   switch (type) {
     case "string": {
@@ -268,9 +278,9 @@ export async function readKey(redis: Redis, name: string, cursor: string): Promi
     case "hash": {
       const [length, [next, flat]] = await Promise.all([
         redis.hlen(name),
-        redis.hscan(name, cursor, "COUNT", COLLECTION_PAGE_SIZE),
+        redis.hscan(name, cursor, "COUNT", count),
       ]);
-      const items = pairs(flat).map(([field, value]) => ({ field, value }));
+      const items = chunks(flat, PAIR_SIZE).map(([field, value]) => ({ field, value }));
       return { ...base, kind: "hash", length, items, cursor: nextCursor(next) };
     }
     case "list": {
@@ -284,7 +294,7 @@ export async function readKey(redis: Redis, name: string, cursor: string): Promi
     case "set": {
       const [length, [next, items]] = await Promise.all([
         redis.scard(name),
-        redis.sscan(name, cursor, "COUNT", COLLECTION_PAGE_SIZE),
+        redis.sscan(name, cursor, "COUNT", count),
       ]);
       return { ...base, kind: "set", length, items, cursor: nextCursor(next) };
     }
@@ -293,7 +303,7 @@ export async function readKey(redis: Redis, name: string, cursor: string): Promi
         redis.zcard(name),
         redis.zrange(name, String(offset), String(lastOnPage), "WITHSCORES"),
       ]);
-      const items = pairs(flat).map(([member, score]) => ({ member, score }));
+      const items = chunks(flat, PAIR_SIZE).map(([member, score]) => ({ member, score }));
       return { ...base, kind: "zset", length, items, cursor: nextOffset(length) };
     }
     default:
@@ -325,11 +335,25 @@ export async function createKey(redis: Redis, input: CreateKeyInput) {
   await transaction.exec();
 }
 
+const isThere = (value: string | null) => value !== null;
+
+/** SET replaces a key of any type, and KEEPTTL keeps the expiry the app set. */
+async function setString(redis: Redis, name: string, value: string) {
+  const type = await redis.type(name);
+  if (type !== "string")
+    throw new HttpError(
+      HTTP_CONFLICT,
+      REDIS_ERROR_CODES.wrongType,
+      `Key ${name} is a ${type}, not a string.`,
+    );
+  await redis.set(name, value, "KEEPTTL");
+}
+
 export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
+  if (!(await redis.exists(name))) throw keyNotFound(name);
   switch (update.operation) {
     case "setString":
-      // Editing the value must not drop the TTL the backend set
-      await redis.set(name, update.value, "KEEPTTL");
+      await setString(redis, name, update.value);
       return;
     case "addField":
       if (!(await redis.hsetnx(name, update.field, update.value))) {
@@ -339,23 +363,31 @@ export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
     case "setField":
       await redis.hset(name, update.field, update.value);
       return;
-    case "deleteFields":
+    case "deleteFields": {
+      const found = (await redis.hmget(name, ...update.fields)).map(isThere);
       await redis.hdel(name, ...update.fields);
+      reportMissing("Field", update.fields, found);
       return;
+    }
     case "push":
       if (update.end === "head") await redis.lpush(name, update.value);
       else await redis.rpush(name, update.value);
       return;
     case "setIndex":
+      if (update.index >= (await redis.llen(name))) throw itemNotFound(`Index ${update.index}`);
       await redis.lset(name, update.index, update.value);
       return;
     case "deleteIndexes": {
+      const length = await redis.llen(name);
+      const found = update.indexes.map((index) => index < length);
       // Redis can't delete by index: mark each position, then remove the marker, in one transaction
       const marker = `__localconsole_deleted_${randomUUID()}__`;
       const transaction = redis.multi();
-      for (const index of update.indexes) transaction.lset(name, index, marker);
+      for (const index of update.indexes.filter((_index, at) => found[at]))
+        transaction.lset(name, index, marker);
       transaction.lrem(name, 0, marker);
       await transaction.exec();
+      reportMissing("Index", update.indexes, found);
       return;
     }
     case "addMembers":
@@ -363,20 +395,28 @@ export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
         throw alreadyExists(`Member ${update.members[0]} already exists`);
       }
       return;
-    case "deleteMembers":
+    case "deleteMembers": {
+      const found = await redis.smismember(name, ...update.members);
       await redis.srem(name, ...update.members);
+      reportMissing("Member", update.members, found);
       return;
+    }
     case "addScoredMember":
       if (!(await redis.zadd(name, "NX", update.score, update.member))) {
         throw alreadyExists(`Member ${update.member} already exists`);
       }
       return;
     case "setScore":
+      if ((await redis.zscore(name, update.member)) === null)
+        throw itemNotFound(`Member ${update.member}`);
       await redis.zadd(name, "XX", update.score, update.member);
       return;
-    case "deleteScoredMembers":
+    case "deleteScoredMembers": {
+      const found = (await redis.zmscore(name, ...update.members)).map(isThere);
       await redis.zrem(name, ...update.members);
+      reportMissing("Member", update.members, found);
       return;
+    }
   }
 }
 

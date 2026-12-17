@@ -11,6 +11,7 @@ import {
   BROKER_NAME_MAX_LENGTH,
   PASSWORD_FORBIDDEN_CHARACTERS,
   PASSWORD_LENGTH,
+  PASSWORD_NOTE,
   USERNAME_LENGTH,
   mqRoutes,
   createBrokerSchema,
@@ -74,7 +75,7 @@ export function CreateBroker() {
             name='password'
             label='Password'
             type='password'
-            description="AWS doesn't return the password later. Keep it for your app's settings."
+            description={PASSWORD_NOTE}
             constraintText={`At least ${PASSWORD_LENGTH.min} characters, no ${PASSWORD_FORBIDDEN_CHARACTERS.join(" ")}.`}
           />
         </SpaceBetween>

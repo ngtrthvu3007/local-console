@@ -2,31 +2,28 @@ import {
   GetAuthorizersCommand,
   paginateGetResources,
   GetStagesCommand,
-  type APIGatewayClient,
 } from "@aws-sdk/client-api-gateway";
 import {
   GetAuthorizersCommand as GetAuthorizersV2Command,
   GetIntegrationsCommand,
   GetRoutesCommand,
   GetStagesCommand as GetStagesV2Command,
-  type ApiGatewayV2Client,
 } from "@aws-sdk/client-apigatewayv2";
 import { allPages, collectPages } from "#shared/aws/pagination.ts";
 import type { AuthorizerRow, StageRow } from "#services/apigateway/apis.ts";
 import { IDENTITY_SEPARATOR } from "#services/apigateway/constants.ts";
 import { API_VERSIONS } from "#services/apigateway/paths.ts";
 import { joinRoutes } from "#services/apigateway/routeRows.ts";
-import type { ApiRef } from "./apis.ts";
+import type { ApiGatewayClients, ApiRef } from "./apis.ts";
 
-export const listResources = (v1: APIGatewayClient, apiId: string) =>
+export const listResources = ({ v1 }: ApiGatewayClients, apiId: string) =>
   collectPages(
     paginateGetResources({ client: v1 }, { restApiId: apiId, embed: ["methods"] }),
     (page) => page.items,
   );
 
 export async function listAuthorizers(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
+  { v1, v2 }: ApiGatewayClients,
   { version, apiId }: ApiRef,
 ): Promise<AuthorizerRow[]> {
   if (version === API_VERSIONS.rest) {
@@ -59,8 +56,7 @@ export async function listAuthorizers(
 }
 
 export async function listStages(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
+  { v1, v2 }: ApiGatewayClients,
   { version, apiId }: ApiRef,
 ): Promise<StageRow[]> {
   // v1 GetStages isn't paginated; v2 has NextToken
@@ -83,15 +79,16 @@ export async function listStages(
   }));
 }
 
-export const getRoutes = (v2: ApiGatewayV2Client, apiId: string) =>
+export const getRoutes = ({ v2 }: ApiGatewayClients, apiId: string) =>
   allPages(async (NextToken) => {
     const page = await v2.send(new GetRoutesCommand({ ApiId: apiId, NextToken }));
     return { items: page.Items ?? [], nextToken: page.NextToken };
   });
 
-export async function listRoutes(v2: ApiGatewayV2Client, apiId: string) {
+export async function listRoutes(clients: ApiGatewayClients, apiId: string) {
+  const { v2 } = clients;
   const [routes, integrations] = await Promise.all([
-    getRoutes(v2, apiId),
+    getRoutes(clients, apiId),
     allPages(async (NextToken) => {
       const page = await v2.send(new GetIntegrationsCommand({ ApiId: apiId, NextToken }));
       return { items: page.Items ?? [], nextToken: page.NextToken };

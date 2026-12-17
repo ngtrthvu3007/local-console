@@ -16,22 +16,30 @@ export function isWholeNumberIn(text: string, { min, max = Infinity }: WholeNumb
   return text !== "" && Number.isInteger(value) && value >= min && value <= max;
 }
 
+const textOrNumber = () => z.union([z.string(), z.number()]).transform(String);
+
+export const numericText = () => textOrNumber().pipe(z.string().trim());
+
 export const wholeNumberIn = (range: Required<WholeNumberRange>, unit?: string) =>
-  z
-    .string()
-    .trim()
-    .refine(
-      (text) => isWholeNumberIn(text, range),
-      `Enter a whole number from ${range.min} to ${range.max}${unit ? ` ${unit}` : ""}.`,
-    )
-    .transform(Number);
+  textOrNumber().pipe(
+    z
+      .string()
+      .trim()
+      .refine(
+        (text) => isWholeNumberIn(text, range),
+        `Enter a whole number from ${range.min} to ${range.max}${unit ? ` ${unit}` : ""}.`,
+      )
+      .transform(Number),
+  );
 
 export const optionalWholeNumber = (range: WholeNumberRange, message: string) =>
-  z
-    .string()
-    .trim()
-    .refine((text) => !text || isWholeNumberIn(text, range), message)
-    .transform((text) => (text ? Number(text) : undefined));
+  textOrNumber().pipe(
+    z
+      .string()
+      .trim()
+      .refine((text) => !text || isWholeNumberIn(text, range), message)
+      .transform((text) => (text ? Number(text) : undefined)),
+  );
 
 const checkedText = (check: (text: string) => string | undefined) =>
   z

@@ -18,6 +18,7 @@ import {
   keyChanged,
   keyError,
   keyLabel,
+  dynamoJsonReason,
   needsDynamoJson,
   parseEditorText,
   toEditorText,
@@ -29,7 +30,6 @@ import {
 import { useFullItem, usePutItem } from "../hooks/useItems.ts";
 
 const EDITOR_HEIGHT_PX = 360;
-const BINARY_KEY_REASON = "Shown as DynamoDB JSON: this table has a binary key, written as base64.";
 
 export type ItemEditorMode = "create" | "edit" | "duplicate";
 
@@ -84,10 +84,7 @@ function ItemEditor({ table, mode, item, onDismiss }: Props) {
   const tableName = table.TableName!;
   const keys = keySchemaOf(table);
   const putItem = usePutItem(tableName);
-  const hasBinaryKey = keyAttributesOf(keys).some((key) => key.type === "B");
-  // Items with big numbers, Sets or Binary (or a Binary-keyed table) are editable only as DynamoDB JSON
-  const lockedReason =
-    (item && needsDynamoJson(item)) ?? (hasBinaryKey ? BINARY_KEY_REASON : undefined);
+  const lockedReason = dynamoJsonReason(item, keys);
 
   const [format, setFormat] = useState<ItemFormat>(
     lockedReason ? ITEM_FORMATS.dynamodb : ITEM_FORMATS.json,

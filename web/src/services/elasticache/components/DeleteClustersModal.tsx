@@ -1,6 +1,6 @@
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import Alert from "@cloudscape-design/components/alert";
-import type { Cluster } from "@localconsole/core/elasticache";
+import { DELETE_CLUSTERS_WARNING, type Cluster } from "@localconsole/core/elasticache";
 import { useDeleteClusters } from "../hooks/useClusters.ts";
 
 interface Props {
@@ -23,7 +23,7 @@ export function DeleteClustersModal({ clusters, onDismiss, onDone }: Props) {
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      <Alert type='warning'>Every key in these clusters is deleted. This can't be undone.</Alert>
+      <Alert type='warning'>{DELETE_CLUSTERS_WARNING}</Alert>
     </BulkActionModal>
   );
 }

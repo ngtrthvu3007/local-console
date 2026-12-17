@@ -1,4 +1,4 @@
-import { fillPath, servicePath, withQuery } from "#shared/utils/paths.ts";
+import { fillPath, servicePath, TAB_PARAM, withQuery } from "#shared/utils/paths.ts";
 
 export const S3_SERVICE_ID = "s3";
 
@@ -7,6 +7,7 @@ export const BUCKET_TABS = {
   properties: "properties",
   permissions: "permissions",
 } as const;
+export type BucketTab = (typeof BUCKET_TABS)[keyof typeof BUCKET_TABS];
 
 export const SEARCH_PARAMS = { prefix: "prefix", key: "key" } as const;
 
@@ -24,8 +25,9 @@ const bucketPath = (pattern: string, bucket: string) => fillPath(fullPath(patter
 export const s3Routes = {
   buckets: fullPath(S3_ROUTE_PATTERNS.buckets),
   createBucket: fullPath(S3_ROUTE_PATTERNS.createBucket),
-  bucket: (bucket: string, options: { prefix?: string } = {}) =>
+  bucket: (bucket: string, options: { tab?: BucketTab; prefix?: string } = {}) =>
     withQuery(bucketPath(S3_ROUTE_PATTERNS.bucket, bucket), {
+      [TAB_PARAM]: options.tab,
       [SEARCH_PARAMS.prefix]: options.prefix,
     }),
   upload: (bucket: string, prefix?: string) =>

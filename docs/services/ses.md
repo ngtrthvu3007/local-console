@@ -14,7 +14,7 @@ Floci keeps every email your app sends instead of delivering it. The console sho
 ### Mailbox
 
 - List the emails sent in the current region: recipients, subject, sender and time; find by recipient, sender or subject.
-- Open an email to see its HTML (rendered safely), text, headers and raw message, and download attachments.
+- Open an email to see its HTML (rendered safely), text and headers, and download attachments. The raw message shows too when Floci kept it, which it does for emails sent raw or with attachments.
 - Rejected emails show the reason.
 - **Auto refresh** shows new emails as they arrive.
 - Delete one or several emails, or **Delete all** emails of the region.
@@ -56,27 +56,13 @@ Floci keeps every email your app sends instead of delivering it. The console sho
 
 ## MCP tools
 
-| Tool                                 | What it does                                                                   |
-| ------------------------------------ | ------------------------------------------------------------------------------ |
-| `ses_read_email`                     | List the emails apps sent (search by recipient, sender, subject), or read one. |
-| `ses_read_identity`                  | List or get sender identities with their default configuration set.            |
-| `ses_read_template`                  | List or get email templates.                                                   |
-| `ses_read_configuration_set`         | List or get configuration sets with their event destinations.                  |
-| `ses_delete_email`                   | Delete one email, or every email of the region.                                |
-| `ses_create_identity`                | Add a sender identity (verified at once on Floci).                             |
-| `ses_set_identity_configuration_set` | Set or remove an identity's default configuration set.                         |
-| `ses_delete_identity`                | Delete identities.                                                             |
-| `ses_delete_template`                | Delete templates.                                                              |
-| `ses_create_configuration_set`       | Create a configuration set.                                                    |
-| `ses_put_event_destination`          | Send a set's events to an SNS topic or the default event bus.                  |
-| `ses_delete_configuration_set`       | Delete configuration sets.                                                     |
-| `ses_delete_event_destination`       | Delete one event destination.                                                  |
+<!--@include: ../guide/mcp.md#ses-->
 
 See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
 - Nothing is delivered. Every email stays in the Floci mailbox.
-- Domain identities stay pending on Floci, so SES rejects mail from them. Send from an email identity instead.
-- Reject and delivery delay events aren't emitted.
+- Domain identities stay pending until their DKIM CNAME records exist in a Route 53 hosted zone on Floci, and SES rejects mail from them until then. Send from an email identity instead.
+- Delivery delay events aren't emitted, and Reject only for mail that contains the EICAR test string.
 - An event destination can only be the default event bus, as on AWS. To catch the events, add a rule on it for source `aws.ses`.

@@ -1,13 +1,15 @@
 import { z } from "zod";
 import { issueAdder, type AddIssue } from "#shared/validation/schemas.ts";
 import { API_TYPES, type ApiType } from "./apis.ts";
-import { isLambdaAuthorizer, readsOneSource } from "./authorizers.ts";
+import { isLambdaAuthorizer, isWholeSource, readsOneSource } from "./authorizers.ts";
 import {
   AUTHORIZER_TYPES,
+  AUTHORIZER_TYPES_BY_API,
   DEFAULT_KEY,
   IDENTITY_LIST_SEPARATOR,
   METHOD_ORDER,
   NAME_MAX_LENGTH,
+  authorizerTypesMessage,
 } from "./constants.ts";
 
 const nameRule = z
@@ -174,7 +176,7 @@ export type RouteValues = z.output<ReturnType<typeof routeSchema>>;
 
 const IDENTITY_NAME = { header: /^[A-Za-z0-9-]+$/, querystring: /^[A-Za-z0-9._-]+$/ };
 const IDENTITY_TEXT = { header: "header", querystring: "query string parameter" };
-export const authorizerSchema = (existingNames: readonly string[]) =>
+export const authorizerSchema = (existingNames: readonly string[], apiType: ApiType) =>
   z
     .object({
       name: nameRule,
@@ -189,6 +191,8 @@ export const authorizerSchema = (existingNames: readonly string[]) =>
     })
     .superRefine((values, context) => {
       const addIssue = issueAdder(context);
+      const allowedTypes: readonly string[] = AUTHORIZER_TYPES_BY_API[apiType];
+      if (!allowedTypes.includes(values.type)) addIssue("type", authorizerTypesMessage(apiType));
       if (existingNames.includes(values.name)) {
         addIssue("name", `Authorizer ${values.name} already exists.`);
       }
@@ -210,7 +214,9 @@ export const authorizerSchema = (existingNames: readonly string[]) =>
       const names = splitList(values.identityNames);
       const text = IDENTITY_TEXT[values.identityKind];
       if (!names.length) addIssue("identityNames", `Enter a ${text}.`);
-      else if (!names.every((name) => IDENTITY_NAME[values.identityKind].test(name))) {
+      else if (
+        !names.every((name) => isWholeSource(name) || IDENTITY_NAME[values.identityKind].test(name))
+      ) {
         addIssue("identityNames", `Use letters, numbers and hyphens (-) in each ${text} name.`);
       } else if (readsOneSource(values.type) && names.length > 1) {
         addIssue("identityNames", `Enter one ${text}.`);

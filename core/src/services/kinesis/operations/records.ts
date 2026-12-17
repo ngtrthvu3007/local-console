@@ -38,5 +38,10 @@ export async function readRecords(
       record.Data ? { ...record, Data: await gunzipIfGzip(record.Data) } : record,
     ),
   );
-  return { fresh, records, nextIterator: NextShardIterator };
+  return {
+    fresh,
+    records,
+    nextIterator: NextShardIterator,
+    atEnd: !NextShardIterator || (!fresh && !records.length),
+  };
 }

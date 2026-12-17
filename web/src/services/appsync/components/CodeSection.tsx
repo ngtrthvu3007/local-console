@@ -4,10 +4,22 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { RUNTIMES, isUntouched, type ResolverCode } from "@localconsole/core/appsync";
+import {
+  CODE_CHECK_NOTE,
+  RUNTIME_LABELS,
+  RUNTIMES,
+  isUntouched,
+  type ResolverCode,
+} from "@localconsole/core/appsync";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
 const EDITOR_HEIGHT_PX = 320;
+
+export const CODE_NAMES = { code: "code", request: "request", response: "response" } as const;
+export const RUNTIME_ITEMS = Object.values(RUNTIMES).map((value) => ({
+  value,
+  label: RUNTIME_LABELS[value],
+}));
 
 interface Props<TValues extends FieldValues> {
   control: Control<TValues, unknown, FieldValues>;
@@ -23,10 +35,7 @@ export function CodeSection<TValues extends FieldValues>({
   return (
     <Container
       header={
-        <Header
-          variant='h2'
-          description='Floci checks the code only when a query runs: run one in Queries after saving.'
-        >
+        <Header variant='h2' description={CODE_CHECK_NOTE}>
           Code
         </Header>
       }
@@ -51,7 +60,7 @@ export function CodeSection<TValues extends FieldValues>({
           <FormValueEditor
             control={control}
             name={names.response}
-            label='Response mapping template - optional'
+            label='Response mapping template'
             language='velocity'
             height={SHORT_EDITOR_HEIGHT_PX}
           />

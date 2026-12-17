@@ -11,11 +11,14 @@ export interface IndexKeys {
   sortKey?: KeyAttribute;
 }
 
-export function keySchemaOf(table: TableDescription, indexName?: string): IndexKeys {
-  const indexes = [...(table.GlobalSecondaryIndexes ?? []), ...(table.LocalSecondaryIndexes ?? [])];
+const indexesOf = (table: TableDescription) => [
+  ...(table.GlobalSecondaryIndexes ?? []),
+  ...(table.LocalSecondaryIndexes ?? []),
+];
 
+export function keySchemaOf(table: TableDescription, indexName?: string): IndexKeys {
   const schema = indexName
-    ? indexes.find((index) => index.IndexName === indexName)?.KeySchema
+    ? indexesOf(table).find((index) => index.IndexName === indexName)?.KeySchema
     : table.KeySchema;
 
   const attributeOf = (element?: KeySchemaElement): KeyAttribute | undefined => {
@@ -33,6 +36,17 @@ export function keySchemaOf(table: TableDescription, indexName?: string): IndexK
     sortKey: attributeOf(schema?.find((element) => element.KeyType === KEY_TYPE_RANGE)),
   };
 }
+
+export interface NamedIndexKeys {
+  name: string;
+  keys: IndexKeys;
+}
+
+export const indexKeysOf = (table: TableDescription): NamedIndexKeys[] =>
+  indexesOf(table).map(({ IndexName = "" }) => ({
+    name: IndexName,
+    keys: keySchemaOf(table, IndexName),
+  }));
 
 export const keyAttributesOf = (keys: IndexKeys) =>
   [keys.partitionKey, keys.sortKey].filter((key) => key !== undefined);

@@ -7,6 +7,8 @@ description: "Local Amazon ElastiCache console for Floci. Create Valkey / Redis 
 
 Create Valkey / Redis OSS caches in Floci and copy their endpoints into your app. You can then browse and edit the keys your app writes.
 
+![Keys of a Valkey cluster with type and TTL](/images/elasticache.png)
+
 ## Features
 
 ### Clusters
@@ -15,11 +17,11 @@ Create Valkey / Redis OSS caches in Floci and copy their endpoints into your app
 - Create a cluster: name and engine label (Valkey or Redis OSS); one node, cluster mode off, no password.
 - Delete one or more clusters (type `delete` to confirm).
 - Status refreshes on its own while a cluster is being created or deleted.
-- Cluster page header: engine, endpoint, key count, **Copy endpoint**, and a **Stack: X** link to the CloudFormation stack that made it.
+- Cluster page header: engine, endpoint, key count, **Copy endpoint**, and a **Stack: X** link when a CloudFormation stack made it as an `AWS::ElastiCache::CacheCluster`.
 
 ### Keys tab
 
-- Scan keys by pattern (for example `user:*`) and type, 50 at a time with **Load more**.
+- Scan keys by pattern (for example `user:*`) and type. In a big database, **Load more** continues the scan.
 - See each key's type and TTL.
 - Open a key in a side panel to view its value:
   - String: edit and **Save** (binary or values over 1 MB are read-only).
@@ -49,14 +51,21 @@ Create Valkey / Redis OSS caches in Floci and copy their endpoints into your app
 ## Works with
 
 - [Amazon CloudWatch Logs](./logs): each cluster links to its engine log group.
-- [AWS CloudFormation](./cloudformation): the cluster page links to the stack that created it.
+- [AWS CloudFormation](./cloudformation): the page of an `AWS::ElastiCache::CacheCluster` links to the stack that created it.
 - [AWS Lambda](./lambda): functions connect to the cluster endpoint.
+
+## MCP tools
+
+<!--@include: ../guide/mcp.md#elasticache-->
+
+See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
 - Floci always runs Valkey 8, so the engine you choose is only a label.
 - Floci clears the data in your clusters when it restarts.
-- "Created" and node status show "—" because Floci doesn't return them.
-- Key browsing isn't available for clusters with cluster mode on, with AUTH or TLS, or for Memcached. You can't view stream keys and other types, but you can still set their TTL or delete them.
+- "Created" shows "—" because Floci doesn't return a creation time.
+- Binary values inside hashes, lists, sets and sorted sets show as `�`. Don't edit those in the console: saving replaces the original bytes.
+- Key browsing isn't available for clusters with cluster mode on, or with AUTH or TLS. Memcached clusters aren't listed. You can't view stream keys and other types, but you can still set their TTL or delete them.
 - The first cluster is slow to create because Floci downloads Valkey, and it fails if you're offline.
 - After **Reset data**, the cache containers keep running, so run `docker compose restart floci`. If you create a cache again after a reset, it can get a new port (6380…) while the old one stays open. Give your Redis client a timeout to cover that.

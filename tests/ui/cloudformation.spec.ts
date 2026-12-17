@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import {
   CloudFormationClient,
   CreateStackCommand,
@@ -6,13 +5,12 @@ import {
 } from "@aws-sdk/client-cloudformation";
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "../e2e/fixtures.ts";
+import { checkLayout } from "./layout.ts";
 
 const okStack = uniqueName("uicfn");
 const failStack = uniqueName("uicfnfail");
 const queue = uniqueName("uiqueue");
 const LONG_LOGICAL_ID = "ProcessingPipelineDeadLetterQueueWithAVeryLongGeneratedNameA1B2C3D4";
-const UNNAMED_CONTROL =
-  /^\s*- (button|link|checkbox|radio|textbox|combobox|searchbox|switch|tab)( \[[^\]"]*\])*:?$/;
 
 let cloudformation: CloudFormationClient;
 
@@ -67,28 +65,7 @@ for (const [label, stack] of [
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await page.waitForLoadState("networkidle");
 
-      const overflow = await page.evaluate(() => ({
-        page: document.documentElement.scrollWidth,
-        viewport: document.documentElement.clientWidth,
-      }));
-      expect.soft(overflow.page, "no horizontal scroll").toBeLessThanOrEqual(overflow.viewport + 1);
-      expect.soft(await page.getByRole("heading", { level: 1 }).count(), "exactly one h1").toBe(1);
-
-      const snapshot = await page.locator("body").ariaSnapshot();
-      const unnamed = snapshot.split("\n").filter((line) => UNNAMED_CONTROL.test(line));
-      expect.soft(unnamed, "every control has an accessible name").toEqual([]);
-
-      await page.screenshot({
-        path: join(
-          testInfo.project.testDir,
-          "..",
-          "results",
-          "screens",
-          testInfo.project.name,
-          `cloudformation-${label}-${slug}.png`,
-        ),
-        fullPage: true,
-      });
+      await checkLayout(page, testInfo, `cloudformation-${label}-${slug}`);
     });
   }
 }

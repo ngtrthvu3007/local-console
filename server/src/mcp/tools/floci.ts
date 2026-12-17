@@ -1,5 +1,12 @@
+import { FLOCI_SERVICE_RUNNING } from "@localconsole/core/shared";
 import { z } from "zod";
-import { CONSOLE_HOME_PATH, FLOCI_GROUP, RESET_GROUP } from "../constants.ts";
+import { HEALTH_TIMEOUT_MS } from "../../constants.ts";
+import {
+  CONSOLE_HOME_PATH,
+  FLOCI_GROUP,
+  FLOCI_SERVICE_OF_GROUP,
+  RESET_GROUP,
+} from "../constants.ts";
 import { ok } from "../result.ts";
 import { defineTool, DESTROYS, READ_ONLY, type ToolGroup } from "../tool.ts";
 
@@ -9,11 +16,28 @@ export const FLOCI_TOOLS: ToolGroup = {
     defineTool({
       name: "floci_read_status",
       description:
-        "Shows whether Floci (the local AWS emulator) is running, its version and the state of each service. Use it first when other tools fail or to see which services are available.",
-      inputSchema: z.object({}),
+        "Shows whether Floci is running, its version, the region these tools work in and the number of running services; groups gives the Floci service state behind each MCP tool group. Use it first when other tools fail.",
+      inputSchema: z.strictObject({}),
       annotations: READ_ONLY,
-      handler: async (_input, { services, consoleUrl }) =>
-        ok(await services.floci.getInfo(), consoleUrl(CONSOLE_HOME_PATH)),
+      handler: async (_input, { services, consoleUrl }) => {
+        const info = await services.floci.getInfo({
+          signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+        });
+        const groups = Object.fromEntries(
+          Object.entries(FLOCI_SERVICE_OF_GROUP).map(([group, service]) => [
+            group,
+            info.services[service],
+          ]),
+        );
+        const runningServices = Object.values(info.services).filter(
+          (state) => state === FLOCI_SERVICE_RUNNING,
+        ).length;
+
+        return ok(
+          { version: info.version, region: services.region, groups, runningServices },
+          consoleUrl(CONSOLE_HOME_PATH),
+        );
+      },
     }),
   ],
 };
@@ -25,7 +49,7 @@ export const RESET_TOOLS: ToolGroup = {
       name: "floci_reset_data",
       description:
         "Deletes all data of every service in Floci (queues, buckets, tables, functions…), like Reset data on the console home page. Use it only when the user asks to start from a clean state.",
-      inputSchema: z.object({}),
+      inputSchema: z.strictObject({}),
       annotations: DESTROYS,
       handler: async (_input, { services, consoleUrl }) => {
         await services.floci.resetData();

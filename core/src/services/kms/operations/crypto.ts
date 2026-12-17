@@ -78,9 +78,17 @@ export async function decrypt(kms: KMSClient, { keyId, algorithm, input, context
   return new TextDecoder().decode(Plaintext);
 }
 
-export async function generateDataKey(kms: KMSClient, keyId: string) {
+export async function generateDataKey(
+  kms: KMSClient,
+  keyId: string,
+  context: readonly KeyValue[] = [],
+) {
   const { Plaintext, CiphertextBlob } = await kms.send(
-    new GenerateDataKeyCommand({ KeyId: keyId, KeySpec: DATA_KEY_SPEC }),
+    new GenerateDataKeyCommand({
+      KeyId: keyId,
+      KeySpec: DATA_KEY_SPEC,
+      EncryptionContext: contextOf(context),
+    }),
   );
   return { plaintext: bytesOrEmpty(Plaintext), ciphertext: bytesOrEmpty(CiphertextBlob) };
 }

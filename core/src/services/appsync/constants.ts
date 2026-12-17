@@ -31,6 +31,11 @@ export const QUERY_ALERTS = {
   subscription: "Floci doesn't support subscriptions.",
   signInExpired: "Your sign-in expired: sign in again.",
 };
+export const UNSUPPORTED_AUTH =
+  "The console can't call this API: it uses OpenID Connect or Lambda authorization.";
+export const SIGN_IN_UNFINISHED = "Finish signing in on the user pool page.";
+export const additionalAuthNote = (directive: string) =>
+  `Additional authorization: fields need ${directive} in the schema.`;
 
 export const DATA_SOURCE_TYPES = {
   none: "NONE",
@@ -76,4 +81,18 @@ export const RESOURCE_NAME_PATTERN = /^[A-Za-z0-9_]+$/;
 
 export const ROOT_TYPES = ["Query", "Mutation", "Subscription"];
 
-export const SCHEMA_TIMEOUT = "Floci is still processing the schema. Refresh in a moment.";
+/** The types to look at when the schema can't be read: resolvers are listed per type. */
+export const FALLBACK_TYPES = ROOT_TYPES.slice(0, 2);
+
+export const SCHEMA_TIMEOUT = "Floci is still processing the schema. Check it again in a moment.";
+export const SCHEMA_SAVE_NOTE = "Saving takes a moment: Floci checks the schema first.";
+export const CODE_CHECK_NOTE =
+  "Floci checks the code only when a query runs: run one in Queries after saving.";
+export const DELETE_API_NOTE =
+  "Deletes the schema, data sources, resolvers, functions and API keys.";
+
+export const DATA_SOURCE_LOCKED = "Edit this data source with CDK.";
+export const AUTHORIZATION_LOCKED = "Edit this authorization with CDK.";
+export const DATA_SOURCE_TYPE_LOCKED = "A data source can't change its type.";
+export const RESOLVER_KIND_LOCKED = "A resolver can't change between unit and pipeline.";
+export const notInSchemaMessage = (field: string) => `${field} is not in the schema.`;

@@ -7,6 +7,8 @@ description: "Local AWS KMS console for Floci. Create keys and aliases in Floci 
 
 Create keys and aliases in Floci and try encryption, signing and MACs on them. You can then pick them as the encryption key for other services' resources.
 
+![Encrypting text with a KMS key on the Try it tab](/images/kms.png)
+
 ## Features
 
 ### Keys
@@ -55,9 +57,15 @@ Create keys and aliases in Floci and try encryption, signing and MACs on them. Y
 - [AWS Lambda](./lambda): encrypt environment variables.
 - [AWS CloudFormation](./cloudformation): keys created by a stack link to it.
 
+## MCP tools
+
+<!--@include: ../guide/mcp.md#kms-->
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
-- Other services store the key ID but ignore the key state. A disabled or pending-deletion key keeps working for secrets, parameters, buckets, queues, topics, tables, functions and databases. The disable and delete dialogs remind you of this.
+- Other services store the key ID but don't check the key state after you pick it. A disabled or pending-deletion key keeps working for existing secrets, parameters, buckets, queues, topics, tables, functions and databases; only creating a secret or database with it fails. The disable and delete dialogs remind you of this.
 - Floci doesn't enforce key policies, so the **Key policy** tab is read only.
 - **Cancel deletion** leaves the key Enabled in Floci, while AWS leaves it Disabled.
 - Floci 2.6.0 reports `Enabled: true` for a key pending deletion, so check `KeyState` instead.

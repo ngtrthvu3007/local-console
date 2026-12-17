@@ -3,7 +3,7 @@ import type { SesService } from "#services/ses/service.ts";
 
 // Floci holds few resources, so each one is fetched in parallel
 
-export interface AsyncDestinations {
+interface AsyncDestinations {
   name: string;
   onSuccess?: string;
   onFailure?: string;

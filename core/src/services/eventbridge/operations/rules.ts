@@ -15,9 +15,18 @@ import {
 import { allPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
 import { DEFAULT_ROLE_ARN } from "#services/lambda/constants.ts";
-import { RULE_STATES, type RuleType } from "#services/eventbridge/constants.ts";
+import {
+  RULE_STATES,
+  SELF_TARGET_MESSAGE,
+  type RuleType,
+} from "#services/eventbridge/constants.ts";
 import { toRule, type Rule } from "#services/eventbridge/rules.ts";
-import { ecsParameters, type EcsTarget } from "#services/eventbridge/targets.ts";
+import {
+  busNameOfArn,
+  ecsParameters,
+  targetKindOfArn,
+  type EcsTarget,
+} from "#services/eventbridge/targets.ts";
 
 export interface RuleRow extends Rule {
   targets: number;
@@ -82,23 +91,27 @@ export const getRule = async (events: EventBridgeClient, bus: string, name: stri
   bus,
 });
 
-// PutRule overwrites the whole rule: on edit keep fields the form lacks (RoleArn of IaC-made rules)
-export const putRule = (events: EventBridgeClient, input: PutRuleInput, existing?: Rule) =>
-  events.send(
+/** PutRule overwrites the whole rule: on edit keep what the form lacks (the role, the second half of a rule with a pattern and a schedule). */
+export const putRule = (events: EventBridgeClient, input: PutRuleInput, existing?: Rule) => {
+  const both = existing?.eventPattern && existing.scheduleExpression ? existing : undefined;
+
+  return events.send(
     new PutRuleCommand({
       EventBusName: input.bus,
       Name: input.name,
       Description: input.description || undefined,
-      EventPattern: input.type === "pattern" ? input.eventPattern : undefined,
-      ScheduleExpression: input.type === "schedule" ? input.scheduleExpression : undefined,
+      EventPattern: input.type === "pattern" ? input.eventPattern : both?.eventPattern,
+      ScheduleExpression:
+        input.type === "schedule" ? input.scheduleExpression : both?.scheduleExpression,
       State: input.enabled ? RULE_STATES.enabled : RULE_STATES.disabled,
       RoleArn: existing?.roleArn,
     }),
   );
+};
 
 export const setRulesEnabled = (
   events: EventBridgeClient,
-  rules: readonly Rule[],
+  rules: readonly Pick<Rule, "bus" | "name">[],
   enabled: boolean,
 ) =>
   runEach(
@@ -118,7 +131,10 @@ export async function deleteRule(events: EventBridgeClient, bus: string, rule: s
   await events.send(new DeleteRuleCommand({ EventBusName: bus, Name: rule }));
 }
 
-export const deleteRules = (events: EventBridgeClient, rules: readonly Rule[]) =>
+export const deleteRules = (
+  events: EventBridgeClient,
+  rules: readonly Pick<Rule, "bus" | "name">[],
+) =>
   runEach(
     rules,
     (rule) => rule.name,
@@ -138,6 +154,9 @@ export async function addTarget(
   rule: string,
   { arn, id, messageGroupId, ecs }: AddTargetInput,
 ) {
+  if (targetKindOfArn(arn) === "eventbus" && busNameOfArn(arn) === bus)
+    throw new Error(SELF_TARGET_MESSAGE);
+
   const result = await events.send(
     new PutTargetsCommand({
       EventBusName: bus,

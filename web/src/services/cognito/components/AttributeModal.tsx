@@ -7,7 +7,8 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { EMAIL_ATTRIBUTE, attributeSchema, type AttributeForm } from "@localconsole/core/cognito";
 import { useUpdateUserAttributes } from "../hooks/useUsers.ts";
 
-const EMAIL_EDIT_HINT = "Floci sets email_verified to false and emails a code.";
+const EMAIL_EDIT_HINT =
+  "If the pool auto-verifies email, Floci sets email_verified to false and emails a code.";
 
 interface Props {
   poolId: string;

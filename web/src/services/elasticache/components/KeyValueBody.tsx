@@ -6,7 +6,11 @@ import Button from "@cloudscape-design/components/button";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import type { KeyValue } from "@server/routes/redis/contract.ts";
 import { EmptyState, ErrorState } from "@shared/components/TableStates.tsx";
-import { formatBytes } from "@localconsole/core/shared";
+import {
+  binaryValueNote,
+  UNSUPPORTED_KEY_NOTE,
+  unsupportedKeyTitle,
+} from "@localconsole/core/elasticache";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { STRING_EDITOR_HEIGHT_PX } from "../constants.ts";
 import { isKeyNotFound, useUpdateKey, type KeyValueQuery } from "../hooks/useRedis.ts";
@@ -22,11 +26,7 @@ function StringEditor({ cluster, value }: { cluster: string; value: StringValue 
 
   // Binary or too large: saving the decoded string back would corrupt the original data
   if (value.value === null) {
-    return (
-      <Box color='text-body-secondary'>
-        Binary or large value ({formatBytes(value.length)}) can't be edited here.
-      </Box>
-    );
+    return <Box color='text-body-secondary'>{binaryValueNote(value.length)}</Box>;
   }
 
   const save = () =>
@@ -74,10 +74,7 @@ export function KeyValueBody({ cluster, name, query, value }: Props) {
       return <StringEditor key={value.name} cluster={cluster} value={value} />;
     case "unsupported":
       return (
-        <EmptyState
-          title={`Viewing ${value.type} keys isn't supported`}
-          description='You can still set its TTL or delete it.'
-        />
+        <EmptyState title={unsupportedKeyTitle(value.type)} description={UNSUPPORTED_KEY_NOTE} />
       );
     default:
       return (

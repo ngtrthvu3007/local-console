@@ -23,3 +23,4 @@ export type {
   StreamTriggerInput,
 } from "./operations/mappings.ts";
 export type { AddTriggerInput, FunctionRef, TriggerServices } from "./operations/triggers.ts";
+export { functionRefOf } from "./operations/triggers.ts";

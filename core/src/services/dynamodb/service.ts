@@ -29,3 +29,5 @@ export const createDynamoDbService = (dynamodb: DynamoDBClient) =>
     importItems,
     scanAllItems,
   });
+
+export type DynamoDbService = ReturnType<typeof createDynamoDbService>;

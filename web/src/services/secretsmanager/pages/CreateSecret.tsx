@@ -13,12 +13,12 @@ import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import {
+  CREATE_SECRET_DEFAULTS,
   SECRETS_KEY_SERVICE,
   SECRET_NAME_MAX_LENGTH,
   SECRET_TYPES,
   createSecretSchema,
-  type CreateSecretForm,
-  textOfKeyValue,
+  secretValueOf,
   secretsRoutes,
 } from "@localconsole/core/secretsmanager";
 import { useCreateSecret } from "../hooks/useSecrets.ts";
@@ -39,15 +39,6 @@ const TYPE_ITEMS = [
   },
 ];
 
-const INITIAL_VALUES: CreateSecretForm = {
-  type: "keyValue",
-  entries: [],
-  plaintext: "",
-  name: "",
-  description: "",
-  kmsKeyId: "",
-};
-
 export function CreateSecret() {
   useBreadcrumbs([
     ...secretsBaseCrumbs,
@@ -55,7 +46,7 @@ export function CreateSecret() {
   ]);
   const navigate = useNavigate();
   const createSecret = useCreateSecret();
-  const form = useZodForm(createSecretSchema, INITIAL_VALUES);
+  const form = useZodForm(createSecretSchema, CREATE_SECRET_DEFAULTS);
   const type = useWatch({ control: form.control, name: "type" });
 
   const submit = form.handleSubmit(
@@ -65,7 +56,7 @@ export function CreateSecret() {
           name,
           description,
           kmsKeyId,
-          value: secretType === "keyValue" ? textOfKeyValue(entries) : plaintext,
+          value: secretValueOf({ type: secretType, entries, plaintext }),
         },
         notifyOutcome({
           success: `Stored secret ${name}`,

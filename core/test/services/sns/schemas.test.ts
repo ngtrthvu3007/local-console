@@ -79,6 +79,14 @@ describe("publishSchema", () => {
   const message = { subject: "", body: "hi", attributes: [], groupId: "", dedupId: "" };
   const attribute = { name: "type", type: "String" as AttributeDataType, value: "order" };
 
+  it("treats an attribute without a type as a String", () => {
+    const parsed = publishSchema(standard).parse({
+      ...message,
+      attributes: [{ name: "kind", value: "order" }],
+    });
+    expect(parsed.attributes[0].type).toBe("String");
+  });
+
   it("needs a body", () => {
     expect(firstMessage(publishSchema(standard).safeParse({ ...message, body: " " }))).toBe(
       "Enter a message body.",
@@ -95,6 +103,15 @@ describe("publishSchema", () => {
     expect(check([attribute, attribute]).success).toBe(false);
     expect(check([{ name: "n", type: "Number", value: "abc" }]).success).toBe(false);
     expect(check([{ name: "n", type: "Number", value: "4.5" }]).success).toBe(true);
+  });
+
+  it("takes a number as an attribute value", () => {
+    const parsed = publishSchema(standard).parse({
+      ...message,
+      attributes: [{ name: "n", type: "Number", value: 5 }],
+    });
+
+    expect(parsed.attributes[0].value).toBe("5");
   });
 
   it("stops at 10 attributes", () => {

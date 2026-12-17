@@ -7,14 +7,14 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { FunctionLink } from "../../lambda/components/FunctionLink.tsx";
-import { poolTriggerRows } from "@localconsole/core/cognito";
+import {
+  CUSTOM_SENDER_HINT,
+  FEDERATED_PRE_SIGN_UP_NOTE,
+  poolTriggerRows,
+} from "@localconsole/core/cognito";
 import { EditTriggersModal } from "./EditTriggersModal.tsx";
 
 type TriggerRow = ReturnType<typeof poolTriggerRows>[number];
-
-const CUSTOM_SENDER_HINT = "Editing custom senders isn't supported here.";
-const FEDERATED_PRE_SIGN_UP_NOTE =
-  "Floci 2.6.0 doesn't call Pre sign-up for a user's first federated sign-in.";
 
 const COLUMNS: TableProps.ColumnDefinition<TriggerRow>[] = [
   {

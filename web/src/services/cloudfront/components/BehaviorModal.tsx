@@ -5,10 +5,12 @@ import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
+  BEHAVIOR_ORDER_NOTE,
   DEFAULT_BEHAVIOR_LABEL,
   DEFAULT_BEHAVIOR_PATH,
-  behaviorsOf,
+  firstOriginId,
   originsOf,
+  otherBehaviorPaths,
   withBehavior,
   behaviorSchema,
 } from "@localconsole/core/cloudfront";
@@ -25,16 +27,13 @@ export function BehaviorModal({ distributionId, config, behavior, onDismiss }: P
   const update = useUpdateDistribution(distributionId);
   const originalPath = behavior?.PathPattern;
   const editingDefault = originalPath === DEFAULT_BEHAVIOR_PATH;
-  const otherPaths = behaviorsOf(config).flatMap(({ PathPattern }) =>
-    PathPattern && PathPattern !== DEFAULT_BEHAVIOR_PATH && PathPattern !== originalPath
-      ? [PathPattern]
-      : [],
+  const form = useZodForm(
+    behaviorSchema(otherBehaviorPaths(config, originalPath), editingDefault),
+    {
+      path: originalPath ?? "",
+      originId: behavior?.TargetOriginId ?? firstOriginId(config),
+    },
   );
-  const firstOriginId = originsOf(config)[0]?.Id ?? "";
-  const form = useZodForm(behaviorSchema(otherPaths, editingDefault), {
-    path: originalPath ?? "",
-    originId: behavior?.TargetOriginId ?? firstOriginId,
-  });
   const name = editingDefault ? DEFAULT_BEHAVIOR_LABEL : originalPath;
 
   const submit = form.handleSubmit(({ path, originId }) =>
@@ -63,7 +62,7 @@ export function BehaviorModal({ distributionId, config, behavior, onDismiss }: P
             name='path'
             label='Path pattern'
             placeholder='/api/*'
-            description='Floci matches behaviors in order, like CloudFront: put specific paths first.'
+            description={BEHAVIOR_ORDER_NOTE}
             autoFocus
           />
         )}

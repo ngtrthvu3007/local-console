@@ -25,15 +25,19 @@ export async function listLogStreams(logs: CloudWatchLogsClient, group: string) 
 export interface StreamEventsPage {
   missing?: boolean;
   events: OutputLogEvent[]; // oldest first, as the API returns them
-  requestToken?: string;
   backwardToken?: string;
 }
 
 // One page of a stream's events, going backward from the end (like AWS) via nextBackwardToken.
-// Floci returns the same token once older events run out
+// Floci returns the same token, or an empty page, once older events run out
 export async function getStreamEventsPage(
   logs: CloudWatchLogsClient,
-  { group, stream, token }: { group: string; stream: string; token?: string },
+  {
+    group,
+    stream,
+    token,
+    limit,
+  }: { group: string; stream: string; token?: string; limit?: number },
 ): Promise<StreamEventsPage> {
   if (!token && !(await logStreamExists(logs, group, stream))) return { missing: true, events: [] };
 
@@ -43,9 +47,12 @@ export async function getStreamEventsPage(
       logStreamName: stream,
       startFromHead: false,
       nextToken: token,
+      limit,
     }),
   );
-  return { events, requestToken: token, backwardToken: nextBackwardToken };
+  const fullPage = limit === undefined || events.length >= limit;
+  const hasOlder = events.length > 0 && fullPage && nextBackwardToken !== token;
+  return { events, backwardToken: hasOlder ? nextBackwardToken : undefined };
 }
 
 export async function sendTestEvent(

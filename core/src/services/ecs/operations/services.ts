@@ -9,12 +9,22 @@ import {
 import { chunks, collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
 import { DESCRIBE_BATCH, LAUNCH_TYPE, STATUS } from "#services/ecs/constants.ts";
-import type { ServiceValues } from "#services/ecs/schemas.ts";
+import type { ServiceValues, UpdateServiceValues } from "#services/ecs/schemas.ts";
 
 export interface ServiceUpdate {
-  desiredCount: number;
-  taskDefinition: string;
+  desiredCount?: number;
+  taskDefinition?: string;
 }
+
+/** UpdateService leaves out what is not sent: only desiredCount keeps the current revision. */
+export const toServiceUpdate = ({
+  desiredCount,
+  family,
+  revision,
+}: Partial<UpdateServiceValues>): ServiceUpdate => ({
+  ...(desiredCount !== undefined && { desiredCount }),
+  ...(family && revision && { taskDefinition: `${family}:${revision}` }),
+});
 
 async function describeServices(ecs: ECSClient, cluster: string, names: readonly string[]) {
   const batches = await Promise.all(
@@ -40,7 +50,7 @@ export async function getService(ecs: ECSClient, cluster: string, name: string) 
   return service && service.status !== STATUS.inactive ? service : null;
 }
 
-const awsvpc = (values: Pick<ServiceValues, "subnets" | "securityGroups">) => ({
+export const awsvpc = (values: Pick<ServiceValues, "subnets" | "securityGroups">) => ({
   awsvpcConfiguration: {
     subnets: values.subnets,
     securityGroups: values.securityGroups.length ? values.securityGroups : undefined,

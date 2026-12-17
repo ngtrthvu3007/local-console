@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import {
   CreateTableCommand,
   DeleteTableCommand,
@@ -17,7 +18,8 @@ import {
   TABLE_ENCRYPTION,
   type TableEncryption,
 } from "#services/dynamodb/constants.ts";
-import { keyAttributesOf, type IndexKeys } from "#services/dynamodb/keys.ts";
+import { keyAttributesOf, type IndexKeys, type KeyAttribute } from "#services/dynamodb/keys.ts";
+import type { createTableSchema } from "#services/dynamodb/schemas.ts";
 
 export interface CreateTableInput {
   name: string;
@@ -26,6 +28,24 @@ export interface CreateTableInput {
   encryption: TableEncryption;
   kmsKeyId: string;
 }
+
+const toIndexKeys = (partitionKey: KeyAttribute, sortKey: KeyAttribute): IndexKeys => ({
+  partitionKey,
+  sortKey: sortKey.name ? sortKey : undefined,
+});
+
+export const toCreateTableInput = (
+  values: z.output<typeof createTableSchema>,
+): CreateTableInput => ({
+  name: values.name,
+  keys: toIndexKeys(values.partitionKey, values.sortKey),
+  indexes: values.indexes.map((index) => ({
+    name: index.name,
+    keys: toIndexKeys(index.partitionKey, index.sortKey),
+  })),
+  encryption: values.encryption,
+  kmsKeyId: values.encryption === TABLE_ENCRYPTION.customer ? values.kmsKeyId : "",
+});
 
 export const getTable = async (dynamodb: DynamoDBClient, table: string) =>
   (await dynamodb.send(new DescribeTableCommand({ TableName: table }))).Table!;

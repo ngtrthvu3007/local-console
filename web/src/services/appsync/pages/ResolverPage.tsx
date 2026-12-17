@@ -24,16 +24,18 @@ import {
   DATA_SOURCE_TYPES,
   LAMBDA_INVOKE_NOTE,
   RESOLVER_KINDS,
-  RUNTIME_LABELS,
-  RUNTIMES,
-  PIPELINE_TEMPLATE,
-  templateFor,
+  codeTemplate,
+  newResolverForm,
   resolverSchema,
-  type ResolverForm,
   API_TABS,
   appsyncRoutes,
 } from "@localconsole/core/appsync";
-import { CodeSection, useCodeTemplate } from "../components/CodeSection.tsx";
+import {
+  CODE_NAMES,
+  CodeSection,
+  RUNTIME_ITEMS,
+  useCodeTemplate,
+} from "../components/CodeSection.tsx";
 import { useDataSources } from "../hooks/useDataSources.ts";
 import { useApiFunctions } from "../hooks/useFunctions.ts";
 import { useResolvers, useSaveResolver } from "../hooks/useResolvers.ts";
@@ -43,12 +45,7 @@ const KIND_ITEMS = [
   { value: RESOLVER_KINDS.unit, label: "Unit", description: "One data source." },
   { value: RESOLVER_KINDS.pipeline, label: "Pipeline", description: "Functions run in order." },
 ];
-const RUNTIME_ITEMS = Object.values(RUNTIMES).map((value) => ({
-  value,
-  label: RUNTIME_LABELS[value],
-}));
 const MOVE = { up: "up", down: "down" } as const;
-const CODE_NAMES = { code: "code", request: "request", response: "response" } as const;
 
 interface EditorProps {
   apiId: string;
@@ -70,32 +67,18 @@ function ResolverEditor({
   const navigate = useNavigate();
   const save = useSaveResolver(apiId);
   const backHref = appsyncRoutes.api(apiId, API_TABS.schema);
-  const firstDataSource = dataSources[0];
-  const initial: ResolverForm = resolver
-    ? formOfResolver(resolver)
-    : {
-        kind: RESOLVER_KINDS.unit,
-        dataSourceName: firstDataSource?.name ?? "",
-        functionIds: [""],
-        runtime: RUNTIMES.js,
-        code: "",
-        request: "",
-        response: "",
-        ...templateFor(firstDataSource?.type ?? DATA_SOURCE_TYPES.none, RUNTIMES.js),
-      };
-  const form = useZodForm(resolverSchema, initial);
+  const form = useZodForm(
+    resolverSchema,
+    resolver ? formOfResolver(resolver) : newResolverForm(dataSources),
+  );
   const [kind, runtime, dataSourceName] = useWatch({
     control: form.control,
     name: ["kind", "runtime", "dataSourceName"],
   });
   const dataSourceType = dataSources.find((dataSource) => dataSource.name === dataSourceName)?.type;
-  const template =
-    kind === RESOLVER_KINDS.pipeline
-      ? PIPELINE_TEMPLATE[runtime]
-      : templateFor(dataSourceType ?? DATA_SOURCE_TYPES.none, runtime);
 
   useCodeTemplate(
-    template,
+    codeTemplate(dataSources, { kind, runtime, dataSourceName }),
     () => form.getValues(),
     (name, value) => form.setValue(name, value),
   );
@@ -103,7 +86,7 @@ function ResolverEditor({
   const label = `${typeName}.${fieldName}`;
   const submit = form.handleSubmit((values) =>
     save.mutate(
-      { typeName, fieldName, exists: Boolean(resolver), form: values },
+      { typeName, fieldName, current: resolver, form: values },
       notifyOutcome({
         success: `Saved resolver ${label}`,
         errorHeader: "Couldn't save resolver",

@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import type { Method } from "@aws-sdk/client-api-gateway";
 import {
   API_VERSIONS,
   type ApiGatewayService,
   type ApiRef,
   type ApiVersion,
   type ApiType,
-  type Authorization,
   type AuthorizerRow,
   type AuthorizerValues,
   type MethodValues,
+  type RouteRow,
   type RouteValues,
 } from "@localconsole/core/apigateway";
 import { apiQueryKey, lambdaQueryKey } from "./useApis.ts";
@@ -49,6 +50,15 @@ export function useStages(version: ApiVersion, apiId: string) {
   return useQuery({
     queryKey: apiQueryKey(version, apiId, "stages"),
     queryFn: () => apigateway.listStages({ version, apiId }),
+  });
+}
+
+export function useAuthorizerUsers(version: ApiVersion, apiId: string) {
+  const apigateway = useApiGatewayService();
+
+  return useQuery({
+    queryKey: apiQueryKey(version, apiId, "authorizerUsers"),
+    queryFn: () => apigateway.authorizerUsers({ version, apiId }),
   });
 }
 
@@ -111,8 +121,7 @@ export const useDeleteResource = (apiId: string) =>
 interface SaveMethodInput {
   resource: { id: string; path: string };
   values: MethodValues;
-  authorization: Authorization;
-  isNew: boolean;
+  existing?: Method;
 }
 
 export const useSaveMethod = (apiId: string) =>
@@ -120,8 +129,8 @@ export const useSaveMethod = (apiId: string) =>
     API_VERSIONS.rest,
     apiId,
     (apigateway) =>
-      ({ resource, values, authorization, isNew }: SaveMethodInput) =>
-        apigateway.saveMethod(apiId, resource, values, authorization, isNew),
+      ({ resource, values, existing }: SaveMethodInput) =>
+        apigateway.saveMethod(apiId, resource, values, existing),
   );
 
 export const useDeleteMethod = (apiId: string) =>
@@ -134,9 +143,8 @@ export const useDeleteMethod = (apiId: string) =>
   );
 
 interface SaveRouteInput {
-  routeId?: string;
+  route?: RouteRow;
   values: RouteValues;
-  authorization: Authorization;
 }
 
 export const useSaveRoute = (apiId: string, apiType: ApiType) =>
@@ -144,10 +152,10 @@ export const useSaveRoute = (apiId: string, apiType: ApiType) =>
     API_VERSIONS.v2,
     apiId,
     (apigateway) =>
-      ({ routeId, values, authorization }: SaveRouteInput) =>
-        routeId
-          ? apigateway.updateRoute(apiId, apiType, routeId, values, authorization)
-          : apigateway.createRoute(apiId, apiType, values, authorization),
+      ({ route, values }: SaveRouteInput) =>
+        route
+          ? apigateway.updateRoute(apiId, apiType, route, values)
+          : apigateway.createRoute(apiId, apiType, values),
   );
 
 export const useDeleteRoute = (apiId: string) =>

@@ -39,16 +39,15 @@ import {
 } from "@aws-sdk/client-cloudformation";
 import { CFN_API_TYPES } from "../../core/src/services/apigateway/constants.ts";
 import {
-  AdminCreateUserCommand,
-  AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
-  CreateUserPoolClientCommand,
   CreateUserPoolCommand,
   DeleteUserPoolCommand,
-  InitiateAuthCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { isNotFoundError } from "../../core/src/shared/aws/errors.ts";
-import { listApis } from "../../core/src/services/apigateway/operations/apis.ts";
+import {
+  listApis,
+  type ApiGatewayClients,
+} from "../../core/src/services/apigateway/operations/apis.ts";
 import { apiGatewaySourcesOf } from "../../core/src/services/apigateway/lambdaPermissions.ts";
 import {
   buildTestPath,
@@ -62,6 +61,7 @@ import {
   CONSOLE_URL,
   consoleConfig,
   createTestFunction,
+  idTokenOfNewUser,
   uniqueName,
   viaConsole,
   waitFor,
@@ -73,6 +73,7 @@ const wsName = uniqueName("ws");
 
 let v1: APIGatewayClient;
 let v2: ApiGatewayV2Client;
+let clients: ApiGatewayClients;
 const restIds: string[] = [];
 const v2Ids: string[] = [];
 let restId: string;
@@ -83,6 +84,7 @@ beforeAll(async () => {
   const { region } = await consoleConfig();
   v1 = new APIGatewayClient(viaConsole(region));
   v2 = new ApiGatewayV2Client(viaConsole(region));
+  clients = { v1, v2, region };
   restId = await createRest();
   http = await v2.send(new CreateApiCommand({ Name: httpName, ProtocolType: "HTTP" }));
   ws = await v2.send(
@@ -109,7 +111,7 @@ const createRest = async () => {
 
 describe("api gateway through the console proxy", () => {
   it("lists REST, HTTP and WebSocket APIs through the console proxy", async () => {
-    const { rows } = await listApis(v1, v2);
+    const { rows } = await listApis(clients);
     const typeOf = (id: string) => rows.find((row) => row.id === id)?.type;
     expect(typeOf(restId)).toBe("REST");
     expect(typeOf(http.ApiId!)).toBe("HTTP");
@@ -154,7 +156,7 @@ describe("api gateway through the console proxy", () => {
     await expect(v1.send(new GetRestApiCommand({ restApiId: restId }))).rejects.toMatchObject({
       $metadata: { httpStatusCode: 404 },
     });
-    expect((await listApis(v1, v2)).rows.some((row) => row.id === v2Ids[0])).toBe(false);
+    expect((await listApis(clients)).rows.some((row) => row.id === v2Ids[0])).toBe(false);
   });
 });
 
@@ -410,7 +412,6 @@ describe("testing a REST method through _user_request_", () => {
   const HEADER_NAME = "x-a";
   const HEADER_VALUE = "1";
   const BODY = '{"a":1}';
-  const PASSWORD = "Passw0rd!Passw0rd!";
   const ECHO_HANDLER = `export const handler = async (event) => ({
     statusCode: 200,
     body: JSON.stringify({
@@ -560,41 +561,6 @@ describe("testing a REST method through _user_request_", () => {
     await cognito.send(new DeleteUserPoolCommand({ UserPoolId: poolId })).catch(() => {});
   });
 
-  const idTokenOf = async () => {
-    const { UserPoolClient } = await cognito.send(
-      new CreateUserPoolClientCommand({
-        UserPoolId: poolId,
-        ClientName: uniqueName("client"),
-        ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
-      }),
-    );
-    const username = uniqueName("user");
-    await cognito.send(
-      new AdminCreateUserCommand({
-        UserPoolId: poolId,
-        Username: username,
-        TemporaryPassword: PASSWORD,
-        MessageAction: "SUPPRESS",
-      }),
-    );
-    await cognito.send(
-      new AdminSetUserPasswordCommand({
-        UserPoolId: poolId,
-        Username: username,
-        Password: PASSWORD,
-        Permanent: true,
-      }),
-    );
-    const { AuthenticationResult } = await cognito.send(
-      new InitiateAuthCommand({
-        ClientId: UserPoolClient!.ClientId,
-        AuthFlow: "USER_PASSWORD_AUTH",
-        AuthParameters: { USERNAME: username, PASSWORD },
-      }),
-    );
-    return AuthenticationResult!.IdToken!;
-  };
-
   it("path param, query, header and body reach the Lambda", async () => {
     const path = buildTestPath("/{id}", { id: PATH_VALUE });
     const response = await fetch(
@@ -614,7 +580,7 @@ describe("testing a REST method through _user_request_", () => {
   it("a Cognito method answers 401 without a token and 200 with the IdToken", async () => {
     const withoutToken = await fetch(testUrl(authedId, "/items"));
     const withToken = await fetch(testUrl(authedId, "/items"), {
-      headers: { Authorization: await idTokenOf() },
+      headers: { Authorization: await idTokenOfNewUser(cognito, poolId) },
     });
 
     expect(withoutToken.status).toBe(401);

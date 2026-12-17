@@ -12,8 +12,7 @@ import { ViewInLogsLink } from "../../logs/components/LogGroupLink.tsx";
 import { logsRoutes } from "@localconsole/core/logs";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { logEventColumns } from "@shared/logs/columns.tsx";
-import { awslogsTarget } from "@localconsole/core/ecs";
-import { NO_AWSLOGS_TEXT } from "../constants.ts";
+import { NO_AWSLOGS_TEXT, awslogsTarget } from "@localconsole/core/ecs";
 import { useTaskLogs } from "../hooks/useTaskLogs.ts";
 
 interface Props {

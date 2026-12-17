@@ -37,7 +37,7 @@ export function LambdaHelp() {
       <h3>Differs from AWS</h3>
       <ul>
         <li>
-          The first invoke downloads the runtime image (Node.js is about 440 MB). It's slow, and it
+          The first invoke downloads the runtime image (Node.js is about 140 MB). It's slow, and it
           fails offline.
         </li>
         <li>

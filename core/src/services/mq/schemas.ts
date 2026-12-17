@@ -6,6 +6,7 @@ import {
   PASSWORD_FORBIDDEN_CHARACTERS,
   PASSWORD_LENGTH,
   PASSWORD_MIN_UNIQUE_CHARACTERS,
+  RESERVED_QUEUE_PREFIX,
   RESERVED_USERNAME,
   USERNAME_LENGTH,
   USERNAME_PATTERN,
@@ -51,17 +52,25 @@ export const signInSchema = z.object({
   password: z.string().min(1, "Enter the password."),
 });
 
+/** RabbitMQ answers a reserved name with 401, which reads as a wrong password. */
+const queueName = z
+  .string()
+  .trim()
+  .min(1, "Enter a queue name.")
+  .refine(
+    (name) => !name.startsWith(RESERVED_QUEUE_PREFIX),
+    `Can't start with ${RESERVED_QUEUE_PREFIX}: RabbitMQ keeps that prefix for itself.`,
+  );
+
 export const createQueueSchema = z.object({
-  name: z.string().trim().min(1, "Enter a queue name."),
+  name: queueName,
   durable: z.boolean(),
 });
 
-export type CreateQueueForm = z.input<typeof createQueueSchema>;
+export const CREATE_QUEUE_DEFAULTS = { durable: true };
 
 export const publishSchema = z.object({
   exchange: z.string().min(1, "Choose an exchange."),
   routingKey: z.string(),
   payload: z.string(),
 });
-
-export type PublishForm = z.input<typeof publishSchema>;

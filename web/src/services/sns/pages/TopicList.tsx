@@ -4,20 +4,14 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ListTopicsCommand, SNSClient } from "@aws-sdk/client-sns";
 import { countIn } from "@shared/aws.ts";
-import {
-  EmptyState,
-  emptyOrError,
-  noMatchState,
-  type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -66,10 +60,8 @@ export function TopicList() {
     useCollectionParams<Topic>(topics.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: TOPIC_NAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: TOPIC_NAME_FIELD },
     });
 
@@ -132,12 +124,7 @@ export function TopicList() {
   );
 
   const filter = (
-    <TextFilter
-      {...filterProps}
-      filteringPlaceholder='Find topics by name'
-      filteringAriaLabel='Find topics by name'
-      countText={`${filteredItemsCount ?? 0} matches`}
-    />
+    <ListFilter {...filterProps} label='Find topics by name' count={filteredItemsCount} />
   );
 
   return (

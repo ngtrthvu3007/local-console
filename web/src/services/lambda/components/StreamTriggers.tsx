@@ -1,43 +1,42 @@
 import { useState } from "react";
 import Button from "@cloudscape-design/components/button";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
-import Header from "@cloudscape-design/components/header";
-import SpaceBetween from "@cloudscape-design/components/space-between";
-import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { EmptyState } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
-  ALREADY_TRIGGERED,
-  DEFAULT_STARTING_POSITION,
-  EVENT_SOURCE_STATES,
   STARTING_POSITION_OPTIONS,
   STARTING_POSITIONS,
   STREAM_BATCH_SIZE,
+  STREAM_TRIGGER_DEFAULTS,
   type StartingPosition,
-  functionNameOfMapping,
-  DEFAULT_MAPPING_OPTIONS,
   type MappingSource,
   streamTriggerSchema,
   FUNCTION_TABS,
   lambdaRoutes,
 } from "@localconsole/core/lambda";
-import { useFunctions } from "../hooks/useFunctions.ts";
-import { useAddStreamTrigger, useStreamTriggers } from "../hooks/useTriggers.ts";
-import { BrokenTriggersAlert } from "./BrokenTriggersAlert.tsx";
-import { FunctionLink } from "./FunctionLink.tsx";
+import {
+  useAddStreamTrigger,
+  useFunctionOptions,
+  useStreamTriggers,
+} from "../hooks/useTriggers.ts";
+import { FunctionTriggersTable, TRIGGER_COLUMNS } from "./FunctionTriggersTable.tsx";
 import { MappingOptionsFields } from "./MappingOptionsFields.tsx";
 
 const startingPositionText = (mapping: EventSourceMappingConfiguration) =>
   STARTING_POSITIONS[mapping.StartingPosition as StartingPosition] ?? NOT_AVAILABLE;
+
+const COMPACT_COLUMNS = [TRIGGER_COLUMNS.function, TRIGGER_COLUMNS.state];
+const COLUMNS = [
+  ...COMPACT_COLUMNS,
+  TRIGGER_COLUMNS.batchSize,
+  { id: "starting-position", header: "Starting position", cell: startingPositionText },
+];
 
 export function ViewFunctionButton({ functionName }: { functionName: string }) {
   const follow = useFollow();
@@ -57,24 +56,9 @@ interface ModalProps {
 }
 
 function StreamTriggerModal({ source, sourceName, streamArn, runsWhen, onDismiss }: ModalProps) {
-  const functions = useFunctions();
   const addTrigger = useAddStreamTrigger(streamArn);
-  const triggers = useStreamTriggers(streamArn);
-  const form = useZodForm(streamTriggerSchema, {
-    functionName: "",
-    startingPosition: DEFAULT_STARTING_POSITION,
-    batchSize: String(STREAM_BATCH_SIZE.default),
-    enabled: true,
-    ...DEFAULT_MAPPING_OPTIONS,
-  });
-  // AWS rejects a second trigger for the same stream and function (Floci accepts it)
-  const linked = new Set((triggers.data ?? []).map(functionNameOfMapping));
-  const functionOptions = (functions.data ?? []).map((item) => ({
-    value: item.FunctionName!,
-    label: item.FunctionName!,
-    disabled: linked.has(item.FunctionName!),
-    description: linked.has(item.FunctionName!) ? ALREADY_TRIGGERED : item.Runtime,
-  }));
+  const form = useZodForm(streamTriggerSchema, STREAM_TRIGGER_DEFAULTS);
+  const functionOptions = useFunctionOptions(useStreamTriggers(streamArn).data);
 
   const submit = form.handleSubmit((values) =>
     addTrigger.mutate(
@@ -131,73 +115,24 @@ interface TableOptions extends Omit<ModalProps, "onDismiss"> {
 export function StreamTriggersTable({ description, compact, ...modalProps }: TableOptions) {
   const triggers = useStreamTriggers(modalProps.streamArn);
   const [adding, setAdding] = useState(false);
-  const count = triggers.data?.length ?? 0;
-
-  const columns: TableProps.ColumnDefinition<EventSourceMappingConfiguration>[] = [
-    {
-      id: "function",
-      header: "Function",
-      isRowHeader: true,
-      cell: (mapping) => (
-        <FunctionLink arn={mapping.FunctionArn ?? ""} tab={FUNCTION_TABS.triggers} />
-      ),
-    },
-    {
-      id: "state",
-      header: "State",
-      cell: (mapping) => (
-        <StatusIndicator
-          type={mapping.State === EVENT_SOURCE_STATES.enabled ? "success" : "stopped"}
-        >
-          {mapping.State}
-        </StatusIndicator>
-      ),
-    },
-    ...(compact
-      ? []
-      : [
-          {
-            id: "batch-size",
-            header: <FigureHeader>Batch size</FigureHeader>,
-            cell: (mapping: EventSourceMappingConfiguration) => (
-              <Figure>{mapping.BatchSize}</Figure>
-            ),
-          },
-          { id: "starting-position", header: "Starting position", cell: startingPositionText },
-        ]),
-  ];
-
-  const addButton = <Button onClick={() => setAdding(true)}>Add trigger</Button>;
-  const barActions: BarAction[] = [
-    refreshAction(triggers),
-    { id: "add", text: "Add trigger", onClick: () => setAdding(true) },
-  ];
+  const add = () => setAdding(true);
 
   return (
-    <SpaceBetween size='l'>
-      <BrokenTriggersAlert mappings={triggers.data ?? []} onRemoved={triggers.refetch} />
-      <Table
-        variant='container'
-        items={triggers.data ?? []}
-        trackBy='UUID'
-        loading={triggers.isLoading}
-        loadingText='Loading Lambda triggers'
-        columnDefinitions={columns}
-        wrapLines
-        empty={emptyOrError(triggers, <EmptyState title='No Lambda triggers' action={addButton} />)}
-        header={
-          <Header
-            counter={triggers.data ? `(${count})` : undefined}
-            description={
-              triggers.data && count === 0 ? "No Lambda reads this stream yet." : description
-            }
-            actions={<ActionBar compact={compact} actions={barActions} />}
-          >
-            Lambda triggers
-          </Header>
+    <>
+      <FunctionTriggersTable
+        triggers={triggers}
+        columns={compact ? COMPACT_COLUMNS : COLUMNS}
+        compact={compact}
+        description={triggers.data?.length === 0 ? "No Lambda reads this stream yet." : description}
+        empty={
+          <EmptyState
+            title='No Lambda triggers'
+            action={<Button onClick={add}>Add trigger</Button>}
+          />
         }
+        addAction={{ onClick: add }}
       />
       {adding && <StreamTriggerModal {...modalProps} onDismiss={() => setAdding(false)} />}
-    </SpaceBetween>
+    </>
   );
 }

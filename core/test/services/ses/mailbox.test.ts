@@ -147,6 +147,20 @@ describe("readEmail", () => {
     expect(content.headers).toContainEqual({ name: "subject", value: "Confirm your account" });
   });
 
+  it("finds the Cc of a raw mail, and the Bcc only Floci knows", async () => {
+    const RawData = btoa(RAW_MIME.replace("To: user", "Cc: Team <team@example.com>\r\nTo: user"));
+    const raw = { ...base, RawData };
+
+    expect(await readEmail(raw)).toMatchObject({ cc: ["team@example.com"], bcc: [] });
+    expect(
+      (await readEmail({ ...raw, Destination: { BccAddresses: ["audit@example.com"] } })).bcc,
+    ).toEqual(["audit@example.com"]);
+    expect(recipientsOf(withMimeFields(raw, await readEmail(raw)))).toEqual([
+      "user@example.com",
+      "team@example.com",
+    ]);
+  });
+
   it("uses Floci fields when there is no RawData", async () => {
     const email = {
       ...base,

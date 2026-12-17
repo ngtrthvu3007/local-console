@@ -9,6 +9,7 @@ export type { BucketTotals, CreateBucketInput, DeleteBucketInput } from "./opera
 export type {
   MetadataInput,
   ObjectTagsInput,
+  PutObjectInput,
   VersionEntry,
   VersionReference,
 } from "./operations/objectDetails.ts";

@@ -20,7 +20,7 @@ import {
 } from "./constants.ts";
 
 // Keys aren't trimmed: saving must keep the exact key name the app reads
-const entrySchema = z.object({ key: z.string(), value: z.string() });
+const entrySchema = z.strictObject({ key: z.string(), value: z.string() });
 
 const addKeyIssues = (entries: readonly { key: string }[], context: z.RefinementCtx) => {
   const keys = entries.map(({ key }) => key);
@@ -64,6 +64,15 @@ export const createSecretSchema = z
 
 export type CreateSecretForm = z.input<typeof createSecretSchema>;
 
+export const CREATE_SECRET_DEFAULTS: CreateSecretForm = {
+  type: "keyValue",
+  entries: [],
+  plaintext: "",
+  name: "",
+  description: "",
+  kmsKeyId: "",
+};
+
 export const descriptionSchema = z.object({ description: z.string().trim() });
 
 export const plaintextSchema = z.object({ plaintext: z.string() });
@@ -92,6 +101,7 @@ export const rotationSchema = z
   }));
 
 type RotationForm = z.input<typeof rotationSchema>;
+export type RotationValues = z.output<typeof rotationSchema>;
 
 // Saved schedule: ScheduleExpression, or AutomaticallyAfterDays (CDK) converted to rate(N days)
 export function scheduleOf(rules: RotationRulesType = {}): string | undefined {

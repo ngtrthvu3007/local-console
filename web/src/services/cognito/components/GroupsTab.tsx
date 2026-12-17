@@ -6,13 +6,13 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
@@ -44,9 +44,7 @@ export function GroupsTab({ poolId }: { poolId: string }) {
         ),
         noMatch: noMatchState(() => actions.setFiltering("")),
         filteringFunction: (group, text) =>
-          [group.GroupName, group.Description].some((value) =>
-            value?.toLowerCase().includes(text.toLowerCase()),
-          ),
+          containsText([group.GroupName, group.Description], text),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
       pagination: { pageSize: TABLE_PAGE_SIZE },
@@ -129,11 +127,10 @@ export function GroupsTab({ poolId }: { poolId: string }) {
           </Header>
         }
         filter={
-          <TextFilter
+          <ListFilter
             {...filterProps}
-            filteringPlaceholder='Find by name or description'
-            filteringAriaLabel='Find by name or description'
-            countText={`${filteredItemsCount ?? 0} matches`}
+            label='Find by name or description'
+            count={filteredItemsCount}
           />
         }
         pagination={<Pagination {...paginationProps} />}

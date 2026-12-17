@@ -1,12 +1,11 @@
 import {
   CreateFunctionCommand,
-  DeleteFunctionCommand,
   UpdateFunctionCommand,
   paginateListFunctions,
   type AppSyncClient,
 } from "@aws-sdk/client-appsync";
 import { collectPages } from "#shared/aws/pagination.ts";
-import { functionInput } from "#services/appsync/apis.ts";
+import { clearedCode, functionInput } from "#services/appsync/apis.ts";
 import type { FunctionForm } from "#services/appsync/schemas.ts";
 
 export interface SaveFunctionInput {
@@ -24,10 +23,7 @@ export async function saveFunction(
 ) {
   const input = { apiId, ...functionInput(form) };
   const { functionConfiguration } = functionId
-    ? await appsync.send(new UpdateFunctionCommand({ ...input, functionId }))
+    ? await appsync.send(new UpdateFunctionCommand({ ...input, ...clearedCode(form), functionId }))
     : await appsync.send(new CreateFunctionCommand(input));
   return functionConfiguration?.functionId ?? "";
 }
-
-export const deleteFunction = (appsync: AppSyncClient, apiId: string, functionId: string) =>
-  appsync.send(new DeleteFunctionCommand({ apiId, functionId }));

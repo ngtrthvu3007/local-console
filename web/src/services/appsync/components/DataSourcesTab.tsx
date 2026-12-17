@@ -13,6 +13,7 @@ import { TableLink } from "../../dynamodb/components/TableLink.tsx";
 import { FunctionLink } from "../../lambda/components/FunctionLink.tsx";
 import {
   DATA_SOURCE_LABELS,
+  DATA_SOURCE_LOCKED,
   DATA_SOURCE_TYPES,
   isDataSourceKind,
 } from "@localconsole/core/appsync";
@@ -52,8 +53,7 @@ export function DataSourcesTab({ apiId, compact }: { apiId: string; compact: boo
       text: "Edit",
       // The form has no HTTP / RDS types (CDK-created); saving would change the data source type
       disabled: !target || !isDataSourceKind(target.type),
-      disabledReason:
-        target && !isDataSourceKind(target.type) ? "Edit this data source with CDK." : undefined,
+      disabledReason: target && !isDataSourceKind(target.type) ? DATA_SOURCE_LOCKED : undefined,
     },
     {
       id: MENU.delete,

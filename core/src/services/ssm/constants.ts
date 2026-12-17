@@ -1,3 +1,5 @@
+import { KIBIBYTE } from "#shared/constants.ts";
+
 export const PARAMETER_NAME_PATTERN = /^[a-zA-Z0-9_.\-/]+$/;
 export const PARAMETER_PATH_SEPARATOR = "/";
 
@@ -16,3 +18,5 @@ export const STRING_LIST: ParameterType = "StringList";
 export const DELETE_PARAMETERS_BATCH = 10;
 
 export const SSM_KEY_SERVICE = "ssm";
+
+export const PARAMETER_VALUE_MAX_BYTES = 4 * KIBIBYTE;

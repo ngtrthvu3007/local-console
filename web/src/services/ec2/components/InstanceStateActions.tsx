@@ -8,6 +8,7 @@ import { useInstanceAction } from "../hooks/useInstances.ts";
 import {
   ACTION_ALLOWED,
   INSTANCE_ACTIONS,
+  STOP_DURATION_NOTE,
   instanceId,
   stateOf,
   type InstanceAction,
@@ -25,7 +26,7 @@ const ACTIONS: Record<InstanceAction, ActionConfig> = {
     progress: "Stopping",
     confirm: {
       header: (id) => `Stop ${id}?`,
-      body: "Floci takes about 30 seconds to stop an instance.",
+      body: STOP_DURATION_NOTE,
     },
   },
   start: { text: "Start instance", progress: "Starting" },

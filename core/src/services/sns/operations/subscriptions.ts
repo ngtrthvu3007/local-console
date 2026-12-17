@@ -11,19 +11,21 @@ import {
 import { collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
 import { ATTRIBUTE_TRUE } from "#services/sqs/constants.ts";
+import type { z } from "zod";
 import {
   RAW_DELIVERY_PROTOCOLS,
+  RAW_DELIVERY_UNAVAILABLE,
   SUBSCRIPTION_ATTRIBUTES,
-  type Protocol,
 } from "#services/sns/constants.ts";
-import type { FilterPolicyInput } from "#services/sns/filterPolicy.ts";
-import { toSubscription, type Subscription } from "#services/sns/topics.ts";
+import type { createSubscriptionSchema } from "#services/sns/schemas.ts";
+import {
+  subscriptionTargetError,
+  toSubscription,
+  type Subscription,
+  type Topic,
+} from "#services/sns/topics.ts";
 
-export interface CreateSubscriptionInput extends FilterPolicyInput {
-  protocol: Protocol;
-  endpoint: string;
-  rawDelivery: boolean;
-}
+export type CreateSubscriptionInput = z.output<typeof createSubscriptionSchema>;
 
 // Floci holds few subscriptions, so read each one's attributes in parallel
 const describeAll = (sns: SNSClient, listed: ListedSubscription[]) =>
@@ -57,18 +59,44 @@ export async function listSubscriptionsOfEndpoint(
   );
 }
 
-export function createSubscription(
+export async function getSubscription(sns: SNSClient, arn: string) {
+  const { Attributes = {} } = await sns.send(
+    new GetSubscriptionAttributesCommand({ SubscriptionArn: arn }),
+  );
+
+  return toSubscription(
+    {
+      SubscriptionArn: arn,
+      TopicArn: Attributes.TopicArn,
+      Protocol: Attributes.Protocol,
+      Endpoint: Attributes.Endpoint,
+    },
+    Attributes,
+  );
+}
+
+const endpointOf = (input: CreateSubscriptionInput) =>
+  ({
+    sqs: input.queueArn,
+    lambda: input.functionArn,
+    http: input.url,
+    https: input.url,
+  })[input.protocol];
+
+export async function createSubscription(
   sns: SNSClient,
-  topicArn: string,
+  topic: Topic,
   input: CreateSubscriptionInput,
 ) {
+  const targetError = subscriptionTargetError(topic, input.protocol, input.queueArn);
+  if (targetError) throw new Error(targetError);
   const filterPolicy = input.filterPolicy.trim();
 
   return sns.send(
     new SubscribeCommand({
-      TopicArn: topicArn,
+      TopicArn: topic.arn,
       Protocol: input.protocol,
-      Endpoint: input.endpoint,
+      Endpoint: endpointOf(input),
       ReturnSubscriptionArn: true,
       Attributes: {
         ...(RAW_DELIVERY_PROTOCOLS.includes(input.protocol) &&
@@ -88,6 +116,12 @@ export async function setSubscriptionAttributes(
   subscription: Subscription,
   attributes: Record<string, string>,
 ) {
+  if (
+    SUBSCRIPTION_ATTRIBUTES.rawDelivery in attributes &&
+    !RAW_DELIVERY_PROTOCOLS.includes(subscription.protocol)
+  )
+    throw new Error(RAW_DELIVERY_UNAVAILABLE);
+
   for (const [name, value] of Object.entries(attributes))
     await sns.send(
       new SetSubscriptionAttributesCommand({

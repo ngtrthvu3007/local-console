@@ -25,9 +25,12 @@ export const createConfigurationSetSchema = z.object({ name: nameSchema("configu
 
 export const addDestinationSchema = z.object({
   name: nameSchema("destination"),
-  eventTypes: z.array(enumOfKeys(EVENT_TYPE_LABELS)).min(1, "Choose at least one event type."),
+  eventTypes: z
+    .array(enumOfKeys(EVENT_TYPE_LABELS))
+    .min(1, "Choose at least one event type.")
+    .describe('Events to send, e.g. ["SEND","BOUNCE"]'),
   kind: enumOfKeys(DESTINATION_KIND_LABELS),
-  arn: z.string().min(1, "Choose a resource."),
+  arn: z.string().min(1, "Choose a resource.").describe("ARN of the SNS topic or event bus"),
   enabled: z.boolean(),
 });
 

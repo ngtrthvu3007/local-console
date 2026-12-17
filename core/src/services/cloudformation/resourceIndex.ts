@@ -3,6 +3,7 @@ import { queueNameOfUrl } from "#services/sqs/queues.ts";
 interface StackResourceRef {
   type: string;
   physicalId: string;
+  logicalId: string;
 }
 
 export interface StackWithResources {
@@ -29,3 +30,13 @@ export function buildResourceIndex(stacks: readonly StackWithResources[]): Map<s
 
   return index;
 }
+
+const matchesPhysicalId = ({ type, physicalId }: StackResourceRef, wanted: string) =>
+  physicalId === wanted || (type === SQS_QUEUE_TYPE && queueNameOfUrl(physicalId) === wanted);
+
+export const ownersOf = (stacks: readonly StackWithResources[], physicalId: string) =>
+  stacks.flatMap((stack) =>
+    stack.resources
+      .filter((resource) => matchesPhysicalId(resource, physicalId))
+      .map(({ type, logicalId }) => ({ stack: stack.name, logicalId, type })),
+  );

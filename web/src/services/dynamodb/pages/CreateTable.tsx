@@ -13,30 +13,20 @@ import { KeyFields } from "../components/KeyFields.tsx";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import {
+  CREATE_TABLE_DEFAULTS,
   DYNAMODB_KEY_SERVICE,
+  EMPTY_KEY,
   TABLE_ENCRYPTION,
   TABLE_NAME_LENGTH,
-  type IndexKeys,
-  type KeyAttribute,
   createTableSchema,
-  type CreateTableForm,
   dynamodbRoutes,
+  toCreateTableInput,
 } from "@localconsole/core/dynamodb";
 import { useCreateTable } from "../hooks/useTables.ts";
 import { dynamodbBaseCrumbs } from "../routes.ts";
 
 const NAME_CONSTRAINT = `${TABLE_NAME_LENGTH.min}–${TABLE_NAME_LENGTH.max} characters: letters, numbers, underscores, hyphens and dots.`;
-const EMPTY_KEY = { name: "", type: "S" as const };
 const EMPTY_INDEX = { name: "", partitionKey: EMPTY_KEY, sortKey: EMPTY_KEY };
-
-const INITIAL_VALUES: CreateTableForm = {
-  name: "",
-  partitionKey: EMPTY_KEY,
-  sortKey: EMPTY_KEY,
-  indexes: [],
-  encryption: TABLE_ENCRYPTION.awsOwned,
-  kmsKeyId: "",
-};
 
 const ENCRYPTION_ITEMS = [
   {
@@ -56,11 +46,6 @@ const ENCRYPTION_ITEMS = [
   },
 ];
 
-const toIndexKeys = (partitionKey: KeyAttribute, sortKey: KeyAttribute): IndexKeys => ({
-  partitionKey,
-  sortKey: sortKey.name ? sortKey : undefined,
-});
-
 export function CreateTable() {
   useBreadcrumbs([
     ...dynamodbBaseCrumbs,
@@ -68,23 +53,14 @@ export function CreateTable() {
   ]);
   const navigate = useNavigate();
   const createTable = useCreateTable();
-  const form = useZodForm(createTableSchema, INITIAL_VALUES);
+  const form = useZodForm(createTableSchema, CREATE_TABLE_DEFAULTS);
   const indexes = useFieldArray({ control: form.control, name: "indexes" });
   const encryption = useWatch({ control: form.control, name: "encryption" });
   const indexErrors = form.formState.errors.indexes;
 
   const submit = form.handleSubmit((values) =>
     createTable.mutate(
-      {
-        name: values.name,
-        keys: toIndexKeys(values.partitionKey, values.sortKey),
-        indexes: values.indexes.map((index) => ({
-          name: index.name,
-          keys: toIndexKeys(index.partitionKey, index.sortKey),
-        })),
-        encryption: values.encryption,
-        kmsKeyId: values.encryption === TABLE_ENCRYPTION.customer ? values.kmsKeyId : "",
-      },
+      toCreateTableInput(values),
       notifyOutcome({
         success: `Created table ${values.name}`,
         errorHeader: `Couldn't create ${values.name}`,

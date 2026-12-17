@@ -5,8 +5,8 @@ import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { notifyError, notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
+  CREATE_LOG_GROUP_DEFAULTS,
   GROUP_NAME_RULE,
-  NEVER_EXPIRE,
   RETENTION_OPTIONS,
   createLogGroupSchema,
   retentionDays,
@@ -27,7 +27,7 @@ export function RetentionSelect<TValues extends FieldValues>({
 export function CreateLogGroupModal({ onDismiss }: { onDismiss: () => void }) {
   const navigate = useNavigate();
   const createGroup = useCreateLogGroup();
-  const form = useZodForm(createLogGroupSchema, { name: "", retention: NEVER_EXPIRE });
+  const form = useZodForm(createLogGroupSchema, CREATE_LOG_GROUP_DEFAULTS);
 
   const submit = form.handleSubmit(({ name, retention }) =>
     createGroup.mutate(

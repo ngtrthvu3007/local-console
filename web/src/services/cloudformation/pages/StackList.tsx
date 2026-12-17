@@ -5,18 +5,13 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { CloudFormationClient } from "@aws-sdk/client-cloudformation";
 import { createCloudFormationService } from "@localconsole/core/cloudformation";
 import { countIn } from "@shared/aws.ts";
-import {
-  EmptyState,
-  emptyOrError,
-  noMatchState,
-  type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -28,7 +23,6 @@ import { StackStatus } from "../components/StackStatus.tsx";
 import { useStacks } from "../hooks/useStacks.ts";
 import { cloudformationRoutes } from "@localconsole/core/cloudformation";
 import { stacksCrumbs } from "../routes.ts";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 
 const NAME_FIELD = "StackName";
 
@@ -65,10 +59,8 @@ export function StackList() {
             }
           />,
         ),
-        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: NAME_FIELD },
     });
 
@@ -137,12 +129,7 @@ export function StackList() {
         wrapLines={compact}
         header={header}
         filter={
-          <TextFilter
-            {...filterProps}
-            filteringPlaceholder='Find stacks by name'
-            filteringAriaLabel='Find stacks by name'
-            countText={`${filteredItemsCount ?? 0} matches`}
-          />
+          <ListFilter {...filterProps} label='Find stacks by name' count={filteredItemsCount} />
         }
         pagination={<Pagination {...paginationProps} />}
       />

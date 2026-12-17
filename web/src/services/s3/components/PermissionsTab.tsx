@@ -3,6 +3,7 @@ import { JsonSettingEditor } from "@shared/components/JsonSettingEditor.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { prettyJson, reformatJson } from "@localconsole/core/shared";
 import {
+  BLOCK_PUBLIC_ACCESS_NOTE,
   EXAMPLE_CORS_RULES,
   examplePublicReadPolicy,
   bucketPolicySchema,
@@ -14,9 +15,6 @@ import {
   useSaveBucketCors,
   useSaveBucketPolicy,
 } from "../hooks/useBucketSettings.ts";
-
-const POLICY_DESCRIPTION =
-  "JSON policy that grants or denies access to this bucket and its objects. As on AWS, a new bucket rejects public policies like the example (AccessDenied) until its Block Public Access settings are deleted with the CLI or SDK (DeletePublicAccessBlock).";
 
 function PolicyEditor({ bucket }: { bucket: string }) {
   const policy = useBucketPolicy(bucket);
@@ -42,7 +40,7 @@ function PolicyEditor({ bucket }: { bucket: string }) {
   return (
     <JsonSettingEditor
       title='Bucket policy'
-      description={POLICY_DESCRIPTION}
+      description={BLOCK_PUBLIC_ACCESS_NOTE}
       savedText={savedText}
       query={policy}
       validate={(value) => bucketPolicySchema.safeParse(value).error?.issues[0]?.message}

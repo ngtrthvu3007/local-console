@@ -2,7 +2,7 @@ import type { AttributeValue } from "@aws-sdk/client-dynamodb";
 import { marshall, NumberValueImpl, unmarshall } from "@aws-sdk/util-dynamodb";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE } from "#shared/constants.ts";
 import { formatBytes, truncate } from "#shared/utils/format.ts";
-import { prettyJson } from "#shared/utils/json.ts";
+import { isRecord, prettyJson } from "#shared/utils/json.ts";
 import {
   ATTRIBUTE_VALUE_TYPES,
   BASE64_PATTERN,
@@ -12,7 +12,7 @@ import {
   NUMBER_TEXT_PATTERN,
   type ItemFormat,
 } from "./constants.ts";
-import type { IndexKeys, KeyAttribute } from "./keys.ts";
+import { keyAttributesOf, type IndexKeys, type KeyAttribute, type NamedIndexKeys } from "./keys.ts";
 
 export type Item = Record<string, AttributeValue>;
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
@@ -41,6 +41,13 @@ export function needsDynamoJson(item: Item): string | undefined {
   );
 }
 
+export const BINARY_KEY_REASON =
+  "Shown as DynamoDB JSON: this table has a binary key, written as base64.";
+
+export const dynamoJsonReason = (item: Item | undefined, keys: IndexKeys): string | undefined =>
+  (item && needsDynamoJson(item)) ??
+  (keyAttributesOf(keys).some((key) => key.type === "B") ? BINARY_KEY_REASON : undefined);
+
 function encodeValue(value: AttributeValue): JsonValue {
   if (value.S !== undefined) return { S: value.S };
   if (value.N !== undefined) return { N: value.N };
@@ -67,17 +74,25 @@ function significantDigits(source: string): number {
   return mantissa.replace(/^0+/, "").replace(/0+$/, "").length || 1;
 }
 
-// Numbers beyond number precision keep their source text (context.source) to write an exact {N: "..."}
+function lostDigits(value: number, source: string): boolean {
+  const isInteger = !/[.eE]/.test(source);
+  return isInteger
+    ? !Number.isSafeInteger(value)
+    : significantDigits(source) > MAX_EXACT_SIGNIFICANT_DIGITS;
+}
+
+/**
+ * For a number whose source text is gone (already parsed from JSON). Integers are read through
+ * BigInt because JS prints 1e21 and up as "1e+21", which would pass as a short decimal.
+ */
+export const hasLostDigits = (value: number): boolean =>
+  lostDigits(value, Number.isInteger(value) ? BigInt(value).toString() : String(value));
+
+/** A number past JS precision keeps its source text (context.source), so the item gets an exact {N: "..."}. */
 function exactNumberReviver(_key: string, value: unknown, context?: { source?: string }) {
   if (typeof value !== "number" || !context?.source) return value;
   const source = context.source;
-  const isInteger = !/[.eE]/.test(source);
-
-  const lost = isInteger
-    ? !Number.isSafeInteger(value)
-    : significantDigits(source) > MAX_EXACT_SIGNIFICANT_DIGITS;
-
-  return lost ? new NumberValueImpl(source) : value;
+  return lostDigits(value, source) ? new NumberValueImpl(source) : value;
 }
 
 function parseJson(text: string, format: ItemFormat): unknown {
@@ -88,9 +103,6 @@ function parseJson(text: string, format: ItemFormat): unknown {
     throw error;
   }
 }
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const fail = (path: string, problem: string): never => {
   throw new Error(`"${path}": ${problem}`);
@@ -118,7 +130,7 @@ const setList = (path: string, value: unknown) => {
 };
 
 function decodeValue(path: string, raw: unknown): AttributeValue {
-  if (!isPlainObject(raw)) return fail(path, 'expected an object like {"S": "text"}.');
+  if (!isRecord(raw)) return fail(path, 'expected an object like {"S": "text"}.');
   const types = Object.keys(raw);
 
   if (types.length !== 1 || !ATTRIBUTE_VALUE_TYPES.includes(types[0])) {
@@ -140,7 +152,7 @@ function decodeValue(path: string, raw: unknown): AttributeValue {
     case "NULL":
       return data === true ? { NULL: true } : fail(path, "NULL must be true.");
     case "M":
-      return isPlainObject(data)
+      return isRecord(data)
         ? { M: decodeItem(data, `${path}.`) }
         : fail(path, "M must be an object.");
     case "L":
@@ -162,7 +174,7 @@ const decodeItem = (raw: Record<string, unknown>, prefix = ""): Item =>
   );
 
 function toItem(raw: unknown, format: ItemFormat): Item {
-  if (!isPlainObject(raw)) throw new Error("The item must be a JSON object.");
+  if (!isRecord(raw)) throw new Error("The item must be a JSON object.");
   return format === "json" ? marshall(raw, { removeUndefinedValues: true }) : decodeItem(raw);
 }
 
@@ -183,19 +195,34 @@ const keyRoles = (keys: IndexKeys) =>
     keys.sortKey && { role: "sort key", attribute: keys.sortKey },
   ].filter((entry) => entry !== undefined);
 
+/** DynamoDB also rejects an empty string or binary as a key. */
+function keyValueError(value: AttributeValue, { type }: KeyAttribute, label: string) {
+  if (!KEY_TYPE_CHECKS[type](value)) return `The ${label} must be a ${KEY_TYPES[type]}.`;
+  if (value.S === "" || value.B?.length === 0) return `The ${label} can't be empty.`;
+  return undefined;
+}
+
 export function keyError(item: Item, keys: IndexKeys): string | undefined {
   for (const { role, attribute } of keyRoles(keys)) {
     const value = item[attribute.name];
     if (!value) return `Missing ${role} "${attribute.name}".`;
 
-    if (!KEY_TYPE_CHECKS[attribute.type](value)) {
-      return `The ${role} "${attribute.name}" must be a ${KEY_TYPES[attribute.type]}.`;
-    }
-
-    // DynamoDB rejects an empty string or empty binary as a key
-    if (value.S === "" || value.B?.length === 0)
-      return `The ${role} "${attribute.name}" can't be empty.`;
+    const error = keyValueError(value, attribute, `${role} "${attribute.name}"`);
+    if (error) return error;
   }
+
+  return undefined;
+}
+
+/** Unlike the table's keys, an item may lack an index key: it is then left out of that index. */
+function indexKeyError(item: Item, indexes: readonly NamedIndexKeys[]): string | undefined {
+  for (const { name, keys } of indexes)
+    for (const { role, attribute } of keyRoles(keys)) {
+      const value = item[attribute.name];
+      const label = `${role} "${attribute.name}" of index ${name}`;
+      const error = value && keyValueError(value, attribute, label);
+      if (error) return error;
+    }
 
   return undefined;
 }
@@ -211,7 +238,12 @@ export const keyChanged = (original: Item, next: Item, keys: IndexKeys) =>
 
 // ---------- File import ----------
 
-export function parseImportText(text: string, format: ItemFormat, keys: IndexKeys): Item[] {
+export function parseImportText(
+  text: string,
+  format: ItemFormat,
+  keys: IndexKeys,
+  indexes: readonly NamedIndexKeys[] = [],
+): Item[] {
   const raw = parseJson(text, format);
   if (!Array.isArray(raw)) throw new Error("The file must contain a JSON array of items.");
   const positionById = new Map<string, number>();
@@ -221,7 +253,7 @@ export function parseImportText(text: string, format: ItemFormat, keys: IndexKey
 
     try {
       const item = toItem(entry, format);
-      const error = keyError(item, keys);
+      const error = keyError(item, keys) ?? indexKeyError(item, indexes);
       if (error) throw new Error(error);
       const id = itemId(item, keys);
       const firstPosition = positionById.get(id);

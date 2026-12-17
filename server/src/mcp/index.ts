@@ -8,15 +8,11 @@ import {
   McpServer,
 } from "@modelcontextprotocol/server";
 import { HTTP_BAD_REQUEST, ROUTES } from "../constants.ts";
-import {
-  GROUP_SEPARATOR,
-  MCP_QUERY,
-  MCP_SERVER_NAME,
-  MCP_SERVER_VERSION,
-  QUERY_TRUE,
-} from "./constants.ts";
-import { McpQueryError, selectTools, type ToolFilter } from "./registry.ts";
+import { GROUP_SEPARATOR, MCP_QUERY, MCP_SERVER_NAME, QUERY_TRUE } from "./constants.ts";
+import { McpQueryError, selectTools, type ToolFilter, unavailableToolMessage } from "./registry.ts";
 import type { Services } from "./services.ts";
+
+const TOOLS_CALL_METHOD = "tools/call";
 
 function parseMcpQuery(query: Request["query"]): ToolFilter {
   const services = query[MCP_QUERY.services];
@@ -35,7 +31,7 @@ function parseMcpQuery(query: Request["query"]): ToolFilter {
 
 // Stateless: each request builds a new McpServer with only the tools the URL selects. createMcpHandler
 // serves both 2026-07-28 and 2025 protocol clients (GET / DELETE of an old session get 405)
-export function mcpRouter(services: Services): Router {
+export function mcpRouter(services: Services, version: string): Router {
   const router = Router();
 
   router.all(
@@ -43,8 +39,9 @@ export function mcpRouter(services: Services): Router {
     express.json({ limit: DEFAULT_MAX_REQUEST_BODY_SIZE }),
     async (request, response) => {
       let tools;
+      const filter = parseMcpQuery(request.query);
       try {
-        tools = selectTools(parseMcpQuery(request.query));
+        tools = selectTools(filter);
       } catch (error) {
         if (!(error instanceof McpQueryError)) throw error;
         // If the SDK factory throws, the client only gets "Internal server error": check first to keep the message
@@ -56,10 +53,23 @@ export function mcpRouter(services: Services): Router {
         return;
       }
 
+      const unavailable =
+        request.body?.method === TOOLS_CALL_METHOD
+          ? unavailableToolMessage(String(request.body.params?.name), filter)
+          : undefined;
+      if (unavailable) {
+        response.json({
+          jsonrpc: JSONRPC_VERSION,
+          id: request.body.id ?? null,
+          error: { code: INVALID_PARAMS, message: unavailable },
+        });
+        return;
+      }
+
       const origin = `${request.protocol}://${request.get("host")}`;
       const context = { services, consoleUrl: (path: string) => `${origin}${path}` };
       const handler = createMcpHandler(() => {
-        const server = new McpServer({ name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION });
+        const server = new McpServer({ name: MCP_SERVER_NAME, version });
         for (const tool of tools) tool.register(server, context);
         return server;
       });

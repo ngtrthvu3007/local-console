@@ -14,11 +14,10 @@ import { errorMessage } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
-  DEFAULT_AMI_ARCHITECTURE,
-  DEFAULT_AMI_DESCRIPTION,
   DEFAULT_INSTANCE_TYPE,
   INSTANCE_TYPES,
   amiWarning,
+  defaultImage,
   launchInstanceSchema,
   type LaunchInstanceForm,
 } from "@localconsole/core/ec2";
@@ -56,12 +55,8 @@ export function LaunchInstance() {
   }));
   const { getValues, setValue } = form;
   useEffect(() => {
-    const defaultImage = images.data?.find(
-      (image) =>
-        image.Description === DEFAULT_AMI_DESCRIPTION &&
-        image.Architecture === DEFAULT_AMI_ARCHITECTURE,
-    );
-    if (defaultImage?.ImageId && !getValues("imageId")) setValue("imageId", defaultImage.ImageId);
+    const image = defaultImage(images.data ?? []);
+    if (image?.ImageId && !getValues("imageId")) setValue("imageId", image.ImageId);
   }, [images.data, getValues, setValue]);
 
   const submit = form.handleSubmit((values) =>
@@ -117,14 +112,14 @@ export function LaunchInstance() {
             control={form.control}
             name='instanceType'
             label='Instance type'
-            description="Floci doesn't change the container's resources by type."
+            description="Floci limits the container's CPU and memory to this type."
             options={INSTANCE_TYPE_OPTIONS}
           />
           <FormValueEditor
             control={form.control}
             name='userData'
             label='User data'
-            description='Optional. User data needs internet access: Floci installs SSH in the container before running it. To reach an RDS database, use its endpoint from the RDS page.'
+            description='Optional. Floci runs it after installing SSH in the container, about a minute after start. To reach an RDS database, use its endpoint from the RDS page.'
             height={SHORT_EDITOR_HEIGHT_PX}
             language='text'
           />

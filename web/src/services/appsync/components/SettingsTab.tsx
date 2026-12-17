@@ -5,7 +5,7 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { isNotFoundError, NOT_AVAILABLE } from "@localconsole/core/shared";
+import { isNotFoundError, LIST_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { FormInput } from "@shared/components/form/FormFields.tsx";
@@ -18,6 +18,7 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useUserPool } from "../../cognito/hooks/usePools.ts";
 import { cognitoRoutes } from "@localconsole/core/cognito";
 import {
+  AUTHORIZATION_LOCKED,
   authLabel,
   authTypesOf,
   baseUpdate,
@@ -34,7 +35,6 @@ import { ApiKeysTable } from "./ApiKeysTable.tsx";
 import { AuthorizationModal } from "./AuthorizationModal.tsx";
 
 const DETAILS_COLUMNS = 2;
-const LIST_SEPARATOR = ", ";
 
 function RenameModal({ api, onDismiss }: { api: GraphqlApi; onDismiss: () => void }) {
   const update = useUpdateApi();
@@ -123,7 +123,7 @@ export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolea
             actions={
               <Button
                 disabled={!authEditable}
-                disabledReason='Edit this authorization with CDK.'
+                disabledReason={AUTHORIZATION_LOCKED}
                 onClick={() => setEditing("authorization")}
               >
                 Edit

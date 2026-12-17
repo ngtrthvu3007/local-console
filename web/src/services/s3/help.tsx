@@ -34,8 +34,9 @@ export function S3Help() {
       <h3>Differs from AWS</h3>
       <ul>
         <li>
-          Floci serves buckets on a path, not a subdomain. Set <code>forcePathStyle: true</code>{" "}
-          (Node.js) or <code>addressing_style: "path"</code> (Python).
+          Use path-style addressing: bucket subdomains don't reach Floci from other containers. Set{" "}
+          <code>forcePathStyle: true</code> (Node.js) or <code>addressing_style: "path"</code>{" "}
+          (Python).
         </li>
         <li>
           Lifecycle rules run about once a minute. Day counts round up to the next midnight UTC.

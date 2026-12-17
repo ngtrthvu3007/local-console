@@ -9,6 +9,8 @@ import { createGroupSchema, scheduleSchema } from "#services/eventbridge/schemas
 import {
   buildTarget,
   editableTargetKind,
+  scheduleFormValues,
+  toSaveScheduleInput,
   toUpdateInput,
   toScheduleRow,
   type Schedule,
@@ -286,5 +288,115 @@ describe("schedule model", () => {
         Target: { Arn: "arn:aws:sqs:r:0:q" },
       }),
     ).toMatchObject({ name: "s", group: "g", enabled: false, targetArn: "arn:aws:sqs:r:0:q" });
+  });
+});
+
+describe("scheduleFormValues and toSaveScheduleInput", () => {
+  const REGION = "us-east-1";
+  const FIFO = "arn:aws:sqs:us-east-1:0:orders.fifo";
+  const LAMBDA = "arn:aws:lambda:us-east-1:0:function:run";
+  const options = { fifoArns: new Set([FIFO]), region: REGION };
+  const parse = (values: ReturnType<typeof scheduleFormValues>) =>
+    scheduleSchema(options.fifoArns).parse(values);
+  const existing: Schedule = {
+    $metadata: {},
+    Name: "nightly",
+    GroupName: "ops",
+    ScheduleExpression: "cron(0 9 ? * MON-FRI *)",
+    ScheduleExpressionTimezone: "Asia/Tokyo",
+    StartDate: new Date("2030-01-01T00:00:00Z"),
+    KmsKeyArn: "arn:aws:kms:us-east-1:0:key/k",
+    State: "ENABLED",
+    FlexibleTimeWindow: { Mode: "OFF" },
+    Target: {
+      Arn: "arn:aws:ecs:us-east-1:0:cluster/app",
+      RoleArn: "arn:aws:iam::0:role/r",
+      EcsParameters: {
+        TaskDefinitionArn: "arn:aws:ecs:us-east-1:0:task-definition/web:3",
+        NetworkConfiguration: {
+          awsvpcConfiguration: { Subnets: ["subnet-1"], SecurityGroups: [] },
+        },
+      },
+    },
+  };
+
+  it("defaults a new schedule", () => {
+    expect(scheduleFormValues("default")).toMatchObject({
+      group: "default",
+      kind: "rate",
+      rateValue: "5",
+      targetKind: "lambda",
+      deleteAfter: true,
+      flexMode: "OFF",
+      timezone: "UTC",
+      enabled: true,
+    });
+  });
+
+  it("fills the form from an existing cron schedule with an ECS target", () => {
+    expect(scheduleFormValues("ops", existing)).toMatchObject({
+      kind: "cron",
+      cron: "0 9 ? * MON-FRI *",
+      timezone: "Asia/Tokyo",
+      targetKind: "ecs",
+      taskFamily: "web",
+      taskRevision: "3",
+      subnets: ["subnet-1"],
+    });
+  });
+
+  it("creates with name and group", () => {
+    const values = { ...scheduleFormValues("ops"), name: "daily", targetArn: LAMBDA };
+    expect(toSaveScheduleInput(parse(values), undefined, options)).toMatchObject({
+      Name: "daily",
+      GroupName: "ops",
+      ScheduleExpression: "rate(5 minutes)",
+      ActionAfterCompletion: undefined,
+    });
+  });
+
+  it("keeps StartDate and KmsKeyArn on edit and the old target when other", () => {
+    const values = { ...scheduleFormValues("ops", existing), targetKind: "other" as const };
+    const input = toSaveScheduleInput(parse(values), existing, options);
+    expect(input.StartDate).toEqual(existing.StartDate);
+    expect(input.KmsKeyArn).toBe(existing.KmsKeyArn);
+    expect(input.Target).toBe(existing.Target);
+  });
+
+  it("keeps a task definition without a revision", () => {
+    const TaskDefinitionArn = "arn:aws:ecs:us-east-1:0:task-definition/web";
+    const latest: Schedule = {
+      ...existing,
+      Target: {
+        ...existing.Target!,
+        EcsParameters: { ...existing.Target!.EcsParameters!, TaskDefinitionArn },
+      },
+    };
+    const save = (change: object) =>
+      toSaveScheduleInput(
+        parse({ ...scheduleFormValues("ops", latest), ...change }),
+        latest,
+        options,
+      ).Target?.EcsParameters?.TaskDefinitionArn;
+
+    expect(save({ description: "new" })).toBe(TaskDefinitionArn);
+    expect(save({ taskRevision: "4" })).toMatch(/task-definition\/web:4$/);
+  });
+
+  it("keeps the old time zone for rate and deletes after an at run", () => {
+    const rate = { ...scheduleFormValues("ops", existing), kind: "rate" as const, rateValue: "5" };
+    expect(
+      toSaveScheduleInput(parse({ ...rate, targetKind: "other" }), existing, options)
+        .ScheduleExpressionTimezone,
+    ).toBe("Asia/Tokyo");
+
+    const at = {
+      ...scheduleFormValues("ops"),
+      name: "once",
+      kind: "at" as const,
+      atTime: "2030-01-31T09:00:00",
+      targetArn: LAMBDA,
+    };
+    expect(toSaveScheduleInput(parse(at), undefined, options).ActionAfterCompletion).toBe("DELETE");
   });
 });

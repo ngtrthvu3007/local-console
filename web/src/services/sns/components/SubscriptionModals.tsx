@@ -20,14 +20,17 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import { useQueues } from "../../sqs/hooks/useQueues.ts";
 import {
-  DEFAULT_FILTER_SCOPE,
   FILTER_SCOPES,
   HOST_FROM_CONTAINER,
   HTTP_PROTOCOLS,
   isLocalUrl,
+  LOCAL_URL_WARNING,
   PROTOCOLS,
   RAW_DELIVERY_PROTOCOLS,
+  SQS_PROTOCOL,
   SUBSCRIPTION_ATTRIBUTES,
+  SUBSCRIPTION_DEFAULTS,
+  subscriptionTargetError,
   type Protocol,
   createSubscriptionSchema,
   filterPolicySchema,
@@ -43,24 +46,13 @@ import {
 } from "../hooks/useSubscriptions.ts";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 
-const PROTOCOL_OPTIONS = Object.entries(PROTOCOLS).map(([value, label]) => ({ value, label }));
-// AWS rules Floci doesn't enforce: FIFO topics deliver only to SQS, standard topics not to FIFO queues
-const SQS_PROTOCOL: Protocol = "sqs";
-const FIFO_TOPIC_SQS_ONLY = "FIFO topics deliver only to SQS queues";
-const FIFO_QUEUE_NEEDS_FIFO_TOPIC = "Only FIFO topics can deliver to FIFO queues";
+const PROTOCOL_OPTIONS = Object.entries(PROTOCOLS).map(([value, label]) => ({
+  value: value as Protocol,
+  label,
+}));
 const SCOPE_OPTIONS = Object.entries(FILTER_SCOPES).map(([id, text]) => ({ id, text }));
 
 const FILTER_POLICY_LABEL = 'Filter policy, e.g. {"type": ["order"]}';
-
-const INITIAL_SUBSCRIPTION = {
-  protocol: "sqs" as Protocol,
-  queueArn: "",
-  functionArn: "",
-  url: "",
-  rawDelivery: false,
-  filterPolicy: "",
-  filterScope: DEFAULT_FILTER_SCOPE,
-};
 
 export function CreateSubscriptionModal({
   topic,
@@ -69,26 +61,25 @@ export function CreateSubscriptionModal({
   topic: Topic;
   onDismiss: () => void;
 }) {
-  const createSubscription = useCreateSubscription(topic.arn, topic.name);
+  const createSubscription = useCreateSubscription(topic);
   const queues = useQueues();
   const functions = useFunctions();
-  const form = useZodForm(createSubscriptionSchema, INITIAL_SUBSCRIPTION);
+  const form = useZodForm(createSubscriptionSchema, SUBSCRIPTION_DEFAULTS);
   const protocol = useWatch({ control: form.control, name: "protocol" });
   const url = useWatch({ control: form.control, name: "url" });
 
   const protocolOptions = PROTOCOL_OPTIONS.map((option) => {
-    const blocked = topic.fifo && option.value !== SQS_PROTOCOL;
-    return { ...option, disabled: blocked, description: blocked ? FIFO_TOPIC_SQS_ONLY : undefined };
+    const reason = subscriptionTargetError(topic, option.value, "");
+    return { ...option, disabled: Boolean(reason), description: reason };
   });
 
   const queueOptions = (queues.data ?? []).map((queue) => {
-    const blocked = queue.fifo && !topic.fifo;
-
+    const reason = subscriptionTargetError(topic, SQS_PROTOCOL, queue.arn);
     return {
       value: queue.arn,
       label: queue.name,
-      disabled: blocked,
-      description: blocked ? FIFO_QUEUE_NEEDS_FIFO_TOPIC : queue.arn,
+      disabled: Boolean(reason),
+      description: reason ?? queue.arn,
     };
   });
 
@@ -98,23 +89,16 @@ export function CreateSubscriptionModal({
     description: item.FunctionArn,
   }));
 
-  const submit = form.handleSubmit((values) => {
-    const endpoint = {
-      sqs: values.queueArn,
-      lambda: values.functionArn,
-      http: values.url,
-      https: values.url,
-    }[values.protocol];
-
+  const submit = form.handleSubmit((values) =>
     createSubscription.mutate(
-      { ...values, endpoint },
+      values,
       notifyOutcome({
         success: `Subscribed ${protocolLabel(values.protocol)} to ${topic.name}`,
         errorHeader: "Couldn't create the subscription",
         then: onDismiss,
       }),
-    );
-  });
+    ),
+  );
 
   return (
     <FormModal
@@ -163,12 +147,7 @@ export function CreateSubscriptionModal({
             description={`For an app on your machine use ${protocol}://${HOST_FROM_CONTAINER}:<port>. localhost is Floci itself.`}
             placeholder={`${protocol}://${HOST_FROM_CONTAINER}:3000/sns`}
           />
-          {isLocalUrl(url) && (
-            <Alert type='warning'>
-              From the Floci container, this URL points at Floci, not at your machine. Use{" "}
-              {HOST_FROM_CONTAINER} instead.
-            </Alert>
-          )}
+          {isLocalUrl(url) && <Alert type='warning'>{LOCAL_URL_WARNING}</Alert>}
         </>
       )}
       {RAW_DELIVERY_PROTOCOLS.includes(protocol) && (

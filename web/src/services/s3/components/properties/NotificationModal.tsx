@@ -16,11 +16,13 @@ import { useFunctions } from "../../../lambda/hooks/useFunctions.ts";
 import { useTopics } from "../../../sns/hooks/useTopics.ts";
 import { useQueues } from "../../../sqs/hooks/useQueues.ts";
 import {
-  DEFAULT_NOTIFICATION_EVENTS,
+  FIFO_NOTIFICATION_MESSAGES,
+  NOTIFICATION_DEFAULTS,
   NOTIFICATION_DESTINATIONS,
   NOTIFICATION_EVENT_TYPES,
   type NotificationDestination,
   notificationSchema,
+  withRuleId,
 } from "@localconsole/core/s3";
 import type { NotificationRule } from "@localconsole/core/s3";
 
@@ -30,17 +32,7 @@ const DESTINATION_ITEMS: RadioGroupProps.RadioButtonDefinition[] = Object.entrie
   NOTIFICATION_DESTINATIONS,
 ).map(([value, destination]) => ({ value, label: destination.label }));
 
-const INITIAL_VALUES = {
-  id: "",
-  events: DEFAULT_NOTIFICATION_EVENTS,
-  prefix: "",
-  suffix: "",
-  destination: "lambda" as NotificationDestination,
-  arn: "",
-};
-
-const FIFO_NOT_SUPPORTED = "FIFO queues can't receive S3 events";
-const FIFO_TOPIC_NOT_SUPPORTED = "FIFO topics can't receive S3 events";
+const INITIAL_VALUES = { ...NOTIFICATION_DEFAULTS, arn: "" };
 
 const exampleArn = (destination: NotificationDestination, region: string) =>
   `arn:aws:${destination}:${region}:${FLOCI_ACCOUNT_ID}:${NOTIFICATION_DESTINATIONS[destination].arnExample}`;
@@ -75,7 +67,7 @@ export function NotificationModal({
     value: queue.arn,
     label: queue.name,
     disabled: queue.fifo,
-    description: queue.fifo ? FIFO_NOT_SUPPORTED : queue.arn,
+    description: queue.fifo ? FIFO_NOTIFICATION_MESSAGES.sqs : queue.arn,
   }));
 
   const topics = useTopics();
@@ -83,10 +75,10 @@ export function NotificationModal({
     value: topic.arn,
     label: topic.name,
     disabled: topic.fifo,
-    description: topic.fifo ? FIFO_TOPIC_NOT_SUPPORTED : topic.arn,
+    description: topic.fifo ? FIFO_NOTIFICATION_MESSAGES.sns : topic.arn,
   }));
 
-  const submit = form.handleSubmit((values) => onSave(values));
+  const submit = form.handleSubmit((values) => onSave(withRuleId(values)));
   const destinationLabel = NOTIFICATION_DESTINATIONS[destination].label;
 
   return (

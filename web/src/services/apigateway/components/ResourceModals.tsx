@@ -3,7 +3,7 @@ import { FormInput } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { resourceSchema, type ResourceNode } from "@localconsole/core/apigateway";
+import { PATH_PART_HINT, resourceSchema, type ResourceNode } from "@localconsole/core/apigateway";
 import { useCreateResource, useDeleteMethod, useDeleteResource } from "../hooks/useApiDetail.ts";
 
 export function CreateResourceModal({
@@ -28,7 +28,7 @@ export function CreateResourceModal({
       notifyOutcome({
         success: `Created resource ${pathPart}`,
         errorHeader: `Couldn't create resource ${pathPart}`,
-        then: onCreated,
+        then: ({ id }) => onCreated(id),
       }),
     ),
   );
@@ -46,7 +46,7 @@ export function CreateResourceModal({
         name='pathPart'
         label='Path part'
         description={`Under ${parent.path}`}
-        constraintText='Letters, numbers, periods (.), hyphens (-) and underscores (_). {name} for a path variable, {name+} for the rest of the path.'
+        constraintText={PATH_PART_HINT}
         placeholder='items'
         autoFocus
       />

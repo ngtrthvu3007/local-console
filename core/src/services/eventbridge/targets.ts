@@ -1,9 +1,12 @@
 import { ARN_SEPARATOR, lastArnPart } from "#shared/utils/arn.ts";
-import { clusterNameOf } from "#services/ecs/arns.ts";
+import { clusterNameOf, taskDefinitionArn } from "#services/ecs/arns.ts";
 import { LAUNCH_TYPE } from "#services/ecs/constants.ts";
+import type { AddTargetInput } from "./operations/rules.ts";
+import type { addTargetSchema } from "./schemas.ts";
+import type { z } from "zod";
 
 const ARN_SERVICE_INDEX = 2;
-const MAX_TARGET_ID_LENGTH = 64;
+export const MAX_TARGET_ID_LENGTH = 64;
 
 export const TARGET_KINDS = {
   lambda: "Lambda",
@@ -52,6 +55,7 @@ export const busNameOfArn = (arn: string) => arn.split(BUS_ARN_MARKER).pop() ?? 
 const resourceNameOf = (kind: TargetKind, arn: string) => {
   if (kind === "eventbus") return busNameOfArn(arn);
   if (kind === "ecs") return clusterNameOf(arn);
+  if (kind === "lambda" && qualifierOfArn(arn)) return arn.split(ARN_SEPARATOR).slice(-2).join("-");
   return lastArnPart(arn);
 };
 
@@ -80,4 +84,23 @@ export const ecsParameters = (target: EcsTarget) => ({
       SecurityGroups: target.securityGroups.length ? target.securityGroups : undefined,
     },
   },
+});
+
+export const ecsTargetOf = (
+  values: { taskFamily: string; taskRevision: string; subnets: string[]; securityGroups: string[] },
+  region: string,
+): EcsTarget => ({
+  taskDefinitionArn: taskDefinitionArn(region, values.taskFamily, values.taskRevision),
+  subnets: values.subnets,
+  securityGroups: values.securityGroups,
+});
+
+export const toAddTargetInput = (
+  values: z.output<ReturnType<typeof addTargetSchema>>,
+  { fifoArns, region }: { fifoArns: ReadonlySet<string>; region: string },
+): AddTargetInput => ({
+  arn: values.arn,
+  id: targetId(values.kind, values.arn, values.kind === "ecs" ? values.taskFamily : undefined),
+  messageGroupId: fifoArns.has(values.arn) ? values.groupId : undefined,
+  ecs: values.kind === "ecs" ? ecsTargetOf(values, region) : undefined,
 });

@@ -1,4 +1,4 @@
-import { taskIdOf } from "@localconsole/core/ecs";
+import { STOP_TASKS_NOTE, taskIdOf } from "@localconsole/core/ecs";
 import { useStopTasks } from "../hooks/useTasks.ts";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 
@@ -22,7 +22,7 @@ export function StopTasksModal({ cluster, arns, onDismiss, onDone }: Props) {
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      Floci stops the containers. A task that belongs to a service is replaced by a new one.
+      {STOP_TASKS_NOTE}
     </BulkActionModal>
   );
 }

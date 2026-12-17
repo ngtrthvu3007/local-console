@@ -64,7 +64,7 @@ export function createApp(config: Config) {
   );
   app.use(ROUTES.rabbitmq, rabbitRouter(callRabbitFor));
   // Must come after the /aws proxy: MCP's express.json is mounted on /mcp only
-  app.use(mcpRouter(createServices(config)));
+  app.use(mcpRouter(createServices(config), config.CONSOLE_VERSION));
 
   app.use(ROUTES.apiPrefix, (_request, response) => {
     response

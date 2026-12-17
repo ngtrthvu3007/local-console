@@ -15,8 +15,8 @@ import { cognitoRoutes } from "@localconsole/core/cognito";
 import {
   AUTH_LABELS,
   AUTH_TYPES,
+  CREATE_API_DEFAULTS,
   createApiSchema,
-  type CreateApiForm,
   appsyncRoutes,
 } from "@localconsole/core/appsync";
 import { useCreateApi } from "../hooks/useApis.ts";
@@ -34,15 +34,13 @@ const AUTH_ITEMS = Object.values(AUTH_TYPES).map((value) => ({
   description: AUTH_DESCRIPTIONS[value],
 }));
 
-const INITIAL_VALUES: CreateApiForm = { name: "", authType: AUTH_TYPES.apiKey, userPoolId: "" };
-
 export function CreateApi() {
   useBreadcrumbs([...appsyncBaseCrumbs, { text: "Create API", href: appsyncRoutes.createApi }]);
   const follow = useFollow();
   const navigate = useNavigate();
   const create = useCreateApi();
   const pools = useUserPools();
-  const form = useZodForm(createApiSchema, INITIAL_VALUES);
+  const form = useZodForm(createApiSchema, { name: "", ...CREATE_API_DEFAULTS });
   const authType = useWatch({ control: form.control, name: "authType" });
 
   const submit = form.handleSubmit((values) =>

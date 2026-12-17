@@ -18,10 +18,11 @@ import {
   DESIRED_STATUSES,
   STATUS,
   type DesiredStatus,
+  TASKS_NOT_KEPT,
   exitCodeText,
   ecsRoutes,
 } from "@localconsole/core/ecs";
-import { TASKS_NOT_KEPT, TASK_STATUS_STYLES } from "../constants.ts";
+import { TASK_STATUS_STYLES } from "../constants.ts";
 import { useTasks } from "../hooks/useTasks.ts";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { StopTasksModal } from "./StopTasksModal.tsx";

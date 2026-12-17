@@ -1,8 +1,6 @@
 import type { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { bindClient } from "#shared/utils/bindClient.ts";
 import {
-  cancelRotation,
-  configureRotation,
   createSecret,
   deleteSecret,
   getSecret,
@@ -11,6 +9,7 @@ import {
   listSecrets,
   putSecretValue,
   rotateNow,
+  saveRotation,
   updateDescription,
 } from "./operations/secrets.ts";
 
@@ -24,8 +23,7 @@ export const createSecretsService = (secrets: SecretsManagerClient) =>
     getSecretValue,
     putSecretValue,
     updateDescription,
-    configureRotation,
-    cancelRotation,
+    saveRotation,
     rotateNow,
   });
 

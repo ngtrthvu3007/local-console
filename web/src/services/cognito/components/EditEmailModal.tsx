@@ -1,5 +1,4 @@
 import type { UserPoolType } from "@aws-sdk/client-cognito-identity-provider";
-import { IdentityType } from "@aws-sdk/client-sesv2";
 import Alert from "@cloudscape-design/components/alert";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
@@ -18,6 +17,7 @@ import {
   toEmailConfiguration,
   emailFormOf,
   emailSchema,
+  isEmailIdentityType,
 } from "@localconsole/core/cognito";
 import { useUpdateUserPool } from "../hooks/usePools.ts";
 
@@ -37,7 +37,7 @@ export function EditEmailModal({ pool, poolId, onDismiss }: Props) {
   const source = useWatch({ control: form.control, name: "source" });
 
   const names = (identities.data ?? []).flatMap(({ IdentityName, IdentityType: type }) =>
-    type === IdentityType.EMAIL_ADDRESS && IdentityName ? [IdentityName] : [],
+    isEmailIdentityType(type) && IdentityName ? [IdentityName] : [],
   );
 
   // Keep the current identity as an option (even if deleted) so the select isn't empty

@@ -28,6 +28,12 @@ export const KEY_TYPES = {
 } as const;
 export type KeyType = keyof typeof KEY_TYPES;
 
+export const USAGE_OF_TYPE: Record<KeyType, KeyUsage> = {
+  symmetric: KEY_USAGES.encrypt,
+  asymmetric: KEY_USAGES.sign,
+  hmac: KEY_USAGES.mac,
+};
+
 export const KEY_SPECS = {
   symmetric: [SYMMETRIC_SPEC],
   sign: ["RSA_2048", "RSA_3072", "RSA_4096", "ECC_NIST_P256", "ECC_NIST_P384", "ECC_NIST_P521"],
@@ -45,3 +51,8 @@ export const AWS_ALIAS_PREFIX = "alias/aws/";
 export const CRYPTO_INPUT_MAX_BYTES = 4096;
 // Floci reports a missing key with this error and HTTP 400, not 404
 export const KMS_NOT_FOUND_ERROR = "NotFoundException";
+
+/** Floci ignores key state in other services: warn before disabling or deleting a key. */
+export const OTHER_SERVICES_NOTE =
+  "Secrets, parameters, buckets, queues and other resources keep working with this key on Floci.";
+export const CANCEL_DELETION_NOTE = "Floci enables the key again; AWS leaves it disabled.";

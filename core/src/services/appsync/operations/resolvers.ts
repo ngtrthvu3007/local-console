@@ -4,10 +4,23 @@ import {
   UpdateResolverCommand,
   paginateListResolvers,
   type AppSyncClient,
+  type Resolver,
 } from "@aws-sdk/client-appsync";
 import { collectPages } from "#shared/aws/pagination.ts";
-import { resolverInput } from "#services/appsync/apis.ts";
+import {
+  clearedCode,
+  fieldLabel,
+  formOfResolver,
+  readSchema,
+  resolverInput,
+} from "#services/appsync/apis.ts";
+import {
+  notInSchemaMessage,
+  QUERY_ALERTS,
+  RESOLVER_KIND_LOCKED,
+} from "#services/appsync/constants.ts";
 import type { ResolverForm } from "#services/appsync/schemas.ts";
+import { getSchema } from "./schema.ts";
 
 export interface ResolverField {
   typeName: string;
@@ -15,7 +28,7 @@ export interface ResolverField {
 }
 
 export interface SaveResolverInput extends ResolverField {
-  exists: boolean;
+  current?: Resolver;
   form: ResolverForm;
 }
 
@@ -42,11 +55,32 @@ export const deleteResolver = (
   { typeName, fieldName }: ResolverField,
 ) => appsync.send(new DeleteResolverCommand({ apiId, typeName, fieldName }));
 
-export function saveResolver(
+/** Floci saves a resolver on a field that doesn't exist. A schema readSchema can't parse is left for Floci to judge. */
+async function checkField(
   appsync: AppSyncClient,
   apiId: string,
-  { typeName, fieldName, exists, form }: SaveResolverInput,
+  { typeName, fieldName }: ResolverField,
 ) {
+  const sdl = await getSchema(appsync, apiId);
+  if (!sdl) throw new Error(QUERY_ALERTS.noSchema);
+
+  const types = readSchema(sdl);
+  const known = types?.find(({ name }) => name === typeName)?.fields.includes(fieldName);
+  if (types && !known) throw new Error(notInSchemaMessage(fieldLabel({ typeName, fieldName })));
+}
+
+export async function saveResolver(
+  appsync: AppSyncClient,
+  apiId: string,
+  { typeName, fieldName, current, form }: SaveResolverInput,
+) {
+  if (!current) await checkField(appsync, apiId, { typeName, fieldName });
+  else if (formOfResolver(current).kind !== form.kind) throw new Error(RESOLVER_KIND_LOCKED);
+
   const input = { apiId, ...resolverInput(form, typeName, fieldName) };
-  return appsync.send(exists ? new UpdateResolverCommand(input) : new CreateResolverCommand(input));
+  return appsync.send(
+    current
+      ? new UpdateResolverCommand({ ...input, ...clearedCode(form) })
+      : new CreateResolverCommand(input),
+  );
 }

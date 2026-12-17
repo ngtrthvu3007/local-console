@@ -4,8 +4,13 @@ import {
   UpdateTimeToLiveCommand,
   type DynamoDBClient,
   type StreamSpecification,
+  type TimeToLiveDescription,
 } from "@aws-sdk/client-dynamodb";
-import type { StreamViewTypeId } from "#services/dynamodb/constants.ts";
+import {
+  DEFAULT_STREAM_VIEW_TYPE,
+  TTL_STATUS_ENABLED,
+  type StreamViewTypeId,
+} from "#services/dynamodb/constants.ts";
 
 export interface TimeToLiveChange {
   enabled: boolean;
@@ -17,6 +22,24 @@ export interface StreamChange {
   viewType: StreamViewTypeId;
   current?: StreamSpecification;
 }
+
+/** Disabling TTL still requires the current attribute name. */
+export const toTimeToLiveChange = (
+  partial: Partial<TimeToLiveChange>,
+  current: TimeToLiveDescription,
+): TimeToLiveChange => ({
+  enabled: partial.enabled ?? current.TimeToLiveStatus === TTL_STATUS_ENABLED,
+  attributeName: partial.attributeName || current.AttributeName || "",
+});
+
+export const toStreamChange = (
+  partial: Partial<Omit<StreamChange, "current">>,
+  current: StreamSpecification | undefined,
+): StreamChange => ({
+  enabled: partial.enabled ?? Boolean(current?.StreamEnabled),
+  viewType: partial.viewType ?? current?.StreamViewType ?? DEFAULT_STREAM_VIEW_TYPE,
+  current,
+});
 
 export const getTimeToLive = async (dynamodb: DynamoDBClient, table: string) =>
   (await dynamodb.send(new DescribeTimeToLiveCommand({ TableName: table })))

@@ -11,9 +11,14 @@ import {
 } from "@aws-sdk/client-ec2";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { NAME_TAG_KEY } from "#services/ec2/constants.ts";
-import { INSTANCE_ACTIONS, type InstanceAction } from "#services/ec2/instances.ts";
+import {
+  ACTION_ALLOWED,
+  INSTANCE_ACTIONS,
+  stateOf,
+  type InstanceAction,
+} from "#services/ec2/instances.ts";
 import type { NewInstance } from "#services/ec2/schemas.ts";
-import { decodeUserData, encodeUserData } from "#services/ec2/userData.ts";
+import { base64ToUtf8, utf8ToBase64 } from "#shared/utils/encoding.ts";
 
 export interface InstanceActionInput {
   id: string;
@@ -42,7 +47,7 @@ export async function getUserData(ec2: EC2Client, id: string) {
   const { UserData } = await ec2.send(
     new DescribeInstanceAttributeCommand({ InstanceId: id, Attribute: "userData" }),
   );
-  return UserData?.Value ? decodeUserData(UserData.Value) : "";
+  return UserData?.Value ? base64ToUtf8(UserData.Value) : "";
 }
 
 export async function launchInstance(ec2: EC2Client, instance: NewInstance) {
@@ -52,7 +57,7 @@ export async function launchInstance(ec2: EC2Client, instance: NewInstance) {
       InstanceType: instance.instanceType,
       MinCount: 1,
       MaxCount: 1,
-      UserData: instance.userData ? encodeUserData(instance.userData) : undefined,
+      UserData: instance.userData ? utf8ToBase64(instance.userData) : undefined,
       TagSpecifications: instance.name
         ? [{ ResourceType: "instance", Tags: [{ Key: NAME_TAG_KEY, Value: instance.name }] }]
         : undefined,
@@ -63,7 +68,16 @@ export async function launchInstance(ec2: EC2Client, instance: NewInstance) {
   return id;
 }
 
-export function runInstanceAction(ec2: EC2Client, { id, action }: InstanceActionInput) {
+export const instanceNotFound = (id: string) => `Instance ${id} not found.`;
+
+export const actionNotAllowed = (action: InstanceAction, id: string, state: string) =>
+  `Can't ${action} ${id}: the instance is ${state}.`;
+
+export async function runInstanceAction(ec2: EC2Client, { id, action }: InstanceActionInput) {
+  const instance = await getInstance(ec2, id);
+  if (!instance) throw new Error(instanceNotFound(id));
+  const state = stateOf(instance);
+  if (!ACTION_ALLOWED[action](state)) throw new Error(actionNotAllowed(action, id, state));
   const input = { InstanceIds: [id] };
 
   switch (action) {

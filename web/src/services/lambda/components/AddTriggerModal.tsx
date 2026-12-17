@@ -22,44 +22,23 @@ import { useBuckets } from "../../s3/hooks/useBuckets.ts";
 import { useQueues } from "../../sqs/hooks/useQueues.ts";
 import { sqsRoutes } from "@localconsole/core/sqs";
 import {
+  ADD_TRIGGER_DEFAULTS,
   ALREADY_TRIGGERED,
-  DEFAULT_STARTING_POSITION,
+  DEFAULT_BATCH_SIZES,
   S3_TRIGGER_EVENTS,
   SQS_BATCH_SIZE,
   STARTING_POSITION_OPTIONS,
   STREAM_BATCH_SIZE,
+  STREAM_OFF,
   TRIGGER_SOURCES,
   type TriggerSource,
-  DEFAULT_MAPPING_OPTIONS,
   triggerSchema,
-  type TriggerFormOutput,
   type AddTriggerInput,
 } from "@localconsole/core/lambda";
 import { MappingOptionsFields } from "./MappingOptionsFields.tsx";
 
 const SOURCE_ITEMS = Object.entries(TRIGGER_SOURCES).map(([value, label]) => ({ value, label }));
 const EVENT_OPTIONS = S3_TRIGGER_EVENTS.map((event) => ({ value: event }));
-const DEFAULT_BATCH_SIZES: Partial<Record<TriggerSource, number>> = {
-  sqs: SQS_BATCH_SIZE.default,
-  dynamodb: STREAM_BATCH_SIZE.default,
-  kinesis: STREAM_BATCH_SIZE.default,
-};
-const STREAM_OFF = "Stream is off";
-
-const INITIAL_VALUES = {
-  source: "s3" as const,
-  bucket: "",
-  events: [S3_TRIGGER_EVENTS[0]],
-  prefix: "",
-  suffix: "",
-  queueArn: "",
-  table: "",
-  stream: "",
-  startingPosition: DEFAULT_STARTING_POSITION,
-  batchSize: String(SQS_BATCH_SIZE.default),
-  enabled: true,
-  ...DEFAULT_MAPPING_OPTIONS,
-};
 
 interface Props {
   linkedSourceArns: readonly string[];
@@ -74,7 +53,7 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
   const queues = useQueues();
   const tables = useTables();
   const streams = useStreams();
-  const form = useZodForm(triggerSchema, INITIAL_VALUES);
+  const form = useZodForm(triggerSchema, ADD_TRIGGER_DEFAULTS);
   const source = useWatch({ control: form.control, name: "source" });
   // Tables without a stream are disabled in the dropdown; don't enable streams on the user's behalf
   const linked = (arn?: string) => Boolean(arn && linkedSourceArns.includes(arn));
@@ -88,18 +67,11 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
       description: !streamOn ? STREAM_OFF : triggered ? ALREADY_TRIGGERED : undefined,
     };
   });
-  const streamArnOf = (tableName: string) =>
-    tables.data?.find((table) => table.TableName === tableName)?.LatestStreamArn;
 
   const changeSource = (nextSource: TriggerSource) => {
     const batchSize = DEFAULT_BATCH_SIZES[nextSource];
     if (batchSize) form.setValue("batchSize", String(batchSize));
   };
-  const save = (values: TriggerFormOutput) =>
-    onSave({
-      ...values,
-      streamArn: values.source === "kinesis" ? values.stream : streamArnOf(values.table),
-    });
   const kinesisOptions = (streams.data ?? []).map((stream) => ({
     value: stream.arn,
     label: stream.name,
@@ -248,7 +220,7 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
       header='Add trigger'
       actionText='Add'
       loading={saving}
-      onSubmit={form.handleSubmit(save)}
+      onSubmit={form.handleSubmit(onSave)}
       onDismiss={onDismiss}
     >
       <FormRadioGroup

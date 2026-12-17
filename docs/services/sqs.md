@@ -7,6 +7,8 @@ description: "Local Amazon SQS console for Floci. Create queues, see what your a
 
 Create queues, see what your app sent and act as a consumer yourself. Handy when you want to test producers, workers and dead-letter handling locally.
 
+![Messages waiting in an SQS queue](/images/sqs.png)
+
 ## Features
 
 ### Queues
@@ -62,19 +64,7 @@ Create queues, see what your app sent and act as a consumer yourself. Handy when
 
 ## MCP tools
 
-| Tool                 | What it does                                                                                   |
-| -------------------- | ---------------------------------------------------------------------------------------------- |
-| `sqs_read_queue`     | List queues with message counts and settings, get one, its DLQ sources or its Lambda triggers. |
-| `sqs_peek_message`   | List the messages in a queue, in-flight ones included, without receiving them.                 |
-| `sqs_create_queue`   | Create a standard or FIFO queue.                                                               |
-| `sqs_update_queue`   | Change a queue's settings and dead-letter queue.                                               |
-| `sqs_delete_queue`   | Delete queues and their messages.                                                              |
-| `sqs_send_message`   | Send a message (group and deduplication IDs for FIFO).                                         |
-| `sqs_poll_message`   | Receive up to 10 messages as a consumer would.                                                 |
-| `sqs_delete_message` | Delete received messages.                                                                      |
-| `sqs_purge_queue`    | Delete every message in a queue.                                                               |
-| `sqs_start_redrive`  | Move a dead-letter queue's messages back to their source queues.                               |
-| `sqs_add_trigger`    | Run a Lambda function when messages arrive in a queue.                                         |
+<!--@include: ../guide/mcp.md#sqs-->
 
 See the [MCP guide](../guide/mcp).
 
@@ -84,4 +74,4 @@ See the [MCP guide](../guide/mcp).
 - If you delete a dead-letter queue, Floci drops the source queue's failed messages for good.
 - Floci accepts a second trigger for the same queue and function, but the console blocks it.
 - Floci stores the KMS key of a queue but ignores its state, so a disabled key keeps working.
-- The **Other senders** list scans every bucket, function and SES configuration set when the page opens, so it gets slow once you have hundreds of them.
+- **Other senders** checks every bucket and function each time you open the **Settings** tab, so it gets slow once you have hundreds of them.

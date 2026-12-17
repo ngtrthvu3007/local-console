@@ -13,6 +13,16 @@ export const RABBIT_ERROR_CODES = {
 
 // The default exchange (empty name) has its own name in the management API; web sends it to publish straight to a queue
 export const DEFAULT_EXCHANGE = "amq.default";
+export const exchangeValue = (name: string) => name || DEFAULT_EXCHANGE;
+
+export const DURABLE_NOTE = "Keeps the queue when the broker restarts.";
+export const DEFAULT_EXCHANGE_NOTE =
+  "With the default exchange, the routing key is the queue name.";
+export const NOT_ROUTED_TEXT =
+  "Message published but not routed to any queue. Check the routing key and the exchange's bindings.";
+export const PEEK_NOTE =
+  "Messages stay in the queue and are marked redelivered. In a quorum queue each peek counts as a delivery: past its delivery limit RabbitMQ drops or dead-letters the message.";
+export const MESSAGE_COUNT_NOTE = "RabbitMQ updates message counts about every 5 seconds.";
 
 export interface Queue {
   name: string;
@@ -45,6 +55,7 @@ export interface PublishResult {
 
 export interface PeekedMessage {
   payload: string;
+  truncated: boolean;
   payloadEncoding: string; // "string" or "base64" (binary payload)
   routingKey: string;
   exchange: string;

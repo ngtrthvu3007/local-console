@@ -5,7 +5,8 @@ import { INSTANCE_STATES, NAME_TAG_KEY, TRANSITIONAL_STATES } from "./constants.
 export const instanceId = (instance: Instance) => instance.InstanceId ?? "";
 export const stateOf = (instance: Instance) => instance.State?.Name ?? "";
 
-const nameTag = (tags: Tag[] | undefined) => tags?.find((tag) => tag.Key === NAME_TAG_KEY)?.Value;
+export const nameTag = (tags: Tag[] | undefined) =>
+  tags?.find((tag) => tag.Key === NAME_TAG_KEY)?.Value;
 
 export const instanceName = (instance: Instance) => nameTag(instance.Tags) || NOT_AVAILABLE;
 

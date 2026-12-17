@@ -1,3 +1,9 @@
+import {
+  type EventDestination,
+  type EventDestinationDefinition,
+  EventType,
+  type IdentityInfo as IdentityInfoSummary,
+} from "@aws-sdk/client-sesv2";
 import { z } from "zod";
 import {
   ADD_DESTINATION_DEFAULTS,
@@ -5,6 +11,7 @@ import {
   addEmailSchema,
   createConfigurationSetSchema,
   type Email,
+  EVENT_TYPE_LABELS,
   matchesSearch,
   needsMimeFields,
   SEARCH_PARAMS,
@@ -12,11 +19,24 @@ import {
   sesRoutes,
   type SesService,
   setConfigurationSetSchema,
+  toDefinition,
+  toInput,
   withMimeFields,
 } from "@localconsole/core/ses";
 import { withQuery } from "@localconsole/core/shared";
-import { APP_DATA_WARNING, LIST_METHOD } from "../constants.ts";
-import { formInput, pageShape, requiredUnlessList } from "../input.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
+import {
+  onlyWith,
+  pageShape,
+  renamedFormInput,
+  required,
+  requiredUnlessList,
+  sentFields,
+  withAliases,
+  withoutEmpty,
+} from "../input.ts";
+import { toArn } from "../references.ts";
+import type { Services } from "../services.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -28,7 +48,7 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const readMethod = z.enum([LIST_METHOD, "get"]);
+const readMethod = z.enum([LIST_METHOD, GET_METHOD]);
 const names = (label: string) =>
   z.array(z.string().trim().min(1)).min(1).describe(`${label} names.`);
 const configurationSetName = z.string().trim().min(1, "Enter a configuration set name.");
@@ -40,8 +60,7 @@ const templateUrl = ({ consoleUrl }: ToolContext, name?: string) =>
 const setUrl = ({ consoleUrl }: ToolContext, name?: string) =>
   consoleUrl(name ? sesRoutes.configurationSetPage(name) : sesRoutes.configurationSets);
 
-const optionalText = (text?: string) => {
-  if (text === undefined) return {};
+const shortText = (text: string) => {
   const short = truncateText(text);
   return { text: short.text, ...(short.truncated && { truncated: true }) };
 };
@@ -50,21 +69,33 @@ const optionalText = (text?: string) => {
 const withListFields = async (ses: SesService, email: Email) =>
   needsMimeFields(email) ? withMimeFields(email, await ses.readEmail(email)) : email;
 
-// Same fields as the mailbox columns; RawData / Body / Headers come from the get method
-const emailSummary = ({ RawData: _raw, Body: _body, Headers: _headers, ...summary }: Email) =>
-  summary;
+const emailSummary = (email: Email) =>
+  withoutEmpty({
+    id: email.Id,
+    timestamp: email.Timestamp,
+    region: email.Region,
+    source: email.Source,
+    returnPath: email.ReturnPath,
+    subject: email.Subject,
+    to: email.Destination?.ToAddresses,
+    cc: email.Destination?.CcAddresses,
+    bcc: email.Destination?.BccAddresses,
+    replyTo: email.ReplyToAddresses,
+    rejectReason: email.RejectReason,
+  });
 
 const readEmail = defineTool({
   name: "ses_read_email",
-  description: `Reads the emails apps sent through SES (Floci keeps them instead of delivering). method list: newest first, filtered by search (recipient, sender or subject); get: one email with its HTML, text, headers and attachment names. ${APP_DATA_WARNING}`,
+  description: `Reads the emails apps sent through SES (Floci keeps them). method list: newest first, filtered by search (recipient, sender or subject); get: one email with its HTML, text, headers and attachment names. ${APP_DATA_WARNING}`,
   inputSchema: z
-    .object({
+    .strictObject({
       method: readMethod,
       id: z.string().trim().optional().describe("Email id from list. Required for get."),
       search: z.string().default("").describe("Recipient, sender or subject contains this text."),
       ...pageShape,
     })
-    .superRefine(requiredUnlessList("id")),
+    .superRefine(requiredUnlessList("id"))
+    .superRefine(onlyWith("method", { search: [LIST_METHOD] })),
   annotations: READ_ONLY,
   handler: async ({ method, id, search, limit, nextToken }, context) => {
     const { ses } = context.services;
@@ -83,12 +114,12 @@ const readEmail = defineTool({
     const { html, text, attachments, ...content } = await ses.readEmail(email);
 
     return ok(
-      {
+      withoutEmpty({
         ...content,
-        html: optionalText(html),
-        text: optionalText(text),
+        html: html && shortText(html),
+        text: text && shortText(text),
         attachments: attachments.map(({ fileName, mimeType }) => ({ fileName, mimeType })),
-      },
+      }),
       emailUrl(context, id),
     );
   },
@@ -98,102 +129,164 @@ const readIdentity = defineTool({
   name: "ses_read_identity",
   description:
     "Reads SES verified identities (sender email addresses) with their default configuration set. method list: every identity; get: one identity.",
-  inputSchema: z
-    .object({
-      method: readMethod,
-      name: z.string().trim().optional().describe("Identity (email address). Required for get."),
-      ...pageShape,
-    })
-    .superRefine(requiredUnlessList("name")),
+  inputSchema: withAliases(
+    z
+      .strictObject({
+        method: readMethod,
+        identity: z
+          .string()
+          .trim()
+          .optional()
+          .describe("Identity (email address). Required for get."),
+        ...pageShape,
+      })
+      .superRefine(requiredUnlessList("identity")),
+    { name: "identity" },
+  ),
   annotations: READ_ONLY,
-  handler: async ({ method, name, limit, nextToken }, context) => {
+  handler: async ({ method, identity: identityName, limit, nextToken }, context) => {
     const { ses } = context.services;
     const url = context.consoleUrl(sesRoutes.identities);
-    const withSet = async (identity: string) => ({
-      configurationSet: await ses.getIdentityConfigurationSet(identity),
-    });
+    const identityView = async (item: IdentityInfoSummary) =>
+      withoutEmpty({
+        identity: item.IdentityName,
+        type: item.IdentityType,
+        sendingEnabled: item.SendingEnabled,
+        verificationStatus: item.VerificationStatus,
+        configurationSet: await ses.getIdentityConfigurationSet(item.IdentityName ?? ""),
+      });
 
-    if (method === "get") {
-      const identity = (await ses.listIdentities()).find((item) => item.IdentityName === name);
-      if (!identity) throw new Error(`Identity ${name} doesn't exist.`);
-      return ok({ ...identity, ...(await withSet(name!)) }, url);
+    if (method === GET_METHOD) {
+      const wanted = required(identityName, "identity");
+      const identity = (await ses.listIdentities()).find((item) => item.IdentityName === wanted);
+      if (!identity) throw new Error(`Identity ${wanted} doesn't exist.`);
+      return ok(await identityView(identity), url);
     }
 
     const { items, ...rest } = page(await ses.listIdentities(), limit, nextToken);
-    const withSets = await Promise.all(
-      items.map(async (identity) => ({
-        ...identity,
-        ...(await withSet(identity.IdentityName ?? "")),
-      })),
-    );
-    return ok({ ...rest, items: withSets }, url);
+    return ok({ ...rest, items: await Promise.all(items.map(identityView)) }, url);
   },
 });
 
 const readTemplate = defineTool({
   name: "ses_read_template",
-  description:
-    "Reads SES email templates. method list: every template; get: subject, HTML and text of one template.",
-  inputSchema: z
-    .object({
-      method: readMethod,
-      name: z.string().trim().optional().describe("Template name. Required for get."),
-      ...pageShape,
-    })
-    .superRefine(requiredUnlessList("name")),
+  description: `Reads SES email templates. method list: every template; get: subject, HTML and text of one template. ${APP_DATA_WARNING}`,
+  inputSchema: withAliases(
+    z
+      .strictObject({
+        method: readMethod,
+        template: z.string().trim().optional().describe("Template name. Required for get."),
+        ...pageShape,
+      })
+      .superRefine(requiredUnlessList("template")),
+    { name: "template" },
+  ),
   annotations: READ_ONLY,
-  handler: async ({ method, name, limit, nextToken }, context) => {
+  handler: async ({ method, template: name, limit, nextToken }, context) => {
     const { ses } = context.services;
-    if (method === LIST_METHOD)
-      return ok(page(await ses.listTemplates(), limit, nextToken), templateUrl(context));
+    if (method === LIST_METHOD) {
+      const { items, ...rest } = page(await ses.listTemplates(), limit, nextToken);
+      return ok(
+        {
+          ...rest,
+          items: items.map(({ TemplateName, CreatedTimestamp }) =>
+            withoutEmpty({ name: TemplateName, createdAt: CreatedTimestamp }),
+          ),
+        },
+        templateUrl(context),
+      );
+    }
 
-    const { Html, Text, ...template } = await ses.getTemplate(name!);
+    const { Html, Text, Subject } = await ses.getTemplate(required(name, "template"));
     return ok(
-      { name, ...template, html: optionalText(Html), text: optionalText(Text) },
+      withoutEmpty({
+        name,
+        subject: Subject,
+        html: Html && shortText(Html),
+        text: Text && shortText(Text),
+      }),
       templateUrl(context, name),
     );
   },
 });
 
+const eventDestinationView = ({
+  Name,
+  Enabled,
+  MatchingEventTypes,
+  SnsDestination,
+  EventBridgeDestination,
+  ...other
+}: EventDestination) =>
+  withoutEmpty({
+    eventDestination: Name,
+    enabled: Enabled,
+    eventTypes: MatchingEventTypes,
+    kind: SnsDestination ? "sns" : EventBridgeDestination && "eventbus",
+    target: SnsDestination?.TopicArn ?? EventBridgeDestination?.EventBusArn,
+    ...other,
+  });
+
+const eventDestinationsOf = async ({ services }: ToolContext, set: string) =>
+  (await services.ses.listEventDestinations(set)).map(eventDestinationView);
+
 const readConfigurationSet = defineTool({
   name: "ses_read_configuration_set",
   description:
-    "Reads SES configuration sets with their event destinations (SNS topic or event bus that receives send / delivery / bounce / complaint events). method list: every set; get: one set.",
-  inputSchema: z
-    .object({
-      method: readMethod,
-      name: z.string().trim().optional().describe("Configuration set name. Required for get."),
-      ...pageShape,
-    })
-    .superRefine(requiredUnlessList("name")),
+    "Reads SES configuration sets with their event destinations (SNS topic or event bus). method list: every set; get: one set.",
+  inputSchema: withAliases(
+    z
+      .strictObject({
+        method: readMethod,
+        configurationSet: z
+          .string()
+          .trim()
+          .optional()
+          .describe("Configuration set name. Required for get."),
+        ...pageShape,
+      })
+      .superRefine(requiredUnlessList("configurationSet")),
+    { name: "configurationSet" },
+  ),
   annotations: READ_ONLY,
-  handler: async ({ method, name, limit, nextToken }, context) => {
+  handler: async ({ method, configurationSet: name, limit, nextToken }, context) => {
     const { ses } = context.services;
     const withDestinations = async (set: string) => ({
       name: set,
-      eventDestinations: await ses.listEventDestinations(set),
+      eventDestinations: await eventDestinationsOf(context, set),
     });
 
-    if (method === "get") return ok(await withDestinations(name!), setUrl(context, name));
+    if (method === GET_METHOD)
+      return ok(await withDestinations(required(name, "configurationSet")), setUrl(context, name));
 
     const { items, ...rest } = page(await ses.listConfigurationSets(), limit, nextToken);
     return ok({ ...rest, items: await Promise.all(items.map(withDestinations)) }, setUrl(context));
   },
 });
 
+const ID_OR_ALL = "Send id, or all: true to delete every email of this region.";
+
 const deleteEmail = defineTool({
   name: "ses_delete_email",
   description:
-    "Deletes emails from the local SES mailbox. Without id, deletes every email of this region.",
-  inputSchema: z.object({
-    id: z.string().trim().optional().describe("Email id from ses_read_email."),
-  }),
+    "Deletes one email from the local SES mailbox, or with all: true every email of this region.",
+  inputSchema: z
+    .strictObject({
+      id: z.string().trim().min(1).optional().describe("Email id from ses_read_email."),
+      all: z.boolean().optional().describe("true deletes every email of this region."),
+    })
+    .refine(({ id, all }) => (id === undefined) === (all === true), ID_OR_ALL),
   annotations: DESTROYS,
   handler: async ({ id }, context) => {
     const { ses } = context.services;
-    // Delete this region's mail one by one: DELETE without an id also wipes other regions
-    const ids = id ? [id] : (await ses.listEmails()).map((email) => email.Id);
-    return bulkResult(await ses.deleteEmails(ids), emailUrl(context));
+    const inMailbox = (await ses.listEmails()).map((email) => email.Id);
+    if (id && !inMailbox.includes(id)) throw new Error(`Email ${id} not found.`);
+
+    return bulkResult(
+      await ses.deleteEmails(id ? [id] : inMailbox),
+      emailUrl(context),
+      id ? { deleted: id } : {},
+    );
   },
 });
 
@@ -201,7 +294,17 @@ const createIdentity = defineTool({
   name: "ses_create_identity",
   description:
     "Adds a verified email identity to SES so apps can send from it (verified at once on Floci).",
-  inputSchema: addEmailSchema,
+  inputSchema: withAliases(
+    renamedFormInput(
+      addEmailSchema,
+      {},
+      {},
+      {
+        email: { to: "identity", describe: "Email address to verify." },
+      },
+    ),
+    { email: "identity" },
+  ),
   annotations: CREATES,
   handler: async ({ email }, context) => {
     await context.services.ses.createIdentity(email);
@@ -212,10 +315,8 @@ const createIdentity = defineTool({
 const setIdentityConfigurationSet = defineTool({
   name: "ses_set_identity_configuration_set",
   description:
-    "Sets the default configuration set of an SES identity, so its emails send events to that set's destinations. An empty configurationSet removes it.",
-  inputSchema: setConfigurationSetSchema.extend({
-    identity: z.string().trim().min(1).describe("Identity (email address)."),
-  }),
+    "Sets the default configuration set of an SES identity, so its emails send events to that set's destinations. Empty configurationSet removes it.",
+  inputSchema: setConfigurationSetSchema.extend({ identity: z.string().trim().min(1) }).strict(),
   annotations: UPDATES,
   handler: async ({ identity, configurationSet }, context) => {
     await context.services.ses.setIdentityConfigurationSet({
@@ -229,9 +330,11 @@ const setIdentityConfigurationSet = defineTool({
 const deleteIdentity = defineTool({
   name: "ses_delete_identity",
   description: "Deletes SES identities; apps can no longer send from them.",
-  inputSchema: z.object({ names: names("Identity") }),
+  inputSchema: withAliases(z.strictObject({ identities: names("Identity") }), {
+    names: "identities",
+  }),
   annotations: DESTROYS,
-  handler: async ({ names: identities }, context) =>
+  handler: async ({ identities }, context) =>
     bulkResult(
       await context.services.ses.deleteIdentities(identities),
       context.consoleUrl(sesRoutes.identities),
@@ -241,16 +344,28 @@ const deleteIdentity = defineTool({
 const deleteTemplate = defineTool({
   name: "ses_delete_template",
   description: "Deletes SES email templates.",
-  inputSchema: z.object({ names: names("Template") }),
+  inputSchema: withAliases(z.strictObject({ templates: names("Template") }), {
+    names: "templates",
+  }),
   annotations: DESTROYS,
-  handler: async ({ names: templates }, context) =>
+  handler: async ({ templates }, context) =>
     bulkResult(await context.services.ses.deleteTemplates(templates), templateUrl(context)),
 });
 
 const createConfigurationSet = defineTool({
   name: "ses_create_configuration_set",
   description: "Creates an SES configuration set. Add destinations with ses_put_event_destination.",
-  inputSchema: createConfigurationSetSchema,
+  inputSchema: withAliases(
+    renamedFormInput(
+      createConfigurationSetSchema,
+      {},
+      {},
+      {
+        name: { to: "configurationSet", describe: "Configuration set name." },
+      },
+    ),
+    { name: "configurationSet" },
+  ),
   annotations: CREATES,
   handler: async ({ name }, context) => {
     await context.services.ses.createConfigurationSet(name);
@@ -258,25 +373,105 @@ const createConfigurationSet = defineTool({
   },
 });
 
+const destinationFields = {
+  eventTypes: z
+    .array(z.enum(EventType))
+    .min(1, "Choose at least one event type.")
+    .optional()
+    .describe('Events to send, e.g. ["SEND","BOUNCE"]. The list replaces the current one.'),
+  kind: addDestinationSchema.shape.kind
+    .optional()
+    .describe(`Default for a new one: ${ADD_DESTINATION_DEFAULTS.kind}.`),
+  target: z
+    .string()
+    .trim()
+    .min(1, "Enter a target.")
+    .optional()
+    .describe("Name or ARN: the SNS topic for kind sns, the event bus (default) for eventbus."),
+  enabled: z.boolean().optional().describe("Default for a new one: true."),
+};
+
+type DestinationChanges = z.output<z.ZodObject<typeof destinationFields>>;
+
+/** Update overwrites the whole destination, so keep what wasn't sent, also a target these tools can't set. */
+async function editedDestination(
+  services: Services,
+  { Name, ...current }: EventDestination,
+  { kind, target, eventTypes, enabled }: DestinationChanges,
+): Promise<EventDestinationDefinition> {
+  const known = toInput({ Name, ...current });
+  const changesTarget = kind !== undefined || target !== undefined;
+  if (changesTarget && !known)
+    throw new Error(
+      `${Name} sends to a target these tools can't set, like CloudWatch: only its eventTypes and enabled can change.`,
+    );
+  if (kind && kind !== known?.kind) required(target, "target");
+
+  const kept = {
+    ...current,
+    Enabled: enabled ?? current.Enabled,
+    MatchingEventTypes: eventTypes ?? current.MatchingEventTypes,
+  };
+  if (!target || !known) return kept;
+
+  const newKind = kind ?? known.kind;
+  return toDefinition({
+    kind: newKind,
+    arn: await toArn(services, newKind, target),
+    eventTypes: kept.MatchingEventTypes ?? [],
+    enabled: Boolean(kept.Enabled),
+  });
+}
+
 const putEventDestination = defineTool({
   name: "ses_put_event_destination",
   description:
-    "Creates or replaces an event destination of an SES configuration set: an SNS topic (kind sns) or the default event bus (kind eventbus) that receives the chosen event types. A destination with the same name is replaced.",
-  inputSchema: formInput(addDestinationSchema, ADD_DESTINATION_DEFAULTS, {
-    configurationSet: configurationSetName,
-  }),
+    "Creates an event destination of an SES configuration set, or edits it when it exists: fields not sent stay as they are. It sends the chosen event types to an SNS topic (kind sns) or the default event bus (kind eventbus). target is its name or ARN. A new one needs eventTypes and target. Floci sends Delivery and Bounce events only for mail to success@ and bounce@simulator.amazonses.com.",
+  inputSchema: withAliases(
+    z.strictObject({
+      configurationSet: configurationSetName,
+      eventDestination: addDestinationSchema.shape.name,
+      ...destinationFields,
+    }),
+    { name: "eventDestination", arn: "target" },
+  ),
   annotations: UPDATES,
-  handler: async ({ configurationSet, name, ...input }, context) => {
-    const { ses } = context.services;
-    const existing = await ses.listEventDestinations(configurationSet);
-    const change = { set: configurationSet, name, input };
+  handler: async ({ configurationSet, eventDestination: name, ...sent }, context) => {
+    const { services } = context;
+    const { ses } = services;
+    const current = (await ses.listEventDestinations(configurationSet)).find(
+      (destination) => destination.Name === name,
+    );
+    const neverSent = sent.eventTypes?.find(
+      (type) => !(type in EVENT_TYPE_LABELS) && !current?.MatchingEventTypes?.includes(type),
+    );
+    if (neverSent)
+      throw new Error(
+        `Floci never sends ${neverSent} events: use ${Object.keys(EVENT_TYPE_LABELS).join(", ")}.`,
+      );
 
-    if (existing.some((destination) => destination.Name === name))
-      await ses.updateEventDestination(change);
-    else await ses.addEventDestination(change);
+    if (current)
+      await ses.updateEventDestination({
+        set: configurationSet,
+        name,
+        input: await editedDestination(services, current, sent),
+      });
+    else {
+      const { kind, enabled } = { ...ADD_DESTINATION_DEFAULTS, ...sentFields(sent) };
+      await ses.addEventDestination({
+        set: configurationSet,
+        name,
+        input: {
+          kind,
+          enabled,
+          eventTypes: required(sent.eventTypes, "eventTypes"),
+          arn: await toArn(services, kind, required(sent.target, "target")),
+        },
+      });
+    }
 
     return ok(
-      { name, eventDestinations: await ses.listEventDestinations(configurationSet) },
+      { name, eventDestinations: await eventDestinationsOf(context, configurationSet) },
       setUrl(context, configurationSet),
     );
   },
@@ -285,21 +480,43 @@ const putEventDestination = defineTool({
 const deleteConfigurationSet = defineTool({
   name: "ses_delete_configuration_set",
   description: "Deletes SES configuration sets and their event destinations.",
-  inputSchema: z.object({ names: names("Configuration set") }),
+  inputSchema: withAliases(z.strictObject({ configurationSets: names("Configuration set") }), {
+    names: "configurationSets",
+  }),
   annotations: DESTROYS,
-  handler: async ({ names: sets }, context) =>
-    bulkResult(await context.services.ses.deleteConfigurationSets(sets), setUrl(context)),
+  handler: async ({ configurationSets: sets }, context) => {
+    const { ses } = context.services;
+    const users = await Promise.all(
+      (await ses.listIdentities()).map(async ({ IdentityName = "" }) => ({
+        identity: IdentityName,
+        set: await ses.getIdentityConfigurationSet(IdentityName),
+      })),
+    );
+    const result = await ses.deleteConfigurationSets(sets);
+    const left = new Set(await ses.listConfigurationSets());
+    const warnings = users
+      .filter(({ set }) => sets.includes(set) && !left.has(set))
+      .map(
+        ({ identity, set }) =>
+          `${identity} still uses ${set}, so its emails fail. Change that with ses_set_identity_configuration_set.`,
+      );
+
+    return bulkResult(result, setUrl(context), warnings.length ? { warnings } : {});
+  },
 });
 
 const deleteEventDestination = defineTool({
   name: "ses_delete_event_destination",
   description: "Deletes one event destination of an SES configuration set.",
-  inputSchema: z.object({
-    configurationSet: configurationSetName,
-    name: z.string().trim().min(1).describe("Destination name."),
-  }),
+  inputSchema: withAliases(
+    z.strictObject({
+      configurationSet: configurationSetName,
+      eventDestination: z.string().trim().min(1),
+    }),
+    { name: "eventDestination" },
+  ),
   annotations: DESTROYS,
-  handler: async ({ configurationSet, name }, context) => {
+  handler: async ({ configurationSet, eventDestination: name }, context) => {
     await context.services.ses.deleteEventDestination(configurationSet, name);
     return ok({ deleted: name }, setUrl(context, configurationSet));
   },

@@ -7,6 +7,8 @@ description: "Local Amazon Kinesis console for Floci. Create data streams, put t
 
 Create data streams, put test records and read them shard by shard. Handy when you want to test your producers and the Lambda functions that consume them.
 
+![Records in the Kinesis data viewer](/images/kinesis.png)
+
 ## Features
 
 ### Data streams
@@ -49,6 +51,12 @@ Create data streams, put test records and read them shard by shard. Handy when y
 - [Amazon CloudWatch Logs](./logs): subscription filters send log events to a stream.
 - [AWS KMS](./kms): stream encryption uses a KMS key.
 - [AWS CloudFormation](./cloudformation): streams created by a stack link to it.
+
+## MCP tools
+
+<!--@include: ../guide/mcp.md#kinesis-->
+
+See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

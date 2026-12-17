@@ -8,19 +8,10 @@ import { createLambdaService } from "#services/lambda/service.ts";
 import { createLogsService } from "#services/logs/service.ts";
 import { createSecretsService } from "#services/secretsmanager/service.ts";
 import { createSesService } from "#services/ses/service.ts";
+import { fakeClient } from "./fakeClient.ts";
 
 const BUS = "arn:aws:events:r:0:event-bus/default";
 const OTHER_BUS = "arn:aws:events:r:0:event-bus/other";
-
-// Fake client: paginators require a real SDK instance, so borrow the prototype and stub send by command name
-const fakeClient = <T extends object>(
-  Client: { prototype: T },
-  responses: Record<string, (input: never) => object>,
-) =>
-  Object.assign(Object.create(Client.prototype), {
-    send: async (command: { constructor: { name: string }; input: never }) =>
-      responses[command.constructor.name](command.input),
-  }) as T;
 
 const lambda = fakeClient(LambdaClient, {
   ListFunctionsCommand: () => ({

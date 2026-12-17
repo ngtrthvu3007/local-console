@@ -1,4 +1,5 @@
 import type { Image } from "@aws-sdk/client-ec2";
+import { DEFAULT_AMI_ARCHITECTURE, DEFAULT_AMI_DESCRIPTION } from "#services/ec2/constants.ts";
 
 // AMIs that Floci doesn't run as named or that may not boot (arm64 on Intel is untested, hence "may")
 const AMI_WARNINGS: { applies: (image: Image) => boolean; message: string }[] = [
@@ -20,3 +21,10 @@ const AMI_WARNINGS: { applies: (image: Image) => boolean; message: string }[] = 
 
 export const amiWarning = (image?: Image) =>
   image && AMI_WARNINGS.find(({ applies }) => applies(image))?.message;
+
+export const defaultImage = (images: Image[]) =>
+  images.find(
+    (image) =>
+      image.Description === DEFAULT_AMI_DESCRIPTION &&
+      image.Architecture === DEFAULT_AMI_ARCHITECTURE,
+  );

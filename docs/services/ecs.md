@@ -7,6 +7,8 @@ description: "Local Amazon ECS console for Floci. Run containers the way they ru
 
 Run containers the way they run on ECS. Register task definitions, run one-off tasks or keep services running on Fargate, and read each container's logs. Everything runs as Docker containers in Floci.
 
+![Services of an ECS cluster and code to run a task](/images/ecs.png)
+
 ## Features
 
 ### Clusters
@@ -38,7 +40,7 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 
 - List families, filtered by Active or Inactive status; find by family.
 - **Create new task definition** from JSON (the input of `RegisterTaskDefinition`), starting from a template that runs on Floci as is (Fargate, a small public image, logs to CloudWatch Logs).
-- Revisions page, newest first: **Create new revision** (prefilled from the revision), **Deregister**, **Delete**.
+- Revisions page, newest first: **Create new revision** (prefilled from the newest one), **Deregister**, **Delete**.
 - Revision page: overview (roles, network mode, CPU, memory), **Containers** tab (image, port mappings, command, environment variables, secrets, log settings) and **JSON** tab; **Run task** from the revision.
 - Container secrets link to the Secrets Manager secret or Parameter Store parameter they read.
 
@@ -47,7 +49,7 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 1. On **Task definitions**, choose **Create new task definition**. Edit the template's image and command, then choose **Create**.
 2. On **Clusters**, choose **Create cluster**. Open it and choose **Run task**.
 3. Pick the task definition, keep the default subnet and choose **Run task**.
-4. Open the task from the **Tasks** tab and read its output on the **Logs** tab.
+4. The task page opens. Read the output on its **Logs** tab. To find the task later, open the cluster's **Tasks** tab and choose **Stopped**.
 5. To keep it running, go back to the cluster's **Services** tab and choose **Create**.
 
 ## Works with
@@ -58,11 +60,17 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 - [Amazon EventBridge](./eventbridge): rules and schedules can run tasks.
 - [AWS CloudFormation](./cloudformation): clusters, services and task definitions created by a stack link to it.
 
+## MCP tools
+
+<!--@include: ../guide/mcp.md#ecs-->
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Tasks are real Docker containers, so an image is pulled the first time a task uses it. If the pull fails, the task stops with `TaskFailedToStart`, and you'll find the reason on the task page.
 - When Floci restarts, it forgets running standalone tasks and every stopped task. Clusters, task definitions and services stay, and services start new tasks.
-- Deleting a service doesn't stop its running tasks. Scale it to 0 first, or stop them in the cluster's **Tasks** tab. You can't delete a cluster while it still has services or tasks.
+- Deleting a service stops its running tasks. You can't delete a cluster while it still has services or tasks.
 - On update, Floci starts new tasks before it stops the old ones, so the running count takes a few seconds to settle.
 - Floci keeps deleted revisions as **Delete in progress**.
 - Floci creates a missing `awslogs-group` log group itself, where AWS would fail the task.

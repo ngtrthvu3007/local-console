@@ -5,13 +5,11 @@ import { errorMessage } from "@localconsole/core/shared";
 import { notifySuccess } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useCreateGroup } from "../hooks/useGroups.ts";
-import { createGroupSchema, type CreateGroupForm } from "@localconsole/core/cognito";
-
-const INITIAL_VALUES: CreateGroupForm = { name: "", description: "", precedence: "" };
+import { CREATE_GROUP_DEFAULTS, createGroupSchema } from "@localconsole/core/cognito";
 
 export function CreateGroupModal({ poolId, onDismiss }: { poolId: string; onDismiss: () => void }) {
   const createGroup = useCreateGroup(poolId);
-  const form = useZodForm(createGroupSchema, INITIAL_VALUES);
+  const form = useZodForm(createGroupSchema, CREATE_GROUP_DEFAULTS);
 
   const submit = form.handleSubmit((values) =>
     createGroup.mutate(values, {

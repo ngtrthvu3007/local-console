@@ -7,8 +7,8 @@ import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
 import Grid, { type GridProps } from "@cloudscape-design/components/grid";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { EC2Client } from "@aws-sdk/client-ec2";
@@ -20,8 +20,7 @@ import {
   noMatchState,
   type OtherRegions,
 } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { containsText, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -41,12 +40,8 @@ const FILTER_GRID: GridProps.ElementDefinition[] = [
   { colspan: { default: 12, xs: 4 } },
 ];
 
-const matchesText = (instance: Instance, text: string) => {
-  const query = text.toLowerCase();
-  return [instanceName(instance), instanceId(instance)].some((value) =>
-    value.toLowerCase().includes(query),
-  );
-};
+const matchesText = (instance: Instance, text: string) =>
+  containsText([instanceName(instance), instanceId(instance)], text);
 
 const instancesElsewhere: OtherRegions = {
   noun: "instance",
@@ -91,7 +86,6 @@ export function InstanceList() {
       sorting: {
         defaultState: { sortingColumn: { sortingField: LAUNCH_TIME_FIELD }, isDescending: true },
       },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
       selection: { trackBy: ID_FIELD },
     });
 
@@ -182,11 +176,10 @@ export function InstanceList() {
         header={header}
         filter={
           <Grid gridDefinition={FILTER_GRID}>
-            <TextFilter
+            <ListFilter
               {...filterProps}
-              filteringPlaceholder='Find instances by name or ID'
-              filteringAriaLabel='Find instances by name or ID'
-              countText={`${filteredItemsCount ?? 0} matches`}
+              label='Find instances by name or ID'
+              count={filteredItemsCount}
             />
             <Select
               selectedOption={STATE_FILTER_OPTIONS.find((option) => option.value === state) ?? null}

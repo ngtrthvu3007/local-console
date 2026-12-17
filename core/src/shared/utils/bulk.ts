@@ -8,8 +8,9 @@ export async function runEach<T>(
   run: (item: T) => Promise<unknown>,
 ) {
   const failures: string[] = [];
+  const unique = new Set(items);
 
-  for (const item of items) {
+  for (const item of unique) {
     try {
       await run(item);
     } catch (error) {
@@ -17,5 +18,5 @@ export async function runEach<T>(
     }
   }
 
-  return { count: items.length - failures.length, failures };
+  return { count: unique.size - failures.length, failures };
 }

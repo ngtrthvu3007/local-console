@@ -20,6 +20,7 @@ import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { TopicLink } from "../../sns/components/TopicLink.tsx";
 import { StreamLink } from "../../kinesis/components/StreamLink.tsx";
 import {
+  EDITABLE_SOURCES,
   EVENT_SOURCE_STATES,
   SOURCE_LABELS,
   TRIGGER_SOURCES,
@@ -116,7 +117,6 @@ const stateColumn: TableProps.ColumnDefinition<TriggerRow> = {
 
 // S3, SNS and EventBridge senders already have rows in the table above
 const FUNCTION_SENDER_KINDS = ["lambda"] as const;
-const EDITABLE_SOURCES: TriggerRowSource[] = ["sqs", "dynamodb", "kinesis"];
 
 // Details stays visible in the narrow layout: filters, partial batch and failure destinations must not hide
 const COLUMNS = [sourceColumn, resourceColumn, detailsColumn, stateColumn];

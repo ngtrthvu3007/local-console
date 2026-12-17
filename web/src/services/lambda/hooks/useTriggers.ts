@@ -1,13 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import type {
-  AddTriggerInput,
-  MappingOptions,
-  StreamTriggerInput,
-  TriggerRow,
+import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
+import {
+  ALREADY_TRIGGERED,
+  functionNameOfMapping,
+  type AddTriggerInput,
+  type MappingOptions,
+  type StreamTriggerInput,
+  type TriggerRow,
 } from "@localconsole/core/lambda";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { SNS_QUERY_ROOT } from "../../sns/hooks/useTopics.ts";
-import { functionQueryKey, LAMBDA_QUERY_ROOT } from "./useFunctions.ts";
+import { functionQueryKey, LAMBDA_QUERY_ROOT, useFunctions } from "./useFunctions.ts";
 import { useLambdaService } from "./useLambdaService.ts";
 import { useLambdaTriggersService } from "./useLambdaTriggersService.ts";
 
@@ -44,6 +47,19 @@ export function useStreamTriggers(streamArn?: string) {
     enabled: Boolean(streamArn),
     queryFn: () => lambda.listMappings({ sourceArn: streamArn }),
   });
+}
+
+/** AWS rejects a second trigger for the same source and function; Floci accepts it, giving two consumers. */
+export function useFunctionOptions(sourceTriggers: EventSourceMappingConfiguration[] = []) {
+  const functions = useFunctions();
+  const linked = new Set(sourceTriggers.map(functionNameOfMapping));
+
+  return (functions.data ?? []).map(({ FunctionName = "", Runtime }) => ({
+    value: FunctionName,
+    label: FunctionName,
+    disabled: linked.has(FunctionName),
+    description: linked.has(FunctionName) ? ALREADY_TRIGGERED : Runtime,
+  }));
 }
 
 export function useAddStreamTrigger(streamArn: string) {

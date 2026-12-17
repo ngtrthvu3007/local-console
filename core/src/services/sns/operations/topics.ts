@@ -15,6 +15,7 @@ import { awsManagedAlias } from "#services/kms/keys.ts";
 import { ATTRIBUTE_TRUE } from "#services/sqs/constants.ts";
 import {
   SNS_KEY_SERVICE,
+  topicExistsMessage,
   type AttributeDataType,
   type TopicType,
 } from "#services/sns/constants.ts";
@@ -55,11 +56,13 @@ export async function topicExists(sns: SNSClient, name: string) {
   return topics.some((topic) => lastArnPart(topic.TopicArn ?? "") === name);
 }
 
-export const createTopic = (
+export async function createTopic(
   sns: SNSClient,
   { name, type, contentBasedDedup, encrypted, kmsKeyId }: CreateTopicInput,
-) =>
-  sns.send(
+) {
+  if (await topicExists(sns, name)) throw new Error(topicExistsMessage(name));
+
+  return sns.send(
     new CreateTopicCommand({
       Name: name,
       Attributes: {
@@ -70,6 +73,7 @@ export const createTopic = (
       },
     }),
   );
+}
 
 export const deleteTopics = (sns: SNSClient, topics: readonly Topic[]) =>
   runEach(

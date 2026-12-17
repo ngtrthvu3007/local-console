@@ -3,6 +3,7 @@ import { wholeNumberIn } from "#shared/validation/schemas.ts";
 import {
   CLUSTER_IDENTIFIER_MAX_LENGTH,
   CLUSTER_IDENTIFIER_RULE,
+  DEFAULT_INSTANCE_CLASS,
   IDENTIFIER_MAX_LENGTH,
   IDENTIFIER_PATTERN,
   IDENTIFIER_RULE,
@@ -43,6 +44,15 @@ export const createClusterSchema = z
   });
 export type CreateClusterForm = z.input<typeof createClusterSchema>;
 export type NewCluster = z.output<typeof createClusterSchema>;
+
+export const CREATE_CLUSTER_DEFAULTS: CreateClusterForm = {
+  identifier: "",
+  username: "",
+  password: "",
+  confirmPassword: "",
+  instanceClass: DEFAULT_INSTANCE_CLASS,
+  instanceCount: String(INSTANCE_COUNT.default),
+};
 
 export const addInstanceSchema = z.object({
   identifier: identifier(IDENTIFIER_MAX_LENGTH, IDENTIFIER_RULE),

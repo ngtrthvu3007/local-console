@@ -1,17 +1,19 @@
-import type { APIGatewayClient } from "@aws-sdk/client-api-gateway";
+import type { APIGatewayClient, Method } from "@aws-sdk/client-api-gateway";
 import type { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
-import type { LambdaClient } from "@aws-sdk/client-lambda";
 import { bindClient } from "#shared/utils/bindClient.ts";
 import { errorMessage } from "#shared/utils/errorMessage.ts";
-import { addPermission } from "#services/lambda/operations/functions.ts";
+import type { LambdaService } from "#services/lambda/service.ts";
 import { API_TYPES, type ApiType, type AuthorizerRow } from "./apis.ts";
-import { isLambdaAuthorizer, type Authorization } from "./authorizers.ts";
+import { isLambdaAuthorizer } from "./authorizers.ts";
 import { DEFAULT_KEY, GRANT_FAILED_PREFIX } from "./constants.ts";
+import { authorizerFormOf, methodFormOf, routeFormOf } from "./forms.ts";
 import {
   executeApiSourceArn,
+  grantIfChanged,
   permissionStatementId,
   type PermissionTarget,
 } from "./lambdaPermissions.ts";
+import type { RouteRow } from "./routeRows.ts";
 import { listAuthorizers, listResources, listRoutes, listStages } from "./operations/apiDetail.ts";
 import {
   createApi,
@@ -19,23 +21,29 @@ import {
   getApi,
   listApis,
   updateApi,
+  type ApiGatewayClients,
   type ApiRef,
-  type ApiSettings,
 } from "./operations/apis.ts";
 import {
   createResource,
   deleteMethod,
   deleteResource,
+  getResource,
   saveMethod,
 } from "./operations/resources.ts";
-import { createAuthorizer, deleteAuthorizer, updateAuthorizer } from "./operations/authorizers.ts";
+import {
+  authorizerUsers,
+  createAuthorizer,
+  deleteAuthorizer,
+  updateAuthorizer,
+} from "./operations/authorizers.ts";
 import { createRoute, deleteRoute, updateRoute } from "./operations/routes.ts";
 import { createStage, deleteStage } from "./operations/stages.ts";
 import type { ApiValues, AuthorizerValues, MethodValues, RouteValues } from "./schemas.ts";
 
 interface ApiGatewayDeps {
   v2: ApiGatewayV2Client; // HTTP / WebSocket API
-  lambda: LambdaClient;
+  lambda: Pick<LambdaService, "addPermission">;
   region: string;
 }
 
@@ -48,7 +56,7 @@ export function createApiGatewayService(
   // A failure is only reported; the main action still succeeds
   async function grantInvoke(apiId: string, functionArn: string, target: PermissionTarget) {
     try {
-      await addPermission(lambda, {
+      await lambda.addPermission({
         functionArn,
         statementId: permissionStatementId(apiId, target),
         sourceArn: executeApiSourceArn(region, apiId, target),
@@ -58,6 +66,8 @@ export function createApiGatewayService(
       return [`${GRANT_FAILED_PREFIX}${errorMessage(error)}`];
     }
   }
+
+  const clients: ApiGatewayClients = { v1, v2, region };
 
   const grantRoute = (apiId: string, values: RouteValues) =>
     values.integration === "lambda" && values.grant
@@ -70,69 +80,77 @@ export function createApiGatewayService(
       : Promise.resolve([]);
 
   return {
-    ...bindClient(v1, { listResources, createResource, deleteResource, deleteMethod }),
-    ...bindClient(v2, { listRoutes, deleteRoute }),
-    listApis: () => listApis(v1, v2),
-    getApi: (api: ApiRef) => getApi(v1, v2, api),
-    deleteApi: (api: ApiRef) => deleteApi(v1, v2, api),
-    listAuthorizers: (api: ApiRef) => listAuthorizers(v1, v2, api),
-    listStages: (api: ApiRef) => listStages(v1, v2, api),
+    ...bindClient(clients, {
+      listApis,
+      getApi,
+      deleteApi,
+      updateApi,
+      listResources,
+      getResource,
+      createResource,
+      deleteResource,
+      deleteMethod,
+      listRoutes,
+      deleteRoute,
+      listAuthorizers,
+      authorizerUsers,
+      deleteAuthorizer,
+      listStages,
+      createStage,
+      deleteStage,
+    }),
 
     createApi: async (values: ApiValues) => {
-      const api = await createApi(v1, v2, values);
+      const api = await createApi(clients, values);
       const quickCreate = values.type === API_TYPES.http && values.functionArn && values.grant;
       const failures = quickCreate
         ? await grantInvoke(api.apiId, values.functionArn, { kind: "route", routeKey: DEFAULT_KEY })
         : [];
       return { api, failures };
     },
-    updateApi: (api: ApiRef, values: ApiSettings) => updateApi(v1, v2, api, values),
-    createStage: (api: ApiRef, name: string, autoDeploy: boolean) =>
-      createStage(v1, v2, api, name, autoDeploy),
-    deleteStage: (api: ApiRef, name: string) => deleteStage(v1, v2, api, name),
 
     saveMethod: async (
       apiId: string,
       resource: { id: string; path: string },
       values: MethodValues,
-      authorization: Authorization,
-      isNew: boolean,
+      existing?: Method,
     ) => {
-      await saveMethod(v1, region, apiId, resource.id, values, authorization, isNew);
+      await saveMethod(clients, apiId, resource.id, values, existing);
+      const granted = grantIfChanged(values, existing && methodFormOf(existing).functionArn);
       const target: PermissionTarget = {
         kind: "method",
         method: values.httpMethod,
         path: resource.path,
       };
       const failures =
-        values.integration === "lambda" && values.grant
-          ? await grantInvoke(apiId, values.functionArn, target)
+        granted.integration === "lambda" && granted.grant
+          ? await grantInvoke(apiId, granted.functionArn, target)
           : [];
       return { failures };
     },
 
-    createRoute: async (
-      apiId: string,
-      apiType: ApiType,
-      values: RouteValues,
-      authorization: Authorization,
-    ) => {
-      await createRoute(v2, apiId, apiType, values, authorization);
-      return { failures: await grantRoute(apiId, values) };
+    createRoute: async (apiId: string, apiType: ApiType, values: RouteValues) => {
+      const routeId = await createRoute(clients, apiId, apiType, values);
+      return { routeId, failures: await grantRoute(apiId, values) };
     },
+    /** The route's SourceArn contains the route key, so a key change needs a new grant. */
     updateRoute: async (
       apiId: string,
       apiType: ApiType,
-      routeId: string,
+      current: RouteRow,
       values: RouteValues,
-      authorization: Authorization,
     ) => {
-      await updateRoute(v2, apiId, apiType, routeId, values, authorization);
-      return { failures: await grantRoute(apiId, values) };
+      await updateRoute(clients, apiId, apiType, current, values);
+      const granted = grantIfChanged(
+        values,
+        routeFormOf(apiType, current).functionArn,
+        values.routeKey === current.key,
+      );
+      return { failures: await grantRoute(apiId, granted) };
     },
 
     createAuthorizer: async (api: ApiRef, apiType: ApiType, values: AuthorizerValues) => {
-      const authorizerId = await createAuthorizer(v1, v2, region, api, apiType, values);
+      const authorizerId = await createAuthorizer(clients, api, apiType, values);
       return { authorizerId, failures: await grantAuthorizer(api.apiId, authorizerId, values) };
     },
     updateAuthorizer: async (
@@ -141,11 +159,10 @@ export function createApiGatewayService(
       current: AuthorizerRow,
       values: AuthorizerValues,
     ) => {
-      await updateAuthorizer(v1, v2, region, api, apiType, current, values);
-      return { failures: await grantAuthorizer(api.apiId, current.id, values) };
+      await updateAuthorizer(clients, api, apiType, current, values);
+      const granted = grantIfChanged(values, authorizerFormOf(current).functionArn);
+      return { failures: await grantAuthorizer(api.apiId, current.id, granted) };
     },
-    deleteAuthorizer: (api: ApiRef, authorizerId: string) =>
-      deleteAuthorizer(v1, v2, api, authorizerId),
   };
 }
 

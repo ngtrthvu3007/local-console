@@ -4,9 +4,7 @@ import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useSetUserPassword } from "../hooks/useUsers.ts";
-import { setPasswordSchema, type SetPasswordForm } from "@localconsole/core/cognito";
-
-const INITIAL_VALUES: SetPasswordForm = { password: "", permanent: true };
+import { SET_PASSWORD_DEFAULTS, setPasswordSchema } from "@localconsole/core/cognito";
 
 interface Props {
   poolId: string;
@@ -17,7 +15,7 @@ interface Props {
 
 export function SetPasswordModal({ poolId, username, label, onDismiss }: Props) {
   const setPassword = useSetUserPassword(poolId, username);
-  const form = useZodForm(setPasswordSchema, INITIAL_VALUES);
+  const form = useZodForm(setPasswordSchema, SET_PASSWORD_DEFAULTS);
 
   const submit = form.handleSubmit((values) =>
     setPassword.mutate(

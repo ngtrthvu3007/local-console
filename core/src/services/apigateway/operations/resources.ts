@@ -5,30 +5,69 @@ import {
   PutIntegrationCommand,
   PutMethodCommand,
   UpdateMethodCommand,
-  type APIGatewayClient,
+  type Integration,
+  type Method,
 } from "@aws-sdk/client-api-gateway";
 import type { Authorization } from "#services/apigateway/authorizers.ts";
-import { INTEGRATION_TYPES, LAMBDA_INVOKE_METHOD } from "#services/apigateway/constants.ts";
+import {
+  GREEDY_LEAF_REASON,
+  HAS_CHILDREN_REASON,
+  INTEGRATION_TYPES,
+  LAMBDA_INVOKE_METHOD,
+  resourceNotFoundMessage,
+} from "#services/apigateway/constants.ts";
+import { methodFormOf } from "#services/apigateway/forms.ts";
 import { lambdaInvocationUri } from "#services/apigateway/integration.ts";
+import { pathParamsOf } from "#services/apigateway/invokeUrl.ts";
+import { API_VERSIONS } from "#services/apigateway/paths.ts";
 import type { MethodValues } from "#services/apigateway/schemas.ts";
+import { listResources } from "./apiDetail.ts";
+import type { ApiGatewayClients } from "./apis.ts";
+import { authorizationFor } from "./authorizers.ts";
+
+async function findResource(clients: ApiGatewayClients, apiId: string, resourceId: string) {
+  const resources = await listResources(clients, apiId);
+  const resource = resources.find(({ id }) => id === resourceId);
+  if (!resource) throw new Error(resourceNotFoundMessage(resourceId));
+  return { resource, resources };
+}
+
+export const getResource = async (clients: ApiGatewayClients, apiId: string, resourceId: string) =>
+  (await findResource(clients, apiId, resourceId)).resource;
 
 export async function createResource(
-  v1: APIGatewayClient,
+  clients: ApiGatewayClients,
   apiId: string,
   parentId: string,
   pathPart: string,
 ) {
-  const resource = await v1.send(
+  const { resource: parent } = await findResource(clients, apiId, parentId);
+  if (pathParamsOf(parent.pathPart ?? "").some(({ greedy }) => greedy)) {
+    throw new Error(GREEDY_LEAF_REASON);
+  }
+
+  const { id = "", path = "" } = await clients.v1.send(
     new CreateResourceCommand({ restApiId: apiId, parentId, pathPart }),
   );
-  return resource.id ?? "";
+  return { id, path };
 }
 
-// Floci doesn't delete child resources with their parent, so only leaf resources can be deleted
-export const deleteResource = (v1: APIGatewayClient, apiId: string, resourceId: string) =>
-  v1.send(new DeleteResourceCommand({ restApiId: apiId, resourceId }));
+/** Floci deletes a parent and leaves its children orphaned, so only leaf resources can be deleted. */
+export async function deleteResource(
+  clients: ApiGatewayClients,
+  apiId: string,
+  resourceId: string,
+) {
+  const { resources } = await findResource(clients, apiId, resourceId);
+  if (resources.some(({ parentId }) => parentId === resourceId)) {
+    throw new Error(HAS_CHILDREN_REASON);
+  }
 
-const integrationOf = (region: string, values: MethodValues) =>
+  await clients.v1.send(new DeleteResourceCommand({ restApiId: apiId, resourceId }));
+}
+
+/** PutIntegration replaces everything, so an HTTP proxy keeps the method and the path mapping the form doesn't show. */
+const integrationOf = (region: string, values: MethodValues, current?: Integration) =>
   values.integration === "lambda"
     ? {
         type: INTEGRATION_TYPES.awsProxy,
@@ -39,6 +78,10 @@ const integrationOf = (region: string, values: MethodValues) =>
         type: INTEGRATION_TYPES.httpProxy,
         integrationHttpMethod: values.httpMethod,
         uri: values.url,
+        ...(current?.type === INTEGRATION_TYPES.httpProxy && {
+          integrationHttpMethod: current.httpMethod,
+          requestParameters: current.requestParameters,
+        }),
       };
 
 // Floci keeps the old authorizerId when only authorizationType changes; send "" to clear it (a remove patch has no effect)
@@ -47,31 +90,47 @@ const authorizationPatch = ({ authorizationType, authorizerId = "" }: Authorizat
   { op: "replace" as const, path: "/authorizerId", value: authorizerId },
 ];
 
-// PutIntegration overwrites the target, so "other" (IaC-made) integrations are left untouched
+const isSameTarget = (values: MethodValues, existing: Method) => {
+  const { integration, functionArn, url } = methodFormOf(existing);
+  return (
+    values.integration === integration && values.functionArn === functionArn && values.url === url
+  );
+};
+
+/** PutIntegration overwrites the target, so "other" (IaC-made) and unchanged integrations are left untouched. */
 export async function saveMethod(
-  v1: APIGatewayClient,
-  region: string,
+  clients: ApiGatewayClients,
   apiId: string,
   resourceId: string,
   values: MethodValues,
-  authorization: Authorization,
-  isNew: boolean,
+  existing?: Method,
 ) {
+  const { v1, region } = clients;
+  const authorization = await authorizationFor(
+    clients,
+    { version: API_VERSIONS.rest, apiId },
+    values.authorization,
+  );
   const method = { restApiId: apiId, resourceId, httpMethod: values.httpMethod };
-  if (isNew) {
+  if (!existing) {
     await v1.send(new PutMethodCommand({ ...method, ...authorization }));
   } else {
     await v1.send(
       new UpdateMethodCommand({ ...method, patchOperations: authorizationPatch(authorization) }),
     );
   }
-  if (values.integration !== "other") {
-    await v1.send(new PutIntegrationCommand({ ...method, ...integrationOf(region, values) }));
+  if (values.integration !== "other" && !(existing && isSameTarget(values, existing))) {
+    await v1.send(
+      new PutIntegrationCommand({
+        ...method,
+        ...integrationOf(region, values, existing?.methodIntegration),
+      }),
+    );
   }
 }
 
 export const deleteMethod = (
-  v1: APIGatewayClient,
+  { v1 }: ApiGatewayClients,
   apiId: string,
   resourceId: string,
   httpMethod: string,

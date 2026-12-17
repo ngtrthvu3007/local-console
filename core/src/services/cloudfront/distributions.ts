@@ -6,14 +6,24 @@ import type {
   DistributionSummary,
   Origin,
 } from "@aws-sdk/client-cloudfront";
+import type { z } from "zod";
 import { moveAt } from "#shared/utils/array.ts";
+import { usedByText } from "#shared/utils/format.ts";
 import {
+  alreadyFirst,
+  alreadyLast,
   DEFAULT_BEHAVIOR_LABEL,
+  DEFAULT_BEHAVIOR_LAST,
+  DEFAULT_BEHAVIOR_LOCKED,
   DEFAULT_BEHAVIOR_PATH,
+  LEGACY_CACHE,
   LOCAL_HOST_SUFFIX,
+  MANAGED_ALL_VIEWER_EXCEPT_HOST_HEADER_ID,
+  MANAGED_CACHING_DISABLED_ID,
   MANAGED_CACHING_OPTIMIZED_ID,
   ORIGIN_PORTS,
   ORIGIN_PROTOCOLS,
+  ORIGIN_TYPE_LOCKED,
   ORIGIN_TYPES,
   SPA_ERROR_CODES,
   SPA_RESPONSE_CODE,
@@ -21,6 +31,8 @@ import {
   type OriginProtocol,
   type OriginType,
 } from "./constants.ts";
+import type { PolicyNames } from "./operations/policies.ts";
+import type { OriginForm, settingsSchema } from "./schemas.ts";
 
 // CloudFront requires resending the whole config, so these helpers keep fields the console doesn't show
 // (OAC, headers, functions, ForwardedValues…) and change only the edited part
@@ -29,7 +41,7 @@ import {
 const listOf = <T>(items: T[]) => ({ Quantity: items.length, Items: items });
 
 const missing = (kind: string, name: string) =>
-  new Error(`${kind} ${name} no longer exists. Refresh the page.`);
+  new Error(`${kind} ${name} doesn't exist in this distribution.`);
 
 // Both S3 domain forms Floci serves from its own S3
 const S3_ORIGIN_DOMAIN = /^(.+)\.s3(?:\.[a-z0-9-]+)?\.amazonaws\.com$/;
@@ -92,36 +104,56 @@ export const isSpa = (config: DistributionConfig) =>
     ),
   );
 
-export interface DistributionSettings {
-  description: string;
-  defaultRootObject: string;
-  spa: boolean;
-}
+export type DistributionSettings = z.output<typeof settingsSchema>;
 
-// Only touch error pages when SPA or the root object changes, so IaC-set pages (e.g. only 403, or SPA
-// pointing to /app/index.html) survive other edits. Turning SPA off removes just the two SPA entries
-// and keeps the rest (e.g. 404 → /404.html of a static site)
+const withResponses = (config: DistributionConfig, responses: CustomErrorResponse[]) => ({
+  ...config,
+  CustomErrorResponses: listOf(responses),
+});
+
+/** Keeps the other error pages, like 404 → /404.html of a static site. */
+export const withoutSpa = (config: DistributionConfig): DistributionConfig =>
+  withResponses(
+    config,
+    errorResponsesOf(config).filter((response) => !isSpaResponse(response)),
+  );
+
+/**
+ * Error pages change only with what they follow: turning SPA on or off, or a page that served the old root
+ * object. Others (only 403, or a page at /app/index.html) come from IaC and survive every other edit.
+ */
 export function withSettings(
   config: DistributionConfig,
   { description, defaultRootObject, spa }: DistributionSettings,
 ): DistributionConfig {
   const settings = { ...config, Comment: description, DefaultRootObject: defaultRootObject };
-  if (spa === isSpa(config) && defaultRootObject === config.DefaultRootObject) return settings;
-
   const responses = errorResponsesOf(config);
-  const kept = responses.filter((response) =>
-    spa ? !SPA_ERROR_CODES.includes(response.ErrorCode ?? 0) : !isSpaResponse(response),
-  );
-  const spaResponses = spa
-    ? SPA_ERROR_CODES.map((code) => ({
-        ...responses.find((response) => response.ErrorCode === code),
-        ErrorCode: code,
-        ResponsePagePath: `/${defaultRootObject}`,
-        ResponseCode: SPA_RESPONSE_CODE,
-      }))
-    : [];
+  const page = `/${defaultRootObject}`;
 
-  return { ...settings, CustomErrorResponses: listOf([...kept, ...spaResponses]) };
+  if (spa === isSpa(config)) {
+    const oldPage = `/${config.DefaultRootObject}`;
+    const followsRoot = (response: CustomErrorResponse) =>
+      isSpaResponse(response) && response.ResponsePagePath === oldPage;
+    if (!defaultRootObject || oldPage === page) return settings;
+
+    return withResponses(
+      settings,
+      responses.map((response) =>
+        followsRoot(response) ? { ...response, ResponsePagePath: page } : response,
+      ),
+    );
+  }
+  if (!spa) return withoutSpa(settings);
+
+  return withResponses(settings, [
+    ...responses.filter((response) => !SPA_ERROR_CODES.includes(response.ErrorCode ?? 0)),
+    ...SPA_ERROR_CODES.map((code) => ({
+      ...responses.find((response) => response.ErrorCode === code),
+      ErrorCode: code,
+      ResponsePagePath: page,
+      ResponseCode: SPA_RESPONSE_CODE,
+    })),
+  ]);
 }
 
 // Merge into the origin with the same Id to keep timeouts, headers, OAC… With replace, fail if the edited
@@ -167,19 +199,10 @@ export const portOf = (origin: Origin, protocol: OriginProtocol) =>
     ? origin.CustomOriginConfig?.HTTPSPort
     : origin.CustomOriginConfig?.HTTPPort) ?? ORIGIN_PORTS[protocol];
 
-export interface OriginInput {
-  type: OriginType;
-  bucket: string;
-  domain: string;
-  protocol: OriginProtocol;
-  port: number;
-  path: string;
-  id: string;
-}
-
 // On edit keep what the user didn't change: the global S3 domain for the same bucket, match-viewer while
 // HTTP is still chosen, the other protocol's port, S3OriginConfig (OAI)
-export function originFromForm(input: OriginInput, region: string, current?: Origin): Origin {
+export function originFromForm(input: OriginForm, region: string, current?: Origin): Origin {
+  if (current && originTypeOf(current) !== input.type) throw new Error(ORIGIN_TYPE_LOCKED);
   const base = { Id: input.id, OriginPath: input.path };
 
   if (input.type === ORIGIN_TYPES.s3) {
@@ -196,14 +219,15 @@ export function originFromForm(input: OriginInput, region: string, current?: Ori
   const currentPolicy = config?.OriginProtocolPolicy;
   const keepPolicy = currentPolicy && current && protocolOf(current) === input.protocol;
   const https = input.protocol === ORIGIN_PROTOCOLS.https;
+  const port = Number(input.port);
 
   return {
     ...base,
     DomainName: input.domain,
     CustomOriginConfig: {
       OriginProtocolPolicy: keepPolicy ? currentPolicy : input.protocol,
-      HTTPPort: https ? (config?.HTTPPort ?? ORIGIN_PORTS[ORIGIN_PROTOCOLS.http]) : input.port,
-      HTTPSPort: https ? input.port : (config?.HTTPSPort ?? ORIGIN_PORTS[ORIGIN_PROTOCOLS.https]),
+      HTTPPort: https ? (config?.HTTPPort ?? ORIGIN_PORTS[ORIGIN_PROTOCOLS.http]) : port,
+      HTTPSPort: https ? port : (config?.HTTPSPort ?? ORIGIN_PORTS[ORIGIN_PROTOCOLS.https]),
     },
   };
 }
@@ -211,10 +235,25 @@ export function originFromForm(input: OriginInput, region: string, current?: Ori
 export function withoutOrigin(config: DistributionConfig, id: string): DistributionConfig {
   const origins = originsOf(config);
   if (!origins.some((origin) => origin.Id === id)) throw missing("Origin", id);
+  const usedBy = usedByText(behaviorsUsing(config, id));
+  if (usedBy) throw new Error(usedBy);
   return { ...config, Origins: listOf(origins.filter((origin) => origin.Id !== id)) };
 }
 
-export interface BehaviorChange {
+const S3_ORIGIN_POLICIES = { CachePolicyId: MANAGED_CACHING_OPTIMIZED_ID };
+const CUSTOM_ORIGIN_POLICIES = {
+  CachePolicyId: MANAGED_CACHING_DISABLED_ID,
+  OriginRequestPolicyId: MANAGED_ALL_VIEWER_EXCEPT_HOST_HEADER_ID,
+};
+
+function policiesFor(config: DistributionConfig, originId: string) {
+  const origin = originsOf(config).find((candidate) => candidate.Id === originId);
+  return origin && originTypeOf(origin) === ORIGIN_TYPES.custom
+    ? CUSTOM_ORIGIN_POLICIES
+    : S3_ORIGIN_POLICIES;
+}
+
+interface BehaviorChange {
   originalPath?: string;
   path: string;
   originId: string;
@@ -225,6 +264,8 @@ export function withBehavior(
   config: DistributionConfig,
   { originalPath, path, originId }: BehaviorChange,
 ): DistributionConfig {
+  if (!originsOf(config).some((origin) => origin.Id === originId))
+    throw missing("Origin", originId);
   if (originalPath === DEFAULT_BEHAVIOR_PATH) {
     const fallback: DefaultCacheBehavior = config.DefaultCacheBehavior ?? {
       TargetOriginId: originId,
@@ -239,7 +280,7 @@ export function withBehavior(
       PathPattern: path,
       TargetOriginId: originId,
       ViewerProtocolPolicy: VIEWER_PROTOCOL_POLICY,
-      CachePolicyId: MANAGED_CACHING_OPTIMIZED_ID,
+      ...policiesFor(config, originId),
     };
     return { ...config, CacheBehaviors: listOf([...behaviors, added]) };
   }
@@ -251,6 +292,7 @@ export function withBehavior(
 }
 
 export function withoutBehavior(config: DistributionConfig, path: string): DistributionConfig {
+  if (path === DEFAULT_BEHAVIOR_PATH) throw new Error(DEFAULT_BEHAVIOR_LOCKED);
   const behaviors = extraBehaviorsOf(config);
   if (!behaviors.some((behavior) => behavior.PathPattern === path)) throw missing("Behavior", path);
   return {
@@ -265,18 +307,80 @@ export function moveBehavior(
   path: string,
   offset: -1 | 1,
 ): DistributionConfig {
+  if (path === DEFAULT_BEHAVIOR_PATH) throw new Error(DEFAULT_BEHAVIOR_LAST);
   const behaviors = extraBehaviorsOf(config);
   const index = behaviors.findIndex((behavior) => behavior.PathPattern === path);
   if (index < 0) throw missing("Behavior", path);
+  if (index + offset < 0) throw new Error(alreadyFirst(path));
+  if (index + offset >= behaviors.length) throw new Error(alreadyLast(path));
   return { ...config, CacheBehaviors: listOf(moveAt(behaviors, index, offset)) };
 }
+
+export const otherOriginIds = (config: DistributionConfig, id?: string) =>
+  originsOf(config).flatMap(({ Id }) => (Id && Id !== id ? [Id] : []));
+
+export const otherBehaviorPaths = (config: DistributionConfig, path?: string) =>
+  behaviorsOf(config).flatMap(({ PathPattern }) =>
+    PathPattern && PathPattern !== DEFAULT_BEHAVIOR_PATH && PathPattern !== path
+      ? [PathPattern]
+      : [],
+  );
+
+export const firstOriginId = (config: DistributionConfig) => originsOf(config)[0]?.Id ?? "";
+
+export function originFormOf(origin: Origin): OriginForm {
+  const protocol = protocolOf(origin);
+  return {
+    type: originTypeOf(origin),
+    bucket: bucketOfOriginDomain(origin.DomainName ?? "") ?? "",
+    domain: origin.DomainName ?? "",
+    protocol,
+    port: String(portOf(origin, protocol)),
+    path: origin.OriginPath ?? "",
+    id: origin.Id ?? "",
+  };
+}
+
+export const settingsFormOf = (config: DistributionConfig): DistributionSettings => ({
+  description: config.Comment ?? "",
+  defaultRootObject: config.DefaultRootObject ?? "",
+  spa: isSpa(config),
+});
+
+/** Like the AWS console, a new origin is named after its domain. */
+export const defaultOriginId = (
+  { type, bucket, domain }: Pick<OriginForm, "type" | "bucket" | "domain">,
+  region: string,
+) => (type === ORIGIN_TYPES.s3 ? (bucket ? s3OriginDomain(bucket, region) : "") : domain);
+
+/** A new protocol sent without a port takes that protocol's port, as the form does while the port is untouched. */
+export function withProtocolPort(form: OriginForm, sent: Partial<OriginForm>): OriginForm {
+  const next = { ...form, ...sent };
+  const keepsPort = sent.port !== undefined || next.protocol === form.protocol;
+
+  return keepsPort ? next : { ...next, port: String(ORIGIN_PORTS[next.protocol]) };
+}
+
+export const hasFunctions = (behavior: CacheBehavior) =>
+  Boolean(behavior.FunctionAssociations?.Quantity || behavior.LambdaFunctionAssociations?.Quantity);
+
+const policyName = (names: Map<string, string> | undefined, id?: string) =>
+  id ? (names?.get(id) ?? id) : undefined;
+
+export const behaviorPolicyNames = (behavior: CacheBehavior, names?: PolicyNames) => ({
+  cachePolicy: behavior.ForwardedValues
+    ? LEGACY_CACHE
+    : policyName(names?.cache, behavior.CachePolicyId),
+  originRequestPolicy: policyName(names?.originRequest, behavior.OriginRequestPolicyId),
+  responseHeadersPolicy: policyName(names?.responseHeaders, behavior.ResponseHeadersPolicyId),
+});
 
 export const withEnabled = (config: DistributionConfig, enabled: boolean): DistributionConfig => ({
   ...config,
   Enabled: enabled,
 });
 
-export interface NewDistribution extends DistributionSettings {
+interface NewDistribution extends DistributionSettings {
   bucket: string;
   region: string;
 }

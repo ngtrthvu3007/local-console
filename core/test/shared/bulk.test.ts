@@ -16,4 +16,12 @@ describe("runEach", () => {
     expect(done).toEqual(["a", "c"]);
     expect(result).toEqual({ count: 2, failures: ["b: QueueDoesNotExist: gone"] });
   });
+
+  it("runs once for a name sent twice", async () => {
+    const done: string[] = [];
+    const result = await runEach(["a", "a"], String, async (name) => void done.push(name));
+
+    expect(done).toEqual(["a"]);
+    expect(result).toEqual({ count: 1, failures: [] });
+  });
 });

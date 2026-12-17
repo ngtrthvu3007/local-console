@@ -9,15 +9,13 @@ import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import {
   PENDING_WINDOW_DAYS,
   ACTION_ALLOWED,
+  CANCEL_DELETION_NOTE,
+  OTHER_SERVICES_NOTE,
   KEY_ACTIONS,
   type KeyAction,
   scheduleDeletionSchema,
 } from "@localconsole/core/kms";
 import { useKeyAction, type KeyRow } from "../hooks/useKeys.ts";
-
-// Floci ignores key state in other services: warn before disabling / deleting
-const OTHER_SERVICES_NOTE =
-  "Secrets, parameters, buckets, queues and other resources keep working with this key on Floci.";
 
 interface ActionConfig {
   text: string;
@@ -42,7 +40,7 @@ const ACTIONS: Record<KeyAction, ActionConfig> = {
     done: "Cancelled deletion of",
     confirm: {
       header: (label) => `Cancel deletion of ${label}?`,
-      body: "Floci enables the key again; AWS leaves it disabled.",
+      body: CANCEL_DELETION_NOTE,
     },
   },
 };

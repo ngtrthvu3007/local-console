@@ -16,7 +16,7 @@ import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { KeyValueEditor, type KeyValue } from "@shared/components/KeyValueEditor.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { LIST_SEPARATOR, NOT_AVAILABLE, formatBytes } from "@localconsole/core/shared";
+import { LIST_SEPARATOR, MEBIBYTE, NOT_AVAILABLE, formatBytes } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
@@ -29,6 +29,8 @@ import {
   TIMEOUT_LIMITS_SECONDS,
   environmentSchema,
   generalConfigurationSchema,
+  toEnvironmentChanges,
+  toGeneralChanges,
 } from "@localconsole/core/lambda";
 import { useUpdateConfiguration } from "../hooks/useFunctions.ts";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
@@ -38,7 +40,6 @@ import { functionSample } from "../codeSamples.ts";
 import { AsyncInvocationBlock } from "./AsyncInvocationBlock.tsx";
 
 const GENERAL_COLUMNS = 4;
-const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 const VARIABLE_COLUMNS: TableProps.ColumnDefinition<KeyValue>[] = [
   { id: "key", header: "Key", isRowHeader: true, cell: (variable) => variable.key },
@@ -75,13 +76,7 @@ function GeneralConfigurationModal({ configuration, onDismiss }: ModalProps) {
 
   const submit = form.handleSubmit((values) =>
     update.mutate(
-      {
-        Description: values.description,
-        MemorySize: values.memory,
-        Timeout: values.timeout,
-        Runtime: values.runtime as FunctionConfiguration["Runtime"],
-        Handler: values.handler,
-      },
+      toGeneralChanges(values),
       notifyOutcome({
         success: `Updated configuration of ${name}`,
         errorHeader: "Couldn't update the configuration",
@@ -141,15 +136,9 @@ function EnvironmentModal({ configuration, onDismiss }: ModalProps) {
   const listError =
     form.formState.errors.entries?.root?.message ?? form.formState.errors.entries?.message;
 
-  const submit = form.handleSubmit(({ entries: values, kmsKeyArn }) =>
+  const submit = form.handleSubmit((values) =>
     update.mutate(
-      {
-        Environment: {
-          Variables: Object.fromEntries(values.map((entry) => [entry.key, entry.value])),
-        },
-        // Send only on change; an empty string removes the key, falling back to aws/lambda (Floci accepts this)
-        ...(kmsKeyArn === (configuration.KMSKeyArn ?? "") ? {} : { KMSKeyArn: kmsKeyArn }),
-      },
+      toEnvironmentChanges(values, configuration),
       notifyOutcome({
         success: `Updated environment variables of ${name}`,
         errorHeader: "Couldn't update environment variables",
@@ -208,7 +197,7 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
     { label: "Handler", value: configuration.Handler },
     {
       label: "Ephemeral storage",
-      value: ephemeralStorage ? formatBytes(ephemeralStorage * BYTES_PER_MEGABYTE) : NOT_AVAILABLE,
+      value: ephemeralStorage ? formatBytes(ephemeralStorage * MEBIBYTE) : NOT_AVAILABLE,
     },
     { label: "Role", value: configuration.Role },
     {

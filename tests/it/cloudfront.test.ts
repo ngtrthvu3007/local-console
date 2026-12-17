@@ -4,6 +4,7 @@ import {
   CreateDistributionCommand,
   CreateInvalidationCommand,
   DeleteDistributionCommand,
+  GetDistributionCommand,
   GetDistributionConfigCommand,
   ListCachePoliciesCommand,
   ListOriginRequestPoliciesCommand,
@@ -103,6 +104,15 @@ describe("cloudfront", () => {
   it("serves the default root object at the local URL", async () => {
     const response = await fetch(localUrl());
     expect(await response.text()).toBe(HOME);
+  });
+
+  it("reads the distribution with its domain and the same config", async () => {
+    const { Distribution } = await cf.send(new GetDistributionCommand({ Id: id }));
+    const { DistributionConfig } = await cf.send(new GetDistributionConfigCommand({ Id: id }));
+
+    expect(Distribution?.Id).toBe(id);
+    expect(Distribution?.DomainName).toMatch(/\S/);
+    expect(Distribution?.DistributionConfig).toEqual(DistributionConfig);
   });
 
   it("serves the root object for client-side routes once SPA error pages are set", async () => {

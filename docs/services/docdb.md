@@ -7,6 +7,8 @@ description: "Local Amazon DocumentDB console for Floci. Create MongoDB-compatib
 
 Create MongoDB-compatible clusters that Floci runs as real MongoDB containers. You get connection strings for your apps and for MongoDB Compass or mongosh.
 
+![Endpoints and connection strings of a DocumentDB cluster](/images/docdb.png)
+
 ## Features
 
 ### Clusters
@@ -18,7 +20,7 @@ Create MongoDB-compatible clusters that Floci runs as real MongoDB containers. Y
 
 ### Connectivity tab
 
-- Endpoint, reader endpoint, port and master username, ready to copy.
+- Endpoint and reader endpoint, ready to copy, plus the port and master username.
 - Link to the cluster's CloudWatch Logs group (`/aws/docdb/cluster/<id>/audit`).
 - Connection string for apps in Docker Compose or Lambda.
 - A `docker run` (`socat`) command that forwards the cluster to `127.0.0.1`, plus the connection string for MongoDB Compass or mongosh.
@@ -40,6 +42,12 @@ Create MongoDB-compatible clusters that Floci runs as real MongoDB containers. Y
 
 - [AWS Lambda](./lambda): functions connect with the Docker Compose connection string.
 - [Amazon CloudWatch Logs](./logs): each cluster links to its log group.
+
+## MCP tools
+
+<!--@include: ../guide/mcp.md#docdb-->
+
+See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

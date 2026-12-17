@@ -1,19 +1,13 @@
-import {
-  CreateDeploymentCommand,
-  DeleteStageCommand,
-  type APIGatewayClient,
-} from "@aws-sdk/client-api-gateway";
+import { CreateDeploymentCommand, DeleteStageCommand } from "@aws-sdk/client-api-gateway";
 import {
   CreateStageCommand,
   DeleteStageCommand as DeleteStageV2Command,
-  type ApiGatewayV2Client,
 } from "@aws-sdk/client-apigatewayv2";
 import { API_VERSIONS } from "#services/apigateway/paths.ts";
-import type { ApiRef } from "./apis.ts";
+import type { ApiGatewayClients, ApiRef } from "./apis.ts";
 
 export async function createStage(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
+  { v1, v2 }: ApiGatewayClients,
   { version, apiId }: ApiRef,
   name: string,
   autoDeploy: boolean,
@@ -27,8 +21,7 @@ export async function createStage(
 }
 
 export async function deleteStage(
-  v1: APIGatewayClient,
-  v2: ApiGatewayV2Client,
+  { v1, v2 }: ApiGatewayClients,
   { version, apiId }: ApiRef,
   name: string,
 ) {

@@ -15,12 +15,7 @@ import {
   ENGINE_VERSION,
   HOST_INSTANCE_TYPE,
 } from "#services/mq/constants.ts";
-
-export interface CreateBrokerInput {
-  name: string;
-  username: string;
-  password: string;
-}
+import type { CreateBrokerForm } from "#services/mq/schemas.ts";
 
 export interface BrokerRef {
   id: string;
@@ -33,7 +28,7 @@ export const listBrokers = (mq: MqClient) =>
 export const getBroker = (mq: MqClient, broker: string): Promise<DescribeBrokerResponse> =>
   mq.send(new DescribeBrokerCommand({ BrokerId: broker }));
 
-export const createBroker = (mq: MqClient, { name, username, password }: CreateBrokerInput) =>
+export const createBroker = (mq: MqClient, { name, username, password }: CreateBrokerForm) =>
   mq.send(
     new CreateBrokerCommand({
       BrokerName: name,

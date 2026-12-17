@@ -34,6 +34,11 @@ export const createApiSchema = z
   .refine((values) => values.authType !== AUTH_TYPES.cognito || values.userPoolId, POOL_REQUIRED);
 export type CreateApiForm = z.input<typeof createApiSchema>;
 
+export const CREATE_API_DEFAULTS = {
+  authType: AUTH_TYPES.apiKey,
+  userPoolId: "",
+} satisfies Partial<CreateApiForm>;
+
 export const renameSchema = z.object({ name: apiName });
 
 export const authorizationSchema = z
@@ -43,11 +48,13 @@ export const authorizationSchema = z
       userPoolId || ![defaultType, ...additional].includes(AUTH_TYPES.cognito),
     POOL_REQUIRED,
   );
+export type AuthorizationForm = z.input<typeof authorizationSchema>;
 
 export const apiKeySchema = z.object({
   description: z.string().trim(),
   days: wholeNumberIn(API_KEY_DAYS, "days"),
 });
+export const API_KEY_DEFAULTS = { description: "", days: String(API_KEY_DAYS.default) };
 
 export const dataSourceSchema = (existingNames: readonly string[]) =>
   z
@@ -66,8 +73,13 @@ export const dataSourceSchema = (existingNames: readonly string[]) =>
         addIssue("functionArn", "Choose a function.");
     });
 export type DataSourceForm = z.input<ReturnType<typeof dataSourceSchema>>;
+export const DATA_SOURCE_DEFAULTS = {
+  type: DATA_SOURCE_TYPES.dynamodb,
+  tableName: "",
+  functionArn: "",
+  description: "",
+} satisfies Partial<DataSourceForm>;
 
-// VTL needs a request template; with an empty response template AppSync returns the result as is
 const codeShape = {
   runtime: enumOfKeys(RUNTIMES),
   code: z.string(),
@@ -75,12 +87,15 @@ const codeShape = {
   response: z.string(),
 };
 
-type CodeValues = { runtime: string; code: string; request: string };
+type CodeValues = { runtime: string; code: string; request: string; response: string };
+
+/** Floci saves VTL without a response template, then every query through it fails. */
 const checkCode = (values: CodeValues, context: z.RefinementCtx) => {
   const addIssue = issueAdder(context);
   if (values.runtime === RUNTIMES.js && !values.code.trim()) addIssue("code", "Enter the code.");
-  if (values.runtime === RUNTIMES.vtl && !values.request.trim())
-    addIssue("request", "Enter the request template.");
+  if (values.runtime !== RUNTIMES.vtl) return;
+  if (!values.request.trim()) addIssue("request", "Enter the request template.");
+  if (!values.response.trim()) addIssue("response", "Enter the response template.");
 };
 
 export const resolverSchema = z

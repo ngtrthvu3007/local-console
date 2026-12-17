@@ -20,8 +20,8 @@ import { mappingSourceOf } from "./helpers.ts";
 import { mappingDetails } from "./mappingOptions.ts";
 
 const ROTATION_DETAILS = "Rotation";
-export const ANY_API_RESOURCE = "Any API";
-export const ANY_API_DETAILS = "Permission has no source ARN";
+const ANY_API_RESOURCE = "Any API";
+const ANY_API_DETAILS = "Permission has no source ARN";
 export const NO_INVOKE_PERMISSION = "No invoke permission for API Gateway";
 const LAMBDA_INVOKE_RESOURCE = "arn:aws:states:::lambda:invoke";
 const TASK_STATE_TYPE = "Task";
@@ -47,7 +47,7 @@ export const sameRule = (left: NotificationRule, right: NotificationRule) =>
   JSON.stringify(left) === JSON.stringify(right);
 
 export const s3Row = (bucket: string, rule: NotificationRule, index: number): TriggerRow => ({
-  id: `s3:${bucket}:${index}`,
+  id: `s3:${bucket}:${rule.id || index}`,
   source: "s3",
   resource: bucket,
   details: [rule.events.join(", "), rule.prefix, rule.suffix]
@@ -56,11 +56,13 @@ export const s3Row = (bucket: string, rule: NotificationRule, index: number): Tr
   rule,
 });
 
+export const MAPPING_PREFIX = "mapping:";
+
 export function mappingRow(mapping: EventSourceMappingConfiguration): TriggerRow {
   const { source, resource } = mappingSourceOf(mapping.EventSourceArn ?? "");
 
   return {
-    id: `mapping:${mapping.UUID}`,
+    id: `${MAPPING_PREFIX}${mapping.UUID}`,
     source,
     resource,
     details: mappingDetails(source, mapping),

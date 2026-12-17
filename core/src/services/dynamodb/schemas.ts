@@ -38,7 +38,7 @@ const resourceName = (noun: string) =>
       "Use only letters, numbers, underscores (_), hyphens (-) and dots (.).",
     );
 
-const keyField = z.object({ name: z.string().trim(), type: enumOfKeys(KEY_TYPES) });
+const keyField = z.strictObject({ name: z.string().trim(), type: enumOfKeys(KEY_TYPES) });
 
 export const createTableSchema = z
   .object({
@@ -46,7 +46,7 @@ export const createTableSchema = z
     partitionKey: keyField,
     sortKey: keyField,
     indexes: z.array(
-      z.object({ name: z.string().trim(), partitionKey: keyField, sortKey: keyField }),
+      z.strictObject({ name: z.string().trim(), partitionKey: keyField, sortKey: keyField }),
     ),
     encryption: z.enum([
       TABLE_ENCRYPTION.awsOwned,
@@ -100,7 +100,18 @@ export const createTableSchema = z
     });
   });
 
-export type CreateTableForm = z.input<typeof createTableSchema>;
+type CreateTableForm = z.input<typeof createTableSchema>;
+
+export const EMPTY_KEY = { name: "", type: "S" } as const satisfies CreateTableForm["partitionKey"];
+
+export const CREATE_TABLE_DEFAULTS: CreateTableForm = {
+  name: "",
+  partitionKey: EMPTY_KEY,
+  sortKey: EMPTY_KEY,
+  indexes: [],
+  encryption: TABLE_ENCRYPTION.awsOwned,
+  kmsKeyId: "",
+};
 
 function valueProblem(type: KeyType | FilterValueType, value: string): string | undefined {
   if (type === "N" && !NUMBER_TEXT_PATTERN.test(value.trim())) return "Enter a number.";

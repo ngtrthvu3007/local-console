@@ -5,13 +5,17 @@ import {
   DeleteStackCommand,
   DescribeStackEventsCommand,
   DescribeStacksCommand,
+  GetTemplateCommand,
   GetTemplateSummaryCommand,
   ListStackResourcesCommand,
+  TemplateStage,
+  UpdateStackCommand,
   type StackResourceSummary,
 } from "@aws-sdk/client-cloudformation";
 import { GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import { DescribeTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { isNoUpdatesError } from "../../core/src/services/cloudformation/status.ts";
 import { consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
 const STUB_REASON_MARKER = "was stubbed and nothing was created";
@@ -186,6 +190,45 @@ describe("events", () => {
       event.ResourceStatus?.endsWith("_FAILED"),
     );
     expect(failed?.ResourceStatusReason).toBeTruthy();
+  });
+});
+
+describe("update", () => {
+  const updatedTemplate = JSON.stringify({
+    ...okTemplate,
+    Outputs: { ...okTemplate.Outputs, TableName: { Value: { Ref: "Table" } } },
+  });
+  const originalTemplate = async () =>
+    (
+      await cloudformation.send(
+        new GetTemplateCommand({ StackName: okName, TemplateStage: TemplateStage.Original }),
+      )
+    ).TemplateBody;
+
+  it("returns the deployed template exactly as sent", async () => {
+    await settled(okName);
+    expect(await originalTemplate()).toBe(JSON.stringify(okTemplate));
+  });
+
+  it("applies a new template and returns it", async () => {
+    await cloudformation.send(
+      new UpdateStackCommand({ StackName: okName, TemplateBody: updatedTemplate }),
+    );
+
+    const stack = await settled(okName);
+    expect(stack?.StackStatus).toBe("UPDATE_COMPLETE");
+    expect(stack?.Outputs?.find((output) => output.OutputKey === "TableName")?.OutputValue).toBe(
+      tableName,
+    );
+    expect(await originalTemplate()).toBe(updatedTemplate);
+  });
+
+  it("refuses the same template with an error the console reads as no updates", async () => {
+    await expect(
+      cloudformation.send(
+        new UpdateStackCommand({ StackName: okName, TemplateBody: updatedTemplate }),
+      ),
+    ).rejects.toSatisfy(isNoUpdatesError);
   });
 });
 

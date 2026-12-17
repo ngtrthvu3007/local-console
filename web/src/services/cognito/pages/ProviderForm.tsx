@@ -17,10 +17,11 @@ import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { HOST_FROM_CONTAINER, isLocalUrl } from "@localconsole/core/sns";
+import { HOST_FROM_CONTAINER } from "@localconsole/core/sns";
 import {
-  HOSTED_UI_PATHS,
-  LOCKED_ATTRIBUTES,
+  googleRedirectUri,
+  localUrlWarning,
+  isMappableAttribute,
   PROVIDER_TYPES,
   providerEditSchema,
   providerFormOf,
@@ -40,13 +41,13 @@ const TYPE_ITEMS = [
   { value: PROVIDER_TYPES.Google, label: "Google" },
 ];
 
-// Floci calls these 3 URLs from inside its container; the authorize URL opens in the browser, so localhost works there
+// Floci calls the token and userinfo URLs from inside its container; the authorize URL opens in the browser, so localhost works there
 const OIDC_URL_FIELDS = [
-  { name: "issuer", label: "Issuer URL", calledFromContainer: false },
-  { name: "authorizeUrl", label: "Authorize URL", calledFromContainer: false },
-  { name: "tokenUrl", label: "Token URL", calledFromContainer: true },
-  { name: "attributesUrl", label: "Userinfo URL", calledFromContainer: true },
-  { name: "jwksUri", label: "JWKS URL", calledFromContainer: true },
+  { name: "issuer", label: "Issuer URL" },
+  { name: "authorizeUrl", label: "Authorize URL" },
+  { name: "tokenUrl", label: "Token URL" },
+  { name: "attributesUrl", label: "Userinfo URL" },
+  { name: "jwksUri", label: "JWKS URL" },
 ] as const;
 
 const EMPTY_MAPPING = { poolAttribute: "", idpClaim: "" };
@@ -69,16 +70,12 @@ function OidcUrlField({
   field: (typeof OIDC_URL_FIELDS)[number];
 }) {
   const url = useWatch({ control, name: field.name });
+  const warning = localUrlWarning(field.name, url);
 
   return (
     <SpaceBetween size='xs'>
       <FormInput control={control} name={field.name} label={field.label} />
-      {field.calledFromContainer && isLocalUrl(url) && (
-        <Alert type='warning'>
-          From the Floci container, this URL points at Floci, not at your machine. Use{" "}
-          {HOST_FROM_CONTAINER} instead.
-        </Alert>
-      )}
+      {warning && <Alert type='warning'>{warning}</Alert>}
     </SpaceBetween>
   );
 }
@@ -141,7 +138,7 @@ function ProviderFormView({
   const form = useZodForm(editing ? providerEditSchema : providerSchema, initial);
   const type = useWatch({ control: form.control, name: "type" });
   const backHref = cognitoRoutes.pool(poolId, POOL_TABS.providers);
-  const redirectUri = `${flociPublicUrl}${HOSTED_UI_PATHS.idpResponse}`;
+  const redirectUri = googleRedirectUri(flociPublicUrl);
 
   // Existing mapping values missing from the schema must still be options, or the Select shows empty
   const attributeOptions = [
@@ -216,7 +213,7 @@ function ProviderFormView({
             header={
               <Header
                 variant='h2'
-                description={`Floci calls the token, userinfo and JWKS URLs from inside its container. For an IdP on your machine use http://${HOST_FROM_CONTAINER}:<port>; the authorize URL opens in your browser, so localhost works there.`}
+                description={`Floci calls the token and userinfo URLs from inside its container. For an IdP on your machine use http://${HOST_FROM_CONTAINER}:<port>; the authorize URL opens in your browser, so localhost works there.`}
               >
                 OIDC endpoints
               </Header>
@@ -265,7 +262,7 @@ export function ProviderForm() {
 
   // sub / identities are managed by Cognito and can't be mapped
   const attributes = (pool.data?.SchemaAttributes ?? []).flatMap((item) =>
-    item.Name && !LOCKED_ATTRIBUTES.some((locked) => locked === item.Name) ? [item.Name] : [],
+    item.Name && isMappableAttribute(item.Name) ? [item.Name] : [],
   );
 
   if (!editing)

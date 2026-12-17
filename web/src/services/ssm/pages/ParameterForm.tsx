@@ -14,11 +14,13 @@ import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
-import { awsManagedAlias, defaultKeyLabel } from "@localconsole/core/kms";
+import { defaultKeyLabel } from "@localconsole/core/kms";
 import {
+  PARAMETER_DEFAULTS,
   PARAMETER_TYPES,
   SECURE_STRING,
   SSM_KEY_SERVICE,
+  parameterFormValues,
   parameterSchema,
   type ParameterForm as ParameterValues,
   isParameterMissing,
@@ -39,14 +41,6 @@ const TYPE_ITEMS = Object.entries(PARAMETER_TYPES).map(([value, { label, descrip
   label,
   description,
 }));
-
-const NEW_PARAMETER: ParameterValues = {
-  name: "",
-  description: "",
-  type: "String",
-  value: "",
-  keyId: "",
-};
 
 function ParameterFormView({ initial, editing }: { initial: ParameterValues; editing: boolean }) {
   const navigate = useNavigate();
@@ -134,21 +128,7 @@ function EditParameter({ name }: { name: string }) {
   });
   if (state || !details.data) return state;
 
-  const { parameter, description, keyId } = details.data;
-
-  return (
-    <ParameterFormView
-      editing
-      initial={{
-        name,
-        description,
-        type: parameter.Type ?? "String",
-        value: parameter.Value ?? "",
-        // The default key is the select's "(default)" option
-        keyId: keyId === awsManagedAlias(SSM_KEY_SERVICE) ? "" : keyId,
-      }}
-    />
-  );
+  return <ParameterFormView editing initial={parameterFormValues(name, details.data)} />;
 }
 
 export function ParameterForm() {
@@ -164,6 +144,6 @@ export function ParameterForm() {
   return name ? (
     <EditParameter name={name} />
   ) : (
-    <ParameterFormView initial={NEW_PARAMETER} editing={false} />
+    <ParameterFormView initial={PARAMETER_DEFAULTS} editing={false} />
   );
 }

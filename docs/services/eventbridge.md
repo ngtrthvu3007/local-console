@@ -7,12 +7,14 @@ description: "Local Amazon EventBridge console for Floci. Send events through bu
 
 Send events through buses, route them with rules, and run targets on a schedule with EventBridge Scheduler. Use it to test your event-driven flows locally against Floci.
 
+![Targets of an EventBridge rule](/images/eventbridge.png)
+
 ## Features
 
 ### Event buses
 
 - List event buses with their ARN; find by name. A bus name opens its rules.
-- **Create event bus** and delete buses (the `default` bus can't be deleted). The delete dialog lists each bus's rules and warns when schedules or other resources still point at it.
+- **Create event bus** and delete buses (the `default` bus can't be deleted). The delete dialog shows how many rules each bus has and warns when schedules or other resources still point at it.
 - **Send events**: pick a bus, enter a source, detail type and JSON detail; the dialog stays open so you can send again.
 
 ### Rules
@@ -28,14 +30,14 @@ Send events through buses, route them with rules, and run targets on a schedule 
 - **Targets** tab: **Add target** (Lambda function, SQS queue, SNS topic, event bus, Step Functions state machine or ECS task) and **Remove** targets. Targets link to their resource page.
 - FIFO queue targets ask for a message group ID; ECS task targets ask for a task definition, revision, subnets and security groups.
 - **Details** tab: type, state, event bus, description, ARN, schedule expression or event pattern.
-- **Connect** card with Node.js and Python code that sends an event the rule matches.
+- **Connect** card with Node.js and Python code that sends a sample event (source `my.app`, detail type `OrderCreated`) to the rule's bus. Change it to match your pattern.
 - **Copy ARN**; **Stack: X** link when the rule was created by CloudFormation.
 
 ### Schedules (EventBridge Scheduler)
 
 - List schedules of all groups or one group, with group, target and state; find by name.
 - **Create group** and **Delete group** (deleting a group deletes its schedules; the `default` group can't be deleted).
-- **Create schedule** and **Edit**: one-time (date and time), recurring rate (minutes, hours or days) or recurring cron, with a time zone.
+- **Create schedule** and **Edit**: one-time (date and time) or recurring cron, both with a time zone, or recurring rate (minutes, hours or days).
 - One-time schedules can **Delete after completion**.
 - Flexible time window: off, or flexible with a window in minutes.
 - Targets: Lambda function, SQS queue (message group ID for FIFO), SNS topic, event bus (with source and detail type), Step Functions state machine or ECS task, with an optional JSON input that can use placeholders like `<aws.scheduler.scheduled-time>`.
@@ -45,7 +47,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 
 - Schedule: expression, time zone, flexible time window, state, group, delete after completion, description and ARN.
 - Target: type, resource link and input.
-- **Connect** card with Node.js and Python code that creates the same schedule.
+- **Connect** card with Node.js and Python code that creates a schedule with the same timing, target and input. FIFO, event bus and ECS targets need a few more settings, which you add yourself.
 - **Copy ARN**; **Stack: X** link when the schedule was created by CloudFormation.
 
 ### Seen from other services
@@ -58,7 +60,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 1. Open **Rules** with the `default` bus selected and choose **Create rule**.
 2. Enter a name and keep **Event pattern**. Write a pattern such as `{"source": ["my.app"]}`, check it under **Test pattern**, then choose **Create rule**.
 3. On the **Targets** tab, choose **Add target** and pick a Lambda function or SQS queue.
-4. Open **Event buses**, choose **Send events**, enter source `my.app` and send.
+4. Open **Event buses**, choose **Send events**, keep source `my.app`, enter a detail type such as `OrderCreated` and send.
 5. EventBridge doesn't report which target an event reached, so check delivery by polling the target queue or opening the function's Monitor tab.
 
 ## Works with
@@ -70,6 +72,12 @@ Send events through buses, route them with rules, and run targets on a schedule 
 - [Amazon ECS](./ecs): run a task from a rule or schedule.
 - [Amazon SES](./ses): configuration sets send email events to the `default` bus (source `aws.ses`).
 - [AWS CloudFormation](./cloudformation): rules and schedules created by a stack link to it.
+
+## MCP tools
+
+<!--@include: ../guide/mcp.md#eventbridge-->
+
+See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

@@ -9,17 +9,14 @@ import {
   type RDSClient,
 } from "@aws-sdk/client-rds";
 import { collectPages } from "#shared/aws/pagination.ts";
-import { ALLOCATED_STORAGE_GB, DB_INSTANCE_CLASS } from "#services/rds/constants.ts";
+import {
+  ALLOCATED_STORAGE_GB,
+  DATABASE_ACTIONS,
+  DB_INSTANCE_CLASS,
+  type DatabaseAction,
+} from "#services/rds/constants.ts";
 import { isSupportedEngine } from "#services/rds/databases.ts";
 import type { NewDatabase } from "#services/rds/schemas.ts";
-
-export const DATABASE_ACTIONS = {
-  stop: "stop",
-  start: "start",
-  reboot: "reboot",
-  delete: "delete",
-} as const;
-export type DatabaseAction = (typeof DATABASE_ACTIONS)[keyof typeof DATABASE_ACTIONS];
 
 export interface DatabaseActionInput {
   id: string;
@@ -35,12 +32,12 @@ export async function listDatabases(rds: RDSClient) {
   return databases.filter((database) => isSupportedEngine(database.Engine));
 }
 
-// null = not found
+/** null = not found. DocumentDB instances answer to the same API: acting on one here would break its cluster. */
 export async function getDatabase(rds: RDSClient, id: string) {
   const { DBInstances = [] } = await rds.send(
     new DescribeDBInstancesCommand({ DBInstanceIdentifier: id }),
   );
-  return DBInstances[0] ?? null;
+  return DBInstances.find((database) => isSupportedEngine(database.Engine)) ?? null;
 }
 
 export const createDatabase = (rds: RDSClient, database: NewDatabase) =>

@@ -26,6 +26,7 @@ import {
   type ApiGatewayService,
 } from "../../core/src/services/apigateway/service.ts";
 import { addPermission } from "../../core/src/services/lambda/operations/functions.ts";
+import { createLambdaPermissionService } from "../../core/src/services/lambda/service.ts";
 import { cognitoPoolArn } from "../../core/src/services/apigateway/authorizers.ts";
 import type { AuthorizerValues, RouteValues } from "../../core/src/services/apigateway/schemas.ts";
 import { ROUTES } from "../../server/src/constants.ts";
@@ -34,6 +35,7 @@ import {
   CONSOLE_URL,
   consoleConfig,
   createTestFunction,
+  idTokenOfNewUser,
   uniqueName,
   viaConsole,
   waitFor,
@@ -93,7 +95,11 @@ const lambdaMethod = (httpMethod: string, functionArn: string) => ({
   url: "",
   authorization: "NONE",
 });
-const NO_AUTH = { authorizationType: "NONE" };
+
+const methodAt = async (apiId: string, resourceId: string, httpMethod: string) => {
+  const resource = (await apigateway.listResources(apiId)).find((r) => r.id === resourceId);
+  return resource?.resourceMethods?.[httpMethod];
+};
 
 const resourceAt = async (apiId: string, path: string) => {
   const resource = (await apigateway.listResources(apiId)).find((r) => r.path === path);
@@ -115,7 +121,7 @@ beforeAll(async () => {
   v2 = new ApiGatewayV2Client(config);
   apigateway = createApiGatewayService(v1, {
     v2,
-    lambda,
+    lambda: createLambdaPermissionService(lambda),
     region,
   });
 });
@@ -215,15 +221,10 @@ describe("REST resources and methods", () => {
     const fn = await replying("one-item");
     const { api, root } = await restApiWithStage();
     const items = await apigateway.createResource(api.apiId, root.id, "items");
-    const itemId = await apigateway.createResource(api.apiId, items, "{id}");
+    const item = await apigateway.createResource(api.apiId, items.id, "{id}");
+    expect(item.path).toBe("/items/{id}");
 
-    const { failures } = await apigateway.saveMethod(
-      api.apiId,
-      { id: itemId, path: "/items/{id}" },
-      lambdaMethod("GET", fn.arn),
-      NO_AUTH,
-      true,
-    );
+    const { failures } = await apigateway.saveMethod(api.apiId, item, lambdaMethod("GET", fn.arn));
     expect(failures).toEqual([]);
     const response = await invoke(api.apiId, STAGE, "/items/42");
     expect(response.status).toBe(200);
@@ -238,37 +239,25 @@ describe("REST resources and methods", () => {
 
   it("ANY on {proxy+} proxies to an HTTP backend", async () => {
     const { api, root } = await restApiWithStage();
-    const proxyId = await apigateway.createResource(api.apiId, root.id, "{proxy+}");
-    await apigateway.saveMethod(
-      api.apiId,
-      { id: proxyId, path: "/{proxy+}" },
-      { ...lambdaMethod("ANY", ""), integration: "http", url: "http://console:3701/api/{proxy}" },
-      NO_AUTH,
-      true,
-    );
+    const proxy = await apigateway.createResource(api.apiId, root.id, "{proxy+}");
+    await apigateway.saveMethod(api.apiId, proxy, {
+      ...lambdaMethod("ANY", ""),
+      integration: "http",
+      url: "http://console:3701/api/{proxy}",
+    });
     expect((await invoke(api.apiId, STAGE, "/health")).status).toBe(200);
   });
 
   it("editing a method switches to another function", async () => {
     const [first, second] = [await replying("first"), await replying("second")];
     const { api, root } = await restApiWithStage();
-    const resource = {
-      id: await apigateway.createResource(api.apiId, root.id, "switch"),
-      path: "/switch",
-    };
-    await apigateway.saveMethod(
-      api.apiId,
-      resource,
-      lambdaMethod("POST", first.arn),
-      NO_AUTH,
-      true,
-    );
+    const resource = await apigateway.createResource(api.apiId, root.id, "switch");
+    await apigateway.saveMethod(api.apiId, resource, lambdaMethod("POST", first.arn));
     await apigateway.saveMethod(
       api.apiId,
       resource,
       lambdaMethod("POST", second.arn),
-      NO_AUTH,
-      false,
+      await methodAt(api.apiId, resource.id, "POST"),
     );
 
     expect(await (await invoke(api.apiId, STAGE, "/switch", { method: "POST" })).text()).toBe(
@@ -278,7 +267,7 @@ describe("REST resources and methods", () => {
 
   it("saving an AWS integration method keeps its integration", async () => {
     const { api, root } = await restApiWithStage();
-    const resourceId = await apigateway.createResource(api.apiId, root.id, "queue");
+    const { id: resourceId } = await apigateway.createResource(api.apiId, root.id, "queue");
     const method = { restApiId: api.apiId, resourceId, httpMethod: "POST" };
     const uri = `arn:aws:apigateway:${region}:sqs:path/${ACCOUNT_ID}/lc-it-missing`;
     await v1.send(new PutMethodCommand({ ...method, authorizationType: "NONE" }));
@@ -290,8 +279,7 @@ describe("REST resources and methods", () => {
       api.apiId,
       { id: resourceId, path: "/queue" },
       { ...lambdaMethod("POST", ""), integration: "other", authorization: "AWS_IAM" },
-      { authorizationType: "AWS_IAM" },
-      false,
+      await methodAt(api.apiId, resourceId, "POST"),
     );
     const saved = await v1.send(new GetMethodCommand(method));
     expect(saved.authorizationType).toBe("AWS_IAM");
@@ -301,14 +289,8 @@ describe("REST resources and methods", () => {
   it("deleteMethod and deleteResource remove them", async () => {
     const fn = await replying("gone");
     const { api, root } = await restApiWithStage();
-    const resourceId = await apigateway.createResource(api.apiId, root.id, "gone");
-    await apigateway.saveMethod(
-      api.apiId,
-      { id: resourceId, path: "/gone" },
-      lambdaMethod("GET", fn.arn),
-      NO_AUTH,
-      true,
-    );
+    const { id: resourceId, path } = await apigateway.createResource(api.apiId, root.id, "gone");
+    await apigateway.saveMethod(api.apiId, { id: resourceId, path }, lambdaMethod("GET", fn.arn));
 
     await apigateway.deleteMethod(api.apiId, resourceId, "GET");
     const [resource] = (await apigateway.listResources(api.apiId)).filter(
@@ -331,8 +313,11 @@ const lambdaRoute = (routeKey: string, functionArn: string, twoWay = false): Rou
   twoWay,
 });
 
-const routeId = async (apiId: string, key: string) =>
-  (await apigateway.listRoutes(apiId)).find((route) => route.key === key)?.id ?? "";
+const routeOf = async (apiId: string, key: string) => {
+  const route = (await apigateway.listRoutes(apiId)).find((row) => row.key === key);
+  if (!route) throw new Error(`No route ${key}`);
+  return route;
+};
 
 async function repliesTo(apiId: string) {
   const socket = new WebSocket(webSocketUrl(publicUrl, region, apiId, STAGE));
@@ -360,7 +345,6 @@ describe("HTTP and WebSocket routes", () => {
       api.apiId,
       API_TYPES.http,
       lambdaRoute("GET /items/{id}", fn.arn),
-      NO_AUTH,
     );
 
     expect(failures).toEqual([]);
@@ -376,20 +360,14 @@ describe("HTTP and WebSocket routes", () => {
   it("changing the route key moves the route, and HTTP proxy calls the backend", async () => {
     const fn = await replying("moved");
     const api = await createApi(API_TYPES.http);
-    await apigateway.createRoute(
-      api.apiId,
-      API_TYPES.http,
-      lambdaRoute("GET /items/{id}", fn.arn),
-      NO_AUTH,
-    );
-    const id = await routeId(api.apiId, "GET /items/{id}");
+    await apigateway.createRoute(api.apiId, API_TYPES.http, lambdaRoute("GET /items/{id}", fn.arn));
+    const current = await routeOf(api.apiId, "GET /items/{id}");
 
     await apigateway.updateRoute(
       api.apiId,
       API_TYPES.http,
-      id,
+      current,
       lambdaRoute("GET /things/{id}", fn.arn),
-      NO_AUTH,
     );
     expect(await (await invoke(api.apiId, "$default", "/things/7")).text()).toBe("moved");
     expect((await invoke(api.apiId, "$default", "/items/7")).status).toBe(404);
@@ -397,13 +375,12 @@ describe("HTTP and WebSocket routes", () => {
     await apigateway.updateRoute(
       api.apiId,
       API_TYPES.http,
-      id,
+      await routeOf(api.apiId, "GET /things/{id}"),
       {
         ...lambdaRoute("GET /things/{id}", ""),
         integration: "http",
         url: "http://console:3701/api/health",
       },
-      NO_AUTH,
     );
     const proxied = await invoke(api.apiId, "$default", "/things/7");
     expect(proxied.status).toBe(200);
@@ -413,14 +390,9 @@ describe("HTTP and WebSocket routes", () => {
   it("deleting a route deletes its integration", async () => {
     const fn = await replying("deleted");
     const api = await createApi(API_TYPES.http);
-    await apigateway.createRoute(
-      api.apiId,
-      API_TYPES.http,
-      lambdaRoute("GET /gone", fn.arn),
-      NO_AUTH,
-    );
+    await apigateway.createRoute(api.apiId, API_TYPES.http, lambdaRoute("GET /gone", fn.arn));
 
-    await apigateway.deleteRoute(api.apiId, await routeId(api.apiId, "GET /gone"));
+    await apigateway.deleteRoute(api.apiId, (await routeOf(api.apiId, "GET /gone")).id);
     expect(await apigateway.listRoutes(api.apiId)).toEqual([]);
     expect((await v2.send(new GetIntegrationsCommand({ ApiId: api.apiId }))).Items ?? []).toEqual(
       [],
@@ -430,22 +402,15 @@ describe("HTTP and WebSocket routes", () => {
   it("a WebSocket $default route replies to the client once two-way is on", async () => {
     const fn = await replying("pong");
     const api = await createApi(API_TYPES.websocket);
-    await apigateway.createRoute(
-      api.apiId,
-      API_TYPES.websocket,
-      lambdaRoute("$default", fn.arn),
-      NO_AUTH,
-    );
+    await apigateway.createRoute(api.apiId, API_TYPES.websocket, lambdaRoute("$default", fn.arn));
     await apigateway.createStage(api, STAGE, false);
     expect(await repliesTo(api.apiId)).toEqual([]);
 
-    const id = await routeId(api.apiId, "$default");
     await apigateway.updateRoute(
       api.apiId,
       API_TYPES.websocket,
-      id,
+      await routeOf(api.apiId, "$default"),
       lambdaRoute("$default", fn.arn, true),
-      NO_AUTH,
     );
     expect((await apigateway.listRoutes(api.apiId))[0].twoWay).toBe(true);
     expect(await repliesTo(api.apiId)).toEqual(["pong"]);
@@ -483,17 +448,8 @@ describe("authorizers", () => {
     });`);
     const backend = await replying("inside");
     const { api, root } = await restApiWithStage();
-    const resource = {
-      id: await apigateway.createResource(api.apiId, root.id, "guarded"),
-      path: "/guarded",
-    };
-    await apigateway.saveMethod(
-      api.apiId,
-      resource,
-      lambdaMethod("GET", backend.arn),
-      NO_AUTH,
-      true,
-    );
+    const resource = await apigateway.createResource(api.apiId, root.id, "guarded");
+    await apigateway.saveMethod(api.apiId, resource, lambdaMethod("GET", backend.arn));
 
     const { authorizerId, failures } = await apigateway.createAuthorizer(
       api,
@@ -511,9 +467,8 @@ describe("authorizers", () => {
     await apigateway.saveMethod(
       api.apiId,
       resource,
-      lambdaMethod("GET", backend.arn),
-      { authorizationType: "CUSTOM", authorizerId },
-      false,
+      { ...lambdaMethod("GET", backend.arn), authorization: authorizerId },
+      await methodAt(api.apiId, resource.id, "GET"),
     );
     const status = async (token?: string) =>
       (
@@ -529,8 +484,7 @@ describe("authorizers", () => {
       api.apiId,
       resource,
       lambdaMethod("GET", backend.arn),
-      NO_AUTH,
-      false,
+      await methodAt(api.apiId, resource.id, "GET"),
     );
     expect(await status()).toBe(200);
     const method = (await apigateway.listResources(api.apiId)).find((r) => r.id === resource.id)
@@ -539,30 +493,57 @@ describe("authorizers", () => {
     expect(method?.authorizerId).toBeFalsy();
   });
 
-  // Floci rejects patching /providerARNs: the pool is locked when editing
-  it("a Cognito authorizer can be created and renamed, keeping its pool", async () => {
+  it("a Cognito authorizer can be renamed and moved to another user pool", async () => {
     const cognito = new CognitoIdentityProviderClient(viaConsole(region));
-    const { UserPool } = await cognito.send(
-      new CreateUserPoolCommand({ PoolName: uniqueName("apigw-crud-pool") }),
-    );
-    const poolId = UserPool!.Id!;
+    const poolIds: string[] = [];
+    const poolWithToken = async () => {
+      const { UserPool } = await cognito.send(
+        new CreateUserPoolCommand({ PoolName: uniqueName("apigw-crud-pool") }),
+      );
+      const poolId = UserPool!.Id!;
+      poolIds.push(poolId);
+      return { poolId, token: await idTokenOfNewUser(cognito, poolId) };
+    };
     try {
-      const api = await createApi(API_TYPES.rest);
-      const values = authorizerValues({ type: "COGNITO_USER_POOLS", poolId });
+      const first = await poolWithToken();
+      const second = await poolWithToken();
+      const backend = await replying("inside");
+      const { api, root } = await restApiWithStage();
+      const values = authorizerValues({ type: "COGNITO_USER_POOLS", poolId: first.poolId });
       const { authorizerId } = await apigateway.createAuthorizer(api, API_TYPES.rest, values);
       const created = await authorizerRow(api, authorizerId);
-      expect(created?.providerArns).toEqual([cognitoPoolArn(region, poolId)]);
+      expect(created?.providerArns).toEqual([cognitoPoolArn(region, first.poolId)]);
+      await apigateway.saveMethod(api.apiId, root, {
+        ...lambdaMethod("GET", backend.arn),
+        authorization: authorizerId,
+      });
+      const status = async (token: string) =>
+        (await invoke(api.apiId, STAGE, "/", { headers: { Authorization: token } })).status;
 
       await apigateway.updateAuthorizer(api, API_TYPES.rest, created!, {
         ...values,
         name: "renamed",
       });
-      expect(await authorizerRow(api, authorizerId)).toMatchObject({
+      const renamed = await authorizerRow(api, authorizerId);
+      expect(renamed).toMatchObject({
         name: "renamed",
-        providerArns: [cognitoPoolArn(region, poolId)],
+        providerArns: [cognitoPoolArn(region, first.poolId)],
       });
+      expect(await status(first.token)).toBe(200);
+
+      await apigateway.updateAuthorizer(api, API_TYPES.rest, renamed!, {
+        ...values,
+        name: "renamed",
+        poolId: second.poolId,
+      });
+      expect((await authorizerRow(api, authorizerId))?.providerArns).toEqual([
+        cognitoPoolArn(region, second.poolId),
+      ]);
+      expect(await status(second.token)).toBe(200);
+      expect(await status(first.token)).toBe(401);
     } finally {
-      await cognito.send(new DeleteUserPoolCommand({ UserPoolId: poolId })).catch(() => {});
+      for (const poolId of poolIds)
+        await cognito.send(new DeleteUserPoolCommand({ UserPoolId: poolId })).catch(() => {});
     }
   });
 
@@ -581,13 +562,10 @@ describe("authorizers", () => {
         identityNames: ["x-token"],
       }),
     );
-    const guarded = { authorizationType: "CUSTOM", authorizerId };
-    await apigateway.createRoute(
-      api.apiId,
-      API_TYPES.http,
-      lambdaRoute("GET /guarded", backend.arn),
-      guarded,
-    );
+    await apigateway.createRoute(api.apiId, API_TYPES.http, {
+      ...lambdaRoute("GET /guarded", backend.arn),
+      authorization: authorizerId,
+    });
     const status = async (token?: string) =>
       (
         await invoke(api.apiId, "$default", "/guarded", {
@@ -598,13 +576,11 @@ describe("authorizers", () => {
     expect(await status("deny")).toBe(403);
     expect(await status("allow")).toBe(200);
 
-    const id = await routeId(api.apiId, "GET /guarded");
     await apigateway.updateRoute(
       api.apiId,
       API_TYPES.http,
-      id,
+      await routeOf(api.apiId, "GET /guarded"),
       lambdaRoute("GET /guarded", backend.arn),
-      NO_AUTH,
     );
     expect(await status()).toBe(200);
     const [route] = await apigateway.listRoutes(api.apiId);

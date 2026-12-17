@@ -7,7 +7,16 @@ import {
   type LambdaClient,
 } from "@aws-sdk/client-lambda";
 import { collectPages } from "#shared/aws/pagination.ts";
-import type { StartingPosition, TriggerRowSource } from "#services/lambda/constants.ts";
+import {
+  ALREADY_TRIGGERED,
+  type StartingPosition,
+  type TriggerRowSource,
+} from "#services/lambda/constants.ts";
+import {
+  assertEditable,
+  FUNCTION_ARN_MARKER,
+  functionNameOfMapping,
+} from "#services/lambda/helpers.ts";
 import { toMappingParams, type MappingOptions } from "#services/lambda/mappingOptions.ts";
 
 export interface StreamTriggerInput extends MappingOptions {
@@ -51,8 +60,16 @@ export const hasMappings = async (lambda: LambdaClient, sourceArn: string) =>
       .EventSourceMappings?.length,
   );
 
-export const createStreamTrigger = (lambda: LambdaClient, input: StreamTriggerInput) =>
-  lambda.send(
+async function assertNotTriggered(lambda: LambdaClient, functionName: string, sourceArn: string) {
+  const mappings = await listMappings(lambda, { sourceArn });
+  const name = functionName.split(FUNCTION_ARN_MARKER).at(-1);
+  if (mappings.some((mapping) => functionNameOfMapping(mapping) === name))
+    throw new Error(`${functionName}: ${ALREADY_TRIGGERED}.`);
+}
+
+export async function createStreamTrigger(lambda: LambdaClient, input: StreamTriggerInput) {
+  await assertNotTriggered(lambda, input.functionName, input.streamArn);
+  return lambda.send(
     new CreateEventSourceMappingCommand({
       FunctionName: input.functionName,
       EventSourceArn: input.streamArn,
@@ -62,9 +79,11 @@ export const createStreamTrigger = (lambda: LambdaClient, input: StreamTriggerIn
       ...toMappingParams("dynamodb", input),
     }),
   );
+}
 
-export const createQueueTrigger = (lambda: LambdaClient, input: QueueTriggerInput) =>
-  lambda.send(
+export async function createQueueTrigger(lambda: LambdaClient, input: QueueTriggerInput) {
+  await assertNotTriggered(lambda, input.functionName, input.queueArn);
+  return lambda.send(
     new CreateEventSourceMappingCommand({
       FunctionName: input.functionName,
       EventSourceArn: input.queueArn,
@@ -73,22 +92,25 @@ export const createQueueTrigger = (lambda: LambdaClient, input: QueueTriggerInpu
       ...toMappingParams("sqs", input),
     }),
   );
+}
 
 export const deleteMapping = (lambda: LambdaClient, uuid?: string) =>
   lambda.send(new DeleteEventSourceMappingCommand({ UUID: uuid }));
 
 // UpdateEventSourceMapping overwrites the whole config, so send every field (see toMappingParams)
-export const editMapping = (
+export function editMapping(
   lambda: LambdaClient,
   { uuid, source, batchSize, options }: EditMappingInput,
-) =>
-  lambda.send(
+) {
+  assertEditable(source);
+  return lambda.send(
     new UpdateEventSourceMappingCommand({
       UUID: uuid,
       BatchSize: batchSize,
       ...toMappingParams(source === "sqs" ? "sqs" : "dynamodb", options),
     }),
   );
+}
 
 export const setMappingEnabled = (
   lambda: LambdaClient,

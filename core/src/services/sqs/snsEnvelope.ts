@@ -9,7 +9,7 @@ const envelopeSchema = z.object({
   Subject: z.string().nullish(),
 });
 
-export interface SnsEnvelope {
+interface SnsEnvelope {
   topicArn: string;
   message: string;
   subject?: string;

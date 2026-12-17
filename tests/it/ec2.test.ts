@@ -3,6 +3,7 @@ import {
   DescribeImagesCommand,
   DescribeInstanceAttributeCommand,
   DescribeInstancesCommand,
+  DescribeSecurityGroupsCommand,
   EC2Client,
   RebootInstancesCommand,
   RunInstancesCommand,
@@ -74,6 +75,17 @@ describe("instances", () => {
     expect(instanceId).toMatch(/^i-/);
     expect(running.Tags?.find((tag) => tag.Key === "Name")?.Value).toBe(instanceName);
     expect(running.VpcId).toBeTruthy();
+  });
+
+  it("has a default security group in the instance's VPC", async () => {
+    const instance = await describeInstance();
+    const { SecurityGroups = [] } = await ec2.send(new DescribeSecurityGroupsCommand({}));
+
+    expect(
+      SecurityGroups.some(
+        (group) => group.GroupName === "default" && group.VpcId === instance?.VpcId,
+      ),
+    ).toBe(true);
   });
 
   it("reads the user data back exactly", async () => {

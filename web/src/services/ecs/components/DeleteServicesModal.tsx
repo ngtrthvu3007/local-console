@@ -1,3 +1,4 @@
+import { DELETE_SERVICES_NOTE } from "@localconsole/core/ecs";
 import { useDeleteServices } from "../hooks/useServices.ts";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 
@@ -18,7 +19,7 @@ export function DeleteServicesModal({ cluster, names, onDismiss, onDone }: Props
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      Floci keeps the running tasks of a deleted service: stop them in the cluster&apos;s Tasks tab.
+      {DELETE_SERVICES_NOTE}
     </BulkActionModal>
   );
 }

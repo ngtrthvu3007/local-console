@@ -1,4 +1,5 @@
 import { DescribeBrokerCommand, type MqClient } from "@aws-sdk/client-mq";
+import { BROKER_RUNNING } from "@localconsole/core/mq";
 import {
   HTTP_BAD_GATEWAY,
   HTTP_BAD_REQUEST,
@@ -20,13 +21,12 @@ import {
 
 // Fail after 5 seconds instead of hanging when the broker is unreachable
 const REQUEST_TIMEOUT_MS = 5000;
-const BROKER_RUNNING = "RUNNING";
 const NOT_FOUND_EXCEPTION = "NotFoundException";
 // Amazon MQ uses the default vhost "/"; the management API needs it encoded as %2F
 const VHOST = encodeURIComponent("/");
 const QUEUE_COLUMNS = "name,type,durable,messages";
 const EXCHANGE_COLUMNS = "name,type,durable,internal";
-// Peek: get then requeue, so messages aren't lost (they get marked redelivered)
+// Peek: get then requeue. Every ack mode that requeues counts as a delivery in a quorum queue
 const PEEK_ACK_MODE = "ack_requeue_true";
 const PEEK_ENCODING = "auto";
 const PEEK_TRUNCATE_BYTES = 50_000;
@@ -37,6 +37,7 @@ interface RabbitError {
 
 interface RawMessage {
   payload: string;
+  payload_bytes: number;
   payload_encoding: string;
   routing_key: string;
   exchange: string;
@@ -65,7 +66,7 @@ export function createRabbitConnector(mq: MqClient, flociUrl: string) {
       throw new HttpError(
         HTTP_CONFLICT,
         RABBIT_ERROR_CODES.brokerNotReady,
-        `Broker ${broker} is not running`,
+        `Broker ${broker} is not running. A new broker needs a few seconds to start.`,
       );
     }
     const url = new URL(consoleUrl);
@@ -113,7 +114,7 @@ export function createRabbitConnector(mq: MqClient, flociUrl: string) {
       throw new HttpError(
         HTTP_NOT_FOUND,
         RABBIT_ERROR_CODES.notFound,
-        "The queue or exchange no longer exists",
+        "The queue or exchange doesn't exist",
       );
     }
     throw new HttpError(
@@ -200,6 +201,7 @@ export async function peek(rabbit: Rabbit, name: string, count: number): Promise
   });
   return messages.map((message) => ({
     payload: message.payload,
+    truncated: message.payload_bytes > PEEK_TRUNCATE_BYTES,
     payloadEncoding: message.payload_encoding,
     routingKey: message.routing_key,
     exchange: message.exchange,

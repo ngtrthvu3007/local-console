@@ -1,5 +1,6 @@
 import type { Runtime } from "@aws-sdk/client-lambda";
-import { FLOCI_ACCOUNT_ID, KIBIBYTE, MEBIBYTE } from "#shared/constants.ts";
+import { FLOCI_ACCOUNT_ID, KIBIBYTE, LIST_SEPARATOR, MEBIBYTE } from "#shared/constants.ts";
+import { formatBytes } from "#shared/utils/format.ts";
 import { utf8ToBase64 } from "#shared/utils/encoding.ts";
 
 // Only runtimes editable inline, newest first. Functions on other runtimes (deployed by other tools)
@@ -24,6 +25,7 @@ export const TIMEOUT_LIMITS_SECONDS = { min: 1, max: 900, default: 3 } as const;
 export const MEGABYTE_UNIT = "MB";
 export const PACKAGE_TYPE_ZIP = "Zip";
 export const INLINE_EDIT_MAX_BYTES = 3 * MEBIBYTE;
+export const INLINE_EDIT_UNAVAILABLE = `Only Node.js and Python functions packaged as .zip, up to ${formatBytes(INLINE_EDIT_MAX_BYTES)}, can be edited here. Deploy this function with your project's tools.`;
 
 // Floci requires a Role but doesn't check that it exists
 export const DEFAULT_ROLE_ARN = `arn:aws:iam::${FLOCI_ACCOUNT_ID}:role/lambda-role`;
@@ -93,8 +95,16 @@ export const S3_TRIGGER_EVENTS = ["s3:ObjectCreated:*", "s3:ObjectRemoved:*"] as
 export const SQS_BATCH_SIZE = { min: 1, max: 10, default: 10 } as const;
 // One trigger per source (queue / stream) + function pair: AWS rejects a second one, Floci accepts it
 export const ALREADY_TRIGGERED = "Already has a trigger for this source";
+export const STREAM_OFF = "Stream is off";
+export const EDITABLE_SOURCES: readonly TriggerRowSource[] = ["sqs", "dynamodb", "kinesis"];
+export const NOT_EDITABLE_MESSAGE = "Only queue and stream triggers can be edited.";
 export const DYNAMODB_ARN_PATTERN = /^arn:aws:dynamodb:/;
 export const STREAM_BATCH_SIZE = { min: 1, max: 10000, default: 100 } as const;
+export const DEFAULT_BATCH_SIZES: Partial<Record<TriggerSource, number>> = {
+  sqs: SQS_BATCH_SIZE.default,
+  dynamodb: STREAM_BATCH_SIZE.default,
+  kinesis: STREAM_BATCH_SIZE.default,
+};
 export const STARTING_POSITIONS = { LATEST: "Latest", TRIM_HORIZON: "Trim horizon" } as const;
 export type StartingPosition = keyof typeof STARTING_POSITIONS;
 export const DEFAULT_STARTING_POSITION: StartingPosition = "LATEST";
@@ -310,3 +320,18 @@ export const LAMBDA_KEY_SERVICE = "lambda";
 export const INVOKE_FUNCTION_ACTION = "lambda:InvokeFunction";
 export const RESOURCE_CONFLICT_ERROR = "ResourceConflictException";
 export const functionExistsMessage = (name: string) => `A function named ${name} already exists.`;
+
+export const DELETE_WARNINGS = {
+  triggersKept:
+    "The triggers stay and point at a deleted function. They run again if a function with the same name is created.",
+  cognito: (uses: readonly { poolName: string; label: string; fn: string }[]) =>
+    `Cognito user pools call ${uses
+      .map(({ poolName, label, fn }) => `${fn} as ${poolName}'s ${label} trigger`)
+      .join(
+        LIST_SEPARATOR,
+      )}. Sign-ups and sign-ins in those pools fail until their triggers are changed (post confirmation and custom message triggers are skipped).`,
+  rotation: (uses: readonly { secret: string; fn: string }[]) =>
+    `Secrets Manager rotates ${uses
+      .map(({ secret, fn }) => `${secret} with ${fn}`)
+      .join(LIST_SEPARATOR)}. Their next rotation fails until the rotation function is changed.`,
+};

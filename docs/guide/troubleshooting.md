@@ -45,6 +45,20 @@ floci:
 
 If you move Floci's host port, also set `FLOCI_PUBLIC_URL: http://localhost:4567` on the console so **Connect your app** shows the right address ([Configuration](./configuration)).
 
+### EC2 instances disappear when another Floci starts
+
+**Why it happens:** when Floci starts, it removes the containers it thinks an earlier run of its own left behind: EC2 instances it has no record of, and old Lambda and ECS task containers. It knows its containers by its resource namespace and its port inside the container (`4566`), not by the host port. Two Floci instances on the same Docker host without a namespace, such as the console's Floci and your app project's own, look like the same owner, so one removes the other's containers.
+
+**How to fix it:** set `FLOCI_DOCKER_RESOURCE_NAMESPACE` on one of them, or a different one on each:
+
+```yaml
+floci:
+  environment:
+    FLOCI_DOCKER_RESOURCE_NAMESPACE: console
+```
+
+The namespace is also part of the names of the containers and volumes Floci starts, so set it on a Floci that holds no data you want to keep: after the change, container-backed resources such as RDS databases and ElastiCache clusters come back without their data.
+
 ### Lists are empty, but my app created resources
 
 **Why it happens:** the console shows one region at a time (`AWS_REGION`, default `ap-southeast-1`), and your app uses another one, or your app isn't talking to Floci at all (next entry).
@@ -181,11 +195,17 @@ docker compose up -d --force-recreate floci
 
 **Why it happens:** the `services` query parameter has a name that isn't a tool group.
 
-**How to fix it:** use only `floci`, `sqs`, `ses` and `reset`, separated by commas: `http://localhost:3701/mcp?services=sqs,ses`. The error lists the valid groups.
+**How to fix it:** use the group names listed in the [MCP guide](./mcp#query-parameters), separated by commas: `http://localhost:3701/mcp?services=sqs,ses`. The error lists the valid groups.
+
+### A tool `is in the … group, which this MCP URL doesn't turn on`
+
+**Why it happens:** your assistant called a tool whose group isn't in `services`. Without `services`, only the [default groups](./mcp#query-parameters) are on.
+
+**How to fix it:** add the group the error names to `services` in your client's MCP config, or use `?services=all`. `services` replaces the default groups, so list those you still need: `?services=floci,s3,lambda,sqs,dynamodb,ses,terraform,logs` adds `logs` to the defaults. Then reload the server in your client.
 
 ### Create, update or delete tools are missing
 
-**Why it happens:** the URL has `read_only=true`, which keeps only the tools that read.
+**Why it happens:** the URL has `read_only=true`, which keeps only the tools that read. A call to one of them answers that the tool `changes data, and this MCP URL has read_only=true`.
 
 **How to fix it:** remove `read_only=true` from the URL in your client's MCP config, then reload the server in your client.
 

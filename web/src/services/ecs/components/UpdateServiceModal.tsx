@@ -4,8 +4,13 @@ import { FormInput } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { taskDefinitionRefOf, updateServiceSchema } from "@localconsole/core/ecs";
-import { ROLLING_UPDATE_NOTE } from "../constants.ts";
+import {
+  ROLLING_UPDATE_NOTE,
+  ZERO_DESIRED_NOTE,
+  taskDefinitionRefOf,
+  toServiceUpdate,
+  updateServiceSchema,
+} from "@localconsole/core/ecs";
 import { useUpdateService } from "../hooks/useServices.ts";
 import { TaskDefinitionFields } from "./TaskDefinitionFields.tsx";
 
@@ -29,10 +34,7 @@ export function UpdateServiceModal({ cluster, service, onDismiss }: Props) {
 
   const submit = form.handleSubmit((values) =>
     update.mutate(
-      {
-        desiredCount: values.desiredCount,
-        taskDefinition: `${values.family}:${values.revision}`,
-      },
+      toServiceUpdate(values),
       notifyOutcome({
         success: `Updated ${name}`,
         errorHeader: `Couldn't update ${name}`,
@@ -53,7 +55,7 @@ export function UpdateServiceModal({ cluster, service, onDismiss }: Props) {
         control={form.control}
         name='desiredCount'
         label='Desired tasks'
-        constraintText='0 stops every task and keeps the service.'
+        constraintText={ZERO_DESIRED_NOTE}
         autoFocus
       />
       <TaskDefinitionFields control={form.control} names={DEFINITION_NAMES} />

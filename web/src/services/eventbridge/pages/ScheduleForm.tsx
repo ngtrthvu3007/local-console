@@ -19,25 +19,24 @@ import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { ECS_TARGET_NAMES, EcsTargetFields, ecsTargetOf } from "../components/EcsTargetFields.tsx";
+import { ECS_TARGET_NAMES, EcsTargetFields } from "../components/EcsTargetFields.tsx";
 import { TargetResource } from "../components/TargetResource.tsx";
 import {
-  AFTER_COMPLETION,
-  DEFAULT_FLEXIBLE_MINUTES,
+  AT_DESCRIPTION,
+  CRON_DESCRIPTION,
   DEFAULT_SCHEDULE_GROUP,
+  FALLBACK_TIMEZONE,
+  FLEXIBLE_DESCRIPTION,
+  INPUT_DESCRIPTION,
+  LOCKED_TARGET_NOTE,
   FLEXIBLE_MODES,
   RATE_UNITS,
   SCHEDULE_KINDS,
   NAME_MAX_LENGTH,
   nameConstraint,
-  SCHEDULE_STATES,
-  buildExpression,
-  parseExpression,
+  scheduleFormValues,
   scheduleSchema,
-  type ScheduleForm as ScheduleFormValues,
-  buildTarget,
-  editableTargetKind,
-  toUpdateInput,
+  toSaveScheduleInput,
   type Schedule,
   TARGET_KINDS,
   SEARCH_PARAMS,
@@ -46,18 +45,7 @@ import {
 import { useSaveSchedule, useSchedule, useScheduleGroups } from "../hooks/useSchedules.ts";
 import { TARGET_KIND_OPTIONS, useTargetOptions } from "../hooks/useTargets.ts";
 import { schedulesCrumbs } from "../routes.ts";
-import { taskDefinitionRefOf } from "@localconsole/core/ecs";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
-
-const CRON_DESCRIPTION = "Example: 0 9 ? * MON-FRI * runs at 9:00 on weekdays.";
-// Floci runs an `at` schedule with a past time immediately (AWS rejects it), and deletes it if Delete after completion is on
-const AT_DESCRIPTION =
-  "Local time in the time zone below. A time that has passed runs right away in Floci.";
-const INPUT_DESCRIPTION =
-  "Placeholders like <aws.scheduler.scheduled-time> are replaced on each run.";
-const FLEXIBLE_DESCRIPTION = "Floci ignores the flexible window and fires at the scheduled time.";
-const LOCKED_TARGET_NOTE = "This target type can't be edited here.";
-const FALLBACK_TIMEZONE = "UTC";
 
 // Browsers list only canonical names (Asia/Saigon): add the current value so the select isn't empty
 const timezones = (current?: string) => {
@@ -77,43 +65,6 @@ const FLEXIBLE_ITEMS = [
 
 const RATE_UNIT_OPTIONS = RATE_UNITS.map((unit) => ({ value: unit }));
 
-function initialValues(group: string, existing?: Schedule): ScheduleFormValues {
-  const timing = parseExpression(existing?.ScheduleExpression ?? "");
-  const target = existing?.Target;
-  const ecs = target?.EcsParameters;
-  const taskDefinition = ecs?.TaskDefinitionArn
-    ? taskDefinitionRefOf(ecs.TaskDefinitionArn)
-    : undefined;
-
-  return {
-    name: existing?.Name ?? "",
-    group,
-    description: existing?.Description ?? "",
-    kind: existing ? timing.kind : "rate",
-    atTime: timing.atTime,
-    rateValue: timing.rateValue,
-    rateUnit: timing.rateUnit,
-    cron: timing.cron,
-    timezone: existing?.ScheduleExpressionTimezone ?? browserTimezone(),
-    deleteAfter: existing ? existing.ActionAfterCompletion === AFTER_COMPLETION.delete : true,
-    flexMode: existing?.FlexibleTimeWindow?.Mode ?? FLEXIBLE_MODES.off,
-    flexMinutes: String(
-      existing?.FlexibleTimeWindow?.MaximumWindowInMinutes ?? DEFAULT_FLEXIBLE_MINUTES,
-    ),
-    targetKind: existing ? (editableTargetKind(target) ?? "other") : "lambda",
-    targetArn: target?.Arn ?? "",
-    groupId: target?.SqsParameters?.MessageGroupId ?? "",
-    source: target?.EventBridgeParameters?.Source ?? "",
-    detailType: target?.EventBridgeParameters?.DetailType ?? "",
-    input: target?.Input ?? "",
-    enabled: existing ? existing.State === SCHEDULE_STATES.enabled : true,
-    taskFamily: taskDefinition?.family ?? "",
-    taskRevision: taskDefinition ? String(taskDefinition.revision) : "",
-    subnets: ecs?.NetworkConfiguration?.awsvpcConfiguration?.Subnets ?? [],
-    securityGroups: ecs?.NetworkConfiguration?.awsvpcConfiguration?.SecurityGroups ?? [],
-  };
-}
-
 interface FormProps {
   group: string;
   existing?: Schedule;
@@ -126,7 +77,10 @@ function ScheduleFormView({ group, existing }: FormProps) {
   const save = useSaveSchedule(Boolean(existing));
   const { region } = useLoadedConfig();
 
-  const form = useZodForm(scheduleSchema(fifoArns), initialValues(group, existing));
+  const form = useZodForm(
+    scheduleSchema(fifoArns),
+    scheduleFormValues(group, existing, browserTimezone()),
+  );
 
   const [kind, flexMode, targetKind, targetArn] = useWatch({
     control: form.control,
@@ -146,44 +100,7 @@ function ScheduleFormView({ group, existing }: FormProps) {
     : eventbridgeRoutes.schedules(group);
 
   const submit = form.handleSubmit((values) => {
-    const changes = {
-      Description: values.description || undefined,
-      ScheduleExpression: buildExpression(values),
-      ScheduleExpressionTimezone:
-        values.kind === "rate" ? existing?.ScheduleExpressionTimezone : values.timezone,
-      FlexibleTimeWindow:
-        values.flexMode === FLEXIBLE_MODES.flexible
-          ? { Mode: FLEXIBLE_MODES.flexible, MaximumWindowInMinutes: Number(values.flexMinutes) }
-          : { Mode: FLEXIBLE_MODES.off },
-      Target:
-        values.targetKind === "other" && existing?.Target
-          ? existing.Target
-          : buildTarget(
-              {
-                arn: values.targetArn,
-                input: values.input,
-                messageGroupId: fifoArns.has(values.targetArn) ? values.groupId : undefined,
-                eventBus:
-                  values.targetKind === "eventbus"
-                    ? { source: values.source, detailType: values.detailType }
-                    : undefined,
-                ecs: values.targetKind === "ecs" ? ecsTargetOf(values, region) : undefined,
-              },
-              existing?.Target,
-            ),
-      State: values.enabled ? SCHEDULE_STATES.enabled : SCHEDULE_STATES.disabled,
-      ActionAfterCompletion:
-        values.kind === "at"
-          ? values.deleteAfter
-            ? AFTER_COMPLETION.delete
-            : AFTER_COMPLETION.keep
-          : undefined,
-    };
-
-    // Edit: merge with GetSchedule to keep StartDate, EndDate, KmsKeyArn…
-    const input = existing
-      ? toUpdateInput(existing, changes)
-      : { Name: values.name, GroupName: values.group, ...changes };
+    const input = toSaveScheduleInput(values, existing, { fifoArns, region });
 
     save.mutate(
       input,

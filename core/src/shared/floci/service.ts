@@ -15,10 +15,10 @@ type FlociInfo = FlociManifest & FlociHealth;
 
 export function createFlociService(baseUrl: string) {
   return {
-    getInfo: async (): Promise<FlociInfo> => {
+    getInfo: async (init?: { signal?: AbortSignal }): Promise<FlociInfo> => {
       const [manifest, health] = await Promise.all([
-        fetchJson<FlociManifest>(flociUrl(baseUrl, FLOCI_ENDPOINTS.info)),
-        fetchJson<FlociHealth>(flociUrl(baseUrl, FLOCI_ENDPOINTS.health)),
+        fetchJson<FlociManifest>(flociUrl(baseUrl, FLOCI_ENDPOINTS.info), init),
+        fetchJson<FlociHealth>(flociUrl(baseUrl, FLOCI_ENDPOINTS.health), init),
       ]);
 
       return { ...manifest, services: health.services };

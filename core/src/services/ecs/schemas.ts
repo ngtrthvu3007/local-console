@@ -81,3 +81,17 @@ export const serviceSchema = z.object({
 export type ServiceValues = z.output<typeof serviceSchema>;
 
 export const updateServiceSchema = z.object({ desiredCount, family, revision });
+export type UpdateServiceValues = z.output<typeof updateServiceSchema>;
+
+export const RUN_TASK_DEFAULTS = {
+  count: String(TASK_COUNT.default),
+  subnets: [],
+  securityGroups: [],
+  overrides: [],
+} satisfies Partial<RunTaskForm>;
+
+export const CREATE_SERVICE_DEFAULTS = {
+  desiredCount: String(DESIRED_COUNT.default),
+  subnets: [],
+  securityGroups: [],
+} satisfies Partial<z.input<typeof serviceSchema>>;

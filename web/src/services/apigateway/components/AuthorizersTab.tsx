@@ -13,6 +13,7 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { cognitoRoutes } from "@localconsole/core/cognito";
+import { usedByText } from "@localconsole/core/shared";
 import {
   AUTHORIZER_TYPES,
   INTEGRATION_TYPES,
@@ -25,7 +26,7 @@ import {
   type ApiType,
   type ApiVersion,
 } from "@localconsole/core/apigateway";
-import { useAuthorizers, useDeleteAuthorizer } from "../hooks/useApiDetail.ts";
+import { useAuthorizerUsers, useAuthorizers, useDeleteAuthorizer } from "../hooks/useApiDetail.ts";
 import { AuthorizerModal } from "./AuthorizerModal.tsx";
 import { IntegrationValue } from "./IntegrationValue.tsx";
 
@@ -45,6 +46,8 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   // selectedItems keeps the stale row after a refetch (e.g. a rename); read the fresh one
   const current = authorizers.data?.find((row) => row.id === selected[0]?.id);
+  const users = useAuthorizerUsers(version, apiId);
+  const deleteReason = current && usedByText(users.data?.[current.id] ?? []);
   const close = () => setDialog(null);
   const { flociPublicUrl, flociInternalUrl } = useLoadedConfig();
 
@@ -121,7 +124,11 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
                 <Button disabled={!current} onClick={() => setDialog("edit")}>
                   Edit
                 </Button>
-                <Button disabled={!current} onClick={() => setDialog("delete")}>
+                <Button
+                  disabled={!current || Boolean(deleteReason)}
+                  disabledReason={deleteReason}
+                  onClick={() => setDialog("delete")}
+                >
                   Delete
                 </Button>
                 <Button onClick={() => setDialog("create")}>Create authorizer</Button>
@@ -150,9 +157,7 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
           loading={deleteAuthorizer.isPending}
           onConfirm={() => confirmDelete(current)}
           onDismiss={close}
-        >
-          Methods and routes using it must be changed first.
-        </ConfirmModal>
+        />
       )}
     </>
   );

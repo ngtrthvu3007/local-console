@@ -7,6 +7,8 @@ description: "Local Amazon SNS console for Floci. Create topics, wire them to qu
 
 Create topics, wire them to queues, functions and HTTP endpoints, and publish test messages. Any text messages your app sends land in a local SMS inbox.
 
+![Subscriptions of an SNS topic](/images/sns.png)
+
 ## Features
 
 ### Topics
@@ -59,6 +61,12 @@ Create topics, wire them to queues, functions and HTTP endpoints, and publish te
 - [AWS KMS](./kms): topic encryption with a key you choose.
 - [AWS CloudFormation](./cloudformation): topics made by a stack link to it.
 
+## MCP tools
+
+<!--@include: ../guide/mcp.md#sns-->
+
+Not on by default: add `sns` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci never delivers email and SMS subscriptions (they stay pending), so the console offers only SQS, Lambda and HTTP(S) subscriptions.
@@ -67,4 +75,4 @@ Create topics, wire them to queues, functions and HTTP endpoints, and publish te
 - Floci calls HTTP(S) endpoints from its container, where `localhost` is Floci itself. To reach an app on your machine, use `host.docker.internal`.
 - Floci accepts standard topic → FIFO queue and FIFO topic → Lambda or HTTP(S) subscriptions, which AWS rejects, so the console blocks them.
 - Floci stores the KMS key of a topic but ignores its state, so a disabled key keeps working.
-- The **Other senders** list scans every bucket, function and SES configuration set when the page opens, so it gets slow once you have hundreds of them.
+- **Other senders** checks every bucket, function and SES configuration set each time you open the **Details** tab, so it gets slow once you have hundreds of them.

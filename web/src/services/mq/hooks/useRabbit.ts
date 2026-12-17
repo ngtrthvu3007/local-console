@@ -13,12 +13,12 @@ import {
 import { QUEUE_REFRESH_INTERVAL_MS } from "@localconsole/core/mq";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { regionHeader } from "@shared/hooks/useRegion.ts";
-import { RABBIT_API_PATH } from "../constants.ts";
+import { ROUTES } from "@server/constants.ts";
 
 const rabbitQueryKey = (broker: string) => ["mq", "rabbit", broker];
 
 const rabbitUrl = (broker: string, path: string) =>
-  `${RABBIT_API_PATH}/${encodeURIComponent(broker)}/${path}`;
+  `${ROUTES.rabbitmq}/${encodeURIComponent(broker)}/${path}`;
 
 const segment = encodeURIComponent;
 

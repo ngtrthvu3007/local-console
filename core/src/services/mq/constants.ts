@@ -23,3 +23,15 @@ export const RESERVED_USERNAME = "guest";
 export const PASSWORD_LENGTH = { min: 12, max: 250 };
 export const PASSWORD_MIN_UNIQUE_CHARACTERS = 4;
 export const PASSWORD_FORBIDDEN_CHARACTERS = [",", ":", "="];
+
+export const RESERVED_QUEUE_PREFIX = "amq.";
+
+/** Floci doesn't report the broker's port on the host, and it isn't always the first one. */
+export const HOST_PORT_HINT =
+  "From your machine: localhost, on a port in 5672–5699 (management 15672–15699). Run docker ps to see each broker's port.";
+export const COMPOSE_NOTE = "For apps in the same docker compose as Floci.";
+export const PASSWORD_NOTE =
+  "AWS doesn't return the password later. Keep it for your app's settings.";
+export const REBOOT_NOTE =
+  "Floci reports success but doesn't restart the broker, so apps stay connected.";
+export const DELETE_BROKERS_NOTE = "Every queue and message in these brokers is deleted.";

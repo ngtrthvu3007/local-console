@@ -1,5 +1,7 @@
 import type { AttributeValue, QueryCommandInput, ScanCommandInput } from "@aws-sdk/client-dynamodb";
+import type { z } from "zod";
 import {
+  SEARCH_MODES,
   VALUELESS_FILTER_OPERATORS,
   type FilterOperator,
   type FilterValueType,
@@ -8,6 +10,7 @@ import {
   type SortKeyOperator,
 } from "./constants.ts";
 import type { IndexKeys } from "./keys.ts";
+import type { ItemSearchForm, itemSearchSchema } from "./schemas.ts";
 
 // Always use #name / :value placeholders so names that are DynamoDB reserved words (status, name…) work
 
@@ -33,6 +36,20 @@ export interface ItemSearch {
   filters: FilterCondition[];
   descending: boolean;
 }
+
+export const EMPTY_SEARCH: ItemSearchForm = {
+  mode: SEARCH_MODES.scan,
+  indexName: "",
+  partitionKeyValue: "",
+  sortKey: { operator: "=", value: "", secondValue: "" },
+  filters: [],
+  descending: false,
+};
+
+export const toItemSearch = (form: z.output<ReturnType<typeof itemSearchSchema>>): ItemSearch => ({
+  ...form,
+  indexName: form.indexName || undefined,
+});
 
 const VALUE_BUILDERS: Record<KeyType | FilterValueType, (text: string) => AttributeValue> = {
   S: (text) => ({ S: text }),

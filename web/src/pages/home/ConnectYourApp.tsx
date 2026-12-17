@@ -83,7 +83,7 @@ export function ConnectYourApp() {
   const header = (
     <Header
       variant='h2'
-      description="Paste these into your app's environment. S3 clients also need forcePathStyle: true."
+      description="Paste these into your app's environment. S3 clients should also set forcePathStyle: true."
     >
       Connect your app
     </Header>

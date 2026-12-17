@@ -5,16 +5,24 @@ import { z } from "zod";
 export const REDIS_KEY_TYPES = ["string", "hash", "list", "set", "zset"] as const;
 export type RedisKeyType = (typeof REDIS_KEY_TYPES)[number];
 
+export const ALL_KEYS_PATTERN = "*";
+export const START_CURSOR = "0";
+const DELETE_KEYS_MAX = 1000;
+
 export const REDIS_ERROR_CODES = {
   clusterNotFound: "ClusterNotFound",
   clusterNotReady: "ClusterNotReady",
   unsupportedCluster: "UnsupportedCluster",
   keyNotFound: "KeyNotFound",
+  memberNotFound: "MemberNotFound",
   alreadyExists: "AlreadyExists",
   wrongType: "WrongType",
   redisError: "RedisError",
   redisUnavailable: "RedisUnavailable",
 } as const;
+
+/** Bytes that aren't UTF-8 read as U+FFFD: the text looks right, but writing it back destroys the value. */
+export const isBinaryText = (text: string) => text.includes("\uFFFD");
 
 export interface KeySummary {
   name: string;
@@ -25,6 +33,7 @@ export interface KeySummary {
 export interface KeyPage {
   keys: KeySummary[];
   cursor: string | null; // null = whole DB scanned
+  binaryNames?: number; // keys left out because their name isn't text
 }
 
 interface HashEntry {
@@ -51,12 +60,28 @@ export type KeyValue =
   | (KeySummary & { kind: "zset"; length: number; items: ScoredMember[]; cursor: string | null })
   | (KeySummary & { kind: "unsupported" });
 
-const nameSchema = z.string().min(1);
+export const nameSchema = z.string().min(1);
 const textSchema = z.string(); // Redis values may be empty
-const scoreSchema = z.number().finite();
+/** Redis returns a score as text, so take it back as text too. */
+const scoreSchema = z
+  .union([z.number(), z.string().trim().min(1).transform(Number)])
+  .pipe(z.number().finite());
 const ttlSecondsSchema = z.number().int().positive();
 const membersSchema = z.array(textSchema).min(1);
 const indexSchema = z.number().int().nonnegative();
+
+const CURSOR_PATTERN = /^\d+$/;
+export const cursorSchema = z.string().regex(CURSOR_PATTERN).default(START_CURSOR);
+
+export const keysQuerySchema = z.object({
+  pattern: z.string().min(1).default(ALL_KEYS_PATTERN),
+  type: z.enum(REDIS_KEY_TYPES).optional(),
+  cursor: cursorSchema,
+});
+
+export const deleteKeysSchema = z.object({
+  names: z.array(nameSchema).min(1).max(DELETE_KEYS_MAX),
+});
 
 export const createKeyInputSchema = z
   .object({
@@ -79,18 +104,26 @@ export const createKeyInputSchema = z
 export type CreateKeyInput = z.infer<typeof createKeyInputSchema>;
 
 export const keyUpdateSchema = z.discriminatedUnion("operation", [
-  z.object({ operation: z.literal("setString"), value: textSchema }),
-  z.object({ operation: z.literal("addField"), field: textSchema, value: textSchema }),
-  z.object({ operation: z.literal("setField"), field: textSchema, value: textSchema }),
-  z.object({ operation: z.literal("deleteFields"), fields: membersSchema }),
-  z.object({ operation: z.literal("push"), value: textSchema, end: z.enum(["head", "tail"]) }),
-  z.object({ operation: z.literal("setIndex"), index: indexSchema, value: textSchema }),
-  z.object({ operation: z.literal("deleteIndexes"), indexes: z.array(indexSchema).min(1) }),
-  z.object({ operation: z.literal("addMembers"), members: membersSchema }),
-  z.object({ operation: z.literal("deleteMembers"), members: membersSchema }),
-  z.object({ operation: z.literal("addScoredMember"), member: textSchema, score: scoreSchema }),
-  z.object({ operation: z.literal("setScore"), member: textSchema, score: scoreSchema }),
-  z.object({ operation: z.literal("deleteScoredMembers"), members: membersSchema }),
+  z.strictObject({ operation: z.literal("setString"), value: textSchema }),
+  z.strictObject({ operation: z.literal("addField"), field: textSchema, value: textSchema }),
+  z.strictObject({ operation: z.literal("setField"), field: textSchema, value: textSchema }),
+  z.strictObject({ operation: z.literal("deleteFields"), fields: membersSchema }),
+  z.strictObject({
+    operation: z.literal("push"),
+    value: textSchema,
+    end: z.enum(["head", "tail"]),
+  }),
+  z.strictObject({ operation: z.literal("setIndex"), index: indexSchema, value: textSchema }),
+  z.strictObject({ operation: z.literal("deleteIndexes"), indexes: z.array(indexSchema).min(1) }),
+  z.strictObject({ operation: z.literal("addMembers"), members: membersSchema }),
+  z.strictObject({ operation: z.literal("deleteMembers"), members: membersSchema }),
+  z.strictObject({
+    operation: z.literal("addScoredMember"),
+    member: textSchema,
+    score: scoreSchema,
+  }),
+  z.strictObject({ operation: z.literal("setScore"), member: textSchema, score: scoreSchema }),
+  z.strictObject({ operation: z.literal("deleteScoredMembers"), members: membersSchema }),
 ]);
 
 export type KeyUpdate = z.infer<typeof keyUpdateSchema>;

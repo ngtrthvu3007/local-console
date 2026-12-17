@@ -6,22 +6,21 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDateMs } from "@localconsole/core/shared";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import {
-  NESTED_STACK_TYPE,
-  stackNameOfArn,
   isFailed,
   needsTls,
   cloudformationRoutes,
+  TLS_HINT,
+  childStackOf,
 } from "@localconsole/core/cloudformation";
-import { TLS_HINT } from "../constants.ts";
 import { useStackEvents } from "../hooks/useStacks.ts";
 import { StackStatus } from "./StackStatus.tsx";
 
@@ -47,12 +46,8 @@ export function EventsTab({ stack, running }: { stack: string; running: boolean 
     });
 
   const logicalId = (event: StackEvent) => {
-    const child =
-      event.ResourceType === NESTED_STACK_TYPE && event.PhysicalResourceId
-        ? stackNameOfArn(event.PhysicalResourceId)
-        : undefined;
-    // The stack's own events also carry the nested stack type
-    if (!child || child === stack) return event.LogicalResourceId;
+    const child = childStackOf(event, stack);
+    if (!child) return event.LogicalResourceId;
     // The root cause lives in the nested stack's events
     return (
       <Link href={cloudformationRoutes.stack(child)} onFollow={follow}>
@@ -107,12 +102,7 @@ export function EventsTab({ stack, running }: { stack: string; running: boolean 
         header={header}
         filter={
           <SpaceBetween size='s' direction={compact ? "vertical" : "horizontal"}>
-            <TextFilter
-              {...filterProps}
-              filteringPlaceholder='Find events'
-              filteringAriaLabel='Find events'
-              countText={`${filteredItemsCount ?? 0} matches`}
-            />
+            <ListFilter {...filterProps} label='Find events' count={filteredItemsCount} />
             <Toggle
               checked={failuresOnly}
               onChange={({ detail }) => setFailuresOnly(detail.checked)}

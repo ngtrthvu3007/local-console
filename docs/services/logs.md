@@ -7,6 +7,8 @@ description: "Local CloudWatch Logs console for Floci. Read and search the logs 
 
 Read and search the logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon MQ and your own apps write to Floci. You can also forward matching events to a Lambda function or a Kinesis stream.
 
+![Log events of a Lambda function with errors marked](/images/logs.png)
+
 ## Features
 
 ### Log groups
@@ -58,6 +60,12 @@ Read and search the logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon 
 - [Amazon MQ](./mq): broker logs.
 - [Amazon Kinesis Data Streams](./kinesis): subscription filters that write to a stream.
 - [AWS CloudFormation](./cloudformation): **Stack: X** link for log groups a stack created.
+
+## MCP tools
+
+<!--@include: ../guide/mcp.md#logs-->
+
+See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

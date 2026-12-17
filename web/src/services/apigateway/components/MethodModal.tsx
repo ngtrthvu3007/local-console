@@ -11,18 +11,17 @@ import {
   AUTH_IAM,
   AUTH_NONE,
   DEFAULT_METHOD,
+  HTTP_PROXY_URL_HINT,
   LOCKED_INTEGRATION,
-  MISSING_AUTHORIZER,
+  METHOD_FORM_DEFAULTS,
   METHOD_ORDER,
-  authorizationOf,
   authorizerTypeLabel,
-  integrationFormOf,
+  methodFormOf,
   methodSchema,
   type AuthorizerRow,
   type MethodForm,
 } from "@localconsole/core/apigateway";
 import { useAuthorizers, useSaveMethod } from "../hooks/useApiDetail.ts";
-import { grantIfChanged } from "../grants.ts";
 import { LambdaFunctionFields } from "./LambdaFunctionFields.tsx";
 
 export const INTEGRATION_ITEMS = [
@@ -39,28 +38,11 @@ export const authorizationOptions = (authorizers: readonly AuthorizerRow[] = [])
   })),
 ];
 
-export function authorizationValue(authorizerId?: string, authorizationType?: string) {
-  if (authorizerId) return authorizerId;
-  return authorizationType || AUTH_NONE;
-}
-
 function initialValues(method: Method | undefined, available: readonly string[]): MethodForm {
-  if (!method) {
-    return {
-      httpMethod: available.includes(DEFAULT_METHOD) ? DEFAULT_METHOD : (available[0] ?? ""),
-      integration: "lambda",
-      functionArn: "",
-      grant: true,
-      url: "",
-      authorization: AUTH_NONE,
-    };
-  }
-  const { type, uri } = method.methodIntegration ?? {};
+  if (method) return methodFormOf(method);
   return {
-    httpMethod: method.httpMethod ?? "",
-    ...integrationFormOf(type, uri, true),
-    grant: true,
-    authorization: authorizationValue(method.authorizerId, method.authorizationType),
+    ...METHOD_FORM_DEFAULTS,
+    httpMethod: available.includes(DEFAULT_METHOD) ? DEFAULT_METHOD : (available[0] ?? ""),
   };
 }
 
@@ -82,27 +64,17 @@ export function MethodModal({ apiId, resource, existingMethods, method, onDismis
   const form = useZodForm(methodSchema, initial);
   const integration = useWatch({ control: form.control, name: "integration" });
 
-  const submit = form.handleSubmit((values) => {
-    const authorization = authorizationOf(values.authorization, authorizers.data ?? []);
-    if (!authorization) {
-      form.setError("authorization", { message: MISSING_AUTHORIZER });
-      return;
-    }
+  const submit = form.handleSubmit((values) =>
     saveMethod.mutate(
-      {
-        resource,
-        values: grantIfChanged(values, initial.functionArn),
-        authorization,
-        isNew: !method,
-      },
+      { resource, values, existing: method },
       notifyBulkOutcome({
         success: () =>
           `${method ? "Saved" : "Created"} method ${values.httpMethod} ${resource.path}`,
         errorHeader: `Couldn't save method ${values.httpMethod} ${resource.path}`,
         then: onDismiss,
       }),
-    );
-  });
+    ),
+  );
 
   return (
     <FormModal
@@ -144,7 +116,7 @@ export function MethodModal({ apiId, resource, existingMethods, method, onDismis
               control={form.control}
               name='url'
               label='URL'
-              constraintText='HTTP proxy. Use {name} for path variables of this resource.'
+              constraintText={HTTP_PROXY_URL_HINT}
               placeholder='https://example.com/{proxy}'
             />
           )}

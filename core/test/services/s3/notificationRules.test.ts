@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { FilterRuleName, NotificationConfiguration } from "@aws-sdk/client-s3";
 import {
+  notificationRuleId,
   overlappingRule,
   toNotificationConfiguration,
   toNotificationRules,
+  withRuleId,
   type NotificationRule,
 } from "#services/s3/notificationRules.ts";
 
@@ -18,7 +20,6 @@ describe("toNotificationRules", () => {
   });
 
   it("merges the three S3 lists into one list", () => {
-    // S3 returns capitalized filter names ("Prefix"), the console writes lowercase: both must be read
     const configuration: NotificationConfiguration = {
       LambdaFunctionConfigurations: [
         {
@@ -168,5 +169,26 @@ describe("overlappingRule", () => {
     ).toBeUndefined();
     expect(add({ events: ["s3:ObjectCreated:*"], prefix: "videos/" })).toBeUndefined();
     expect(add({ events: ["s3:ObjectRemoved:*"], prefix: "images/" })).toBeUndefined();
+  });
+});
+
+describe("notificationRuleId", () => {
+  const unnamed: NotificationRule = {
+    id: "",
+    destination: "sqs",
+    arn: QUEUE_ARN,
+    events: ["s3:ObjectCreated:*"],
+  };
+
+  it("uses the name, else the ARN", () => {
+    expect(notificationRuleId({ ...unnamed, id: "on-upload" })).toBe("on-upload");
+    expect(notificationRuleId(unnamed)).toBe(QUEUE_ARN);
+  });
+
+  it("withRuleId keeps a name and gives an unnamed rule a unique one", () => {
+    expect(withRuleId({ ...unnamed, id: "on-upload" }).id).toBe("on-upload");
+    const first = withRuleId(unnamed);
+    expect(first).toMatchObject({ ...unnamed, id: expect.stringMatching(/.+/) });
+    expect(withRuleId(unnamed).id).not.toBe(first.id);
   });
 });

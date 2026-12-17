@@ -5,12 +5,12 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import TextFilter from "@cloudscape-design/components/text-filter";
 import type { Bucket } from "@aws-sdk/client-s3";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
@@ -18,7 +18,6 @@ import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteBucketModal, EmptyBucketModal } from "../components/BucketModals.tsx";
-import { BUCKET_LIST_PAGE_SIZE } from "@localconsole/core/s3";
 import { useBuckets } from "../hooks/useBuckets.ts";
 import { s3Routes } from "@localconsole/core/s3";
 import { s3BaseCrumbs } from "../routes.ts";
@@ -55,10 +54,8 @@ export function BucketList() {
     useCollectionParams<Bucket>(buckets.data ?? [], {
       filtering: {
         empty: emptyState,
-        noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: BUCKET_NAME_FIELD } } },
-      pagination: { pageSize: BUCKET_LIST_PAGE_SIZE },
       selection: { trackBy: BUCKET_NAME_FIELD },
     });
 
@@ -121,12 +118,7 @@ export function BucketList() {
   );
 
   const filter = (
-    <TextFilter
-      {...filterProps}
-      filteringPlaceholder='Find buckets by name'
-      filteringAriaLabel='Find buckets by name'
-      countText={`${filteredItemsCount ?? 0} matches`}
-    />
+    <ListFilter {...filterProps} label='Find buckets by name' count={filteredItemsCount} />
   );
 
   return (

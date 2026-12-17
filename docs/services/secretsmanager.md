@@ -7,6 +7,8 @@ description: "Local AWS Secrets Manager console for Floci. Store the credentials
 
 Store the credentials and settings your app reads at run time. You can also try out secret rotation with a Lambda function, all inside Floci.
 
+![Key/value pairs of a secret](/images/secretsmanager.png)
+
 ## Features
 
 ### Secrets
@@ -51,7 +53,13 @@ Store the credentials and settings your app reads at run time. You can also try 
 - [Amazon ECS](./ecs): container secrets link to their secret page.
 - [AWS CloudFormation](./cloudformation): secrets created by a stack link to it.
 
+## MCP tools
+
+<!--@include: ../guide/mcp.md#secretsmanager-->
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - Floci runs rotation in the background and returns at once, so a failing rotation function doesn't report an error to the console. Refresh to see the new value. If it doesn't change, check the function's logs.
-- Floci stores the KMS key of a secret but ignores its state, so a disabled key keeps working.
+- Floci checks the KMS key only when you create a secret or change its key, so a key disabled later keeps working.

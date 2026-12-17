@@ -18,9 +18,10 @@ import {
   STATUS,
   CLUSTER_TABS,
   TASK_TABS,
+  TASKS_NOT_KEPT,
   ecsRoutes,
 } from "@localconsole/core/ecs";
-import { TASKS_NOT_KEPT, TASK_STATUS_STYLES } from "../constants.ts";
+import { TASK_STATUS_STYLES } from "../constants.ts";
 import { ClusterLink } from "../components/ClusterLink.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { StopTasksModal } from "../components/StopTasksModal.tsx";

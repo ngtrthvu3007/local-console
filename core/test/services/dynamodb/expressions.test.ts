@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSearchInput,
+  EMPTY_SEARCH,
+  toItemSearch,
   type FilterCondition,
   type ItemSearch,
 } from "#services/dynamodb/expressions.ts";
@@ -217,5 +219,15 @@ describe("buildSearchInput: query", () => {
     const input = buildSearchInput("orders", query({ filters: [filter({ value: "DONE" })] }), keys);
     expect(input.FilterExpression).toBe("#filter0 = :filter0");
     expect(input.ExpressionAttributeNames).toEqual({ "#filter0": "status", "#key0": "pk" });
+  });
+});
+
+describe("toItemSearch", () => {
+  it("searches the table when no index is chosen", () => {
+    expect(toItemSearch({ ...EMPTY_SEARCH, indexName: "" }).indexName).toBeUndefined();
+  });
+
+  it("keeps the chosen index", () => {
+    expect(toItemSearch({ ...EMPTY_SEARCH, indexName: "byStatus" }).indexName).toBe("byStatus");
   });
 });

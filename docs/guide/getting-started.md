@@ -1,19 +1,14 @@
 ---
-description: "Local Console runs as a Docker container next to Floci. Your app keeps talking to Floci with the regular AWS SDK, and you open the console in your browser to see and change what's inside."
+description: "Local Console sits next to Floci in Docker. Your app talks to Floci as usual. Open the console in your browser to see what's in there, and change it if you need to."
 ---
 
 # Getting started
 
-Local Console runs as a Docker container next to [Floci](https://github.com/floci-io/floci). Your app keeps talking to Floci with the regular AWS SDK, and you open the console in your browser to see and change what's inside.
+Local Console sits next to [Floci](https://github.com/floci-io/floci) in Docker. Your app talks to Floci as usual. Open the console in your browser to see what's in there, and change it if you need to.
 
-```text
-your app ───── AWS SDK ─────► Floci :4566
-                                  ▲
-                                  │
-browser / MCP client ──► Local Console :3701
-```
+![Your app calls Floci on port 4566 with the AWS SDK. Your browser and MCP clients open Local Console on port 3701, which calls the same Floci.](/images/architecture.svg){.diagram}
 
-Everything the console shows comes from Floci, so your app and the console always see the same data.
+The console keeps no data of its own. What you see is what your app sees.
 
 ## See it in action
 
@@ -24,7 +19,7 @@ Everything the console shows comes from Floci, so your app and the console alway
 - [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
 - Floci **2.6.0** or newer (tested with 2.6.0).
 
-The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. `latest` is fine to start with. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.1`) so everyone runs the same console.
+The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. Just trying it out? Use `latest`. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.2`) so everyone runs the same console.
 
 ## Run with Docker Compose
 
@@ -81,7 +76,7 @@ Curious why each Floci setting is there? See [Configuration › Floci settings](
 
 ## Run with `docker run`
 
-Prefer plain Docker? Here's the same setup without Compose. Both containers share a network, and Floci gets the `localhost.floci.io` alias so the URLs it returns also work inside that network:
+Not using Compose? This gives you the same setup. Both containers share a network, and the `localhost.floci.io` alias makes the URLs Floci returns work inside it too:
 
 ```bash
 docker network create local-aws
@@ -103,14 +98,14 @@ docker run -d --name local-console --network local-aws \
 
 ## Run as Floci's web console
 
-Already running Floci your own way? Local Console follows the [Floci console contract](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md) and is listed as a [known console](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md#known-consoles) in Floci's docs, so Floci can start it for you in place of its built-in UI. All it takes is one variable on Floci; the rest of your setup stays as it is:
+Already running Floci your own way? Local Console follows the [Floci console contract](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md) and is listed as a [known console](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md#known-consoles) in Floci's docs, so Floci can start it for you instead of its built-in UI. Set one variable on Floci and leave the rest as it is:
 
 ```yaml
 environment:
   FLOCI_SERVICES_UI_IMAGE: ghcr.io/ngtrthvu3007/local-console:latest
 ```
 
-Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on port `4500` and sends you there. Ports, region and data volume come from your Floci settings, so services that need extra ports (ElastiCache, RDS, Amazon MQ) only work if your Floci publishes those ports.
+Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on port `4500` and sends you there. Ports, region and data volume come from your Floci settings, so ElastiCache and RDS only work from your machine if your Floci publishes their ports.
 
 ## Open the console
 
@@ -121,17 +116,17 @@ Open **<http://localhost:3701>**. On Console Home you'll find:
 - **Connect your AI agent**: the [MCP](./mcp) settings for common clients.
 - Your recently visited services. Press `/` anywhere to search for a service.
 
-If Floci isn't running yet, every page shows the command to start it, and the page comes back on its own as soon as Floci is up.
+Floci not running yet? Every page shows the command to start it, then loads by itself once Floci is up.
 
 ::: warning Open it through localhost
-The API (`/api`), the AWS proxy (`/aws`) and the MCP server (`/mcp`) only answer requests addressed to `localhost`, `127.0.0.1` or `[::1]`. Any other hostname gets a `403`, so always open the console through one of these.
+The API (`/api`), the AWS proxy (`/aws`) and the MCP server (`/mcp`) only answer on `localhost`, `127.0.0.1` or `[::1]`. Open the console any other way and you get a `403`.
 :::
 
 ## Region
 
-The console starts in the region set with `AWS_REGION` (default `ap-southeast-1`). Set it to the region your app uses, otherwise you won't see your app's resources.
+The console starts in the region set with `AWS_REGION` (default `ap-southeast-1`). Use the same region as your app, or your app's resources won't show up.
 
-Want to look at another region? Pick it from the region menu in the header. This browser remembers your choice, a banner reminds you while it differs from `AWS_REGION`, and **Reset to AWS_REGION** takes you back. The MCP server always uses `AWS_REGION`. To change `AWS_REGION` itself:
+Want to look at another region? Pick it from the region menu in the header. Your browser remembers it, and a banner reminds you that you're not in `AWS_REGION`. **Reset to AWS_REGION** takes you back. The MCP server always uses `AWS_REGION`. To change `AWS_REGION` itself:
 
 ```bash
 AWS_REGION=us-east-1 docker compose up -d
@@ -151,14 +146,14 @@ AWS_REGION=ap-southeast-1
 AWS_DEFAULT_REGION=ap-southeast-1        # read by Python (boto3)
 ```
 
-- **S3** clients also need path-style addressing (`forcePathStyle: true` in the JavaScript SDK).
+- **S3** clients should use path-style addressing (`forcePathStyle: true` in the JavaScript SDK). Without it, apps in other containers can't reach your buckets.
 - **Resource pages** have a **Connect** card with Node.js (AWS SDK v3) and Python (boto3) code to copy, with the resource's name, URL or ARN already filled in.
 - **RDS**: from your machine (DBeaver, `psql`, your app), connect to `localhost:<port>`. From Lambda or apps in the same compose, use the endpoint Floci returns. The database page shows both.
 - **SNS → HTTP endpoint on your machine**: subscribe `http://host.docker.internal:<port>/...`, because inside Floci `localhost` means Floci itself. Then confirm the subscription with the `SubscribeURL` from the first message.
 
 ## Offline use
 
-URLs Floci returns (SQS queue URLs, Redis endpoints, CloudFront local URLs…) use `localhost.floci.io`, which public DNS resolves to `127.0.0.1`. If you're offline, or on a network that blocks such answers, add this line to your [hosts file](<https://en.wikipedia.org/wiki/Hosts_(file)>):
+Floci returns URLs with `localhost.floci.io` in them (SQS queue URLs, Redis endpoints, CloudFront local URLs…). Public DNS points that name at your own machine, `127.0.0.1`. Offline, or on a network that blocks this? Add this line to your [hosts file](<https://en.wikipedia.org/wiki/Hosts_(file)>):
 
 ```text
 127.0.0.1 localhost.floci.io
@@ -168,20 +163,20 @@ Wildcard names such as `<id>.cloudfront.localhost.floci.io` can't go in a hosts 
 
 ## First use of some services
 
-The first time you use some services, Floci pulls an extra image. That first call is slow and needs internet; later calls are fast:
+Some services need an extra image, and Floci pulls it the first time you use them. So the first call is slow and needs internet. After that it's fast:
 
-| First…                    | Pulls                                  |
-| ------------------------- | -------------------------------------- |
-| Lambda invoke             | the Lambda runtime image               |
-| ElastiCache cluster       | Valkey                                 |
-| Amazon MQ broker          | RabbitMQ                               |
-| RDS database of an engine | PostgreSQL or MySQL                    |
-| DocumentDB cluster        | MongoDB                                |
-| ECS task                  | the task's image from `public.ecr.aws` |
+| First…                    | Pulls                    |
+| ------------------------- | ------------------------ |
+| Lambda invoke             | the Lambda runtime image |
+| ElastiCache cluster       | Valkey                   |
+| Amazon MQ broker          | RabbitMQ                 |
+| RDS database of an engine | PostgreSQL or MySQL      |
+| DocumentDB cluster        | MongoDB                  |
+| ECS task                  | the task's image         |
 
 ## Data, reset and updates
 
 - Your data survives restarts, thanks to `FLOCI_STORAGE_MODE: hybrid`.
-- **Reset data** on Console Home wipes every service in every region. Redis, RabbitMQ and database containers keep running until you run `docker compose restart floci` (the reset dialog shows the command). The `floci-aws-ecr-registry` container, started by the first ECR repository (for example by `cdk bootstrap`), survives even that restart. Stop it by hand with `docker rm -f floci-aws-ecr-registry`.
-- To start completely from scratch, run `docker compose down -v`.
+- **Reset data** on Console Home wipes every service in every region. Redis, RabbitMQ and database containers keep running, so run `docker compose restart floci` afterwards (the reset dialog shows the command). Used ECR, for example through `cdk bootstrap`? Its `floci-aws-ecr-registry` container is still there after the restart. Remove it with `docker rm -f floci-aws-ecr-registry`.
+- To start from scratch, run `docker compose down -v`.
 - To update the console, run `docker compose pull console && docker compose up -d console`. You can see which version you're on in Console Home or `/api/health`.

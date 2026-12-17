@@ -8,7 +8,12 @@ import Spinner from "@cloudscape-design/components/spinner";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { resolverRows, STARTER_SCHEMA, SCHEMA_TIMEOUT } from "@localconsole/core/appsync";
+import {
+  resolverRows,
+  SCHEMA_SAVE_NOTE,
+  STARTER_SCHEMA,
+  SCHEMA_TIMEOUT,
+} from "@localconsole/core/appsync";
 import { useResolvers } from "../hooks/useResolvers.ts";
 import { useSaveSchema, useSchemaTypes } from "../hooks/useSchema.ts";
 import { ResolversTable } from "./ResolversTable.tsx";
@@ -31,14 +36,7 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
   const changed = draft !== undefined ? draft !== schema.data : schema.data === null;
 
   const resolvers = useResolvers(apiId, typeNames);
-  const rows = types
-    ? resolverRows(types, resolvers.data ?? [])
-    : (resolvers.data ?? []).map((resolver) => ({
-        typeName: resolver.typeName ?? "",
-        fieldName: resolver.fieldName ?? "",
-        resolver,
-        notInSchema: false,
-      }));
+  const rows = resolverRows(types, resolvers.data ?? []);
 
   const submit = () =>
     save.mutate(text, {
@@ -54,7 +52,7 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
   const header = (
     <Header
       variant='h2'
-      description='Saving takes a moment: Floci checks the schema first.'
+      description={SCHEMA_SAVE_NOTE}
       actions={
         <Button
           variant='primary'

@@ -21,8 +21,10 @@ import {
   editLockReason,
   isNoUpdatesError,
   cloudformationRoutes,
+  EDIT_TEMPLATE_NOTE,
+  NO_CHANGES_NOTICE,
 } from "@localconsole/core/cloudformation";
-import { EDIT_TEMPLATE_NOTE, NO_CHANGES_NOTICE, TEMPLATE_EDITOR_HEIGHT_PX } from "../constants.ts";
+import { TEMPLATE_EDITOR_HEIGHT_PX } from "../constants.ts";
 import {
   useDeployStack,
   useStack,

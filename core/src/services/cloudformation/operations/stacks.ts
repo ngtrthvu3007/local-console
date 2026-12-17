@@ -18,9 +18,11 @@ import {
   DELETE_COMPLETE_STATUS,
   DELETE_FAILED_STATUS,
   DELETE_WAIT_MAX_POLLS,
+  DEPLOY_WAIT_MAX_POLLS,
   STACK_POLL_INTERVAL_MS,
 } from "#services/cloudformation/constants.ts";
 import type { StackWithResources } from "#services/cloudformation/resourceIndex.ts";
+import { editLockReason, isRunning } from "#services/cloudformation/status.ts";
 
 export interface StackTemplateInput {
   name: string;
@@ -89,12 +91,26 @@ export async function listStacksWithResources(
         name,
         resources: resources.flatMap((resource) =>
           resource.PhysicalResourceId && resource.ResourceStatus !== DELETE_COMPLETE_STATUS
-            ? [{ type: resource.ResourceType ?? "", physicalId: resource.PhysicalResourceId }]
+            ? [
+                {
+                  type: resource.ResourceType ?? "",
+                  physicalId: resource.PhysicalResourceId,
+                  logicalId: resource.LogicalResourceId ?? "",
+                },
+              ]
             : [],
         ),
       };
     }),
   );
+}
+
+export async function editLock(cloudformation: CloudFormationClient, name: string) {
+  const [stack, resources] = await Promise.all([
+    getStack(cloudformation, name),
+    listResources(cloudformation, name),
+  ]);
+  return editLockReason(stack, resources);
 }
 
 export function deployStack(
@@ -106,6 +122,15 @@ export function deployStack(
   return editing
     ? cloudformation.send(new UpdateStackCommand(input))
     : cloudformation.send(new CreateStackCommand(input));
+}
+
+/** Create and Update return at once: a broken template only shows when the stack settles. */
+export async function waitForStack(cloudformation: CloudFormationClient, name: string) {
+  for (let poll = 1; ; poll++) {
+    const stack = await getStack(cloudformation, name);
+    if (!isRunning(stack.StackStatus) || poll === DEPLOY_WAIT_MAX_POLLS) return stack;
+    await sleep(STACK_POLL_INTERVAL_MS);
+  }
 }
 
 // Poll the list: DescribeStacks(name) returns 400 once the stack is gone (logs console.error)

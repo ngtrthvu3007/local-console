@@ -21,6 +21,7 @@ import { useFullWidth } from "@shared/hooks/useFullWidth.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useTablePreferences } from "@shared/hooks/useTablePreferences.ts";
 import {
+  EMPTY_SEARCH,
   ITEMS_PAGE_SIZE,
   RESULT_SEPARATOR,
   cellText,
@@ -34,6 +35,7 @@ import {
   resultSummary,
   searchSummary,
   type ItemSearchForm,
+  toItemSearch,
 } from "@localconsole/core/dynamodb";
 import {
   useDeleteItems,
@@ -45,7 +47,7 @@ import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { DeleteAllItemsModal } from "./DeleteAllItemsModal.tsx";
 import { ImportModal } from "./ImportModal.tsx";
 import { ItemEditorModal, type ItemEditorMode } from "./ItemEditorModal.tsx";
-import { EMPTY_SEARCH, SearchForm, toItemSearch } from "./SearchForm.tsx";
+import { SearchForm } from "./SearchForm.tsx";
 
 type ModalId = "edit" | "duplicate" | "create" | "delete" | "deleteAll" | "import";
 const COMPACT_PREVIEW_ATTRIBUTES = 3;

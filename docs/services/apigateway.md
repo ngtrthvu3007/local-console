@@ -7,6 +7,8 @@ description: "Local Amazon API Gateway console for Floci. Put REST, HTTP and Web
 
 Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP backends on Floci. You can call them from your machine or from containers in the compose.
 
+![REST API resource tree with a GET method and its Lambda integration](/images/apigateway.png)
+
 ## Features
 
 ### APIs
@@ -40,7 +42,7 @@ Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP back
 - REST: Lambda (TOKEN or REQUEST) and Cognito user pools.
 - HTTP: Lambda (REQUEST) and JWT.
 - WebSocket: Lambda (REQUEST), attached to `$connect`.
-- Identity source from headers or query string parameters; target links to the Lambda function or Cognito user pool.
+- Identity source from headers, or from query string parameters on WebSocket APIs (a REST or HTTP authorizer that already reads the query string can still be edited); target links to the Lambda function or Cognito user pool.
 
 ### Stages
 
@@ -61,13 +63,18 @@ Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP back
 - [Amazon Cognito](./cognito): Cognito user pool authorizers for REST APIs.
 - [AWS CloudFormation](./cloudformation): **Stack: X** link for APIs a stack created.
 
+## MCP tools
+
+<!--@include: ../guide/mcp.md#apigateway-->
+
+See the [MCP guide](../guide/mcp).
+
 ## Limitations
 
 - `CreateApi` returns an `ApiEndpoint` on `*.execute-api.<region>.amazonaws.com`, but that address doesn't reach Floci. Call the local URL from the **Stages** tab instead: `http://localhost:4566/restapis/<apiId>/<stage>/_user_request_/<path>` (HTTP APIs use the `$default` stage). The `$default` stage also answers at `http://<apiId>.execute-api.localhost.floci.io:4566/<path>`, but that one needs public DNS.
 - Floci serves the latest configuration on every stage, and deployments have no effect.
-- Floci replies to a WebSocket client only when the route is set to send the function's response. Once that's on, you can't turn it off: delete the route and create it again. Floci 2.6.0 also replies when the route only has a route selection expression and no route response (AWS doesn't).
+- Floci replies to a WebSocket client only when the route is set to send the function's response. Once that's on, you can't turn it off: delete the route and create it again. Floci 2.6.0 also replies when the route has a route response selection expression but no route response (AWS doesn't).
 - Floci leaves child resources behind when you delete a resource, so the console only lets you delete resources without children.
-- Floci can't change the user pool of a Cognito authorizer. Create a new authorizer instead.
 - Floci 2.6.0 also accepts access tokens on a Cognito authorizer. AWS accepts only ID tokens unless the method has OAuth scopes.
 - Floci blocks local Cognito issuers for JWT authorizers, so requests get 401. To test sign-in locally, use a Lambda or Cognito user pool authorizer on a REST API instead.
 - Floci checks the request signature on AWS IAM methods, but not IAM policies. The **Test** tab sends unsigned requests.

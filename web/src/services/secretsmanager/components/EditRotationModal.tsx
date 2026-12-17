@@ -17,7 +17,7 @@ import {
   rotationFormValues,
   rotationSchema,
 } from "@localconsole/core/secretsmanager";
-import { useCancelRotation, useConfigureRotation } from "../hooks/useSecrets.ts";
+import { useSaveRotation } from "../hooks/useSecrets.ts";
 
 const SCHEDULE_ITEMS = [
   { value: "days", label: SCHEDULE_TYPES.days, description: "Rotate every N days." },
@@ -36,8 +36,7 @@ interface Props {
 
 export function EditRotationModal({ name, secret, onDismiss }: Props) {
   const functions = useFunctions();
-  const configure = useConfigureRotation(name);
-  const cancel = useCancelRotation(name);
+  const save = useSaveRotation(name, Boolean(secret.RotationEnabled));
   const form = useZodForm(rotationSchema, rotationFormValues(secret));
 
   const [enabled, scheduleType] = useWatch({
@@ -51,11 +50,9 @@ export function EditRotationModal({ name, secret, onDismiss }: Props) {
     then: onDismiss,
   });
 
-  const submit = form.handleSubmit((values) => {
-    if (values.enabled) return configure.mutate(values, outcome);
-    if (secret.RotationEnabled) return cancel.mutate(undefined, outcome);
-    onDismiss();
-  });
+  const submit = form.handleSubmit((values) =>
+    values.enabled || secret.RotationEnabled ? save.mutate(values, outcome) : onDismiss(),
+  );
 
   const functionOptions = (functions.data ?? []).map((fn) => ({
     value: fn.FunctionArn ?? "",
@@ -66,7 +63,7 @@ export function EditRotationModal({ name, secret, onDismiss }: Props) {
     <FormModal
       header='Edit rotation'
       actionText='Save'
-      loading={configure.isPending || cancel.isPending}
+      loading={save.isPending}
       onSubmit={submit}
       onDismiss={onDismiss}
     >

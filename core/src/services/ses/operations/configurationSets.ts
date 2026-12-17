@@ -6,6 +6,7 @@ import {
   GetConfigurationSetEventDestinationsCommand,
   paginateListConfigurationSets,
   UpdateConfigurationSetEventDestinationCommand,
+  type EventDestinationDefinition,
   type SESv2Client,
 } from "@aws-sdk/client-sesv2";
 import { collectPages } from "#shared/aws/pagination.ts";
@@ -15,7 +16,8 @@ import { toDefinition, type DestinationInput } from "#services/ses/configuration
 export interface DestinationChange {
   set: string;
   name: string;
-  input: DestinationInput;
+  /** A definition keeps what a DestinationInput can't hold, like a CloudWatch target. */
+  input: DestinationInput | EventDestinationDefinition;
 }
 
 export const listConfigurationSets = (ses: SESv2Client) =>
@@ -39,7 +41,7 @@ export const deleteConfigurationSets = (ses: SESv2Client, names: readonly string
 const destinationParams = ({ set, name, input }: DestinationChange) => ({
   ConfigurationSetName: set,
   EventDestinationName: name,
-  EventDestination: toDefinition(input),
+  EventDestination: "kind" in input ? toDefinition(input) : input,
 });
 
 export const addEventDestination = (ses: SESv2Client, change: DestinationChange) =>

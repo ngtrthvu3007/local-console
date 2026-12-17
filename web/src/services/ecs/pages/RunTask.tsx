@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { Controller, useWatch, type Control } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router";
-import type { ContainerOverride } from "@aws-sdk/client-ecs";
 import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
@@ -16,9 +15,11 @@ import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   taskDefinitionRefOf,
   taskIdOf,
-  LAUNCH_TYPE,
+  RUN_TASK_DEFAULTS,
+  RUN_TASK_NOTE,
   TASK_COUNT,
   runTaskSchema,
+  toRunTaskInput,
   type RunTaskForm,
   type RunTaskValues,
   CLUSTER_TABS,
@@ -34,16 +35,6 @@ import { ecsClusterCrumbs } from "../routes.ts";
 
 const NETWORK_NAMES = { subnets: "subnets", securityGroups: "securityGroups" } as const;
 const DEFINITION_NAMES = { family: "family", revision: "revision" } as const;
-
-// An empty command keeps the task definition's command
-const containerOverrides = (overrides: RunTaskValues["overrides"]): ContainerOverride[] =>
-  overrides
-    .filter((override) => override.command || override.environment.length)
-    .map((override) => ({
-      name: override.container,
-      command: override.command,
-      environment: override.environment.map(({ key, value }) => ({ name: key, value })),
-    }));
 
 function ContainerOverrides({
   control,
@@ -106,10 +97,7 @@ export function RunTask() {
     cluster: prefilledCluster,
     family: prefilled.family,
     revision: prefilled.revision ? String(prefilled.revision) : "",
-    count: String(TASK_COUNT.default),
-    subnets: [],
-    securityGroups: [],
-    overrides: [],
+    ...RUN_TASK_DEFAULTS,
   });
   const { setValue } = form;
   const [family, revision] = useWatch({ control: form.control, name: ["family", "revision"] });
@@ -132,19 +120,7 @@ export function RunTask() {
 
   const submit = form.handleSubmit((values) =>
     runTask.mutate(
-      {
-        cluster: values.cluster,
-        taskDefinition: `${values.family}:${values.revision}`,
-        count: values.count,
-        launchType: LAUNCH_TYPE,
-        networkConfiguration: {
-          awsvpcConfiguration: {
-            subnets: values.subnets,
-            securityGroups: values.securityGroups.length ? values.securityGroups : undefined,
-          },
-        },
-        overrides: { containerOverrides: containerOverrides(values.overrides) },
-      },
+      toRunTaskInput(values),
       notifyBulkOutcome({
         success: (result) => `Started ${pluralize(result.count, "task")}`,
         errorHeader: "Couldn't run the task",
@@ -163,7 +139,7 @@ export function RunTask() {
   return (
     <FormPage
       title='Run task'
-      description='Floci runs each task as Docker containers on Fargate. A task whose image fails to pull stops with the reason shown on the task page.'
+      description={RUN_TASK_NOTE}
       cancelHref={backHref}
       actionText='Run task'
       loading={runTask.isPending}

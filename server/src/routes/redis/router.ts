@@ -11,31 +11,21 @@ import {
   type WithRedis,
 } from "./client.ts";
 import {
-  REDIS_KEY_TYPES,
   createKeyInputSchema,
+  cursorSchema,
+  deleteKeysSchema,
+  keysQuerySchema,
   keyUpdateSchema,
+  nameSchema,
   ttlInputSchema,
 } from "./contract.ts";
 
 // String edits up to 1 MB; JSON escaping can make the body larger than the value
 const BODY_LIMIT = "4mb";
-const DELETE_KEYS_MAX = 1000;
-const ALL_KEYS_PATTERN = "*";
-const START_CURSOR = "0";
-
-const cursorSchema = z.string().regex(/^\d+$/).default(START_CURSOR);
-const nameSchema = z.string().min(1);
 
 const clusterParams = z.object({ cluster: nameSchema });
 
-const keysQuery = z.object({
-  pattern: z.string().min(1).default(ALL_KEYS_PATTERN),
-  type: z.enum(REDIS_KEY_TYPES).optional(),
-  cursor: cursorSchema,
-});
-
 const keyQuery = z.object({ name: nameSchema, cursor: cursorSchema });
-const deleteKeysSchema = z.object({ names: z.array(nameSchema).min(1).max(DELETE_KEYS_MAX) });
 
 // Redis data bridge: browsers can't open TCP connections to Redis
 export function redisRouter(withRedisFor: (request: Request) => WithRedis): Router {
@@ -44,7 +34,7 @@ export function redisRouter(withRedisFor: (request: Request) => WithRedis): Rout
 
   router.get("/:cluster/keys", async (request, response) => {
     const { cluster } = clusterParams.parse(request.params);
-    const query = keysQuery.parse(request.query);
+    const query = keysQuerySchema.parse(request.query);
     response.json(await withRedisFor(request)(cluster, (redis) => listKeys(redis, query)));
   });
 

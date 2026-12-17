@@ -20,7 +20,7 @@ export const API_FAMILIES = {
   v2: `${API_TYPES.http} / ${API_TYPES.websocket}`,
 };
 
-export interface ApiFailure {
+interface ApiFailure {
   family: string;
   error: unknown;
 }

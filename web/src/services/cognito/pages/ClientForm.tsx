@@ -26,6 +26,7 @@ import {
   isCognitoMissing,
   POOL_TABS,
   cognitoRoutes,
+  CLIENT_SECRET_LOCKED_NOTE,
 } from "@localconsole/core/cognito";
 import { useClient, useCreateClient, useUpdateClient } from "../hooks/useClients.ts";
 import { useUserPool } from "../hooks/usePools.ts";
@@ -41,7 +42,7 @@ const SECRET_ITEMS = [
   {
     value: CLIENT_SECRET_MODES.generate,
     label: "Generate secret",
-    description: "For backend apps. Can't be changed after the client is created.",
+    description: `For backend apps. ${CLIENT_SECRET_LOCKED_NOTE}`,
   },
 ];
 
