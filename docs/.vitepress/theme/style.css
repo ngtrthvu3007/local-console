@@ -1,5 +1,5 @@
 :root {
-  --vp-layout-max-width: 1680px;
+  --vp-layout-max-width: clamp(1440px, 100vw, 1680px);
 
   --vp-c-brand-1: #c2410c;
   --vp-c-brand-2: #ea580c;
@@ -30,6 +30,14 @@
   box-shadow: var(--vp-shadow-3);
 }
 
+.diagram {
+  margin: 0 auto;
+}
+
+.dark .diagram {
+  filter: invert(93%) hue-rotate(180deg);
+}
+
 .VPHero .image-src {
   width: 60%;
   height: auto;
@@ -45,4 +53,11 @@
   height: 1em;
   margin-right: 0.3em;
   vertical-align: -0.12em;
+}
+
+@media (min-width: 768px) and (max-width: 959px) {
+  .VPNavBar .DocSearch-Button .DocSearch-Button-Placeholder,
+  .VPNavBar .DocSearch-Button .DocSearch-Button-Keys {
+    display: none;
+  }
 }
