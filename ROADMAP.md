@@ -20,11 +20,11 @@ This roadmap shows where the project is heading, not a commitment. Plans may cha
 
 What we plan to work on next, in no fixed order.
 
-- **Help panels for every service**, with how to turn on its MCP tools.
-- **Search across resources**, to find a queue, table or function by name from anywhere.
-- **Testing HTTP APIs** from the API Gateway page.
-- **More EventBridge options**: input transformers and dead-letter queues.
+- **Stay on the Floci you trust**: pick the Floci version you run, and the console and MCP server adapt to it. A new console version won't mean upgrading Floci right away.
+- **A faster Home and sidebar**: pin the services you use most, and go back to the page you had open.
+- **Help panels for every service**, with common tasks step by step and how to turn on its MCP tools.
 - **Safer edits**: a warning before a CloudFormation stack takes over a resource you already have, and binary values in ElastiCache kept intact.
+- **More to work with**: search across resources, testing HTTP APIs from the API Gateway page, EventBridge input transformers and dead-letter queues.
 
 ## Researching
 
