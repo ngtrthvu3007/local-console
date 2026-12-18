@@ -16,6 +16,7 @@ import {
   parseImportText,
   type Item,
   keySchemaOf,
+  indexKeysOf,
   importSchema,
   importTooLargeMessage,
 } from "@localconsole/core/dynamodb";
@@ -49,6 +50,7 @@ export function ImportModal({ table, onDismiss }: Props) {
   const tableName = table.TableName!;
   // Memoized per table: a new object each render would make the effect below re-read the file forever
   const keys = useMemo(() => keySchemaOf(table), [table]);
+  const indexes = useMemo(() => indexKeysOf(table), [table]);
   const [written, setWritten] = useState(0);
   const importItems = useImportItems(tableName, keys, setWritten);
   const form = useZodForm(importSchema, { files: [], format: ITEM_FORMATS.dynamodb });
@@ -64,7 +66,7 @@ export function ImportModal({ table, onDismiss }: Props) {
     file
       .text()
       .then((text) => {
-        if (current) setCheck({ items: parseImportText(text, format, keys) });
+        if (current) setCheck({ items: parseImportText(text, format, keys, indexes) });
       })
       .catch((readError) => {
         if (current) setCheck({ error: errorMessage(readError) });
@@ -72,7 +74,7 @@ export function ImportModal({ table, onDismiss }: Props) {
     return () => {
       current = false;
     };
-  }, [file, format, keys]);
+  }, [file, format, keys, indexes]);
 
   const items = check.items;
   const submit = form.handleSubmit(() => {
