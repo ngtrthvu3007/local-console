@@ -31,6 +31,7 @@ import {
   epochMsToIso,
   formInput,
   jsonInput,
+  messageAttributesInput,
   onlyWith,
   pageShape,
   parseForm,
@@ -147,7 +148,7 @@ const readSms = defineTool({
 
 const createTopic = defineTool({
   name: "sns_create_topic",
-  description: `Creates an SNS topic. A FIFO topic name must end with .fifo. encrypted uses kmsKeyId, or ${awsManagedAlias(SNS_KEY_SERVICE)} when kmsKeyId is empty. Fails if a topic with that name exists.`,
+  description: `Creates an SNS topic. A FIFO topic name must end with .fifo. encrypted uses kmsKeyId, or ${awsManagedAlias(SNS_KEY_SERVICE)} when kmsKeyId is empty. A topic with that name is not changed: existed is true and the existing topic comes back.`,
   inputSchema: renamedFormInput(
     createTopicSchema,
     CREATE_TOPIC_DEFAULTS,
@@ -160,8 +161,13 @@ const createTopic = defineTool({
   handler: async (input, context) => {
     const { sns } = context.services;
     await checkKmsKey(context.services, input.kmsKeyId);
-    await sns.createTopic(input);
-    return ok(await sns.getTopic(input.name), topicUrl(context, input.name));
+    const existed = await sns.topicExists(input.name);
+    if (!existed) await sns.createTopic(input);
+
+    return ok(
+      { ...(await sns.getTopic(input.name)), ...(existed && { existed }) },
+      topicUrl(context, input.name),
+    );
   },
 });
 
@@ -185,7 +191,13 @@ const publishMessage = defineTool({
     publishSchema({ fifo: false, contentBasedDedup: true }),
     PUBLISH_DEFAULTS,
     { topic: topicName },
-    { body: { to: "message", describe: "Message body." } },
+    {
+      body: { to: "message", describe: "Message body." },
+      attributes: {
+        to: "attributes",
+        input: messageAttributesInput,
+      },
+    },
   ),
   annotations: CREATES,
   handler: async ({ topic, ...message }, context) => {

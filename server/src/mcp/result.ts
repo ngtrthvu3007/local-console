@@ -53,6 +53,16 @@ export function fail(error: unknown): CallToolResult {
   );
 }
 
+const TRAILING_PERIOD = /\.$/;
+
+/** Adds the way out to the error AWS names; the name stays in the text. Other errors pass through. */
+export function withHint(error: unknown, name: string, hint: string): never {
+  if (!(error instanceof Error) || error.name !== name) throw error;
+  throw new Error(`${errorMessage(error).replace(TRAILING_PERIOD, "")}. ${hint}`, {
+    cause: error,
+  });
+}
+
 interface BulkOutcome {
   count: number;
   failures: string[];

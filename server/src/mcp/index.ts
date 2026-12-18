@@ -9,7 +9,13 @@ import {
 } from "@modelcontextprotocol/server";
 import { HTTP_BAD_REQUEST, ROUTES } from "../constants.ts";
 import { GROUP_SEPARATOR, MCP_QUERY, MCP_SERVER_NAME, QUERY_TRUE } from "./constants.ts";
-import { McpQueryError, selectTools, type ToolFilter, unavailableToolMessage } from "./registry.ts";
+import {
+  mcpInstructions,
+  McpQueryError,
+  selectTools,
+  type ToolFilter,
+  unavailableToolMessage,
+} from "./registry.ts";
 import type { Services } from "./services.ts";
 
 const TOOLS_CALL_METHOD = "tools/call";
@@ -66,10 +72,11 @@ export function mcpRouter(services: Services, version: string): Router {
         return;
       }
 
+      const instructions = mcpInstructions(filter);
       const origin = `${request.protocol}://${request.get("host")}`;
       const context = { services, consoleUrl: (path: string) => `${origin}${path}` };
       const handler = createMcpHandler(() => {
-        const server = new McpServer({ name: MCP_SERVER_NAME, version });
+        const server = new McpServer({ name: MCP_SERVER_NAME, version }, { instructions });
         for (const tool of tools) tool.register(server, context);
         return server;
       });

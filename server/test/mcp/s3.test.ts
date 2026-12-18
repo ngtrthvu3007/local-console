@@ -1211,3 +1211,65 @@ describe("s3_update_object metadata", () => {
     expect(edits).toMatchObject([{ metadata: { team: "web" } }]);
   });
 });
+
+describe("s3_delete_bucket on a bucket with objects", () => {
+  const notEmpty = Object.assign(new Error("The bucket you tried to delete is not empty"), {
+    name: "BucketNotEmpty",
+  });
+
+  it("says how to delete it", async () => {
+    const result = await kitRun(
+      "s3_delete_bucket",
+      { bucket: BUCKET },
+      { s3: { deleteBucket: async () => Promise.reject(notEmpty) } },
+    );
+
+    expect(result.content[0].text).toBe(
+      "BucketNotEmpty: The bucket you tried to delete is not empty. Send emptyFirst: true to delete its objects first.",
+    );
+  });
+
+  it("doesn't tell to send emptyFirst when it was sent", async () => {
+    const result = await kitRun(
+      "s3_delete_bucket",
+      { bucket: BUCKET, emptyFirst: true },
+      { s3: { deleteBucket: async () => Promise.reject(notEmpty) } },
+    );
+
+    expect(result.content[0].text).toBe(
+      "BucketNotEmpty: The bucket you tried to delete is not empty",
+    );
+  });
+});
+
+describe("a missing bucket", () => {
+  const missing = Object.assign(new Error("Not Found"), {
+    name: "NoSuchBucket",
+    $metadata: { httpStatusCode: 404 },
+  });
+  const fail = async () => {
+    throw missing;
+  };
+  const buckets = {
+    headObject: fail,
+    headBucket: fail,
+    getBucketLocation: fail,
+    getVersioning: fail,
+    getBucketEncryption: fail,
+    getBucketTags: fail,
+    getBucketRegion: fail,
+    listObjectRows: fail,
+    listBuckets: async () => [{ Name: "orders" }, { Name: "billing" }],
+  };
+  const suggestion = "Bucket orders-b not found. Did you mean: orders?";
+
+  it.each([
+    ["s3_get_object", { bucket: "orders-b", key: "a.txt" }],
+    ["s3_read_bucket", { method: "get", bucket: "orders-b" }],
+    ["s3_read_object", { method: "list", bucket: "orders-b" }],
+  ])("suggests the close names in %s", async (name, input) => {
+    const { result } = await run(name, input, {}, buckets);
+
+    expect(result.content[0].text).toContain(suggestion);
+  });
+});

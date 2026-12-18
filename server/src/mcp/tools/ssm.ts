@@ -21,6 +21,7 @@ import {
   GET_METHOD,
   LIST_METHOD,
   MCP_MAX_TEXT_CHARS,
+  VALUE_METHOD,
 } from "../constants.ts";
 import { onlyWith, pageShape, parseForm, required, sentFields } from "../input.ts";
 import { bulkResult, ok, page, tooLargeForMcp } from "../result.ts";
@@ -37,6 +38,7 @@ const HISTORY_METHOD = "history";
 const BY_PATH_METHOD = "by_path";
 const FIELD_OF_METHOD: Record<string, "parameter" | "path"> = {
   [GET_METHOD]: "parameter",
+  [VALUE_METHOD]: "parameter",
   [HISTORY_METHOD]: "parameter",
   [BY_PATH_METHOD]: "path",
 };
@@ -56,15 +58,25 @@ const parameterUrl = (
   tab?: typeof PARAMETER_TABS.history,
 ) => consoleUrl(ssmRoutes.parameter(name, tab));
 
-const assertSmallValues = (values: (string | undefined)[], consoleUrl: string) => {
-  if (values.some((value) => (value?.length ?? 0) > MCP_MAX_TEXT_CHARS))
+const isSecure = ({ Type }: Parameter) => Type === SECURE_STRING;
+
+const assertSmallValues = (parameters: Parameter[], consoleUrl: string, decrypted = false) => {
+  if (
+    parameters.some(
+      (parameter) =>
+        (decrypted || !isSecure(parameter)) && (parameter.Value?.length ?? 0) > MCP_MAX_TEXT_CHARS,
+    )
+  )
     throw tooLargeForMcp(VALUE_LABEL, consoleUrl);
 };
+
+/** A SecureString only says it has a value: the decrypted one comes from method value. */
+const valueFields = (parameter: Parameter) =>
+  isSecure(parameter) ? { hasValue: true } : { value: parameter.Value };
 
 const parameterRow = (parameter: Parameter & Pick<ParameterHistory, "Description">) => ({
   name: parameter.Name,
   type: parameter.Type,
-  value: parameter.Value,
   version: parameter.Version,
   lastModifiedDate: parameter.LastModifiedDate,
   description: parameter.Description,
@@ -76,13 +88,15 @@ const nameOfParameter = async ({ services }: ToolContext, ref: string) =>
 
 const readParameter = defineTool({
   name: "ssm_read_parameter",
-  description: `Reads SSM parameters. method list: names containing search, without values; get: value, ARN and key; history: every version, newest first; by_path: parameters under a path (recursive for sub-paths) with values. SecureString values come back decrypted and enter your context. ${APP_DATA_WARNING}`,
+  description: `Reads SSM parameters. method list: names containing search, without values; get: value (hasValue for a SecureString), ARN and key; history: every version, newest first; by_path: parameters under a path (recursive for sub-paths) with values; value: one parameter's value, decrypted. A SecureString shows hasValue instead of its value in get, history and by_path: only method value returns it, decrypted into your context. ${APP_DATA_WARNING}`,
   inputSchema: z
     .strictObject({
-      method: z.enum([LIST_METHOD, GET_METHOD, HISTORY_METHOD, BY_PATH_METHOD]),
+      method: z.enum([LIST_METHOD, GET_METHOD, VALUE_METHOD, HISTORY_METHOD, BY_PATH_METHOD]),
       parameter: parameterName
         .optional()
-        .describe("Parameter name or ARN, like /app/dev/db-host. Required for get and history."),
+        .describe(
+          "Parameter name or ARN, like /app/dev/db-host. Required for get, value and history.",
+        ),
       path: z.string().optional().describe("Path, like /app/dev/. Required for by_path."),
       recursive: z.boolean().default(false).describe("by_path: include sub-paths."),
       search: z.string().default("").describe("list: name contains this text."),
@@ -120,7 +134,7 @@ const readParameter = defineTool({
       return ok(
         {
           ...rest,
-          items: items.map((parameter) => ({ ...parameterRow(parameter), value: undefined })),
+          items: items.map(parameterRow),
         },
         context.consoleUrl(ssmRoutes.parameters),
       );
@@ -139,27 +153,34 @@ const readParameter = defineTool({
         limit,
         nextToken,
       );
-      assertSmallValues(
-        items.map((item) => item.Value),
+      assertSmallValues(items, url);
+
+      return ok(
+        {
+          ...rest,
+          items: items.map((parameter) => ({
+            ...parameterRow(parameter),
+            ...valueFields(parameter),
+          })),
+        },
         url,
       );
-
-      return ok({ ...rest, items: items.map(parameterRow) }, url);
     }
 
     const target = await nameOfParameter(context, required(name, "parameter"));
 
-    if (method === GET_METHOD) {
+    if (method === VALUE_METHOD || method === GET_METHOD) {
       const { parameter, description, keyId } = await ssm.getParameter(target);
       const url = parameterUrl(context, target);
-      assertSmallValues([parameter.Value], url);
+      const decrypted = method === VALUE_METHOD;
+      assertSmallValues([parameter], url, decrypted);
 
       return ok(
         {
           name: parameter.Name,
           arn: parameter.ARN,
           type: parameter.Type,
-          value: parameter.Value,
+          ...(decrypted ? { value: parameter.Value } : valueFields(parameter)),
           description,
           keyId,
           version: parameter.Version,
@@ -171,12 +192,18 @@ const readParameter = defineTool({
 
     const url = parameterUrl(context, target, PARAMETER_TABS.history);
     const { items, ...rest } = page(await ssm.getParameterHistory(target), limit, nextToken);
-    assertSmallValues(
-      items.map((item) => item.Value),
+    assertSmallValues(items, url);
+
+    return ok(
+      {
+        ...rest,
+        items: items.map((parameter) => ({
+          ...parameterRow(parameter),
+          ...valueFields(parameter),
+        })),
+      },
       url,
     );
-
-    return ok({ ...rest, items: items.map(parameterRow) }, url);
   },
 });
 

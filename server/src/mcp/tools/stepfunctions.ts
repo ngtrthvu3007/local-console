@@ -13,8 +13,8 @@ import {
 } from "@localconsole/core/stepfunctions";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import { onlyWith, pageShape, parseForm, required, requiredUnlessList } from "../input.ts";
-import { stateMachineNamed } from "../references.ts";
-import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
+import { isArn, stateMachineNamed } from "../references.ts";
+import { ok, page, tooLargeForMcp, truncateText, withHint } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -40,6 +40,20 @@ const machineName = z
   .min(1, "Enter a state machine name.")
   .describe("State machine name or ARN, like order-flow.");
 const executionRef = z.string().trim().min(1).describe("Execution ARN.");
+
+const EXECUTION_ARN_HINT =
+  "Send the execution ARN (field execution of stepfunctions_start_execution, or stepfunctions_read_execution method list).";
+const EXECUTION_MISSING_ERROR = "ExecutionDoesNotExist";
+
+/** A name is not an execution: Step Functions answers "does not exist" without saying an ARN is needed. */
+async function executionOf({ stepfunctions }: ToolContext["services"], ref: string) {
+  try {
+    return await stepfunctions.getExecution(ref);
+  } catch (error) {
+    if (isArn(ref)) throw error;
+    withHint(error, EXECUTION_MISSING_ERROR, EXECUTION_ARN_HINT);
+  }
+}
 const executionStatus = z
   .enum(ExecutionStatus)
   .exclude(["PENDING_REDRIVE"])
@@ -131,7 +145,11 @@ const readExecution = defineTool({
         .optional()
         .describe("State machine name or ARN. Required for list."),
       status: executionStatus.optional(),
-      execution: executionRef.optional().describe("Required for get, steps and step."),
+      execution: executionRef
+        .optional()
+        .describe(
+          "Execution ARN, from stepfunctions_start_execution or method list. Required for get, steps and step.",
+        ),
       stepId: z
         .string()
         .trim()
@@ -186,7 +204,7 @@ const readExecution = defineTool({
 
     const target = required(arn, "execution");
     const url = executionUrl(context, target);
-    const execution = await stepfunctions.getExecution(target);
+    const execution = await executionOf(context.services, target);
 
     if (method === GET_METHOD) {
       const input = payload(execution.input);
@@ -252,7 +270,7 @@ const readExecution = defineTool({
 
 const startExecution = defineTool({
   name: "stepfunctions_start_execution",
-  description: `Starts an execution of a state machine and returns its ARN; read it to follow the run. fromExecution (an execution ARN) starts again on that execution's state machine with the same input; send neither input nor stateMachine then. Floci cuts Wait and Retry at 30 s (FLOCI_SERVICES_STEPFUNCTIONS_MAX_WAIT_SECONDS). ${AWS_SDK_TASKS_NOTE}`,
+  description: `Starts an execution of a state machine and returns its ARN; read it to follow the run. fromExecution (an execution ARN) starts again on that execution's state machine with the same input; send neither input nor stateMachine then. The state machine must exist; create one with cloudformation_deploy_stack and an AWS::StepFunctions::StateMachine resource. Floci cuts Wait and Retry at 30 s (FLOCI_SERVICES_STEPFUNCTIONS_MAX_WAIT_SECONDS). ${AWS_SDK_TASKS_NOTE}`,
   inputSchema: z
     .strictObject({
       stateMachine: machineName
@@ -275,7 +293,7 @@ const startExecution = defineTool({
   annotations: CREATES,
   handler: async ({ stateMachine, execution: name = "", input, fromExecution }, context) => {
     const { stepfunctions } = context.services;
-    const source = fromExecution ? await stepfunctions.getExecution(fromExecution) : undefined;
+    const source = fromExecution ? await executionOf(context.services, fromExecution) : undefined;
     const { name: machine, arn: machineArn } = await stateMachineNamed(
       context.services,
       fromExecution
@@ -304,7 +322,7 @@ const stopExecution = defineTool({
   annotations: DESTROYS,
   handler: async ({ execution: arn }, context) => {
     const { stepfunctions } = context.services;
-    assertRunning(await stepfunctions.getExecution(arn));
+    assertRunning(await executionOf(context.services, arn));
     await stepfunctions.stopExecution(arn);
 
     return ok({ execution: arn }, executionUrl(context, arn));

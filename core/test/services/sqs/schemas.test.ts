@@ -59,6 +59,47 @@ describe("sendMessageSchema", () => {
   });
 });
 
+describe("sendMessageSchema delay and attributes", () => {
+  const standard = { fifo: false, contentBasedDedup: false, maxMessageSize: 100 };
+  const message = { body: "hi", groupId: "", dedupId: "" };
+
+  it("accepts a delay of 0 to 900 seconds and attributes", () => {
+    const result = sendMessageSchema(standard).safeParse({
+      ...message,
+      delaySeconds: 30,
+      attributes: [{ name: "type", value: "paid" }],
+    });
+    expect(result.data).toMatchObject({
+      delaySeconds: 30,
+      attributes: [{ name: "type", type: "String", value: "paid" }],
+    });
+    expect(sendMessageSchema(standard).safeParse({ ...message, delaySeconds: 901 }).success).toBe(
+      false,
+    );
+  });
+
+  it("refuses a duplicate or empty attribute name, an empty value and a text Number", () => {
+    const messages = (attributes: object[]) =>
+      sendMessageSchema(standard)
+        .safeParse({ ...message, attributes })
+        .error?.issues.map((issue) => issue.message);
+
+    expect(
+      messages([
+        { name: "a", value: "1" },
+        { name: "a", value: "2" },
+      ]),
+    ).toEqual(["Names must be unique."]);
+    expect(messages([{ name: "", value: "x" }])).toEqual(["Enter a name."]);
+    expect(messages([{ name: "a", value: "" }])).toEqual(["Enter a value."]);
+    expect(messages([{ name: "a", type: "Number", value: "abc" }])).toEqual(["Enter a number."]);
+  });
+
+  it("still accepts what the form sends", () => {
+    expect(sendMessageSchema(standard).safeParse(message).success).toBe(true);
+  });
+});
+
 describe("deadLetterSchema", () => {
   it("checks the queue and receive count only when turned on", () => {
     expect(

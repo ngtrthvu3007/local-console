@@ -1,4 +1,5 @@
 import { isRecord, MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
+import { ATTRIBUTE_DATA_TYPES, attributeSchema } from "@localconsole/core/sns";
 import { z } from "zod";
 import { LIST_METHOD, MCP_PAGE_SIZE } from "./constants.ts";
 
@@ -39,6 +40,27 @@ export const nameOf = (what: string) => z.string().trim().min(1, `Enter a ${what
 export const jsonInput = z
   .union([z.string(), z.record(z.string(), z.unknown())], "Send text or a JSON object.")
   .transform((value) => (typeof value === "string" ? value : JSON.stringify(value)));
+
+const [STRING_TYPE, NUMBER_TYPE] = ATTRIBUTE_DATA_TYPES;
+
+/** A list of { name, type?, value } or an object { name: value }, where a number becomes type Number. */
+export const messageAttributesInput = z
+  .union([
+    z.array(attributeSchema),
+    z.record(z.string(), z.union([z.string(), z.number()], "Send text or a number.")),
+  ])
+  .transform((attributes) =>
+    Array.isArray(attributes)
+      ? attributes
+      : Object.entries(attributes).map(([name, value]) => ({
+          name,
+          type: typeof value === "number" ? NUMBER_TYPE : STRING_TYPE,
+          value: String(value),
+        })),
+  )
+  .describe(
+    'Message attributes: an object like {"type":"paid","amount":5} (a number is sent as type Number) or a list of { name, type?, value }.',
+  );
 
 export const sentFields = <T extends object>(changes: T): Partial<T> =>
   Object.fromEntries(
@@ -110,13 +132,22 @@ export function refuseFifoFields({ groupId, dedupId }: { groupId?: string; dedup
 
 type InputNames = Record<string, string>;
 
+const FORM_CHOICE_PREFIX = "Choose ";
+
+/** A form says "Choose a function."; a caller has nothing to choose from, so the issue names the input to send. */
 const renamedIssues = (issues: readonly z.core.$ZodIssue[], inputNames: InputNames) =>
-  issues.map(({ path: [field, ...rest], message }) => ({
-    code: "custom" as const,
-    path: field === undefined ? [] : [inputNames[String(field)] ?? field, ...rest],
-    message,
-    input: undefined,
-  }));
+  issues.map(({ path: [field, ...rest], message }) => {
+    const input = field === undefined ? undefined : (inputNames[String(field)] ?? field);
+    return {
+      code: "custom" as const,
+      path: input === undefined ? [] : [input, ...rest],
+      message:
+        input !== undefined && message.startsWith(FORM_CHOICE_PREFIX)
+          ? `Send ${String(input)}.`
+          : message,
+      input: undefined,
+    };
+  });
 
 /** inputNames maps a form field to the tool's input, so an error names what the caller sent. */
 export function parseForm<S extends z.ZodType>(
@@ -154,14 +185,14 @@ export function renamedFormInput<S extends z.ZodObject, E extends z.ZodRawShape>
   schema: S,
   defaults: Partial<z.input<S>>,
   extra: E,
-  renames: Record<string, { to: string; describe?: string }>,
+  renames: Record<string, { to: string; describe?: string; input?: z.ZodType }>,
 ) {
   const base: z.ZodObject = schema;
   const initial: Record<string, unknown> = defaults;
   const advertised = Object.fromEntries(
     Object.entries(base.shape).map(([key, shapeField]) => {
-      const field = withDefault(shapeField, initial[key]);
       const rename = renames[key];
+      const field = withDefault(rename?.input ?? shapeField, initial[key]);
 
       return [rename?.to ?? key, rename?.describe ? field.describe(rename.describe) : field];
     }),

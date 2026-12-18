@@ -2,6 +2,7 @@ import { QueueDoesNotExist } from "@aws-sdk/client-sqs";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   checkKmsKey,
+  nearNames,
   queueNamed,
   streamNamed,
   toArn,
@@ -35,6 +36,7 @@ const awsError = (name: string, httpStatusCode: number) =>
 const services = {
   kms: { keyExists: async (key: string) => key === "alias/app" },
   sqs: {
+    listQueues: async () => [{ name: "orders" }, { name: "billing" }],
     getQueue: async (name: string) => {
       lookups.push(name);
       if (name === "down") throw new Error("socket hang up");
@@ -96,6 +98,14 @@ describe("queueNamed", () => {
     await expect(queueNamed(services, ref)).rejects.toThrow(`Queue ${ref} not found.`);
   });
 
+  it("doesn't suggest the queue of the same name when the ARN is from another region", async () => {
+    const ref = arn("sqs", "orders", "us-east-1");
+
+    await expect(queueNamed(services, ref)).rejects.toThrow(
+      new RegExp(`^Queue ${ref} not found\\.$`),
+    );
+  });
+
   it("doesn't look up the ARN of another service", async () => {
     const ref = arn("sns", "orders");
 
@@ -105,6 +115,60 @@ describe("queueNamed", () => {
 
   it("keeps an error that isn't about a missing queue", async () => {
     await expect(queueNamed(services, "down")).rejects.toThrow("socket hang up");
+  });
+});
+
+describe("nearNames", () => {
+  it("suggests names that contain the ref, are contained in it, or differ by a typo", () => {
+    expect(nearNames("process-orders", ["process-order", "billing"])).toEqual(["process-order"]);
+    expect(nearNames("ORD", ["my-orders", "billing"])).toEqual(["my-orders"]);
+    expect(nearNames("ordrs", ["orders", "billing"])).toEqual(["orders"]);
+  });
+
+  it("puts the closest first and stops at three", () => {
+    expect(nearNames("order", ["orders-dlq", "orders", "order-x", "ordered", "order-y-z"])).toEqual(
+      ["orders", "order-x", "ordered"],
+    );
+  });
+
+  it("suggests nothing for an empty list or no match", () => {
+    expect(nearNames("orders", [])).toEqual([]);
+    expect(nearNames("zzzzzz", ["billing"])).toEqual([]);
+  });
+});
+
+describe("a missing resource", () => {
+  it("suggests the names that are close", async () => {
+    await expect(queueNamed(services, "orders-q")).rejects.toThrow(
+      "Queue orders-q not found. Did you mean: orders?",
+    );
+  });
+
+  it("says nothing more when no name is close", async () => {
+    await expect(queueNamed(services, "nope")).rejects.toThrow(/^Queue nope not found\.$/);
+    await expect(topicNamed(services, "nope")).rejects.toThrow(/^Topic nope not found\.$/);
+  });
+
+  it("suggests nothing for an ARN, whose region may not be this one", async () => {
+    const ref = arn("sqs", "orders-q", "eu-west-1");
+    await expect(queueNamed(services, ref)).rejects.toThrow(
+      new RegExp(`^Queue ${ref} not found\\.$`),
+    );
+  });
+
+  it("says nothing more when the list fails", async () => {
+    const failingList = {
+      sqs: {
+        ...services.sqs,
+        listQueues: async () => {
+          throw new Error("list down");
+        },
+      },
+    } as unknown as Parameters<typeof queueNamed>[0];
+
+    await expect(queueNamed(failingList, "orders-q")).rejects.toThrow(
+      /^Queue orders-q not found\.$/,
+    );
   });
 });
 
