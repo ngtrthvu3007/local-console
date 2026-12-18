@@ -24,7 +24,7 @@
     "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.2",
     "vitepress": "^1.6.4"
   }
 }
