@@ -6,7 +6,7 @@ import type { ButtonDropdownProps } from "@cloudscape-design/components/button-d
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import type { KeyUpdate, KeyValue } from "@server/routes/redis/contract.ts";
+import type { CollectionValue, KeyUpdate } from "@server/routes/redis/contract.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { DeletePreview } from "@shared/components/DeletePreview.tsx";
@@ -18,15 +18,8 @@ import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { PANEL_LIST_WIDTH_PX, VALUE_PREVIEW_MAX_LENGTH } from "../constants.ts";
 import { useUpdateKey, type KeyValueQuery } from "../hooks/useRedis.ts";
 import type { CollectionKind } from "../redisSchemas.ts";
-import { ElementModal, type ElementTarget } from "./ElementModal.tsx";
-
-type CollectionValue = Extract<KeyValue, { kind: CollectionKind }>;
-
-interface Row extends ElementTarget {
-  id: string;
-  primary: string;
-  secondary?: string;
-}
+import { binarySelectionReason, rowsOf, type Row } from "../collectionRows.ts";
+import { ElementModal } from "./ElementModal.tsx";
 
 interface KindConfig {
   title: string;
@@ -81,34 +74,6 @@ const KIND_CONFIGS: Record<CollectionKind, KindConfig> = {
   },
 };
 
-function rowsOf(value: CollectionValue): Row[] {
-  switch (value.kind) {
-    case "hash":
-      return value.items.map((entry) => ({
-        id: entry.field,
-        primary: entry.field,
-        secondary: entry.value,
-        ...entry,
-      }));
-    case "list":
-      return value.items.map((element) => ({
-        id: String(element.index),
-        primary: element.value,
-        secondary: String(element.index),
-        ...element,
-      }));
-    case "set":
-      return value.items.map((member) => ({ id: member, primary: member, member }));
-    case "zset":
-      return value.items.map((entry) => ({
-        id: entry.member,
-        primary: entry.member,
-        secondary: entry.score,
-        ...entry,
-      }));
-  }
-}
-
 const preview = (text = "") => text.slice(0, VALUE_PREVIEW_MAX_LENGTH);
 const oneLineStyle = {
   display: "block",
@@ -144,7 +109,7 @@ export function CollectionTable(props: Props) {
   };
 
   const editable = (row: Row, children: ReactNode) =>
-    config.editable ? (
+    config.editable && !row.binary ? (
       <Link href='#' onFollow={openEdit(row)}>
         {children}
       </Link>
@@ -208,9 +173,24 @@ export function CollectionTable(props: Props) {
     }),
     { id: "add", text: config.addText, primary: true, onClick: () => setModal({ id: "add" }) },
   ];
+  const lockedReason = binarySelectionReason(selected);
   const menuItems: ButtonDropdownProps.Item[] = [
-    ...(config.editable ? [{ id: "edit", text: "Edit", disabled: !single }] : []),
-    { id: "delete", text: "Delete", disabled: !selected.length },
+    ...(config.editable
+      ? [
+          {
+            id: "edit",
+            text: "Edit",
+            disabled: !single || Boolean(lockedReason),
+            disabledReason: lockedReason,
+          },
+        ]
+      : []),
+    {
+      id: "delete",
+      text: "Delete",
+      disabled: !selected.length || Boolean(lockedReason),
+      disabledReason: lockedReason,
+    },
   ];
   const onMenuItemClick = (id: string) =>
     setModal(id === "edit" && single ? { id: "edit", row: single } : { id: "delete" });

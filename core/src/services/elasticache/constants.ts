@@ -30,5 +30,6 @@ export const RESET_PORT_NOTE =
 
 export const binaryValueNote = (bytes: number) =>
   `Binary or large value (${formatBytes(bytes)}) can't be edited here.`;
+export const BINARY_ELEMENT_NOTE = "Binary value";
 export const unsupportedKeyTitle = (type: string) => `Viewing ${type} keys isn't supported`;
 export const UNSUPPORTED_KEY_NOTE = "You can still set its TTL or delete it.";

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   CreateCacheClusterCommand,
   DeleteCacheClusterCommand,
@@ -141,5 +142,101 @@ describe("Redis through /api/redis", () => {
     });
     expect(status).toBe(400);
     expect(body.code).toBe("ValidationError");
+  });
+});
+
+/**
+ * Floci's endpoint proxy doesn't keep bytes that aren't text, so write them from inside the Valkey
+ * container. Arguments use valkey-cli's own "\xHH" escapes; replies come back escaped too.
+ */
+function valkeyCli(container: string, ...commands: string[]) {
+  return execFileSync("docker", ["exec", "-i", container, "valkey-cli", "--no-raw"], {
+    input: commands.join("\n"),
+    encoding: "utf8",
+  }).trim();
+}
+
+describe("binary elements through /api/redis", () => {
+  const BINARY = String.raw`"\xff\xfe"`;
+  const keys = { hash: "bin:hash", list: "bin:list", set: "bin:set", zset: "bin:zset" };
+  const binaryName = String.raw`"bin:name:\xff\xfe"`;
+  let container: string;
+
+  beforeAll(() => {
+    container = execFileSync(
+      "docker",
+      ["ps", "--filter", `name=valkey-${cluster}`, "--format", "{{.Names}}"],
+      { encoding: "utf8" },
+    ).trim();
+    if (!container)
+      throw new Error(
+        `Valkey container of ${cluster} not found: this IT needs the docker CLI and the local Floci`,
+      );
+    valkeyCli(
+      container,
+      `HSET ${keys.hash} plain ${BINARY} ${BINARY} text`,
+      `RPUSH ${keys.list} text ${BINARY}`,
+      `SADD ${keys.set} text ${BINARY}`,
+      `ZADD ${keys.zset} 1 text 2 ${BINARY}`,
+      `SET ${binaryName} v`,
+    );
+  });
+
+  const read = async (name: string) => (await consoleApi("GET", `${api}/key?name=${name}`)).body;
+  const patch = (name: string, body: object) =>
+    consoleApi("PATCH", `${api}/key?name=${name}`, { body });
+  const decoded = "\uFFFD\uFFFD";
+
+  it("flags each binary element", async () => {
+    expect((await read(keys.hash)).items).toEqual(
+      expect.arrayContaining([
+        { field: "plain", value: decoded, binaryValue: true },
+        { field: decoded, value: "text", binaryField: true },
+      ]),
+    );
+    expect((await read(keys.list)).items).toEqual([
+      { index: 0, value: "text" },
+      { index: 1, value: decoded, binary: true },
+    ]);
+    expect((await read(keys.set)).items).toEqual(
+      expect.arrayContaining([{ member: "text" }, { member: decoded, binary: true }]),
+    );
+    expect((await read(keys.zset)).items).toEqual([
+      { member: "text", score: "1" },
+      { member: decoded, score: "2", binary: true },
+    ]);
+  });
+
+  it("refuses a change to a binary element and leaves its bytes alone", async () => {
+    const attempts: [string, object][] = [
+      [keys.hash, { operation: "setField", field: "plain", value: decoded }],
+      [keys.hash, { operation: "setField", field: decoded, value: "x" }],
+      [keys.list, { operation: "setIndex", index: 1, value: decoded }],
+      [keys.set, { operation: "deleteMembers", members: [decoded] }],
+      [keys.zset, { operation: "setScore", member: decoded, score: 5 }],
+    ];
+    for (const [name, body] of attempts) {
+      const { status, body: error } = await patch(name, body);
+      expect([status, error.code]).toEqual([400, "BinaryValue"]);
+    }
+
+    expect(
+      valkeyCli(
+        container,
+        `HGET ${keys.hash} plain`,
+        `HGET ${keys.hash} ${BINARY}`,
+        `HLEN ${keys.hash}`,
+        `LINDEX ${keys.list} 1`,
+        `SISMEMBER ${keys.set} ${BINARY}`,
+        `ZSCORE ${keys.zset} ${BINARY}`,
+      ).split("\n"),
+    ).toEqual([BINARY, '"text"', "(integer) 2", BINARY, "(integer) 1", '"2"']);
+  });
+
+  it("counts the keys hidden because their name is binary", async () => {
+    const pattern = encodeURIComponent("bin:name:*");
+    const { body } = await consoleApi("GET", `${api}/keys?pattern=${pattern}`);
+    expect(body.keys).toEqual([]);
+    expect(body.binaryNames).toBe(1);
   });
 });

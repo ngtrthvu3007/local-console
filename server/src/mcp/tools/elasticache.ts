@@ -33,12 +33,12 @@ import {
   ALL_KEYS_PATTERN,
   createKeyInputSchema,
   deleteKeysSchema,
-  isBinaryText,
   keysQuerySchema,
   keyUpdateSchema,
   REDIS_ERROR_CODES,
   START_CURSOR,
   ttlInputSchema,
+  type CollectionValue,
   type KeyValue,
 } from "../../routes/redis/contract.ts";
 import {
@@ -125,18 +125,32 @@ const BINARY_ITEMS_NOTE =
 const binaryNamesNote = (count: number) =>
   `${count} more ${count === 1 ? "key has" : "keys have"} a name that isn't text (Java serialization writes such names): use a Redis client for them.`;
 
-function itemsView(items: readonly (object | string)[]) {
-  const views = items.map((item) => {
-    if (typeof item === "string") return isBinaryText(item) ? { binary: true } : item;
+/** Text a binary element can't show is left out; binary: true says it was there. */
+function collectionItems(value: CollectionValue): (object | string)[] {
+  switch (value.kind) {
+    case "hash":
+      return value.items.map(({ field, value: text, binaryField, binaryValue }) =>
+        binaryField || binaryValue
+          ? { ...(!binaryField && { field }), ...(!binaryValue && { value: text }), binary: true }
+          : { field, value: text },
+      );
+    case "list":
+      return value.items.map(({ index, value: text, binary }) =>
+        binary ? { index, binary } : { index, value: text },
+      );
+    case "set":
+      return value.items.map(({ member, binary }) => (binary ? { binary } : member));
+    case "zset":
+      return value.items.map(({ member, score, binary }) =>
+        binary ? { score, binary } : { member, score },
+      );
+  }
+}
 
-    const textParts = Object.entries(item).filter(([, part]) => !isBinaryText(String(part)));
-    return textParts.length === Object.keys(item).length
-      ? item
-      : { ...Object.fromEntries(textParts), binary: true };
-  });
-  const hasBinary = items.some((item, position) => item !== views[position]);
-
-  return { items: views, ...(hasBinary && { note: BINARY_ITEMS_NOTE }) };
+function itemsView(value: CollectionValue) {
+  const items = collectionItems(value);
+  const hasBinary = items.some((item) => typeof item === "object" && "binary" in item);
+  return { items, ...(hasBinary && { note: BINARY_ITEMS_NOTE }) };
 }
 
 /** An empty string is a real Redis value, so value is kept even when empty. */
@@ -157,7 +171,7 @@ function keyValueView(value: KeyValue) {
       return {
         ...base,
         length: value.length,
-        ...itemsView(value.items),
+        ...itemsView(value),
         ...(value.cursor && { nextToken: value.cursor }),
       };
   }
