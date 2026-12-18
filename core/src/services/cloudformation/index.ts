@@ -6,4 +6,6 @@ export * from "./schemas.ts";
 export * from "./service.ts";
 export * from "./status.ts";
 export * from "./stub.ts";
+export * from "./takeover.ts";
+export * from "./templateNames.ts";
 export { isStackMissing, type StackTemplateInput } from "./operations/stacks.ts";

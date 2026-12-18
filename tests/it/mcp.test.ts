@@ -27,9 +27,24 @@ import {
   CreateLogGroupCommand,
   CreateLogStreamCommand,
   DescribeLogGroupsCommand,
+  DescribeSubscriptionFiltersCommand,
   FilterLogEventsCommand,
   PutLogEventsCommand,
+  PutSubscriptionFilterCommand,
 } from "@aws-sdk/client-cloudwatch-logs";
+import { DescribeParametersCommand, PutParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
+import {
+  APIGatewayClient,
+  GetIntegrationCommand,
+  PutIntegrationCommand,
+  PutMethodCommand,
+} from "@aws-sdk/client-api-gateway";
+import {
+  ApiGatewayV2Client,
+  CreateIntegrationCommand,
+  CreateRouteCommand,
+  GetIntegrationCommand as GetHttpIntegrationCommand,
+} from "@aws-sdk/client-apigatewayv2";
 import {
   CreateStateMachineCommand,
   DeleteStateMachineCommand,
@@ -77,7 +92,6 @@ import {
   FIFO_TOPIC_SQS_ONLY,
   FILTER_SCOPE_NEEDS_POLICY,
   LOCAL_URL_WARNING,
-  topicExistsMessage,
 } from "@localconsole/core/sns";
 import {
   ACCOUNT_ID,
@@ -295,6 +309,24 @@ describe("tools/list", () => {
   });
 });
 
+describe("initialize", () => {
+  it("tells the agent which groups are on and how to turn the others on", async () => {
+    const { result } = await rpc(
+      "initialize",
+      {
+        protocolVersion: PROTOCOL_VERSION,
+        capabilities: {},
+        clientInfo: { name: "it", version: "1" },
+      },
+      "?services=sqs&read_only=true",
+    );
+    expect(result.instructions).toContain("Tool groups on: sqs.");
+    expect(result.instructions).toContain("?services=<group>,<group>");
+    expect(result.instructions).toContain("Read-only: writes are off");
+    expect(result.instructions.length).toBeLessThan(600);
+  });
+});
+
 describe("floci", () => {
   it("reads Floci status", async () => {
     const status = await data("floci_read_status");
@@ -348,6 +380,22 @@ describe("SQS lifecycle", () => {
     expect(deleted.count).toBe(1);
   });
 
+  it("sends a message with attributes and a delay", async () => {
+    const { messageId } = await data("sqs_send_message", {
+      queue: name,
+      body: "with attributes",
+      delay: 1,
+      attributes: { type: "paid", amount: 5 },
+    });
+
+    const { messages } = await waitFor("the delayed message", async () => {
+      const found = await data("sqs_poll_message", { queue: name });
+      return found.messages.length ? found : undefined;
+    });
+    expect(messages[0]).toMatchObject({ messageId, attributes: { type: "paid", amount: "5" } });
+    await data("sqs_delete_message", { queue: name, messages });
+  });
+
   it("updates settings, purges and deletes the queue", async () => {
     const updated = await data("sqs_update_queue", {
       queue: name,
@@ -364,13 +412,16 @@ describe("SQS lifecycle", () => {
     expect(missing.content[0].text).toBe(`Queue ${name} not found.`);
   });
 
-  it("answers created: false for a queue that exists, and keeps the old input names working", async () => {
+  it("says existed for a queue that exists, and keeps the old input names working", async () => {
     const legacy = uniqueName("mcp");
     afterLegacy.push(legacy);
 
-    expect(await data("sqs_create_queue", { name: legacy })).toMatchObject({ created: true });
+    const first = await data("sqs_create_queue", { name: legacy });
+    expect(first.created).toEqual(expect.any(String));
+    expect(first).not.toHaveProperty("existed");
     const again = await data("sqs_create_queue", { queue: legacy });
-    expect(again).toMatchObject({ created: false, name: legacy });
+    expect(again).toMatchObject({ existed: true, name: legacy });
+    expect(again.created).toEqual(expect.any(String));
     expect(again.message).toContain("already exists; its settings were not changed");
 
     const queue = await data("sqs_read_queue", { method: "get", name: legacy });
@@ -1190,6 +1241,14 @@ describe("S3 empty bucket and multipart uploads", () => {
     expect(await data("s3_read_bucket", { method: "get", bucket })).toMatchObject({ name: bucket });
   });
 
+  it("tells to send emptyFirst when a bucket with objects is deleted", async () => {
+    await data("s3_put_object", { bucket, key, contentBase64: "djE=" });
+
+    const refused = await call("s3_delete_bucket", { bucket });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain("Send emptyFirst: true");
+  });
+
   it("aborts an incomplete multipart upload", async () => {
     const { UploadId } = await s3().send(
       new CreateMultipartUploadCommand({ Bucket: bucket, Key: "big.zip" }),
@@ -1223,7 +1282,13 @@ describe("Lambda", () => {
   const read = (method: string, extra: object = {}) =>
     data("lambda_read_function", { method, function: name, ...extra });
   const triggers = async () =>
-    (await read("triggers")).triggers as { id: string; source: string; mapping?: any }[];
+    (await read("triggers")).triggers as {
+      id: string;
+      source: string;
+      enabled?: boolean;
+      batchSize?: number;
+      consoleUrl: string;
+    }[];
 
   afterAll(async () => {
     await call("sqs_delete_queue", { queues: [queue] });
@@ -1252,12 +1317,18 @@ describe("Lambda", () => {
     expect(again.content[0].text).toContain(`A function named ${name} already exists.`);
 
     await waitFor("function active", async () =>
-      (await read("get")).configuration.State === "Active" ? true : undefined,
+      (await read("get")).configuration.state === "Active" ? true : undefined,
     );
     const list = await data("lambda_read_function", { method: "list" });
-    expect(list.items.map((fn: { FunctionName: string }) => fn.FunctionName)).toContain(name);
+    expect(list.items.map((fn: { function: string }) => fn.function)).toContain(name);
     const got = await read("get");
-    expect(got.configuration.Environment.Variables).toEqual({ STAGE: "it" });
+    expect(got.configuration.environment).toEqual({ STAGE: "it" });
+    expect(got.consoleUrl).toBe(`${CONSOLE_URL}/lambda/functions/${name}?tab=configuration`);
+    const viaArn = await data("lambda_read_function", {
+      method: "get",
+      function: got.configuration.arn,
+    });
+    expect(viaArn.consoleUrl).toBe(got.consoleUrl);
     expect(got).toHaveProperty("asyncInvocation");
     expect(await triggers()).toEqual([]);
   });
@@ -1326,10 +1397,10 @@ describe("Lambda", () => {
   it("updates configuration, environment and async invocation", async () => {
     await data("lambda_update_function", { function: name, general: { memory: 256 } });
     const { configuration } = await read("get");
-    expect(configuration).toMatchObject({ MemorySize: 256, Timeout: 3 });
+    expect(configuration).toMatchObject({ memory: 256, timeout: 3 });
 
     await data("lambda_update_function", { function: name, environment: { A: "1" } });
-    expect((await read("get")).configuration.Environment.Variables).toEqual({ A: "1" });
+    expect((await read("get")).configuration.environment).toEqual({ A: "1" });
 
     await data("lambda_update_function", { function: name, asyncInvocation: { retryAttempts: 0 } });
     expect((await read("get")).asyncInvocation).toMatchObject({ MaximumRetryAttempts: 0 });
@@ -1360,7 +1431,9 @@ describe("Lambda", () => {
       queue: arn,
     });
     expect(twice.content[0].text).toContain("Already has a trigger for this source");
-    expect((await triggers())[0].mapping.BatchSize).toBe(10);
+    const [first] = await triggers();
+    expect(first).toMatchObject({ batchSize: 10, enabled: true });
+    expect(first.consoleUrl).toBe(`${CONSOLE_URL}/lambda/functions/${name}?tab=triggers`);
 
     await data("sqs_send_message", { queue, body: marker });
     await waitFor("SQS event in the logs", async () => {
@@ -1368,15 +1441,20 @@ describe("Lambda", () => {
       return items.length ? true : undefined;
     });
 
-    await data("lambda_update_trigger", {
+    const updated = await data("lambda_update_trigger", {
       function: name,
       id: added.id,
       batchSize: 5,
       enabled: false,
     });
     const [row] = await triggers();
-    expect(row.mapping).toMatchObject({ BatchSize: 5 });
-    expect(row.mapping.State).toMatch(/^Disabl/);
+    expect(row).toMatchObject({ batchSize: 5, enabled: false });
+    expect(updated).toMatchObject({
+      id: added.id,
+      batchSize: 5,
+      enabled: false,
+      consoleUrl: row.consoleUrl,
+    });
 
     const wrong = await call("lambda_delete_trigger", {
       function: uniqueName("mcp-other"),
@@ -1473,11 +1551,10 @@ describe("SNS topics and SMS", () => {
   it("creates a topic once and lists it", async () => {
     const created = await sns("sns_create_topic", { topic });
     expect(created).toMatchObject({ name: topic, fifo: false });
+    expect(created).not.toHaveProperty("existed");
     expect(created.consoleUrl).toBe(`${CONSOLE_URL}/sns/topics/${topic}`);
 
-    const again = await call("sns_create_topic", { topic }, ALL_SERVICES);
-    expect(again.isError).toBe(true);
-    expect(again.content[0].text).toBe(topicExistsMessage(topic));
+    expect(await sns("sns_create_topic", { topic })).toMatchObject({ name: topic, existed: true });
 
     const { items } = await sns("sns_read_topic", { method: "list" });
     expect(items.map((item: { name: string }) => item.name)).toContain(topic);
@@ -1492,6 +1569,15 @@ describe("SNS topics and SMS", () => {
     );
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain("Enter a message group ID.");
+  });
+
+  it("publishes with attributes given as an object", async () => {
+    const { messageId } = await sns("sns_publish_message", {
+      topic,
+      message: "hi",
+      attributes: { type: "paid", amount: 5 },
+    });
+    expect(messageId).toEqual(expect.any(String));
   });
 
   it("sends a text message and reads it back", async () => {
@@ -2210,7 +2296,7 @@ describe("SSM", () => {
     await call("ssm_delete_parameter", { parameters: [plain, secret] }, SSM_QUERY);
   });
 
-  it("creates a String and a SecureString, and reads the secret back decrypted", async () => {
+  it("creates a String and a SecureString, and reads the secret back decrypted only on method value", async () => {
     expect(await ssm("ssm_put_parameter", { parameter: plain, value: "one" })).toMatchObject({
       parameter: plain,
       created: true,
@@ -2225,10 +2311,25 @@ describe("SSM", () => {
     const read = await ssm("ssm_read_parameter", { method: "get", parameter: secret });
     expect(read).toMatchObject({
       type: "SecureString",
-      value: "s3cret",
+      hasValue: true,
       description: "the secret",
     });
+    expect(read).not.toHaveProperty("value");
     expect(read.arn).toContain(secret);
+    expect(await ssm("ssm_read_parameter", { method: "value", parameter: secret })).toMatchObject({
+      value: "s3cret",
+    });
+
+    const byPath = await ssm("ssm_read_parameter", { method: "by_path", path: root });
+    expect(byPath.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: plain, value: "one" }),
+        expect.objectContaining({ name: secret, hasValue: true }),
+      ]),
+    );
+    expect(JSON.stringify(byPath)).not.toContain("s3cret");
+    const history = await ssm("ssm_read_parameter", { method: "history", parameter: secret });
+    expect(JSON.stringify(history)).not.toContain("s3cret");
   });
 
   it("refuses a value over 4 KB", async () => {
@@ -2244,11 +2345,40 @@ describe("SSM", () => {
     const updated = await ssm("ssm_put_parameter", { parameter: secret, value: "rotated" });
     expect(updated).toMatchObject({ created: false, version: 2 });
 
+    expect(await ssm("ssm_read_parameter", { method: "value", parameter: secret })).toMatchObject({
+      value: "rotated",
+    });
     expect(await ssm("ssm_read_parameter", { method: "get", parameter: secret })).toMatchObject({
       type: "SecureString",
-      value: "rotated",
       description: "the secret",
     });
+  });
+
+  it("keeps the allowed pattern when only the value changes", async () => {
+    const patterned = `${root}/c`;
+    const client = new SSMClient(viaConsole(region));
+    const ALLOWED_PATTERN = "^[a-z]+$";
+    await client.send(
+      new PutParameterCommand({
+        Name: patterned,
+        Type: "String",
+        Value: "abc",
+        AllowedPattern: ALLOWED_PATTERN,
+      }),
+    );
+
+    try {
+      await ssm("ssm_put_parameter", { parameter: patterned, value: "xyz" });
+
+      const { Parameters } = await client.send(
+        new DescribeParametersCommand({
+          ParameterFilters: [{ Key: "Name", Option: "Equals", Values: [patterned] }],
+        }),
+      );
+      expect(Parameters?.[0]?.AllowedPattern).toBe(ALLOWED_PATTERN);
+    } finally {
+      await call("ssm_delete_parameter", { parameters: [patterned] }, SSM_QUERY);
+    }
   });
 
   it("lists without values, reads history newest first and reads by path", async () => {
@@ -2257,17 +2387,15 @@ describe("SSM", () => {
     expect(items.every((item: object) => !("value" in item))).toBe(true);
 
     const history = await ssm("ssm_read_parameter", { method: "history", parameter: secret });
-    expect(history.items.map((item: { value: string }) => item.value)).toEqual([
-      "rotated",
-      "s3cret",
-    ]);
+    expect(history.items.map((item: { version: number }) => item.version)).toEqual([2, 1]);
+    expect(JSON.stringify(history)).not.toContain("rotated");
     expect(history.consoleUrl).toContain("tab=history");
 
     const byPath = await ssm("ssm_read_parameter", { method: "by_path", path: root });
     expect(byPath.items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: plain, value: "one" }),
-        expect.objectContaining({ name: secret, value: "rotated" }),
+        expect.objectContaining({ name: secret, hasValue: true }),
       ]),
     );
 
@@ -2469,6 +2597,35 @@ export const handler = async (event) => {
         ? true
         : undefined;
     });
+  });
+
+  it("keeps the distribution of a filter when only its pattern changes", async () => {
+    const [{ destinationArn }] = await filters();
+    const cloudwatch = new CloudWatchLogsClient(viaConsole(region));
+    const name = "keeps-distribution";
+    await cloudwatch.send(
+      new PutSubscriptionFilterCommand({
+        logGroupName: group,
+        filterName: name,
+        filterPattern: "ERROR",
+        destinationArn,
+        distribution: "Random",
+      }),
+    );
+
+    try {
+      await logs("logs_put_subscription_filter", { group, filter: name, filterPattern: "WARN" });
+
+      const { subscriptionFilters } = await cloudwatch.send(
+        new DescribeSubscriptionFiltersCommand({ logGroupName: group, filterNamePrefix: name }),
+      );
+      expect(subscriptionFilters?.[0]).toMatchObject({
+        filterPattern: "WARN",
+        distribution: "Random",
+      });
+    } finally {
+      await call("logs_delete_subscription_filter", { group, filters: [name] }, LOGS_QUERY);
+    }
   });
 
   it("deletes filters and groups, reporting a name that does not exist", async () => {
@@ -2946,6 +3103,15 @@ describe("KMS", () => {
     expect(await kms("kms_cancel_key_deletion", { key: second })).toMatchObject({
       state: "Enabled",
     });
+  });
+
+  it("reads an RSA key pending deletion without its public key", async () => {
+    const key = await create({ type: "asymmetric" });
+    expect(await kms("kms_delete_key", { keys: [key], days: 7 })).toMatchObject({ count: 1 });
+
+    const read = await tryIt(key, "get");
+    expect(read.state).toBe("PendingDeletion");
+    expect(read).not.toHaveProperty("publicKey");
   });
 });
 
@@ -3664,6 +3830,21 @@ describe("Cognito lifecycle", () => {
     });
   });
 
+  it("gives a client secret only on method secret", async () => {
+    const { client } = await cognito("cognito_create_client", {
+      userPool,
+      name: uniqueName("confidential"),
+      generateSecret: true,
+    });
+    const read = await cognito("cognito_read_client", { method: "get", userPool, client });
+    expect(read).toMatchObject({ hasSecret: true });
+    expect(read).not.toHaveProperty("secret");
+    expect(
+      await cognito("cognito_read_client", { method: "secret", userPool, client }),
+    ).toMatchObject({ client, secret: expect.any(String) });
+    await cognito("cognito_delete_client", { userPool, clients: [client] });
+  });
+
   it("creates a group and adds the same users twice without an error", async () => {
     const group = uniqueName("admin");
     const usernames = [uniqueName("ann"), uniqueName("bob")];
@@ -3708,7 +3889,15 @@ describe("Cognito lifecycle", () => {
         mapping: { name: "full_name" },
       }),
     ).toMatchObject({ created: true, identityProvider });
-    expect(await read()).toMatchObject({ mapping: { name: "full_name" } });
+    expect(await read()).toMatchObject({ mapping: { name: "full_name" }, hasClientSecret: true });
+    expect(JSON.stringify(await read())).not.toContain("corp-secret");
+    expect(
+      await cognito("cognito_read_identity_provider", {
+        method: "secret",
+        userPool,
+        identityProvider,
+      }),
+    ).toMatchObject({ clientSecret: "corp-secret" });
 
     expect(
       await cognito("cognito_put_identity_provider", {
@@ -3930,6 +4119,22 @@ describe("API Gateway", () => {
     expect(await apigw("apigateway_delete_api", { api })).toMatchObject({ deleted: api });
   });
 
+  it("names the input to send when a method has no integration target", async () => {
+    const created = await apigw("apigateway_create_api", { type: "REST", name: restName });
+    const api = created.api as string;
+    apiIds.push(api);
+    const root = (await apigw("apigateway_read_api", { method: "resources", api })).items[0]
+      .resource;
+
+    const refused = await failing("apigateway_put_method", {
+      api,
+      resource: root,
+      httpMethod: "GET",
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain("Send function.");
+  });
+
   it("quick-creates an HTTP API that answers on its invoke URL", async () => {
     const created = await apigw("apigateway_create_api", {
       type: "HTTP",
@@ -3943,6 +4148,173 @@ describe("API Gateway", () => {
     const response = await fetch(invokeUrl);
     expect(response.status).toBe(200);
     expect(await response.text()).toBe(LAMBDA_REPLY);
+  });
+
+  it("keeps the timeout and the method of an integration when only the URL changes", async () => {
+    const created = await apigw("apigateway_create_api", { type: "REST", name: restName });
+    const api = created.api as string;
+    apiIds.push(api);
+    const root = (await apigw("apigateway_read_api", { method: "resources", api })).items[0]
+      .resource;
+    const { resource } = await apigw("apigateway_create_resource", {
+      api,
+      parent: root,
+      pathPart: "keep",
+    });
+    const rest = new APIGatewayClient(viaConsole(region));
+    const method = { restApiId: api, resourceId: resource, httpMethod: "GET" };
+    const TIMEOUT_MS = 7000;
+    await rest.send(new PutMethodCommand({ ...method, authorizationType: "NONE" }));
+    await rest.send(
+      new PutIntegrationCommand({
+        ...method,
+        type: "HTTP_PROXY",
+        integrationHttpMethod: "POST",
+        uri: "http://example.com/a",
+        timeoutInMillis: TIMEOUT_MS,
+      }),
+    );
+
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      integration: "http",
+      url: "http://example.com/b",
+    });
+
+    expect(await rest.send(new GetIntegrationCommand(method))).toMatchObject({
+      uri: "http://example.com/b",
+      httpMethod: "POST",
+      timeoutInMillis: TIMEOUT_MS,
+    });
+  });
+
+  it("starts a fresh integration when a Lambda integration switches to HTTP", async () => {
+    const created = await apigw("apigateway_create_api", { type: "REST", name: restName });
+    const api = created.api as string;
+    apiIds.push(api);
+    const root = (await apigw("apigateway_read_api", { method: "resources", api })).items[0]
+      .resource;
+    const { resource } = await apigw("apigateway_create_resource", {
+      api,
+      parent: root,
+      pathPart: "switch",
+    });
+    const rest = new APIGatewayClient(viaConsole(region));
+    const method = { restApiId: api, resourceId: resource, httpMethod: "GET" };
+    const TIMEOUT_MS = 7000;
+    const DEFAULT_TIMEOUT_MS = 29000;
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      integration: "lambda",
+      function: functionName,
+    });
+    const first = await rest.send(new GetIntegrationCommand(method));
+    await rest.send(
+      new PutIntegrationCommand({
+        ...method,
+        type: "AWS_PROXY",
+        integrationHttpMethod: "POST",
+        uri: first.uri,
+        timeoutInMillis: TIMEOUT_MS,
+      }),
+    );
+
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      integration: "http",
+      url: "http://example.com/switched",
+    });
+
+    expect(await rest.send(new GetIntegrationCommand(method))).toMatchObject({
+      type: "HTTP_PROXY",
+      uri: "http://example.com/switched",
+      timeoutInMillis: DEFAULT_TIMEOUT_MS,
+    });
+  });
+
+  it("keeps the timeout of a Lambda integration when only the function changes", async () => {
+    const created = await apigw("apigateway_create_api", { type: "REST", name: restName });
+    const api = created.api as string;
+    apiIds.push(api);
+    const root = (await apigw("apigateway_read_api", { method: "resources", api })).items[0]
+      .resource;
+    const { resource } = await apigw("apigateway_create_resource", {
+      api,
+      parent: root,
+      pathPart: "keeplambda",
+    });
+    const rest = new APIGatewayClient(viaConsole(region));
+    const method = { restApiId: api, resourceId: resource, httpMethod: "GET" };
+    const TIMEOUT_MS = 7000;
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      integration: "lambda",
+      function: functionName,
+    });
+    const first = await rest.send(new GetIntegrationCommand(method));
+    await rest.send(
+      new PutIntegrationCommand({
+        ...method,
+        type: "AWS_PROXY",
+        integrationHttpMethod: "POST",
+        uri: first.uri,
+        timeoutInMillis: TIMEOUT_MS,
+      }),
+    );
+
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      integration: "lambda",
+      function: authorizerFunction,
+    });
+
+    const after = await rest.send(new GetIntegrationCommand(method));
+    expect(after.uri).toContain(authorizerFunction);
+    expect(after.timeoutInMillis).toBe(TIMEOUT_MS);
+  });
+
+  it("keeps the method of an HTTP route integration when only the URL changes", async () => {
+    const created = await apigw("apigateway_create_api", { type: "HTTP", name: httpName });
+    const api = created.api as string;
+    apiIds.push(api);
+    const http = new ApiGatewayV2Client(viaConsole(region));
+    const { IntegrationId } = await http.send(
+      new CreateIntegrationCommand({
+        ApiId: api,
+        IntegrationType: "HTTP_PROXY",
+        IntegrationUri: "http://example.com/a",
+        IntegrationMethod: "GET",
+        PayloadFormatVersion: "1.0",
+      }),
+    );
+    const { RouteId } = await http.send(
+      new CreateRouteCommand({
+        ApiId: api,
+        RouteKey: "GET /keep",
+        Target: `integrations/${IntegrationId}`,
+      }),
+    );
+
+    await apigw("apigateway_update_route", {
+      api,
+      route: RouteId,
+      integration: "http",
+      url: "http://example.com/b",
+    });
+
+    expect(
+      await http.send(new GetHttpIntegrationCommand({ ApiId: api, IntegrationId })),
+    ).toMatchObject({ IntegrationUri: "http://example.com/b", IntegrationMethod: "GET" });
   });
 
   it("HTTP routes: create, edit only the authorization, refuse a TOKEN authorizer, delete", async () => {
@@ -4838,8 +5210,22 @@ describe("an answer matches what is in Floci", () => {
 
     const typo = { deadLetterTargetArn: `${name}-typo` };
     expect(await failing("sqs_update_queue", { queue: name, deadLetter: typo })).toBe(
-      `Queue ${name}-typo not found.`,
+      `Queue ${name}-typo not found. Did you mean: ${name}?`,
     );
+  });
+
+  it("reads the progress of a redrive", async () => {
+    const { taskHandle } = await all("sqs_start_redrive", { queue: `${name}-dlq` });
+
+    const [task] = await waitFor("the redrive to move the message", async () => {
+      const { tasks } = await all("sqs_read_queue", { method: "redrive", queue: `${name}-dlq` });
+      return tasks[0]?.moved >= 1 ? tasks : undefined;
+    });
+    expect(task).toMatchObject({
+      taskHandle,
+      status: expect.any(String),
+      toMove: expect.any(Number),
+    });
   });
 
   it("never falls back to a queue of the same name in another region", async () => {
@@ -4855,7 +5241,10 @@ describe("an answer matches what is in Floci", () => {
   it("deletes the queues that exist and names the others", async () => {
     expect(
       await failing("sqs_delete_queue", { queues: [`${name}-typo`, `${name}-dlq`] }),
-    ).toMatchObject({ count: 1, failures: [`${name}-typo: Queue ${name}-typo not found.`] });
+    ).toMatchObject({
+      count: 1,
+      failures: [`${name}-typo: Queue ${name}-typo not found. Did you mean: ${name}?`],
+    });
   });
 
   it("imports nothing when one item doesn't fit an index", async () => {
@@ -4944,7 +5333,9 @@ describe("an answer matches what is in Floci", () => {
     const read = (args: object) =>
       failing("s3_get_object", { bucket: name, key: "a.txt", ...args });
 
-    expect(await read({ bucket: `${name}-typo` })).toBe(`Bucket ${name}-typo not found.`);
+    expect(await read({ bucket: `${name}-typo` })).toBe(
+      `Bucket ${name}-typo not found. Did you mean: ${name}?`,
+    );
     expect(await read({ key: "b.txt" })).toBe(`Object b.txt doesn't exist in bucket ${name}.`);
     for (const versionId of ["bad", crypto.randomUUID()])
       expect(await read({ versionId })).toBe(

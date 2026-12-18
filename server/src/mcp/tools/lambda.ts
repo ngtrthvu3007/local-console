@@ -1,3 +1,4 @@
+import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import { z } from "zod";
 import {
   ADD_TRIGGER_DEFAULTS,
@@ -25,6 +26,7 @@ import {
   lambdaRoutes,
   logGroupOf,
   MAPPING_PREFIX,
+  mappingRow,
   mappingOptionsShape,
   mappingSourceOf,
   NOT_EDITABLE_MESSAGE,
@@ -33,6 +35,7 @@ import {
   toEnvironmentChanges,
   toGeneralChanges,
   triggerSchema,
+  type TriggerRow,
   zipPackage,
 } from "@localconsole/core/lambda";
 import { DEFAULT_LOG_RANGE } from "@localconsole/core/logs";
@@ -45,7 +48,7 @@ import {
   LIST_METHOD,
   MCP_MAX_TEXT_CHARS,
 } from "../constants.ts";
-import { eventRows, logFilterFields } from "../logEvents.ts";
+import { eventPage, logFilterFields } from "../logEvents.ts";
 import {
   jsonInput,
   onlyWith,
@@ -56,9 +59,11 @@ import {
   requiredUnlessList,
   rowsOf,
   sentFields,
+  withoutEmpty,
 } from "../input.ts";
 import {
   checkKmsKey,
+  functionNameOf,
   functionNamed,
   streamNamed,
   toArn,
@@ -114,8 +119,68 @@ const environmentObject = z
   .pipe(createFunctionSchema.shape.environment)
   .describe('Environment variables as an object, e.g. {"STAGE":"local"}.');
 
-const functionUrl = ({ consoleUrl }: ToolContext, name: string, tab?: FunctionTab) =>
-  consoleUrl(lambdaRoutes.function(name, tab));
+const functionUrl = ({ consoleUrl }: ToolContext, ref: string, tab?: FunctionTab) =>
+  consoleUrl(lambdaRoutes.function(functionNameOf(ref), tab));
+
+const listedFunctionView = ({
+  FunctionName,
+  Runtime,
+  MemorySize,
+  Timeout,
+  LastModified,
+  State,
+}: FunctionConfiguration) =>
+  withoutEmpty({
+    function: FunctionName,
+    runtime: Runtime,
+    memory: MemorySize,
+    timeout: Timeout,
+    lastModified: LastModified,
+    state: State,
+  });
+
+const LAST_UPDATE_SUCCESSFUL = "Successful";
+
+const functionView = (configuration: FunctionConfiguration) => {
+  const variables = configuration.Environment?.Variables ?? {};
+  const lastUpdateFailed =
+    configuration.LastUpdateStatus !== undefined &&
+    configuration.LastUpdateStatus !== LAST_UPDATE_SUCCESSFUL;
+  return withoutEmpty({
+    ...listedFunctionView(configuration),
+    arn: configuration.FunctionArn,
+    description: configuration.Description,
+    kmsKeyArn: configuration.KMSKeyArn,
+    packageType: configuration.PackageType,
+    stateReason: configuration.StateReason,
+    ...(lastUpdateFailed && {
+      lastUpdateStatus: configuration.LastUpdateStatus,
+      lastUpdateStatusReason: configuration.LastUpdateStatusReason,
+    }),
+    handler: configuration.Handler,
+    role: configuration.Role,
+    codeSize: configuration.CodeSize,
+    architectures: configuration.Architectures,
+    environment: Object.keys(variables).length ? variables : undefined,
+    logGroup: logGroupOf(configuration),
+  });
+};
+
+/** State can also be Enabling, Updating or Creating, which are all still active. */
+const MAPPING_DISABLED = /^Disabl/;
+
+const triggerRowView = (context: ToolContext, row: TriggerRow, name: string) => ({
+  id: row.id,
+  source: row.source,
+  resource: row.resource,
+  ...(row.mapping && {
+    enabled: !MAPPING_DISABLED.test(row.mapping.State ?? ""),
+    batchSize: row.mapping.BatchSize,
+  }),
+  details: row.details,
+  ...(row.warning && { warning: row.warning }),
+  consoleUrl: context.consoleUrl(row.href ?? lambdaRoutes.function(name, FUNCTION_TABS.triggers)),
+});
 
 async function configurationOf(context: ToolContext, name: string) {
   const { Configuration, Code } = await functionNamed(context.services, name);
@@ -169,7 +234,7 @@ const readFunction = defineTool({
     const { lambda, lambdaTriggers, logs } = context.services;
     if (method === LIST_METHOD)
       return ok(
-        page(await lambda.listFunctions(), limit, nextToken),
+        page((await lambda.listFunctions()).map(listedFunctionView), limit, nextToken),
         context.consoleUrl(lambdaRoutes.functions),
       );
 
@@ -198,13 +263,20 @@ const readFunction = defineTool({
     const { configuration } = await configurationOf(context, fn);
     if (method === GET_METHOD)
       return ok(
-        { configuration, asyncInvocation: await lambda.getAsyncInvocation(fn) },
+        {
+          configuration: functionView(configuration),
+          asyncInvocation: await lambda.getAsyncInvocation(fn),
+        },
         functionUrl(context, fn, FUNCTION_TABS.configuration),
       );
 
     if (method === "triggers")
       return ok(
-        { triggers: await lambdaTriggers.listTriggers(functionRefOf(configuration)) },
+        {
+          triggers: (await lambdaTriggers.listTriggers(functionRefOf(configuration))).map((row) =>
+            triggerRowView(context, row, functionNameOf(fn)),
+          ),
+        },
         functionUrl(context, fn, FUNCTION_TABS.triggers),
       );
 
@@ -214,7 +286,7 @@ const readFunction = defineTool({
       filterPattern,
     });
     return ok(
-      page(eventRows(events, errorsOnly), limit, nextToken),
+      eventPage(events, { errorsOnly, filterPattern, limit, nextToken }),
       functionUrl(context, fn, FUNCTION_TABS.monitor),
     );
   },
@@ -330,7 +402,7 @@ const updateFunction = defineTool({
 
     return ok(
       {
-        configuration: (await configurationOf(context, name)).configuration,
+        configuration: functionView((await configurationOf(context, name)).configuration),
         asyncInvocation: await lambda.getAsyncInvocation(name),
       },
       functionUrl(context, name, FUNCTION_TABS.configuration),
@@ -536,8 +608,7 @@ const updateTrigger = defineTool({
     if (enabled !== undefined) await lambda.setMappingEnabled({ uuid, enabled });
 
     return ok(
-      await mappingOf(context, name, id),
-      functionUrl(context, name, FUNCTION_TABS.triggers),
+      triggerRowView(context, mappingRow(await mappingOf(context, name, id)), functionNameOf(name)),
     );
   },
 });

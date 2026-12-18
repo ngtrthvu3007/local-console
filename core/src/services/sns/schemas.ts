@@ -3,6 +3,7 @@ import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
 import {
   enumOfKeys,
   fifoNameIssue,
+  type AddIssue,
   isDuplicateAt,
   issueAdder,
   numericText,
@@ -103,11 +104,28 @@ function isUrlOf(protocol: string, text: string) {
   }
 }
 
-const attributeSchema = z.strictObject({
+export const attributeSchema = z.strictObject({
   name: z.string().trim(),
   type: z.enum(ATTRIBUTE_DATA_TYPES).default(ATTRIBUTE_DATA_TYPES[0]),
   value: numericText().describe("Text, or a number for type Number."),
 });
+
+export function attributeIssues(
+  attributes: z.output<typeof attributeSchema>[],
+  addIssue: AddIssue,
+) {
+  const names = attributes.map((attribute) => attribute.name);
+
+  attributes.forEach((attribute, index) => {
+    if (!attribute.name) addIssue(["attributes", index, "name"], "Enter a name.");
+    else if (isDuplicateAt(names, index))
+      addIssue(["attributes", index, "name"], "Names must be unique.");
+
+    if (!attribute.value) addIssue(["attributes", index, "value"], "Enter a value.");
+    else if (attribute.type === "Number" && !Number.isFinite(Number(attribute.value)))
+      addIssue(["attributes", index, "value"], "Enter a number.");
+  });
+}
 
 interface PublishTarget {
   fifo: boolean;
@@ -126,17 +144,7 @@ export const publishSchema = ({ fifo, contentBasedDedup }: PublishTarget) =>
     .superRefine((values, context) => {
       const addIssue = issueAdder(context);
       if (!values.body.trim()) addIssue("body", "Enter a message body.");
-      const names = values.attributes.map((attribute) => attribute.name);
-
-      values.attributes.forEach((attribute, index) => {
-        if (!attribute.name) addIssue(["attributes", index, "name"], "Enter a name.");
-        else if (isDuplicateAt(names, index))
-          addIssue(["attributes", index, "name"], "Names must be unique.");
-
-        if (!attribute.value) addIssue(["attributes", index, "value"], "Enter a value.");
-        else if (attribute.type === "Number" && !Number.isFinite(Number(attribute.value)))
-          addIssue(["attributes", index, "value"], "Enter a number.");
-      });
+      attributeIssues(values.attributes, addIssue);
 
       if (!fifo) return;
       // Check before sending; SNS would return InvalidParameter

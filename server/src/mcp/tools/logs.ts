@@ -18,7 +18,7 @@ import {
 } from "@localconsole/core/logs";
 import { errorMessage } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_PAGE_SIZE } from "../constants.ts";
-import { eventRow, eventRows, logFilterFields } from "../logEvents.ts";
+import { eventPage, eventRow, logFilterFields } from "../logEvents.ts";
 import {
   awsPageShape,
   epochMsToIso,
@@ -181,7 +181,7 @@ const readEvent = defineTool({
       });
 
       return ok(
-        page(eventRows(events, errorsOnly), limit, nextToken),
+        eventPage(events, { errorsOnly, filterPattern, limit, nextToken }),
         context.consoleUrl(logsRoutes.group(group)),
       );
     }

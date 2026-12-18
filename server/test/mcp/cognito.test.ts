@@ -647,7 +647,7 @@ describe("cognito_read_client", () => {
     expect(result.content[0].text).not.toContain("s3cret");
   });
 
-  it("gets a client with its secret and a link to its page", async () => {
+  it("gets a client with hasSecret, not the secret, and a link to its page", async () => {
     const result = await run("cognito_read_client", {
       method: "get",
       userPool: POOL_ID,
@@ -656,7 +656,7 @@ describe("cognito_read_client", () => {
     expect(result.structuredContent).toMatchObject({
       client: "c1",
       name: "web",
-      secret: "s3cret",
+      hasSecret: true,
       authFlows: ["ALLOW_USER_PASSWORD_AUTH"],
       callbackUrls: ["http://localhost:3000/cb"],
       oauthFlows: ["code"],
@@ -666,6 +666,19 @@ describe("cognito_read_client", () => {
       modifiedAt: "2026-12-04T00:00:00.000Z",
       consoleUrl: `/cognito/user-pools/${POOL_ID}/clients/c1`,
     });
+    expect(result.content[0].text).not.toContain("s3cret");
+  });
+
+  it("gives the secret only on method secret", async () => {
+    const result = await run("cognito_read_client", {
+      method: "secret",
+      userPool: POOL_ID,
+      client: "c1",
+    });
+    expect(result.structuredContent).toMatchObject({ client: "c1", secret: "s3cret" });
+    expect(
+      messagesOf("cognito_read_client", { method: "secret", userPool: POOL_ID }),
+    ).toBeDefined();
   });
 });
 
@@ -691,11 +704,24 @@ describe("cognito_read_identity_provider", () => {
       identityProvider: "Google",
       type: "Google",
       clientId: "gid",
-      clientSecret: "gsecret",
+      hasClientSecret: true,
       scopes: "openid",
       mapping: { email: "email", name: "given_name" },
       redirectUri: "http://localhost:4566/cognito-idp/oauth2/idpresponse",
       modifiedAt: "2026-12-06T00:00:00.000Z",
+    });
+    expect(result.content[0].text).not.toContain("gsecret");
+  });
+
+  it("gives the client secret only on method secret", async () => {
+    const result = await run("cognito_read_identity_provider", {
+      method: "secret",
+      userPool: POOL_ID,
+      identityProvider: "Google",
+    });
+    expect(result.structuredContent).toMatchObject({
+      identityProvider: "Google",
+      clientSecret: "gsecret",
     });
   });
 
@@ -774,7 +800,7 @@ describe("cognito_update_user_pool", () => {
     );
 
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toBe("Function ghost not found.");
+    expect(result.content[0].text).toBe("Function ghost not found. Did you mean: post?");
     expect(sentTo(sent, "updateUserPool")).toEqual([]);
   });
 

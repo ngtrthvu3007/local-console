@@ -4,6 +4,7 @@ import type { LambdaService } from "#services/lambda/service.ts";
 import { bindClient } from "#shared/utils/bindClient.ts";
 import {
   deleteMessages,
+  listMoveTasks,
   pollMessages,
   purgeQueue,
   sendMessage,
@@ -46,6 +47,7 @@ export const createSqsService = (sqs: SQSClient, deps: SqsDeps) => ({
     sendMessage,
     purgeQueue,
     startRedrive,
+    listMoveTasks,
   }),
   peekMessages: (queue: Queue) => peekMessages(deps.flociUrl, queue.url, deps.region),
   listTriggers: (queue: Queue) => deps.lambda.listMappings({ sourceArn: queue.arn }),

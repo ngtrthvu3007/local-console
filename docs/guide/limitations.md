@@ -30,7 +30,7 @@ This page is about the whole console. Each service has its own list on its page,
 - **A `CREATE_COMPLETE` stack may not deploy on AWS.** When Floci doesn't support a resource type (for example `AWS::AmazonMQ::Broker`, `AWS::Glue::*`), it skips it and says the stack succeeded. Look for **Stubbed by Floci** on the stack page.
 - **CDK Node custom resources** (`autoDeleteObjects`, `BucketDeployment`, `AwsCustomResource`, `logRetention`) fail with `ECONNREFUSED …:443` unless Floci runs with TLS. Start it with `FLOCI_TLS_ENABLED=true docker compose up -d`; URLs Floci returns then use `https://` with a self-signed certificate.
 - Deleting a stack's resource by hand, or leaving objects in one of its buckets, can make `DeleteStack` end in `DELETE_FAILED`. See [Troubleshooting](./troubleshooting#a-stack-ends-in-delete-failed).
-- **A template can take over what you already have.** Say your template names a queue, topic, table or Lambda function that exists. Floci adds it to the stack. If the stack then fails, or you delete it, your resource goes too, with its data. Use names that are free.
+- **A template can take over what you already have.** Say your template names a queue, topic, table or Lambda function that exists. Floci adds it to the stack. If the stack then fails, or you delete it, your resource goes too, with its data. Use names that are free. The console and the MCP tool refuse such a template, except names they can't work out, such as `Fn::GetAtt` or `Fn::ImportValue`.
 - The **Stack: X** link on a resource page can take up to 30 seconds to show up after a deploy, or longer if you have hundreds of stacks.
 
 More on the [CloudFormation page](../services/cloudformation#limitations).

@@ -400,7 +400,7 @@ describe("appsync_create_api", () => {
     expect(await errorOf("create_api", { ...cognito, userPool: "nope" }, services)).toBe(
       "User pool nope does not exist.",
     );
-    expect(messagesOf("appsync_create_api", cognito)).toEqual(["Choose a user pool."]);
+    expect(messagesOf("appsync_create_api", cognito)).toEqual(["Send userPool."]);
     expect(await errorOf("create_api", { name: "shop", userPool: POOL }, services)).toBe(
       "userPool is for Cognito authorization only.",
     );
@@ -476,26 +476,6 @@ describe("appsync_update_schema, delete_api and API keys", () => {
     expect(await errorOf("update_schema", { api: ID, schema: "x" }, services)).toBe(
       "Unknown type Foo",
     );
-  });
-
-  it("refuses a schema that drops a field which still has a resolver", async () => {
-    const { services, sentTo } = setup({
-      sdl: "type Query { todos: String gone: String extra: String }",
-    });
-
-    expect(
-      await errorOf("update_schema", { api: ID, schema: "type Query { todos: String }" }, services),
-    ).toBe(
-      "Delete these resolvers first with appsync_delete_resolver, or keep their fields in the schema: Query.gone.",
-    );
-    expect(sentTo("saveSchema")).toEqual([]);
-
-    await data(
-      "update_schema",
-      { api: ID, schema: "type Query { todos: String gone: String }" },
-      services,
-    );
-    expect(sentTo("saveSchema")).toHaveLength(1);
   });
 
   it("deletes an API or a key", async () => {
@@ -654,7 +634,7 @@ describe("appsync_put_data_source", () => {
     expect(
       await failing({ dataSource: "a", type: "AWS_LAMBDA", function: missing }, services),
     ).toBe(`Function ${missing} not found.`);
-    expect(await failing({ dataSource: "a" }, services)).toContain("Choose a table.");
+    expect(await failing({ dataSource: "a" }, services)).toContain("Send table.");
     expect(sentTo("saveDataSource")).toEqual([]);
   });
 

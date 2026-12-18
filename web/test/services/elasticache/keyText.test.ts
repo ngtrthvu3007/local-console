@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { KeyValue } from "@server/routes/redis/contract.ts";
-import { keySummary, ttlCell, typeLabel } from "../../../src/services/elasticache/keyText.ts";
+import {
+  binaryNamesNote,
+  keySummary,
+  ttlCell,
+  typeLabel,
+} from "../../../src/services/elasticache/keyText.ts";
 
 describe("typeLabel", () => {
   it("names a sorted set in words and keeps types the console does not know", () => {
@@ -65,5 +70,12 @@ describe("keySummary", () => {
   it("skips the size for a type the console can't read", () => {
     const value: KeyValue = { ...base, type: "stream", kind: "unsupported" };
     expect(keySummary(value)).toBe("stream · No expiry");
+  });
+});
+
+describe("binaryNamesNote", () => {
+  it("counts the keys left out of the list", () => {
+    expect(binaryNamesNote(1)).toBe("1 key with binary names is hidden");
+    expect(binaryNamesNote(3)).toBe("3 keys with binary names are hidden");
   });
 });

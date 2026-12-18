@@ -22,7 +22,7 @@ Your coding assistant can now work with every service in the console, not only S
 
 ### For your assistant
 
-There are 240 tools now, one group per service. `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform` are on by default; add the others with `?services=`. See [MCP server](./guide/mcp).
+There are 239 tools with `?services=all`, plus `floci_reset_data` with `?services=reset`. Each service is a group. `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform` are on by default; add the others with `?services=`. See [MCP server](./guide/mcp).
 
 - **Done means done:** a tool no longer says it worked when something you asked for didn't happen. You get an error for a field it doesn't know, a field your other settings don't use, or a dead-letter queue, target or KMS key that doesn't exist. Deploying a stack waits for the result and says what broke. The SQS and SES tools from earlier releases work this way too.
 - **Your data is safer:**

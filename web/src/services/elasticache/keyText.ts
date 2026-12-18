@@ -35,3 +35,6 @@ export const keySummary = (value: KeyValue) =>
   [typeLabel(value.type), sizeText(value), ttlPhrase(value.ttl)]
     .filter(Boolean)
     .join(DETAIL_SEPARATOR);
+
+export const binaryNamesNote = (count: number) =>
+  `${pluralize(count, "key")} with binary names ${count === 1 ? "is" : "are"} hidden`;

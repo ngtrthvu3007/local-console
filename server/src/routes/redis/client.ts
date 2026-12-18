@@ -7,6 +7,7 @@ import {
 } from "@aws-sdk/client-elasticache";
 import { Redis } from "ioredis";
 import {
+  BINARY_ELEMENT_NOTE,
   clusterNotFoundMessage,
   MEMCACHED_ENGINE,
   type Address,
@@ -97,6 +98,22 @@ function reportMissing(what: string, names: readonly unknown[], found: readonly 
 
   const rest = missing.length < names.length ? " The others are deleted." : "";
   throw itemNotFound(`${what} ${missing.join(", ")}`, rest);
+}
+
+const BINARY_REFUSAL = `${BINARY_ELEMENT_NOTE}: it isn't text, so the console can't write it without corrupting it. Use a Redis client.`;
+
+const binaryFlag = (text: string) => (isBinaryText(text) ? { binary: true as const } : {});
+
+/** Strings are read as real text, so only the collection operations can hit a decoded binary element. */
+function refuseBinary(update: KeyUpdate) {
+  if (update.operation === "setString") return;
+  if (
+    Object.values(update)
+      .flat()
+      .some((part) => typeof part === "string" && isBinaryText(part))
+  ) {
+    throw new HttpError(HTTP_BAD_REQUEST, REDIS_ERROR_CODES.binaryValue, BINARY_REFUSAL);
+  }
 }
 
 const alreadyExists = (message: string) =>
@@ -280,7 +297,12 @@ export async function readKey(
         redis.hlen(name),
         redis.hscan(name, cursor, "COUNT", count),
       ]);
-      const items = chunks(flat, PAIR_SIZE).map(([field, value]) => ({ field, value }));
+      const items = chunks(flat, PAIR_SIZE).map(([field, value]) => ({
+        field,
+        value,
+        ...(isBinaryText(field) && { binaryField: true as const }),
+        ...(isBinaryText(value) && { binaryValue: true as const }),
+      }));
       return { ...base, kind: "hash", length, items, cursor: nextCursor(next) };
     }
     case "list": {
@@ -288,14 +310,19 @@ export async function readKey(
         redis.llen(name),
         redis.lrange(name, offset, lastOnPage),
       ]);
-      const items = values.map((value, position) => ({ index: offset + position, value }));
+      const items = values.map((value, position) => ({
+        index: offset + position,
+        value,
+        ...binaryFlag(value),
+      }));
       return { ...base, kind: "list", length, items, cursor: nextOffset(length) };
     }
     case "set": {
-      const [length, [next, items]] = await Promise.all([
+      const [length, [next, members]] = await Promise.all([
         redis.scard(name),
         redis.sscan(name, cursor, "COUNT", count),
       ]);
+      const items = members.map((member) => ({ member, ...binaryFlag(member) }));
       return { ...base, kind: "set", length, items, cursor: nextCursor(next) };
     }
     case "zset": {
@@ -303,7 +330,11 @@ export async function readKey(
         redis.zcard(name),
         redis.zrange(name, String(offset), String(lastOnPage), "WITHSCORES"),
       ]);
-      const items = chunks(flat, PAIR_SIZE).map(([member, score]) => ({ member, score }));
+      const items = chunks(flat, PAIR_SIZE).map(([member, score]) => ({
+        member,
+        score,
+        ...binaryFlag(member),
+      }));
       return { ...base, kind: "zset", length, items, cursor: nextOffset(length) };
     }
     default:
@@ -350,6 +381,7 @@ async function setString(redis: Redis, name: string, value: string) {
 }
 
 export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
+  refuseBinary(update);
   if (!(await redis.exists(name))) throw keyNotFound(name);
   switch (update.operation) {
     case "setString":
