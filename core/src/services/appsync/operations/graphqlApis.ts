@@ -14,7 +14,7 @@ import { API_KEY_DAYS, AUTH_TYPES, COGNITO_DEFAULT_ACTION } from "#services/apps
 import { STARTER_SCHEMA } from "#services/appsync/resolverTemplates.ts";
 import type { CreateApiForm } from "#services/appsync/schemas.ts";
 import { createApiKey } from "./apiKeys.ts";
-import { saveSchema } from "./schema.ts";
+import { writeSchema } from "./schema.ts";
 
 export const listApis = (appsync: AppSyncClient) =>
   collectPages(paginateListGraphqlApis({ client: appsync }, {}), (page) => page.graphqlApis);
@@ -44,7 +44,7 @@ export async function createApi(
   const apiId = graphqlApi?.apiId ?? "";
   // The API exists by now: on a later failure open it and report, not "not created" (a retry would duplicate it)
   try {
-    await saveSchema(appsync, apiId, STARTER_SCHEMA);
+    await writeSchema(appsync, apiId, STARTER_SCHEMA);
     if (authType === AUTH_TYPES.apiKey) {
       await createApiKey(appsync, apiId, { description: "", days: API_KEY_DAYS.default });
     }

@@ -78,7 +78,6 @@ import {
   withoutEmpty,
 } from "../input.ts";
 import { toArn } from "../references.ts";
-import type { Services } from "../services.ts";
 import { jsonOrText, ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -532,22 +531,6 @@ const deleteApi = defineTool({
   },
 });
 
-/** Floci keeps the resolver of a removed field but no longer lists it, so its data source looks unused. */
-async function refuseOrphans({ appsync }: Pick<Services, "appsync">, id: string, schema: string) {
-  const current = readSchema((await appsync.getSchema(id)) ?? "");
-  const next = readSchema(schema);
-  if (!current || !next) return;
-
-  const has = (types: typeof next, { typeName, fieldName }: Resolver) =>
-    types.some(({ name, fields }) => name === typeName && fields.includes(fieldName ?? ""));
-  const resolvers = await appsync.listResolvers(id, schemaTypeNames(current));
-  const orphans = resolvers.filter((resolver) => has(current, resolver) && !has(next, resolver));
-  if (orphans.length)
-    throw new Error(
-      `Delete these resolvers first with appsync_delete_resolver, or keep their fields in the schema: ${orphans.map(fieldLabel).join(", ")}.`,
-    );
-}
-
 const updateSchema = defineTool({
   name: "appsync_update_schema",
   description: `Replaces the whole schema; read it first to add to it. ${SCHEMA_SAVE_NOTE} An invalid one, or one without a field that still has a resolver, is refused and the old schema stays.`,
@@ -558,7 +541,6 @@ const updateSchema = defineTool({
   annotations: DESTROYS,
   handler: async ({ api: id, schema }, context) => {
     await apiOrThrow(context, id);
-    await refuseOrphans(context.services, id, schema);
     await context.services.appsync.saveSchema(id, schema);
 
     return ok({ api: id }, apiUrl(context, id));

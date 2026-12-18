@@ -16,6 +16,8 @@ import {
   needsTls,
   NO_CHANGES_NOTICE,
   ownersOf,
+  readOwnResources,
+  refuseTakeover,
   resourceHref,
   STACK_POLL_INTERVAL_MS,
   STARTER_TEMPLATE,
@@ -31,9 +33,7 @@ import {
 } from "@localconsole/core/shared";
 import { GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import { onlyWith, pageShape, parseForm, required } from "../input.ts";
-import { functionNamed, queueNamed, topicNamed } from "../references.ts";
 import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
-import type { Services } from "../services.ts";
 import { defineTool, DESTROYS, READ_ONLY, type ToolContext, type ToolGroup } from "../tool.ts";
 
 const EVENTS_METHOD = "events";
@@ -250,44 +250,6 @@ const failureLine = (failure: {
 const DEPLOY_WAIT_SECONDS =
   (DEPLOY_WAIT_MAX_POLLS * STACK_POLL_INTERVAL_MS) / MILLISECONDS_PER_SECOND;
 
-/** Floci takes these over when the name exists, then deletes them with their data if the stack fails or is deleted. */
-const TAKEN_OVER_TYPES = [
-  { type: "AWS::SQS::Queue", property: "QueueName", find: queueNamed },
-  { type: "AWS::SNS::Topic", property: "TopicName", find: topicNamed },
-  { type: "AWS::Lambda::Function", property: "FunctionName", find: functionNamed },
-  {
-    type: "AWS::DynamoDB::Table",
-    property: "TableName",
-    find: ({ dynamodb }: Services, name: string) => dynamodb.getTable(name),
-  },
-];
-
-/**
- * shortcut: reads only literal names, after their Type, because no YAML parser is installed. A name built
- * with Ref or Sub is missed; upgrade by parsing the template.
- */
-function literalNames(template: string, type: string, property: string) {
-  const name = new RegExp(
-    `${type}(?![\\w:])(?:(?!AWS::)[^])*?\\b${property}["']?\\s*:\\s*["']?([\\w.-]+)`,
-    "g",
-  );
-  return [...template.matchAll(name)].map(([, found = ""]) => found);
-}
-
-async function refuseTakeover(services: Services, template: string, ownIds: readonly string[]) {
-  const isOwn = (name: string) => ownIds.some((id) => id.split(/[:/]/).at(-1) === name);
-
-  for (const { type, property, find } of TAKEN_OVER_TYPES) {
-    for (const name of literalNames(template, type, property)) {
-      const exists = !isOwn(name) && (await find(services, name).then(Boolean, () => false));
-      if (exists)
-        throw new Error(
-          `${type} ${name} already exists outside this stack. Floci would take it over and delete it, with its data, if the stack fails or is deleted. Use another ${property}, or delete it first.`,
-        );
-    }
-  }
-}
-
 const deployStack = defineTool({
   name: "cloudformation_deploy_stack",
   description: `Creates a stack, or updates it from a whole new template (YAML or JSON). Resources left out of the template are deleted; warning says when one could not be. A queue, topic, table or function that already exists outside the stack is refused: Floci would take it over. A new stack without template gets a sample SQS queue. Templates up to ${MCP_MAX_TEXT_CHARS} characters; deploy bigger apps with cdk deploy or sam deploy. Parameters can't be passed: a template whose parameters lack defaults fails. Stacks made by CDK can't be updated here. ${EDIT_TEMPLATE_NOTE} Waits up to ${DEPLOY_WAIT_SECONDS} seconds and fails with the broken resources when the stack rolls back; a status still IN_PROGRESS needs cloudformation_read_stack method get until it settles. Check stubbed there for types Floci doesn't create.`,
@@ -316,11 +278,15 @@ const deployStack = defineTool({
     }
 
     const eventsBefore = editing ? await cloudformation.listEvents(name) : [];
-    const ownResources = editing ? await cloudformation.listResources(name) : [];
+    const ownResources = editing
+      ? await readOwnResources(name, () => cloudformation.listResources(name))
+      : [];
+    const { services } = context;
     await refuseTakeover(
-      context.services,
+      services,
       template ?? "",
-      ownResources.map(({ PhysicalResourceId = "" }) => PhysicalResourceId),
+      { stackName: name, region: services.region },
+      ownResources,
     );
     const values = parseForm(
       stackTemplateSchema(editing),
