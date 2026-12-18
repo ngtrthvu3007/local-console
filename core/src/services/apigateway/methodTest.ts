@@ -3,7 +3,7 @@ import { ANY_METHOD, BODYLESS_METHODS, DEFAULT_METHOD, NO_STAGE_HINT } from "./c
 import type { StageRow } from "./apis.ts";
 import { describeIntegration } from "./integration.ts";
 import { buildTestPath, testInvokeUrl } from "./invokeUrl.ts";
-import { FRAME_PROTECTION_HEADERS } from "#shared/constants.ts";
+import { SECURITY_HEADERS } from "#shared/constants.ts";
 import { reformatJson } from "#shared/utils/json.ts";
 
 export interface MethodTestResult {
@@ -16,7 +16,7 @@ export interface MethodTestResult {
 export const sendsBody = (httpMethod: string) => !BODYLESS_METHODS.includes(httpMethod);
 
 const consoleHeaders = new Set(
-  Object.entries(FRAME_PROTECTION_HEADERS).map(([name, value]) => `${name.toLowerCase()}:${value}`),
+  Object.entries(SECURITY_HEADERS).map(([name, value]) => `${name.toLowerCase()}:${value}`),
 );
 
 // Read the whole body before stopping the clock so latency includes the download.

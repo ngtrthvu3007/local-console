@@ -1679,3 +1679,24 @@ describe("DynamoDB checks before Floci", () => {
     ]);
   });
 });
+
+describe("a missing table", () => {
+  it("suggests the close names", async () => {
+    const result = await run(
+      "dynamodb_read_table",
+      { method: "get", table: "orders-t" },
+      {
+        getTable: async () => {
+          throw Object.assign(new Error("Requested resource not found"), {
+            name: "ResourceNotFoundException",
+            $metadata: { httpStatusCode: 400 },
+          });
+        },
+        listTables: async () => [{ TableName: "orders" }, { TableName: "billing" }],
+      },
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe("Table orders-t not found. Did you mean: orders?");
+  });
+});

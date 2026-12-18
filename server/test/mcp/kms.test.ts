@@ -162,6 +162,23 @@ describe("KMS tools", () => {
     expect(sentTo(sent, "getPublicKey")).toEqual(["k-sign"]);
   });
 
+  it("reads a key pending deletion without asking KMS for its public key", async () => {
+    const pending = { meta: { ...RSA_ENCRYPT, KeyState: "PendingDeletion" }, aliases: [] };
+    const refused = Object.assign(new Error("Key is pending deletion."), {
+      name: "KMSInvalidStateException",
+    });
+    const kms = {
+      ...fakeKms(),
+      getKey: async () => pending,
+      getPublicKey: async () => Promise.reject(refused),
+    };
+
+    const result = await run("kms_read_key", { method: "get", key: "k-rsa" }, kms);
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({ key: "k-rsa", state: "PendingDeletion" });
+    expect(result.structuredContent?.publicKey).toBeUndefined();
+  });
+
   it("says when a key doesn't exist", async () => {
     const result = await run("kms_read_key", { method: "get", key: "nope" });
     expect(result.isError).toBe(true);
@@ -208,6 +225,21 @@ describe("KMS tools", () => {
     expect(sentTo(sent, "decrypt")).toEqual([
       { keyId: "k-rsa", input: "Y2lwaGVy", context: [], algorithm: "RSAES_OAEP_SHA_256" },
     ]);
+  });
+
+  it("says how to fix a ciphertext KMS refuses", async () => {
+    const invalid = Object.assign(new Error("UnknownError"), {
+      name: "InvalidCiphertextException",
+    });
+    const result = await run(
+      "kms_read_key",
+      { method: "decrypt", key: "k-sym", input: "Y2lwaGVy" },
+      { ...fakeKms(), decrypt: async () => Promise.reject(invalid) },
+    );
+
+    expect(result.content[0].text).toBe(
+      "InvalidCiphertextException: UnknownError. Check the key and that context matches the one used to encrypt.",
+    );
   });
 
   it("signs and verifies with the first algorithm unless one is sent", async () => {

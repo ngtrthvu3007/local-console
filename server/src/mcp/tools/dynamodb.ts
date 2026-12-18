@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkKmsKey } from "../references.ts";
+import { checkKmsKey, tableNamed } from "../references.ts";
 import {
   CREATE_TABLE_DEFAULTS,
   createTableSchema,
@@ -162,14 +162,12 @@ const readTable = defineTool({
 
     const name = table!;
     if (method === GET_METHOD) {
-      const [description, timeToLive] = await Promise.all([
-        dynamodb.getTable(name),
-        dynamodb.getTimeToLive(name),
-      ]);
+      const description = await tableNamed(context.services, name);
+      const timeToLive = await dynamodb.getTimeToLive(name);
       return ok({ table: description, timeToLive }, settingsUrl(context, name));
     }
 
-    const mappings = await streamMappingsOf(context, await dynamodb.getTable(name));
+    const mappings = await streamMappingsOf(context, await tableNamed(context.services, name));
     return ok({ triggers: mappings.map(mappingRow) }, settingsUrl(context, name));
   },
 });
@@ -292,7 +290,7 @@ const readItem = defineTool({
   annotations: READ_ONLY,
   handler: async ({ method, table, format, key, limit, nextToken, ...search }, context) => {
     const { dynamodb } = context.services;
-    const description = await dynamodb.getTable(table);
+    const description = await tableNamed(context.services, table);
     const tableKeys = keySchemaOf(description);
 
     if (method === GET_METHOD) {

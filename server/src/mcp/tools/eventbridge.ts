@@ -607,7 +607,7 @@ const scheduleKindOf = (
 
 const putSchedule = defineTool({
   name: "eventbridge_put_schedule",
-  description: `Creates a schedule, or edits it when it exists: fields not sent stay as they are. Send one of atTime (one-time), rateValue with rateUnit (recurring) or cron; a new schedule needs one, plus targetKind and target. A target of a kind targetKind doesn't list is kept as it is. ${agentText(AT_DESCRIPTION)} ${FLEXIBLE_DESCRIPTION}`,
+  description: `Creates a schedule, or edits it when it exists: fields not sent stay as they are. Send one of atTime (one-time), rateValue with rateUnit (recurring) or cron; a new schedule needs one, plus targetKind and target. A target of a kind targetKind doesn't list is kept as it is. A one-time schedule is deleted after it runs unless deleteAfter is false. ${agentText(AT_DESCRIPTION)} ${FLEXIBLE_DESCRIPTION}`,
   inputSchema: z
     .strictObject({
       group: scheduleGroup,
@@ -630,7 +630,9 @@ const putSchedule = defineTool({
       deleteAfter: z
         .boolean()
         .optional()
-        .describe("One-time only: delete the schedule after it ran."),
+        .describe(
+          "One-time only: delete the schedule after it runs. Default true, unlike AWS; send false to read it after it ran.",
+        ),
       flexMode: z.enum(FLEXIBLE_MODES).optional().describe(FLEXIBLE_DESCRIPTION),
       flexMinutes: numericText().optional().describe("Flexible window in minutes, 1 to 1440."),
       targetKind: z.enum(ADDABLE_TARGET_KINDS).optional(),
@@ -711,7 +713,11 @@ const putSchedule = defineTool({
     );
 
     return ok(
-      { schedule, created: !existing },
+      {
+        schedule,
+        created: !existing,
+        ...(values.kind === "at" && { deleteAfter: values.deleteAfter }),
+      },
       consoleUrl(eventbridgeRoutes.schedule(group, schedule)),
     );
   },

@@ -869,6 +869,8 @@ describe("EventBridge schedule tools", () => {
     expect(field("cron")).toContain(CRON_DESCRIPTION);
     expect(field("input")).toContain(INPUT_DESCRIPTION);
     expect(field("flexMode")).toContain(FLEXIBLE_DESCRIPTION);
+    expect(field("deleteAfter")).toContain("Default true");
+    expect(description).toContain("deleteAfter");
   });
 
   describe("put_schedule", () => {
@@ -917,6 +919,17 @@ describe("EventBridge schedule tools", () => {
         ActionAfterCompletion: "DELETE",
       });
       expect(cron.ScheduleExpression).toBe("cron(0 9 ? * MON-FRI *)");
+    });
+
+    it("reports that a one-time schedule deletes itself when deleteAfter is not sent", async () => {
+      reset("atDefault");
+      const result = await run(
+        "eventbridge_put_schedule",
+        { ...create, atTime: "2030-01-31T09:00:00" },
+        saving("atDefault", missing),
+      );
+
+      expect(result.structuredContent).toMatchObject({ schedule: "nightly", deleteAfter: true });
     });
 
     it("sends a flexible window with minutes as a number or text", async () => {

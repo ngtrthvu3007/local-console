@@ -24,6 +24,7 @@ import {
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   epochMsToIso,
+  messageAttributesInput,
   onlyWith,
   pageShape,
   parseForm,
@@ -48,6 +49,9 @@ import {
 
 const QUEUE_ALIASES = { name: "queue" };
 const QUEUE_EXISTS_MESSAGE = "already exists; its settings were not changed.";
+const FIFO_DELAY_MESSAGE =
+  "A FIFO queue has no delay per message: set the delay of the whole queue with sqs_update_queue settings.delay.";
+const REDRIVE_METHOD = "redrive";
 
 const queueName = z
   .string()
@@ -84,11 +88,11 @@ const messageView = (message: Message, withReceiptHandle: boolean) => {
 const readQueue = defineTool({
   name: "sqs_read_queue",
   description:
-    "Reads SQS queues. method list: queues with message counts and settings; get: one queue; dlq_sources: queues that use it as dead-letter queue; triggers: Lambda functions it triggers.",
+    "Reads SQS queues. method list: queues with message counts and settings; get: one queue; dlq_sources: queues that use it as dead-letter queue; triggers: Lambda functions it triggers; redrive: progress of the redrives started with sqs_start_redrive.",
   inputSchema: withAliases(
     z
       .strictObject({
-        method: z.enum([LIST_METHOD, GET_METHOD, "dlq_sources", "triggers"]),
+        method: z.enum([LIST_METHOD, GET_METHOD, "dlq_sources", "triggers", REDRIVE_METHOD]),
         queue: z
           .string()
           .trim()
@@ -112,6 +116,9 @@ const readQueue = defineTool({
     if (method === GET_METHOD) return ok(queue, queueUrl(context, queue.name));
     if (method === "dlq_sources")
       return ok({ sources: await sqs.listDeadLetterSources(queue) }, queueUrl(context, queue.name));
+
+    if (method === REDRIVE_METHOD)
+      return ok({ tasks: await sqs.listMoveTasks(queue) }, queueUrl(context, queue.name));
 
     return ok(
       { triggers: (await sqs.listTriggers(queue)).map(triggerView) },
@@ -140,7 +147,7 @@ const peekMessage = defineTool({
 const createQueue = defineTool({
   name: "sqs_create_queue",
   description:
-    "Creates an SQS queue. A FIFO queue name must end with .fifo. For a dead-letter queue, create both queues, then link them with sqs_update_queue deadLetter. A queue with that name is not changed: created is false and the existing queue comes back.",
+    "Creates an SQS queue. A FIFO queue name must end with .fifo. For a dead-letter queue, create both queues, then link them with sqs_update_queue deadLetter. A queue with that name is not changed: existed is true and the existing queue comes back.",
   inputSchema: withAliases(
     renamedFormInput(
       createQueueSchema,
@@ -158,14 +165,13 @@ const createQueue = defineTool({
   handler: async (input, context) => {
     const { sqs } = context.services;
     await checkKmsKey(context.services, input.kmsKeyId);
-    const created = !(await sqs.queueExists(input.name));
-    if (created) await sqs.createQueue(input);
+    const existed = await sqs.queueExists(input.name);
+    if (!existed) await sqs.createQueue(input);
 
     return ok(
       {
         ...(await sqs.getQueue(input.name)),
-        created,
-        ...(!created && { message: `Queue ${input.name} ${QUEUE_EXISTS_MESSAGE}` }),
+        ...(existed && { existed, message: `Queue ${input.name} ${QUEUE_EXISTS_MESSAGE}` }),
       },
       queueUrl(context, input.name),
     );
@@ -273,22 +279,29 @@ const deleteQueue = defineTool({
 const sendMessage = defineTool({
   name: "sqs_send_message",
   description:
-    "Sends a message to an SQS queue. A FIFO queue needs groupId, and dedupId unless content-based deduplication is on.",
+    "Sends a message to an SQS queue. A FIFO queue needs groupId, and dedupId unless content-based deduplication is on. delay hides the message for that many seconds (standard queues only).",
   inputSchema: byQueue.extend({
     body: z.string(),
     groupId: z.string().default(""),
     dedupId: z.string().default(""),
+    delay: numericText().optional().describe("Seconds to hide the message, 0 to 900."),
+    attributes: messageAttributesInput.optional(),
   }),
   annotations: CREATES,
-  handler: async ({ queue, ...message }, context) => {
+  handler: async ({ queue, delay, ...message }, context) => {
     const { sqs } = context.services;
     const target = await queueNamed(context.services, queue);
+    if (target.fifo && Number(delay ?? 0) !== 0) throw new Error(FIFO_DELAY_MESSAGE);
     // Form rules depend on the queue (FIFO, max size), so validate after reading the queue
-    const values = sendMessageSchema({
-      fifo: target.fifo,
-      contentBasedDedup: target.settings.contentBasedDedup,
-      maxMessageSize: target.settings.maxMessageSize,
-    }).parse(message);
+    const values = parseForm(
+      sendMessageSchema({
+        fifo: target.fifo,
+        contentBasedDedup: target.settings.contentBasedDedup,
+        maxMessageSize: target.settings.maxMessageSize,
+      }),
+      { ...message, delaySeconds: delay },
+      { delaySeconds: "delay" },
+    );
     if (!target.fifo) refuseFifoFields(message);
     const { MessageId } = await sqs.sendMessage(target, values);
 
@@ -365,7 +378,8 @@ const purgeQueue = defineTool({
 
 const startRedrive = defineTool({
   name: "sqs_start_redrive",
-  description: "Moves the messages of a dead-letter queue back to the queues they came from.",
+  description:
+    "Moves the messages of a dead-letter queue back to the queues they came from. Follow it with sqs_read_queue method redrive and read moved and toMove, not only status: Floci reports COMPLETED even when 0 messages moved (messages sent straight to the dead-letter queue).",
   inputSchema: withAliases(z.strictObject({ queue: queueName }), QUEUE_ALIASES),
   annotations: CREATES,
   handler: async ({ queue: name }, context) => {

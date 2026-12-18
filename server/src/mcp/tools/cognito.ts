@@ -82,7 +82,7 @@ import {
 } from "@localconsole/core/cognito";
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
 import { errorMessage, FLOCI_ACCOUNT_ID, undefinedWhenMissing } from "@localconsole/core/shared";
-import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, SECRET_METHOD } from "../constants.ts";
 import {
   epochSecondsToIso,
   formInput,
@@ -124,6 +124,7 @@ const userPool = z
   .min(1, "Enter a user pool.")
   .describe("User pool ID, for example us-east-1_abc123.");
 const method = z.enum([LIST_METHOD, GET_METHOD]);
+const secretMethod = z.enum([LIST_METHOD, GET_METHOD, SECRET_METHOD]);
 
 const poolUrl = ({ consoleUrl }: ToolContext, poolId: string, tab?: PoolTab) =>
   consoleUrl(cognitoRoutes.pool(poolId, tab));
@@ -356,10 +357,10 @@ const readGroup = defineTool({
 const readClient = defineTool({
   name: "cognito_read_client",
   description:
-    "Reads app clients of a user pool. method list: clients, and whether each has a secret; get: one client with its secret, sign-in flows, URLs, OAuth flows, scopes and identity providers.",
+    "Reads app clients of a user pool. method list: clients, and whether each has a secret; get: one client with hasSecret, sign-in flows, URLs, OAuth flows, scopes and identity providers; secret: the client secret, the only method that returns it.",
   inputSchema: z
     .strictObject({
-      method,
+      method: secretMethod,
       userPool,
       client: z.string().trim().optional().describe("Client ID. Required unless method is list."),
       ...pageShape,
@@ -381,10 +382,15 @@ const readClient = defineTool({
     const id = required(client, "client");
     const found = await cognito.getClient(userPool, id);
 
+    if (method === SECRET_METHOD)
+      return ok(
+        withoutEmpty({ client: id, secret: found.ClientSecret }),
+        context.consoleUrl(cognitoRoutes.client(userPool, id)),
+      );
+
     return ok(
       withoutEmpty({
         ...clientView(found),
-        secret: found.ClientSecret,
         authFlows: found.ExplicitAuthFlows,
         callbackUrls: found.CallbackURLs,
         logoutUrls: found.LogoutURLs,
@@ -402,10 +408,10 @@ const readClient = defineTool({
 const readIdentityProvider = defineTool({
   name: "cognito_read_identity_provider",
   description:
-    "Reads identity providers (Google, OIDC) of a user pool. method list: providers; get: one provider with the client ID and secret the IdP gave Cognito (not an app client of the pool), URLs, scopes and attribute mapping (pool attribute to IdP claim). Google also gets the redirect URI to register at Google.",
+    "Reads identity providers (Google, OIDC) of a user pool. method list: providers; get: one provider with the client ID the IdP gave Cognito (not an app client of the pool), hasClientSecret, URLs, scopes and attribute mapping (pool attribute to IdP claim). Google also gets the redirect URI to register at Google. secret: the client secret the IdP gave Cognito, the only method that returns it.",
   inputSchema: z
     .strictObject({
-      method,
+      method: secretMethod,
       userPool,
       identityProvider: z.string().trim().optional().describe("Required unless method is list."),
       ...pageShape,
@@ -429,11 +435,17 @@ const readIdentityProvider = defineTool({
     const form = providerFormOf(provider);
     const isGoogle = form.type === PROVIDER_TYPES.Google;
 
+    if (method === SECRET_METHOD)
+      return ok(
+        withoutEmpty({ identityProvider: name, clientSecret: form.clientSecret }),
+        context.consoleUrl(cognitoRoutes.editProvider(userPool, name)),
+      );
+
     return ok(
       withoutEmpty({
         ...providerView(provider),
         clientId: form.clientId,
-        clientSecret: form.clientSecret,
+        hasClientSecret: Boolean(form.clientSecret),
         scopes: form.scopes,
         issuer: form.issuer,
         authorizeUrl: form.authorizeUrl,

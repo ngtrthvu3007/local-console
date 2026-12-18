@@ -37,7 +37,7 @@ import {
   requiredUnlessList,
   withoutEmpty,
 } from "../input.ts";
-import { bulkResult, ok, page } from "../result.ts";
+import { bulkResult, ok, page, withHint } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -110,7 +110,9 @@ async function keyDetails({ services }: ToolContext, id: string, row: KeyRow) {
   const { meta } = row;
   const [policy, publicKey] = await Promise.all([
     services.kms.getKeyPolicy(id),
-    hasPublicKey(meta) ? services.kms.getPublicKey(id) : undefined,
+    hasPublicKey(meta) && meta.KeyState === KEY_STATES.enabled
+      ? services.kms.getPublicKey(id)
+      : undefined,
   ]);
 
   return withoutEmpty({
@@ -161,6 +163,9 @@ interface CryptoValues {
 const contextRows = (context: Record<string, string> = {}) =>
   Object.entries(context).map(([key, value]) => ({ key, value }));
 
+const INVALID_CIPHERTEXT_ERROR = "InvalidCiphertextException";
+const INVALID_CIPHERTEXT_HINT = "Check the key and that context matches the one used to encrypt.";
+
 function runCrypto(
   { services }: ToolContext,
   method: CryptoMethod,
@@ -185,7 +190,10 @@ function runCrypto(
     case CRYPTO_METHODS.encrypt:
       return kms.encrypt(encryption()).then((ciphertext) => ({ ciphertext }));
     case CRYPTO_METHODS.decrypt:
-      return kms.decrypt(encryption()).then((plaintext) => ({ plaintext }));
+      return kms
+        .decrypt(encryption())
+        .then((plaintext) => ({ plaintext }))
+        .catch((error) => withHint(error, INVALID_CIPHERTEXT_ERROR, INVALID_CIPHERTEXT_HINT));
     case CRYPTO_METHODS.generateDataKey:
       return kms.generateDataKey(keyId, contextRows(values.context));
     case CRYPTO_METHODS.sign:

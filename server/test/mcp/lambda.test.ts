@@ -464,3 +464,224 @@ describe("a version or alias", () => {
     },
   );
 });
+
+describe("Lambda results in the MCP shape", () => {
+  const FN_ARN = "arn:aws:lambda:us-east-1:000000000000:function:fn";
+  const configuration = {
+    FunctionName: "fn",
+    FunctionArn: FN_ARN,
+    Runtime: "nodejs22.x",
+    Handler: "index.handler",
+    MemorySize: 128,
+    Timeout: 3,
+    LastModified: "2026-12-18T00:00:00.000+0000",
+    State: "Active",
+    Environment: { Variables: {} },
+  };
+  const mapping = {
+    UUID: "u1",
+    EventSourceArn: "arn:aws:sqs:us-east-1:000000000000:orders",
+    BatchSize: 10,
+    State: "Enabled",
+  };
+  const services = {
+    region: "us-east-1",
+    lambda: {
+      getFunction: async () => ({ Configuration: configuration }),
+      getAsyncInvocation: async () => ({}),
+      listFunctions: async () => [configuration],
+      listMappings: async () => [mapping],
+      editMapping: async () => undefined,
+      setMappingEnabled: async () => undefined,
+    },
+    lambdaTriggers: {
+      listTriggers: async () => [
+        { id: "mapping:u1", source: "sqs", resource: "orders", details: "x", mapping },
+        {
+          id: "s3:b:1",
+          source: "s3",
+          resource: "b",
+          details: "y",
+          href: "/eventbridge/rules/x",
+        },
+      ],
+    },
+  };
+
+  it("shows what lambda_update_function can set and why a function failed", async () => {
+    const failed = {
+      ...configuration,
+      Description: "Processes orders",
+      KMSKeyArn: "arn:aws:kms:us-east-1:000000000000:key/k1",
+      PackageType: "Zip",
+      State: "Failed",
+      StateReason: "The role cannot be assumed",
+      LastUpdateStatus: "Failed",
+      LastUpdateStatusReason: "Bad code",
+    };
+    const { structuredContent } = await kitRun(
+      "lambda_read_function",
+      { method: "get", function: "fn" },
+      {
+        ...services,
+        lambda: { ...services.lambda, getFunction: async () => ({ Configuration: failed }) },
+      },
+    );
+    expect(structuredContent?.configuration).toMatchObject({
+      description: "Processes orders",
+      kmsKeyArn: failed.KMSKeyArn,
+      packageType: "Zip",
+      stateReason: "The role cannot be assumed",
+      lastUpdateStatus: "Failed",
+      lastUpdateStatusReason: "Bad code",
+    });
+  });
+
+  it("leaves out a successful last update", async () => {
+    const { structuredContent } = await kitRun(
+      "lambda_read_function",
+      { method: "get", function: "fn" },
+      {
+        ...services,
+        lambda: {
+          ...services.lambda,
+          getFunction: async () => ({
+            Configuration: { ...configuration, LastUpdateStatus: "Successful" },
+          }),
+        },
+      },
+    );
+    expect(structuredContent?.configuration).not.toHaveProperty("lastUpdateStatus");
+  });
+
+  it("returns the updated function in the same shape as get", async () => {
+    const { structuredContent } = await kitRun(
+      "lambda_update_function",
+      { function: "fn", general: { memory: 256 } },
+      {
+        ...services,
+        lambda: { ...services.lambda, updateConfiguration: async () => undefined },
+      },
+    );
+    expect(structuredContent?.configuration).toMatchObject({ function: "fn", memory: 128 });
+    expect(structuredContent?.configuration).not.toHaveProperty("FunctionName");
+  });
+
+  it("keeps the warning of a trigger row", async () => {
+    const { structuredContent } = await kitRun(
+      "lambda_read_function",
+      { method: "triggers", function: "fn" },
+      {
+        ...services,
+        lambdaTriggers: {
+          listTriggers: async () => [
+            {
+              id: "apigw:a:1",
+              source: "apigateway",
+              resource: "api",
+              details: "GET /",
+              warning: "No invoke permission for API Gateway",
+            },
+          ],
+        },
+      },
+    );
+    expect(structuredContent?.triggers[0].warning).toBe("No invoke permission for API Gateway");
+  });
+
+  it.each([FN_ARN, `${FN_ARN}:prod`, "fn:prod"])(
+    "links %s to the function by name",
+    async (ref) => {
+      const result = await kitRun(
+        "lambda_read_function",
+        { method: "get", function: ref },
+        services,
+      );
+      expect(result.structuredContent?.consoleUrl).toBe("/lambda/functions/fn?tab=configuration");
+    },
+  );
+
+  it("returns the configuration camelCase without empty fields", async () => {
+    const { structuredContent } = await kitRun(
+      "lambda_read_function",
+      { method: "get", function: "fn" },
+      services,
+    );
+    expect(structuredContent?.configuration).toEqual({
+      function: "fn",
+      arn: FN_ARN,
+      runtime: "nodejs22.x",
+      handler: "index.handler",
+      memory: 128,
+      timeout: 3,
+      lastModified: configuration.LastModified,
+      state: "Active",
+      logGroup: "/aws/lambda/fn",
+    });
+  });
+
+  it("lists functions without PascalCase keys", async () => {
+    const { structuredContent } = await kitRun(
+      "lambda_read_function",
+      { method: "list" },
+      services,
+    );
+    expect(structuredContent?.items).toEqual([
+      {
+        function: "fn",
+        runtime: "nodejs22.x",
+        memory: 128,
+        timeout: 3,
+        lastModified: configuration.LastModified,
+        state: "Active",
+      },
+    ]);
+  });
+
+  const triggerKeys = ["batchSize", "consoleUrl", "details", "enabled", "id", "resource", "source"];
+
+  it("returns trigger rows with a consoleUrl and no raw mapping", async () => {
+    const { structuredContent } = await kitRun(
+      "lambda_read_function",
+      { method: "triggers", function: "fn" },
+      services,
+    );
+    const [queue, bucket] = structuredContent?.triggers;
+    expect(Object.keys(queue).sort()).toEqual(triggerKeys);
+    expect(queue).toMatchObject({ enabled: true, batchSize: 10 });
+    expect(bucket).not.toHaveProperty("mapping");
+    expect(bucket.consoleUrl).toBe("/eventbridge/rules/x");
+    expect(queue.consoleUrl).toBe("/lambda/functions/fn?tab=triggers");
+  });
+
+  it("returns lambda_update_trigger as one trigger row", async () => {
+    const { structuredContent } = await kitRun(
+      "lambda_update_trigger",
+      { function: "fn", id: "mapping:u1", enabled: false },
+      services,
+    );
+    const { consoleUrl, ...row } = structuredContent ?? {};
+    expect(Object.keys({ ...row, consoleUrl }).sort()).toEqual(triggerKeys);
+    expect(consoleUrl).toBe("/lambda/functions/fn?tab=triggers");
+  });
+});
+
+describe("lambda_read_function logs", () => {
+  it.each([
+    ["agt-boom", true],
+    ['"agt-boom"', false],
+  ])("warns about the unquoted term in %s: %s", async (filterPattern, warns) => {
+    const result = await kitRun(
+      "lambda_read_function",
+      { method: "logs", function: "fn", filterPattern },
+      {
+        lambda: { getFunction: async () => ({ Configuration: { FunctionName: "fn" } }) },
+        logs: { listLogEvents: async () => [] },
+        region: "us-east-1",
+      },
+    );
+
+    expect(result.isError).toBeFalsy();
+    expect("warning" in (result.structuredContent ?? {})).toBe(warns);
+  });
+});

@@ -1,3 +1,4 @@
+import http, { type IncomingHttpHeaders } from "node:http";
 import { describe, expect, it } from "vitest";
 import { CONSOLE_URL, consoleApi, consoleConfig } from "./helpers.ts";
 
@@ -7,6 +8,21 @@ describe("console API", () => {
     expect(status).toBe(200);
     expect(body).toMatchObject({ status: "ok" });
     expect(body.endpoint).toMatch(/^https?:\/\//);
+  });
+
+  it("tells a foreign Host only the status and sets nosniff", async () => {
+    const { body, headers } = await new Promise<{ body: string; headers: IncomingHttpHeaders }>(
+      (resolve, reject) =>
+        http
+          .get(`${CONSOLE_URL}/api/health`, { headers: { host: "floci-console" } }, (response) => {
+            let text = "";
+            response.on("data", (chunk) => (text += chunk));
+            response.on("end", () => resolve({ body: text, headers: response.headers }));
+          })
+          .on("error", reject),
+    );
+    expect(JSON.parse(body)).toEqual({ status: "ok" });
+    expect(headers["x-content-type-options"]).toBe("nosniff");
   });
 
   it("gives the web app its region and Floci URLs", async () => {
