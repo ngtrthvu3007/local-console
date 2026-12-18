@@ -66,23 +66,26 @@ export async function deleteResource(
   await clients.v1.send(new DeleteResourceCommand({ restApiId: apiId, resourceId }));
 }
 
-/** PutIntegration replaces everything, so an HTTP proxy keeps the method and the path mapping the form doesn't show. */
-const integrationOf = (region: string, values: MethodValues, current?: Integration) =>
-  values.integration === "lambda"
+/** PutIntegration replaces everything, so an integration of the same type keeps what the form doesn't show (method, timeout, mappings). A type switch starts fresh. */
+const integrationOf = (region: string, values: MethodValues, current?: Integration) => {
+  const type =
+    values.integration === "lambda" ? INTEGRATION_TYPES.awsProxy : INTEGRATION_TYPES.httpProxy;
+  const { httpMethod, ...kept } =
+    current?.type === type ? current : {};
+  return values.integration === "lambda"
     ? {
-        type: INTEGRATION_TYPES.awsProxy,
+        ...kept,
+        type,
         integrationHttpMethod: LAMBDA_INVOKE_METHOD,
         uri: lambdaInvocationUri(region, values.functionArn),
       }
     : {
-        type: INTEGRATION_TYPES.httpProxy,
-        integrationHttpMethod: values.httpMethod,
+        integrationHttpMethod: httpMethod ?? values.httpMethod,
+        ...kept,
+        type,
         uri: values.url,
-        ...(current?.type === INTEGRATION_TYPES.httpProxy && {
-          integrationHttpMethod: current.httpMethod,
-          requestParameters: current.requestParameters,
-        }),
       };
+};
 
 // Floci keeps the old authorizerId when only authorizationType changes; send "" to clear it (a remove patch has no effect)
 const authorizationPatch = ({ authorizationType, authorizerId = "" }: Authorization) => [

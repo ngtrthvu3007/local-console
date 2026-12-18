@@ -32,21 +32,26 @@ export interface ParameterInput {
 export const listParameters = (ssm: SSMClient) =>
   collectPages(paginateDescribeParameters({ client: ssm }, {}), (page) => page.Parameters);
 
-// The value comes from GetParameter; the description only from DescribeParameters
-export async function getParameter(ssm: SSMClient, name: string) {
-  const [{ Parameter }, { Parameters }] = await Promise.all([
-    ssm.send(new GetParameterCommand({ Name: name, WithDecryption: true })),
-    ssm.send(
+const describeParameter = async (ssm: SSMClient, name: string) =>
+  (
+    await ssm.send(
       new DescribeParametersCommand({
         ParameterFilters: [{ Key: "Name", Option: "Equals", Values: [name] }],
       }),
-    ),
+    )
+  ).Parameters?.[0];
+
+// The value comes from GetParameter; the description only from DescribeParameters
+export async function getParameter(ssm: SSMClient, name: string) {
+  const [{ Parameter }, described] = await Promise.all([
+    ssm.send(new GetParameterCommand({ Name: name, WithDecryption: true })),
+    describeParameter(ssm, name),
   ]);
 
   return {
     parameter: Parameter ?? {},
-    description: Parameters?.[0]?.Description ?? "",
-    keyId: Parameters?.[0]?.KeyId ?? "",
+    description: described?.Description ?? "",
+    keyId: described?.KeyId ?? "",
   };
 }
 
@@ -67,7 +72,8 @@ export const listParametersByPath = (ssm: SSMClient, path: string, recursive: bo
     (page) => page.Parameters,
   );
 
-export const putParameter = (
+/** Floci drops the allowed pattern on overwrite, so an edit sends the current one back. */
+export const putParameter = async (
   ssm: SSMClient,
   { name, description, type, value, keyId }: ParameterInput,
   editing: boolean,
@@ -75,6 +81,7 @@ export const putParameter = (
   ssm.send(
     new PutParameterCommand({
       Name: name,
+      AllowedPattern: editing ? (await describeParameter(ssm, name))?.AllowedPattern : undefined,
       Description: description,
       Type: type,
       Value: value,

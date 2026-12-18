@@ -1,6 +1,7 @@
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useEffect, useState } from "react";
+import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
@@ -37,7 +38,7 @@ import {
   useKeyValue,
   type KeyFilter,
 } from "../hooks/useRedis.ts";
-import { keySummary, ttlCell, typeLabel } from "../keyText.ts";
+import { binaryNamesNote, keySummary, ttlCell, typeLabel } from "../keyText.ts";
 import { CreateKeyModal } from "./CreateKeyModal.tsx";
 import { KeyValueBody } from "./KeyValueBody.tsx";
 import { TtlModal } from "./TtlModal.tsx";
@@ -77,6 +78,7 @@ export function KeysTab({ cluster, keyCount }: Props) {
   const ready = !isTransitional(cluster);
   const pages = useKeyPages(clusterId, filter, runId, ready);
   const keys = pages.data?.pages.flatMap((page) => page.keys) ?? [];
+  const binaryNames = pages.data?.pages.reduce((sum, page) => sum + (page.binaryNames ?? 0), 0);
   const keyValue = useKeyValue(clusterId, openKey);
   const value = keyValue.data ? mergeKeyPages(keyValue.data.pages) : undefined;
   const deleteKeys = useDeleteKeys(clusterId);
@@ -304,24 +306,27 @@ export function KeysTab({ cluster, keyCount }: Props) {
 
   return (
     <div ref={ref}>
-      <Table
-        variant='container'
-        selectionType='multi'
-        ariaLabels={selectionLabels<KeySummary>("key", (item) => item.name)}
-        trackBy='name'
-        items={keys}
-        selectedItems={selected}
-        onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
-        loading={ready && pages.isLoading}
-        loadingText='Loading keys'
-        columnDefinitions={compact ? compactColumns : wideColumns}
-        wrapLines
-        stickyHeader
-        empty={unsupported || !ready ? emptyContent : emptyOrError(pages, emptyContent)}
-        header={header}
-        filter={filterRow}
-        footer={footer}
-      />
+      <SpaceBetween size='s'>
+        {binaryNames ? <Alert type='info'>{binaryNamesNote(binaryNames)}</Alert> : null}
+        <Table
+          variant='container'
+          selectionType='multi'
+          ariaLabels={selectionLabels<KeySummary>("key", (item) => item.name)}
+          trackBy='name'
+          items={keys}
+          selectedItems={selected}
+          onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
+          loading={ready && pages.isLoading}
+          loadingText='Loading keys'
+          columnDefinitions={compact ? compactColumns : wideColumns}
+          wrapLines
+          stickyHeader
+          empty={unsupported || !ready ? emptyContent : emptyOrError(pages, emptyContent)}
+          header={header}
+          filter={filterRow}
+          footer={footer}
+        />
+      </SpaceBetween>
 
       {modal === "create" && (
         <CreateKeyModal

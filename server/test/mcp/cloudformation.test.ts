@@ -1,3 +1,4 @@
+import { QueueDoesNotExist } from "@aws-sdk/client-sqs";
 import { describe, expect, it } from "vitest";
 import {
   DELETE_FAILED_HINT,
@@ -362,7 +363,9 @@ describe("a template that names what already exists", () => {
   const existing = (name: string) => ({
     sqs: {
       getQueue: async (queue: string) =>
-        queue === name ? { name, arn: `arn:aws:sqs:us-east-1:0:${name}` } : missing(),
+        queue === name
+          ? { name, arn: `arn:aws:sqs:us-east-1:0:${name}` }
+          : Promise.reject(new QueueDoesNotExist({ message: "missing", $metadata: {} })),
     },
     dynamodb: { getTable: async (table: string) => (table === name ? {} : missing()) },
     sns: { getTopic: missing },
@@ -411,6 +414,23 @@ describe("a template that names what already exists", () => {
     expect(deployed).toEqual([]);
   });
 
+  it("is refused when the name comes from a parameter default", async () => {
+    const template = `Parameters:
+  N:
+    Type: String
+    Default: orders
+Resources:
+  Orders:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Ref N
+`;
+    const { text, deployed } = await deploy(template, "orders");
+
+    expect(text).toContain("already exists outside this stack");
+    expect(deployed).toEqual([]);
+  });
+
   it("deploys when the name is free, or belongs to the stack", async () => {
     expect((await deploy(YAML, "other")).deployed).toHaveLength(1);
 
@@ -419,7 +439,10 @@ describe("a template that names what already exists", () => {
       editLock: async () => undefined,
       listEvents: async () => [],
       listResources: async () => [
-        { PhysicalResourceId: "http://localhost:4566/000000000000/orders" },
+        {
+          ResourceType: "AWS::SQS::Queue",
+          PhysicalResourceId: "http://localhost:4566/000000000000/orders",
+        },
       ],
     });
     expect(own.deployed).toHaveLength(1);

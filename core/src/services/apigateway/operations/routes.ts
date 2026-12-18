@@ -166,7 +166,9 @@ async function retarget(
       ApiId: apiId,
       IntegrationId: integrationId,
       ...destination,
-      ...(sameType ? {} : { PayloadFormatVersion }),
+      ...(sameType
+        ? { IntegrationMethod: current.IntegrationMethod ?? destination.IntegrationMethod }
+        : { PayloadFormatVersion }),
     }),
   );
   return currentTarget;

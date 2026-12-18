@@ -17,6 +17,7 @@ export const REDIS_ERROR_CODES = {
   memberNotFound: "MemberNotFound",
   alreadyExists: "AlreadyExists",
   wrongType: "WrongType",
+  binaryValue: "BinaryValue",
   redisError: "RedisError",
   redisUnavailable: "RedisUnavailable",
 } as const;
@@ -39,16 +40,25 @@ export interface KeyPage {
 interface HashEntry {
   field: string;
   value: string;
+  binaryField?: true;
+  binaryValue?: true;
 }
 
 interface ListElement {
   index: number;
   value: string;
+  binary?: true;
+}
+
+interface SetMember {
+  member: string;
+  binary?: true;
 }
 
 interface ScoredMember {
   member: string;
   score: string; // Redis's original string (may be "inf")
+  binary?: true;
 }
 
 // One page of a key's value. Collections have a cursor for Load more; null = done
@@ -56,9 +66,11 @@ export type KeyValue =
   | (KeySummary & { kind: "string"; length: number; value: string | null }) // null: binary or too large
   | (KeySummary & { kind: "hash"; length: number; items: HashEntry[]; cursor: string | null })
   | (KeySummary & { kind: "list"; length: number; items: ListElement[]; cursor: string | null })
-  | (KeySummary & { kind: "set"; length: number; items: string[]; cursor: string | null })
+  | (KeySummary & { kind: "set"; length: number; items: SetMember[]; cursor: string | null })
   | (KeySummary & { kind: "zset"; length: number; items: ScoredMember[]; cursor: string | null })
   | (KeySummary & { kind: "unsupported" });
+
+export type CollectionValue = Exclude<KeyValue, { kind: "string" | "unsupported" }>;
 
 export const nameSchema = z.string().min(1);
 const textSchema = z.string(); // Redis values may be empty

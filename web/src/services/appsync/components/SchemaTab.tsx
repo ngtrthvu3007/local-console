@@ -12,6 +12,7 @@ import {
   resolverRows,
   SCHEMA_SAVE_NOTE,
   STARTER_SCHEMA,
+  ORPHANED_RESOLVERS_PREFIX,
   SCHEMA_TIMEOUT,
 } from "@localconsole/core/appsync";
 import { useResolvers } from "../hooks/useResolvers.ts";
@@ -76,7 +77,10 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
             <Alert
               type='error'
               header={
-                save.error.message === SCHEMA_TIMEOUT ? undefined : "Floci didn't accept the schema"
+                save.error.message === SCHEMA_TIMEOUT ||
+                save.error.message.startsWith(ORPHANED_RESOLVERS_PREFIX)
+                  ? undefined
+                  : "Floci didn't accept the schema"
               }
             >
               {save.error.message.split("\n").map((line) => (

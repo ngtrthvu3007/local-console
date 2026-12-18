@@ -75,6 +75,10 @@ export const API_KEY_DAYS = { min: 1, max: 365, default: 7 } as const;
 export const SCHEMA_POLL = { intervalMs: 1000, timeoutMs: 30_000 } as const;
 export const SCHEMA_STATUS = { success: "SUCCESS", failed: "FAILED" } as const;
 
+export const ORPHANED_RESOLVERS_PREFIX = "Delete these resolvers first";
+export const orphanedResolversMessage = (labels: readonly string[]) =>
+  `${ORPHANED_RESOLVERS_PREFIX}, or keep their fields in the schema: ${labels.join(", ")}.`;
+
 export const API_NAME_MAX_LENGTH = 65;
 export const API_NAME_PATTERN = /^[A-Za-z0-9_\- ]+$/;
 export const RESOURCE_NAME_PATTERN = /^[A-Za-z0-9_]+$/;

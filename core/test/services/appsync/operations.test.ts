@@ -13,6 +13,7 @@ import {
   RESOLVER_KIND_LOCKED,
   RESOLVER_KINDS,
   RUNTIMES,
+  SCHEMA_STATUS,
 } from "#services/appsync/constants.ts";
 import { createAppSyncService } from "#services/appsync/service.ts";
 
@@ -46,6 +47,7 @@ function setup({ sdl = SCHEMA, resolvers = [], functions = [] }: Fake = {}) {
         resolvers: resolvers.filter(({ typeName }) => typeName === command.input.typeName),
       };
     if (name === "ListFunctionsCommand") return { functions };
+    if (name === "GetSchemaCreationStatusCommand") return { status: SCHEMA_STATUS.success };
     return {};
   }) as unknown as typeof client.send;
 
@@ -84,6 +86,48 @@ describe("deleting what is still used", () => {
 
     await service.deleteFunction("api", "f2");
     expect(inputOf("DeleteFunctionCommand")).toEqual({ apiId: "api", functionId: "f2" });
+  });
+});
+
+describe("saveSchema", () => {
+  const CURRENT = "type Query { a: Int c: Int } type Foo { x: Int }";
+  const resolvers: Resolver[] = [
+    { typeName: "Query", fieldName: "c" },
+    { typeName: "Foo", fieldName: "x" },
+  ];
+
+  it("refuses a schema that drops a field with a resolver", async () => {
+    const { service, inputOf } = setup({ sdl: CURRENT, resolvers });
+    await expect(
+      service.saveSchema("api", "type Query { a: Int } type Foo { x: Int }"),
+    ).rejects.toThrow("Delete these resolvers first, or keep their fields in the schema: Query.c.");
+    expect(inputOf("StartSchemaCreationCommand")).toBeUndefined();
+  });
+
+  it("refuses a schema that drops a whole type with a resolver", async () => {
+    const { service } = setup({ sdl: CURRENT, resolvers });
+    await expect(service.saveSchema("api", "type Query { a: Int c: Int }")).rejects.toThrow(
+      "Foo.x.",
+    );
+  });
+
+  it("saves when the dropped fields have no resolver, or there is no schema yet", async () => {
+    const dropped = setup({ sdl: CURRENT, resolvers: [{ typeName: "Query", fieldName: "a" }] });
+    await dropped.service.saveSchema("api", "type Query { a: Int }");
+    expect(dropped.inputOf("StartSchemaCreationCommand")).toBeDefined();
+
+    const first = setup({ sdl: null, resolvers });
+    await first.service.saveSchema("api", "type Query { a: Int }");
+    expect(first.inputOf("StartSchemaCreationCommand")).toBeDefined();
+  });
+});
+
+describe("createApi", () => {
+  it("saves the starter schema without reading a schema the new API doesn't have", async () => {
+    const { service, inputOf } = setup({ sdl: null });
+    await service.createApi({ name: "todos", authType: "API_KEY", userPoolId: "" });
+    expect(inputOf("StartSchemaCreationCommand")).toBeDefined();
+    expect(inputOf("GetIntrospectionSchemaCommand")).toBeUndefined();
   });
 });
 

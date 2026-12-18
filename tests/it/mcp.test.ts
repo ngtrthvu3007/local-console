@@ -27,9 +27,24 @@ import {
   CreateLogGroupCommand,
   CreateLogStreamCommand,
   DescribeLogGroupsCommand,
+  DescribeSubscriptionFiltersCommand,
   FilterLogEventsCommand,
   PutLogEventsCommand,
+  PutSubscriptionFilterCommand,
 } from "@aws-sdk/client-cloudwatch-logs";
+import { DescribeParametersCommand, PutParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
+import {
+  APIGatewayClient,
+  GetIntegrationCommand,
+  PutIntegrationCommand,
+  PutMethodCommand,
+} from "@aws-sdk/client-api-gateway";
+import {
+  ApiGatewayV2Client,
+  CreateIntegrationCommand,
+  CreateRouteCommand,
+  GetIntegrationCommand as GetHttpIntegrationCommand,
+} from "@aws-sdk/client-apigatewayv2";
 import {
   CreateStateMachineCommand,
   DeleteStateMachineCommand,
@@ -2251,6 +2266,33 @@ describe("SSM", () => {
     });
   });
 
+  it("keeps the allowed pattern when only the value changes", async () => {
+    const patterned = `${root}/c`;
+    const client = new SSMClient(viaConsole(region));
+    const ALLOWED_PATTERN = "^[a-z]+$";
+    await client.send(
+      new PutParameterCommand({
+        Name: patterned,
+        Type: "String",
+        Value: "abc",
+        AllowedPattern: ALLOWED_PATTERN,
+      }),
+    );
+
+    try {
+      await ssm("ssm_put_parameter", { parameter: patterned, value: "xyz" });
+
+      const { Parameters } = await client.send(
+        new DescribeParametersCommand({
+          ParameterFilters: [{ Key: "Name", Option: "Equals", Values: [patterned] }],
+        }),
+      );
+      expect(Parameters?.[0]?.AllowedPattern).toBe(ALLOWED_PATTERN);
+    } finally {
+      await call("ssm_delete_parameter", { parameters: [patterned] }, SSM_QUERY);
+    }
+  });
+
   it("lists without values, reads history newest first and reads by path", async () => {
     const { items } = await ssm("ssm_read_parameter", { method: "list", search: root });
     expect(items.map((item: { name: string }) => item.name).sort()).toEqual([plain, secret]);
@@ -2469,6 +2511,35 @@ export const handler = async (event) => {
         ? true
         : undefined;
     });
+  });
+
+  it("keeps the distribution of a filter when only its pattern changes", async () => {
+    const [{ destinationArn }] = await filters();
+    const cloudwatch = new CloudWatchLogsClient(viaConsole(region));
+    const name = "keeps-distribution";
+    await cloudwatch.send(
+      new PutSubscriptionFilterCommand({
+        logGroupName: group,
+        filterName: name,
+        filterPattern: "ERROR",
+        destinationArn,
+        distribution: "Random",
+      }),
+    );
+
+    try {
+      await logs("logs_put_subscription_filter", { group, filter: name, filterPattern: "WARN" });
+
+      const { subscriptionFilters } = await cloudwatch.send(
+        new DescribeSubscriptionFiltersCommand({ logGroupName: group, filterNamePrefix: name }),
+      );
+      expect(subscriptionFilters?.[0]).toMatchObject({
+        filterPattern: "WARN",
+        distribution: "Random",
+      });
+    } finally {
+      await call("logs_delete_subscription_filter", { group, filters: [name] }, LOGS_QUERY);
+    }
   });
 
   it("deletes filters and groups, reporting a name that does not exist", async () => {
@@ -3943,6 +4014,173 @@ describe("API Gateway", () => {
     const response = await fetch(invokeUrl);
     expect(response.status).toBe(200);
     expect(await response.text()).toBe(LAMBDA_REPLY);
+  });
+
+  it("keeps the timeout and the method of an integration when only the URL changes", async () => {
+    const created = await apigw("apigateway_create_api", { type: "REST", name: restName });
+    const api = created.api as string;
+    apiIds.push(api);
+    const root = (await apigw("apigateway_read_api", { method: "resources", api })).items[0]
+      .resource;
+    const { resource } = await apigw("apigateway_create_resource", {
+      api,
+      parent: root,
+      pathPart: "keep",
+    });
+    const rest = new APIGatewayClient(viaConsole(region));
+    const method = { restApiId: api, resourceId: resource, httpMethod: "GET" };
+    const TIMEOUT_MS = 7000;
+    await rest.send(new PutMethodCommand({ ...method, authorizationType: "NONE" }));
+    await rest.send(
+      new PutIntegrationCommand({
+        ...method,
+        type: "HTTP_PROXY",
+        integrationHttpMethod: "POST",
+        uri: "http://example.com/a",
+        timeoutInMillis: TIMEOUT_MS,
+      }),
+    );
+
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      integration: "http",
+      url: "http://example.com/b",
+    });
+
+    expect(await rest.send(new GetIntegrationCommand(method))).toMatchObject({
+      uri: "http://example.com/b",
+      httpMethod: "POST",
+      timeoutInMillis: TIMEOUT_MS,
+    });
+  });
+
+  it("starts a fresh integration when a Lambda integration switches to HTTP", async () => {
+    const created = await apigw("apigateway_create_api", { type: "REST", name: restName });
+    const api = created.api as string;
+    apiIds.push(api);
+    const root = (await apigw("apigateway_read_api", { method: "resources", api })).items[0]
+      .resource;
+    const { resource } = await apigw("apigateway_create_resource", {
+      api,
+      parent: root,
+      pathPart: "switch",
+    });
+    const rest = new APIGatewayClient(viaConsole(region));
+    const method = { restApiId: api, resourceId: resource, httpMethod: "GET" };
+    const TIMEOUT_MS = 7000;
+    const DEFAULT_TIMEOUT_MS = 29000;
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      integration: "lambda",
+      function: functionName,
+    });
+    const first = await rest.send(new GetIntegrationCommand(method));
+    await rest.send(
+      new PutIntegrationCommand({
+        ...method,
+        type: "AWS_PROXY",
+        integrationHttpMethod: "POST",
+        uri: first.uri,
+        timeoutInMillis: TIMEOUT_MS,
+      }),
+    );
+
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      integration: "http",
+      url: "http://example.com/switched",
+    });
+
+    expect(await rest.send(new GetIntegrationCommand(method))).toMatchObject({
+      type: "HTTP_PROXY",
+      uri: "http://example.com/switched",
+      timeoutInMillis: DEFAULT_TIMEOUT_MS,
+    });
+  });
+
+  it("keeps the timeout of a Lambda integration when only the function changes", async () => {
+    const created = await apigw("apigateway_create_api", { type: "REST", name: restName });
+    const api = created.api as string;
+    apiIds.push(api);
+    const root = (await apigw("apigateway_read_api", { method: "resources", api })).items[0]
+      .resource;
+    const { resource } = await apigw("apigateway_create_resource", {
+      api,
+      parent: root,
+      pathPart: "keeplambda",
+    });
+    const rest = new APIGatewayClient(viaConsole(region));
+    const method = { restApiId: api, resourceId: resource, httpMethod: "GET" };
+    const TIMEOUT_MS = 7000;
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      integration: "lambda",
+      function: functionName,
+    });
+    const first = await rest.send(new GetIntegrationCommand(method));
+    await rest.send(
+      new PutIntegrationCommand({
+        ...method,
+        type: "AWS_PROXY",
+        integrationHttpMethod: "POST",
+        uri: first.uri,
+        timeoutInMillis: TIMEOUT_MS,
+      }),
+    );
+
+    await apigw("apigateway_put_method", {
+      api,
+      resource,
+      httpMethod: "GET",
+      integration: "lambda",
+      function: authorizerFunction,
+    });
+
+    const after = await rest.send(new GetIntegrationCommand(method));
+    expect(after.uri).toContain(authorizerFunction);
+    expect(after.timeoutInMillis).toBe(TIMEOUT_MS);
+  });
+
+  it("keeps the method of an HTTP route integration when only the URL changes", async () => {
+    const created = await apigw("apigateway_create_api", { type: "HTTP", name: httpName });
+    const api = created.api as string;
+    apiIds.push(api);
+    const http = new ApiGatewayV2Client(viaConsole(region));
+    const { IntegrationId } = await http.send(
+      new CreateIntegrationCommand({
+        ApiId: api,
+        IntegrationType: "HTTP_PROXY",
+        IntegrationUri: "http://example.com/a",
+        IntegrationMethod: "GET",
+        PayloadFormatVersion: "1.0",
+      }),
+    );
+    const { RouteId } = await http.send(
+      new CreateRouteCommand({
+        ApiId: api,
+        RouteKey: "GET /keep",
+        Target: `integrations/${IntegrationId}`,
+      }),
+    );
+
+    await apigw("apigateway_update_route", {
+      api,
+      route: RouteId,
+      integration: "http",
+      url: "http://example.com/b",
+    });
+
+    expect(
+      await http.send(new GetHttpIntegrationCommand({ ApiId: api, IntegrationId })),
+    ).toMatchObject({ IntegrationUri: "http://example.com/b", IntegrationMethod: "GET" });
   });
 
   it("HTTP routes: create, edit only the authorization, refuse a TOKEN authorizer, delete", async () => {
