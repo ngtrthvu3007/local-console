@@ -5,6 +5,7 @@ import {
   epochMsToIso,
   formInput,
   jsonOfToken,
+  messageAttributesInput,
   onlyWith,
   NEXT_TOKEN_MESSAGE,
   pageShape,
@@ -129,10 +130,38 @@ describe("parseForm", () => {
     expect(() => parseForm(form, values, { targetArn: "target", overrides: "runs" })).toThrow(
       expect.objectContaining({
         issues: [
-          expect.objectContaining({ path: ["target"], message: "Choose a target." }),
+          expect.objectContaining({ path: ["target"], message: "Send target." }),
           expect.objectContaining({ path: ["runs", 0, "command"] }),
         ],
       }),
+    );
+  });
+});
+
+describe("parseForm choices", () => {
+  const method = z.object({ functionArn: z.string().min(1, "Choose a function.") });
+
+  it("tells the caller to send the input instead of choosing", () => {
+    expect(() => parseForm(method, { functionArn: "" }, { functionArn: "function" })).toThrow(
+      expect.objectContaining({
+        issues: [expect.objectContaining({ path: ["function"], message: "Send function." })],
+      }),
+    );
+  });
+
+  it("tells to send the field itself when the tool doesn't rename it", () => {
+    const same = z.object({ function: z.string().min(1, "Choose a function.") });
+    expect(() => parseForm(same, { function: "" })).toThrow(
+      expect.objectContaining({
+        issues: [expect.objectContaining({ path: ["function"], message: "Send function." })],
+      }),
+    );
+  });
+
+  it("keeps a message that is not a choice", () => {
+    const named = z.object({ name: z.string().min(3, "Too short.") });
+    expect(() => parseForm(named, { name: "a" })).toThrow(
+      expect.objectContaining({ issues: [expect.objectContaining({ message: "Too short." })] }),
     );
   });
 });
@@ -183,5 +212,30 @@ describe("awsPageShape tokens", () => {
 
   it("accepts a non-numeric nextToken", () => {
     expect(awsPageShape.nextToken.parse("abc_-")).toBe("abc_-");
+  });
+});
+
+describe("messageAttributesInput", () => {
+  it("turns an object into a list, a number into type Number", () => {
+    expect(messageAttributesInput.parse({ type: "paid", amount: 5 })).toEqual([
+      { name: "type", type: "String", value: "paid" },
+      { name: "amount", type: "Number", value: "5" },
+    ]);
+  });
+
+  it("keeps the list form", () => {
+    expect(
+      messageAttributesInput.parse([
+        { name: "a", value: "x" },
+        { name: "b", type: "Number", value: 2 },
+      ]),
+    ).toEqual([
+      { name: "a", type: "String", value: "x" },
+      { name: "b", type: "Number", value: "2" },
+    ]);
+  });
+
+  it("refuses a value that is neither text nor a number", () => {
+    expect(messageAttributesInput.safeParse({ a: true }).success).toBe(false);
   });
 });

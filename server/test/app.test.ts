@@ -1,5 +1,8 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.ts";
@@ -34,6 +37,22 @@ describe("GET /api/health", () => {
       endpoint: flociUrl,
       console: { name: "Local Console", version: "dev" },
     });
+  });
+
+  it("tells a foreign Host (sidecar, rebinding) only the status", async () => {
+    const response = await request(appFor(flociUrl)).get("/api/health").set("host", "evil.com");
+    expect(response.body).toEqual({ status: "ok" });
+    const down = await request(appFor("http://127.0.0.1:1"))
+      .get("/api/health")
+      .set("host", "floci-console");
+    expect(down.body).toEqual({ status: "unavailable" });
+  });
+
+  it("keeps the details for Host localhost", async () => {
+    const response = await request(appFor(flociUrl))
+      .get("/api/health")
+      .set("host", "localhost:3701");
+    expect(response.body).toMatchObject({ endpoint: flociUrl, console: { name: "Local Console" } });
   });
 
   // A port just opened then closed: nobody listens on it (fetch blocks port 1 as a "bad port")
@@ -86,7 +105,24 @@ describe("response headers", () => {
     for (const response of responses) {
       expect(response.headers["content-security-policy"]).toBe("frame-ancestors 'none'");
       expect(response.headers["x-frame-options"]).toBe("DENY");
+      expect(response.headers["x-content-type-options"]).toBe("nosniff");
       expect(response.headers["x-powered-by"]).toBeUndefined();
+    }
+  });
+});
+
+describe("response headers on the web app", () => {
+  it("also cover the page and the files of the web app", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "console-static-"));
+    writeFileSync(path.join(directory, "index.html"), "<html></html>");
+    writeFileSync(path.join(directory, "app.js"), "1");
+    const app = createApp(loadConfig({ AWS_ENDPOINT_URL: flociUrl, STATIC_DIR: directory }));
+
+    for (const url of ["/", "/s3/buckets", "/app.js"]) {
+      const response = await request(app).get(url);
+      expect(response.status, url).toBe(200);
+      expect(response.headers["x-content-type-options"], url).toBe("nosniff");
+      expect(response.headers["x-frame-options"], url).toBe("DENY");
     }
   });
 });

@@ -1005,7 +1005,7 @@ describe("API Gateway write tools", () => {
     );
     await failsWith(
       create({ api: "rest1", name: "mine", type: "COGNITO_USER_POOLS" }),
-      "userPool: Choose a user pool.",
+      "userPool: Send userPool.",
     );
     await failsWith(
       create({ api: "rest1", name: "mine", type: "COGNITO_USER_POOLS", userPool: "nope" }),

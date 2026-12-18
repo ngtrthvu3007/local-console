@@ -67,8 +67,9 @@ import {
   rowsOf,
   withoutEmpty,
 } from "../input.ts";
-import { checkKmsKey, toArn } from "../references.ts";
-import { bulkResult, ok, page, tooLargeForMcp, truncateText } from "../result.ts";
+import { bucketMissing, checkKmsKey, toArn } from "../references.ts";
+import type { Services } from "../services.ts";
+import { bulkResult, ok, page, tooLargeForMcp, truncateText, withHint } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -128,9 +129,14 @@ interface ObjectLocation {
   versionId?: string;
 }
 
+async function throwIfBucketMissing(services: Services, bucket: string) {
+  if (!(await existsUnlessMissing(() => services.s3.headBucket(bucket))))
+    throw await bucketMissing(services, bucket);
+}
+
 /** S3 answers 404 for a missing bucket, object or version alike, and 400 for a malformed version. */
 async function whenObjectExists<T>(
-  { services: { s3 } }: ToolContext,
+  context: ToolContext,
   { bucket, key, versionId }: ObjectLocation,
   request: () => Promise<T>,
 ): Promise<T> {
@@ -139,11 +145,24 @@ async function whenObjectExists<T>(
   } catch (error) {
     const isBadVersion = versionId !== undefined && isBadRequestError(error);
     if (!isNotFoundError(error) && !isBadVersion) throw error;
-    if (!(await existsUnlessMissing(() => s3.headBucket(bucket))))
-      throw new Error(`Bucket ${bucket} not found.`);
+    await throwIfBucketMissing(context.services, bucket);
     if (versionId !== undefined)
       throw new Error(`Version ${versionId} of object ${key} not found in bucket ${bucket}.`);
     throw new Error(`Object ${key} doesn't exist in bucket ${bucket}.`);
+  }
+}
+
+/** S3 answers a missing bucket with an error that has no neighbours to suggest; check the bucket and name them. */
+async function whenBucketExists<T>(
+  { services }: ToolContext,
+  bucket: string,
+  request: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    if (isNotFoundError(error)) await throwIfBucketMissing(services, bucket);
+    throw error;
   }
 }
 
@@ -245,7 +264,7 @@ const readBucket = defineTool({
     const { tab, read } = BUCKET_READS[method];
     const name = required(bucket, "bucket");
     return ok(
-      await read(s3, name, { limit, nextToken }),
+      await whenBucketExists(context, name, () => read(s3, name, { limit, nextToken })),
       context.consoleUrl(s3Routes.bucket(name, { tab })),
     );
   },
@@ -280,9 +299,9 @@ const readObject = defineTool({
     const { s3 } = context.services;
     if (method === LIST_METHOD) {
       const listInput = { bucket, prefix, search };
-      const listing = showVersions
-        ? await s3.listVersionRows(listInput)
-        : await s3.listObjectRows(listInput);
+      const listing = await whenBucketExists(context, bucket, async () =>
+        showVersions ? await s3.listVersionRows(listInput) : await s3.listObjectRows(listInput),
+      );
       const hasMore = Boolean("nextMarker" in listing ? listing.nextMarker : listing.nextToken);
 
       return ok(
@@ -648,6 +667,9 @@ const emptyBucket = defineTool({
     ),
 });
 
+const BUCKET_NOT_EMPTY_ERROR = "BucketNotEmpty";
+const EMPTY_FIRST_HINT = "Send emptyFirst: true to delete its objects first.";
+
 const deleteBucket = defineTool({
   name: "s3_delete_bucket",
   description:
@@ -658,7 +680,12 @@ const deleteBucket = defineTool({
   }),
   annotations: DESTROYS,
   handler: async ({ bucket, emptyFirst }, context) => {
-    await context.services.s3.deleteBucket({ bucket, emptyFirst });
+    try {
+      await context.services.s3.deleteBucket({ bucket, emptyFirst });
+    } catch (error) {
+      if (emptyFirst) throw error;
+      withHint(error, BUCKET_NOT_EMPTY_ERROR, EMPTY_FIRST_HINT);
+    }
     return ok({ deleted: bucket }, context.consoleUrl(s3Routes.buckets));
   },
 });

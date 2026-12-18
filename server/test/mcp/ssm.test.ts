@@ -28,8 +28,8 @@ describe("SSM tools", () => {
     expect(namesWith("destructiveHint")).toEqual(["ssm_delete_parameter"]);
   });
 
-  it("warns about SecureString values and lost history", () => {
-    expect(tool("ssm_read_parameter").description).toMatch(/SecureString.*context/);
+  it("says SecureString values come only from method value, and warns about lost history", () => {
+    expect(tool("ssm_read_parameter").description).toMatch(/SecureString.*method value/);
     expect(tool("ssm_delete_parameter").description).toMatch(/version history/);
   });
 
@@ -70,7 +70,7 @@ describe("ssm_read_parameter", () => {
     });
   });
 
-  it("gets one parameter with its value", async () => {
+  it("gets one SecureString without its value, with hasValue", async () => {
     const result = await run(
       "ssm_read_parameter",
       { method: "get", parameter: NAME },
@@ -87,12 +87,78 @@ describe("ssm_read_parameter", () => {
       name: NAME,
       arn: "arn:x",
       type: "SecureString",
-      value: "s3",
+      hasValue: true,
       description: "d",
       keyId: "alias/aws/ssm",
       version: 2,
       consoleUrl: `/ssm/parameters/detail?name=${encodeURIComponent(NAME)}`,
     });
+  });
+
+  it("gets a String with its value", async () => {
+    const result = await run(
+      "ssm_read_parameter",
+      { method: "get", parameter: NAME },
+      {
+        getParameter: async () => ({
+          parameter: { Name: NAME, Type: "String", Value: "db", Version: 1 },
+          description: "",
+          keyId: "",
+        }),
+      },
+    );
+    expect(result.structuredContent).toMatchObject({ value: "db" });
+    expect(result.structuredContent).not.toHaveProperty("hasValue");
+  });
+
+  it("gives the decrypted value of one parameter only on method value", async () => {
+    const result = await run(
+      "ssm_read_parameter",
+      { method: "value", parameter: NAME },
+      {
+        getParameter: async () => ({
+          parameter: { Name: NAME, Type: "SecureString", Value: "s3", Version: 2 },
+          description: "",
+          keyId: "",
+        }),
+      },
+    );
+    expect(result.structuredContent).toMatchObject({
+      name: NAME,
+      type: "SecureString",
+      value: "s3",
+    });
+    expect(messagesOf("ssm_read_parameter", { method: "value" })).toEqual([
+      'Enter parameter for method "value".',
+    ]);
+  });
+
+  it("keeps a SecureString value out of history and by_path, a String keeps it", async () => {
+    const history = await run(
+      "ssm_read_parameter",
+      { method: "history", parameter: NAME },
+      { getParameterHistory: async () => [{ Version: 1, Type: "SecureString", Value: "s3" }] },
+    );
+    expect(history.content[0].text).not.toContain("s3");
+    expect(history.structuredContent?.items).toEqual([
+      { type: "SecureString", version: 1, hasValue: true },
+    ]);
+
+    const byPath = await run(
+      "ssm_read_parameter",
+      { method: "by_path", path: "/app" },
+      {
+        listParametersByPath: async () => [
+          { Name: "/app/a", Type: "String", Value: "plain", Version: 1 },
+          { Name: "/app/b", Type: "SecureString", Value: "s3", Version: 1 },
+        ],
+      },
+    );
+    expect(byPath.content[0].text).not.toContain("s3");
+    expect(byPath.structuredContent?.items).toEqual([
+      { name: "/app/a", type: "String", value: "plain", version: 1 },
+      { name: "/app/b", type: "SecureString", hasValue: true, version: 1 },
+    ]);
   });
 
   it("reads a parameter by ARN like by name", async () => {

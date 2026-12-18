@@ -15,7 +15,7 @@ import { ARN_PREFIX } from "./constants.ts";
 import { required } from "./input.ts";
 import type { Services } from "./services.ts";
 
-type ResourceKind = AddableTargetKind | "kinesis";
+type ResourceKind = AddableTargetKind | "kinesis" | "dynamodb" | "s3";
 
 const LABELS: Record<ResourceKind, string> = {
   lambda: "Function",
@@ -25,6 +25,8 @@ const LABELS: Record<ResourceKind, string> = {
   stepfunctions: "State machine",
   ecs: "Cluster",
   kinesis: "Stream",
+  dynamodb: "Table",
+  s3: "Bucket",
 };
 
 const URL_PATTERN = /^https?:\/\//;
@@ -40,10 +42,47 @@ const isQualified = (functionRef: string) => {
   return name.includes(ARN_SEPARATOR);
 };
 
-const isArn = (ref: string) => ref.startsWith(ARN_PREFIX);
+/** The function a name, ARN or "fn:prod" refers to, without its version or alias. */
+export const functionNameOf = (functionRef: string) =>
+  (functionRef.split(FUNCTION_ARN_MARKER)[1] ?? functionRef).split(ARN_SEPARATOR)[0];
 
-const notFound = (kind: ResourceKind, ref: string) =>
-  new Error(`${LABELS[kind]} ${ref} not found.`);
+export const isArn = (ref: string) => ref.startsWith(ARN_PREFIX);
+
+const MAX_SUGGESTIONS = 3;
+const MAX_TYPO_DISTANCE = 2;
+
+function editDistance(a: string, b: string) {
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (const [i, charA] of [...a].entries()) {
+    const next = [i + 1];
+    for (const [j, charB] of [...b].entries())
+      next.push(Math.min(row[j + 1] + 1, next[j] + 1, row[j] + (charA === charB ? 0 : 1)));
+    row = next;
+  }
+  return row[b.length];
+}
+
+/** Names that contain the ref, that the ref contains, or that differ by a typo; the closest first. */
+export function nearNames(ref: string, names: readonly string[]) {
+  const wanted = ref.toLowerCase();
+  return names
+    .filter(Boolean)
+    .map((name) => {
+      const lower = name.toLowerCase();
+      const distance = editDistance(wanted, lower);
+      const related = lower.includes(wanted) || wanted.includes(lower);
+      return { name, distance, related };
+    })
+    .filter(({ distance, related }) => related || distance <= MAX_TYPO_DISTANCE)
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, MAX_SUGGESTIONS)
+    .map(({ name }) => name);
+}
+
+const notFound = (kind: ResourceKind, ref: string, suggestions: readonly string[] = []) =>
+  new Error(
+    `${LABELS[kind]} ${ref} not found.${suggestions.length ? ` Did you mean: ${suggestions.join(", ")}?` : ""}`,
+  );
 
 function nameOfArn(kind: ResourceKind, arn: string) {
   if (kind === "lambda") return arn.split(FUNCTION_ARN_MARKER)[1] ?? arn;
@@ -52,7 +91,7 @@ function nameOfArn(kind: ResourceKind, arn: string) {
 }
 
 /**
- * A name is looked up in the console's region. The ARN that comes back is compared with the one sent,
+ * A name is looked up in the console's region. list gives the names to suggest when it is missing. The ARN that comes back is compared with the one sent,
  * so a resource that only shares its name is never used, changed or deleted instead.
  */
 async function named<T>(
@@ -60,6 +99,7 @@ async function named<T>(
   ref: string,
   get: (name: string) => Promise<T | null | undefined>,
   arnOf: (resource: T) => string | undefined,
+  list?: () => Promise<string[]>,
 ): Promise<T> {
   if (isArn(ref) && targetKindOfArn(ref) !== kind) throw notFound(kind, ref);
 
@@ -68,10 +108,35 @@ async function named<T>(
     (error) => isNotFoundError(error) || MISSING_ERROR_NAME.test((error as Error).name),
   );
 
-  if (!resource || (isArn(ref) && !isArnOrQualified(ref, arnOf(resource) ?? "")))
-    throw notFound(kind, ref);
+  if (!resource) throw await missing(kind, ref, list);
+  if (isArn(ref) && !isArnOrQualified(ref, arnOf(resource) ?? "")) throw notFound(kind, ref);
   return resource;
 }
+
+/** An ARN may name another region or account, so a local name close to it could be the wrong resource. */
+async function missing(kind: ResourceKind, ref: string, list?: () => Promise<string[]>) {
+  if (isArn(ref)) return notFound(kind, ref);
+  const names = (await list?.().catch(() => [])) ?? [];
+  return notFound(kind, ref, nearNames(ref, names));
+}
+
+/** A table that is missing, with the names of the ones that are close. Other errors stay as they are. */
+export async function tableNamed({ dynamodb }: Services, table: string) {
+  try {
+    return await dynamodb.getTable(table);
+  } catch (error) {
+    if (!isNotFoundError(error)) throw error;
+    throw await missing("dynamodb", table, async () =>
+      (await dynamodb.listTables()).map(({ TableName = "" }) => TableName),
+    );
+  }
+}
+
+const namesOf = (list: () => Promise<{ name: string }[]>) => async () =>
+  (await list()).map(({ name }) => name);
+
+export const bucketMissing = ({ s3 }: Services, bucket: string) =>
+  missing("s3", bucket, async () => (await s3.listBuckets()).map(({ Name = "" }) => Name));
 
 export async function queueNamed({ sqs }: Services, ref: string) {
   const isUrl = URL_PATTERN.test(ref);
@@ -80,19 +145,32 @@ export async function queueNamed({ sqs }: Services, ref: string) {
     isUrl ? queueNameOfUrl(ref) : ref,
     sqs.getQueue,
     ({ arn }) => arn,
+    namesOf(sqs.listQueues),
   );
   if (isUrl && new URL(ref).pathname !== new URL(queue.url).pathname) throw notFound("sqs", ref);
   return queue;
 }
 
 export const topicNamed = ({ sns }: Services, ref: string) =>
-  named("sns", ref, sns.getTopic, ({ arn }) => arn);
+  named("sns", ref, sns.getTopic, ({ arn }) => arn, namesOf(sns.listTopics));
 
 export const streamNamed = ({ kinesis }: Services, ref: string) =>
-  named("kinesis", ref, kinesis.getStream, ({ StreamARN }) => StreamARN);
+  named(
+    "kinesis",
+    ref,
+    kinesis.getStream,
+    ({ StreamARN }) => StreamARN,
+    namesOf(kinesis.listStreams),
+  );
 
 export const functionNamed = ({ lambda }: Services, ref: string) =>
-  named("lambda", ref, lambda.getFunction, ({ Configuration }) => Configuration?.FunctionArn);
+  named(
+    "lambda",
+    ref,
+    lambda.getFunction,
+    ({ Configuration }) => Configuration?.FunctionArn,
+    async () => (await lambda.listFunctions()).map(({ FunctionName = "" }) => FunctionName),
+  );
 
 /** Changing or deleting through fn:prod would reach the whole function, not only that version or alias. */
 export async function wholeFunctionNamed(services: Services, ref: string) {
@@ -113,7 +191,13 @@ export const busNamed = ({ eventbridge }: Services, ref: string) =>
   );
 
 export const stateMachineNamed = ({ stepfunctions }: Services, ref: string) =>
-  named("stepfunctions", ref, stepfunctions.getStateMachine, ({ arn }) => arn);
+  named(
+    "stepfunctions",
+    ref,
+    stepfunctions.getStateMachine,
+    ({ arn }) => arn,
+    namesOf(stepfunctions.listStateMachines),
+  );
 
 const ARN_OF: Record<AddableTargetKind, (services: Services, ref: string) => Promise<string>> = {
   sqs: async (services, ref) => (await queueNamed(services, ref)).arn,

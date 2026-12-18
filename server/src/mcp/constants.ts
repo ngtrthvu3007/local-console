@@ -78,6 +78,8 @@ export const MCP_MAX_FILE_BYTES = 15_000;
 
 export const LIST_METHOD = "list";
 export const GET_METHOD = "get";
+export const SECRET_METHOD = "secret";
+export const VALUE_METHOD = "value";
 export const CONSOLE_HOME_PATH = "/";
 
 export const APP_DATA_WARNING =

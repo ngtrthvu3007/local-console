@@ -3,6 +3,7 @@ import { lastArnPart } from "#shared/utils/arn.ts";
 import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
 import { ATTRIBUTE_TRUE } from "#services/sqs/constants.ts";
 import {
+  type AttributeDataType,
   DEFAULT_FILTER_SCOPE,
   FIFO_QUEUE_NEEDS_FIFO_TOPIC,
   FIFO_SUFFIX,
@@ -112,3 +113,16 @@ export function subscriptionChanges(
     }),
   };
 }
+
+export interface MessageAttribute {
+  name: string;
+  type: AttributeDataType;
+  value: string;
+}
+
+export const messageAttributesOf = (attributes: readonly MessageAttribute[] = []) =>
+  attributes.length
+    ? Object.fromEntries(
+        attributes.map(({ name, type, value }) => [name, { DataType: type, StringValue: value }]),
+      )
+    : undefined;

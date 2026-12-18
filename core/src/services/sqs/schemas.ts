@@ -7,6 +7,8 @@ import {
   issueAdder,
   wholeNumberIn,
 } from "#shared/validation/schemas.ts";
+import { attributeIssues, attributeSchema } from "#services/sns/schemas.ts";
+import { MAX_MESSAGE_ATTRIBUTES } from "#services/sns/constants.ts";
 import { SQS_BATCH_SIZE } from "#services/lambda/constants.ts";
 import { mappingOptionsIssues, mappingOptionsShape } from "#services/lambda/schemas.ts";
 import { DEFAULT_MAPPING_OPTIONS } from "#services/lambda/mappingOptions.ts";
@@ -77,9 +79,12 @@ export const sendMessageSchema = ({ fifo, contentBasedDedup, maxMessageSize }: S
       body: z.string(),
       groupId: z.string().trim(),
       dedupId: z.string().trim(),
+      delaySeconds: wholeNumberIn(SETTING_LIMITS.delay, "seconds").optional(),
+      attributes: z.array(attributeSchema).max(MAX_MESSAGE_ATTRIBUTES).optional(),
     })
     .superRefine((values, context) => {
       const addIssue = issueAdder(context);
+      attributeIssues(values.attributes ?? [], addIssue);
 
       if (!values.body) addIssue("body", "Enter a message body.");
       else if (byteLength(values.body) > maxMessageSize)
