@@ -443,29 +443,29 @@ Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores
 
 <!-- #region apigateway -->
 
-| Tool                           | Read only | What it does                                                                                                                    |
-| ------------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------------- |
-| `apigateway_read_api`          |    ✅     | List APIs, get one, or list the resources with their methods, the routes, the authorizers or the stages with their invoke URLs. |
-| `apigateway_create_api`        |           | Create a REST, HTTP or WebSocket API.                                                                                           |
-| `apigateway_update_api`        |           | Change the name, description or route selection expression: fields you leave out stay as they are.                              |
-| `apigateway_delete_api`        |           | Delete an API with its resources, routes, authorizers and stages.                                                               |
-| `apigateway_create_resource`   |           | Create a resource of a REST API under a parent (the root by default).                                                           |
-| `apigateway_delete_resource`   |           | Delete a resource of a REST API that has no child resources.                                                                    |
-| `apigateway_put_method`        |           | Create a method of a REST API resource, or edit it: fields you leave out stay as they are.                                      |
-| `apigateway_delete_method`     |           | Delete a method of a REST API resource.                                                                                         |
-| `apigateway_create_route`      |           | Create a route of an HTTP or WebSocket API, with a Lambda or HTTP proxy integration.                                            |
-| `apigateway_update_route`      |           | Edit a route: fields you leave out stay as they are, the integration included.                                                  |
-| `apigateway_delete_route`      |           | Delete a route, and its integration when no other route uses it.                                                                |
-| `apigateway_create_authorizer` |           | Create a Lambda, Cognito user pool or JWT authorizer, as the API type allows.                                                   |
-| `apigateway_update_authorizer` |           | Edit an authorizer. The type can't change.                                                                                      |
-| `apigateway_delete_authorizer` |           | Delete an authorizer that no method or route uses.                                                                              |
-| `apigateway_create_stage`      |           | Create a stage and get its invoke URLs.                                                                                         |
-| `apigateway_delete_stage`      |           | Delete a stage.                                                                                                                 |
-| `apigateway_test_method`       |           | Call a method of a REST API through its first stage and get the response. It calls the real integration.                        |
+| Tool                           | Read only | What it does                                                                                                                                                                                                  |
+| ------------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apigateway_read_api`          |    ✅     | List APIs, get one, or list the resources with their methods, the routes, the authorizers or the stages with their invoke URLs.                                                                               |
+| `apigateway_create_api`        |           | Create a REST, HTTP or WebSocket API.                                                                                                                                                                         |
+| `apigateway_update_api`        |           | Change the name, description or route selection expression: fields you leave out stay as they are.                                                                                                            |
+| `apigateway_delete_api`        |           | Delete an API with its resources, routes, authorizers and stages.                                                                                                                                             |
+| `apigateway_create_resource`   |           | Create a resource of a REST API under a parent (the root by default).                                                                                                                                         |
+| `apigateway_delete_resource`   |           | Delete a resource of a REST API that has no child resources.                                                                                                                                                  |
+| `apigateway_put_method`        |           | Create a method of a REST API resource, or edit it: fields you leave out stay as they are.                                                                                                                    |
+| `apigateway_delete_method`     |           | Delete a method of a REST API resource.                                                                                                                                                                       |
+| `apigateway_create_route`      |           | Create a route of an HTTP or WebSocket API, with a Lambda or HTTP proxy integration.                                                                                                                          |
+| `apigateway_update_route`      |           | Edit a route: fields you leave out stay as they are, the integration included.                                                                                                                                |
+| `apigateway_delete_route`      |           | Delete a route, and its integration when no other route uses it.                                                                                                                                              |
+| `apigateway_create_authorizer` |           | Create a Lambda, Cognito user pool or JWT authorizer, as the API type allows.                                                                                                                                 |
+| `apigateway_update_authorizer` |           | Edit an authorizer. The type can't change.                                                                                                                                                                    |
+| `apigateway_delete_authorizer` |           | Delete an authorizer that no method or route uses.                                                                                                                                                            |
+| `apigateway_create_stage`      |           | Create a stage and get its invoke URLs.                                                                                                                                                                       |
+| `apigateway_delete_stage`      |           | Delete a stage.                                                                                                                                                                                               |
+| `apigateway_test_method`       |           | Call a method of a REST API through its first stage, or a route of an HTTP API (`route`: ID or key; `path` for the `$default` route) through `$default`, and get the response. It calls the real integration. |
 
 <!-- #endregion apigateway -->
 
-Floci doesn't check the Lambda invoke permission, so granting it only shows the API in Lambda › Triggers. Deployments have no effect: every stage serves the latest configuration. `apigateway_test_method` is for REST APIs only, and a method with `AWS_IAM` called unsigned answers 403. A JWT authorizer with a local Cognito issuer answers 401.
+Floci doesn't check the Lambda invoke permission, so granting it only shows the API in Lambda › Triggers. Deployments have no effect: every stage serves the latest configuration. `apigateway_test_method` works on REST and HTTP APIs, not WebSocket, and a method with `AWS_IAM` called unsigned answers 403. A JWT authorizer with a local Cognito issuer answers 401.
 
 ### Reset (`reset`)
 

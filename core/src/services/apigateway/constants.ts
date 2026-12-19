@@ -168,5 +168,6 @@ export const ACCESS_TOKEN_NOTE: FlociNote = {
 };
 // Route key HTTP: "<METHOD> <path>"
 export const ROUTE_KEY_SEPARATOR = " ";
+export const CONTENT_TYPE_HEADER = "Content-Type";
 export const MISSING_AUTHORIZER = "This authorizer no longer exists. Choose another one.";
 export const ALL_METHODS_REASON = "This resource already has every method.";
