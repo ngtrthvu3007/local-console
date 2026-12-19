@@ -27,17 +27,26 @@ describe("patternError", () => {
 });
 
 describe("usedPatternLimits", () => {
-  it("flags anything-but with wildcard, at any depth", () => {
-    expect(
-      usedPatternLimits('{"detail": {"a": {"b": [{"anything-but": {"wildcard": "x*"}}]}}}'),
-    ).toEqual([PATTERN_LIMITS.anythingButWildcard]);
+  const ANYTHING_BUT_WILDCARD = '{"detail": {"a": {"b": [{"anything-but": {"wildcard": "x*"}}]}}}';
+
+  it("flags anything-but with wildcard, at any depth, on a Floci without the fix", () => {
+    expect(usedPatternLimits(ANYTHING_BUT_WILDCARD, "2.6.0")).toEqual([
+      PATTERN_LIMITS.anythingButWildcard.text,
+    ]);
+  });
+
+  it("leaves the limit out once Floci fixed it", () => {
+    expect(usedPatternLimits(ANYTHING_BUT_WILDCARD, "2.7.0")).toEqual([]);
+    expect(usedPatternLimits(ANYTHING_BUT_WILDCARD, undefined)).toEqual([]);
   });
 
   it("ignores patterns Floci matches and text that isn't JSON", () => {
-    expect(usedPatternLimits('{"detail": {"n": [{"numeric": [">", 0]}]}}')).toEqual([]);
-    expect(usedPatternLimits('{"detail": {"s": [{"wildcard": "a*"}]}}')).toEqual([]);
-    expect(usedPatternLimits('{"detail": {"s": [{"anything-but": {"prefix": "a"}}]}}')).toEqual([]);
-    expect(usedPatternLimits("{not json")).toEqual([]);
+    expect(usedPatternLimits('{"detail": {"n": [{"numeric": [">", 0]}]}}', "2.6.0")).toEqual([]);
+    expect(usedPatternLimits('{"detail": {"s": [{"wildcard": "a*"}]}}', "2.6.0")).toEqual([]);
+    expect(
+      usedPatternLimits('{"detail": {"s": [{"anything-but": {"prefix": "a"}}]}}', "2.6.0"),
+    ).toEqual([]);
+    expect(usedPatternLimits("{not json", "2.6.0")).toEqual([]);
   });
 });
 

@@ -58,7 +58,7 @@ import {
   type RouteRow,
   type StageRow,
 } from "@localconsole/core/apigateway";
-import { errorMessage, existsUnlessMissing } from "@localconsole/core/shared";
+import { errorMessage, existsUnlessMissing, staticFlociNoteText } from "@localconsole/core/shared";
 import { FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
 import { APP_DATA_WARNING, ARN_PREFIX, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
@@ -733,7 +733,7 @@ async function authorizerValues(
 
 const createAuthorizer = defineTool({
   name: "apigateway_create_authorizer",
-  description: `Creates an authorizer. By API type, ${authorizerTypesText}. Then set authorization on a method or route to its ID. COGNITO_USER_POOLS: ${ACCESS_TOKEN_NOTE} JWT: ${LOCAL_ISSUER_POPOVER}`,
+  description: `Creates an authorizer. By API type, ${authorizerTypesText}. Then set authorization on a method or route to its ID. COGNITO_USER_POOLS: ${staticFlociNoteText(ACCESS_TOKEN_NOTE)} JWT: ${LOCAL_ISSUER_POPOVER}`,
   inputSchema: z.strictObject({ api, ...authorizerFields, name: nameOf("name") }),
   annotations: CREATES,
   handler: async ({ api: id, ...changes }, { services, consoleUrl }) => {

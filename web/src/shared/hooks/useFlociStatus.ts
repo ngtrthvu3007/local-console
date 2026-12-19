@@ -24,7 +24,11 @@ export function useFlociStatus() {
     queryFn: () => fetchJson<Health>(ROUTES.health),
     refetchInterval: HEALTH_REFRESH_INTERVAL_MS,
   });
-  const info = useQuery({ queryKey: flociInfoQueryKey, queryFn: floci.getInfo });
+  const info = useQuery({
+    queryKey: flociInfoQueryKey,
+    queryFn: floci.getInfo,
+    refetchInterval: HEALTH_REFRESH_INTERVAL_MS,
+  });
 
   const state: FlociState = !health.data
     ? "checking"

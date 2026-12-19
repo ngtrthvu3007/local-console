@@ -1,4 +1,8 @@
-import { FLOCI_SERVICE_RUNNING } from "@localconsole/core/shared";
+import {
+  BASE_FLOCI_VERSION,
+  FLOCI_SERVICE_RUNNING,
+  TESTED_FLOCI_VERSION,
+} from "@localconsole/core/shared";
 import { z } from "zod";
 import { HEALTH_TIMEOUT_MS } from "../../constants.ts";
 import {
@@ -16,7 +20,7 @@ export const FLOCI_TOOLS: ToolGroup = {
     defineTool({
       name: "floci_read_status",
       description:
-        "Shows whether Floci is running, its version, the region these tools work in and the number of running services; groups gives the Floci service state behind each MCP tool group. Use it first when other tools fail.",
+        "Shows whether Floci is running, its version with the oldest supported (baseVersion) and newest tested (testedVersion) Floci versions, the region these tools work in and the number of running services; groups gives the Floci service state behind each MCP tool group. Use it first when other tools fail.",
       inputSchema: z.strictObject({}),
       annotations: READ_ONLY,
       handler: async (_input, { services, consoleUrl }) => {
@@ -34,7 +38,14 @@ export const FLOCI_TOOLS: ToolGroup = {
         ).length;
 
         return ok(
-          { version: info.version, region: services.region, groups, runningServices },
+          {
+            version: info.version,
+            baseVersion: BASE_FLOCI_VERSION,
+            testedVersion: TESTED_FLOCI_VERSION,
+            region: services.region,
+            groups,
+            runningServices,
+          },
           consoleUrl(CONSOLE_HOME_PATH),
         );
       },

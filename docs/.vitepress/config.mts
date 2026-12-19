@@ -111,6 +111,7 @@ export default defineConfig({
         items: [
           { text: "Getting started", link: "/guide/getting-started" },
           { text: "Configuration", link: "/guide/configuration" },
+          { text: "Upgrading Floci", link: "/guide/upgrading-floci" },
           { text: "MCP server", link: "/guide/mcp" },
           { text: "Terraform & OpenTofu", link: "/guide/terraform" },
           { text: "Known limitations", link: "/guide/limitations" },

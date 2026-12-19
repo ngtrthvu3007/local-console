@@ -44,7 +44,13 @@ import {
   wrapSampleEvent,
 } from "@localconsole/core/eventbridge";
 import { taskDefinitionLabel, withDefaultNetwork } from "@localconsole/core/ecs";
-import { jsonObjectError, numericText, undefinedWhenMissing } from "@localconsole/core/shared";
+import {
+  jsonObjectError,
+  numericText,
+  staticFlociNoteText,
+  undefinedWhenMissing,
+} from "@localconsole/core/shared";
+import { HEALTH_TIMEOUT_MS } from "../../constants.ts";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   jsonInput,
@@ -169,7 +175,7 @@ const readBus = defineTool({
 
 const readRule = defineTool({
   name: "eventbridge_read_rule",
-  description: `Reads the rules of an event bus. method list: rules with state, type (pattern or schedule) and target count; get: one rule with its pattern or schedule expression and its targets (id is what eventbridge_remove_target takes). ${PATTERN_LIMITS.anythingButWildcard}`,
+  description: `Reads the rules of an event bus. method list: rules with state, type (pattern or schedule) and target count; get: one rule with its pattern or schedule expression and its targets (id is what eventbridge_remove_target takes). ${staticFlociNoteText(PATTERN_LIMITS.anythingButWildcard)}`,
   inputSchema: z
     .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
@@ -268,7 +274,7 @@ const readSchedule = defineTool({
 
 const testPattern = defineTool({
   name: "eventbridge_test_pattern",
-  description: `Tests whether an event pattern matches a sample event; nothing is saved. The event needs only source, detail-type and detail: the rest is filled in. ${PATTERN_LIMITS.anythingButWildcard}`,
+  description: `Tests whether an event pattern matches a sample event; nothing is saved. The event needs only source, detail-type and detail: the rest is filled in. ${staticFlociNoteText(PATTERN_LIMITS.anythingButWildcard)}`,
   inputSchema: z.strictObject({
     pattern: jsonInput.describe('Event pattern, for example {"source":["app.orders"]}.'),
     event: jsonInput.describe(
@@ -281,12 +287,15 @@ const testPattern = defineTool({
       patternError(pattern) ?? jsonObjectError(event, "A sample event is a JSON object.");
     if (invalid) throw new Error(invalid);
 
-    const matched = await services.eventbridge.testPattern({
-      pattern,
-      event: wrapSampleEvent(event, services.region),
-    });
+    const [matched, version] = await Promise.all([
+      services.eventbridge.testPattern({ pattern, event: wrapSampleEvent(event, services.region) }),
+      services.floci
+        .getInfo({ signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) })
+        .then((info) => info.version)
+        .catch(() => undefined),
+    ]);
 
-    return ok(withoutEmpty({ matched, limits: usedPatternLimits(pattern) }));
+    return ok(withoutEmpty({ matched, limits: usedPatternLimits(pattern, version) }));
   },
 });
 
@@ -354,7 +363,7 @@ const ruleTypeOf = (
 
 const putRule = defineTool({
   name: "eventbridge_put_rule",
-  description: `Creates a rule, or edits it when it exists: fields not sent stay as they are. Send eventPattern for a pattern rule or scheduleExpression for a schedule rule (default bus only). ${PATTERN_LIMITS.anythingButWildcard}`,
+  description: `Creates a rule, or edits it when it exists: fields not sent stay as they are. Send eventPattern for a pattern rule or scheduleExpression for a schedule rule (default bus only). ${staticFlociNoteText(PATTERN_LIMITS.anythingButWildcard)}`,
   inputSchema: z.strictObject({
     bus,
     rule: nameOf("rule").describe("Rule name."),

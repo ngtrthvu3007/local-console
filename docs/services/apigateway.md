@@ -75,7 +75,7 @@ See the [MCP guide](../guide/mcp).
 - Floci serves the latest configuration on every stage, and deployments have no effect.
 - Floci replies to a WebSocket client only when the route is set to send the function's response. Once that's on, you can't turn it off: delete the route and create it again. Floci 2.6.0 also replies when the route has a route response selection expression but no route response (AWS doesn't).
 - Floci leaves child resources behind when you delete a resource, so the console only lets you delete resources without children.
-- Floci 2.6.0 also accepts access tokens on a Cognito authorizer. AWS accepts only ID tokens unless the method has OAuth scopes.
+- Floci before 2.7.0 also accepts access tokens on a Cognito authorizer. AWS accepts only ID tokens unless the method has OAuth scopes.
 - Floci blocks local Cognito issuers for JWT authorizers, so requests get 401. To test sign-in locally, use a Lambda or Cognito user pool authorizer on a REST API instead.
 - Floci checks the request signature on AWS IAM methods, but not IAM policies. The **Test** tab sends unsigned requests.
 - Floci doesn't check the Lambda invoke permission.

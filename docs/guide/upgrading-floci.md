@@ -1,0 +1,94 @@
+---
+description: "Change the Floci version Local Console runs against: back up your data, set FLOCI_VERSION, apply it, and what to do when a version isn't tested yet."
+---
+
+# Upgrading Floci
+
+This release supports Floci **2.6.0** and newer and is tested with **2.7.0**. The compose file in [Getting started](./getting-started) uses 2.7.0 unless you set `FLOCI_VERSION`.
+
+## Do I need to upgrade?
+
+No. If things work, stay where you are. Each Local Console release supports a range of Floci versions:
+
+| Local Console | Floci supported    | Tested with |
+| ------------- | ------------------ | ----------- |
+| 1.3           | 2.6.0 and newer    | 2.7.0       |
+| 1.0 to 1.2    | 2.6.0 (1.0: 2.4.0) | 2.6.0       |
+
+## Upgrade only the console
+
+Pull the new image and keep Floci where it is. Set `FLOCI_VERSION` to your current Floci version first, so the new compose file doesn't move it:
+
+```sh
+echo "FLOCI_VERSION=2.6.0" >> .env
+docker compose pull local-console
+docker compose up -d local-console
+```
+
+With `docker run`, pull `ghcr.io/ngtrthvu3007/local-console:latest` and start `local-console` again. Floci isn't touched.
+
+## Back up your data first
+
+Your data lives in the `floci-data` volume. RDS, DocumentDB and Amazon MQ also keep data in volumes of their own; list them with `docker volume ls` (their names start with `floci-`). Stop the stack, then copy each volume to a file:
+
+```sh
+docker compose stop
+docker run --rm -v floci-data:/data -v "$PWD":/backup alpine tar czf /backup/floci-data.tgz -C /data .
+```
+
+Repeat with the other volume names. To restore, stop the stack and unpack the file into the volume:
+
+```sh
+docker run --rm -v floci-data:/data -v "$PWD":/backup alpine tar xzf /backup/floci-data.tgz -C /data
+```
+
+## Change the Floci version
+
+With Docker Compose:
+
+1. Put the version in a `.env` file next to your `docker-compose.yml`:
+
+   ```sh
+   FLOCI_VERSION=2.7.0
+   ```
+
+2. Apply it:
+
+   ```sh
+   docker compose up -d floci
+   ```
+
+With `docker run`, remove the container and start it again with the new tag. The volume keeps your data:
+
+```sh
+docker rm -f floci
+```
+
+Then run the `floci` command from [Run with docker run](./getting-started#run-with-docker-run) with `floci/floci:<version>`.
+
+If Floci starts the console for you (the [web console setup](./getting-started#run-as-floci-s-web-console)), change the Floci image tag the same way. The console follows.
+
+Check the running version on Home, or at `http://localhost:3701/api/health`. The Floci card also has a **Change version** button that shows the compose steps.
+
+## Go back to an older version
+
+Going back can lose data. Moving from 2.7.0 to 2.6.0 loses the DocumentDB cluster list, because 2.6.0 can't read the new fields. Everything else we checked stays. Restore your backup first, then set the older `FLOCI_VERSION` and apply it.
+
+## What changed per version
+
+- **2.6.0:** the oldest version this release supports.
+- **2.7.0:** EventBridge `anything-but` with `wildcard` matches, Cognito emails a code on Reset password, and API Gateway no longer accepts access tokens on a Cognito authorizer. AppSync returns the schema in a different shape; the console reads both.
+
+## What "not tested" means
+
+When Floci is newer than 2.7.0, Home shows "Not tested with Floci X yet." Most things work, but we haven't checked them against that version. Some notes in these docs may no longer apply.
+
+When Floci is older than 2.6.0, Home shows a warning. Some pages may fail. Move to 2.6.0 or newer, or keep the previous Local Console `X.Y` tag (see [Versioning](../versioning#supported-floci-versions)).
+
+## Staying on an older version
+
+Floci 2.6.0 works with this release. Set `FLOCI_VERSION=2.6.0` and apply it. The notes in the service pages that say "Floci before 2.7.0" apply to you. Going back from a newer version can leave data the older one can't read, so restore your backup first.
+
+## Ask your AI assistant
+
+The MCP tool `floci_read_status` returns `version`, `baseVersion` and `testedVersion`, so an assistant can tell whether you're on a tested version.

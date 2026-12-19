@@ -5,6 +5,7 @@ import type {
   UserStatusType,
   UserPoolMfaType,
 } from "@aws-sdk/client-cognito-identity-provider";
+import type { FlociNote } from "#shared/floci/version.ts";
 import type { UserAction } from "./operations/users.ts";
 import type {
   CreateGroupForm,
@@ -126,9 +127,14 @@ export const NO_INVITATION_NOTE = "Leave both unticked to create the user withou
 export const TEMPORARY_PASSWORD_NOTE = "The user must set a new password at first sign-in.";
 export const DELETE_USER_NOTE = "The users and their group memberships are deleted.";
 
+export const RESET_CODE_NOTE: FlociNote = {
+  text: "Floci doesn't email a code at this step.",
+  fixedIn: "2.7.0",
+};
+
 export const ACTION_COPY: Record<
   UserAction,
-  { header: string; verb: string; done: string; description: string }
+  { header: string; verb: string; done: string; description: string; note?: FlociNote }
 > = {
   confirm: {
     header: "Confirm sign-up",
@@ -153,7 +159,8 @@ export const ACTION_COPY: Record<
     verb: "Reset",
     done: "Reset password of",
     description:
-      "The user is moved to RESET_REQUIRED and must use forgot password; the code arrives in the SES mailbox. Floci 2.6.0 doesn't email a code at this step.",
+      "The user is moved to RESET_REQUIRED and must use forgot password; the code arrives in the SES mailbox.",
+    note: RESET_CODE_NOTE,
   },
   signOut: {
     header: "Sign out everywhere",

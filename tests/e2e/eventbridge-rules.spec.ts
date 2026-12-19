@@ -44,6 +44,9 @@ test.afterAll(async () => {
 });
 
 test("create a rule, reject a bad pattern, test the pattern", async ({ page }) => {
+  await page.route("**/aws/_floci/info", (route) =>
+    route.fulfill({ json: { version: "2.6.0", edition: "community" } }),
+  );
   await page.goto("/eventbridge/rules/create");
   await page.getByLabel("Name", { exact: true }).fill(rule);
 

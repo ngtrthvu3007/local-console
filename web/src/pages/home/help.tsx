@@ -1,6 +1,6 @@
 import HelpPanel from "@cloudscape-design/components/help-panel";
 import Link from "@cloudscape-design/components/link";
-import { GETTING_STARTED_URL } from "@shared/constants.ts";
+import { FLOCI_VERSION_ENV, GETTING_STARTED_URL, UPGRADING_FLOCI_URL } from "@shared/constants.ts";
 
 export function HomeHelp() {
   return (
@@ -42,6 +42,23 @@ export function HomeHelp() {
           <b>Reset data</b> wipes every service in every region. Run{" "}
           <code>docker compose restart floci</code> after it to stop leftover cache, broker and
           database containers.
+        </li>
+      </ul>
+      <h3>Upgrade or stay</h3>
+      <ul>
+        <li>
+          The Floci card shows the version that runs now. The console picks up a new one after Floci
+          restarts.
+        </li>
+        <li>
+          To stay on a version, set <code>{FLOCI_VERSION_ENV}</code> in <code>.env</code>. Use{" "}
+          <b>Change version</b> for the steps.
+        </li>
+        <li>Back up your data before changing versions.</li>
+        <li>
+          <Link href={UPGRADING_FLOCI_URL} external>
+            Upgrading Floci
+          </Link>
         </li>
       </ul>
     </HelpPanel>

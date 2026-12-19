@@ -11,6 +11,7 @@ import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
+import { ChangeVersionModal } from "./ChangeVersionModal.tsx";
 import { ResetFlociModal } from "./ResetFlociModal.tsx";
 
 const valueOrDash = (value?: string) =>
@@ -20,6 +21,7 @@ export function FlociCard() {
   const floci = useFlociStatus();
   const config = useLoadedConfig();
   const [resetting, setResetting] = useState(false);
+  const [changingVersion, setChangingVersion] = useState(false);
 
   const statuses = {
     checking: <StatusIndicator type='loading'>Checking</StatusIndicator>,
@@ -49,22 +51,26 @@ export function FlociCard() {
     { label: "Console version", value: config.version },
   ];
 
-  const resetButton = (
-    <Button disabled={floci.state !== "running"} onClick={() => setResetting(true)}>
-      Reset data
-    </Button>
+  const actions = (
+    <SpaceBetween size='xs' direction='horizontal'>
+      <Button onClick={() => setChangingVersion(true)}>Change version</Button>
+      <Button disabled={floci.state !== "running"} onClick={() => setResetting(true)}>
+        Reset data
+      </Button>
+    </SpaceBetween>
   );
 
   return (
     <Container
       fitHeight
       header={
-        <Header variant='h2' actions={resetButton}>
+        <Header variant='h2' actions={actions}>
           Floci
         </Header>
       }
     >
       <KeyValuePairs columns={1} items={items} />
+      <ChangeVersionModal visible={changingVersion} onDismiss={() => setChangingVersion(false)} />
       <ResetFlociModal visible={resetting} onDismiss={() => setResetting(false)} />
     </Container>
   );
