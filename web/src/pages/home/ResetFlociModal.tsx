@@ -8,6 +8,7 @@ import { RESET_PORT_NOTE } from "@localconsole/core/elasticache";
 import { FLOCI_RESTART_COMMAND } from "@shared/constants.ts";
 import { useFlociService } from "@shared/hooks/useFlociService.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { clearRecentPages } from "@shared/recentPages.ts";
 
 const CONFIRM_RESET = "reset";
 
@@ -18,7 +19,10 @@ function useResetFloci() {
 
   return useMutation({
     mutationFn: floci.resetData,
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      clearRecentPages();
+      return queryClient.invalidateQueries();
+    },
   });
 }
 
