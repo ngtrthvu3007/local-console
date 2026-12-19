@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { LogGroup } from "@aws-sdk/client-cloudwatch-logs";
@@ -141,6 +142,7 @@ export function LogGroupList() {
         header={
           <Header
             variant='awsui-h1-sticky'
+            info={<PinServiceButton />}
             counter={groups.data ? `(${groups.data.length})` : undefined}
             description={`Logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon MQ and your apps write to Floci. Region: ${region}.`}
             actions={<ActionBar compact={compact} actions={barActions} />}

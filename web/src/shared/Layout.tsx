@@ -51,7 +51,7 @@ import { useNotifications } from "./hooks/useNotify.ts";
 import { useChosenRegion, useSwitchRegion } from "./hooks/useRegion.ts";
 import { useSideNavigation } from "./hooks/useSideNavigation.ts";
 import { useSplitPanelContent } from "./hooks/useSplitPanel.ts";
-import { useRecordRecentService } from "./recentServices.ts";
+import { useRecordRecentPage } from "./recentPages.ts";
 import { readStorage, writeStorage } from "./storage.ts";
 import "./Layout.css";
 
@@ -126,13 +126,14 @@ export function Layout({ children }: { children?: ReactNode }) {
     return () => narrow.removeEventListener("change", closeWhenNarrow);
   }, []);
 
-  useRecordRecentService(pathname);
   const floci = useFlociStatus();
   useRefetchFailedWhenFlociReturns(floci.state);
   const [colorPreference, setColorPreference] = useColorPreference();
   const configQuery = useConfig();
   const config = configQuery.data;
   const breadcrumbs = useBreadcrumbItems();
+  const chosenRegion = useChosenRegion();
+  useRecordRecentPage(pathname, breadcrumbs, chosenRegion ?? config?.region);
 
   useEffect(() => {
     document.title = pageTitle(breadcrumbs);
@@ -151,7 +152,6 @@ export function Layout({ children }: { children?: ReactNode }) {
   });
 
   const down = floci.state === "down";
-  const chosenRegion = useChosenRegion();
   const serverRegion = config ? config.region : LOADING_PLACEHOLDER;
   const switchRegion = useSwitchRegion(serverRegion);
   const region = config ? (chosenRegion ?? config.region) : LOADING_PLACEHOLDER;
@@ -222,6 +222,7 @@ export function Layout({ children }: { children?: ReactNode }) {
     <SideNavigation
       items={navigation.items}
       activeHref={navigation.activeHref}
+      onChange={navigation.onChange}
       onFollow={(event) => {
         follow(event);
         if (window.innerWidth <= PHONE_MAX_WIDTH_PX) setNavigationOpen(false);

@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Alert from "@cloudscape-design/components/alert";
@@ -181,6 +182,7 @@ export function Identities() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={identities.data ? `(${identities.data.length})` : undefined}
       description={`Addresses your app can send from. Floci verifies an email as soon as you add it. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}

@@ -11,6 +11,8 @@ export const logsService: ServiceDefinition = {
   description: "Logs of Lambda, ECS, RDS and your apps: search, streams, subscription filters",
   icon: IconLogs,
   category: "management",
+  group: "management",
+  flociKeys: ["logs"],
   navigation: [{ text: "Log groups", href: logsRoutes.groups }],
   routes: [
     { index: true, element: <Navigate to={logsRoutes.groups} replace /> },

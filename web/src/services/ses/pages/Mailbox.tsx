@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
@@ -248,6 +249,7 @@ export function Mailbox() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={emails ? `(${emails.length})` : undefined}
       description={`Emails your app sent through SES in ${region}. Nothing is delivered.`}
       actions={
