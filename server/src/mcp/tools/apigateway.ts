@@ -43,6 +43,7 @@ import {
   routeFormOf,
   routeSchema,
   runMethodTest,
+  runRouteTest,
   SELECTION_EXPRESSION_REPLIES,
   STAGE_NAME_HINT,
   STAGES_DESCRIPTION,
@@ -841,17 +842,42 @@ const deleteStage = defineTool({
 
 const stringMap = z.record(z.string(), z.string());
 
+const ROUTE_AUTHORIZER_TEST_NOTE =
+  "A route with an authorizer answers 401 unless headers carry Authorization.";
+const TEST_WEBSOCKET = "apigateway_test_method works on REST and HTTP APIs, not WebSocket APIs.";
+const TEST_ROUTE_ON_REST = "route is for HTTP APIs: for a REST API send resource and httpMethod.";
+const TEST_METHOD_ON_HTTP =
+  "resource and httpMethod are for REST APIs: for an HTTP API send route.";
+const TEST_NEEDS_ROUTE = "Send route (route ID or key, like GET /orders/{id}) for an HTTP API.";
+const TEST_NEEDS_METHOD = "Send resource and httpMethod for a REST API.";
+const TEST_ROUTE_NOT_FOUND_HINT = "Get route IDs and keys from apigateway_read_api method routes.";
+
+const refuseMissingPathParams = (template: string, pathParams?: Record<string, string>) => {
+  const missing = pathParamsOf(template).filter(({ name }) => !pathParams?.[name]);
+  if (missing.length)
+    throw new Error(`Send pathParams for: ${missing.map(({ name }) => name).join(", ")}.`);
+};
+
 const testMethod = defineTool({
   name: "apigateway_test_method",
-  description: `Calls a method of a REST API through its first stage and returns the response. A 4xx or 5xx response is a result, not an error. It calls the real integration, so the function behind it may write data. ${AUTHORIZER_TEST_NOTE} ${IAM_NOTE} ${APP_DATA_WARNING}`,
+  description: `Calls a method of a REST API through its first stage, or a route of an HTTP API through $default, and returns the response. A 4xx or 5xx response is a result, not an error. It calls the real integration, so the function behind it may write data. ${AUTHORIZER_TEST_NOTE} ${ROUTE_AUTHORIZER_TEST_NOTE} ${IAM_NOTE} ${APP_DATA_WARNING}`,
   inputSchema: z.strictObject({
     api,
-    resource,
-    httpMethod: httpMethod.describe("A method declared on the resource."),
+    resource: resource.optional(),
+    httpMethod: httpMethod.describe("A method declared on the resource.").optional(),
+    route: z
+      .string()
+      .trim()
+      .min(1)
+      .optional()
+      .describe("Route ID or route key, like GET /orders/{id} or $default. HTTP APIs only."),
     requestMethod: z
       .enum(METHOD_ORDER.filter((method) => method !== ANY_METHOD))
       .optional()
-      .describe("The method to send when httpMethod is ANY. Default GET."),
+      .describe(
+        "The method to send when httpMethod or the route is ANY, or the route is $default. Default GET.",
+      ),
+    path: z.string().optional().describe("Path to call for a $default route, like /orders/42."),
     pathParams: stringMap.optional().describe("Values for the {name} parts of the path."),
     query: z.string().optional().describe("Query string, for example a=1&b=2."),
     headers: stringMap.optional(),
@@ -859,31 +885,51 @@ const testMethod = defineTool({
   }),
   annotations: CREATES,
   handler: async (
-    { api: id, resource: resourceId, httpMethod: method, headers, ...request },
+    {
+      api: id,
+      resource: resourceId,
+      httpMethod: method,
+      route: routeRef,
+      path,
+      headers,
+      ...request
+    },
     { services, consoleUrl },
   ) => {
     const { ref, type } = await apiOf(services, id);
-    restOnly("apigateway_test_method", type);
-    const found = await services.apigateway.getResource(id, resourceId);
-    const declared = found.resourceMethods?.[method];
-    const path = found.path ?? "";
-    if (!declared) throw new Error(methodNotOnMessage(method, path));
-    const missing = pathParamsOf(path).filter(({ name }) => !request.pathParams?.[name]);
-    if (missing.length)
-      throw new Error(`Send pathParams for: ${missing.map(({ name }) => name).join(", ")}.`);
+    if (type === API_TYPES.websocket) throw new Error(TEST_WEBSOCKET);
+    const sent = { ...request, headers: headers && Object.entries(headers) };
 
-    const result = await runMethodTest(
-      {
-        base: services.flociUrl,
-        apiId: id,
-        stages: await services.apigateway.listStages(ref),
-        resourcePath: path,
-        method: declared,
-        headers: headers && Object.entries(headers),
-        ...request,
-      },
-      fetch,
-    );
+    let result;
+    if (type === API_TYPES.rest) {
+      if (routeRef !== undefined) throw new Error(TEST_ROUTE_ON_REST);
+      if (resourceId === undefined || method === undefined) throw new Error(TEST_NEEDS_METHOD);
+      const found = await services.apigateway.getResource(id, resourceId);
+      const declared = found.resourceMethods?.[method];
+      const resourcePath = found.path ?? "";
+      if (!declared) throw new Error(methodNotOnMessage(method, resourcePath));
+      refuseMissingPathParams(resourcePath, request.pathParams);
+      result = await runMethodTest(
+        {
+          ...sent,
+          base: services.flociUrl,
+          apiId: id,
+          stages: await services.apigateway.listStages(ref),
+          resourcePath,
+          method: declared,
+        },
+        fetch,
+      );
+    } else {
+      if (resourceId !== undefined || method !== undefined) throw new Error(TEST_METHOD_ON_HTTP);
+      if (routeRef === undefined) throw new Error(TEST_NEEDS_ROUTE);
+      const routes = await services.apigateway.listRoutes(id);
+      const route =
+        routes.find((row) => row.id === routeRef) ?? routes.find((row) => row.key === routeRef);
+      if (!route) throw new Error(`${routeNotFound(routeRef)} ${TEST_ROUTE_NOT_FOUND_HINT}`);
+      refuseMissingPathParams(route.key, request.pathParams);
+      result = await runRouteTest(services.flociUrl, id, route, { ...sent, path }, fetch);
+    }
     const body = truncateText(result.body);
     const { functionName: lambdaName, ...rest } = result;
 

@@ -1,12 +1,11 @@
 import { Sha256 } from "@aws-crypto/sha256-js";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import { SignatureV4 } from "@smithy/signature-v4";
-import { AWS_TEST_CREDENTIALS } from "#shared/constants.ts";
+import { AWS_TEST_CREDENTIALS, JSON_CONTENT_TYPE } from "#shared/constants.ts";
 import { localEndpoint, operationsOf, proxyGraphqlUrl, queryAlert } from "./apis.ts";
 import { AUTH_TYPES, QUERY_ALERTS } from "./constants.ts";
 
 const SIGNING_SERVICE = "appsync";
-const CONTENT_TYPE = "application/json";
 const HOST_HEADER = "host";
 
 export type QueryAuth =
@@ -36,7 +35,7 @@ async function signedHeaders(endpoint: string, region: string, body: string) {
     hostname: url.hostname,
     port: url.port ? Number(url.port) : undefined,
     path: url.pathname,
-    headers: { [HOST_HEADER]: url.host, "content-type": CONTENT_TYPE },
+    headers: { [HOST_HEADER]: url.host, "content-type": JSON_CONTENT_TYPE },
     body,
   });
   const { [HOST_HEADER]: _host, ...headers } = signed.headers;
@@ -51,7 +50,7 @@ export async function graphqlRequest({
   body,
 }: RequestInput): Promise<{ url: string; headers: Record<string, string> }> {
   const url = proxyGraphqlUrl(proxyBase, graphqlUri);
-  const base = { "content-type": CONTENT_TYPE };
+  const base = { "content-type": JSON_CONTENT_TYPE };
 
   if (auth.type === AUTH_TYPES.apiKey) return { url, headers: { ...base, "x-api-key": auth.key } };
   if (auth.type === AUTH_TYPES.cognito)
