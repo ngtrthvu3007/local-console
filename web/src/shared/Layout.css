@@ -36,6 +36,9 @@
   --terminal-background: #0f141a;
   --terminal-text: #f9f9fa;
   --terminal-prompt: var(--brand-color);
+  --console-scrollbar-thumb: #8c8c94;
+  --console-scrollbar-thumb-dark: #6f7480;
+  --console-scrollbar-track: transparent;
 }
 
 /* Default buttons look bulky next to inputs: input-like radius and border, still 32px tall to line up.
@@ -49,9 +52,20 @@ body:not(#\9) {
 }
 
 /* Cloudscape dark mode (awsui-dark-mode on body); color = its dark text-body-secondary */
+/* :root:has() so the html element (page scrollbar) also gets the dark thumb */
+:root:has(body.awsui-dark-mode),
+body.awsui-dark-mode {
+  --console-scrollbar-thumb: var(--console-scrollbar-thumb-dark);
+}
 body.awsui-dark-mode {
   --nav-group-title-color: #b4b4bb;
   --focus-ring-color: #42b4ff;
+}
+
+/* Thin scrollbars everywhere; Ace editor keeps its own custom scrollbar */
+*:not([class*="ace_"]) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--console-scrollbar-thumb) var(--console-scrollbar-track);
 }
 
 .console-skip-link {
