@@ -23,6 +23,8 @@
   /* Cloudscape color-text-link-default */
   --focus-ring-color: #006ce0;
   --nav-group-title-color: #656871;
+  /* Cloudscape space-xs: side padding of sidebar items */
+  --nav-item-inset: 8px;
   /* Cloudscape only animates arrows, popovers and modals; expand/collapse, tabs, pages and table
      rows would otherwise appear instantly */
   --motion-duration: 200ms;
@@ -305,6 +307,22 @@ body .local-console nav[aria-label="Side navigation"] [class*="awsui_header-navi
   justify-content: space-between;
   /* Cloudscape gives group headers a 1px left border, shifting icon + name 1px off plain links */
   border-inline-start-width: 0;
+}
+/* Service groups inside a section: Cloudscape keeps the -20px indent meant for a start arrow, but the arrow is at the end */
+body
+  .local-console
+  nav[aria-label="Side navigation"]
+  [class*="awsui_list-variant-section_"]
+  > li
+  > [class*="awsui_expandable-link-group_"]:not(#\9) {
+  margin-inline-start: 0;
+}
+/* Sections end 8px short of the Pinned section-group, so their arrows sat 8px left of Pinned ones */
+body
+  .local-console
+  nav[aria-label="Side navigation"]
+  [class*="awsui_list-variant-section_"]:not(#\9) {
+  margin-inline-end: calc(-1 * var(--nav-item-inset));
 }
 /* Center the arrow on the text: Cloudscape uses flex-start with 4px padding */
 body

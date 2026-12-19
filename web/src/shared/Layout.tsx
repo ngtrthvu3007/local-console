@@ -222,6 +222,7 @@ export function Layout({ children }: { children?: ReactNode }) {
     <SideNavigation
       items={navigation.items}
       activeHref={navigation.activeHref}
+      onChange={navigation.onChange}
       onFollow={(event) => {
         follow(event);
         if (window.innerWidth <= PHONE_MAX_WIDTH_PX) setNavigationOpen(false);
