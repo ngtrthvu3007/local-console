@@ -6,6 +6,10 @@ describe("get started box", () => {
     expect(showGetStarted(parseGetStarted(null, true), true)).toBe(false);
   });
 
+  it("lets a saved state win over the old key", () => {
+    expect(showGetStarted(parseGetStarted("{}", true), true)).toBe(true);
+  });
+
   it("is not shown once hidden", () => {
     expect(showGetStarted(parseGetStarted('{"hidden":true}', false), true)).toBe(false);
   });

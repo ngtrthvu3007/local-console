@@ -1,8 +1,10 @@
 import HelpPanel from "@cloudscape-design/components/help-panel";
 import Link from "@cloudscape-design/components/link";
+import { showGetStartedAgain, useGetStarted } from "@shared/getStarted.ts";
 import { FLOCI_VERSION_ENV, GETTING_STARTED_URL, UPGRADING_FLOCI_URL } from "@shared/constants.ts";
 
 export function HomeHelp() {
+  const { hidden } = useGetStarted();
   return (
     <HelpPanel
       header={<h2>Console Home</h2>}
@@ -27,6 +29,11 @@ export function HomeHelp() {
         <li>
           Point your coding assistant at the MCP server with <b>Connect your AI agent</b>.
         </li>
+        {hidden && (
+          <li>
+            Hid <b>Get started</b>? <Link onFollow={showGetStartedAgain}>Show it again</Link>.
+          </li>
+        )}
         <li>
           Jump back to a service from <b>Recently visited</b>.
         </li>

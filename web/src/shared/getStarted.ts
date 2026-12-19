@@ -5,9 +5,9 @@ export type GetStartedState = { copied?: true; openedResource?: true; hidden?: t
 const STORAGE_KEY = "localconsole:get-started";
 const OLD_RECENT_KEY = "localconsole:recent-services";
 
-/** Older versions already know the console, so the box stays hidden for them. No zod: main bundle. */
+/** Older versions already know the console, so the box stays hidden for them until they save a state. No zod: main bundle. */
 export function parseGetStarted(raw: string | null, hasOldRecent: boolean): GetStartedState {
-  if (hasOldRecent) return { hidden: true };
+  if (hasOldRecent && raw === null) return { hidden: true };
   try {
     const parsed: unknown = JSON.parse(raw ?? "{}");
     if (typeof parsed !== "object" || parsed === null) return {};
@@ -42,3 +42,4 @@ export const markCopied = () => {
 export const markOpenedResource = () => {
   if (!store.get().openedResource) store.set({ ...store.get(), openedResource: true });
 };
+export const showGetStartedAgain = () => store.set({});
