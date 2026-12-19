@@ -12,6 +12,7 @@ export const kmsService: ServiceDefinition = {
     "Keys and aliases: encrypt, decrypt, sign and verify, enable, disable, schedule deletion",
   icon: IconKey,
   category: "security",
+  group: "security",
   navigation: [
     { text: "Customer managed keys", href: kmsRoutes.keys },
     { text: "AWS managed keys", href: kmsRoutes.awsKeys },

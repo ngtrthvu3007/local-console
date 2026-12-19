@@ -11,6 +11,7 @@ export const docdbService: ServiceDefinition = {
   description: "MongoDB-compatible clusters and instances, with a connection for Compass",
   icon: IconLeaf,
   category: "database",
+  group: "storage",
   navigation: [{ text: "Clusters", href: docdbRoutes.clusters }],
   routes: [
     { index: true, element: <Navigate to={docdbRoutes.clusters} replace /> },

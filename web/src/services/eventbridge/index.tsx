@@ -15,6 +15,7 @@ export const eventbridgeService: ServiceDefinition = {
   description: "Event buses: send events, route them with rules and schedules",
   icon: IconCalendarEvent,
   category: "integration",
+  group: "messaging",
   navigation: [
     { text: "Event buses", href: eventbridgeRoutes.buses },
     { text: "Rules", href: eventbridgeRoutes.rules() },

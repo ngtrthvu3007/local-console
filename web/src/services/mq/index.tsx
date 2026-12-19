@@ -11,6 +11,7 @@ export const mqService: ServiceDefinition = {
   description: "RabbitMQ brokers: queues, publish and peek messages",
   icon: IconArrowsExchange,
   category: "integration",
+  group: "messaging",
   navigation: [{ text: "Brokers", href: mqRoutes.brokers }],
   routes: [
     { index: true, element: <Navigate to={mqRoutes.brokers} replace /> },

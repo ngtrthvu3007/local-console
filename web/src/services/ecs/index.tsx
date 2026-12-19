@@ -11,6 +11,7 @@ export const ecsService: ServiceDefinition = {
   description: "Clusters, task definitions, services and tasks run as containers, with their logs",
   icon: IconContainer,
   category: "compute",
+  group: "compute",
   navigation: [
     { text: "Clusters", href: ecsRoutes.clusters },
     { text: "Task definitions", href: ecsRoutes.taskDefinitions },

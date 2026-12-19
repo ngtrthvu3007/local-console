@@ -11,6 +11,7 @@ export const sesService: ServiceDefinition = {
   description: "Local mailbox for emails your app sends, sender identities and templates",
   icon: IconMail,
   category: "business",
+  group: "messaging",
   navigation: [
     { text: "Mailbox", href: sesRoutes.mailbox },
     { text: "Identities", href: sesRoutes.identities },

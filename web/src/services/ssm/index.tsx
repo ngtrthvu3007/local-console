@@ -11,6 +11,7 @@ export const ssmService: ServiceDefinition = {
   description: "Parameter Store: create, edit and read the parameters your apps load at run time",
   icon: IconAdjustments,
   category: "management",
+  group: "management",
   navigation: [{ text: "Parameter Store", href: ssmRoutes.parameters }],
   routes: [
     { index: true, element: <Navigate to={ssmRoutes.parameters} replace /> },

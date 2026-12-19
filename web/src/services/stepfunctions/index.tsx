@@ -15,6 +15,7 @@ export const stepfunctionsService: ServiceDefinition = {
   description: "State machines: start executions, follow each step, stop a stuck run",
   icon: IconRoute,
   category: "integration",
+  group: "messaging",
   navigation: [{ text: "State machines", href: stepfunctionsRoutes.stateMachines }],
   routes: [
     { index: true, element: <Navigate to={stepfunctionsRoutes.stateMachines} replace /> },

@@ -16,6 +16,7 @@ export const appsyncService: ServiceDefinition = {
     "GraphQL APIs: schema, resolvers, data sources, run queries with an API key or a user",
   icon: IconGraph,
   category: "integration",
+  group: "messaging",
   navigation: [{ text: "APIs", href: appsyncRoutes.apis }],
   routes: [
     { index: true, element: <Navigate to={appsyncRoutes.apis} replace /> },

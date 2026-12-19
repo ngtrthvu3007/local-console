@@ -15,6 +15,7 @@ export const dynamodbService: ServiceDefinition = {
   description: "Tables: browse, query and edit items, TTL and streams for Lambda",
   icon: IconDatabase,
   category: "database",
+  group: "storage",
   navigation: [{ text: "Tables", href: dynamodbRoutes.tables }],
   routes: [
     { index: true, element: <Navigate to={dynamodbRoutes.tables} replace /> },

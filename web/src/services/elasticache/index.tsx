@@ -15,6 +15,7 @@ export const elasticacheService: ServiceDefinition = {
   description: "Valkey and Redis OSS caches: endpoints, keys and values",
   icon: IconBolt,
   category: "database",
+  group: "storage",
   navigation: [{ text: "Clusters", href: elasticacheRoutes.clusters }],
   routes: [
     {

@@ -11,6 +11,7 @@ export const lambdaService: ServiceDefinition = {
   description: "Functions: edit code, test with events, logs and S3/SQS triggers",
   icon: IconLambda,
   category: "compute",
+  group: "compute",
   navigation: [{ text: "Functions", href: lambdaRoutes.functions }],
   routes: [
     { index: true, element: <Navigate to={lambdaRoutes.functions} replace /> },
