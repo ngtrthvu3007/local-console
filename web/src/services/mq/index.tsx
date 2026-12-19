@@ -12,6 +12,7 @@ export const mqService: ServiceDefinition = {
   icon: IconArrowsExchange,
   category: "integration",
   group: "messaging",
+  flociKeys: ["mq"],
   navigation: [{ text: "Brokers", href: mqRoutes.brokers }],
   routes: [
     { index: true, element: <Navigate to={mqRoutes.brokers} replace /> },

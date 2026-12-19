@@ -481,12 +481,6 @@ body [class*="awsui_icon_"]:has(> .console-service-icon):not(#\9) {
 body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
   align-items: center;
 }
-.console-service {
-  display: grid;
-  grid-template-columns: var(--service-icon-size) minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-}
 
 @media (max-width: 688px) {
   /* In tables, Cloudscape's selection label already covers the cell; forcing 44px pushes the radio out of the row. */
@@ -503,11 +497,6 @@ body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
   /* Cloudscape sets min-block-size 28px with :not(#\9); matching specificity is needed to override it. */
   body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
     min-block-size: 44px;
-  }
-  body .local-console .console-service a:not(#\9) {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--touch-target);
   }
 }
 

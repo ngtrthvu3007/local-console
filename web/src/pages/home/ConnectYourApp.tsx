@@ -1,11 +1,11 @@
 import Box from "@cloudscape-design/components/box";
-import Container from "@cloudscape-design/components/container";
-import Header from "@cloudscape-design/components/header";
+import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { TerminalBlock } from "@shared/components/TerminalBlock.tsx";
 import { AWS_TEST_CREDENTIALS } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { useHomeSection } from "./homeSections.ts";
 import { terraformSnippet } from "./terraform.ts";
 
 // SDK v3 reads AWS_REGION but boto3 only AWS_DEFAULT_REGION (NoRegionError otherwise): set both
@@ -45,6 +45,7 @@ export function TabCodeBlock({
 
 export function ConnectYourApp() {
   const config = useLoadedConfig();
+  const section = useHomeSection("connect-app");
 
   const tabs: TabsProps.Tab[] = [
     {
@@ -80,18 +81,14 @@ export function ConnectYourApp() {
     },
   ];
 
-  const header = (
-    <Header
-      variant='h2'
-      description="Paste these into your app's environment. S3 clients should also set forcePathStyle: true."
-    >
-      Connect your app
-    </Header>
-  );
-
   return (
-    <Container fitHeight header={header}>
+    <ExpandableSection
+      variant='container'
+      headerText='Connect your app'
+      headerDescription="Paste these into your app's environment. S3 clients should also set forcePathStyle: true."
+      {...section}
+    >
       <Tabs disableContentPaddings tabs={tabs} />
-    </Container>
+    </ExpandableSection>
   );
 }

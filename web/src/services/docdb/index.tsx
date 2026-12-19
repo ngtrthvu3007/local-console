@@ -12,6 +12,7 @@ export const docdbService: ServiceDefinition = {
   icon: IconLeaf,
   category: "database",
   group: "storage",
+  flociKeys: ["docdb"],
   navigation: [{ text: "Clusters", href: docdbRoutes.clusters }],
   routes: [
     { index: true, element: <Navigate to={docdbRoutes.clusters} replace /> },

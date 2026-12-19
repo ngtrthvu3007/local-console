@@ -12,6 +12,7 @@ export const logsService: ServiceDefinition = {
   icon: IconLogs,
   category: "management",
   group: "management",
+  flociKeys: ["logs"],
   navigation: [{ text: "Log groups", href: logsRoutes.groups }],
   routes: [
     { index: true, element: <Navigate to={logsRoutes.groups} replace /> },

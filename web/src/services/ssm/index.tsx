@@ -12,6 +12,7 @@ export const ssmService: ServiceDefinition = {
   icon: IconAdjustments,
   category: "management",
   group: "management",
+  flociKeys: ["ssm"],
   navigation: [{ text: "Parameter Store", href: ssmRoutes.parameters }],
   routes: [
     { index: true, element: <Navigate to={ssmRoutes.parameters} replace /> },

@@ -16,6 +16,7 @@ export const apigatewayService: ServiceDefinition = {
   icon: IconApi,
   category: "integration",
   group: "networking",
+  flociKeys: ["apigateway", "apigatewayv2"],
   navigation: [{ text: "APIs", href: apigatewayRoutes.apis }],
   routes: [
     { index: true, element: <Navigate to={apigatewayRoutes.apis} replace /> },

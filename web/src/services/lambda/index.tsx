@@ -12,6 +12,7 @@ export const lambdaService: ServiceDefinition = {
   icon: IconLambda,
   category: "compute",
   group: "compute",
+  flociKeys: ["lambda"],
   navigation: [{ text: "Functions", href: lambdaRoutes.functions }],
   routes: [
     { index: true, element: <Navigate to={lambdaRoutes.functions} replace /> },

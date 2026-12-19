@@ -12,6 +12,7 @@ export const ec2Service: ServiceDefinition = {
   icon: IconCpu,
   category: "compute",
   group: "compute",
+  flociKeys: ["ec2"],
   navigation: [{ text: "Instances", href: ec2Routes.instances }],
   routes: [
     { index: true, element: <Navigate to={ec2Routes.instances} replace /> },

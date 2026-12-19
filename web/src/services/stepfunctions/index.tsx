@@ -16,6 +16,7 @@ export const stepfunctionsService: ServiceDefinition = {
   icon: IconRoute,
   category: "integration",
   group: "messaging",
+  flociKeys: ["states"],
   navigation: [{ text: "State machines", href: stepfunctionsRoutes.stateMachines }],
   routes: [
     { index: true, element: <Navigate to={stepfunctionsRoutes.stateMachines} replace /> },

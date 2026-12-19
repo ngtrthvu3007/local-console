@@ -12,6 +12,7 @@ export const ecsService: ServiceDefinition = {
   icon: IconContainer,
   category: "compute",
   group: "compute",
+  flociKeys: ["ecs"],
   navigation: [
     { text: "Clusters", href: ecsRoutes.clusters },
     { text: "Task definitions", href: ecsRoutes.taskDefinitions },

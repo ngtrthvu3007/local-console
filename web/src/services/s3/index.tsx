@@ -12,6 +12,7 @@ export const s3Service: ServiceDefinition = {
   icon: IconBucket,
   category: "storage",
   group: "storage",
+  flociKeys: ["s3"],
   navigation: [{ text: "Buckets", href: s3Routes.buckets }],
   routes: [
     { index: true, element: <Navigate to={s3Routes.buckets} replace /> },

@@ -13,6 +13,7 @@ export const kmsService: ServiceDefinition = {
   icon: IconKey,
   category: "security",
   group: "security",
+  flociKeys: ["kms"],
   navigation: [
     { text: "Customer managed keys", href: kmsRoutes.keys },
     { text: "AWS managed keys", href: kmsRoutes.awsKeys },

@@ -16,6 +16,7 @@ export const kinesisService: ServiceDefinition = {
   icon: IconWaveSine,
   category: "integration",
   group: "messaging",
+  flociKeys: ["kinesis"],
   navigation: [{ text: "Data streams", href: kinesisRoutes.streams }],
   routes: [
     { index: true, element: <Navigate to={kinesisRoutes.streams} replace /> },

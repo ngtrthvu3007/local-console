@@ -16,6 +16,7 @@ export const eventbridgeService: ServiceDefinition = {
   icon: IconCalendarEvent,
   category: "integration",
   group: "messaging",
+  flociKeys: ["events", "scheduler"],
   navigation: [
     { text: "Event buses", href: eventbridgeRoutes.buses },
     { text: "Rules", href: eventbridgeRoutes.rules() },

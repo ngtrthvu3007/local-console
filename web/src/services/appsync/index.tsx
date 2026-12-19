@@ -17,6 +17,7 @@ export const appsyncService: ServiceDefinition = {
   icon: IconGraph,
   category: "integration",
   group: "messaging",
+  flociKeys: ["appsync"],
   navigation: [{ text: "APIs", href: appsyncRoutes.apis }],
   routes: [
     { index: true, element: <Navigate to={appsyncRoutes.apis} replace /> },

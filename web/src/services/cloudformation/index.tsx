@@ -16,6 +16,7 @@ export const cloudformationService: ServiceDefinition = {
   icon: IconTemplate,
   category: "management",
   group: "management",
+  flociKeys: ["cloudformation"],
   navigation: [{ text: "Stacks", href: cloudformationRoutes.stacks }],
   routes: [
     { index: true, element: <Navigate to={cloudformationRoutes.stacks} replace /> },

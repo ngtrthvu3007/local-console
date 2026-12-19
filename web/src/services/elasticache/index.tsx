@@ -16,6 +16,7 @@ export const elasticacheService: ServiceDefinition = {
   icon: IconBolt,
   category: "database",
   group: "storage",
+  flociKeys: ["elasticache"],
   navigation: [{ text: "Clusters", href: elasticacheRoutes.clusters }],
   routes: [
     {

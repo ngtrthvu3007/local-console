@@ -16,6 +16,7 @@ export const cloudfrontService: ServiceDefinition = {
   icon: IconWorldWww,
   category: "networking",
   group: "networking",
+  flociKeys: ["cloudfront"],
   navigation: [{ text: "Distributions", href: cloudfrontRoutes.distributions }],
   routes: [
     { index: true, element: <Navigate to={cloudfrontRoutes.distributions} replace /> },

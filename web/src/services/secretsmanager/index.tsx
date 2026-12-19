@@ -16,6 +16,7 @@ export const secretsManagerService: ServiceDefinition = {
   icon: IconKey,
   category: "security",
   group: "security",
+  flociKeys: ["secretsmanager"],
   navigation: [{ text: "Secrets", href: secretsRoutes.secrets }],
   routes: [
     { index: true, element: <Navigate to={secretsRoutes.secrets} replace /> },

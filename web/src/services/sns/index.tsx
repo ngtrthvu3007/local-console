@@ -12,6 +12,7 @@ export const snsService: ServiceDefinition = {
   icon: IconBroadcast,
   category: "integration",
   group: "messaging",
+  flociKeys: ["sns"],
   navigation: [
     { text: "Topics", href: snsRoutes.topics },
     { text: "Text messaging (SMS)", href: snsRoutes.sms },

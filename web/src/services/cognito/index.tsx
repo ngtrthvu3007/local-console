@@ -17,6 +17,7 @@ export const cognitoService: ServiceDefinition = {
   icon: IconUserShield,
   category: "security",
   group: "security",
+  flociKeys: ["cognito-idp"],
   navigation: [{ text: "User pools", href: cognitoRoutes.pools }],
   routes: [
     { index: true, element: <Navigate to={cognitoRoutes.pools} replace /> },

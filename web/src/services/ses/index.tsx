@@ -12,6 +12,7 @@ export const sesService: ServiceDefinition = {
   icon: IconMail,
   category: "business",
   group: "messaging",
+  flociKeys: ["email"],
   navigation: [
     { text: "Mailbox", href: sesRoutes.mailbox },
     { text: "Identities", href: sesRoutes.identities },
