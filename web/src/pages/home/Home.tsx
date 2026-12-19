@@ -76,8 +76,8 @@ export function Home() {
             Their pages won't load until you turn them on in Floci.
           </Alert>
         )}
-        <ContinueCard />
         <GetStarted />
+        <ContinueCard />
         <ConnectYourApp />
         <ConnectYourAgent />
       </SpaceBetween>

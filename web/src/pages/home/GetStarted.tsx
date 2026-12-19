@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
@@ -14,13 +15,19 @@ export function GetStarted() {
   const state = useGetStarted();
   const running = useFlociStatus().state === "running";
 
-  if (!showGetStarted(state)) return null;
+  const allDone = running && !!state.copied && !!state.openedResource;
+
+  useEffect(() => {
+    if (allDone) hideGetStarted();
+  }, [allDone]);
+
+  if (!showGetStarted(state, running)) return null;
 
   const steps = [
     { done: running, text: "Floci is running" },
     { done: !!state.copied, text: "Connect your app", hint: "copy the settings below" },
     {
-      done: false,
+      done: !!state.openedResource,
       text: "See your first resource",
       hint: "create one, or run your app",
     },
