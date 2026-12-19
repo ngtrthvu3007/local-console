@@ -5,6 +5,7 @@ import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { TerminalBlock } from "@shared/components/TerminalBlock.tsx";
 import { AWS_TEST_CREDENTIALS } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { markCopied } from "@shared/getStarted.ts";
 import { useHomeSection } from "./homeSections.ts";
 import { terraformSnippet } from "./terraform.ts";
 
@@ -34,7 +35,7 @@ export function TabCodeBlock({
   return (
     <Box padding={{ top: "s" }}>
       <SpaceBetween size='s'>
-        <TerminalBlock code={code} copyLabel={copyLabel} />
+        <TerminalBlock code={code} copyLabel={copyLabel} onCopy={markCopied} />
         <Box variant='small' color='text-body-secondary'>
           {note}
         </Box>

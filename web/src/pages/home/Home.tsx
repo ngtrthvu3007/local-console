@@ -18,6 +18,7 @@ import { CONSOLE_IMAGE, OLDER_FLOCI_IMAGE_TAG } from "@shared/constants.ts";
 import { ChangeVersionModal } from "./ChangeVersionModal.tsx";
 import { ConnectYourAgent } from "./ConnectYourAgent.tsx";
 import { ConnectYourApp } from "./ConnectYourApp.tsx";
+import { GetStarted } from "./GetStarted.tsx";
 import { ContinueCard } from "./ContinueCard.tsx";
 import { disabledServices } from "./disabledServices.ts";
 import { HomeHelp } from "./help.tsx";
@@ -76,6 +77,7 @@ export function Home() {
           </Alert>
         )}
         <ContinueCard />
+        <GetStarted />
         <ConnectYourApp />
         <ConnectYourAgent />
       </SpaceBetween>
