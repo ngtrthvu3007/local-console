@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -109,6 +110,7 @@ export function BucketList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={buckets.data ? `(${buckets.data.length})` : undefined}
       description={`Buckets are containers for data stored in S3. Region: ${region}.`}
       actions={headerActions}

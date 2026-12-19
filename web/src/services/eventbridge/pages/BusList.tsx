@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Header from "@cloudscape-design/components/header";
@@ -86,6 +87,7 @@ export function BusList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={buses.data ? `(${buses.data.length})` : undefined}
       description={`Buses receive events and route them to rules. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}

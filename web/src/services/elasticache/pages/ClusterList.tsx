@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -151,6 +152,7 @@ export function ClusterList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={clusters.data ? `(${clusters.data.length})` : undefined}
       description={`Data in clusters is cleared when Floci restarts. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}

@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { Stack } from "@aws-sdk/client-cloudformation";
@@ -106,6 +107,7 @@ export function StackList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={stacks.data ? `(${stacks.data.length})` : undefined}
       description='Stacks that CDK or the AWS CLI deployed to Floci: events, resources and outputs.'
       actions={<ActionBar compact={compact} actions={barActions} />}
