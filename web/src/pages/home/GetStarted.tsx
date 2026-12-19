@@ -5,7 +5,6 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
-import { useRecentPages } from "@shared/recentPages.ts";
 import { hideGetStarted, showGetStarted, useGetStarted } from "@shared/getStarted.ts";
 
 const TITLE = "Get started";
@@ -14,15 +13,14 @@ const HIDE_LABEL = "Hide";
 export function GetStarted() {
   const state = useGetStarted();
   const running = useFlociStatus().state === "running";
-  const hasRecent = useRecentPages().length > 0;
 
-  if (hasRecent || !showGetStarted(state, running)) return null;
+  if (!showGetStarted(state)) return null;
 
   const steps = [
     { done: running, text: "Floci is running" },
     { done: !!state.copied, text: "Connect your app", hint: "copy the settings below" },
     {
-      done: !!state.openedResource,
+      done: false,
       text: "See your first resource",
       hint: "create one, or run your app",
     },

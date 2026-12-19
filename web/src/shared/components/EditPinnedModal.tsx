@@ -24,10 +24,14 @@ export function EditPinnedButton() {
             {NOTHING_PINNED_TEXT}
           </Box>
         )}
-        <Button variant='inline-link' ariaLabel={MODAL_HEADER} onClick={() => {
+        <Button
+          variant='inline-link'
+          ariaLabel={MODAL_HEADER}
+          onClick={() => {
             setLoaded(true);
             setOpen(true);
-          }}>
+          }}
+        >
           {EDIT_TEXT}
         </Button>
       </SpaceBetween>

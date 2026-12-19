@@ -4,7 +4,7 @@ import { services, type ServiceDefinition } from "../registry.ts";
 import { useConfig } from "./hooks/useConfig.ts";
 import { useChosenRegion } from "./hooks/useRegion.ts";
 import { serviceIdFromPath } from "./navGroups.ts";
-import { markOpenedResource } from "./getStarted.ts";
+import { hideGetStarted } from "./getStarted.ts";
 import { createStoredStore } from "./storage.ts";
 
 export type RecentPage = {
@@ -142,7 +142,7 @@ export function useRecordRecentPage(
     if (!service || !region || missingPath === pathname) return;
     const page = pageFromCrumbs(pathname, crumbs, service, region, Date.now());
     if (!page) return;
-    if (!service.navigation.some((link) => link.href === pathname)) markOpenedResource();
+    hideGetStarted();
     recentStore.set(pushRecentPage(recentStore.get(), page));
   }, [pathname, crumbs, region]);
 }

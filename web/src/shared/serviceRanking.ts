@@ -5,7 +5,7 @@ type Rankable = { id: string; name: string; fullName: string; description: strin
 const PREFIX_PATTERN = /^(AWS|Amazon) /;
 const MIN_DESCRIPTION_QUERY = 2;
 const MIN_PAGES_LINKS = 2;
-const NO_MATCH =Infinity;
+const NO_MATCH = Infinity;
 const RANK = { name: 0, fullName: 1, word: 2, contains: 3 };
 
 const startsWord = (text: string, query: string) =>

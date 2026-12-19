@@ -63,7 +63,7 @@ export const SERVICE_CATEGORIES = {
 
 export type ServiceCategory = keyof typeof SERVICE_CATEGORIES;
 
-// Key order is the sidebar order
+/** Key order is the sidebar order. */
 export const SERVICE_GROUPS = {
   compute: { label: "Compute" },
   storage: { label: "Storage & databases" },
