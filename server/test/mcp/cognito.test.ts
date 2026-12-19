@@ -1175,6 +1175,7 @@ describe("cognito_reset_user_password and cognito_sign_out_user", () => {
   it("says Floci sends no code and that update_user sets a new password", () => {
     const { description } = tool("cognito_reset_user_password");
     expect(description).toContain(ACTION_COPY.resetPassword.description);
+    expect(description).toContain("Floci before 2.7.0 doesn't email a code at this step.");
     expect(description).toContain(
       "MCP has no forgot-password step: set a new password with cognito_update_user password.",
     );

@@ -86,7 +86,7 @@ See the [MCP guide](../guide/mcp).
 ## Limitations
 
 - Floci doesn't send real email or SMS. Invitations and codes land in the SES mailbox and the SNS SMS view instead. Use an E.164 phone number, such as `+15555550100`.
-- **Reset password** moves the user to `RESET_REQUIRED`, but Floci 2.6.0 doesn't email a code at this step. Use forgot password instead, and the code arrives in the SES mailbox.
+- **Reset password** moves the user to `RESET_REQUIRED`, but Floci before 2.7.0 doesn't email a code at this step. Use forgot password instead, and the code arrives in the SES mailbox.
 - Floci 2.6.0 doesn't call the pre sign-up trigger for a user's first federated sign-in.
 - Tokens carry the issuer on your machine's Floci URL, even when your app reaches Floci at `floci:4566`. Verify `iss` against the issuer shown on the **Details** tab, and fetch keys from the JWKS URL your app can reach.
 - Floci calls an OIDC provider's token and userinfo URLs from inside its container. For an IdP on your machine, use `http://host.docker.internal:<port>`. The authorize URL opens in your browser, so `localhost` works there.

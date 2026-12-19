@@ -17,6 +17,7 @@ import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { isNotFoundError } from "@localconsole/core/shared";
@@ -48,6 +49,7 @@ interface FormProps {
 function RuleFormView({ bus, existing }: FormProps) {
   const navigate = useNavigate();
   const buses = useBuses();
+  const { version: flociVersion } = useFlociStatus();
   const putRule = usePutRule(existing);
   const form = useZodForm(ruleSchema, ruleFormValues(bus, existing));
   const [selectedBus, watchedType, eventPattern] = useWatch({
@@ -144,7 +146,7 @@ function RuleFormView({ bus, existing }: FormProps) {
                 label='Event pattern'
                 height={SHORT_EDITOR_HEIGHT_PX}
               />
-              {usedPatternLimits(eventPattern).map((limit) => (
+              {usedPatternLimits(eventPattern, flociVersion).map((limit) => (
                 <Alert key={limit} type='info'>
                   {limit}
                 </Alert>

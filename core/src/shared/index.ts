@@ -5,6 +5,7 @@ export * from "./aws/errors.ts";
 export * from "./aws/pagination.ts";
 export * from "./floci/endpoints.ts";
 export * from "./floci/service.ts";
+export * from "./floci/version.ts";
 export * from "./http/fetchJson.ts";
 export * from "./types/editorLanguage.ts";
 export * from "./types/keyValue.ts";

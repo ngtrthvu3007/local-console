@@ -81,7 +81,7 @@ See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
-- Floci never matches `anything-but` with `wildcard` in event patterns, neither in **Test pattern** nor in real routing. The rule form tells you when your pattern uses it.
+- Floci before 2.7.0 never matches `anything-but` with `wildcard` in event patterns, neither in **Test pattern** nor in real routing. The rule form tells you when your pattern uses it.
 - Rules deliver to Kinesis streams, but the console doesn't offer Kinesis targets. Add them with the CLI or IaC instead. Schedules with a Kinesis target never deliver, and the console marks them "(Floci doesn't deliver to Kinesis)". Floci accepts CloudWatch Logs targets but never delivers to them.
 - If you send an event to a bus that doesn't exist, Floci returns an event ID and then drops the event. That's why **Send events** only lists existing buses.
 - A one-time schedule whose time has already passed runs right away in Floci, while AWS rejects it.

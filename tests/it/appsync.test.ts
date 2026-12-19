@@ -35,6 +35,7 @@ import { strToU8 } from "fflate";
 import {
   functionInput,
   resolverInput,
+  sdlOfIntrospection,
   withAuthorization,
 } from "../../core/src/services/appsync/apis.ts";
 import {
@@ -209,8 +210,7 @@ describe("appsync", () => {
     const { schema } = await appsync.send(
       new GetIntrospectionSchemaCommand({ apiId, format: "SDL" }),
     );
-    // Floci wraps the SDL in JSON {"schema":{"definition"}} (AWS returns plain SDL): the console must unwrap it
-    expect(JSON.parse(new TextDecoder().decode(schema)).schema.definition).toContain("addTodo");
+    expect(sdlOfIntrospection(new TextDecoder().decode(schema))).toContain("addTodo");
   });
 
   it("renames the API and adds IAM auth, keeping the API key working", async () => {

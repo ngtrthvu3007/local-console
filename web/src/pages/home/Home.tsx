@@ -4,11 +4,16 @@ import ContentLayout from "@cloudscape-design/components/content-layout";
 import Grid, { type GridProps } from "@cloudscape-design/components/grid";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import {
+  BASE_FLOCI_VERSION,
+  TESTED_FLOCI_VERSION,
+  isNewerFlociVersion,
+  isOlderFlociVersion,
+} from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { CONSOLE_IMAGE, MIN_FLOCI_VERSION, OLDER_FLOCI_IMAGE_TAG } from "@shared/constants.ts";
-import { isOlderVersion } from "@shared/version.ts";
+import { CONSOLE_IMAGE, OLDER_FLOCI_IMAGE_TAG } from "@shared/constants.ts";
 import { ConnectYourAgent } from "./ConnectYourAgent.tsx";
 import { ConnectYourApp } from "./ConnectYourApp.tsx";
 import { FlociCard } from "./FlociCard.tsx";
@@ -48,11 +53,14 @@ export function Home() {
   return (
     <ContentLayout header={header}>
       <SpaceBetween size='l'>
-        {isOlderVersion(floci.version, MIN_FLOCI_VERSION) && (
+        {isOlderFlociVersion(floci.version, BASE_FLOCI_VERSION) && (
           <Alert type='warning'>
-            This console needs Floci {MIN_FLOCI_VERSION} or newer (you run {floci.version}). Upgrade
-            Floci, or use the {OLDER_FLOCI_IMAGE_TAG} image ({OLDER_FLOCI_IMAGE}).
+            This console needs Floci {BASE_FLOCI_VERSION} or newer (you run {floci.version}).
+            Upgrade Floci, or use the {OLDER_FLOCI_IMAGE_TAG} image ({OLDER_FLOCI_IMAGE}).
           </Alert>
+        )}
+        {isNewerFlociVersion(floci.version, TESTED_FLOCI_VERSION) && (
+          <Alert type='info'>Not tested with Floci {floci.version} yet.</Alert>
         )}
         <Grid gridDefinition={TWO_COLUMNS}>
           <SpaceBetween size='l'>

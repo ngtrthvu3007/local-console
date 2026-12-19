@@ -1,3 +1,5 @@
+import type { FlociNote } from "#shared/floci/version.ts";
+
 export const USER_REQUEST_SEGMENT = "_user_request_";
 export const EXECUTE_API_SEGMENT = "execute-api";
 export const CONNECTIONS_SEGMENT = "@connections";
@@ -160,8 +162,10 @@ export const PATH_PART_HINT =
 export const HTTP_PROXY_URL_HINT = "HTTP proxy. Use {name} for path variables of this resource.";
 export const STAGE_NAME_HINT = "Letters, numbers, hyphens (-) and underscores (_).";
 export const ROOT_PATH = "/";
-export const ACCESS_TOKEN_NOTE =
-  "Floci 2.6.0 also accepts access tokens; AWS accepts only ID tokens unless the method has OAuth scopes.";
+export const ACCESS_TOKEN_NOTE: FlociNote = {
+  text: "Floci also accepts access tokens; AWS accepts only ID tokens unless the method has OAuth scopes.",
+  fixedIn: "2.7.0",
+};
 // Route key HTTP: "<METHOD> <path>"
 export const ROUTE_KEY_SEPARATOR = " ";
 export const MISSING_AUTHORIZER = "This authorizer no longer exists. Choose another one.";

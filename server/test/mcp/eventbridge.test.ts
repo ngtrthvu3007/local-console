@@ -108,8 +108,9 @@ const fakeEventBridge = (overrides: object = {}) => ({
   ...overrides,
 });
 
-const services = (overrides: object = {}) => ({
+const services = (overrides: object = {}, flociVersion = "2.6.0") => ({
   region: REGION,
+  floci: { getInfo: async () => ({ version: flociVersion, services: {} }) },
   eventbridge: fakeEventBridge(overrides),
   sqs: {
     listQueues: async () => [
@@ -315,6 +316,31 @@ describe("EventBridge tools", () => {
     });
     expect(result.structuredContent?.matched).toBe(true);
     expect(result.structuredContent?.limits).toHaveLength(1);
+  });
+
+  it("leaves the pattern limits out when the running Floci fixed them", async () => {
+    const pattern = { source: [{ "anything-but": { wildcard: "a*" } }] };
+    const result = await run(
+      "eventbridge_test_pattern",
+      { pattern, event: { source: "app" } },
+      services({}, "2.7.0"),
+    );
+
+    expect(result.structuredContent).toEqual({ matched: true });
+  });
+
+  it("still tests the pattern when the Floci version can't be read", async () => {
+    const pattern = { source: [{ "anything-but": { wildcard: "a*" } }] };
+    const result = await run(
+      "eventbridge_test_pattern",
+      { pattern, event: { source: "app" } },
+      {
+        ...services(),
+        floci: { getInfo: async () => Promise.reject(new Error("Floci didn't answer")) },
+      },
+    );
+
+    expect(result.structuredContent).toEqual({ matched: true });
   });
 
   it("takes a pattern as text and leaves limits out when none applies", async () => {

@@ -437,7 +437,7 @@ The tools return at once: read the instance again to see its new state. The firs
 
 <!-- #endregion eventbridge -->
 
-Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores the flexible time window. Floci never matches `anything-but` with `wildcard` in an event pattern, in `eventbridge_test_pattern` or in real routing.
+Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores the flexible time window. Floci before 2.7.0 never matches `anything-but` with `wildcard` in an event pattern, in `eventbridge_test_pattern` or in real routing.
 
 ### API Gateway (`apigateway`)
 

@@ -15,6 +15,7 @@ import {
   ACCESS_TOKEN_NOTE,
   LOCAL_ISSUER_POPOVER,
 } from "@localconsole/core/apigateway";
+import { staticFlociNoteText } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { APIGATEWAY_TOOLS } from "../../src/mcp/tools/apigateway.ts";
 import { agentText } from "../../src/mcp/wording.ts";
@@ -1017,7 +1018,7 @@ describe("API Gateway write tools", () => {
   it("describes the authorizer tools with the Cognito and issuer notes", () => {
     const { description } = tool("apigateway_create_authorizer");
 
-    expect(description).toContain(ACCESS_TOKEN_NOTE);
+    expect(description).toContain(staticFlociNoteText(ACCESS_TOKEN_NOTE));
     expect(description).toContain(LOCAL_ISSUER_POPOVER);
   });
 

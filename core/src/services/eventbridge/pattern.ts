@@ -1,4 +1,5 @@
 import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
+import { type FlociNote, isFlociNoteShown } from "#shared/floci/version.ts";
 import { jsonObjectError } from "#shared/utils/json.ts";
 
 // Floci accepts non-JSON patterns, so validate here
@@ -35,11 +36,16 @@ export function wrapSampleEvent(text: string, region: string): string {
 }
 
 export const PATTERN_LIMITS = {
-  anythingButWildcard:
-    "Floci 2.6.0 never matches anything-but with wildcard, in Test pattern and in real routing. AWS does.",
-} as const;
+  anythingButWildcard: {
+    text: "Floci never matches anything-but with wildcard, in Test pattern and in real routing. AWS does.",
+    fixedIn: "2.7.0",
+  },
+} satisfies Record<string, FlociNote>;
 
 const ANYTHING_BUT_WILDCARD = /"anything-but"\s*:\s*\{[^}]*"wildcard"/;
 
-export const usedPatternLimits = (pattern: string): string[] =>
-  ANYTHING_BUT_WILDCARD.test(pattern) ? [PATTERN_LIMITS.anythingButWildcard] : [];
+export const usedPatternLimits = (pattern: string, version: string | undefined): string[] =>
+  ANYTHING_BUT_WILDCARD.test(pattern) &&
+  isFlociNoteShown(PATTERN_LIMITS.anythingButWildcard, version)
+    ? [PATTERN_LIMITS.anythingButWildcard.text]
+    : [];

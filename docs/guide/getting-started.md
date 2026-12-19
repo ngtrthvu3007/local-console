@@ -17,7 +17,7 @@ The console keeps no data of its own. What you see is what your app sees.
 ## Requirements
 
 - [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
-- Floci **2.6.0** or newer (tested with 2.6.0).
+- Floci **2.6.0** or newer (tested with 2.7.0). To pick a version, see [Upgrading Floci](./upgrading-floci).
 
 The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. Just trying it out? Use `latest`. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.2`) so everyone runs the same console.
 
@@ -28,7 +28,7 @@ Save this as `docker-compose.yml`:
 ```yaml
 services:
   floci:
-    image: floci/floci:2.6.0
+    image: floci/floci:${FLOCI_VERSION:-2.7.0}
     ports:
       - "127.0.0.1:4566:4566"
       - "127.0.0.1:6379-6399:6379-6399" # ElastiCache (Redis) for apps on your machine
@@ -88,7 +88,7 @@ docker run -d --name floci --network local-aws --network-alias localhost.floci.i
   -e FLOCI_HOSTNAME=localhost.floci.io -e FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED=false \
   --add-host host.docker.internal:host-gateway \
   -v /var/run/docker.sock:/var/run/docker.sock -v floci-data:/app/data \
-  floci/floci:2.6.0
+  floci/floci:2.7.0
 
 docker run -d --name local-console --network local-aws \
   -p 127.0.0.1:3701:3701 \

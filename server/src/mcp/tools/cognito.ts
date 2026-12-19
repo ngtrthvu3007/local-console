@@ -32,6 +32,7 @@ import {
   NO_INVITATION_NOTE,
   POOL_TABS,
   PROVIDER_TYPES,
+  RESET_CODE_NOTE,
   GROUPS_CLAIM,
   SET_PASSWORD_DEFAULTS,
   SIGN_IN_FORM_ERRORS,
@@ -81,7 +82,12 @@ import {
   type UserAction,
 } from "@localconsole/core/cognito";
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
-import { errorMessage, FLOCI_ACCOUNT_ID, undefinedWhenMissing } from "@localconsole/core/shared";
+import {
+  errorMessage,
+  FLOCI_ACCOUNT_ID,
+  staticFlociNoteText,
+  undefinedWhenMissing,
+} from "@localconsole/core/shared";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, SECRET_METHOD } from "../constants.ts";
 import {
   epochSecondsToIso,
@@ -750,7 +756,7 @@ const singleUserAction = ({
 const resetUserPassword = singleUserAction({
   name: "cognito_reset_user_password",
   action: "resetPassword",
-  description: `Resets a user's password: the old one stops working. ${ACTION_COPY.resetPassword.description} MCP has no forgot-password step: set a new password with cognito_update_user password.`,
+  description: `Resets a user's password: the old one stops working. ${ACTION_COPY.resetPassword.description} ${staticFlociNoteText(RESET_CODE_NOTE)} MCP has no forgot-password step: set a new password with cognito_update_user password.`,
 });
 
 const signOutUser = singleUserAction({

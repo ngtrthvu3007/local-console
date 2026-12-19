@@ -1,10 +1,10 @@
 ---
-description: "Local Console shows what Floci does, so most limits here come from Floci. We checked everything on this page against Floci 2.6.0; other versions may differ. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix."
+description: "Local Console shows what Floci does, so most limits here come from Floci. We checked this page against Floci 2.6.0. Notes that changed in 2.7.0 say before 2.7.0; anything else is not checked on 2.7.0 yet. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix."
 ---
 
 # Known limitations
 
-Local Console shows what Floci does, so most limits here come from Floci. We checked everything on this page against **Floci 2.6.0**; other versions may differ. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix.
+Local Console shows what Floci does, so most limits here come from Floci. We checked this page against **Floci 2.6.0**. Notes that changed in 2.7.0 say "before 2.7.0"; anything else is not checked on 2.7.0 yet. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix.
 
 This page is about the whole console. Each service has its own list on its page, and the [table below](#by-service) shows the one to know first. Got an error? Go to [Troubleshooting](./troubleshooting).
 
@@ -23,7 +23,7 @@ This page is about the whole console. Each service has its own list on its page,
 - **Disabling a KMS key doesn't stop the resources that use it.** Floci remembers which key they use, but they keep working.
 - **Finding what sends to a queue, topic or function takes a full search.** The console checks every bucket and function (and more, depending on the page) each time you open that tab. Got hundreds of them? Expect a wait.
 - **Recently visited services** and the color mode are kept in your browser, so a private window starts empty.
-- **Reset data** forgets your ElastiCache, Amazon MQ and RDS containers but leaves them running. Run `docker compose restart floci` afterwards. Until you do, a new RDS database ends up Failed because port `7001` is taken, and a cache you create again can get a new port (6380…). Give your Redis client a timeout so it doesn't hang on the old one.
+- **Reset data** forgets your ElastiCache, Amazon MQ and RDS containers but leaves them running. (Checked on Floci 2.6.0, not on 2.7.0.) Run `docker compose restart floci` afterwards. Until you do, a new RDS database ends up Failed because port `7001` is taken, and a cache you create again can get a new port (6380…). Give your Redis client a timeout so it doesn't hang on the old one.
 
 ## CloudFormation and CDK
 
@@ -52,7 +52,7 @@ More on the [CloudFormation page](../services/cloudformation#limitations).
 | [SQS](../services/sqs#limitations)                             | Deleting a dead-letter queue drops the source queue's failed messages for good.                                                    |
 | [SNS](../services/sns#limitations)                             | Email and SMS subscriptions never deliver. Publish straight to a phone number, or send email with SES.                             |
 | [Kinesis](../services/kinesis#limitations)                     | Floci keeps a deleted stream's Lambda triggers.                                                                                    |
-| [EventBridge](../services/eventbridge#limitations)             | `anything-but` with `wildcard` never matches, and schedules don't deliver to Kinesis.                                              |
+| [EventBridge](../services/eventbridge#limitations)             | `anything-but` with `wildcard` never matches before Floci 2.7.0, and schedules don't deliver to Kinesis.                           |
 | [AppSync](../services/appsync#limitations)                     | No subscriptions, resolver testing or caching. Its helper containers keep running after you delete every API.                      |
 | [Step Functions](../services/stepfunctions#limitations)        | `Wait` and `Retry` are cut at 30 seconds, and only some `aws-sdk:*` integrations run.                                              |
 | [Amazon MQ](../services/mq#limitations)                        | **Reboot** reports success without restarting the broker.                                                                          |
