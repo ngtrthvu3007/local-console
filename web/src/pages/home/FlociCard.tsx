@@ -70,7 +70,11 @@ export function FlociCard() {
       }
     >
       <KeyValuePairs columns={1} items={items} />
-      <ChangeVersionModal visible={changingVersion} onDismiss={() => setChangingVersion(false)} />
+      <ChangeVersionModal
+        visible={changingVersion}
+        version={floci.version}
+        onDismiss={() => setChangingVersion(false)}
+      />
       <ResetFlociModal visible={resetting} onDismiss={() => setResetting(false)} />
     </Container>
   );

@@ -81,7 +81,7 @@ Going back can lose data. Moving from 2.7.0 to 2.6.0 loses the DocumentDB cluste
 
 ## What "not tested" means
 
-When Floci is newer than 2.7.0, Home shows "Not tested with Floci X yet." Most things work, but we haven't checked them against that version. Some notes in these docs may no longer apply.
+When Floci is newer than 2.7.0, or a build without a version number such as `nightly`, Home shows "Not tested with Floci X yet." Most things work, but we haven't checked them against that version. Some notes in these docs may no longer apply.
 
 When Floci is older than 2.6.0, Home shows a warning. Some pages may fail. Move to 2.6.0 or newer, or keep the previous Local Console `X.Y` tag (see [Versioning](../versioning#supported-floci-versions)).
 
