@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Alert from "@cloudscape-design/components/alert";
@@ -116,6 +117,7 @@ export function ApiList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={apis.data ? `(${apis.data.rows.length})` : undefined}
       description={`REST, HTTP and WebSocket APIs. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}

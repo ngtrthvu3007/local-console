@@ -15,6 +15,8 @@ export const cloudformationService: ServiceDefinition = {
   description: "Stacks that CDK or SAM deployed: events, resources, outputs, stubbed resources",
   icon: IconTemplate,
   category: "management",
+  group: "management",
+  flociKeys: ["cloudformation"],
   navigation: [{ text: "Stacks", href: cloudformationRoutes.stacks }],
   routes: [
     { index: true, element: <Navigate to={cloudformationRoutes.stacks} replace /> },

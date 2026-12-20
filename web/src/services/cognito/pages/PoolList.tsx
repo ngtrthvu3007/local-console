@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { UserPoolDescriptionType } from "@aws-sdk/client-cognito-identity-provider";
@@ -118,6 +119,7 @@ export function PoolList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={pools.data ? `(${pools.data.length})` : undefined}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >

@@ -11,6 +11,8 @@ export const rdsService: ServiceDefinition = {
   description: "PostgreSQL and MySQL databases: connect from your machine, stop, start, reboot",
   icon: IconServer,
   category: "database",
+  group: "storage",
+  flociKeys: ["rds"],
   navigation: [{ text: "Databases", href: rdsRoutes.databases }],
   routes: [
     { index: true, element: <Navigate to={rdsRoutes.databases} replace /> },

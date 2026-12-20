@@ -111,10 +111,11 @@ Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on por
 
 Open **<http://localhost:3701>**. On Console Home you'll find:
 
-- **Floci** status and version, and **Reset data** to wipe everything.
+- **Floci** status and version under the title, with **Change version** and **Reset data** to wipe everything.
+- **Get started**: three steps on your first visit.
 - **Connect your app**: the environment variables to paste, for apps on your machine and inside Docker.
 - **Connect your AI agent**: the [MCP](./mcp) settings for common clients.
-- Your recently visited services. Press `/` anywhere to search for a service.
+- **Continue where you left off**: the pages you opened last. Press `/` anywhere to search for a service or a page.
 
 Floci not running yet? Every page shows the command to start it, then loads by itself once Floci is up.
 

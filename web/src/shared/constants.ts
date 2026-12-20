@@ -66,6 +66,18 @@ export const SERVICE_CATEGORIES = {
 
 export type ServiceCategory = keyof typeof SERVICE_CATEGORIES;
 
+/** Key order is the sidebar order. */
+export const SERVICE_GROUPS = {
+  compute: { label: "Compute" },
+  storage: { label: "Storage & databases" },
+  networking: { label: "Networking & content delivery" },
+  messaging: { label: "Messaging & integration" },
+  security: { label: "Security & identity" },
+  management: { label: "Management" },
+} as const;
+
+export type ServiceGroup = keyof typeof SERVICE_GROUPS;
+
 export const DELETE_PREVIEW_COUNT = 8;
 
 // Same phone breakpoint as Cloudscape; +1 because ResizeObserver compares with <

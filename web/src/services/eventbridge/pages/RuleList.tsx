@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -176,6 +177,7 @@ export function RuleList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={rules.data ? `(${rules.data.length})` : undefined}
       description='Rules match events on a bus and send them to targets.'
       actions={<ActionBar compact={compact} actions={barActions} />}

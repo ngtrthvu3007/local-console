@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -138,6 +139,7 @@ export function BrokerList() {
         header={
           <Header
             variant='awsui-h1-sticky'
+            info={<PinServiceButton />}
             counter={brokers.data ? `(${brokers.data.length})` : undefined}
             description={`RabbitMQ brokers. Region: ${region}.`}
             actions={<ActionBar compact={compact} actions={barActions} />}

@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Header from "@cloudscape-design/components/header";
@@ -113,6 +114,7 @@ export function Templates() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={templates.data ? `(${templates.data.length})` : undefined}
       description={`Templates your app sends emails with. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}

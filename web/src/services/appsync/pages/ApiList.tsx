@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import Button from "@cloudscape-design/components/button";
@@ -123,6 +124,7 @@ export function ApiList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={apis.data ? `(${apis.data.length})` : undefined}
       description='GraphQL APIs in Floci. Run queries against them on the API page.'
       actions={

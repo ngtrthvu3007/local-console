@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -163,6 +164,7 @@ export function ParameterList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={parameters.data ? `(${parameters.data.length})` : undefined}
       description={`Configuration values your apps read at run time. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}

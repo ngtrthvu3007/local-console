@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -124,6 +125,7 @@ export function FunctionList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={functions.data ? `(${functions.data.length})` : undefined}
       description={`Functions run your code when they are invoked or triggered. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}

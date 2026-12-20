@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
@@ -130,6 +131,7 @@ export function ClusterList() {
         header={
           <Header
             variant='awsui-h1-sticky'
+            info={<PinServiceButton />}
             counter={clusters.data ? `(${clusters.data.length})` : undefined}
             description={`MongoDB-compatible clusters Floci runs as MongoDB containers. Region: ${region}.`}
             actions={<ActionBar compact={compact} actions={barActions} />}

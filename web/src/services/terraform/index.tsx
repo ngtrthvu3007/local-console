@@ -15,6 +15,8 @@ export const terraformService: ServiceDefinition = {
   description: "State files in S3: resources, outputs and stuck locks",
   icon: IconBrandTerraform,
   category: "management",
+  group: "management",
+  flociKeys: ["s3"],
   navigation: [{ text: "States", href: terraformRoutes.states }],
   routes: [
     { index: true, element: <Navigate to={terraformRoutes.states} replace /> },
