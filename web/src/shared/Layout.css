@@ -516,7 +516,7 @@ body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
 
 /* Fixed width so switching System / Light / Dark doesn't shift the other top bar buttons.
    The icon-only version (narrow screens) keeps its small size. */
-body button[aria-label^="Appearance"]:not([class*="awsui_button-no-text_"]):not(#\9) {
+body button[aria-label^="Appearance"]:has(> [class*="awsui_text_"]):not(#\9) {
   min-inline-size: var(--color-mode-button-width);
   text-align: center;
 }
