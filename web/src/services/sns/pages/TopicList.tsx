@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
@@ -115,6 +116,7 @@ export function TopicList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={topics.data ? `(${topics.data.length})` : undefined}
       description={`Topics fan messages out to queues, functions and HTTP endpoints. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}

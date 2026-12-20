@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
@@ -167,6 +168,7 @@ export function ConfigurationSets() {
         header={
           <Header
             variant='awsui-h1-sticky'
+            info={<PinServiceButton />}
             counter={sets.data ? `(${sets.data.length})` : undefined}
             description='Send the events of your mail (send, delivery, bounce, complaint) to an SNS topic or an event bus.'
             actions={<ActionBar compact={compact} actions={barActions} />}

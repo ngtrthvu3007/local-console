@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
@@ -125,6 +126,7 @@ export function StreamList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={streams.data ? `(${streams.data.length})` : undefined}
       description={`Data streams keep records in order per shard for your consumers. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}

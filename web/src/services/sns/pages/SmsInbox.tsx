@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Box from "@cloudscape-design/components/box";
@@ -124,6 +125,7 @@ export function SmsInbox() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={inbox.data ? `(${messages.length})` : undefined}
       description={`SMS your app sent through SNS in ${region}. Nothing is delivered. SMS sent to topic subscriptions isn't captured by Floci.`}
       actions={

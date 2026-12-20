@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { Instance } from "@aws-sdk/client-ec2";
@@ -145,6 +146,7 @@ export function InstanceList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={instances.data ? `(${instances.data.length})` : undefined}
       description={`EC2 instances running as containers in Floci. Region: ${region}.`}
       actions={

@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -189,6 +190,7 @@ export function ScheduleList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={schedules.data ? `(${schedules.data.length})` : undefined}
       description='Schedules run a target once or on a recurring schedule.'
       actions={<ActionBar compact={compact} actions={barActions} />}

@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
@@ -139,6 +140,7 @@ function KeyList({ manager }: { manager: KeyManager }) {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={keys.data ? `(${keys.data.length})` : undefined}
       description={`${page.description} Region: ${region}.`}
       actions={

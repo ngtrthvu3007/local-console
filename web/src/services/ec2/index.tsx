@@ -11,6 +11,8 @@ export const ec2Service: ServiceDefinition = {
   description: "Instances as containers: launch with user data, stop, start, reboot, terminate",
   icon: IconCpu,
   category: "compute",
+  group: "compute",
+  flociKeys: ["ec2"],
   navigation: [{ text: "Instances", href: ec2Routes.instances }],
   routes: [
     { index: true, element: <Navigate to={ec2Routes.instances} replace /> },

@@ -3,11 +3,16 @@ import { useNavigate } from "react-router";
 import Autosuggest, { type AutosuggestProps } from "@cloudscape-design/components/autosuggest";
 import { servicePath, services, type ServiceDefinition } from "../../registry.ts";
 import { SEARCH_SHORTCUT_KEY } from "../constants.ts";
-import { matchServices, RECENT_SERVICES_TITLE, useRecentServices } from "../recentServices.ts";
+import { usePinnedServices } from "../pinnedServices.ts";
+import { useRecentPages } from "../recentPages.ts";
+import { matchPages, rankServices } from "../serviceRanking.ts";
 import { ServiceIcon } from "./ServiceIcon.tsx";
 
 const SEARCH_LABEL = "Search services";
 const NO_MATCH_TEXT = "No matching services";
+const RECENT_TITLE = "Recent";
+const SERVICES_TITLE = "Services";
+const PAGES_TITLE = "Pages";
 
 const toOption = (service: ServiceDefinition): AutosuggestProps.Option => ({
   value: servicePath(service),
@@ -22,7 +27,8 @@ const isTyping = (target: EventTarget | null) =>
 
 export function ServiceSearch() {
   const navigate = useNavigate();
-  const recent = useRecentServices();
+  const recent = useRecentPages();
+  const { pinned } = usePinnedServices();
   const [value, setValue] = useState("");
   const ref = useRef<AutosuggestProps.Ref>(null);
 
@@ -45,19 +51,53 @@ export function ServiceSearch() {
     return () => document.removeEventListener("keydown", focusOnShortcut);
   }, []);
 
-  const groups = [
-    { label: RECENT_SERVICES_TITLE, members: recent },
-    { label: "All services", members: services },
-  ]
-    .map(({ label, members }) => ({
-      label,
-      options: matchServices(members, value).map(toOption),
-    }))
-    .filter(({ options }) => options.length > 0);
+  const query = value.trim();
+  const pinnedIds = pinned.map((service) => service.id);
+  const recentMatches = rankServices(
+    recent.map((page) => ({
+      id: page.path,
+      name: page.title,
+      fullName: page.title,
+      description: page.context,
+      page,
+    })),
+    query,
+    [],
+  ).map(({ page }) => page);
+  const pageMatches = query ? matchPages(services, query) : [];
+  const pagePaths = pageMatches.map(({ link }) => link.href);
+  const recentOptions = (
+    query ? recentMatches.filter((page) => !pagePaths.includes(page.path)) : recentMatches
+  ).map(
+    (page): AutosuggestProps.Option => ({
+      value: page.path,
+      label: page.title,
+      description: page.context,
+    }),
+  );
+  const serviceOptions = rankServices(services, query, pinnedIds).map(toOption);
+  const pageOptions = pageMatches.map(
+    ({ service, link }): AutosuggestProps.Option => ({
+      value: link.href,
+      label: link.text,
+      description: service.fullName,
+    }),
+  );
+  const groups = (
+    query
+      ? [
+          { label: SERVICES_TITLE, options: serviceOptions },
+          { label: PAGES_TITLE, options: pageOptions },
+          { label: RECENT_TITLE, options: recentOptions },
+        ]
+      : [
+          { label: RECENT_TITLE, options: recentOptions },
+          { label: SERVICES_TITLE, options: serviceOptions },
+        ]
+  ).filter(({ options }) => options.length > 0);
 
   const onSelect = ({ detail }: { detail: AutosuggestProps.SelectDetail }) => {
-    const [firstMatch] = value.trim() ? matchServices([...recent, ...services], value) : [];
-    const path = detail.selectedOption?.value ?? (firstMatch && servicePath(firstMatch));
+    const path = detail.selectedOption?.value ?? groups[0]?.options[0]?.value;
     if (!path) return;
     setValue("");
 

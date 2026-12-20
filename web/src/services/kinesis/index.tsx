@@ -15,6 +15,8 @@ export const kinesisService: ServiceDefinition = {
   description: "Data streams: view records by shard, put test records, Lambda triggers",
   icon: IconWaveSine,
   category: "integration",
+  group: "messaging",
+  flociKeys: ["kinesis"],
   navigation: [{ text: "Data streams", href: kinesisRoutes.streams }],
   routes: [
     { index: true, element: <Navigate to={kinesisRoutes.streams} replace /> },

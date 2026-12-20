@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -170,6 +171,7 @@ export function TableList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={tables.data ? `(${tables.data.length})` : undefined}
       description={`Tables hold your items. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}
