@@ -17,7 +17,7 @@ export function DeleteLogGroupsModal({ names, onDismiss, onDone }: Props) {
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      Log streams, events and subscription filters of these groups are deleted too.
+      Each group's log streams, events and subscription filters are deleted too.
     </BulkActionModal>
   );
 }
