@@ -6,9 +6,11 @@ import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import {
+  API_TYPES,
   AUTH_NONE,
   ROUTE_SELECTION_LABEL,
   type ApiType,
@@ -18,6 +20,7 @@ import {
 } from "@localconsole/core/apigateway";
 import { useAuthorizers, useDeleteRoute, useRoutes } from "../hooks/useApiDetail.ts";
 import { IntegrationValue } from "./IntegrationValue.tsx";
+import { RouteTest } from "./MethodTest.tsx";
 import { RouteModal } from "./RouteModal.tsx";
 
 // Floci returns NONE for a route without an authorizer; show "—" like any missing value
@@ -46,10 +49,35 @@ export function RoutesTab({ apiId, apiType, routeSelection }: Props) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   // selectedItems keeps the stale row after a refetch (old route key); read the fresh one
   const target = routes.data?.find((route) => route.id === selected[0]?.id);
+  const [testedId, setTestedId] = useState<string>();
+  const tested = routes.data?.find((route) => route.id === testedId);
+  const testable = apiType === API_TYPES.http;
   const close = () => setDialog(null);
 
+  useSplitPanel(
+    tested
+      ? {
+          header: tested.key,
+          onClose: () => setTestedId(undefined),
+          body: <RouteTest key={`${tested.id}:${tested.key}`} apiId={apiId} route={tested} />,
+        }
+      : null,
+  );
+
   const columns: TableProps.ColumnDefinition<RouteRow>[] = [
-    { id: "route", header: "Route", isRowHeader: true, cell: (r) => r.key },
+    {
+      id: "route",
+      header: "Route",
+      isRowHeader: true,
+      cell: (r) =>
+        testable ? (
+          <Button variant='inline-link' onClick={() => setTestedId(r.id)}>
+            {r.key}
+          </Button>
+        ) : (
+          r.key
+        ),
+    },
     {
       id: "integration",
       header: "Integration",

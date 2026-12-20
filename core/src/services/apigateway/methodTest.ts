@@ -45,7 +45,7 @@ export async function readTestResponse(
   };
 }
 
-export interface ApiTestInput {
+interface ApiTestInput {
   base: string;
   apiId: string;
   stage: string;
@@ -67,10 +67,7 @@ const sentMethod = (declared: string, requestMethod?: string) =>
  * A 4xx / 5xx is the result; only network errors throw.
  * The body is an untyped Blob: a string would get Content-Type text/plain from the browser and Floci would then skip the application/json template, while an untyped Blob sends no Content-Type (unless the caller sets one), which Floci treats as JSON like AWS.
  */
-export async function runApiTest(
-  input: ApiTestInput,
-  fetcher: typeof fetch,
-): Promise<ApiTestResult> {
+async function runApiTest(input: ApiTestInput, fetcher: typeof fetch): Promise<ApiTestResult> {
   const url = testInvokeUrl(
     input.base,
     input.apiId,
@@ -131,6 +128,13 @@ export type RouteTestRequest = Pick<ApiTestInput, "pathParams" | "query" | "head
 /** Agents often send `orders/42`; the test URL needs the leading slash. */
 const rootedPath = (path = "") => (path.startsWith(ROOT_PATH) ? path : `${ROOT_PATH}${path}`);
 
+/** `$default` matches any method and path, so the caller picks both. */
+export function routeRequestOf(key: string, path?: string) {
+  if (key === DEFAULT_KEY) return { declared: ANY_METHOD, pathTemplate: rootedPath(path) };
+  const [declared, pathTemplate] = key.split(ROUTE_KEY_SEPARATOR);
+  return { declared, pathTemplate };
+}
+
 const hasContentType = (headers: [string, string][]) =>
   headers.some(([name]) => name.toLowerCase() === CONTENT_TYPE_HEADER.toLowerCase());
 
@@ -145,10 +149,7 @@ export function runRouteTest(
   { requestMethod, path, headers = [], ...request }: RouteTestRequest,
   fetcher: typeof fetch,
 ): Promise<ApiTestResult> {
-  const [declared, keyPath] =
-    route.key === DEFAULT_KEY
-      ? [ANY_METHOD, rootedPath(path)]
-      : route.key.split(ROUTE_KEY_SEPARATOR);
+  const { declared, pathTemplate } = routeRequestOf(route.key, path);
   const sent: [string, string][] =
     request.body && !hasContentType(headers)
       ? [...headers, [CONTENT_TYPE_HEADER, JSON_CONTENT_TYPE]]
@@ -160,7 +161,7 @@ export function runRouteTest(
       base,
       apiId,
       stage: DEFAULT_KEY,
-      pathTemplate: keyPath,
+      pathTemplate,
       httpMethod: sentMethod(declared, requestMethod),
       headers: sent,
       integration: { type: route.integrationType, uri: route.integrationUri },

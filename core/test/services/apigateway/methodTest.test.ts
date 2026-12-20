@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Method } from "@aws-sdk/client-api-gateway";
 import { NO_STAGE_HINT } from "#services/apigateway/constants.ts";
 import {
+  routeRequestOf,
   runMethodTest,
   runRouteTest,
   type MethodTestInput,
@@ -99,6 +100,21 @@ const route = (key: string, overrides: Partial<RouteRow> = {}): RouteRow => ({
 
 const sentHeaders = (fetcher: ReturnType<typeof fakeFetch>) =>
   fetcher.mock.calls[0][1]?.headers as [string, string][] | undefined;
+
+describe("routeRequestOf", () => {
+  it("splits a route key into method and path", () => {
+    expect(routeRequestOf("GET /orders/{id}")).toEqual({
+      declared: "GET",
+      pathTemplate: "/orders/{id}",
+    });
+    expect(routeRequestOf("ANY /{proxy+}")).toEqual({ declared: "ANY", pathTemplate: "/{proxy+}" });
+  });
+
+  it("lets $default take any method and the given path", () => {
+    expect(routeRequestOf("$default")).toEqual({ declared: "ANY", pathTemplate: "/" });
+    expect(routeRequestOf("$default", "a/b")).toEqual({ declared: "ANY", pathTemplate: "/a/b" });
+  });
+});
 
 describe("runRouteTest", () => {
   it("calls $default with the route's path and method", async () => {

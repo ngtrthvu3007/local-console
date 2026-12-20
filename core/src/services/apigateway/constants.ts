@@ -54,8 +54,7 @@ export const INTEGRATION_LABELS = {
 // fetch rejects a body on GET / HEAD
 export const BODYLESS_METHODS = ["GET", "HEAD"];
 export const NO_STAGE_HINT = "Create a stage to test this method.";
-export const AUTHORIZER_TEST_NOTE =
-  "The method's authorizer runs: add the Authorization header it expects.";
+export const AUTHORIZER_TEST_NOTE = "The authorizer runs: add the Authorization header it expects.";
 export const LAMBDA_LOGS_LABEL = "Lambda logs: ";
 export const MONITOR_SUFFIX = " › Monitor";
 export const EMPTY_BODY_TEXT = "No body.";
