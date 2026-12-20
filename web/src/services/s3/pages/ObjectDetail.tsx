@@ -23,6 +23,7 @@ import {
   formatDate,
 } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import {
@@ -31,6 +32,7 @@ import {
   ObjectTagsModal,
 } from "../components/ObjectModals.tsx";
 import { ObjectPreview } from "../components/ObjectPreview.tsx";
+import { S3Help } from "../help.tsx";
 import { ObjectVersions } from "../components/ObjectVersions.tsx";
 import { PresignModal } from "../components/PresignModal.tsx";
 import { PATH_DELIMITER, SSE_LABELS, fileNameOf, objectUrl, s3Uri } from "@localconsole/core/s3";
@@ -86,6 +88,7 @@ export function ObjectDetail() {
   const fileName = fileNameOf(key);
   const closeModal = () => setOpenModal(null);
 
+  useHelpPanel(S3Help);
   useBreadcrumbs([
     ...bucketCrumbs(bucket, folder),
     { text: fileName, href: s3Routes.object(bucket, key) },

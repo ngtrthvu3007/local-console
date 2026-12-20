@@ -9,14 +9,10 @@ const ATTACHES_HELP = /^\s+useHelpPanel\(\w+Help\);$/m;
 
 /** Services still without a panel on every page; the list shrinks with each group's PR. */
 const NOT_YET = [
-  "s3",
   "lambda",
   "apigateway",
   "ec2",
   "ecs",
-  "dynamodb",
-  "rds",
-  "docdb",
   "cloudfront",
   "cognito",
   "secretsmanager",
@@ -24,7 +20,6 @@ const NOT_YET = [
   "cloudformation",
   "logs",
   "ssm",
-  "elasticache",
   "terraform",
 ];
 

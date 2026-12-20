@@ -68,4 +68,4 @@ See the [MCP guide](../guide/mcp).
 - Binary values inside hashes, lists, sets and sorted sets show as `�`. Don't edit those in the console: saving replaces the original bytes.
 - Key browsing isn't available for clusters with cluster mode on, or with AUTH or TLS. Memcached clusters aren't listed. You can't view stream keys and other types, but you can still set their TTL or delete them.
 - The first cluster is slow to create because Floci downloads Valkey, and it fails if you're offline.
-- After **Reset data**, the cache containers keep running, so run `docker compose restart floci`. If you create a cache again after a reset, it can get a new port (6380…) while the old one stays open. Give your Redis client a timeout to cover that.
+- After **Reset data**, the cache containers keep running, so run `docker compose restart floci`. A cache you create again after a reset can get a new port (6380…) while the old one stays open. Give your Redis client a timeout so it doesn't hang.
