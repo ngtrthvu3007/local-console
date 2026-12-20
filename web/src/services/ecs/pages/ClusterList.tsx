@@ -15,11 +15,13 @@ import { countIn } from "@shared/aws.ts";
 import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { CreateClusterModal } from "../components/CreateClusterModal.tsx";
+import { EcsHelp } from "../help.tsx";
 import { DeleteClustersModal } from "../components/DeleteClustersModal.tsx";
 import { type ClusterRow, ecsRoutes } from "@localconsole/core/ecs";
 import { useClusters } from "../hooks/useClusters.ts";
@@ -37,6 +39,7 @@ const clustersElsewhere: OtherRegions = {
 
 export function ClusterList() {
   useBreadcrumbs(ecsClusterCrumbs);
+  useHelpPanel(EcsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

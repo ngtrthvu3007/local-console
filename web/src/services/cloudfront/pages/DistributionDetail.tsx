@@ -7,10 +7,12 @@ import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { useDistributionActions } from "../components/DistributionActions.tsx";
+import { CloudFrontHelp } from "../help.tsx";
 import { BehaviorsTab } from "../components/BehaviorsTab.tsx";
 import { GeneralTab } from "../components/GeneralTab.tsx";
 import { InvalidationsTab } from "../components/InvalidationsTab.tsx";
@@ -33,6 +35,7 @@ export function DistributionDetail() {
   );
 
   useBreadcrumbs(distributionCrumbs(id));
+  useHelpPanel(CloudFrontHelp);
 
   const state = pageState(details, {
     ready: Boolean(distribution),

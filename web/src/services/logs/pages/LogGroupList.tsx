@@ -21,11 +21,13 @@ import {
 } from "@shared/components/TableStates.tsx";
 import { formatBytes, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { CreateLogGroupModal } from "../components/CreateLogGroupModal.tsx";
+import { LogsHelp } from "../help.tsx";
 import { DeleteLogGroupsModal } from "../components/DeleteLogGroupsModal.tsx";
 import { retentionLabel, logsRoutes } from "@localconsole/core/logs";
 import { useLogGroups } from "../hooks/useLogGroups.ts";
@@ -45,6 +47,7 @@ const logGroupsElsewhere: OtherRegions = {
 
 export function LogGroupList() {
   useBreadcrumbs(logsBaseCrumbs);
+  useHelpPanel(LogsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

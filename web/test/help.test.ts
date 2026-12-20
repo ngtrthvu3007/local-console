@@ -8,20 +8,7 @@ const PAGE_FILE = /\.tsx$/;
 const ATTACHES_HELP = /^\s+useHelpPanel\(\w+Help\);$/m;
 
 /** Services still without a panel on every page; the list shrinks with each group's PR. */
-const NOT_YET = [
-  "lambda",
-  "apigateway",
-  "ec2",
-  "ecs",
-  "cloudfront",
-  "cognito",
-  "secretsmanager",
-  "kms",
-  "cloudformation",
-  "logs",
-  "ssm",
-  "terraform",
-];
+const NOT_YET = ["terraform"];
 
 const serviceDir = (id: string) => new URL(`../src/services/${id}/`, import.meta.url);
 const docsPageOf = (id: string) =>

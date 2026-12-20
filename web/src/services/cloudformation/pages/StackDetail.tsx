@@ -12,8 +12,10 @@ import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR, formatDate, pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteStackModal } from "../components/DeleteStackModal.tsx";
+import { CloudFormationHelp } from "../help.tsx";
 import { EventsTab } from "../components/EventsTab.tsx";
 import { OutputsTab } from "../components/OutputsTab.tsx";
 import { PhysicalIdLink, ResourcesTab } from "../components/ResourcesTab.tsx";
@@ -191,6 +193,7 @@ export function StackDetail() {
   const details = useStack(name);
 
   useBreadcrumbs(stackCrumbs(name));
+  useHelpPanel(CloudFormationHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

@@ -8,9 +8,11 @@ import { NotFound } from "@shared/components/NotFound.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteApiModal } from "../components/DeleteApiModal.tsx";
+import { ApiGatewayHelp } from "../help.tsx";
 import { EditApiModal } from "../components/EditApiModal.tsx";
 import { AuthorizersTab } from "../components/AuthorizersTab.tsx";
 import { StagesTab } from "../components/StagesTab.tsx";
@@ -69,6 +71,7 @@ function ApiView({ version, apiId }: { version: ApiVersion; apiId: string }) {
   const [editing, setEditing] = useState(false);
   const { ref, compact } = useIsCompact();
   useBreadcrumbs(apiCrumbs(version, apiId, api.data?.name ?? apiId));
+  useHelpPanel(ApiGatewayHelp);
 
   const state = pageState(api, {
     ready: Boolean(api.data),

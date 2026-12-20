@@ -18,11 +18,13 @@ import { EmptyState, emptyOrError, noMatchState } from "@shared/components/Table
 import { containsText, NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { AddMembersModal } from "../components/AddMembersModal.tsx";
+import { CognitoHelp } from "../help.tsx";
 import {
   EMAIL_ATTRIBUTE,
   attributeValue,
@@ -211,6 +213,7 @@ export function GroupDetail() {
   const group = useGroup(poolId, groupName);
   const pool = useUserPool(poolId);
 
+  useHelpPanel(CognitoHelp);
   useBreadcrumbs([
     ...poolCrumbs(poolId, pool.data?.Name ?? poolId),
     { text: groupName, href: cognitoRoutes.group(poolId, groupName) },

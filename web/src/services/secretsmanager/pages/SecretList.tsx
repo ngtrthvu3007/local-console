@@ -17,11 +17,13 @@ import { countIn } from "@shared/aws.ts";
 import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteSecretModal } from "../components/DeleteSecretModal.tsx";
+import { SecretsManagerHelp } from "../help.tsx";
 import { useSecrets } from "../hooks/useSecrets.ts";
 import { secretsRoutes } from "@localconsole/core/secretsmanager";
 import { secretsBaseCrumbs } from "../routes.ts";
@@ -40,6 +42,7 @@ const secretsElsewhere: OtherRegions = {
 
 export function SecretList() {
   useBreadcrumbs(secretsBaseCrumbs);
+  useHelpPanel(SecretsManagerHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

@@ -12,6 +12,7 @@ import { copyable } from "@shared/components/CopyButton.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import {
   taskDefinitionRefOf,
@@ -22,6 +23,7 @@ import {
   ecsRoutes,
 } from "@localconsole/core/ecs";
 import { TASK_STATUS_STYLES } from "../constants.ts";
+import { EcsHelp } from "../help.tsx";
 import { ClusterLink } from "../components/ClusterLink.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { StopTasksModal } from "../components/StopTasksModal.tsx";
@@ -53,6 +55,7 @@ export function TaskDetail() {
   const definition = definitionQuery.data;
   const [stopping, setStopping] = useState(false);
 
+  useHelpPanel(EcsHelp);
   useBreadcrumbs([
     ...clusterCrumbs(clusterName),
     { text: taskId, href: ecsRoutes.task(clusterName, taskId) },

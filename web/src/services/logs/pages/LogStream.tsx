@@ -9,9 +9,11 @@ import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import Table from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFullWidth } from "@shared/hooks/useFullWidth.ts";
 import { logEventColumns } from "@shared/logs/columns.tsx";
 import { useLogGroup } from "../hooks/useLogGroups.ts";
+import { LogsHelp } from "../help.tsx";
 import { useStreamEvents } from "../hooks/useLogStreams.ts";
 import { SEARCH_PARAMS, logsRoutes } from "@localconsole/core/logs";
 import { groupCrumbs } from "../routes.ts";
@@ -27,6 +29,7 @@ export function LogStream() {
   const events = useStreamEvents(group, stream, groupExists, autoRefresh);
 
   useBreadcrumbs([...groupCrumbs(group), { text: stream, href: logsRoutes.stream(group, stream) }]);
+  useHelpPanel(LogsHelp);
   useFullWidth();
 
   // If the group check fails (Floci down, proxy error) the stream query never runs: show the group's error.

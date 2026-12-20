@@ -19,10 +19,12 @@ import {
   prettyJson,
 } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { taskDefinitionLabel, STATUS, REVISION_TABS, ecsRoutes } from "@localconsole/core/ecs";
 import { REVISION_STATUS_STYLES } from "../constants.ts";
+import { EcsHelp } from "../help.tsx";
 import { ContainersTab } from "../components/ContainersTab.tsx";
 import { RevisionActionModal } from "../components/RevisionActionModal.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
@@ -42,6 +44,7 @@ export function TaskDefinitionDetail() {
   const [deregistering, setDeregistering] = useState(false);
 
   useBreadcrumbs(revisionCrumbs(family, revision));
+  useHelpPanel(EcsHelp);
 
   const state = pageState(details, {
     ready: Boolean(definition),

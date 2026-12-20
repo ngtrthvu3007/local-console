@@ -15,12 +15,14 @@ import { countIn } from "@shared/aws.ts";
 import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { errorMessage, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { type ApiRow, apigatewayRoutes } from "@localconsole/core/apigateway";
 import { DeleteApiModal } from "../components/DeleteApiModal.tsx";
+import { ApiGatewayHelp } from "../help.tsx";
 import { useApis } from "../hooks/useApis.ts";
 import { apigatewayBaseCrumbs } from "../routes.ts";
 
@@ -49,6 +51,7 @@ const apisElsewhere: OtherRegions = {
 
 export function ApiList() {
   useBreadcrumbs(apigatewayBaseCrumbs);
+  useHelpPanel(ApiGatewayHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

@@ -12,10 +12,12 @@ import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { STATUS, type FamilyStatus, ecsRoutes } from "@localconsole/core/ecs";
 import { REVISION_STATUS_STYLES } from "../constants.ts";
+import { EcsHelp } from "../help.tsx";
 import { useFamilies } from "../hooks/useTaskDefinitions.ts";
 import { ecsTaskDefinitionCrumbs } from "../routes.ts";
 
@@ -30,6 +32,7 @@ const STATUS_OPTIONS: { id: FamilyStatus; text: string }[] = [
 
 export function TaskDefinitionList() {
   useBreadcrumbs(ecsTaskDefinitionCrumbs);
+  useHelpPanel(EcsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const [status, setStatus] = useState<FamilyStatus>(STATUS.active);
