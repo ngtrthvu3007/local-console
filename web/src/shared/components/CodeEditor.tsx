@@ -27,6 +27,7 @@ import CloudscapeCodeEditor, {
 // Cloudscape picks by color mode; cloud_editor_dark matches the page background
 const EDITOR_THEMES = { light: ["dawn"], dark: ["cloud_editor_dark"] };
 const DEFAULT_HEIGHT_PX = 320;
+const AUTO_FOCUS_DELAY_MS = 100;
 
 ace.config.setModuleUrl("ace/mode/json_worker", jsonWorkerUrl);
 ace.config.setModuleUrl("ace/mode/javascript_worker", javascriptWorkerUrl);
@@ -51,6 +52,12 @@ interface Props {
   onChange: (value: string) => void;
   language?: EditorLanguage;
   height?: number;
+  autoFocus?: boolean;
+}
+
+/** The Modal moves focus to itself on open, so focus the editor after that */
+function focusAfterModalOpens(editor: CodeEditorProps.Ref | null) {
+  if (editor) setTimeout(() => editor.focus(), AUTO_FOCUS_DELAY_MS);
 }
 
 // Default export for React.lazy: ace is heavy
@@ -59,6 +66,7 @@ export default function CodeEditor({
   onChange,
   language = "json",
   height = DEFAULT_HEIGHT_PX,
+  autoFocus = false,
 }: Props) {
   const [contentHeight, setContentHeight] = useState(height);
 
@@ -68,6 +76,7 @@ export default function CodeEditor({
 
   return (
     <CloudscapeCodeEditor
+      ref={autoFocus ? focusAfterModalOpens : undefined}
       ace={ace}
       language={language}
       value={value}
