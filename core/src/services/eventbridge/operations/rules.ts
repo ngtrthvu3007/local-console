@@ -10,6 +10,7 @@ import {
   RemoveTargetsCommand,
   TestEventPatternCommand,
   type EventBridgeClient,
+  type InputTransformer,
   type Target,
 } from "@aws-sdk/client-eventbridge";
 import { allPages } from "#shared/aws/pagination.ts";
@@ -47,6 +48,9 @@ export interface AddTargetInput {
   id: string;
   messageGroupId?: string; // queue FIFO
   ecs?: EcsTarget;
+  inputTransformer?: InputTransformer;
+  deadLetterArn?: string;
+  retryAttempts?: number;
 }
 
 export interface PatternTestInput {
@@ -148,11 +152,19 @@ export const testPattern = async (
   (await events.send(new TestEventPatternCommand({ EventPattern: pattern, Event: event })))
     .Result === true;
 
+/** A target takes one kind of input, so a transformer replaces a constant input or input path. */
+const inputOf = (transformer?: InputTransformer) =>
+  transformer
+    ? { InputTransformer: transformer, Input: undefined, InputPath: undefined }
+    : { InputTransformer: undefined };
+
+/** PutTargets replaces the whole target: an edit passes `existing` so what the form lacks (constant input, retry age, other parameters) is kept. */
 export async function addTarget(
   events: EventBridgeClient,
   bus: string,
   rule: string,
-  { arn, id, messageGroupId, ecs }: AddTargetInput,
+  { arn, id, messageGroupId, ecs, inputTransformer, deadLetterArn, retryAttempts }: AddTargetInput,
+  existing?: Target,
 ) {
   if (targetKindOfArn(arn) === "eventbus" && busNameOfArn(arn) === bus)
     throw new Error(SELF_TARGET_MESSAGE);
@@ -163,12 +175,19 @@ export async function addTarget(
       Rule: rule,
       Targets: [
         {
+          ...existing,
+          ...inputOf(inputTransformer),
           Id: id,
           Arn: arn,
           SqsParameters: messageGroupId ? { MessageGroupId: messageGroupId } : undefined,
           // AWS requires a role for ECS targets; Floci doesn't check, so use the placeholder role like schedules
-          RoleArn: ecs ? DEFAULT_ROLE_ARN : undefined,
-          EcsParameters: ecs ? ecsParameters(ecs) : undefined,
+          RoleArn: ecs ? DEFAULT_ROLE_ARN : existing?.RoleArn,
+          EcsParameters: ecs ? { ...existing?.EcsParameters, ...ecsParameters(ecs) } : undefined,
+          DeadLetterConfig: deadLetterArn ? { Arn: deadLetterArn } : undefined,
+          RetryPolicy:
+            retryAttempts === undefined
+              ? existing?.RetryPolicy
+              : { ...existing?.RetryPolicy, MaximumRetryAttempts: retryAttempts },
         },
       ],
     }),

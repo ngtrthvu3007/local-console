@@ -3455,6 +3455,7 @@ describe("EC2 lifecycle", () => {
 describe("EventBridge", () => {
   const bus = uniqueName("mcp-eb");
   const queue = uniqueName("mcp-eb");
+  const deadLetterQueue = uniqueName("mcp-eb-dlq");
   const cluster = uniqueName("mcp-eb");
   const family = uniqueName("mcp-eb");
   const defaultRule = uniqueName("mcp-eb");
@@ -3486,7 +3487,7 @@ describe("EventBridge", () => {
     await call("eventbridge_delete_bus", { buses: [bus] }, EVENTBRIDGE_QUERY);
     await call("eventbridge_delete_schedule_group", { group }, EVENTBRIDGE_QUERY);
     await call("eventbridge_delete_schedule_group", { group: doomedGroup }, EVENTBRIDGE_QUERY);
-    await call("sqs_delete_queue", { queues: [queue] }, EVENTBRIDGE_QUERY);
+    await call("sqs_delete_queue", { queues: [queue, deadLetterQueue] }, EVENTBRIDGE_QUERY);
     await ecs.send(new DeleteClusterCommand({ cluster })).catch(() => undefined);
     if (taskArn)
       await ecs
@@ -3558,6 +3559,53 @@ describe("EventBridge", () => {
     await send(skipped);
     await new Promise((resolve) => setTimeout(resolve, NO_DELIVERY_WAIT_MS));
     expect(await peeked(skipped)).toBe(false);
+  });
+
+  it("adds a transformer and a dead-letter queue to the same target, keeping what isn't sent", async () => {
+    await eb("sqs_create_queue", { queue: deadLetterQueue });
+    await eb("eventbridge_set_rule_state", { bus, rules: [rule], enabled: true });
+    const template = '{"marker": <marker>}';
+    await eb("eventbridge_add_target", {
+      bus,
+      rule,
+      kind: "sqs",
+      target: queue,
+      inputPathsMap: { marker: "$.detail.marker" },
+      inputTemplate: template,
+      deadLetterQueue,
+      retryAttempts: 0,
+    });
+    await eb("eventbridge_add_target", { bus, rule, kind: "sqs", target: queue });
+    const [target] = (await readRule(rule)).targets;
+    expect(target).toMatchObject({
+      inputPathsMap: { marker: "$.detail.marker" },
+      inputTemplate: template,
+      retryAttempts: 0,
+    });
+    expect(target.deadLetterQueue).toContain(deadLetterQueue);
+
+    const marker = uniqueName("evt");
+    await eb("eventbridge_put_event", {
+      bus,
+      source: "app.orders",
+      detailType: "OrderCreated",
+      detail: { marker },
+    });
+    await expect
+      .poll(() => peeked(`{"marker": "${marker}"}`), { timeout: POLL_TIMEOUT_MS })
+      .toBe(true);
+
+    await eb("eventbridge_add_target", {
+      bus,
+      rule,
+      kind: "sqs",
+      target: queue,
+      inputTemplate: "",
+      deadLetterQueue: "",
+    });
+    const [cleared] = (await readRule(rule)).targets;
+    expect(cleared.inputTemplate).toBeUndefined();
+    expect(cleared.deadLetterQueue).toBeUndefined();
   });
 
   it("refuses an event for a missing bus and a rule that targets its own bus", async () => {

@@ -1,4 +1,5 @@
 import Box from "@cloudscape-design/components/box";
+import { CopyButton } from "@shared/components/CopyButton.tsx";
 import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
@@ -23,6 +24,7 @@ export function SendEventsModal({ onDismiss }: { onDismiss: () => void }) {
       values,
       notifyOutcome({
         success: (eventId) => `Sent event ${eventId}`,
+        successAction: (eventId) => <CopyButton text={eventId} label='Copy event ID' />,
         errorHeader: "Couldn't send the event",
       }),
     ),
