@@ -36,7 +36,7 @@ All tags are published for `linux/amd64` and `linux/arm64`.
 
 Each release has an oldest supported Floci version and a tested one. This release supports Floci 2.6.0 and newer and is tested with 2.7.0, the version in the [Getting started](./guide/getting-started#run-with-docker-compose) compose file.
 
-On a newer Floci, Home shows "Not tested with Floci X yet." Things usually work, but we haven't checked. On an older Floci, Home warns you. A weekly check runs the test suite against the latest Floci, and we call out any change in the [announcements](./announcements). To switch versions, see [Upgrading Floci](./guide/upgrading-floci). Still on an older Floci? Keep the previous `X.Y` tag; for example, Floci 2.4.0 stays on `1.0`.
+On a newer Floci, or a build without a version number such as `nightly`, Home shows "Not tested with Floci X yet." Things usually work, but we haven't checked. On an older Floci, Home warns you. A weekly check runs the test suite against the latest Floci, and we call out any change in the [announcements](./announcements). To switch versions, see [Upgrading Floci](./guide/upgrading-floci). Still on an older Floci? Keep the previous `X.Y` tag; for example, Floci 2.4.0 stays on `1.0`.
 
 ## Deprecations
 

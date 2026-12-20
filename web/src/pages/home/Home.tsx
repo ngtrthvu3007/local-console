@@ -81,7 +81,11 @@ export function Home() {
         <ConnectYourApp />
         <ConnectYourAgent />
       </SpaceBetween>
-      <ChangeVersionModal visible={changingVersion} onDismiss={() => setChangingVersion(false)} />
+      <ChangeVersionModal
+        visible={changingVersion}
+        version={floci.version}
+        onDismiss={() => setChangingVersion(false)}
+      />
       <ResetFlociModal visible={resetting} onDismiss={() => setResetting(false)} />
     </ContentLayout>
   );

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BASE_FLOCI_VERSION,
   TESTED_FLOCI_VERSION,
-  flociVersionOf,
+  flociVersionSupportText,
   isFlociNoteShown,
   isNewerFlociVersion,
   isOlderFlociVersion,
@@ -10,18 +10,6 @@ import {
 } from "#shared/floci/version.ts";
 
 const NOTE = { text: "Floci doesn't email a code at this step.", fixedIn: "2.7.0" };
-
-describe("flociVersionOf", () => {
-  it("keeps the leading X.Y.Z and drops a suffix", () => {
-    expect(flociVersionOf("2.6.0-compat")).toBe("2.6.0");
-  });
-
-  it("falls back to the tested version when unreadable", () => {
-    expect(flociVersionOf(undefined)).toBe(TESTED_FLOCI_VERSION);
-    expect(flociVersionOf("")).toBe(TESTED_FLOCI_VERSION);
-    expect(flociVersionOf("dev")).toBe(TESTED_FLOCI_VERSION);
-  });
-});
 
 describe("isOlderFlociVersion", () => {
   it("is false for the same or a newer version", () => {
@@ -57,8 +45,20 @@ describe("isNewerFlociVersion", () => {
     expect(isNewerFlociVersion("2.6.0", TESTED_FLOCI_VERSION)).toBe(false);
   });
 
-  it("treats an unreadable version as the tested one", () => {
+  it("waits for the version before warning", () => {
     expect(isNewerFlociVersion(undefined, TESTED_FLOCI_VERSION)).toBe(false);
+    expect(isNewerFlociVersion("", TESTED_FLOCI_VERSION)).toBe(false);
+  });
+
+  it("counts a build without a release number as untested", () => {
+    expect(isNewerFlociVersion("nightly-12072026", TESTED_FLOCI_VERSION)).toBe(true);
+    expect(isNewerFlociVersion("latest", TESTED_FLOCI_VERSION)).toBe(true);
+    expect(isOlderFlociVersion("nightly-12072026", BASE_FLOCI_VERSION)).toBe(false);
+  });
+
+  it("still reads a suffixed release by its number", () => {
+    expect(isNewerFlociVersion("2.7.0-compat", TESTED_FLOCI_VERSION)).toBe(false);
+    expect(isFlociNoteShown(NOTE, "2.7.0-compat")).toBe(false);
   });
 });
 
@@ -73,14 +73,33 @@ describe("isFlociNoteShown", () => {
     expect(isFlociNoteShown(NOTE, "2.8.0")).toBe(false);
   });
 
-  it("hides the note when the version is unreadable", () => {
+  it("hides the note until the version is known", () => {
     expect(isFlociNoteShown(NOTE, undefined)).toBe(false);
-    expect(isFlociNoteShown(NOTE, "dev")).toBe(false);
+    expect(isFlociNoteShown(NOTE, "")).toBe(false);
+  });
+
+  it("shows the note on a build without a release number", () => {
+    expect(isFlociNoteShown(NOTE, "nightly-12072026")).toBe(true);
+    expect(isFlociNoteShown(NOTE, "dev")).toBe(true);
   });
 });
 
 describe("staticFlociNoteText", () => {
   it("names the versions the note applies to", () => {
     expect(staticFlociNoteText(NOTE)).toBe("Floci before 2.7.0 doesn't email a code at this step.");
+  });
+});
+
+describe("flociVersionSupportText", () => {
+  it("names the supported versions and the running one", () => {
+    expect(flociVersionSupportText("2.6.0")).toBe(
+      `This console supports Floci ${BASE_FLOCI_VERSION} to ${TESTED_FLOCI_VERSION}. You run 2.6.0.`,
+    );
+  });
+
+  it("leaves out the running version while it is unknown", () => {
+    expect(flociVersionSupportText(undefined)).toBe(
+      `This console supports Floci ${BASE_FLOCI_VERSION} to ${TESTED_FLOCI_VERSION}.`,
+    );
   });
 });
