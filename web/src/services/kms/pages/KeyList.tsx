@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
@@ -142,7 +143,7 @@ function KeyList({ manager }: { manager: KeyManager }) {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={keys.data ? `(${keys.data.length})` : undefined}
-      description={`${page.description} Region: ${region}.`}
+      description={<>{page.description}<br />Region: <RegionName region={region} />.</>}
       actions={
         <ActionBar
           compact={compact}

@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import Box from "@cloudscape-design/components/box";
@@ -251,7 +252,7 @@ export function Mailbox() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={emails ? `(${emails.length})` : undefined}
-      description={`Emails your app sent through SES in ${region}. Nothing is delivered.`}
+      description={<>Emails your app sent through SES in <RegionName region={region} />. Nothing is delivered.</>}
       actions={
         <SpaceBetween direction='horizontal' size='l' alignItems='center'>
           <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>

@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Header from "@cloudscape-design/components/header";
@@ -44,7 +45,7 @@ export function StateMachineList() {
           <EmptyState
             title='No state machines'
             otherRegions={stateMachinesElsewhere}
-            description={`You don't have any state machines in ${region}. Deploy one with CDK or the AWS CLI.`}
+            description={<>You don't have any state machines in <RegionName region={region} />. Deploy one with CDK or the AWS CLI.</>}
           />,
         ),
       },

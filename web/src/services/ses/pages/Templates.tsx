@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -116,7 +117,7 @@ export function Templates() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={templates.data ? `(${templates.data.length})` : undefined}
-      description={`Templates your app sends emails with. Region: ${region}.`}
+      description={<>Templates your app sends emails with.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Templates

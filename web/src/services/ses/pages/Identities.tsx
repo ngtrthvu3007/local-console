@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -184,7 +185,7 @@ export function Identities() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={identities.data ? `(${identities.data.length})` : undefined}
-      description={`Addresses your app can send from. Floci verifies an email as soon as you add it. Region: ${region}.`}
+      description={<>Addresses your app can send from. Floci verifies an email as soon as you add it.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Identities

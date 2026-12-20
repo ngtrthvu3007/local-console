@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -59,7 +60,7 @@ export function ApiList() {
     <EmptyState
       title='No APIs'
       otherRegions={apisElsewhere}
-      description={`You don't have any APIs in ${region}.`}
+      description={<>You don't have any APIs in <RegionName region={region} />.</>}
     />,
   );
 
@@ -119,7 +120,7 @@ export function ApiList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={apis.data ? `(${apis.data.rows.length})` : undefined}
-      description={`REST, HTTP and WebSocket APIs. Region: ${region}.`}
+      description={<>REST, HTTP and WebSocket APIs.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       APIs

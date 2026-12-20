@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -59,7 +60,7 @@ export function SecretList() {
           <EmptyState
             title='No secrets'
             otherRegions={secretsElsewhere}
-            description={`You don't have any secrets in ${region}.`}
+            description={<>You don't have any secrets in <RegionName region={region} />.</>}
             action={createButton}
           />,
         ),
@@ -119,7 +120,7 @@ export function SecretList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={secrets.data ? `(${secrets.data.length})` : undefined}
-      description={`Credentials and settings your apps read at run time. Region: ${region}.`}
+      description={<>Credentials and settings your apps read at run time.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Secrets

@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -52,7 +53,7 @@ export function StackList() {
           <EmptyState
             title='No stacks'
             otherRegions={stacksElsewhere}
-            description={`You don't have any stacks in ${region}. Deploy one with CDK or the AWS CLI, or create one here.`}
+            description={<>You don't have any stacks in <RegionName region={region} />. Deploy one with CDK or the AWS CLI, or create one here.</>}
             action={
               <Button href={cloudformationRoutes.createStack} onFollow={follow}>
                 Create stack

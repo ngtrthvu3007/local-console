@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -127,7 +128,7 @@ export function SmsInbox() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={inbox.data ? `(${messages.length})` : undefined}
-      description={`SMS your app sent through SNS in ${region}. Nothing is delivered. SMS sent to topic subscriptions isn't captured by Floci.`}
+      description={<>SMS your app sent through SNS in <RegionName region={region} />. Nothing is delivered. SMS sent to topic subscriptions isn't captured by Floci.</>}
       actions={
         <SpaceBetween direction='horizontal' size='l' alignItems='center'>
           <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>

@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
@@ -55,7 +56,7 @@ export function QueueList() {
     <EmptyState
       title='No queues'
       otherRegions={queuesElsewhere}
-      description={`You don't have any queues in ${region}.`}
+      description={<>You don't have any queues in <RegionName region={region} />.</>}
       action={createButton}
     />,
   );
@@ -129,7 +130,7 @@ export function QueueList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={queues.data ? `(${queues.data.length})` : undefined}
-      description={`Queues hold messages until a consumer handles them. Region: ${region}.`}
+      description={<>Queues hold messages until a consumer handles them.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Queues

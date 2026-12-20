@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -52,7 +53,7 @@ export function ClusterList() {
           <EmptyState
             title='No clusters'
             otherRegions={clustersElsewhere}
-            description={`You don't have any clusters in ${region}.`}
+            description={<>You don't have any clusters in <RegionName region={region} />.</>}
             action={createButton}
           />,
         ),
@@ -122,7 +123,7 @@ export function ClusterList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={clusters.data ? `(${clusters.data.length})` : undefined}
-      description={`Clusters group the services and tasks Floci runs as Docker containers. Region: ${region}.`}
+      description={<>Clusters group the services and tasks Floci runs as Docker containers.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Clusters
