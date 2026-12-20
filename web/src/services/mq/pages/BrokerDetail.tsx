@@ -13,8 +13,10 @@ import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { DeleteBrokersModal } from "../components/DeleteBrokersModal.tsx";
+import { MqHelp } from "../help.tsx";
 import { DetailsTab } from "../components/DetailsTab.tsx";
 import { ExchangesTab } from "../components/ExchangesTab.tsx";
 import { QueuesTab } from "../components/QueuesTab.tsx";
@@ -47,6 +49,7 @@ export function BrokerDetail() {
   const name = broker?.BrokerName ?? brokerId;
 
   useBreadcrumbs(brokerCrumbs(brokerId, name));
+  useHelpPanel(MqHelp);
 
   const signOutWithError = useCallback(() => {
     setAuthorization(undefined);

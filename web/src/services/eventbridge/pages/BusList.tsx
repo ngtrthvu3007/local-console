@@ -11,12 +11,14 @@ import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { type Bus, DEFAULT_BUS_NAME, eventbridgeRoutes } from "@localconsole/core/eventbridge";
 import { CreateBusModal } from "../components/CreateBusModal.tsx";
+import { EventBridgeHelp } from "../help.tsx";
 import { DeleteBusesModal } from "../components/DeleteBusesModal.tsx";
 import { SendEventsModal } from "../components/SendEventsModal.tsx";
 import { useBuses } from "../hooks/useBuses.ts";
@@ -28,6 +30,7 @@ type Modal = "create" | "delete" | "send" | null;
 
 export function BusList() {
   useBreadcrumbs(busesCrumbs);
+  useHelpPanel(EventBridgeHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

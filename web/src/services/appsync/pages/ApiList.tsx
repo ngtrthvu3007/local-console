@@ -14,12 +14,14 @@ import { countIn } from "@shared/aws.ts";
 import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { authLabel, localEndpoint, appsyncRoutes } from "@localconsole/core/appsync";
 import { useApiActions } from "../components/ApiActions.tsx";
+import { AppSyncHelp } from "../help.tsx";
 import { useApis } from "../hooks/useApis.ts";
 import { appsyncBaseCrumbs } from "../routes.ts";
 
@@ -39,6 +41,7 @@ const apisElsewhere: OtherRegions = {
 
 export function ApiList() {
   useBreadcrumbs(appsyncBaseCrumbs);
+  useHelpPanel(AppSyncHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { flociPublicUrl } = useLoadedConfig();

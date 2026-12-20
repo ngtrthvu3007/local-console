@@ -15,11 +15,13 @@ import { countIn } from "@shared/aws.ts";
 import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteTopicsModal } from "../components/DeleteTopicsModal.tsx";
+import { SnsHelp } from "../help.tsx";
 import { useTopics } from "../hooks/useTopics.ts";
 import { snsRoutes, topicTypeLabel, type Topic } from "@localconsole/core/sns";
 import { snsBaseCrumbs } from "../routes.ts";
@@ -36,6 +38,7 @@ const topicsElsewhere: OtherRegions = {
 
 export function TopicList() {
   useBreadcrumbs(snsBaseCrumbs);
+  useHelpPanel(SnsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

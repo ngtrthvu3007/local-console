@@ -79,8 +79,8 @@ See the [MCP guide](../guide/mcp).
 
 - Floci has no subscriptions (WebSocket), resolver testing, caching, merged APIs or event APIs.
 - The console creates None, DynamoDB and Lambda data sources only. HTTP data sources created by other tools still work. In a VTL response template, Floci 2.6.0 gives you `$ctx.result.body` of a JSON response as a parsed map, not the raw string.
-- Floci checks resolver and function code only when a query runs, not when you save. After saving, run a query in **Queries** to catch errors early.
-- Floci passes arguments to Lambda only through an `Invoke` request, so a Lambda resolver without code gets an empty event.
+- Floci checks resolver and function code only when a query runs, not when you save. After you save, run a query in **Queries** to catch errors early.
+- A Lambda resolver without code gets an empty event: Floci only passes arguments through an `Invoke` request.
 - The console can't run queries for APIs that only use OpenID Connect or Lambda authorization. It also can't edit the authorization when one of those is the default. Change it with your IaC instead.
 - Delete a type's resolvers before you remove the type from the schema; the console refuses to save otherwise. Resolvers left from a type removed outside the console can't be found again.
-- Saving the first schema starts a GraphQL helper container, and the first JS resolver run starts another. They publish ports on `0.0.0.0` and keep running even after you delete every API, so stop them by hand when you're done.
+- Saving the first schema starts a GraphQL helper container, and the first JS resolver run starts another. They publish ports on `0.0.0.0` and keep running after you delete every API. Stop them by hand when you're done.

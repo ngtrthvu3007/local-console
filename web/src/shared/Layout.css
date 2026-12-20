@@ -267,7 +267,7 @@ body .local-console form [class*="awsui_root_"] > [class*="awsui_header_"]:has(h
 body .local-console [class*="awsui_header-controls_"][class*="awsui_variant-full-page_"]:not(#\9) {
   padding-block-end: var(--page-tools-gap);
 }
-body .local-console [class*="awsui_tools_"]:not(#\9) {
+body .local-console [class*="awsui_header-controls_"] > [class*="awsui_tools_"]:not(#\9) {
   padding-block-start: var(--page-tools-gap);
 }
 

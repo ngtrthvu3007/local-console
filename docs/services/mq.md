@@ -40,7 +40,7 @@ Create RabbitMQ brokers in Floci, then manage queues, publish test messages and 
 
 ## Typical workflow
 
-1. On **Brokers**, choose **Create broker** and enter a name, username and password. Keep the password, since you'll need it to sign in. Then choose **Create broker**.
+1. On **Brokers**, choose **Create broker** and enter a name, username and password. Keep the password: you need it to sign in. Then choose **Create broker**.
 2. When the broker is running, open it and **Sign in** on the **Queues** tab with that user.
 3. Start your app so it declares its queues, or choose **Create queue**.
 4. Choose **Publish message** to send a test payload, then **Peek messages** to check what's waiting in a queue.
@@ -58,10 +58,10 @@ See the [MCP guide](../guide/mcp).
 ## Limitations
 
 - In a quorum queue, RabbitMQ counts each peek as a delivery. If your app set a delivery limit (`x-delivery-limit`), peeking past it drops the message or sends it to the dead-letter exchange.
-- Floci's **Reboot** reports success without restarting the broker.
+- **Reboot** reports success, but Floci doesn't restart the broker.
 - The endpoints Floci returns only work from containers in the same Docker Compose. From your machine, use `localhost` on a port in 5672–5699 (management 15672–15699). Run `docker ps` to see each broker's port.
 - Floci publishes the RabbitMQ ports on all interfaces (`0.0.0.0`), not only `127.0.0.1`.
-- Neither AWS nor Floci returns the broker user's password, so you'll need to sign in once per browser tab.
+- Neither AWS nor Floci gives back the broker user's password, so you sign in once per browser tab.
 - The first broker is slow to create because Floci downloads RabbitMQ, and it fails if you're offline.
-- Floci stubs `AWS::AmazonMQ::Broker` in CloudFormation. The stack succeeds, but no broker is created.
+- Floci skips `AWS::AmazonMQ::Broker` in CloudFormation. The stack succeeds, but no broker is created.
 - After **Reset data**, the broker containers keep running, so run `docker compose restart floci`.

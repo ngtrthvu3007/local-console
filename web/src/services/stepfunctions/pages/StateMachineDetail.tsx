@@ -11,9 +11,11 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { DETAIL_SEPARATOR, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { stateMachineSample } from "../codeSamples.ts";
+import { StepFunctionsHelp } from "../help.tsx";
 import { DefinitionTab } from "../components/DefinitionTab.tsx";
 import { ExecutionsTab } from "../components/ExecutionsTab.tsx";
 import { StartExecutionModal } from "../components/StartExecutionModal.tsx";
@@ -101,6 +103,7 @@ export function StateMachineDetail() {
   const details = useStateMachine(name);
 
   useBreadcrumbs(stateMachineCrumbs(name));
+  useHelpPanel(StepFunctionsHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

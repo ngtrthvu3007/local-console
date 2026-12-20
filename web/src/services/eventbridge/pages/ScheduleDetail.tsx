@@ -21,10 +21,12 @@ import {
 } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { scheduleSample } from "../codeSamples.ts";
+import { EventBridgeHelp } from "../help.tsx";
 import { DeleteSchedulesModal } from "../components/DeleteSchedulesModal.tsx";
 import { TargetResource } from "../components/TargetResource.tsx";
 import {
@@ -183,6 +185,7 @@ export function ScheduleDetail() {
   const details = useSchedule(group, name);
 
   useBreadcrumbs(scheduleCrumbs(group, name));
+  useHelpPanel(EventBridgeHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),
