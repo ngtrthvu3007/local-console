@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -89,7 +90,7 @@ export function BusList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={buses.data ? `(${buses.data.length})` : undefined}
-      description={`Buses receive events and route them to rules. Region: ${region}.`}
+      description={<>Buses receive events and route them to rules.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Event buses

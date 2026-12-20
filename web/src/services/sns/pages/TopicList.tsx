@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -52,7 +53,7 @@ export function TopicList() {
     <EmptyState
       title='No topics'
       otherRegions={topicsElsewhere}
-      description={`You don't have any topics in ${region}.`}
+      description={<>You don't have any topics in <RegionName region={region} />.</>}
       action={createButton}
     />,
   );
@@ -118,7 +119,7 @@ export function TopicList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={topics.data ? `(${topics.data.length})` : undefined}
-      description={`Topics fan messages out to queues, functions and HTTP endpoints. Region: ${region}.`}
+      description={<>Topics fan messages out to queues, functions and HTTP endpoints.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Topics

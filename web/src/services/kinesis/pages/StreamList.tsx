@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -60,7 +61,7 @@ export function StreamList() {
           <EmptyState
             title='No data streams'
             otherRegions={streamsElsewhere}
-            description={`You don't have any data streams in ${region}.`}
+            description={<>You don't have any data streams in <RegionName region={region} />.</>}
             action={createButton}
           />,
         ),
@@ -128,7 +129,7 @@ export function StreamList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={streams.data ? `(${streams.data.length})` : undefined}
-      description={`Data streams keep records in order per shard for your consumers. Region: ${region}.`}
+      description={<>Data streams keep records in order per shard for your consumers.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Data streams

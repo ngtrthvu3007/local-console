@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
@@ -73,7 +74,7 @@ export function BrokerList() {
           <EmptyState
             title='No brokers'
             otherRegions={brokersElsewhere}
-            description={`You don't have any brokers in ${region}.`}
+            description={<>You don't have any brokers in <RegionName region={region} />.</>}
             action={createButton}
           />,
         ),
@@ -141,7 +142,7 @@ export function BrokerList() {
             variant='awsui-h1-sticky'
             info={<PinServiceButton />}
             counter={brokers.data ? `(${brokers.data.length})` : undefined}
-            description={`RabbitMQ brokers. Region: ${region}.`}
+            description={<>RabbitMQ brokers.<br />Region: <RegionName region={region} />.</>}
             actions={<ActionBar compact={compact} actions={barActions} />}
           >
             Brokers

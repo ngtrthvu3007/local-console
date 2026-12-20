@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -72,7 +73,7 @@ export function LogGroupList() {
         <EmptyState
           title='No log groups'
           otherRegions={logGroupsElsewhere}
-          description={`Services and apps haven't written logs in ${region} yet.`}
+          description={<>Services and apps haven't written logs in <RegionName region={region} /> yet.</>}
           action={<Button onClick={() => setModal("create")}>Create log group</Button>}
         />,
       );
@@ -144,7 +145,7 @@ export function LogGroupList() {
             variant='awsui-h1-sticky'
             info={<PinServiceButton />}
             counter={groups.data ? `(${groups.data.length})` : undefined}
-            description={`Logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon MQ and your apps write to Floci. Region: ${region}.`}
+            description={<>Logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon MQ and your apps write to Floci.<br />Region: <RegionName region={region} />.</>}
             actions={<ActionBar compact={compact} actions={barActions} />}
           >
             Log groups

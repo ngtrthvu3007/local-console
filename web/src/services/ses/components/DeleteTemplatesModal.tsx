@@ -22,7 +22,7 @@ export function DeleteTemplatesModal({ templates, onDismiss, onDone }: Props) {
       onDismiss={onDismiss}
       onDone={() => onDone(names)}
     >
-      <Alert type='warning'>Your app can't send with these templates after you delete them.</Alert>
+      <Alert type='warning'>Your app can't send with a deleted template.</Alert>
     </BulkActionModal>
   );
 }

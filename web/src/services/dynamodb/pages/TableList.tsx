@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
@@ -97,7 +98,7 @@ export function TableList() {
     <EmptyState
       title='No tables'
       otherRegions={tablesElsewhere}
-      description={`You don't have any tables in ${region}.`}
+      description={<>You don't have any tables in <RegionName region={region} />.</>}
       action={createButton}
     />,
   );
@@ -173,7 +174,7 @@ export function TableList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={tables.data ? `(${tables.data.length})` : undefined}
-      description={`Tables hold your items. Region: ${region}.`}
+      description={<>Tables hold your items.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Tables

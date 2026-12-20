@@ -83,6 +83,7 @@ export function SendMessageModal({ queue, onDismiss }: QueueProps) {
         name='body'
         label='Body'
         height={SHORT_EDITOR_HEIGHT_PX}
+        autoFocus
       />
       {queue.fifo && (
         <SpaceBetween size='m'>

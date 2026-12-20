@@ -40,7 +40,7 @@ export function DeleteBusesModal({ buses, onDismiss, onDone }: Props) {
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      <Alert type='warning'>Rules on these buses and their targets are deleted too.</Alert>
+      <Alert type='warning'>Each bus's rules and their targets are deleted too.</Alert>
       <ReferencedWarning names={referenced} />
     </BulkActionModal>
   );

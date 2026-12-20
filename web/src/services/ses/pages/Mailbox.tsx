@@ -1,5 +1,6 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import CollectionPreferences from "@cloudscape-design/components/collection-preferences";
@@ -140,13 +141,28 @@ export function Mailbox() {
   const panelHeader = (email: Email) =>
     email.RejectReason ? "Rejected email" : openContent.data?.subject || NO_SUBJECT;
 
-  // SplitPanel's description renders inside <p>, so text only, no KeyValuePairs (div)
-  const panelDescription = (email: Email) =>
-    [
-      `From ${email.Source ?? NOT_AVAILABLE}`,
-      `Sent ${formatDate(sentAt(email))}`,
-      `To ${openContent.data?.to.join(ADDRESS_SEPARATOR) || NOT_AVAILABLE}`,
-    ].join(DETAIL_SEPARATOR);
+  /** SplitPanel's description renders inside <p>, so inline elements only (no KeyValuePairs, which uses div). */
+  const panelDescription = (email: Email) => {
+    const address = (value: string) => <span className='console-nowrap'>{value}</span>;
+    const to = openContent.data?.to;
+    return (
+      <>
+        <b>From</b> {address(email.Source ?? NOT_AVAILABLE)}
+        {DETAIL_SEPARATOR}
+        <b>Sent</b> {formatDate(sentAt(email))}
+        {DETAIL_SEPARATOR}
+        <b>To</b>{" "}
+        {to?.length
+          ? to.map((addr, i) => (
+              <Fragment key={addr}>
+                {i > 0 && ADDRESS_SEPARATOR}
+                {address(addr)}
+              </Fragment>
+            ))
+          : NOT_AVAILABLE}
+      </>
+    );
+  };
 
   useSplitPanel(
     openEmail
@@ -251,7 +267,7 @@ export function Mailbox() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={emails ? `(${emails.length})` : undefined}
-      description={`Emails your app sent through SES in ${region}. Nothing is delivered.`}
+      description={<>Emails your app sent through SES in <RegionName region={region} />. Nothing is delivered.</>}
       actions={
         <SpaceBetween direction='horizontal' size='l' alignItems='center'>
           <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>

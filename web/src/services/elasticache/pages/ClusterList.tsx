@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
@@ -81,7 +82,7 @@ export function ClusterList() {
     <EmptyState
       title='No clusters'
       otherRegions={clustersElsewhere}
-      description={`You don't have any clusters in ${region}.`}
+      description={<>You don't have any clusters in <RegionName region={region} />.</>}
       action={createButton}
     />,
   );
@@ -154,7 +155,7 @@ export function ClusterList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={clusters.data ? `(${clusters.data.length})` : undefined}
-      description={`Data in clusters is cleared when Floci restarts. Region: ${region}.`}
+      description={<>Data in clusters is cleared when Floci restarts.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Clusters

@@ -23,7 +23,7 @@ export function DeleteIdentitiesModal({ identities, onDismiss, onDone }: Props) 
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      <Alert type='warning'>Your app can't send from these addresses after you delete them.</Alert>
+      <Alert type='warning'>Your app can't send from a deleted address.</Alert>
     </BulkActionModal>
   );
 }

@@ -170,7 +170,7 @@ export function ObjectsTab({ bucket, prefix, onOpenFolder }: Props) {
     refreshAction(query),
     {
       id: "copy-uri",
-      text: "Copy S3 URI",
+      text: "Copy object URI",
       iconName: "copy",
       disabled: !single,
       onClick: () => single && copyToClipboard(s3Uri(bucket, single.key), "S3 URI"),

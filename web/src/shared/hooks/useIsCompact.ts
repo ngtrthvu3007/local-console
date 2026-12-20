@@ -13,6 +13,7 @@ export function useIsCompact(maxWidth = COMPACT_WIDTH_PX) {
         setCompact(entry.contentRect.width < maxWidth),
       );
 
+      setCompact(element.clientWidth < maxWidth);
       observer.observe(element);
       return () => observer.disconnect();
     },

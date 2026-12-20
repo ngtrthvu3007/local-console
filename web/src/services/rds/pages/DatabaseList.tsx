@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { DBInstance } from "@aws-sdk/client-rds";
@@ -118,7 +119,7 @@ export function DatabaseList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={databases.data ? `(${databases.data.length})` : undefined}
-      description={`PostgreSQL and MySQL databases running in Floci. Region: ${region}.`}
+      description={<>PostgreSQL and MySQL databases running in Floci.<br />Region: <RegionName region={region} />.</>}
       actions={
         <ActionBar
           compact={compact}

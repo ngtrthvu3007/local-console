@@ -79,6 +79,7 @@ const COLOR_MODE_TITLE = "Appearance";
 const REGION_TITLE = "Region";
 const REGION_HELP_ID = "region-help";
 const REGION_RESET_ID = "region-reset";
+const REGION_SWITCH_BACK_TEXT = "Switch to";
 const REGION_LIST_ID = "region-list";
 const SIDEBAR_STORAGE_KEY = "localconsole:sidebar-open";
 const SIDEBAR_OPEN_VALUE = String(true);
@@ -299,7 +300,15 @@ export function Layout({ children }: { children?: ReactNode }) {
         {region !== serverRegion && (
           <div className='console-region-banner'>
             <Box variant='small' color='inherit'>
-              Browsing {region}. Your app and the MCP server use {serverRegion}.
+              Browsing {region}. Your app and the MCP server use {serverRegion}.{" "}
+              <Link
+                variant='primary'
+                color='inverted'
+                fontSize='inherit'
+                onFollow={() => switchRegion(null)}
+              >
+                {REGION_SWITCH_BACK_TEXT} {serverRegion}
+              </Link>
             </Box>
           </div>
         )}

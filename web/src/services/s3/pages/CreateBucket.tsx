@@ -10,7 +10,7 @@ import { FormInput, FormRadioGroup } from "@shared/components/form/FormFields.ts
 import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { activeTags } from "@shared/components/TagsModal.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { notifyError, notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   ENCRYPTION_TYPES,
@@ -41,6 +41,11 @@ const VERSIONING_ITEMS: RadioGroupProps.RadioButtonDefinition[] = [
 
 const NAME_CONSTRAINT = `${BUCKET_NAME_MIN_LENGTH}–${BUCKET_NAME_MAX_LENGTH} characters: lowercase letters, numbers, dots and hyphens.`;
 
+const NAME_ERROR_MESSAGES: Record<string, string> = {
+  BucketAlreadyOwnedByYou: "You already have a bucket with this name.",
+  BucketAlreadyExists: "This bucket name is taken.",
+};
+
 export function CreateBucket() {
   useBreadcrumbs([...s3BaseCrumbs, { text: "Create bucket", href: s3Routes.createBucket }]);
   const navigate = useNavigate();
@@ -53,16 +58,23 @@ export function CreateBucket() {
   });
   const encryption = useWatch({ control: form.control, name: "encryption" });
 
-  const submit = form.handleSubmit((values) =>
-    createBucket.mutate(
-      toCreateBucketInput({ ...values, tags: activeTags(values.tags) }),
-      notifyOutcome({
+  const submit = form.handleSubmit((values) => {
+    const errorHeader = `Couldn't create ${values.name}`;
+
+    createBucket.mutate(toCreateBucketInput({ ...values, tags: activeTags(values.tags) }), {
+      ...notifyOutcome({
         success: `Created bucket ${values.name}`,
-        errorHeader: `Couldn't create ${values.name}`,
+        errorHeader,
         then: () => navigate(s3Routes.bucket(values.name)),
       }),
-    ),
-  );
+      onError: (error: unknown) => {
+        const message = error instanceof Error ? NAME_ERROR_MESSAGES[error.name] : undefined;
+
+        if (message) form.setError("name", { message });
+        else notifyError(error, errorHeader);
+      },
+    });
+  });
 
   const tagsEditor = (
     <Controller

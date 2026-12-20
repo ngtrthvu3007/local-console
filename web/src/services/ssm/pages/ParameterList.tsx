@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
@@ -102,7 +103,7 @@ export function ParameterList() {
             description={
               pathMode
                 ? `No parameters under ${path}.`
-                : `You don't have any parameters in ${region}.`
+                : <>You don't have any parameters in <RegionName region={region} />.</>
             }
             action={createButton}
           />,
@@ -166,7 +167,7 @@ export function ParameterList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={parameters.data ? `(${parameters.data.length})` : undefined}
-      description={`Configuration values your apps read at run time. Region: ${region}.`}
+      description={<>Configuration values your apps read at run time.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Parameters

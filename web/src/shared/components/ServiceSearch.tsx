@@ -118,7 +118,7 @@ export function ServiceSearch() {
       options={groups}
       filteringType='manual'
       hideEnteredTextOption
-      empty={NO_MATCH_TEXT}
+      finishedText={query && groups.length === 0 ? NO_MATCH_TEXT : undefined}
       ariaLabel={SEARCH_LABEL}
       placeholder={`${SEARCH_LABEL} [${SEARCH_SHORTCUT_KEY}]`}
     />

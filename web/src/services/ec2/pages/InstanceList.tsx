@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -148,7 +149,7 @@ export function InstanceList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={instances.data ? `(${instances.data.length})` : undefined}
-      description={`EC2 instances running as containers in Floci. Region: ${region}.`}
+      description={<>EC2 instances running as containers in Floci.<br />Region: <RegionName region={region} />.</>}
       actions={
         <ActionBar
           compact={compact}

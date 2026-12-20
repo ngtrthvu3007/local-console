@@ -42,7 +42,7 @@ export function DeleteQueuesModal({ queues, onDismiss, onDone }: Props) {
         </Alert>
       )}
       <ReferencedWarning names={referenced} />
-      <Alert type='warning'>Every message in these queues is deleted. This can't be undone.</Alert>
+      <Alert type='warning'>Each queue's messages are deleted with it. This can't be undone.</Alert>
     </BulkActionModal>
   );
 }

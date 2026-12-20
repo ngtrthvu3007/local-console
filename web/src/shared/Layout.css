@@ -460,12 +460,14 @@ body
   }
 }
 
-/* Sidebar category names (Compute, Database…): small uppercase secondary label instead of an 18px
-   heading competing with service names. Color = Cloudscape text-body-secondary (its variable is version-hashed) */
+/* Sidebar category names (Pinned h3, expandable-section headers like Compute): small uppercase secondary label instead of
+   a 16-18px heading competing with service names. Color = Cloudscape text-body-secondary (its variable is version-hashed).
+   No bottom padding: the header-wrapper's 24px made a 29px gap above the first link */
 body
   .local-console
   nav[aria-label="Side navigation"]
-  h3[class*="awsui_section-group-title_"]:not(#\9) {
+  :is(h3[class*="awsui_section-group-title_"], [class*="awsui_header-wrapper_"]):not(#\9) {
+  padding-block-end: 0;
   font-size: 12px;
   line-height: 16px;
   letter-spacing: 0.04em;
@@ -516,7 +518,7 @@ body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
 
 /* Fixed width so switching System / Light / Dark doesn't shift the other top bar buttons.
    The icon-only version (narrow screens) keeps its small size. */
-body button[aria-label^="Appearance"]:not([class*="awsui_button-no-text_"]):not(#\9) {
+body button[aria-label^="Appearance"]:has(> [class*="awsui_text_"]):not(#\9) {
   min-inline-size: var(--color-mode-button-width);
   text-align: center;
 }

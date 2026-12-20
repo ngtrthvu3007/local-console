@@ -20,10 +20,17 @@ interface Props {
   onChange: (value: string) => void;
   height?: number;
   language?: EditorLanguage;
+  autoFocus?: boolean;
 }
 
 // Shows the raw value, no JSON formatting: saving formatted text would change what the backend wrote
-export function ValueEditor({ value, onChange, height = EDITOR_HEIGHT_PX, language }: Props) {
+export function ValueEditor({
+  value,
+  onChange,
+  height = EDITOR_HEIGHT_PX,
+  language,
+  autoFocus,
+}: Props) {
   // Pick the mode once from the initial value so typing doesn't keep switching it
   const [guessed] = useState(() => editorLanguageOf(value));
 
@@ -33,6 +40,7 @@ export function ValueEditor({ value, onChange, height = EDITOR_HEIGHT_PX, langua
       onChange={onChange}
       language={language ?? guessed}
       height={height}
+      autoFocus={autoFocus}
     />
   );
 }
@@ -44,10 +52,11 @@ interface FieldProps<TValues extends FieldValues> {
   height?: number;
   language?: EditorLanguage;
   description?: ReactNode;
+  autoFocus?: boolean;
 }
 
 export function FormValueEditor<TValues extends FieldValues>(props: FieldProps<TValues>) {
-  const { height, language, ...fieldProps } = props;
+  const { height, language, autoFocus, ...fieldProps } = props;
 
   return (
     <ControlledField {...fieldProps} stretch>
@@ -57,6 +66,7 @@ export function FormValueEditor<TValues extends FieldValues>(props: FieldProps<T
           onChange={field.onChange}
           height={height}
           language={language}
+          autoFocus={autoFocus}
         />
       )}
     </ControlledField>

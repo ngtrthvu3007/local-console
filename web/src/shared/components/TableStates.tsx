@@ -46,7 +46,7 @@ export function EmptyState({
   otherRegions,
 }: {
   title: string;
-  description?: string;
+  description?: ReactNode;
   action?: ReactNode;
   titleTag?: string;
   otherRegions?: OtherRegions;

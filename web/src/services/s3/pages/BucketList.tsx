@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
@@ -46,7 +47,7 @@ export function BucketList() {
     buckets,
     <EmptyState
       title='No buckets'
-      description={`You don't have any buckets in ${region}.`}
+      description={<>You don't have any buckets in <RegionName region={region} />.</>}
       action={createButton}
     />,
   );
@@ -112,7 +113,7 @@ export function BucketList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={buckets.data ? `(${buckets.data.length})` : undefined}
-      description={`Buckets are containers for data stored in S3. Region: ${region}.`}
+      description={<>Buckets are containers for data stored in S3.<br />Region: <RegionName region={region} />.</>}
       actions={headerActions}
     >
       Buckets

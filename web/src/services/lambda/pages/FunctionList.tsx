@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
@@ -55,7 +56,7 @@ export function FunctionList() {
     <EmptyState
       title='No functions'
       otherRegions={functionsElsewhere}
-      description={`You don't have any functions in ${region}.`}
+      description={<>You don't have any functions in <RegionName region={region} />.</>}
       action={createButton}
     />,
   );
@@ -127,7 +128,7 @@ export function FunctionList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={functions.data ? `(${functions.data.length})` : undefined}
-      description={`Functions run your code when they are invoked or triggered. Region: ${region}.`}
+      description={<>Functions run your code when they are invoked or triggered.<br />Region: <RegionName region={region} />.</>}
       actions={<ActionBar compact={compact} actions={barActions} />}
     >
       Functions

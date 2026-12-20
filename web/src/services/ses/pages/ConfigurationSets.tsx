@@ -1,3 +1,4 @@
+import { RegionName } from "@shared/components/RegionName.tsx";
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -78,7 +79,7 @@ export function ConfigurationSets() {
     openName
       ? {
           header: openName,
-          description: `Events of mail sent with this configuration set. Region: ${region}.`,
+          description: <>Events of mail sent with this configuration set.<br />Region: <RegionName region={region} />.</>,
           onClose: opened.close,
           body: (
             <ConfigurationSetPanel

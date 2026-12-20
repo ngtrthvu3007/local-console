@@ -18,7 +18,7 @@ export function DeleteClustersModal({ clusters, onDismiss, onDone }: Props) {
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      Instances of these clusters are deleted with them. The data is gone; Floci leaves the MongoDB
+      Each cluster's instances are deleted with it. The data is gone; Floci leaves the MongoDB
       volume behind.
     </BulkActionModal>
   );
