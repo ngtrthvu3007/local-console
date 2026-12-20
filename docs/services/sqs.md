@@ -70,8 +70,8 @@ See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
-- Queue URLs use `localhost.floci.io`, which resolves to `127.0.0.1` through public DNS. If you work offline, add `127.0.0.1 localhost.floci.io` to `/etc/hosts`.
-- If you delete a dead-letter queue, Floci drops the source queue's failed messages for good.
+- Queue URLs use `localhost.floci.io`, which points to `127.0.0.1` through public DNS. Working offline? Add `127.0.0.1 localhost.floci.io` to `/etc/hosts`.
+- Delete a dead-letter queue and Floci drops the source queue's failed messages for good.
 - Floci accepts a second trigger for the same queue and function, but the console blocks it.
-- Floci stores the KMS key of a queue but ignores its state, so a disabled key keeps working.
-- **Other senders** checks every bucket and function each time you open the **Settings** tab, so it gets slow once you have hundreds of them.
+- Disabling a queue's KMS key doesn't stop the queue: Floci keeps the key but ignores its state.
+- **Other senders** checks every bucket and function each time you open the **Settings** tab. With hundreds of them, expect a wait.

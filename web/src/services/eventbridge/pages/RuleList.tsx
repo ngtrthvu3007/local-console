@@ -16,11 +16,13 @@ import Table, { TwoLineCell, type TableProps } from "@shared/components/Responsi
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { BusSenders } from "../components/BusSenders.tsx";
+import { EventBridgeHelp } from "../help.tsx";
 import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { DeleteRulesModal } from "../components/DeleteRulesModal.tsx";
 import {
@@ -39,6 +41,7 @@ const NAME_FIELD = "name";
 
 export function RuleList() {
   useBreadcrumbs(rulesCrumbs);
+  useHelpPanel(EventBridgeHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const [searchParams, setSearchParams] = useSearchParams();

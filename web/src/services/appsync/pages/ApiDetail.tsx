@@ -8,10 +8,12 @@ import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { LeaveModal } from "@shared/components/LeaveModal.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { useApiActions } from "../components/ApiActions.tsx";
+import { AppSyncHelp } from "../help.tsx";
 import { DataSourcesTab } from "../components/DataSourcesTab.tsx";
 import { FunctionsTab } from "../components/FunctionsTab.tsx";
 import { QueriesTab } from "../components/QueriesTab.tsx";
@@ -35,6 +37,7 @@ export function ApiDetail() {
   const leaveBlocker = useLeaveGuard(schemaDraft !== undefined);
 
   useBreadcrumbs(apiCrumbs(apiId, api?.name));
+  useHelpPanel(AppSyncHelp);
 
   const state = pageState(details, {
     ready: Boolean(api),

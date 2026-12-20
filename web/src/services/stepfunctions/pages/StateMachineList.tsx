@@ -12,10 +12,12 @@ import { countIn } from "@shared/aws.ts";
 import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useStateMachines } from "../hooks/useStateMachines.ts";
+import { StepFunctionsHelp } from "../help.tsx";
 import { stepfunctionsRoutes, type StateMachine } from "@localconsole/core/stepfunctions";
 import { stateMachinesCrumbs } from "../routes.ts";
 import { STATE_MACHINE_TYPE_LABELS } from "../constants.ts";
@@ -32,6 +34,7 @@ const stateMachinesElsewhere: OtherRegions = {
 
 export function StateMachineList() {
   useBreadcrumbs(stateMachinesCrumbs);
+  useHelpPanel(StepFunctionsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

@@ -8,6 +8,7 @@ import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR, lastArnPart } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteQueuesModal } from "../components/DeleteQueuesModal.tsx";
@@ -25,6 +26,7 @@ import {
 } from "@localconsole/core/sqs";
 import { useDeadLetterSources, useQueue } from "../hooks/useQueues.ts";
 import { queueCrumbs } from "../routes.ts";
+import { SqsHelp } from "../help.tsx";
 
 const MODALS = { send: "send", purge: "purge", delete: "delete", redrive: "redrive" } as const;
 type ModalId = (typeof MODALS)[keyof typeof MODALS];
@@ -124,6 +126,7 @@ export function QueueDetail() {
   const details = useQueue(queueName, autoRefresh);
 
   useBreadcrumbs(queueCrumbs(queueName));
+  useHelpPanel(SqsHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),
