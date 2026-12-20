@@ -64,11 +64,35 @@ const serviceGroups = [
 }));
 
 const siteUrl = "https://ngtrthvu3007.github.io/local-console/";
-const description =
-  "The AWS Console for your local AWS: a web UI and MCP server for Floci, the open-source local AWS cloud emulator. Inspect S3, Lambda, SQS, SES, DynamoDB and 20+ services while you develop.";
+const serviceCount = serviceGroups.reduce((count, group) => count + group.items.length, 0);
+const description = `The AWS Console for your local AWS: a web UI and MCP server for Floci, the open-source local AWS cloud emulator. Inspect ${serviceCount} services, from S3 and Lambda to SQS, SES and DynamoDB, while you develop.`;
 const keywords =
   "local aws, aws emulator, cloud emulator, floci ui, floci console, aws console, local aws console, floci, localstack alternative, aws local development, mcp server, s3, lambda, sqs, ses, dynamodb, docker";
-const ogImage = `${siteUrl}images/home.png`;
+const socialImage = {
+  url: `${siteUrl}social-preview.png`,
+  width: "1280",
+  height: "640",
+  alt: "Local Console, the AWS Console for your local AWS",
+};
+const HOME_PAGE = "index.md";
+
+/** Clean URLs: `guide/mcp.md` is served at `guide/mcp`, `services/index.md` at `services/`. */
+const pageUrl = (relativePath: string) =>
+  siteUrl + relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
+
+const softwareSchema = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Local Console",
+  description,
+  url: siteUrl,
+  image: socialImage.url,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Linux, macOS, Windows (Docker)",
+  license: "https://opensource.org/licenses/MIT",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  sameAs: [repo],
+});
 
 export default defineConfig({
   lang: "en-US",
@@ -81,17 +105,27 @@ export default defineConfig({
     ["meta", { name: "keywords", content: keywords }],
     ["meta", { property: "og:type", content: "website" }],
     ["meta", { property: "og:site_name", content: "Local Console" }],
-    ["meta", { property: "og:image", content: ogImage }],
+    ["meta", { property: "og:image", content: socialImage.url }],
+    ["meta", { property: "og:image:width", content: socialImage.width }],
+    ["meta", { property: "og:image:height", content: socialImage.height }],
+    ["meta", { property: "og:image:alt", content: socialImage.alt }],
     ["meta", { name: "twitter:card", content: "summary_large_image" }],
-    ["meta", { name: "twitter:image", content: ogImage }],
+    ["meta", { name: "twitter:image", content: socialImage.url }],
+    ["meta", { name: "twitter:image:alt", content: socialImage.alt }],
   ],
   transformPageData(pageData) {
     const title = pageData.title ? `${pageData.title} | Local Console` : "Local Console";
+    const url = pageUrl(pageData.relativePath);
     pageData.frontmatter.head ??= [];
     pageData.frontmatter.head.push(
+      ["link", { rel: "canonical", href: url }],
+      ["meta", { property: "og:url", content: url }],
       ["meta", { property: "og:title", content: title }],
       ["meta", { property: "og:description", content: pageData.description || description }],
     );
+    if (pageData.relativePath === HOME_PAGE) {
+      pageData.frontmatter.head.push(["script", { type: "application/ld+json" }, softwareSchema]);
+    }
   },
   cleanUrls: true,
   // Links to the console running on the user's machine
