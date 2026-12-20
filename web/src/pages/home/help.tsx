@@ -21,7 +21,8 @@ export function HomeHelp() {
       <h3>Common tasks</h3>
       <ul>
         <li>
-          Look at the <b>Floci</b> card for its status, version and how many services run.
+          Check Floci's status and version under the page title. A warning lists the services turned
+          off in Floci.
         </li>
         <li>
           Copy the environment from <b>Connect your app</b>: on host, in Docker, or for Terraform.
@@ -35,7 +36,7 @@ export function HomeHelp() {
           </li>
         )}
         <li>
-          Jump back to a service from <b>Recently visited</b>.
+          Jump back to a page from <b>Continue where you left off</b>.
         </li>
       </ul>
       <h3>Good to know</h3>
@@ -54,8 +55,8 @@ export function HomeHelp() {
       <h3>Upgrade or stay</h3>
       <ul>
         <li>
-          The Floci card shows the version that runs now. The console picks up a new one after Floci
-          restarts.
+          The page header shows the version that runs now. The console picks up a new one after
+          Floci restarts.
         </li>
         <li>
           To stay on a version, set <code>{FLOCI_VERSION_ENV}</code> in <code>.env</code>. Use{" "}
