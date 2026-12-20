@@ -68,7 +68,7 @@ Then run the `floci` command from [Run with docker run](./getting-started#run-wi
 
 If Floci starts the console for you (the [web console setup](./getting-started#run-as-floci-s-web-console)), change the Floci image tag the same way. The console follows.
 
-Check the running version on Home, or at `http://localhost:3701/api/health`. The Floci card also has a **Change version** button that shows the compose steps.
+Check the running version on Home, or at `http://localhost:3701/api/health`. Its **Change version** button shows the compose steps.
 
 ## Go back to an older version
 
