@@ -37,7 +37,7 @@ export const getSchema = (appsync: AppSyncClient, apiId: string) =>
   }, null);
 
 /** Floci still lists the resolvers of a removed field or type when asked by type name, and deletes data sources they use. */
-export async function orphanedResolvers(
+async function orphanedResolvers(
   appsync: AppSyncClient,
   apiId: string,
   nextSdl: string,

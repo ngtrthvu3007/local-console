@@ -55,6 +55,8 @@ import {
   testInvokeUrl,
   webSocketUrl,
 } from "../../core/src/services/apigateway/invokeUrl.ts";
+import { runRouteTest } from "../../core/src/services/apigateway/methodTest.ts";
+import type { RouteRow } from "../../core/src/services/apigateway/routeRows.ts";
 import { ROUTES } from "../../server/src/constants.ts";
 import {
   ACCOUNT_ID,
@@ -624,5 +626,100 @@ describe("testing a REST method through _user_request_", () => {
 
     expect(response.status).toBe(403);
     expect(await response.text()).toContain("Missing Authentication Token");
+  });
+});
+
+describe("testing an HTTP API route through $default", () => {
+  const fnName = uniqueName("v2echo");
+  const ECHO_HANDLER = `export const handler = async (event) => ({
+    statusCode: 200,
+    body: JSON.stringify({
+      method: event.requestContext?.http?.method,
+      path: event.rawPath,
+      q: event.queryStringParameters?.q,
+      header: event.headers?.["x-a"],
+      body: event.body,
+      isBase64Encoded: event.isBase64Encoded,
+    }),
+  });`;
+  const routes: Record<string, RouteRow> = {};
+  let lambda: LambdaClient;
+  let apiId: string;
+
+  const call = (key: string, request: Parameters<typeof runRouteTest>[3] = {}) =>
+    runRouteTest(`${CONSOLE_URL}${ROUTES.awsProxy}`, apiId, routes[key], request, fetch);
+
+  beforeAll(async () => {
+    const { region } = await consoleConfig();
+    lambda = new LambdaClient(viaConsole(region));
+    await createTestFunction(lambda, { name: fnName, source: ECHO_HANDLER });
+    const uri = (await lambda.send(new GetFunctionCommand({ FunctionName: fnName }))).Configuration!
+      .FunctionArn!;
+    apiId = (
+      await v2.send(new CreateApiCommand({ Name: uniqueName("v2test"), ProtocolType: "HTTP" }))
+    ).ApiId!;
+    v2Ids.push(apiId);
+    const { IntegrationId } = await v2.send(
+      new CreateIntegrationCommand({
+        ApiId: apiId,
+        IntegrationType: "AWS_PROXY",
+        IntegrationUri: uri,
+        PayloadFormatVersion: "2.0",
+      }),
+    );
+    for (const key of ["GET /orders/{id}", "POST /items", "ANY /{proxy+}"]) {
+      const { RouteId } = await v2.send(
+        new CreateRouteCommand({
+          ApiId: apiId,
+          RouteKey: key,
+          Target: `integrations/${IntegrationId}`,
+        }),
+      );
+      routes[key] = {
+        id: RouteId!,
+        key,
+        authorizationType: "NONE",
+        integrationType: "AWS_PROXY",
+        integrationUri: uri,
+        twoWay: false,
+      };
+    }
+  });
+
+  afterAll(async () => {
+    await lambda.send(new DeleteFunctionCommand({ FunctionName: fnName })).catch(() => {});
+  });
+
+  it("calls a route with path params, query and headers, without a stage", async () => {
+    const result = await call("GET /orders/{id}", {
+      pathParams: { id: "42" },
+      query: "q=abc",
+      headers: [["x-a", "1"]],
+    });
+
+    expect(result.status).toBe(200);
+    expect(result.stage).toBe("$default");
+    expect(result.functionName).toBe(fnName);
+    expect(JSON.parse(result.body)).toMatchObject({
+      method: "GET",
+      path: "/orders/42",
+      q: "abc",
+      header: "1",
+    });
+  });
+
+  it("hands a body without Content-Type to the Lambda as JSON, not base64", async () => {
+    const result = await call("POST /items", { body: '{"k":"v"}' });
+
+    expect(JSON.parse(result.body)).toMatchObject({ body: '{"k":"v"}', isBase64Encoded: false });
+  });
+
+  it("sends requestMethod on an ANY route", async () => {
+    const result = await call("ANY /{proxy+}", {
+      requestMethod: "PUT",
+      pathParams: { proxy: "a/b" },
+    });
+
+    expect(JSON.parse(result.body)).toMatchObject({ method: "PUT", path: "/a/b" });
   });
 });

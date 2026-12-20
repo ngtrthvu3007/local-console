@@ -6,7 +6,7 @@ import { NAME_PROPERTIES, templateResourceNames, type NamedResourceType } from "
 type Find = (name: string) => Promise<unknown>;
 
 /** Facades the check reads: each getter resolves when the resource exists and rejects with the service's own error. */
-export interface TakeoverServices {
+interface TakeoverServices {
   sqs: { getQueue: Find };
   sns: { getTopic: Find };
   lambda: { getFunction: Find };
@@ -34,12 +34,12 @@ const LOOKUPS = {
   },
 } as const satisfies Record<NamedResourceType, Lookup>;
 
-export interface OwnResource {
+interface OwnResource {
   type: string;
   id: string;
 }
 
-export const takeoverMessage = (type: NamedResourceType, name: string, property: string) =>
+const takeoverMessage = (type: NamedResourceType, name: string, property: string) =>
   `${type} ${name} already exists outside this stack. Floci would take it over and delete it, with its data, if the stack fails or is deleted. Use another ${property}, or delete it first.`;
 
 export const unreadResourcesMessage = (stack: string, reason: string) =>

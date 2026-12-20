@@ -2,11 +2,10 @@ import type { Bucket, Tag as S3Tag } from "@aws-sdk/client-s3";
 import type { CreateBucketInput } from "./operations/buckets.ts";
 import type { CreateBucketValues } from "./schemas.ts";
 import type { KeyValue } from "#shared/types/keyValue.ts";
-import { NOT_AVAILABLE } from "#shared/constants.ts";
+import { JSON_CONTENT_TYPE, NOT_AVAILABLE } from "#shared/constants.ts";
 import {
   IMAGE_CONTENT_TYPE_PREFIX,
   IMAGE_PREVIEW_MAX_BYTES,
-  JSON_CONTENT_TYPE,
   JSON_FILE_EXTENSION,
   PATH_DELIMITER,
   TEXT_CONTENT_TYPE_PATTERN,

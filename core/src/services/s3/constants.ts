@@ -39,7 +39,6 @@ export const TEXT_FILE_EXTENSIONS = [
 ];
 
 export const IMAGE_CONTENT_TYPE_PREFIX = "image/";
-export const JSON_CONTENT_TYPE = "application/json";
 export const JSON_FILE_EXTENSION = "json";
 
 export const DOWNLOAD_URL_LIFETIME_SECONDS = 5 * SECONDS_PER_MINUTE;

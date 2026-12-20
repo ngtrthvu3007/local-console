@@ -70,8 +70,7 @@ export async function deleteResource(
 const integrationOf = (region: string, values: MethodValues, current?: Integration) => {
   const type =
     values.integration === "lambda" ? INTEGRATION_TYPES.awsProxy : INTEGRATION_TYPES.httpProxy;
-  const { httpMethod, ...kept } =
-    current?.type === type ? current : {};
+  const { httpMethod, ...kept } = current?.type === type ? current : {};
   return values.integration === "lambda"
     ? {
         ...kept,
