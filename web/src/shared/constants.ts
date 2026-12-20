@@ -23,6 +23,9 @@ export const DEV_SERVER_START_COMMAND = "npm run dev:server";
 export const CONSOLE_IMAGE = "ghcr.io/ngtrthvu3007/local-console";
 export const OLDER_FLOCI_IMAGE_TAG = "1.0";
 
+export const PREVIEW_MAX_HEIGHT = "70vh";
+export const PREVIEW_FRAME_STYLE = { maxHeight: PREVIEW_MAX_HEIGHT, overflow: "auto" } as const;
+
 export const TABLE_PAGE_SIZE = 50;
 export const TABLE_PAGE_SIZE_OPTIONS = [TABLE_PAGE_SIZE, 100, 200, 500];
 export const NAME_TAKEN_ERROR = "taken";
