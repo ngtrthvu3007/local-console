@@ -86,51 +86,53 @@ export function CreateTopic() {
       loading={createTopic.isPending || form.formState.isSubmitting}
       onSubmit={submit}
     >
-      <Container header={<Header variant='h2'>Details</Header>}>
-        <SpaceBetween size='l'>
-          <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
-          <FormInput
-            control={form.control}
-            name='name'
-            label='Name'
-            constraintText={NAME_CONSTRAINT}
-            placeholder={type === "fifo" ? `order-events${FIFO_SUFFIX}` : "order-events"}
-            description={
-              nameTaken && (
-                <Link href={snsRoutes.topic(form.getValues("name"))} onFollow={follow}>
-                  Open the existing topic
-                </Link>
-              )
-            }
-            autoFocus
-          />
-          {type === "fifo" && (
-            <FormCheckbox
+      <SpaceBetween size='l'>
+        <Container header={<Header variant='h2'>Details</Header>}>
+          <SpaceBetween size='l'>
+            <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
+            <FormInput
               control={form.control}
-              name='contentBasedDedup'
-              text='Content-based deduplication'
-              description='Use a hash of the body as the deduplication ID, so publishers can leave it out.'
+              name='name'
+              label='Name'
+              constraintText={NAME_CONSTRAINT}
+              placeholder={type === "fifo" ? `order-events${FIFO_SUFFIX}` : "order-events"}
+              description={
+                nameTaken && (
+                  <Link href={snsRoutes.topic(form.getValues("name"))} onFollow={follow}>
+                    Open the existing topic
+                  </Link>
+                )
+              }
+              autoFocus
             />
-          )}
-        </SpaceBetween>
-      </Container>
-      <Container header={<Header variant='h2'>Encryption</Header>}>
-        <SpaceBetween size='l'>
-          <FormToggle
-            control={form.control}
-            name='encrypted'
-            text='Encrypt messages with a KMS key'
-          />
-          {encrypted && (
-            <FormKeySelect
+            {type === "fifo" && (
+              <FormCheckbox
+                control={form.control}
+                name='contentBasedDedup'
+                text='Content-based deduplication'
+                description='Use a hash of the body as the deduplication ID, so publishers can leave it out.'
+              />
+            )}
+          </SpaceBetween>
+        </Container>
+        <Container header={<Header variant='h2'>Encryption</Header>}>
+          <SpaceBetween size='l'>
+            <FormToggle
               control={form.control}
-              name='kmsKeyId'
-              label='Encryption key'
-              defaultLabel={defaultKeyLabel(SNS_KEY_SERVICE)}
+              name='encrypted'
+              text='Encrypt messages with a KMS key'
             />
-          )}
-        </SpaceBetween>
-      </Container>
+            {encrypted && (
+              <FormKeySelect
+                control={form.control}
+                name='kmsKeyId'
+                label='Encryption key'
+                defaultLabel={defaultKeyLabel(SNS_KEY_SERVICE)}
+              />
+            )}
+          </SpaceBetween>
+        </Container>
+      </SpaceBetween>
     </FormPage>
   );
 }
