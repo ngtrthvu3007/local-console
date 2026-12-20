@@ -11,6 +11,8 @@ export const snsService: ServiceDefinition = {
   description: "Topics: fan out to queues, functions and HTTP endpoints, filter policies, publish",
   icon: IconBroadcast,
   category: "integration",
+  group: "messaging",
+  flociKeys: ["sns"],
   navigation: [
     { text: "Topics", href: snsRoutes.topics },
     { text: "Text messaging (SMS)", href: snsRoutes.sms },

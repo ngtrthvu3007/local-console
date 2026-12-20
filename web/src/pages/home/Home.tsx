@@ -1,7 +1,7 @@
+import { useState } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Button from "@cloudscape-design/components/button";
 import ContentLayout from "@cloudscape-design/components/content-layout";
-import Grid, { type GridProps } from "@cloudscape-design/components/grid";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
@@ -10,42 +10,50 @@ import {
   isNewerFlociVersion,
   isOlderFlociVersion,
 } from "@localconsole/core/shared";
+import { services } from "../../registry.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { CONSOLE_IMAGE, OLDER_FLOCI_IMAGE_TAG } from "@shared/constants.ts";
+import { ChangeVersionModal } from "./ChangeVersionModal.tsx";
 import { ConnectYourAgent } from "./ConnectYourAgent.tsx";
 import { ConnectYourApp } from "./ConnectYourApp.tsx";
-import { FlociCard } from "./FlociCard.tsx";
+import { GetStarted } from "./GetStarted.tsx";
+import { ContinueCard } from "./ContinueCard.tsx";
+import { disabledServices } from "./disabledServices.ts";
 import { HomeHelp } from "./help.tsx";
-import { RecentServices } from "./RecentServices.tsx";
+import { ResetFlociModal } from "./ResetFlociModal.tsx";
 
-const FULL_WIDTH = 12;
-const MAIN_COLUMN = 8;
-const SIDE_COLUMN = 4;
 const OLDER_FLOCI_IMAGE = `${CONSOLE_IMAGE}:${OLDER_FLOCI_IMAGE_TAG}`;
-
-// Grid breakpoints follow the content width (~1110px on a 1440 screen), hence "s"
-const TWO_COLUMNS: GridProps.ElementDefinition[] = [
-  { colspan: { default: FULL_WIDTH, s: MAIN_COLUMN } },
-  { colspan: { default: FULL_WIDTH, s: SIDE_COLUMN } },
-];
+const serviceList = new Intl.ListFormat("en", { type: "conjunction" });
 
 export function Home() {
   const floci = useFlociStatus();
   const config = useLoadedConfig();
+  const [resetting, setResetting] = useState(false);
+  const [changingVersion, setChangingVersion] = useState(false);
   useHelpPanel(HomeHelp);
+
+  const turnedOff = disabledServices(services, floci.services);
 
   const sublines = {
     checking: "Checking Floci…",
     down: `Floci isn't responding at ${floci.endpoint} · checked ${floci.checkedAt}`,
-    running: `Floci ${floci.version ?? ""} at ${config.flociPublicUrl} · checked ${floci.checkedAt}`,
+    running: `Local Console ${config.version} · Floci ${floci.version ?? ""} at ${config.flociPublicUrl} · checked ${floci.checkedAt}`,
   };
 
-  const refreshButton = <Button iconName='refresh' ariaLabel='Refresh' onClick={floci.refresh} />;
+  const actions = (
+    <SpaceBetween size='xs' direction='horizontal'>
+      <Button iconName='refresh' ariaLabel='Refresh' onClick={floci.refresh} />
+      <Button onClick={() => setChangingVersion(true)}>Change version</Button>
+      <Button disabled={floci.state !== "running"} onClick={() => setResetting(true)}>
+        Reset data
+      </Button>
+    </SpaceBetween>
+  );
 
   const header = (
-    <Header variant='h1' description={sublines[floci.state]} actions={refreshButton}>
+    <Header variant='h1' description={sublines[floci.state]} actions={actions}>
       Console Home
     </Header>
   );
@@ -62,15 +70,23 @@ export function Home() {
         {isNewerFlociVersion(floci.version, TESTED_FLOCI_VERSION) && (
           <Alert type='info'>Not tested with Floci {floci.version} yet.</Alert>
         )}
-        <Grid gridDefinition={TWO_COLUMNS}>
-          <SpaceBetween size='l'>
-            <RecentServices />
-            <ConnectYourApp />
-            <ConnectYourAgent />
-          </SpaceBetween>
-          <FlociCard />
-        </Grid>
+        {turnedOff.length > 0 && (
+          <Alert type='warning'>
+            Turned off in Floci: {serviceList.format(turnedOff.map((service) => service.name))}.
+            Their pages won't load until you turn them on in Floci.
+          </Alert>
+        )}
+        <GetStarted />
+        <ContinueCard />
+        <ConnectYourApp />
+        <ConnectYourAgent />
       </SpaceBetween>
+      <ChangeVersionModal
+        visible={changingVersion}
+        version={floci.version}
+        onDismiss={() => setChangingVersion(false)}
+      />
+      <ResetFlociModal visible={resetting} onDismiss={() => setResetting(false)} />
     </ContentLayout>
   );
 }

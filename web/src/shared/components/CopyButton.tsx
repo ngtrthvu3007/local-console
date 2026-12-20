@@ -7,19 +7,23 @@ interface Props {
   text?: string;
   label?: string;
   variant?: "button" | "icon" | "inline";
+  /** Fired on click: CopyToClipboard has no copy event. */
+  onCopy?: () => void;
 }
 
-export function CopyButton({ text, label = COPY_TEXTS.copy, variant = "button" }: Props) {
+export function CopyButton({ text, label = COPY_TEXTS.copy, variant = "button", onCopy }: Props) {
   return (
-    <CopyToClipboard
-      variant={variant}
-      textToCopy={text ?? ""}
-      textToDisplay={variant === "inline" && text ? <BreakableText text={text} /> : undefined}
-      copyButtonText={label}
-      copySuccessText={COPY_TEXTS.copied}
-      copyErrorText={COPY_TEXTS.failed}
-      disabled={!text}
-    />
+    <span onClickCapture={onCopy}>
+      <CopyToClipboard
+        variant={variant}
+        textToCopy={text ?? ""}
+        textToDisplay={variant === "inline" && text ? <BreakableText text={text} /> : undefined}
+        copyButtonText={label}
+        copySuccessText={COPY_TEXTS.copied}
+        copyErrorText={COPY_TEXTS.failed}
+        disabled={!text}
+      />
+    </span>
   );
 }
 

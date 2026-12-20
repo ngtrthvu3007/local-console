@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { SecretListEntry } from "@aws-sdk/client-secrets-manager";
@@ -116,6 +117,7 @@ export function SecretList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={secrets.data ? `(${secrets.data.length})` : undefined}
       description={`Credentials and settings your apps read at run time. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}

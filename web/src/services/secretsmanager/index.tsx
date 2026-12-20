@@ -15,6 +15,8 @@ export const secretsManagerService: ServiceDefinition = {
   description: "Secrets: store, retrieve and edit values, rotate them with a Lambda function",
   icon: IconKey,
   category: "security",
+  group: "security",
+  flociKeys: ["secretsmanager"],
   navigation: [{ text: "Secrets", href: secretsRoutes.secrets }],
   routes: [
     { index: true, element: <Navigate to={secretsRoutes.secrets} replace /> },

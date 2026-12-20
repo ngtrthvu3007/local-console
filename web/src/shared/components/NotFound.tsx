@@ -1,6 +1,9 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import { useFollow } from "../hooks/useFollow.ts";
+import { forgetMissingPage } from "../recentPages.ts";
 import { EmptyState } from "./TableStates.tsx";
 
 interface Props {
@@ -12,6 +15,8 @@ interface Props {
 
 export function NotFound({ title, description, backHref, backText }: Props) {
   const follow = useFollow();
+  const { pathname } = useLocation();
+  useEffect(() => forgetMissingPage(pathname), [pathname]);
   return (
     <Container>
       <EmptyState

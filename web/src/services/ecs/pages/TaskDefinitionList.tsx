@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
@@ -94,6 +95,7 @@ export function TaskDefinitionList() {
         header={
           <Header
             variant='awsui-h1-sticky'
+            info={<PinServiceButton />}
             counter={families.data ? `(${families.data.length})` : undefined}
             description='Each family keeps its revisions; tasks and services run one revision.'
             actions={<ActionBar compact={compact} actions={barActions} />}

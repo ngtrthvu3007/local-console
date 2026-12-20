@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
@@ -87,6 +88,7 @@ export function StateMachineList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={machines.data ? `(${machines.data.length})` : undefined}
       description='Workflows deployed to Floci. Start an execution and follow it step by step.'
       actions={<ActionBar compact={compact} actions={[refreshAction(machines)]} />}

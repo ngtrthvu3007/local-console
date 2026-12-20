@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { DistributionSummary } from "@aws-sdk/client-cloudfront";
 import Button from "@cloudscape-design/components/button";
@@ -139,6 +140,7 @@ export function DistributionList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={distributions.data ? `(${distributions.data.length})` : undefined}
       description='Floci serves each distribution at a local URL, without caching.'
       actions={

@@ -23,6 +23,8 @@
   /* Cloudscape color-text-link-default */
   --focus-ring-color: #006ce0;
   --nav-group-title-color: #656871;
+  /* Cloudscape space-xs: side padding of sidebar items */
+  --nav-item-inset: 8px;
   /* Cloudscape only animates arrows, popovers and modals; expand/collapse, tabs, pages and table
      rows would otherwise appear instantly */
   --motion-duration: 200ms;
@@ -34,6 +36,9 @@
   --terminal-background: #0f141a;
   --terminal-text: #f9f9fa;
   --terminal-prompt: var(--brand-color);
+  --console-scrollbar-thumb: #8c8c94;
+  --console-scrollbar-thumb-dark: #6f7480;
+  --console-scrollbar-track: transparent;
 }
 
 /* Default buttons look bulky next to inputs: input-like radius and border, still 32px tall to line up.
@@ -47,9 +52,20 @@ body:not(#\9) {
 }
 
 /* Cloudscape dark mode (awsui-dark-mode on body); color = its dark text-body-secondary */
+/* :root:has() so the html element (page scrollbar) also gets the dark thumb */
+:root:has(body.awsui-dark-mode),
+body.awsui-dark-mode {
+  --console-scrollbar-thumb: var(--console-scrollbar-thumb-dark);
+}
 body.awsui-dark-mode {
   --nav-group-title-color: #b4b4bb;
   --focus-ring-color: #42b4ff;
+}
+
+/* Thin scrollbars everywhere; Ace editor keeps its own custom scrollbar */
+*:not([class*="ace_"]) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--console-scrollbar-thumb) var(--console-scrollbar-track);
 }
 
 .console-skip-link {
@@ -306,6 +322,22 @@ body .local-console nav[aria-label="Side navigation"] [class*="awsui_header-navi
   /* Cloudscape gives group headers a 1px left border, shifting icon + name 1px off plain links */
   border-inline-start-width: 0;
 }
+/* Service groups inside a section: Cloudscape keeps the -20px indent meant for a start arrow, but the arrow is at the end */
+body
+  .local-console
+  nav[aria-label="Side navigation"]
+  [class*="awsui_list-variant-section_"]
+  > li
+  > [class*="awsui_expandable-link-group_"]:not(#\9) {
+  margin-inline-start: 0;
+}
+/* Sections end 8px short of the Pinned section-group, so their arrows sat 8px left of Pinned ones */
+body
+  .local-console
+  nav[aria-label="Side navigation"]
+  [class*="awsui_list-variant-section_"]:not(#\9) {
+  margin-inline-end: calc(-1 * var(--nav-item-inset));
+}
 /* Center the arrow on the text: Cloudscape uses flex-start with 4px padding */
 body
   .local-console
@@ -463,12 +495,6 @@ body [class*="awsui_icon_"]:has(> .console-service-icon):not(#\9) {
 body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
   align-items: center;
 }
-.console-service {
-  display: grid;
-  grid-template-columns: var(--service-icon-size) minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-}
 
 @media (max-width: 688px) {
   /* In tables, Cloudscape's selection label already covers the cell; forcing 44px pushes the radio out of the row. */
@@ -485,11 +511,6 @@ body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
   /* Cloudscape sets min-block-size 28px with :not(#\9); matching specificity is needed to override it. */
   body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
     min-block-size: 44px;
-  }
-  body .local-console .console-service a:not(#\9) {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--touch-target);
   }
 }
 

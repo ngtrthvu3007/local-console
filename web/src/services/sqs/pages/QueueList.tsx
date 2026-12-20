@@ -1,3 +1,4 @@
+import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
@@ -126,6 +127,7 @@ export function QueueList() {
   const header = (
     <Header
       variant='awsui-h1-sticky'
+      info={<PinServiceButton />}
       counter={queues.data ? `(${queues.data.length})` : undefined}
       description={`Queues hold messages until a consumer handles them. Region: ${region}.`}
       actions={<ActionBar compact={compact} actions={barActions} />}
