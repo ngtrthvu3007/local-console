@@ -11,7 +11,9 @@ import { CopyButton } from "@shared/components/CopyButton.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { pluralize, DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { DeleteTablesModal } from "../components/DeleteTablesModal.tsx";
+import { DynamoDbHelp } from "../help.tsx";
 import { ItemsTab } from "../components/ItemsTab.tsx";
 import { SettingsTab } from "../components/SettingsTab.tsx";
 import { keyText } from "../components/KeyLabel.tsx";
@@ -40,6 +42,7 @@ export function TableDetail() {
   const [deleting, setDeleting] = useState(false);
 
   useBreadcrumbs(tableCrumbs(tableName));
+  useHelpPanel(DynamoDbHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

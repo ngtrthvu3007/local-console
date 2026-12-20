@@ -7,9 +7,11 @@ import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { useDatabaseActions } from "../components/DatabaseActions.tsx";
+import { RdsHelp } from "../help.tsx";
 import { DatabaseStatus } from "../components/DatabaseStatus.tsx";
 import { ConfigurationTab, ConnectivityTab, LogsTab } from "../components/DatabaseTabs.tsx";
 import { engineText, DATABASE_TABS, rdsRoutes } from "@localconsole/core/rds";
@@ -26,6 +28,7 @@ export function DatabaseDetail() {
   const databaseActions = useDatabaseActions(database, () => navigate(rdsRoutes.databases));
 
   useBreadcrumbs(databaseCrumbs(id));
+  useHelpPanel(RdsHelp);
 
   const state = pageState(details, {
     ready: Boolean(database),

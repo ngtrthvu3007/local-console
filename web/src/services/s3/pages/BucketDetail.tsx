@@ -9,9 +9,11 @@ import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { CopyButton } from "@shared/components/CopyButton.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteBucketModal, EmptyBucketModal } from "../components/BucketModals.tsx";
+import { S3Help } from "../help.tsx";
 import { ObjectsTab } from "../components/ObjectsTab.tsx";
 import { PermissionsTab } from "../components/PermissionsTab.tsx";
 import { PropertiesTab } from "../components/PropertiesTab.tsx";
@@ -35,6 +37,7 @@ export function BucketDetail() {
   const exists = useBucketExists(bucket);
 
   useBreadcrumbs(bucketCrumbs(bucket, prefix));
+  useHelpPanel(S3Help);
 
   const openFolder = (nextPrefix: string) =>
     setSearchParams(nextPrefix ? { [SEARCH_PARAMS.prefix]: nextPrefix } : {});

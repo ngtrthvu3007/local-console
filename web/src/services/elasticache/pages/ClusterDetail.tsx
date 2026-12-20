@@ -10,8 +10,10 @@ import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { CopyButton } from "@shared/components/CopyButton.tsx";
 import { DETAIL_SEPARATOR, nounFor } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteClustersModal } from "../components/DeleteClustersModal.tsx";
+import { ElastiCacheHelp } from "../help.tsx";
 import { DetailsTab } from "../components/DetailsTab.tsx";
 import { KeysTab } from "../components/KeysTab.tsx";
 import {
@@ -46,6 +48,7 @@ export function ClusterDetail() {
   const [deleting, setDeleting] = useState(false);
 
   useBreadcrumbs(clusterCrumbs(clusterId));
+  useHelpPanel(ElastiCacheHelp);
 
   // Floci returns a list: a cluster missing from it (without an error) doesn't exist
   const state = pageState(details, {

@@ -34,7 +34,7 @@ Create MongoDB-compatible clusters that Floci runs as real MongoDB containers. Y
 
 ## Typical workflow
 
-1. On **Clusters**, choose **Create cluster** and enter an identifier, master username and password. Write the password down, since you'll need it to connect. Then choose **Create cluster**.
+1. On **Clusters**, choose **Create cluster** and enter an identifier, master username and password. Write the password down: you need it to connect. Then choose **Create cluster**.
 2. Open the **Connectivity** tab and copy the connection string under **From apps in Docker Compose or Lambda**, and fill in the password.
 3. To browse data from your machine, run the forward command shown on the same tab. Then connect Compass or mongosh to the local connection string.
 
@@ -56,5 +56,5 @@ See the [MCP guide](../guide/mcp).
 - A cluster created on Floci before 2.6.0 doesn't start again on 2.6.0, even though it still shows **Available**. Delete it and create it again. Clusters created on 2.6.0 keep running, with their data, when Floci restarts.
 - On Floci, an instance is only a record. The cluster works without any instances.
 - Deleting a cluster leaves its Docker volume (`floci-aws-docdb-…`) behind. Remove it with `docker volume rm`.
-- The first cluster takes about 30 seconds while Floci downloads MongoDB, so give it a moment.
+- The first cluster takes about 30 seconds while Floci downloads MongoDB.
 - Stop, start and reboot aren't supported, and a cluster in a CloudFormation stack is a stub. The console has no snapshot actions.

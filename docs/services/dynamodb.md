@@ -70,6 +70,6 @@ See the [MCP guide](../guide/mcp).
 ## Limitations
 
 - Floci deletes expired TTL items every 60 seconds. Until then, you can still read them.
-- Changing the stream's record data turns the stream off and on again, so its ARN changes. Any Lambda triggers on the old stream have to be added again, and the console warns you about this.
+- Changing the stream's record data turns the stream off and on again, so its ARN changes. Add its Lambda triggers again; the console warns you.
 - The console only adds indexes when you create the table. To add one later, use `UpdateTable` from the CLI or IaC.
-- Floci stores the table's KMS key but ignores its state, so a disabled key keeps working.
+- Disabling a table's KMS key doesn't stop the table: Floci keeps the key but ignores its state.
