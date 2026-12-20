@@ -67,7 +67,7 @@ export function RuleList() {
           unknownBus ? (
             <EmptyState
               title={`Event bus ${bus} not found`}
-              description='It may have been deleted, or the name is wrong.'
+              description="It may have been deleted, the name is wrong, or it's in another region."
               action={
                 <Button href={eventbridgeRoutes.buses} onFollow={follow}>
                   View event buses

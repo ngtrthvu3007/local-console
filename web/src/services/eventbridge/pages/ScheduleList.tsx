@@ -77,7 +77,7 @@ export function ScheduleList() {
           unknownGroup ? (
             <EmptyState
               title={`Schedule group ${group} not found`}
-              description='It may have been deleted, or the name is wrong.'
+              description="It may have been deleted, the name is wrong, or it's in another region."
               action={<Button onClick={() => changeGroup(ALL_GROUPS)}>View all groups</Button>}
             />
           ) : (
