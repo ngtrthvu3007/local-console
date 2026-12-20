@@ -10,7 +10,7 @@ export const NAME_PROPERTIES = {
 
 export type NamedResourceType = keyof typeof NAME_PROPERTIES;
 
-export interface TemplateResourceName {
+interface TemplateResourceName {
   logicalId: string;
   type: NamedResourceType;
   name: string;

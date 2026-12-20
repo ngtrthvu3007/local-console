@@ -77,7 +77,7 @@ Your assistant reads every tool's description before it answers, so each group c
 | `secretsmanager` |     5 | 1.3K tokens |
 | `terraform`      |     2 | 0.5K tokens |
 | `ec2`            |     7 | 1.1K tokens |
-| `eventbridge`    |    17 | 3.4K tokens |
+| `eventbridge`    |    17 | 3.6K tokens |
 | `apigateway`     |    17 | 4.4K tokens |
 | `cognito`        |    23 | 6.0K tokens |
 | `ecs`            |    14 | 3.1K tokens |
@@ -415,25 +415,25 @@ The tools return at once: read the instance again to see its new state. The firs
 
 <!-- #region eventbridge -->
 
-| Tool                                | Read only | What it does                                                                                                                                                                                    |
-| ----------------------------------- | :-------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `eventbridge_read_bus`              |    ✅     | List the event buses with their ARN.                                                                                                                                                            |
-| `eventbridge_read_rule`             |    ✅     | List the rules of a bus, or get one with its pattern or schedule expression and its targets.                                                                                                    |
-| `eventbridge_read_schedule`         |    ✅     | List schedules (all groups when none is given), get one, or list the schedule groups.                                                                                                           |
-| `eventbridge_test_pattern`          |    ✅     | Check whether an event pattern matches a sample event. Nothing is saved.                                                                                                                        |
-| `eventbridge_create_bus`            |           | Create an event bus.                                                                                                                                                                            |
-| `eventbridge_delete_bus`            |           | Delete buses together with their rules and targets. The `default` bus can't be deleted.                                                                                                         |
-| `eventbridge_put_event`             |           | Send one event to a bus, by name or ARN.                                                                                                                                                        |
-| `eventbridge_put_rule`              |           | Create a rule, or edit it: fields you leave out stay as they are. Send an event pattern or a schedule expression.                                                                               |
-| `eventbridge_set_rule_state`        |           | Enable or disable rules.                                                                                                                                                                        |
-| `eventbridge_delete_rule`           |           | Delete rules together with their targets.                                                                                                                                                       |
-| `eventbridge_add_target`            |           | Add a target to a rule, by name or ARN. An ECS target needs an existing cluster and task definition.                                                                                            |
-| `eventbridge_remove_target`         |           | Remove targets from a rule by id.                                                                                                                                                               |
-| `eventbridge_create_schedule_group` |           | Create a schedule group.                                                                                                                                                                        |
-| `eventbridge_delete_schedule_group` |           | Delete a group together with its schedules. The `default` group can't be deleted.                                                                                                               |
-| `eventbridge_put_schedule`          |           | Create a schedule, or edit it: fields you leave out stay as they are. Send a time, a rate or a cron expression. A one-time schedule deletes itself after it runs unless `deleteAfter` is false. |
-| `eventbridge_set_schedule_state`    |           | Enable or disable schedules.                                                                                                                                                                    |
-| `eventbridge_delete_schedule`       |           | Delete schedules.                                                                                                                                                                               |
+| Tool                                | Read only | What it does                                                                                                                                                                                                                               |
+| ----------------------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `eventbridge_read_bus`              |    ✅     | List the event buses with their ARN.                                                                                                                                                                                                       |
+| `eventbridge_read_rule`             |    ✅     | List the rules of a bus, or get one with its pattern or schedule expression and its targets, with their input, dead-letter queue and retry attempts.                                                                                       |
+| `eventbridge_read_schedule`         |    ✅     | List schedules (all groups when none is given), get one, or list the schedule groups.                                                                                                                                                      |
+| `eventbridge_test_pattern`          |    ✅     | Check whether an event pattern matches a sample event. Nothing is saved.                                                                                                                                                                   |
+| `eventbridge_create_bus`            |           | Create an event bus.                                                                                                                                                                                                                       |
+| `eventbridge_delete_bus`            |           | Delete buses together with their rules and targets. The `default` bus can't be deleted.                                                                                                                                                    |
+| `eventbridge_put_event`             |           | Send one event to a bus, by name or ARN.                                                                                                                                                                                                   |
+| `eventbridge_put_rule`              |           | Create a rule, or edit it: fields you leave out stay as they are. Send an event pattern or a schedule expression.                                                                                                                          |
+| `eventbridge_set_rule_state`        |           | Enable or disable rules.                                                                                                                                                                                                                   |
+| `eventbridge_delete_rule`           |           | Delete rules together with their targets.                                                                                                                                                                                                  |
+| `eventbridge_add_target`            |           | Add a target to a rule, by name or ARN, or change it: fields you leave out stay as they are. Set an input transformer, a dead-letter queue (standard SQS) and retry attempts. An ECS target needs an existing cluster and task definition. |
+| `eventbridge_remove_target`         |           | Remove targets from a rule by id.                                                                                                                                                                                                          |
+| `eventbridge_create_schedule_group` |           | Create a schedule group.                                                                                                                                                                                                                   |
+| `eventbridge_delete_schedule_group` |           | Delete a group together with its schedules. The `default` group can't be deleted.                                                                                                                                                          |
+| `eventbridge_put_schedule`          |           | Create a schedule, or edit it: fields you leave out stay as they are. Send a time, a rate or a cron expression. A one-time schedule deletes itself after it runs unless `deleteAfter` is false.                                            |
+| `eventbridge_set_schedule_state`    |           | Enable or disable schedules.                                                                                                                                                                                                               |
+| `eventbridge_delete_schedule`       |           | Delete schedules.                                                                                                                                                                                                                          |
 
 <!-- #endregion eventbridge -->
 
@@ -443,29 +443,29 @@ Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores
 
 <!-- #region apigateway -->
 
-| Tool                           | Read only | What it does                                                                                                                    |
-| ------------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------------- |
-| `apigateway_read_api`          |    ✅     | List APIs, get one, or list the resources with their methods, the routes, the authorizers or the stages with their invoke URLs. |
-| `apigateway_create_api`        |           | Create a REST, HTTP or WebSocket API.                                                                                           |
-| `apigateway_update_api`        |           | Change the name, description or route selection expression: fields you leave out stay as they are.                              |
-| `apigateway_delete_api`        |           | Delete an API with its resources, routes, authorizers and stages.                                                               |
-| `apigateway_create_resource`   |           | Create a resource of a REST API under a parent (the root by default).                                                           |
-| `apigateway_delete_resource`   |           | Delete a resource of a REST API that has no child resources.                                                                    |
-| `apigateway_put_method`        |           | Create a method of a REST API resource, or edit it: fields you leave out stay as they are.                                      |
-| `apigateway_delete_method`     |           | Delete a method of a REST API resource.                                                                                         |
-| `apigateway_create_route`      |           | Create a route of an HTTP or WebSocket API, with a Lambda or HTTP proxy integration.                                            |
-| `apigateway_update_route`      |           | Edit a route: fields you leave out stay as they are, the integration included.                                                  |
-| `apigateway_delete_route`      |           | Delete a route, and its integration when no other route uses it.                                                                |
-| `apigateway_create_authorizer` |           | Create a Lambda, Cognito user pool or JWT authorizer, as the API type allows.                                                   |
-| `apigateway_update_authorizer` |           | Edit an authorizer. The type can't change.                                                                                      |
-| `apigateway_delete_authorizer` |           | Delete an authorizer that no method or route uses.                                                                              |
-| `apigateway_create_stage`      |           | Create a stage and get its invoke URLs.                                                                                         |
-| `apigateway_delete_stage`      |           | Delete a stage.                                                                                                                 |
-| `apigateway_test_method`       |           | Call a method of a REST API through its first stage and get the response. It calls the real integration.                        |
+| Tool                           | Read only | What it does                                                                                                                                                                                                  |
+| ------------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apigateway_read_api`          |    ✅     | List APIs, get one, or list the resources with their methods, the routes, the authorizers or the stages with their invoke URLs.                                                                               |
+| `apigateway_create_api`        |           | Create a REST, HTTP or WebSocket API.                                                                                                                                                                         |
+| `apigateway_update_api`        |           | Change the name, description or route selection expression: fields you leave out stay as they are.                                                                                                            |
+| `apigateway_delete_api`        |           | Delete an API with its resources, routes, authorizers and stages.                                                                                                                                             |
+| `apigateway_create_resource`   |           | Create a resource of a REST API under a parent (the root by default).                                                                                                                                         |
+| `apigateway_delete_resource`   |           | Delete a resource of a REST API that has no child resources.                                                                                                                                                  |
+| `apigateway_put_method`        |           | Create a method of a REST API resource, or edit it: fields you leave out stay as they are.                                                                                                                    |
+| `apigateway_delete_method`     |           | Delete a method of a REST API resource.                                                                                                                                                                       |
+| `apigateway_create_route`      |           | Create a route of an HTTP or WebSocket API, with a Lambda or HTTP proxy integration.                                                                                                                          |
+| `apigateway_update_route`      |           | Edit a route: fields you leave out stay as they are, the integration included.                                                                                                                                |
+| `apigateway_delete_route`      |           | Delete a route, and its integration when no other route uses it.                                                                                                                                              |
+| `apigateway_create_authorizer` |           | Create a Lambda, Cognito user pool or JWT authorizer, as the API type allows.                                                                                                                                 |
+| `apigateway_update_authorizer` |           | Edit an authorizer. The type can't change.                                                                                                                                                                    |
+| `apigateway_delete_authorizer` |           | Delete an authorizer that no method or route uses.                                                                                                                                                            |
+| `apigateway_create_stage`      |           | Create a stage and get its invoke URLs.                                                                                                                                                                       |
+| `apigateway_delete_stage`      |           | Delete a stage.                                                                                                                                                                                               |
+| `apigateway_test_method`       |           | Call a method of a REST API through its first stage, or a route of an HTTP API (`route`: ID or key; `path` for the `$default` route) through `$default`, and get the response. It calls the real integration. |
 
 <!-- #endregion apigateway -->
 
-Floci doesn't check the Lambda invoke permission, so granting it only shows the API in Lambda › Triggers. Deployments have no effect: every stage serves the latest configuration. `apigateway_test_method` is for REST APIs only, and a method with `AWS_IAM` called unsigned answers 403. A JWT authorizer with a local Cognito issuer answers 401.
+Floci doesn't check the Lambda invoke permission, so granting it only shows the API in Lambda › Triggers. Deployments have no effect: every stage serves the latest configuration. `apigateway_test_method` works on REST and HTTP APIs, not WebSocket, and a method with `AWS_IAM` called unsigned answers 403. A JWT authorizer with a local Cognito issuer answers 401.
 
 ### Reset (`reset`)
 

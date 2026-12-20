@@ -1,6 +1,9 @@
+import type { Target } from "@aws-sdk/client-eventbridge";
 import { ARN_SEPARATOR, lastArnPart } from "#shared/utils/arn.ts";
+import { jsonError, jsonObjectError } from "#shared/utils/json.ts";
 import { clusterNameOf, taskDefinitionArn } from "#services/ecs/arns.ts";
 import { LAUNCH_TYPE } from "#services/ecs/constants.ts";
+import { TARGET_INPUT_LABELS } from "./constants.ts";
 import type { AddTargetInput } from "./operations/rules.ts";
 import type { addTargetSchema } from "./schemas.ts";
 import type { z } from "zod";
@@ -41,6 +44,9 @@ const KIND_BY_ARN_SERVICE: Record<string, TargetKind> = {
 
 export const targetKindOfArn = (arn: string): TargetKind =>
   KIND_BY_ARN_SERVICE[arn.split(ARN_SEPARATOR)[ARN_SERVICE_INDEX] ?? ""] ?? "other";
+
+export const addableKindOf = (arn: string) =>
+  ADDABLE_TARGET_KINDS.find((kind) => kind === targetKindOfArn(arn));
 
 // "arn:aws:lambda:r:0:function:fn:prod" → "prod"; undefined without a version / alias
 const FUNCTION_QUALIFIER_INDEX = 7;
@@ -95,6 +101,35 @@ export const ecsTargetOf = (
   securityGroups: values.securityGroups,
 });
 
+const JSON_PATH_PREFIX = "$";
+const TEMPLATE_PLACEHOLDER = /<[^<>\s]+>/g;
+const JSON_OBJECT_START = "{";
+const PLACEHOLDER_FILLER = "null";
+
+export function inputPathsError(text: string) {
+  const error = jsonObjectError(text);
+  if (error || !text.trim()) return error;
+  const paths: unknown[] = Object.values(JSON.parse(text));
+  const allPaths = paths.every(
+    (path) => typeof path === "string" && path.startsWith(JSON_PATH_PREFIX),
+  );
+  return allPaths ? undefined : "Each value must be a JSONPath, such as $.detail.id.";
+}
+
+/** A template that is a JSON object must stay JSON once each <placeholder> is filled; text templates are free-form. */
+export function inputTemplateError(template: string) {
+  if (!template.trim()) return "Enter an input template.";
+  if (!template.trimStart().startsWith(JSON_OBJECT_START)) return undefined;
+  return jsonError(template.replace(TEMPLATE_PLACEHOLDER, PLACEHOLDER_FILLER));
+}
+
+export const targetInputLabel = (target: Target) => {
+  if (target.InputTransformer) return TARGET_INPUT_LABELS.transformer;
+  if (target.Input !== undefined) return TARGET_INPUT_LABELS.constant;
+  if (target.InputPath !== undefined) return TARGET_INPUT_LABELS.path;
+  return TARGET_INPUT_LABELS.matched;
+};
+
 export const toAddTargetInput = (
   values: z.output<ReturnType<typeof addTargetSchema>>,
   { fifoArns, region }: { fifoArns: ReadonlySet<string>; region: string },
@@ -103,4 +138,13 @@ export const toAddTargetInput = (
   id: targetId(values.kind, values.arn, values.kind === "ecs" ? values.taskFamily : undefined),
   messageGroupId: fifoArns.has(values.arn) ? values.groupId : undefined,
   ecs: values.kind === "ecs" ? ecsTargetOf(values, region) : undefined,
+  inputTransformer:
+    values.inputMode === "transformer"
+      ? {
+          InputPathsMap: values.inputPaths.trim() ? JSON.parse(values.inputPaths) : undefined,
+          InputTemplate: values.inputTemplate,
+        }
+      : undefined,
+  deadLetterArn: values.deadLetterArn || undefined,
+  retryAttempts: values.retryAttempts,
 });

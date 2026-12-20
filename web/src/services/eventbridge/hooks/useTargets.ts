@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { Target } from "@aws-sdk/client-eventbridge";
 import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import {
   ADDABLE_TARGET_KINDS,
@@ -31,11 +32,12 @@ export function useTargets(bus: string, rule: string) {
   });
 }
 
-export function useAddTarget(bus: string, rule: string) {
+export function useSaveTarget(bus: string, rule: string) {
   const eventbridge = useEventBridgeService();
 
   return useInvalidatingMutation(
-    (input: AddTargetInput) => eventbridge.addTarget(bus, rule, input),
+    ({ input, existing }: { input: AddTargetInput; existing?: Target }) =>
+      eventbridge.addTarget(bus, rule, input, existing),
     EVENTBRIDGE_QUERY_KEY,
   );
 }

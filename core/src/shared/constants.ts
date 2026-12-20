@@ -8,6 +8,7 @@ export const FLOCI_ACCOUNT_ID = "000000000000";
 // Public DNS resolving every subdomain to 127.0.0.1; Node / Python on Windows can't resolve *.localhost
 export const FLOCI_HOSTNAME = "localhost.floci.io";
 export const FLOCI_SERVICE_RUNNING = "running";
+export const JSON_CONTENT_TYPE = "application/json";
 // The UI's "Floci isn't running" page and MCP errors show the same command
 export const FLOCI_START_COMMAND = "docker compose up -d floci";
 

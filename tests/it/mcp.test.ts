@@ -3455,6 +3455,7 @@ describe("EC2 lifecycle", () => {
 describe("EventBridge", () => {
   const bus = uniqueName("mcp-eb");
   const queue = uniqueName("mcp-eb");
+  const deadLetterQueue = uniqueName("mcp-eb-dlq");
   const cluster = uniqueName("mcp-eb");
   const family = uniqueName("mcp-eb");
   const defaultRule = uniqueName("mcp-eb");
@@ -3486,7 +3487,7 @@ describe("EventBridge", () => {
     await call("eventbridge_delete_bus", { buses: [bus] }, EVENTBRIDGE_QUERY);
     await call("eventbridge_delete_schedule_group", { group }, EVENTBRIDGE_QUERY);
     await call("eventbridge_delete_schedule_group", { group: doomedGroup }, EVENTBRIDGE_QUERY);
-    await call("sqs_delete_queue", { queues: [queue] }, EVENTBRIDGE_QUERY);
+    await call("sqs_delete_queue", { queues: [queue, deadLetterQueue] }, EVENTBRIDGE_QUERY);
     await ecs.send(new DeleteClusterCommand({ cluster })).catch(() => undefined);
     if (taskArn)
       await ecs
@@ -3558,6 +3559,53 @@ describe("EventBridge", () => {
     await send(skipped);
     await new Promise((resolve) => setTimeout(resolve, NO_DELIVERY_WAIT_MS));
     expect(await peeked(skipped)).toBe(false);
+  });
+
+  it("adds a transformer and a dead-letter queue to the same target, keeping what isn't sent", async () => {
+    await eb("sqs_create_queue", { queue: deadLetterQueue });
+    await eb("eventbridge_set_rule_state", { bus, rules: [rule], enabled: true });
+    const template = '{"marker": <marker>}';
+    await eb("eventbridge_add_target", {
+      bus,
+      rule,
+      kind: "sqs",
+      target: queue,
+      inputPathsMap: { marker: "$.detail.marker" },
+      inputTemplate: template,
+      deadLetterQueue,
+      retryAttempts: 0,
+    });
+    await eb("eventbridge_add_target", { bus, rule, kind: "sqs", target: queue });
+    const [target] = (await readRule(rule)).targets;
+    expect(target).toMatchObject({
+      inputPathsMap: { marker: "$.detail.marker" },
+      inputTemplate: template,
+      retryAttempts: 0,
+    });
+    expect(target.deadLetterQueue).toContain(deadLetterQueue);
+
+    const marker = uniqueName("evt");
+    await eb("eventbridge_put_event", {
+      bus,
+      source: "app.orders",
+      detailType: "OrderCreated",
+      detail: { marker },
+    });
+    await expect
+      .poll(() => peeked(`{"marker": "${marker}"}`), { timeout: POLL_TIMEOUT_MS })
+      .toBe(true);
+
+    await eb("eventbridge_add_target", {
+      bus,
+      rule,
+      kind: "sqs",
+      target: queue,
+      inputTemplate: "",
+      deadLetterQueue: "",
+    });
+    const [cleared] = (await readRule(rule)).targets;
+    expect(cleared.inputTemplate).toBeUndefined();
+    expect(cleared.deadLetterQueue).toBeUndefined();
   });
 
   it("refuses an event for a missing bus and a rule that targets its own bus", async () => {
@@ -4315,6 +4363,45 @@ describe("API Gateway", () => {
     expect(
       await http.send(new GetHttpIntegrationCommand({ ApiId: api, IntegrationId })),
     ).toMatchObject({ IntegrationUri: "http://example.com/b", IntegrationMethod: "GET" });
+  });
+
+  it("tests an HTTP API route by key and by ID through $default", async () => {
+    const created = await apigw("apigateway_create_api", { type: "HTTP", name: httpName });
+    const api = created.api as string;
+    apiIds.push(api);
+    const route = await apigw("apigateway_create_route", {
+      api,
+      method: "GET",
+      path: "/items/{id}",
+      function: functionName,
+    });
+
+    for (const ref of ["GET /items/{id}", route.route as string]) {
+      const test = await apigw("apigateway_test_method", {
+        api,
+        route: ref,
+        pathParams: { id: "1" },
+      });
+      expect(test).toMatchObject({ status: 200, body: LAMBDA_REPLY, stage: "$default" });
+      expect(test.logsUrl).toContain(functionName);
+    }
+
+    const noRoute = await failing("apigateway_test_method", { api });
+    expect(noRoute.isError).toBe(true);
+    expect(noRoute.content[0].text).toContain(
+      "Send route (route ID or key, like GET /orders/{id}) for an HTTP API.",
+    );
+
+    const ws = await apigw("apigateway_create_api", {
+      type: "WebSocket",
+      name: uniqueName("mcp-apigw"),
+    });
+    apiIds.push(ws.api as string);
+    const onWebSocket = await failing("apigateway_test_method", { api: ws.api, route: "$default" });
+    expect(onWebSocket.isError).toBe(true);
+    expect(onWebSocket.content[0].text).toContain(
+      "apigateway_test_method works on REST and HTTP APIs, not WebSocket APIs.",
+    );
   });
 
   it("HTTP routes: create, edit only the authorization, refuse a TOKEN authorizer, delete", async () => {

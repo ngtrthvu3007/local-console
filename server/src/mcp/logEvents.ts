@@ -29,7 +29,7 @@ export const eventRow = ({
   };
 };
 
-export const eventRows = (events: FilteredLogEvent[], errorsOnly: boolean) =>
+const eventRows = (events: FilteredLogEvent[], errorsOnly: boolean) =>
   (errorsOnly ? events.filter((event) => isErrorLine(event.message)) : events).map(eventRow);
 
 const QUOTED_TERM = /"[^"]*"/g;
@@ -38,11 +38,11 @@ const NON_WORD = /\W/;
 const STRUCTURED_PATTERN = /^\s*[{[]/;
 const WHITESPACE = /\s+/;
 
-export const UNQUOTED_TERM_WARNING =
+const UNQUOTED_TERM_WARNING =
   'Unquoted terms with - or spaces don\'t match as written: use "agt-boom".';
 
 /** A term like agt-boom is split by CloudWatch Logs, so it matches nothing as written. */
-export const filterWarning = (filterPattern: string) =>
+const filterWarning = (filterPattern: string) =>
   !STRUCTURED_PATTERN.test(filterPattern) &&
   filterPattern
     .replace(QUOTED_TERM, " ")

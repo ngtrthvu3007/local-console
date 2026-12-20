@@ -3,11 +3,9 @@ import Spinner from "@cloudscape-design/components/spinner";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { errorMessage } from "@localconsole/core/shared";
-import { HTML_PREVIEW_HEIGHT } from "../constants.ts";
+import { PREVIEW_FRAME_STYLE } from "@shared/constants.ts";
 import { useTemplate } from "../hooks/useTemplates.ts";
 import { HtmlPreview } from "./HtmlPreview.tsx";
-
-const previewFrameStyle = { maxHeight: HTML_PREVIEW_HEIGHT, overflow: "auto" } as const;
 
 export function TemplatePanel({ name }: { name: string }) {
   const template = useTemplate(name);
@@ -29,7 +27,7 @@ export function TemplatePanel({ name }: { name: string }) {
       id: "text",
       label: "Text",
       content: (
-        <div style={previewFrameStyle}>
+        <div style={PREVIEW_FRAME_STYLE}>
           <CodeSnippet code={text} wrap />
         </div>
       ),

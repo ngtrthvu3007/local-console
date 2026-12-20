@@ -17,6 +17,7 @@ const { tool, namesWith, messagesOf, run } = toolKit(EVENTBRIDGE_TOOLS);
 const REGION = "us-east-1";
 const BUS_ARN = "arn:aws:events:us-east-1:000000000000:event-bus/orders";
 const QUEUE_ARN = "arn:aws:sqs:us-east-1:000000000000:audit.fifo";
+const STANDARD_QUEUE_ARN = "arn:aws:sqs:us-east-1:000000000000:dlq";
 const TASK_ARN = "arn:aws:ecs:us-east-1:000000000000:task-definition/worker:3";
 const AUDIT_RULE = {
   name: "audit",
@@ -82,7 +83,13 @@ const fakeEventBridge = (overrides: object = {}) => ({
         },
       },
     },
-    { Id: "bare", Arn: "arn:aws:lambda:us-east-1:000000000000:function:fn" },
+    {
+      Id: "bare",
+      Arn: "arn:aws:lambda:us-east-1:000000000000:function:fn",
+      InputTransformer: { InputPathsMap: { id: "$.id" }, InputTemplate: '{"order": <id>}' },
+      DeadLetterConfig: { Arn: STANDARD_QUEUE_ARN },
+      RetryPolicy: { MaximumRetryAttempts: 0 },
+    },
   ],
   listSchedules: async (group?: string) => {
     record("listSchedules", group);
@@ -228,7 +235,15 @@ describe("EventBridge tools", () => {
           input: "plain text",
           ecs: { taskDefinition: "worker:3", subnets: ["subnet-1"], securityGroups: ["sg-1"] },
         },
-        { id: "bare", kind: "lambda", arn: "arn:aws:lambda:us-east-1:000000000000:function:fn" },
+        {
+          id: "bare",
+          kind: "lambda",
+          arn: "arn:aws:lambda:us-east-1:000000000000:function:fn",
+          inputPathsMap: { id: "$.id" },
+          inputTemplate: '{"order": <id>}',
+          deadLetterQueue: STANDARD_QUEUE_ARN,
+          retryAttempts: 0,
+        },
       ],
       consoleUrl: "/eventbridge/rules/orders/audit",
     });
@@ -638,6 +653,7 @@ describe("EventBridge write tools", () => {
   });
 
   describe("add_target", () => {
+    const addedArgs = (name: string) => z.array(z.array(z.unknown())).parse(sent(name));
     const add = (name: string, overrides: object = {}) =>
       services({
         addTarget: async (...args: unknown[]) => {
@@ -665,7 +681,11 @@ describe("EventBridge write tools", () => {
             id: "sqs-q",
             messageGroupId: undefined,
             ecs: undefined,
+            inputTransformer: undefined,
+            deadLetterArn: undefined,
+            retryAttempts: 185,
           },
+          undefined,
         ],
       ]);
       expect(result.structuredContent).toMatchObject({
@@ -686,7 +706,7 @@ describe("EventBridge write tools", () => {
         { rule: "a", kind: "sqs", target: QUEUE_ARN, messageGroupId: "g1" },
         add("fifo"),
       );
-      expect(sent("fifo")[0]).toMatchObject([
+      expect(addedArgs("fifo")[0].slice(0, 3)).toMatchObject([
         "default",
         "a",
         { arn: QUEUE_ARN, messageGroupId: "g1" },
@@ -752,7 +772,7 @@ describe("EventBridge write tools", () => {
         add("bus"),
       );
 
-      expect(sent("bus")[0]).toMatchObject([
+      expect(addedArgs("bus")[0].slice(0, 3)).toMatchObject([
         "default",
         "a",
         { arn: BUS_ARN, id: "eventbus-orders" },
@@ -773,7 +793,7 @@ describe("EventBridge write tools", () => {
         add("ecs"),
       );
 
-      expect(sent("ecs")[0]).toMatchObject([
+      expect(addedArgs("ecs")[0].slice(0, 3)).toMatchObject([
         "default",
         "a",
         {
@@ -802,11 +822,89 @@ describe("EventBridge write tools", () => {
         add("own"),
       );
 
-      expect(sent("own")[0]).toMatchObject([
+      expect(addedArgs("own")[0].slice(0, 3)).toMatchObject([
         "default",
         "a",
         { ecs: { subnets: ["subnet-own"], securityGroups: [] } },
       ]);
+    });
+
+    const LAMBDA = { rule: "a", kind: "lambda", target: "fn" };
+
+    it("sends a transformer, a dead-letter queue by name and retry attempts", async () => {
+      reset("delivery");
+      await run(
+        "eventbridge_add_target",
+        {
+          ...LAMBDA,
+          inputPathsMap: { id: "$.id" },
+          inputTemplate: '{"order": <id>}',
+          deadLetterQueue: "dlq",
+          retryAttempts: 0,
+        },
+        add("delivery"),
+      );
+
+      expect(addedArgs("delivery")[0][2]).toMatchObject({
+        inputTransformer: { InputPathsMap: { id: "$.id" }, InputTemplate: '{"order": <id>}' },
+        deadLetterArn: STANDARD_QUEUE_ARN,
+        retryAttempts: 0,
+      });
+    });
+
+    it("keeps what isn't sent when the same resource is added again, and clears it with empty text", async () => {
+      const current = {
+        Id: "lambda-fn",
+        Arn: "arn:aws:lambda:us-east-1:000000000000:function:fn",
+        InputTransformer: { InputPathsMap: { id: "$.id" }, InputTemplate: "<id>" },
+        DeadLetterConfig: { Arn: STANDARD_QUEUE_ARN },
+        RetryPolicy: { MaximumRetryAttempts: 2 },
+      };
+      const again = add("again", { listTargets: async () => [current] });
+      reset("again");
+      await run("eventbridge_add_target", LAMBDA, again);
+      await run(
+        "eventbridge_add_target",
+        { ...LAMBDA, inputTemplate: "", deadLetterQueue: "" },
+        again,
+      );
+
+      const [kept, cleared] = addedArgs("again");
+      expect(kept.slice(2)).toEqual([
+        expect.objectContaining({
+          id: "lambda-fn",
+          inputTransformer: { InputPathsMap: { id: "$.id" }, InputTemplate: "<id>" },
+          deadLetterArn: STANDARD_QUEUE_ARN,
+          retryAttempts: 2,
+        }),
+        current,
+      ]);
+      expect(cleared[2]).toMatchObject({
+        inputTransformer: undefined,
+        deadLetterArn: undefined,
+        retryAttempts: 2,
+      });
+    });
+
+    it("refuses paths without a template and a FIFO dead-letter queue", async () => {
+      reset("refusedDelivery");
+      await failsWith(
+        run(
+          "eventbridge_add_target",
+          { ...LAMBDA, inputPathsMap: { id: "$.id" } },
+          add("refusedDelivery"),
+        ),
+        "Send inputTemplate with inputPathsMap.",
+      );
+      await failsWith(
+        run(
+          "eventbridge_add_target",
+          { ...LAMBDA, deadLetterQueue: QUEUE_ARN },
+          add("refusedDelivery"),
+        ),
+        "deadLetterQueue: A dead-letter queue must be a standard queue, not FIFO.",
+      );
+      expect(sent("refusedDelivery")).toEqual([]);
     });
   });
 

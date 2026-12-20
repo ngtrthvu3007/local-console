@@ -1,6 +1,6 @@
 import { REGIONS } from "@server/constants.ts";
 
-export const REGION_PROBE_LIST = [
+const REGION_PROBE_LIST = [
   "us-east-1",
   "us-east-2",
   "us-west-1",
@@ -11,7 +11,7 @@ export const REGION_PROBE_LIST = [
   "ap-northeast-1",
 ];
 
-export interface RegionCount {
+interface RegionCount {
   region: string;
   count: number;
 }

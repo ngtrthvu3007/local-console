@@ -34,6 +34,7 @@ Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP back
 - HTTP routes: method and path, or the `$default` route; Lambda function or HTTP URL integration.
 - WebSocket routes: `$connect`, `$disconnect`, `$default` or your own route keys, with a Lambda function integration.
 - WebSocket routes can send the function's response back to the client.
+- **Test** an HTTP route: choose its route key to open the test panel, with the same fields as a REST method. Pick a method for an `ANY` route; the `$default` route also takes a path. Requests go to the `$default` stage. The route's authorizer runs: add the `Authorization` header it expects.
 - Choosing a Lambda function can grant API Gateway permission to invoke it, so the API shows on the function's **Triggers** tab.
 
 ### Authorizers

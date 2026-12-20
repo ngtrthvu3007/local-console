@@ -15,7 +15,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 
 - List event buses with their ARN; find by name. A bus name opens its rules.
 - **Create event bus** and delete buses (the `default` bus can't be deleted). The delete dialog shows how many rules each bus has and warns when schedules or other resources still point at it.
-- **Send events**: pick a bus, enter a source, detail type and JSON detail; the dialog stays open so you can send again.
+- **Send events**: pick a bus, enter a source, detail type and JSON detail; the dialog stays open so you can send again, and shows the event ID with a copy button.
 
 ### Rules
 
@@ -27,7 +27,9 @@ Send events through buses, route them with rules, and run targets on a schedule 
 
 ### Rule page
 
-- **Targets** tab: **Add target** (Lambda function, SQS queue, SNS topic, event bus, Step Functions state machine or ECS task) and **Remove** targets. Targets link to their resource page.
+- **Targets** tab: **Add target** (Lambda function, SQS queue, SNS topic, event bus, Step Functions state machine or ECS task), **Edit** and **Remove** targets. Targets link to their resource page; the table shows each target's input and dead-letter queue.
+- **Input**: send the matched event, or an **Input transformer** that picks values from the event (input paths) and fills them into a template.
+- **Dead-letter queue** (a standard SQS queue) and **Retry attempts** (0 to 185): events a target still can't take after the retries go to the queue.
 - FIFO queue targets ask for a message group ID; ECS task targets ask for a task definition, revision, subnets and security groups.
 - **Details** tab: type, state, event bus, description, ARN, schedule expression or event pattern.
 - **Connect** card with Node.js and Python code that sends a sample event (source `my.app`, detail type `OrderCreated`) to the rule's bus. Change it to match your pattern.
@@ -87,3 +89,4 @@ See the [MCP guide](../guide/mcp).
 - A one-time schedule whose time has already passed runs right away in Floci, while AWS rejects it.
 - Floci ignores the flexible time window and fires at the scheduled time.
 - An ECS target with a bad network configuration reports success, but the task doesn't start. That's why the target forms always ask for subnets.
+- Floci doesn't check that EventBridge may send to the dead-letter queue: it delivers there without a queue policy, while AWS needs one.

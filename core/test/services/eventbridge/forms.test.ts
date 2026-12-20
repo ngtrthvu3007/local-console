@@ -6,6 +6,7 @@ import {
   addTargetSchema,
   ruleFormValues,
   sendEventsSchema,
+  targetFormOf,
   toAddTargetInput,
   type Rule,
 } from "#services/eventbridge/index.ts";
@@ -90,6 +91,80 @@ describe("add target", () => {
       taskDefinitionArn: "arn:aws:ecs:us-east-1:000000000000:task-definition/web:2",
       subnets: ["subnet-1"],
     });
+  });
+});
+
+describe("input transformer and dead-letter queue", () => {
+  const options = { fifoArns: new Set([QUEUE]), region: REGION };
+  const transformer = {
+    ...ADD_TARGET_DEFAULTS,
+    kind: "sqs" as const,
+    arn: PLAIN_QUEUE,
+    inputMode: "transformer" as const,
+    inputPaths: '{"id":"$.detail.orderId"}',
+    inputTemplate: '{"order": <id>, "note": "id <id>"}',
+  };
+  const errorsOf = (values: object) =>
+    addTargetSchema(new Set([QUEUE]))
+      .safeParse(values)
+      .error?.issues.map((issue) => issue.path.join("."));
+
+  it("maps the transformer, DLQ and retries to the target, and back to the form", () => {
+    const values = addTargetSchema(new Set([QUEUE])).parse({
+      ...transformer,
+      deadLetterArn: "arn:aws:sqs:us-east-1:0:dlq",
+      retryAttempts: "0",
+    });
+    const input = toAddTargetInput(values, options);
+    expect(input).toMatchObject({
+      inputTransformer: {
+        InputPathsMap: { id: "$.detail.orderId" },
+        InputTemplate: transformer.inputTemplate,
+      },
+      deadLetterArn: "arn:aws:sqs:us-east-1:0:dlq",
+      retryAttempts: 0,
+    });
+
+    const form = targetFormOf(
+      {
+        Id: input.id,
+        Arn: input.arn,
+        InputTransformer: input.inputTransformer,
+        DeadLetterConfig: { Arn: input.deadLetterArn },
+        RetryPolicy: { MaximumRetryAttempts: 0 },
+      },
+      "sqs",
+    );
+    expect(form).toMatchObject({
+      inputMode: "transformer",
+      inputTemplate: transformer.inputTemplate,
+      deadLetterArn: "arn:aws:sqs:us-east-1:0:dlq",
+      retryAttempts: "0",
+    });
+    expect(JSON.parse(form.inputPaths)).toEqual({ id: "$.detail.orderId" });
+  });
+
+  it("sends the matched event and AWS's retry default when nothing is set", () => {
+    const values = addTargetSchema(new Set()).parse({ ...ADD_TARGET_DEFAULTS, arn: PLAIN_QUEUE });
+    expect(toAddTargetInput(values, options)).toMatchObject({
+      inputTransformer: undefined,
+      deadLetterArn: undefined,
+      retryAttempts: 185,
+    });
+  });
+
+  it("blocks a template that isn't JSON once filled, bad paths, a FIFO DLQ and too many retries", () => {
+    expect(errorsOf({ ...transformer, inputTemplate: '{"order": <id>' })).toEqual([
+      "inputTemplate",
+    ]);
+    expect(errorsOf({ ...transformer, inputTemplate: "" })).toEqual(["inputTemplate"]);
+    expect(errorsOf({ ...transformer, inputTemplate: "Order <id> created" })).toBeUndefined();
+    expect(errorsOf({ ...transformer, inputPaths: '{"id":"detail.orderId"}' })).toEqual([
+      "inputPaths",
+    ]);
+    expect(errorsOf({ ...transformer, inputPaths: "[]" })).toEqual(["inputPaths"]);
+    expect(errorsOf({ ...transformer, deadLetterArn: QUEUE })).toEqual(["deadLetterArn"]);
+    expect(errorsOf({ ...transformer, retryAttempts: "186" })).toEqual(["retryAttempts"]);
   });
 });
 

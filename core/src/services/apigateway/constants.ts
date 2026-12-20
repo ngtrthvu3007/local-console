@@ -54,8 +54,7 @@ export const INTEGRATION_LABELS = {
 // fetch rejects a body on GET / HEAD
 export const BODYLESS_METHODS = ["GET", "HEAD"];
 export const NO_STAGE_HINT = "Create a stage to test this method.";
-export const AUTHORIZER_TEST_NOTE =
-  "The method's authorizer runs: add the Authorization header it expects.";
+export const AUTHORIZER_TEST_NOTE = "The authorizer runs: add the Authorization header it expects.";
 export const LAMBDA_LOGS_LABEL = "Lambda logs: ";
 export const MONITOR_SUFFIX = " › Monitor";
 export const EMPTY_BODY_TEXT = "No body.";
@@ -168,5 +167,6 @@ export const ACCESS_TOKEN_NOTE: FlociNote = {
 };
 // Route key HTTP: "<METHOD> <path>"
 export const ROUTE_KEY_SEPARATOR = " ";
+export const CONTENT_TYPE_HEADER = "Content-Type";
 export const MISSING_AUTHORIZER = "This authorizer no longer exists. Choose another one.";
 export const ALL_METHODS_REASON = "This resource already has every method.";

@@ -23,6 +23,7 @@ import {
   PATTERN_LIMITS,
   patternError,
   RATE_UNITS,
+  RETRY_ATTEMPTS,
   type Rule,
   RULE_STATES,
   ruleFormValues,
@@ -37,6 +38,8 @@ import {
   scheduleSchema,
   SEND_EVENT_DEFAULTS,
   sendEventsSchema,
+  targetFormOf,
+  targetId,
   targetKindOfArn,
   toAddTargetInput,
   toSaveScheduleInput,
@@ -70,7 +73,13 @@ import type { Services } from "../services.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, UPDATES, type ToolGroup } from "../tool.ts";
 import { agentText } from "../wording.ts";
 
-const TARGET_INPUT = { arn: "target", targetArn: "target", groupId: "messageGroupId" };
+const TARGET_INPUT = {
+  arn: "target",
+  targetArn: "target",
+  groupId: "messageGroupId",
+  inputPaths: "inputPathsMap",
+  deadLetterArn: "deadLetterQueue",
+};
 
 const GROUPS_METHOD = "groups";
 const PATTERN_OR_EXPRESSION_ONCE = "Send eventPattern or scheduleExpression, not both.";
@@ -100,6 +109,9 @@ const ruleView = (row: Rule & { targets?: number }) =>
 interface TargetLike {
   Arn?: string;
   Input?: string;
+  InputTransformer?: { InputPathsMap?: Record<string, string>; InputTemplate?: string };
+  DeadLetterConfig?: { Arn?: string };
+  RetryPolicy?: { MaximumRetryAttempts?: number };
   SqsParameters?: { MessageGroupId?: string };
   EcsParameters?: EcsParametersLike;
 }
@@ -112,6 +124,10 @@ const targetBody = (target: TargetLike) => {
     kind: targetKindOfArn(target.Arn ?? ""),
     arn: target.Arn,
     input: jsonOrText(target.Input),
+    inputPathsMap: target.InputTransformer?.InputPathsMap,
+    inputTemplate: target.InputTransformer?.InputTemplate,
+    deadLetterQueue: target.DeadLetterConfig?.Arn,
+    retryAttempts: target.RetryPolicy?.MaximumRetryAttempts,
     messageGroupId: target.SqsParameters?.MessageGroupId,
     ecs:
       ecs &&
@@ -460,10 +476,12 @@ async function checkTaskDefinition(
     throw new Error(`Task definition ${taskFamily}:${taskRevision} not found.`);
 }
 
+const PATHS_NEED_TEMPLATE = "Send inputTemplate with inputPathsMap.";
+
 const addTarget = defineTool({
   name: "eventbridge_add_target",
   description:
-    "Adds a target to a rule; adding the same resource again replaces the target this tool made for it. A rule can't target its own bus. An ECS target needs taskFamily and taskRevision; without subnets and securityGroups it uses the default ones.",
+    "Adds a target to a rule; adding the same resource again replaces the target this tool made for it, and fields not sent keep their value. A rule can't target its own bus. An ECS target needs taskFamily and taskRevision; without subnets and securityGroups it uses the default ones. inputTemplate (with inputPathsMap) sends a transformed event instead of the matched one. deadLetterQueue gets events that still fail after retryAttempts retries.",
   inputSchema: z
     .strictObject({
       bus,
@@ -479,19 +497,65 @@ const addTarget = defineTool({
         .describe("ECS task definition revision, for example 3."),
       subnets: z.array(z.string()).default([]),
       securityGroups: z.array(z.string()).default([]),
+      inputPathsMap: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe('Names and JSONPaths into the event, for example {"id":"$.detail.orderId"}.'),
+      inputTemplate: z
+        .string()
+        .optional()
+        .describe(
+          'What the target gets, with <name> for each value of inputPathsMap, for example {"order": <id>}. "" sends the matched event again.',
+        ),
+      deadLetterQueue: z
+        .string()
+        .optional()
+        .describe('Name or ARN of a standard SQS queue. "" removes it.'),
+      retryAttempts: numericText()
+        .optional()
+        .describe(`${RETRY_ATTEMPTS.min} to ${RETRY_ATTEMPTS.max}; default ${RETRY_ATTEMPTS.max}.`),
     })
     .superRefine(onlyWith("kind", FIELDS_OF_KIND)),
   annotations: CREATES,
   handler: async (input, { services, consoleUrl }) => {
     const { eventbridge, ec2, region } = services;
-    const { bus: busValue, rule, kind, target, messageGroupId, ...rest } = input;
+    const {
+      bus: busValue,
+      rule,
+      kind,
+      target,
+      messageGroupId,
+      inputPathsMap,
+      inputTemplate,
+      deadLetterQueue,
+      retryAttempts,
+      ...rest
+    } = input;
     const arn = await toArn(services, kind, target);
     const fifoArns = await fifoArnsOf(services);
     if (messageGroupId && !fifoArns.has(arn)) throw new Error(GROUP_ID_FIFO_ONLY);
+    const targets = await eventbridge.listTargets(busValue, rule);
+    const id = freeTargetId(
+      { id: targetId(kind, arn, kind === "ecs" ? rest.taskFamily : undefined), arn },
+      targets,
+    );
+    const current = targets.find((existing) => existing.Id === id);
     const values = parseForm(
       addTargetSchema(fifoArns),
       {
         ...ADD_TARGET_DEFAULTS,
+        ...(current && targetFormOf(current, kind)),
+        ...sentFields({
+          inputMode:
+            inputTemplate === undefined ? undefined : inputTemplate ? "transformer" : "matched",
+          inputTemplate,
+          inputPaths: inputPathsMap && JSON.stringify(inputPathsMap),
+          deadLetterArn:
+            deadLetterQueue === undefined
+              ? undefined
+              : deadLetterQueue && (await toArn(services, "sqs", deadLetterQueue)),
+          retryAttempts,
+        }),
         ...sentFields({ taskFamily: rest.taskFamily, taskRevision: rest.taskRevision }),
         ...(kind === "ecs"
           ? withDefaultNetwork(
@@ -505,18 +569,17 @@ const addTarget = defineTool({
       },
       TARGET_INPUT,
     );
+    if (inputPathsMap && values.inputMode !== "transformer") throw new Error(PATHS_NEED_TEMPLATE);
     if (kind === "ecs") await checkTaskDefinition(services, values);
-    const targets = await eventbridge.listTargets(busValue, rule);
-    const planned = toAddTargetInput(values, { fifoArns, region });
-    const added = { ...planned, id: freeTargetId(planned, targets) };
+    const added = { ...toAddTargetInput(values, { fifoArns, region }), id };
     const twin = targets.find(
-      (current) => kind !== "ecs" && current.Arn === arn && current.Id !== added.id,
+      (other) => kind !== "ecs" && other.Arn === arn && other.Id !== added.id,
     );
     if (twin)
       throw new Error(
         `Rule ${rule} already sends to this target, as ${twin.Id}. A second one would deliver every event twice: remove it first with eventbridge_remove_target.`,
       );
-    await eventbridge.addTarget(busValue, rule, added);
+    await eventbridge.addTarget(busValue, rule, added, current);
 
     return ok({ id: added.id }, consoleUrl(eventbridgeRoutes.rule(busValue, rule)));
   },

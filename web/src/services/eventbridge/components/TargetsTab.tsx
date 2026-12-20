@@ -5,13 +5,19 @@ import { ActionBar, refreshAction, type BarAction } from "@shared/components/Act
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { pluralize, lastArnPart } from "@localconsole/core/shared";
+import { NOT_AVAILABLE, pluralize, lastArnPart } from "@localconsole/core/shared";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { useRemoveTargets, useTargets } from "../hooks/useTargets.ts";
-import { TARGET_KINDS, targetKindOfArn } from "@localconsole/core/eventbridge";
-import { AddTargetModal } from "./AddTargetModal.tsx";
+import {
+  addableKindOf,
+  TARGET_KINDS,
+  targetInputLabel,
+  targetKindOfArn,
+} from "@localconsole/core/eventbridge";
+import { TargetModal, type EditedTarget } from "./TargetModal.tsx";
 import { TargetResource } from "./TargetResource.tsx";
 
 const ID_FIELD = "Id";
@@ -34,6 +40,17 @@ const columns: TableProps.ColumnDefinition<Target>[] = [
       />
     ),
   },
+  { id: "input", header: "Input", cell: targetInputLabel },
+  {
+    id: "deadLetterQueue",
+    header: "Dead-letter queue",
+    cell: (target) =>
+      target.DeadLetterConfig?.Arn ? (
+        <QueueLink name={lastArnPart(target.DeadLetterConfig.Arn)} />
+      ) : (
+        NOT_AVAILABLE
+      ),
+  },
 ];
 
 export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
@@ -41,7 +58,10 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
   const targets = useTargets(bus, rule);
   const removeTargets = useRemoveTargets(bus, rule);
   const [selected, setSelected] = useState<Target[]>([]);
-  const [modal, setModal] = useState<"add" | "remove" | null>(null);
+  const [modal, setModal] = useState<"add" | "edit" | "remove" | null>(null);
+  const one = selected.length === 1 ? selected[0] : undefined;
+  const editKind = one && addableKindOf(one.Arn ?? "");
+  const edited: EditedTarget | undefined = one && editKind && { target: one, kind: editKind };
 
   const remove = () =>
     removeTargets.mutate(
@@ -58,6 +78,16 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
 
   const barActions: BarAction[] = [
     refreshAction(targets),
+    {
+      id: "edit",
+      text: "Edit",
+      disabled: !edited,
+      disabledReason:
+        one && !editKind
+          ? `The console can't edit ${TARGET_KINDS[targetKindOfArn(one.Arn ?? "")]} targets.`
+          : undefined,
+      onClick: () => setModal("edit"),
+    },
     { id: "remove", text: "Remove", disabled: !selected.length, onClick: () => setModal("remove") },
     { id: "add", text: "Add target", primary: true, onClick: () => setModal("add") },
   ];
@@ -89,7 +119,18 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
           </Header>
         }
       />
-      {modal === "add" && <AddTargetModal bus={bus} rule={rule} onDismiss={() => setModal(null)} />}
+      {modal === "add" && <TargetModal bus={bus} rule={rule} onDismiss={() => setModal(null)} />}
+      {modal === "edit" && edited && (
+        <TargetModal
+          bus={bus}
+          rule={rule}
+          edited={edited}
+          onDismiss={() => {
+            setModal(null);
+            setSelected([]);
+          }}
+        />
+      )}
       <ConfirmModal
         visible={modal === "remove"}
         header={`Remove ${pluralize(selected.length, "target")}?`}
