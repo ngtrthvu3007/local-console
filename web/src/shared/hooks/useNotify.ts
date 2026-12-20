@@ -49,10 +49,7 @@ export function notifyBulkResult(doneMessage: string, failures: string[]) {
   });
 }
 
-const dismissErrors = (header: string) =>
-  store.set(
-    store.get().filter((message) => !(message.type === "error" && message.header === header)),
-  );
+const dismissErrors = () => store.set(store.get().filter((message) => message.type !== "error"));
 
 export function notifyOutcome<TResult>(options: {
   success: string | ((result: TResult) => string);
@@ -62,7 +59,7 @@ export function notifyOutcome<TResult>(options: {
 }) {
   return {
     onSuccess: (result: TResult) => {
-      dismissErrors(options.errorHeader);
+      dismissErrors();
 
       notifySuccess(
         typeof options.success === "function" ? options.success(result) : options.success,
@@ -82,7 +79,7 @@ export function notifyBulkOutcome<TResult extends { failures: string[] }>(option
 }) {
   return {
     onSuccess: (result: TResult) => {
-      dismissErrors(options.errorHeader);
+      dismissErrors();
       notifyBulkResult(options.success(result), result.failures);
       options.then?.(result);
     },
