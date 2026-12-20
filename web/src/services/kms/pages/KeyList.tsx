@@ -12,11 +12,13 @@ import { KMSClient } from "@aws-sdk/client-kms";
 import { countIn } from "@shared/aws.ts";
 import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useKeyActions } from "../components/KeyActions.tsx";
+import { KmsHelp } from "../help.tsx";
 import { KeyStatus } from "../components/KeyStatus.tsx";
 import {
   createKmsService,
@@ -61,6 +63,7 @@ function KeyList({ manager }: { manager: KeyManager }) {
   const page = PAGES[manager];
   const href = customer ? kmsRoutes.keys : kmsRoutes.awsKeys;
   useBreadcrumbs([kmsBaseCrumbs[0], { text: page.crumb, href }]);
+  useHelpPanel(KmsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

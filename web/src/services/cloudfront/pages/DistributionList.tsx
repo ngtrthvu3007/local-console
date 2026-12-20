@@ -11,11 +11,13 @@ import Table, { TwoLineCell, type TableProps } from "@shared/components/Responsi
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { containsText, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { useDistributionActions } from "../components/DistributionActions.tsx";
+import { CloudFrontHelp } from "../help.tsx";
 import { LocalUrlLink } from "../components/LocalUrlLink.tsx";
 import { useDistributions } from "../hooks/useDistributions.ts";
 import { cloudfrontRoutes } from "@localconsole/core/cloudfront";
@@ -33,6 +35,7 @@ const matchesText = (summary: DistributionSummary, text: string) =>
 
 export function DistributionList() {
   useBreadcrumbs(cloudfrontBaseCrumbs);
+  useHelpPanel(CloudFrontHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const distributions = useDistributions();

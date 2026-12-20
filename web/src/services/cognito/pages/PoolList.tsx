@@ -15,10 +15,12 @@ import { countIn } from "@shared/aws.ts";
 import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { CreatePoolModal } from "../components/CreatePoolModal.tsx";
+import { CognitoHelp } from "../help.tsx";
 import { DeletePoolsModal } from "../components/DeletePoolsModal.tsx";
 import { useUserPools } from "../hooks/usePools.ts";
 import { cognitoRoutes } from "@localconsole/core/cognito";
@@ -37,6 +39,7 @@ const poolsElsewhere: OtherRegions = {
 
 export function PoolList() {
   useBreadcrumbs(cognitoBaseCrumbs);
+  useHelpPanel(CognitoHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const pools = useUserPools();

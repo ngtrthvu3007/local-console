@@ -8,9 +8,11 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DetailsTab } from "../components/DetailsTab.tsx";
+import { Ec2Help } from "../help.tsx";
 import { useInstanceStateActions } from "../components/InstanceStateActions.tsx";
 import { UserDataTab } from "../components/UserDataTab.tsx";
 import { useImages } from "../hooks/useImages.ts";
@@ -30,6 +32,7 @@ export function InstanceDetail() {
   const stateActions = useInstanceStateActions(instance);
 
   useBreadcrumbs(instanceCrumbs(id));
+  useHelpPanel(Ec2Help);
 
   const state = pageState(details, {
     ready: Boolean(instance),

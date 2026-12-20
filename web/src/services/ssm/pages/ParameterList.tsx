@@ -22,11 +22,13 @@ import { countIn } from "@shared/aws.ts";
 import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteParametersModal } from "../components/DeleteParametersModal.tsx";
+import { SsmHelp } from "../help.tsx";
 import { ParameterValue } from "../components/ParameterValue.tsx";
 import { useParameters, useParametersByPath } from "../hooks/useParameters.ts";
 import {
@@ -55,6 +57,7 @@ const parametersElsewhere: OtherRegions = {
 
 export function ParameterList() {
   useBreadcrumbs(ssmBaseCrumbs);
+  useHelpPanel(SsmHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

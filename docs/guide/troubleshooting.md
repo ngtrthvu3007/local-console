@@ -47,7 +47,7 @@ If you move Floci's host port, also set `FLOCI_PUBLIC_URL: http://localhost:4567
 
 ### EC2 instances disappear when another Floci starts
 
-**Why it happens:** when Floci starts, it removes the containers it thinks an earlier run of its own left behind: EC2 instances it has no record of, and old Lambda and ECS task containers. It knows its containers by its resource namespace and its port inside the container (`4566`), not by the host port. Two Floci instances on the same Docker host without a namespace, such as the console's Floci and your app project's own, look like the same owner, so one removes the other's containers.
+**Why it happens:** when Floci starts, it removes the containers it thinks an earlier run of its own left behind: EC2 instances it has no record of, and old Lambda and ECS task containers. It knows its containers by its resource namespace and its port inside the container (`4566`), not by the host port. Say you run two Floci on the same Docker host without a namespace, like the console's and your app project's own. They look like the same owner, so one removes the other's containers.
 
 **How to fix it:** set `FLOCI_DOCKER_RESOURCE_NAMESPACE` on one of them, or a different one on each:
 
@@ -57,7 +57,7 @@ floci:
     FLOCI_DOCKER_RESOURCE_NAMESPACE: console
 ```
 
-The namespace is also part of the names of the containers and volumes Floci starts, so set it on a Floci that holds no data you want to keep: after the change, container-backed resources such as RDS databases and ElastiCache clusters come back without their data.
+The namespace is also part of the names of the containers and volumes Floci starts. Set it on a Floci that holds no data you want to keep: after the change, RDS databases, ElastiCache clusters and other container-backed resources come back without their data.
 
 ### Lists are empty, but my app created resources
 
@@ -162,7 +162,7 @@ docker compose up -d --force-recreate floci
 
 **Why it happens:** the endpoint Floci returns (also in `GetAtt Endpoint.Address`, SSM parameters and `rds!` secrets) is an address inside the Docker network.
 
-**How to fix it:** from your machine connect to `localhost:<port>` (the database page shows it, and the **Connect** card's `DB_HOST` / `DB_PORT`). If your app reads the host from a secret or parameter, override it locally. Don't set `FLOCI_SERVICES_RDS_ENDPOINT_HOST=localhost` on Floci, because Lambda then can't reach the database.
+**How to fix it:** from your machine connect to `localhost:<port>` (the database page shows it, and the **Connect** card's `DB_HOST` / `DB_PORT`). If your app reads the host from a secret or parameter, override it locally. Don't set `FLOCI_SERVICES_RDS_ENDPOINT_HOST=localhost` on Floci: Lambda then can't reach the database.
 
 ### EC2 instances show Running but don't respond after a restart
 
@@ -186,7 +186,7 @@ docker compose up -d --force-recreate floci
 
 ### How do I reset all data?
 
-- **Reset data** on Console Home wipes every service in every region, including the SES mailbox and SMS inbox. Then run `docker compose restart floci` to remove leftover Redis, RabbitMQ and database containers. Until you do, a new RDS database ends **Failed** because port `7001` is still taken, and a cache you create again can get a new port (6380…), so give your Redis client a timeout.
+- **Reset data** on Console Home wipes every service in every region, including the SES mailbox and SMS inbox. Then run `docker compose restart floci` to remove leftover Redis, RabbitMQ and database containers. Until you do, a new RDS database ends **Failed** because port `7001` is still taken. A cache you create again can get a new port (6380…), so give your Redis client a timeout.
 - To remove everything, Floci's stored data included, run `docker compose down -v`.
 
 ## MCP

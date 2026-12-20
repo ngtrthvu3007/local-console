@@ -9,11 +9,13 @@ import { pageState } from "@shared/components/PageState.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { taskDefinitionLabel, STATUS, type RevisionRow, ecsRoutes } from "@localconsole/core/ecs";
 import { REVISION_STATUS_STYLES } from "../constants.ts";
+import { EcsHelp } from "../help.tsx";
 import { RevisionActionModal } from "../components/RevisionActionModal.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { useRevisions } from "../hooks/useTaskDefinitions.ts";
@@ -29,6 +31,7 @@ export function TaskDefinitionRevisions() {
   const [action, setAction] = useState<"deregister" | "delete">();
 
   useBreadcrumbs(familyCrumbs(family));
+  useHelpPanel(EcsHelp);
 
   const { items, collectionProps, paginationProps, actions } = useCollection<RevisionRow>(
     revisions.data ?? [],

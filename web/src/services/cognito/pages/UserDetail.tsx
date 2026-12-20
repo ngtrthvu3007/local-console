@@ -22,11 +22,13 @@ import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { emptyOrError } from "@shared/components/TableStates.tsx";
 import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { AddMembersModal } from "../components/AddMembersModal.tsx";
+import { CognitoHelp } from "../help.tsx";
 import { AttributeModal } from "../components/AttributeModal.tsx";
 import { SetPasswordModal } from "../components/SetPasswordModal.tsx";
 import { UserActionModal } from "../components/UserActionModal.tsx";
@@ -447,6 +449,7 @@ export function UserDetail() {
   const user = useUser(poolId, username);
   const pool = useUserPool(poolId);
 
+  useHelpPanel(CognitoHelp);
   useBreadcrumbs([
     ...poolCrumbs(poolId, pool.data?.Name ?? poolId),
     { text: username, href: cognitoRoutes.user(poolId, username) },

@@ -16,10 +16,8 @@ export function HelpAgentSection({ serviceId, tools }: { serviceId: string; tool
         <p>On by default: {toolList}…</p>
       ) : (
         <p>
-          <code>
-            ?{MCP_QUERY.services}={serviceId}
-          </code>{" "}
-          in the MCP URL turns on {toolList}…
+          Add <code>{serviceId}</code> to <code>?{MCP_QUERY.services}=</code> in the MCP URL for{" "}
+          {toolList}…
         </p>
       )}
     </>

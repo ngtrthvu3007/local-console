@@ -10,9 +10,11 @@ import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { clusterSample } from "../codeSamples.ts";
+import { EcsHelp } from "../help.tsx";
 import { DeleteClustersModal } from "../components/DeleteClustersModal.tsx";
 import { ServicesTab } from "../components/ServicesTab.tsx";
 import { TasksTable } from "../components/TasksTable.tsx";
@@ -34,6 +36,7 @@ export function ClusterDetail() {
   const [deleting, setDeleting] = useState(false);
 
   useBreadcrumbs(clusterCrumbs(name));
+  useHelpPanel(EcsHelp);
 
   const state = pageState(details, {
     ready: Boolean(cluster),

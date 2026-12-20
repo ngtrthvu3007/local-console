@@ -13,10 +13,12 @@ import { copyable } from "@shared/components/CopyButton.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { parameterSample } from "../codeSamples.ts";
+import { SsmHelp } from "../help.tsx";
 import { KeyLink } from "../../kms/components/KeyLink.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import {
@@ -128,6 +130,7 @@ export function ParameterDetail() {
   const details = useParameter(name);
 
   useBreadcrumbs(parameterCrumbs(name));
+  useHelpPanel(SsmHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

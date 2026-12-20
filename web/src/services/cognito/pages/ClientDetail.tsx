@@ -18,6 +18,7 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
@@ -28,6 +29,7 @@ import {
   cognitoRoutes,
 } from "@localconsole/core/cognito";
 import { CLIENT_GENERAL_COLUMNS } from "../constants.ts";
+import { CognitoHelp } from "../help.tsx";
 import { clientSample } from "../codeSamples.ts";
 import { OpenHostedUiModal } from "../components/OpenHostedUiModal.tsx";
 import { useClient, useDeleteClients } from "../hooks/useClients.ts";
@@ -196,6 +198,7 @@ export function ClientDetail() {
   const client = useClient(poolId, clientId);
   const pool = useUserPool(poolId);
 
+  useHelpPanel(CognitoHelp);
   useBreadcrumbs([
     ...poolCrumbs(poolId, pool.data?.Name ?? poolId),
     { text: client.data?.ClientName ?? clientId, href: cognitoRoutes.client(poolId, clientId) },
