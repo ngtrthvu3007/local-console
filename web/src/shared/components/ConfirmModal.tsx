@@ -1,7 +1,7 @@
-import { Children, isValidElement, useEffect, useState, type ReactNode } from "react";
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
-import Input from "@cloudscape-design/components/input";
+import Input, { type InputProps } from "@cloudscape-design/components/input";
 import Modal from "@cloudscape-design/components/modal";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ModalFooter } from "./ModalFooter.tsx";
@@ -36,6 +36,14 @@ export function ConfirmModal({
     if (!visible) setTypedText("");
   }, [visible]);
 
+  const inputRef = useRef<InputProps.Ref>(null);
+
+  useEffect(() => {
+    if (!visible || !confirmText) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 0);
+    return () => clearTimeout(timer);
+  }, [visible, confirmText]);
+
   const confirmed = !confirmText || typedText === confirmText;
   // Wrap text in one Box: SpaceBetween splits bare text into lines and warns about missing keys
   const body = Children.toArray(children).every(isValidElement) ? children : <Box>{children}</Box>;
@@ -60,9 +68,13 @@ export function ConfirmModal({
         {confirmText && (
           <FormField label={`To confirm, type "${confirmText}"`}>
             <Input
+              ref={inputRef}
               value={typedText}
               placeholder={confirmText}
               onChange={({ detail }) => setTypedText(detail.value)}
+              onKeyDown={({ detail }) => {
+                if (detail.key === "Enter" && confirmed && !loading) onConfirm();
+              }}
             />
           </FormField>
         )}
