@@ -56,7 +56,7 @@ const dismissErrors = (header: string) =>
 
 export function notifyOutcome<TResult>(options: {
   success: string | ((result: TResult) => string);
-  successAction?: ReactNode;
+  successAction?: ReactNode | ((result: TResult) => ReactNode);
   errorHeader: string;
   then?: (result: TResult) => void;
 }) {
@@ -66,7 +66,9 @@ export function notifyOutcome<TResult>(options: {
 
       notifySuccess(
         typeof options.success === "function" ? options.success(result) : options.success,
-        options.successAction,
+        typeof options.successAction === "function"
+          ? options.successAction(result)
+          : options.successAction,
       );
 
       options.then?.(result);

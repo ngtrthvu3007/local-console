@@ -66,6 +66,45 @@ describe("addTarget", () => {
     await addTarget(events, "default", "r", { arn: ORDERS_ARN, id: "t" });
     expect(sent.map(({ name }) => name)).toEqual(["PutTargetsCommand"]);
   });
+
+  it("keeps on edit what the form doesn't hold, and drops the input a transformer replaces", async () => {
+    const { events, sent } = fakeEvents();
+    const existing = {
+      Id: "t",
+      Arn: ORDERS_ARN,
+      Input: '{"fixed":true}',
+      RetryPolicy: { MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 600 },
+      DeadLetterConfig: { Arn: "arn:aws:sqs:us-east-1:0:old-dlq" },
+    };
+
+    await addTarget(
+      events,
+      "default",
+      "r",
+      { arn: ORDERS_ARN, id: "t", retryAttempts: 5 },
+      existing,
+    );
+    expect(sent[0].input.Targets).toEqual([
+      {
+        Id: "t",
+        Arn: ORDERS_ARN,
+        Input: '{"fixed":true}',
+        RetryPolicy: { MaximumRetryAttempts: 5, MaximumEventAgeInSeconds: 600 },
+      },
+    ]);
+
+    const inputTransformer = { InputTemplate: '"<id>"', InputPathsMap: { id: "$.id" } };
+    await addTarget(
+      events,
+      "default",
+      "r",
+      { arn: ORDERS_ARN, id: "t", inputTransformer },
+      existing,
+    );
+    expect(sent[1].input.Targets).toEqual([
+      expect.objectContaining({ InputTransformer: inputTransformer, Input: undefined }),
+    ]);
+  });
 });
 
 describe("putRule", () => {

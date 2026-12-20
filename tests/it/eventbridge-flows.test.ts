@@ -11,6 +11,7 @@ import {
   PutRuleCommand,
   PutTargetsCommand,
   RemoveTargetsCommand,
+  type Target,
 } from "@aws-sdk/client-eventbridge";
 import {
   CreateBucketCommand,
@@ -59,6 +60,8 @@ const names = {
   queueChain: uniqueName("q-chain"),
   queueFifo: `${uniqueName("q-fifo")}.fifo`,
   queueGone: uniqueName("q-gone"),
+  queueTransform: uniqueName("q-transform"),
+  queueDeadLetter: uniqueName("q-dlq"),
 };
 const rules: { name: string; bus?: string }[] = [];
 const schedules: string[] = [];
@@ -81,12 +84,7 @@ async function makeQueue(name: string, attributes?: Record<string, string>) {
   queueArns[name] = arn;
 }
 
-async function makeRule(
-  name: string,
-  pattern: object,
-  targets: { Id: string; Arn: string; SqsParameters?: { MessageGroupId: string } }[],
-  bus?: string,
-) {
+async function makeRule(name: string, pattern: object, targets: Target[], bus?: string) {
   rules.push({ name, bus });
   await events.send(
     new PutRuleCommand({ Name: name, EventBusName: bus, EventPattern: JSON.stringify(pattern) }),
@@ -135,6 +133,8 @@ beforeAll(async () => {
     names.queueFanout,
     names.queueChain,
     names.queueGone,
+    names.queueTransform,
+    names.queueDeadLetter,
   ])
     await makeQueue(name);
   await makeQueue(names.queueFifo, { FifoQueue: "true", ContentBasedDeduplication: "true" });
@@ -327,6 +327,59 @@ describe("FIFO queue target", () => {
     );
     const message = await receive(names.queueFifo, "FIFO message");
     expect(message.Attributes?.MessageGroupId).toBe("orders");
+  });
+});
+
+describe("input transformer", () => {
+  it("sends the template filled with values from the event", async () => {
+    await makeRule(uniqueName("transform-rule"), { source: [`${SOURCE}.transform`] }, [
+      {
+        Id: "queue",
+        Arn: queueArns[names.queueTransform],
+        InputTransformer: {
+          InputPathsMap: { order: "$.detail.order", type: "$.detail-type" },
+          InputTemplate: '{"order": <order>, "type": <type>}',
+        },
+      },
+    ]);
+    await events.send(
+      new PutEventsCommand({
+        Entries: [
+          {
+            Source: `${SOURCE}.transform`,
+            DetailType: "Paid",
+            Detail: JSON.stringify({ order: 7 }),
+          },
+        ],
+      }),
+    );
+    const message = await receive(names.queueTransform, "transformed message");
+    expect(JSON.parse(message.Body ?? "")).toEqual({ order: 7, type: "Paid" });
+  });
+});
+
+describe("dead-letter queue", () => {
+  it("gets the event a target can't take, with no retries", async () => {
+    await makeRule(uniqueName("dlq-rule"), { source: [`${SOURCE}.dlq`] }, [
+      {
+        Id: "missing",
+        Arn: `${functionArn}-missing`,
+        DeadLetterConfig: { Arn: queueArns[names.queueDeadLetter] },
+        RetryPolicy: { MaximumRetryAttempts: 0 },
+      },
+    ]);
+    await events.send(
+      new PutEventsCommand({
+        Entries: [
+          { Source: `${SOURCE}.dlq`, DetailType: "Lost", Detail: JSON.stringify({ n: 1 }) },
+        ],
+      }),
+    );
+    const message = await receive(names.queueDeadLetter, "dead-lettered event");
+    expect(JSON.parse(message.Body ?? "")).toMatchObject({
+      "detail-type": "Lost",
+      detail: { n: 1 },
+    });
   });
 });
 
