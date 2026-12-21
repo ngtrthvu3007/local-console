@@ -54,19 +54,18 @@ export const SPLIT_PANEL_PHONE_HEIGHT_RATIO = 2 / 3;
 // Icon tile size lives in --service-icon-size (Layout.css)
 export const SERVICE_GLYPH_SIZE_PX = 16;
 
-// Key order is the sidebar order
-export const SERVICE_CATEGORIES = {
-  compute: { label: "Compute", color: "#ED7100" },
-  storage: { label: "Storage", color: "#3F8624" },
-  database: { label: "Database", color: "#2E27AD" },
-  networking: { label: "Networking & content delivery", color: "#8C4FFF" },
-  integration: { label: "Application integration", color: "#E7157B" },
-  security: { label: "Security, identity, & compliance", color: "#DD344C" },
-  business: { label: "Business applications", color: "#DD344C" },
-  management: { label: "Management & governance", color: "#C925D1" },
+export const SERVICE_CATEGORY_COLORS = {
+  compute: "#ED7100",
+  storage: "#3F8624",
+  database: "#2E27AD",
+  networking: "#8C4FFF",
+  integration: "#E7157B",
+  security: "#DD344C",
+  business: "#DD344C",
+  management: "#C925D1",
 } as const;
 
-export type ServiceCategory = keyof typeof SERVICE_CATEGORIES;
+export type ServiceCategory = keyof typeof SERVICE_CATEGORY_COLORS;
 
 /** Key order is the sidebar order. */
 export const SERVICE_GROUPS = {

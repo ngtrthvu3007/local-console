@@ -57,13 +57,7 @@ import {
   type CodeForm,
   type ResolverRow,
 } from "@localconsole/core/appsync";
-import {
-  APP_DATA_WARNING,
-  ARN_PREFIX,
-  GET_METHOD,
-  LIST_METHOD,
-  MCP_MAX_TEXT_CHARS,
-} from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import {
   epochSecondsToIso,
   formInput,
@@ -77,7 +71,7 @@ import {
   sentFields,
   withoutEmpty,
 } from "../input.ts";
-import { toArn } from "../references.ts";
+import { isArn, toArn } from "../references.ts";
 import { jsonOrText, ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -631,7 +625,7 @@ const deleteResolver = defineTool({
 });
 
 const tableNameOf = (table: string) =>
-  table.startsWith(ARN_PREFIX) ? table.slice(table.lastIndexOf("/") + 1) : table;
+  isArn(table) ? table.slice(table.lastIndexOf("/") + 1) : table;
 
 const dataSourceFields = dataSourceSchema([]).shape;
 

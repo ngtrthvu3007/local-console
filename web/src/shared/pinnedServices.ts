@@ -1,20 +1,17 @@
 import { useMemo } from "react";
 import { services } from "../registry.ts";
-import { createStoredStore } from "./storage.ts";
+import { createStoredStore, parseStoredList } from "./storage.ts";
 
 export const DEFAULT_PINNED = ["s3", "lambda", "sqs", "dynamodb", "ses"];
 const STORAGE_KEY = "localconsole:pinned-services";
 
-/** Never saved or junk gives the defaults; a saved `[]` stays empty. No zod: main bundle. */
-export function parsePinned(raw: string | null, ids: readonly string[]): string[] {
-  try {
-    const parsed: unknown = JSON.parse(raw ?? "null");
-
-    return Array.isArray(parsed) ? parsed.filter((id) => ids.includes(id)) : DEFAULT_PINNED;
-  } catch {
-    return DEFAULT_PINNED;
-  }
-}
+/** A saved `[]` stays empty: only never saved or junk gives the defaults. */
+export const parsePinned = (raw: string | null, ids: readonly string[]) =>
+  parseStoredList(
+    raw,
+    (id): id is string => typeof id === "string" && ids.includes(id),
+    DEFAULT_PINNED,
+  );
 
 export const togglePinned = (pinned: string[], id: string) =>
   pinned.includes(id) ? pinned.filter((other) => other !== id) : [...pinned, id];

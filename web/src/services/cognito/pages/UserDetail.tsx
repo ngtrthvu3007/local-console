@@ -53,7 +53,6 @@ import { useDeleteUserAttribute, useUpdateUserAttributes, useUser } from "../hoo
 import { mailboxHref, poolCrumbs, smsHref } from "../routes.ts";
 
 type ModalId = "setPassword" | "add" | "edit" | "deleteAttribute";
-const IDENTITY_SEPARATOR = " · ";
 const GENERAL_COLUMNS = 3;
 
 interface AttributeRow {
@@ -71,7 +70,7 @@ function identityLines(value: string): string[] {
     const identities = identitiesSchema.safeParse(JSON.parse(value)).data;
 
     if (identities)
-      return identities.map((item) => [item.providerName, item.userId].join(IDENTITY_SEPARATOR));
+      return identities.map((item) => [item.providerName, item.userId].join(DETAIL_SEPARATOR));
   } catch {
     // Invalid JSON: fall through and return the raw string
   }

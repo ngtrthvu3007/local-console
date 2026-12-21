@@ -1,5 +1,6 @@
 import type { ServiceDefinition } from "../registry.ts";
 import { SERVICE_GROUPS, type ServiceGroup } from "./constants.ts";
+import { parseStoredList } from "./storage.ts";
 
 export type NavGroup = { group: ServiceGroup; members: ServiceDefinition[]; expanded: boolean };
 
@@ -25,16 +26,7 @@ export function navGroups(
   }).filter(({ members }) => members.length > 0);
 }
 
-/** Never saved or junk gives no open group. No zod: main bundle. */
-export function parseOpenGroups(raw: string | null): ServiceGroup[] {
-  try {
-    const parsed: unknown = JSON.parse(raw ?? "[]");
-
-    return Array.isArray(parsed) ? parsed.filter(isServiceGroup) : [];
-  } catch {
-    return [];
-  }
-}
+export const parseOpenGroups = (raw: string | null) => parseStoredList(raw, isServiceGroup);
 
 /** Returns the same array when nothing changes, so the caller can skip the write. */
 export function toggleOpenGroup(

@@ -8,7 +8,7 @@ import {
   type Message,
   type SQSClient,
 } from "@aws-sdk/client-sqs";
-import { errorMessage } from "#shared/utils/errorMessage.ts";
+import { runEach } from "#shared/utils/bulk.ts";
 import { ALL_ATTRIBUTES, POLL_MAX_MESSAGES, POLL_WAIT_SECONDS } from "#services/sqs/constants.ts";
 import type { Queue } from "#services/sqs/queues.ts";
 import { messageAttributesOf, type MessageAttribute } from "#services/sns/topics.ts";
@@ -37,22 +37,19 @@ export const pollMessages = async (sqs: SQSClient, queue: Queue) =>
 
 // Only just-polled messages can be deleted (needs a receipt handle)
 export async function deleteMessages(sqs: SQSClient, queue: Queue, messages: readonly Message[]) {
-  const failures: string[] = [];
   const deleted: string[] = [];
-
-  for (const message of messages) {
-    try {
+  const result = await runEach(
+    messages,
+    (message) => String(message.MessageId),
+    async (message) => {
       await sqs.send(
         new DeleteMessageCommand({ QueueUrl: queue.url, ReceiptHandle: message.ReceiptHandle }),
       );
-
       deleted.push(message.MessageId!);
-    } catch (error) {
-      failures.push(`${message.MessageId}: ${errorMessage(error)}`);
-    }
-  }
+    },
+  );
 
-  return { count: deleted.length, deleted, failures };
+  return { ...result, deleted };
 }
 
 export const sendMessage = (

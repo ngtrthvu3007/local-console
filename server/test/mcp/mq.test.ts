@@ -35,13 +35,15 @@ interface Call {
 function setup(answer: (call: Call) => unknown = () => null) {
   const sent: [string, unknown][] = [];
   const services = {
-    rabbit: async (broker: string, authorization: string, path: string, init: object = {}) => {
-      const call = { path, ...init };
-      sent.push(["rabbit", { broker, authorization, ...call }]);
-      const response = answer(call);
-      if (response === undefined) throw new HttpError(404, "NotFound", NOT_FOUND);
-      return response;
-    },
+    rabbit:
+      (broker: string, authorization: string) =>
+      async (path: string, init: object = {}) => {
+        const call = { path, ...init };
+        sent.push(["rabbit", { broker, authorization, ...call }]);
+        const response = answer(call);
+        if (response === undefined) throw new HttpError(404, "NotFound", NOT_FOUND);
+        return response;
+      },
     mq: {
       listBrokers: async () => [SUMMARY, { BrokerId: "b-9", BrokerName: "other" }],
       getBroker: async (id: string) => ({

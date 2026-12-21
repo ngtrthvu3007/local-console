@@ -61,7 +61,7 @@ import {
 } from "@localconsole/core/apigateway";
 import { errorMessage, existsUnlessMissing, staticFlociNoteText } from "@localconsole/core/shared";
 import { FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
-import { APP_DATA_WARNING, ARN_PREFIX, GET_METHOD, LIST_METHOD } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   nameOf,
   onlyWith,
@@ -73,7 +73,7 @@ import {
   sentFields,
   withoutEmpty,
 } from "../input.ts";
-import { toArn } from "../references.ts";
+import { isArn, toArn } from "../references.ts";
 import { ok, page, truncateText } from "../result.ts";
 import type { Services } from "../services.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, UPDATES, type ToolGroup } from "../tool.ts";
@@ -682,8 +682,7 @@ const authorizerFields = {
 
 type AuthorizerChanges = Partial<z.infer<z.ZodObject<typeof authorizerFields>>>;
 
-const poolIdOf = (pool: string) =>
-  pool.startsWith(ARN_PREFIX) ? cognitoPoolIdOfProviderArn(pool) : pool;
+const poolIdOf = (pool: string) => (isArn(pool) ? cognitoPoolIdOfProviderArn(pool) : pool);
 
 /** Floci saves an authorizer on a pool that doesn't exist, then refuses every call. */
 async function existingPoolId({ cognito }: Services, userPool: string) {

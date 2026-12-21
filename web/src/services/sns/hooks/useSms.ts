@@ -6,7 +6,7 @@ import { useSnsService } from "./useSnsService.ts";
 
 const smsQueryKey = [SNS_QUERY_ROOT, "sms"];
 
-export function useSmsInbox(autoRefresh = false) {
+export function useSmsInbox(autoRefresh: boolean) {
   const sns = useSnsService();
 
   return useQuery({

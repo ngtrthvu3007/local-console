@@ -75,54 +75,53 @@ export function createRabbitConnector(mq: MqClient, flociUrl: string) {
   }
 
   // Calls the RabbitMQ management API with the user/pass the browser sends; the backend doesn't store them
-  return async function callRabbit<T>(
-    broker: string,
-    authorization: string,
-    path: string,
-    init: { method?: string; body?: unknown } = {},
-  ): Promise<T> {
-    const base = await managementUrl(broker);
-    let response: Response;
-    try {
-      response = await fetch(`${base}/api${path}`, {
-        method: init.method,
-        headers: { authorization, "content-type": "application/json" },
-        body: init.body === undefined ? undefined : JSON.stringify(init.body),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-    } catch (error) {
+  return (broker: string, authorization: string): Rabbit =>
+    async function callRabbit<T>(
+      path: string,
+      init: { method?: string; body?: unknown } = {},
+    ): Promise<T> {
+      const base = await managementUrl(broker);
+      let response: Response;
+      try {
+        response = await fetch(`${base}/api${path}`, {
+          method: init.method,
+          headers: { authorization, "content-type": "application/json" },
+          body: init.body === undefined ? undefined : JSON.stringify(init.body),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+      } catch (error) {
+        throw new HttpError(
+          HTTP_BAD_GATEWAY,
+          RABBIT_ERROR_CODES.brokerUnavailable,
+          `Can't reach broker ${broker}: ${(error as Error).message}`,
+        );
+      }
+      if (response.ok) {
+        // Create/delete return 201/204 with an empty body
+        const text = await response.text();
+        return (text ? JSON.parse(text) : undefined) as T;
+      }
+      const reason = ((await response.json().catch(() => ({}))) as RabbitError).reason;
+      if (response.status === HTTP_UNAUTHORIZED) {
+        throw new HttpError(
+          HTTP_UNAUTHORIZED,
+          RABBIT_ERROR_CODES.unauthorized,
+          "Wrong username or password",
+        );
+      }
+      if (response.status === HTTP_NOT_FOUND) {
+        throw new HttpError(
+          HTTP_NOT_FOUND,
+          RABBIT_ERROR_CODES.notFound,
+          "The queue or exchange doesn't exist",
+        );
+      }
       throw new HttpError(
-        HTTP_BAD_GATEWAY,
-        RABBIT_ERROR_CODES.brokerUnavailable,
-        `Can't reach broker ${broker}: ${(error as Error).message}`,
+        HTTP_BAD_REQUEST,
+        RABBIT_ERROR_CODES.rabbitError,
+        reason ?? `HTTP ${response.status}`,
       );
-    }
-    if (response.ok) {
-      // Create/delete return 201/204 with an empty body
-      const text = await response.text();
-      return (text ? JSON.parse(text) : undefined) as T;
-    }
-    const reason = ((await response.json().catch(() => ({}))) as RabbitError).reason;
-    if (response.status === HTTP_UNAUTHORIZED) {
-      throw new HttpError(
-        HTTP_UNAUTHORIZED,
-        RABBIT_ERROR_CODES.unauthorized,
-        "Wrong username or password",
-      );
-    }
-    if (response.status === HTTP_NOT_FOUND) {
-      throw new HttpError(
-        HTTP_NOT_FOUND,
-        RABBIT_ERROR_CODES.notFound,
-        "The queue or exchange doesn't exist",
-      );
-    }
-    throw new HttpError(
-      HTTP_BAD_REQUEST,
-      RABBIT_ERROR_CODES.rabbitError,
-      reason ?? `HTTP ${response.status}`,
-    );
-  };
+    };
 }
 
 export type CallRabbit = ReturnType<typeof createRabbitConnector>;

@@ -27,7 +27,7 @@ export const textFilesOf = (files: PackageFiles): Record<string, string> =>
     }),
   );
 
-export function zipPackage(files: PackageFiles, edits: CodeEdits = {}): Uint8Array {
+export function zipPackage(files: PackageFiles, edits: CodeEdits): Uint8Array {
   const editedFiles = Object.fromEntries(
     Object.entries(edits).map(([path, text]) => [path, strToU8(text)]),
   );

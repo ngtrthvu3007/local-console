@@ -1,4 +1,5 @@
 import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
+import { isRecord } from "#shared/utils/json.ts";
 import { parse, type CollectionTag, type ScalarTag } from "yaml";
 
 export const NAME_PROPERTIES = {
@@ -51,9 +52,6 @@ type JsonObject = Record<string, unknown>;
 type Context = { stackName: string; region: string };
 type Parameters = Record<string, string>;
 
-const isObject = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const wrap = (shortName: string, value: unknown): JsonObject => ({
   [shortName === REF_TAG ? REF_TAG : `${FUNCTION_PREFIX}${shortName}`]: value,
 });
@@ -78,9 +76,9 @@ const parseTemplate = (template: string): unknown =>
 
 const parameterDefaults = (parsed: JsonObject): Parameters => {
   const defaults: Parameters = {};
-  const parameters = isObject(parsed.Parameters) ? parsed.Parameters : {};
+  const parameters = isRecord(parsed.Parameters) ? parsed.Parameters : {};
   for (const [name, definition] of Object.entries(parameters)) {
-    if (isObject(definition) && definition.Default !== undefined && definition.Default !== null) {
+    if (isRecord(definition) && definition.Default !== undefined && definition.Default !== null) {
       defaults[name] = String(definition.Default);
     }
   }
@@ -117,7 +115,7 @@ const resolveValue = (
 ): string | undefined => {
   if (typeof value === "string") return value;
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  if (!isObject(value)) return undefined;
+  if (!isRecord(value)) return undefined;
   if (typeof value[REF_TAG] === "string") return lookup(value[REF_TAG], parameters, context);
   const join = value[`${FUNCTION_PREFIX}Join`];
   if (Array.isArray(join) && typeof join[0] === "string" && Array.isArray(join[1])) {
@@ -127,7 +125,7 @@ const resolveValue = (
   const sub = value[`${FUNCTION_PREFIX}Sub`];
   if (typeof sub === "string") return substitute(sub, {}, parameters, context);
   const [text, map = {}] = Array.isArray(sub) ? sub : [];
-  if (typeof text === "string" && isObject(map)) {
+  if (typeof text === "string" && isRecord(map)) {
     const variables: Parameters = {};
     for (const [key, raw] of Object.entries(map)) {
       const resolved = resolveValue(raw, parameters, context);
@@ -149,13 +147,13 @@ export const templateResourceNames = (
   } catch {
     return [];
   }
-  if (!isObject(parsed) || !isObject(parsed.Resources)) return [];
+  if (!isRecord(parsed) || !isRecord(parsed.Resources)) return [];
   const parameters = parameterDefaults(parsed);
   const names: TemplateResourceName[] = [];
   for (const [logicalId, resource] of Object.entries(parsed.Resources)) {
-    if (!isObject(resource) || typeof resource.Type !== "string") continue;
+    if (!isRecord(resource) || typeof resource.Type !== "string") continue;
     const type = resource.Type;
-    if (!isNamedResourceType(type) || !isObject(resource.Properties)) continue;
+    if (!isNamedResourceType(type) || !isRecord(resource.Properties)) continue;
     const name = resolveValue(resource.Properties[NAME_PROPERTIES[type]], parameters, context);
     if (name) names.push({ logicalId, type, name });
   }

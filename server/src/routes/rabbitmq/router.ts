@@ -44,8 +44,7 @@ export function rabbitRouter(callRabbitFor: (request: Request) => CallRabbit): R
       );
     }
 
-    const callRabbit = callRabbitFor(request);
-    return (path, init) => callRabbit(broker, authorization, path, init);
+    return callRabbitFor(request)(broker, authorization);
   }
 
   router.get("/:broker/queues", async (request, response) => {

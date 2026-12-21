@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
 import { z } from "zod";
 import {
@@ -39,7 +40,7 @@ export function refuseUnusedOptions(source: TriggerSource, values: object) {
     ([field, initial]) =>
       sent[field] !== undefined &&
       !OPTIONS_OF_SOURCE[source].includes(field) &&
-      JSON.stringify(sent[field]) !== JSON.stringify(initial),
+      !isDeepStrictEqual(sent[field], initial),
   )?.[0];
 
   if (unused)

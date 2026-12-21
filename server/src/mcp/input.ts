@@ -4,7 +4,6 @@ import { z } from "zod";
 import { LIST_METHOD, MCP_PAGE_SIZE } from "./constants.ts";
 
 const OFFSET_PATTERN = /^\d+$/;
-const BASE64URL_PATTERN = /^[A-Za-z0-9_-]*$/;
 const TOKEN_ENCODING = "base64url";
 
 export const NEXT_TOKEN_MESSAGE = "Use the nextToken of the previous page.";
@@ -23,16 +22,7 @@ export const awsPageShape = {
 
 export const tokenOf = (json: string): string => Buffer.from(json).toString(TOKEN_ENCODING);
 
-export function jsonOfToken(token: string): string {
-  if (!BASE64URL_PATTERN.test(token)) throw new Error(NEXT_TOKEN_MESSAGE);
-  const json = Buffer.from(token, TOKEN_ENCODING).toString();
-  try {
-    JSON.parse(json);
-  } catch {
-    throw new Error(NEXT_TOKEN_MESSAGE);
-  }
-  return json;
-}
+export const jsonOfToken = (token: string): string => Buffer.from(token, TOKEN_ENCODING).toString();
 
 export const nameOf = (what: string) => z.string().trim().min(1, `Enter a ${what}.`);
 
@@ -233,23 +223,8 @@ function renameKeys(value: unknown, aliases: AliasMap): unknown {
   return renamed;
 }
 
-export function withAliases<S extends z.ZodType>(
-  schema: S,
-  aliases: AliasMap,
-  itemAliases: Record<string, AliasMap> = {},
-) {
-  return z.preprocess((input) => {
-    const renamed = renameKeys(input, aliases);
-    if (!isRecord(renamed)) return renamed;
-
-    for (const [arrayKey, itemMap] of Object.entries(itemAliases)) {
-      const items = renamed[arrayKey];
-      if (Array.isArray(items)) renamed[arrayKey] = items.map((item) => renameKeys(item, itemMap));
-    }
-
-    return renamed;
-  }, schema);
-}
+export const withAliases = <S extends z.ZodType>(schema: S, aliases: AliasMap) =>
+  z.preprocess((input) => renameKeys(input, aliases), schema);
 
 export const epochMsToIso = (epochMs?: number) =>
   epochMs === undefined ? undefined : new Date(epochMs).toISOString();

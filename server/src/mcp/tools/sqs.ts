@@ -345,10 +345,13 @@ const deleteMessage = defineTool({
     "Deletes messages received with sqs_poll_message (needs their messageId and receiptHandle).",
   inputSchema: withAliases(
     byQueue.extend({
-      messages: z.array(polledMessage).min(1),
+      messages: z
+        .array(
+          withAliases(polledMessage, { MessageId: "messageId", ReceiptHandle: "receiptHandle" }),
+        )
+        .min(1),
     }),
     QUEUE_ALIASES,
-    { messages: { MessageId: "messageId", ReceiptHandle: "receiptHandle" } },
   ),
   annotations: DESTROYS,
   handler: async ({ queue, messages }, context) => {

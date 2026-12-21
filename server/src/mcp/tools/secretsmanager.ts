@@ -20,13 +20,7 @@ import {
   secretValueOf,
   textOfKeyValue,
 } from "@localconsole/core/secretsmanager";
-import {
-  APP_DATA_WARNING,
-  ARN_PREFIX,
-  GET_METHOD,
-  LIST_METHOD,
-  MCP_MAX_TEXT_CHARS,
-} from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import {
   onlyWith,
   pageShape,
@@ -36,7 +30,7 @@ import {
   sentFields,
   withoutEmpty,
 } from "../input.ts";
-import { checkKmsKey, toArn } from "../references.ts";
+import { checkKmsKey, isArn, toArn } from "../references.ts";
 import { bulkResult, ok, page, tooLargeForMcp } from "../result.ts";
 import {
   CREATES,
@@ -65,11 +59,7 @@ const secretName = z
   .describe("Secret name or ARN, like app/dev/db.");
 
 const secretUrl = ({ consoleUrl }: ToolContext, secret: string) =>
-  consoleUrl(
-    secret.startsWith(ARN_PREFIX)
-      ? secretsRoutes.secretOfArn(secret)
-      : secretsRoutes.secret(secret),
-  );
+  consoleUrl(isArn(secret) ? secretsRoutes.secretOfArn(secret) : secretsRoutes.secret(secret));
 
 const rotationOf = (secret: DescribeSecretResponse) => {
   const { scheduleType, days, expression } = rotationFormValues(secret);

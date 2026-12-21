@@ -54,7 +54,7 @@ const columns: TableProps.ColumnDefinition<Target>[] = [
 ];
 
 export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
-  const { compact } = useIsCompact();
+  const { ref, compact } = useIsCompact();
   const targets = useTargets(bus, rule);
   const removeTargets = useRemoveTargets(bus, rule);
   const [selected, setSelected] = useState<Target[]>([]);
@@ -93,7 +93,7 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
   ];
 
   return (
-    <>
+    <div ref={ref}>
       <Table
         variant='container'
         items={targets.data ?? []}
@@ -141,6 +141,6 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
       >
         {selected.map((target) => lastArnPart(target.Arn ?? "")).join(", ")}
       </ConfirmModal>
-    </>
+    </div>
   );
 }

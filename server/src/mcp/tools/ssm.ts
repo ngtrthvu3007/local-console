@@ -1,6 +1,6 @@
 import type { Parameter, ParameterHistory } from "@aws-sdk/client-ssm";
 import { z } from "zod";
-import { checkKmsKey } from "../references.ts";
+import { checkKmsKey, isArn } from "../references.ts";
 import { containsText, undefinedWhenMissing, withQuery } from "@localconsole/core/shared";
 import {
   isParameterMissing,
@@ -17,7 +17,6 @@ import {
 } from "@localconsole/core/ssm";
 import {
   APP_DATA_WARNING,
-  ARN_PREFIX,
   GET_METHOD,
   LIST_METHOD,
   MCP_MAX_TEXT_CHARS,
@@ -84,7 +83,7 @@ const parameterRow = (parameter: Parameter & Pick<ParameterHistory, "Description
 
 /** Floci finds a parameter by ARN, but not its key or history. */
 const nameOfParameter = async ({ services }: ToolContext, ref: string) =>
-  ref.startsWith(ARN_PREFIX) ? ((await services.ssm.getParameter(ref)).parameter.Name ?? ref) : ref;
+  isArn(ref) ? ((await services.ssm.getParameter(ref)).parameter.Name ?? ref) : ref;
 
 const readParameter = defineTool({
   name: "ssm_read_parameter",
