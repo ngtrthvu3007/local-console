@@ -20,7 +20,7 @@ import { ConnectYourAgent } from "./ConnectYourAgent.tsx";
 import { ConnectYourApp } from "./ConnectYourApp.tsx";
 import { GetStarted } from "./GetStarted.tsx";
 import { ContinueCard } from "./ContinueCard.tsx";
-import { disabledServices } from "./disabledServices.ts";
+import { disabledServices } from "@shared/disabledServices.ts";
 import { HomeHelp } from "./help.tsx";
 import { ResetFlociModal } from "./ResetFlociModal.tsx";
 

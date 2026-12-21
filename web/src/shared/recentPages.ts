@@ -19,7 +19,7 @@ export type RecentPage = {
 
 const STORAGE_KEY = "localconsole:recent-pages";
 const RECENT_PAGES_KEPT = 20;
-export const RECENT_PAGES_SHOWN = 6;
+const RECENT_PAGES_SHOWN = 6;
 const FORM_SEGMENTS = ["create", "edit", "upload"];
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;

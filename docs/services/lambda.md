@@ -106,7 +106,7 @@ See the [MCP guide](../guide/mcp).
 ## Limitations
 
 - Floci downloads the runtime image on the first invoke (Node.js is about 140 MB), so the first test is slow and fails if you're offline.
-- Floci before 2.6.0 created an `awslambda-<region>-tasks` bucket with the first function. If you kept data from that version, the bucket still shows in the S3 bucket list.
+- Floci before 2.6.0 created an `awslambda-<region>-tasks` bucket with the first function. If you kept data from that version, the bucket still shows in the S3 bucket list. Nothing uses it, so you can empty and delete it.
 - Floci keeps a deleted function's queue and stream triggers, and they run again if you create a function with the same name. The delete dialog removes them by default, and queue, table and stream pages offer **Remove broken triggers**.
 - Floci accepts a second trigger for the same queue or stream and function, but the console blocks it.
 - Disabling the environment encryption key doesn't stop the function: Floci keeps the key but ignores its state.

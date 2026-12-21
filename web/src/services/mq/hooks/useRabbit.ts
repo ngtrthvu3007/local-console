@@ -17,7 +17,7 @@ import { ROUTES } from "@server/constants.ts";
 
 const rabbitQueryKey = (broker: string) => ["mq", "rabbit", broker];
 
-const rabbitUrl = (broker: string, path: string) =>
+export const rabbitUrl = (broker: string, path: string) =>
   `${ROUTES.rabbitmq}/${encodeURIComponent(broker)}/${path}`;
 
 const segment = encodeURIComponent;

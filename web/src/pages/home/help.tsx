@@ -38,10 +38,15 @@ export function HomeHelp() {
         <li>
           Jump back to a page from <b>Continue where you left off</b>.
         </li>
+        <li>
+          Press <b>/</b> to find a service or one of your resources by name, like a queue or a
+          bucket.
+        </li>
       </ul>
       <h3>Good to know</h3>
       <ul>
         <li>No sign-in and no IAM. Floci doesn't check permissions.</li>
+        <li>The first search after you open the console can take a moment.</li>
         <li>
           The region chip only switches this browser. Your app and the MCP server keep{" "}
           <code>AWS_REGION</code>.

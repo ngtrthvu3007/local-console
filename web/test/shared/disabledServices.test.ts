@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { disabledServices } from "../../../src/pages/home/disabledServices.ts";
+import { disabledServices } from "../../src/shared/disabledServices.ts";
 
 const fixture = [
   { id: "apigateway", flociKeys: ["apigateway", "apigatewayv2"] },

@@ -12,6 +12,14 @@ export function readStorage(key: string, area: StorageArea = "localStorage"): st
   }
 }
 
+export function storageKeys(prefix: string, area: StorageArea): string[] {
+  try {
+    return Object.keys(window[area]).filter((key) => key.startsWith(prefix));
+  } catch {
+    return [];
+  }
+}
+
 export function writeStorage(key: string, value: string, area: StorageArea = "localStorage") {
   try {
     if (value) window[area].setItem(key, value);

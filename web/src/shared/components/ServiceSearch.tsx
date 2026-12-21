@@ -4,15 +4,21 @@ import Autosuggest, { type AutosuggestProps } from "@cloudscape-design/component
 import { servicePath, services, type ServiceDefinition } from "../../registry.ts";
 import { SEARCH_SHORTCUT_KEY } from "../constants.ts";
 import { usePinnedServices } from "../pinnedServices.ts";
+import { useResourceSearch } from "../hooks/useResourceSearch.ts";
 import { useRecentPages } from "../recentPages.ts";
 import { matchPages, rankServices } from "../serviceRanking.ts";
 import { ServiceIcon } from "./ServiceIcon.tsx";
+import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 
 const SEARCH_LABEL = "Search services";
-const NO_MATCH_TEXT = "No matching services";
+const NO_MATCH_TEXT = "No matching services or resources";
 const RECENT_TITLE = "Recent";
 const SERVICES_TITLE = "Services";
 const PAGES_TITLE = "Pages";
+const RESOURCES_TITLE = "Resources";
+const SEARCHING_RESOURCES_TEXT = "Searching resources…";
+
+const SERVICE_BY_ID = new Map(services.map((service) => [service.id, service]));
 
 const toOption = (service: ServiceDefinition): AutosuggestProps.Option => ({
   value: servicePath(service),
@@ -52,6 +58,7 @@ export function ServiceSearch() {
   }, []);
 
   const query = value.trim();
+  const resourceSearch = useResourceSearch(query);
   const pinnedIds = pinned.map((service) => service.id);
   const recentMatches = rankServices(
     recent.map((page) => ({
@@ -65,9 +72,21 @@ export function ServiceSearch() {
     [],
   ).map(({ page }) => page);
   const pageMatches = query ? matchPages(services, query) : [];
-  const pagePaths = pageMatches.map(({ link }) => link.href);
+  const resourceOptions = resourceSearch.resources.map((resource): AutosuggestProps.Option => {
+    const service = SERVICE_BY_ID.get(resource.serviceId);
+    return {
+      value: resource.href,
+      label: resource.name,
+      description: service ? `${service.name}${DETAIL_SEPARATOR}${resource.kind}` : resource.kind,
+      iconSvg: service && <ServiceIcon service={service} />,
+    };
+  });
+  const pagePaths = new Set([
+    ...pageMatches.map(({ link }) => link.href),
+    ...resourceOptions.flatMap(({ value }) => (value ? [value] : [])),
+  ]);
   const recentOptions = (
-    query ? recentMatches.filter((page) => !pagePaths.includes(page.path)) : recentMatches
+    query ? recentMatches.filter((page) => !pagePaths.has(page.path)) : recentMatches
   ).map(
     (page): AutosuggestProps.Option => ({
       value: page.path,
@@ -87,6 +106,7 @@ export function ServiceSearch() {
     query
       ? [
           { label: SERVICES_TITLE, options: serviceOptions },
+          { label: RESOURCES_TITLE, options: resourceOptions },
           { label: PAGES_TITLE, options: pageOptions },
           { label: RECENT_TITLE, options: recentOptions },
         ]
@@ -118,6 +138,8 @@ export function ServiceSearch() {
       options={groups}
       filteringType='manual'
       hideEnteredTextOption
+      statusType={resourceSearch.loading ? "loading" : "finished"}
+      loadingText={SEARCHING_RESOURCES_TEXT}
       finishedText={query && groups.length === 0 ? NO_MATCH_TEXT : undefined}
       ariaLabel={SEARCH_LABEL}
       placeholder={`${SEARCH_LABEL} [${SEARCH_SHORTCUT_KEY}]`}

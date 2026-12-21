@@ -115,7 +115,9 @@ Open **<http://localhost:3701>**. On Console Home you'll find:
 - **Get started**: three steps on your first visit.
 - **Connect your app**: the environment variables to paste, for apps on your machine and inside Docker.
 - **Connect your AI agent**: the [MCP](./mcp) settings for common clients.
-- **Continue where you left off**: the pages you opened last. Press `/` anywhere to search for a service or a page.
+- **Continue where you left off**: the pages you opened last.
+
+Press `/` anywhere to search. Type part of a name to find a service, a page, or one of your resources: a bucket, a queue, a function, a table and more, in the region you're viewing. The first search after you open the console can take a moment. RabbitMQ queues show up once you've signed in to their broker.
 
 Floci not running yet? Every page shows the command to start it, then loads by itself once Floci is up.
 
