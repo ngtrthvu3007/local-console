@@ -34,6 +34,7 @@ import {
   sentFields,
   withAliases,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import { toArn } from "../references.ts";
 import type { Services } from "../services.ts";
@@ -51,7 +52,7 @@ import {
 const readMethod = z.enum([LIST_METHOD, GET_METHOD]);
 const names = (label: string) =>
   z.array(z.string().trim().min(1)).min(1).describe(`${label} names.`);
-const configurationSetName = z.string().trim().min(1, "Enter a configuration set name.");
+const configurationSetName = nameOf("configuration set name");
 
 const emailUrl = ({ consoleUrl }: ToolContext, id?: string) =>
   consoleUrl(withQuery(sesRoutes.mailbox, { [SEARCH_PARAMS.email]: id }));
@@ -382,10 +383,7 @@ const destinationFields = {
   kind: addDestinationSchema.shape.kind
     .optional()
     .describe(`Default for a new one: ${ADD_DESTINATION_DEFAULTS.kind}.`),
-  target: z
-    .string()
-    .trim()
-    .min(1, "Enter a target.")
+  target: nameOf("target")
     .optional()
     .describe("Name or ARN: the SNS topic for kind sns, the event bus (default) for eventbus."),
   enabled: z.boolean().optional().describe("Default for a new one: true."),

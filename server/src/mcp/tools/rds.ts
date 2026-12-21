@@ -30,6 +30,7 @@ import {
   required,
   requiredUnlessList,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import { bulkResult, ok, page } from "../result.ts";
 import {
@@ -44,11 +45,7 @@ import {
 
 const SELF_MANAGED = "selfManaged";
 
-const databaseId = z
-  .string()
-  .trim()
-  .min(1, "Enter a DB identifier.")
-  .describe("DB identifier or ARN, like app-db.");
+const databaseId = nameOf("DB identifier").describe("DB identifier or ARN, like app-db.");
 const createFields = createDatabaseSchema.shape;
 
 const databaseUrl = ({ consoleUrl }: ToolContext, id: string) => consoleUrl(rdsRoutes.database(id));

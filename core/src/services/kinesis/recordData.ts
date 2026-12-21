@@ -1,5 +1,6 @@
 import type { Shard, StreamDescriptionSummary } from "@aws-sdk/client-kinesis";
 import { KIBIBYTE, NOT_AVAILABLE } from "#shared/constants.ts";
+import { strictUtf8 } from "#shared/utils/encoding.ts";
 import { DEFAULT_MAX_RECORD_KIB, STREAM_MODES } from "./constants.ts";
 
 interface RecordText {
@@ -7,17 +8,10 @@ interface RecordText {
   text: string;
 }
 
-// fatal: invalid UTF-8 throws instead of turning into �, so binary data is detected
-const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
-
 export function recordText(data: Uint8Array | undefined): RecordText {
   if (!data) return { kind: "text", text: "" };
-  let text: string;
-  try {
-    text = utf8Decoder.decode(data);
-  } catch {
-    return { kind: "binary", text: `Binary (${data.length} bytes)` };
-  }
+  const text = strictUtf8(data);
+  if (text === undefined) return { kind: "binary", text: `Binary (${data.length} bytes)` };
 
   // Only objects / arrays count as JSON: "42" or "\"hi\"" stay as text
   try {

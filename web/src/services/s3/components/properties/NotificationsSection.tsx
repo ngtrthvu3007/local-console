@@ -8,7 +8,7 @@ import Link from "@cloudscape-design/components/link";
 import Toggle from "@cloudscape-design/components/toggle";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import type { TableProps } from "@cloudscape-design/components/table";
-import { NOT_AVAILABLE, pluralize, lastArnPart } from "@localconsole/core/shared";
+import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { DeletePreview } from "@shared/components/DeletePreview.tsx";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -27,21 +27,12 @@ import {
 import { useMissingDestinations } from "../../hooks/useMissingDestinations.ts";
 import { useS3EventRules } from "../../../eventbridge/hooks/useRules.ts";
 import { eventbridgeRoutes } from "@localconsole/core/eventbridge";
-import { FunctionLink } from "../../../lambda/components/FunctionLink.tsx";
-import { QueueLink } from "../../../sqs/components/QueueLink.tsx";
-import { TopicLink } from "../../../sns/components/TopicLink.tsx";
+import { TargetResource } from "../../../eventbridge/components/TargetResource.tsx";
 import { NotificationModal } from "./NotificationModal.tsx";
 import { RulesSection } from "./RulesSection.tsx";
 
 const FILTER_SEPARATOR = " … ";
 const SAVE_ERROR_HEADER = "Couldn't save event notifications";
-
-function DestinationCell({ rule }: { rule: NotificationRule }) {
-  if (rule.destination === "sqs") return <QueueLink name={lastArnPart(rule.arn)} />;
-  if (rule.destination === "lambda") return <FunctionLink arn={rule.arn} />;
-  if (rule.destination === "sns") return <TopicLink name={lastArnPart(rule.arn)} />;
-  return <>{rule.arn}</>;
-}
 
 const COLUMNS: TableProps.ColumnDefinition<NotificationRule>[] = [
   { id: "name", header: "Name", isRowHeader: true, cell: (rule) => rule.id || NOT_AVAILABLE },
@@ -60,7 +51,7 @@ const COLUMNS: TableProps.ColumnDefinition<NotificationRule>[] = [
   {
     id: "destination",
     header: "Destination",
-    cell: (rule) => <DestinationCell rule={rule} />,
+    cell: (rule) => <TargetResource arn={rule.arn} />,
   },
 ];
 

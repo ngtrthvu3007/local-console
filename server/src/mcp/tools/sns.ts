@@ -42,6 +42,7 @@ import {
   requiredUnlessList,
   sentFields,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import { checkKmsKey, toArn, topicNamed } from "../references.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
@@ -55,12 +56,10 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const topicName = z.string().trim().min(1, "Enter a topic name.").describe("Topic name or ARN.");
-const subscriptionArn = z
-  .string()
-  .trim()
-  .min(1, "Enter a subscription ARN.")
-  .describe("From sns_read_topic method subscriptions.");
+const topicName = nameOf("topic name").describe("Topic name or ARN.");
+const subscriptionArn = nameOf("subscription ARN").describe(
+  "From sns_read_topic method subscriptions.",
+);
 const subscriptionShape = createSubscriptionSchema.shape;
 const filterPolicyInput = jsonInput.describe(
   'Filter policy: an object or JSON text, e.g. {"type":["order"]}. Empty = every message.',

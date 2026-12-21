@@ -88,3 +88,10 @@ export const usedByText = (users: readonly string[]) =>
   users.length ? `Used by ${listFormat.format(users)}.` : undefined;
 
 export const lines = (...parts: string[]) => parts.join("\n");
+
+export interface Address {
+  host: string;
+  port: number;
+}
+
+export const addressText = (address: Address) => `${address.host}:${address.port}`;

@@ -33,6 +33,7 @@ import {
   required,
   requiredUnlessList,
   withAliases,
+  nameOf,
 } from "../input.ts";
 import { checkKmsKey, queueNamed } from "../references.ts";
 import { actOnFound, bulkResult, ok, page, truncateText } from "../result.ts";
@@ -53,11 +54,7 @@ const FIFO_DELAY_MESSAGE =
   "A FIFO queue has no delay per message: set the delay of the whole queue with sqs_update_queue settings.delay.";
 const REDRIVE_METHOD = "redrive";
 
-const queueName = z
-  .string()
-  .trim()
-  .min(1, "Enter a queue name.")
-  .describe("Queue name, ARN or URL.");
+const queueName = nameOf("queue name").describe("Queue name, ARN or URL.");
 const byQueue = z.strictObject({ queue: queueName });
 
 const queueUrl = ({ consoleUrl }: ToolContext, name: string, tab?: QueueTab) =>

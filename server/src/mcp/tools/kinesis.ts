@@ -28,6 +28,7 @@ import {
   required,
   requiredUnlessList,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import { streamNamed } from "../references.ts";
 import { actOnFound, bulkResult, ok, page, truncateText } from "../result.ts";
@@ -43,11 +44,7 @@ import {
 
 const TRIGGERS_METHOD = "triggers";
 
-const streamName = z
-  .string()
-  .trim()
-  .min(1, "Enter a stream name.")
-  .describe("Stream name, like clicks.");
+const streamName = nameOf("stream name").describe("Stream name, like clicks.");
 const createFields = createStreamSchema.in.shape;
 const viewerFields = dataViewerSchema.shape;
 

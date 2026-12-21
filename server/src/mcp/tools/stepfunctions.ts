@@ -12,7 +12,7 @@ import {
   type StepRow,
 } from "@localconsole/core/stepfunctions";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
-import { onlyWith, pageShape, parseForm, required, requiredUnlessList } from "../input.ts";
+import { onlyWith, pageShape, parseForm, required, requiredUnlessList, nameOf } from "../input.ts";
 import { isArn, stateMachineNamed } from "../references.ts";
 import { ok, page, tooLargeForMcp, truncateText, withHint } from "../result.ts";
 import {
@@ -34,11 +34,9 @@ const START_TARGET_MISSING = "Enter stateMachine or fromExecution.";
 const AWS_SDK_TASKS_NOTE =
   "Floci 2.6.0 runs aws-sdk:* tasks for every DynamoDB action, s3:putObject, sqs:sendMessage, sns:publish and a few others (cloudformation:*, lambda:listEventSourceMappings…); s3:getObject, s3:listObjectsV2, lambda:invoke, secretsmanager:getSecretValue and ssm:getParameter fail with States.TaskFailed: Unsupported resource: call a Lambda function that uses the SDK instead.";
 
-const machineName = z
-  .string()
-  .trim()
-  .min(1, "Enter a state machine name.")
-  .describe("State machine name or ARN, like order-flow.");
+const machineName = nameOf("state machine name").describe(
+  "State machine name or ARN, like order-flow.",
+);
 const executionRef = z.string().trim().min(1).describe("Execution ARN.");
 
 const EXECUTION_ARN_HINT =

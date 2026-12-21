@@ -1,4 +1,6 @@
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+import { LOCAL_HOSTNAMES } from "@localconsole/core/shared";
+
+const LOCAL_HOSTS = new Set<string>(LOCAL_HOSTNAMES);
 
 // Inside the console container, the "localhost" Floci returns is the container itself: use Floci's host
 export const reachableHost = (host: string, flociUrl: string) =>

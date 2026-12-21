@@ -22,7 +22,7 @@ import {
   MCP_MAX_TEXT_CHARS,
   VALUE_METHOD,
 } from "../constants.ts";
-import { onlyWith, pageShape, parseForm, required, sentFields } from "../input.ts";
+import { onlyWith, pageShape, parseForm, required, sentFields, nameOf } from "../input.ts";
 import { bulkResult, ok, page, tooLargeForMcp } from "../result.ts";
 import {
   defineTool,
@@ -42,11 +42,7 @@ const FIELD_OF_METHOD: Record<string, "parameter" | "path"> = {
   [BY_PATH_METHOD]: "path",
 };
 
-const parameterName = z
-  .string()
-  .trim()
-  .min(1, "Enter a parameter name.")
-  .describe("Parameter name, like /app/dev/db-host.");
+const parameterName = nameOf("parameter name").describe("Parameter name, like /app/dev/db-host.");
 const fields = parameterSchema(false).shape;
 
 const VALUE_LABEL = "Parameter value";

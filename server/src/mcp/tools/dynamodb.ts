@@ -48,6 +48,7 @@ import {
   pageShape,
   requiredUnlessList,
   tokenOf,
+  nameOf,
 } from "../input.ts";
 import { bulkResult, ok, page } from "../result.ts";
 import { addStreamTrigger, streamTriggerInput } from "../triggers.ts";
@@ -110,7 +111,7 @@ const itemFormat = z
     "json: plain JSON; dynamodb: DynamoDB JSON. Binary values need format dynamodb. A page holding values plain JSON can't keep exactly comes back as dynamodb, with formatReason.",
   );
 
-const writeTable = z.string().trim().min(1, "Enter a table name.").describe("Table name.");
+const writeTable = nameOf("table name").describe("Table name.");
 
 /** The request body is already parsed, so a number past JS precision arrives here rounded. */
 function rejectLostDigits(raw: unknown, position?: number) {

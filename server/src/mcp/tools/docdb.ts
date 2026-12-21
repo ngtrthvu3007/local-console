@@ -11,7 +11,7 @@ import {
   socatCommand,
 } from "@localconsole/core/docdb";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
-import { pageShape, required, requiredUnlessList, parseForm } from "../input.ts";
+import { pageShape, required, requiredUnlessList, parseForm, nameOf } from "../input.ts";
 import { actOnFound, bulkResult, ok, page } from "../result.ts";
 import {
   CREATES,
@@ -22,11 +22,7 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const clusterId = z
-  .string()
-  .trim()
-  .min(1, "Enter a cluster identifier.")
-  .describe("Cluster identifier, like catalog.");
+const clusterId = nameOf("cluster identifier").describe("Cluster identifier, like catalog.");
 const createFields = createClusterSchema.shape;
 
 const clusterNotFound = (id: string) => new Error(`Cluster ${id} not found.`);

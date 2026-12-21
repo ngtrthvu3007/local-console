@@ -100,6 +100,7 @@ import {
   requiredUnlessList,
   sentFields,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import { toArn } from "../references.ts";
 import { actOnFound, bulkResult, ok, page } from "../result.ts";
@@ -124,22 +125,16 @@ const NEW_PASSWORD_WITHOUT_SESSION_ERROR = "Send the session from the first call
 
 const ISSUER_DESCRIPTION = `${ISSUER_NOTE.beforeHost}${ISSUER_NOTE.host}${ISSUER_NOTE.beforeClaim}${ISSUER_NOTE.claim}${ISSUER_NOTE.afterClaim}`;
 
-const userPool = z
-  .string()
-  .trim()
-  .min(1, "Enter a user pool.")
-  .describe("User pool ID, for example us-east-1_abc123.");
+const userPool = nameOf("user pool").describe("User pool ID, for example us-east-1_abc123.");
 const method = z.enum([LIST_METHOD, GET_METHOD]);
 const secretMethod = z.enum([LIST_METHOD, GET_METHOD, SECRET_METHOD]);
 
 const poolUrl = ({ consoleUrl }: ToolContext, poolId: string, tab?: PoolTab) =>
   consoleUrl(cognitoRoutes.pool(poolId, tab));
 
-const username = z
-  .string()
-  .trim()
-  .min(1, "Enter a username.")
-  .describe("Username. Pools that sign in with email also accept the email.");
+const username = nameOf("username").describe(
+  "Username. Pools that sign in with email also accept the email.",
+);
 
 const attributesObject = (attributes: AttributeType[] = []) =>
   Object.fromEntries(
@@ -949,7 +944,7 @@ const updateClient = defineTool({
   description: `Changes an app client; fields you leave out keep their value. A list you send replaces the whole set ([] clears it). Removing ${USER_PASSWORD_AUTH_FLOW} from authFlows makes sign_in_user fail. The client secret setting: ${CLIENT_SECRET_LOCKED_NOTE}`,
   inputSchema: z.strictObject({
     userPool,
-    client: z.string().trim().min(1, "Enter a client.").describe("App client ID."),
+    client: nameOf("client").describe("App client ID."),
     name: clientName.optional(),
     generateSecret: clientSchema.shape.generateSecret.optional(),
     ...clientFields,
