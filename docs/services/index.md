@@ -15,7 +15,7 @@ Local Console has a page for 24 services, grouped the same way as in the AWS Con
 - 📜 **Logs everywhere.** Service pages that write logs link to CloudWatch Logs, and back.
 - 🏗️ **Terraform state.** The **Terraform** page lists the states in your S3 buckets, with links from their resources to these pages. See [Terraform & OpenTofu](../guide/terraform).
 - 🧩 **Code samples.** Resource pages have a **Connect** card with Node.js (AWS SDK v3) and Python (boto3) code to copy, with the resource's name, URL or ARN already filled in.
-- 🔍 **Search** services from the top bar (press `/`).
+- 🔍 **Search** services and your resources by name from the top bar (press `/`).
 - 🌗 **Light and dark mode** (follows your system); works on phones and tablets.
 
 ## Compute
