@@ -144,6 +144,7 @@ export default defineConfig({
         text: "Guide",
         items: [
           { text: "Getting started", link: "/guide/getting-started" },
+          { text: "Using the console", link: "/guide/console" },
           { text: "Configuration", link: "/guide/configuration" },
           { text: "Upgrading Floci", link: "/guide/upgrading-floci" },
           { text: "MCP server", link: "/guide/mcp" },
