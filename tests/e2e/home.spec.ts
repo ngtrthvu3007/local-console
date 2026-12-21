@@ -78,7 +78,7 @@ test("search opens a service by name, '/' focuses it", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Console Home" })).toBeVisible();
   await expect(page).toHaveTitle("Local Console");
   await page.keyboard.press("/");
-  const search = page.getByRole("combobox", { name: "Search services" });
+  const search = page.getByRole("combobox", { name: "Search services and resources" });
   await expect(search).toBeFocused();
   await search.fill("queue service");
   await page.keyboard.press("Enter");

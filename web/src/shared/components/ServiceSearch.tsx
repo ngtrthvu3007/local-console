@@ -10,7 +10,7 @@ import { matchPages, rankServices } from "../serviceRanking.ts";
 import { ServiceIcon } from "./ServiceIcon.tsx";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 
-const SEARCH_LABEL = "Search services";
+const SEARCH_LABEL = "Search services and resources";
 const NO_MATCH_TEXT = "No matching services or resources";
 const RECENT_TITLE = "Recent";
 const SERVICES_TITLE = "Services";
@@ -81,12 +81,12 @@ export function ServiceSearch() {
       iconSvg: service && <ServiceIcon service={service} />,
     };
   });
-  const pagePaths = new Set([
+  const shownPaths = new Set([
     ...pageMatches.map(({ link }) => link.href),
     ...resourceOptions.flatMap(({ value }) => (value ? [value] : [])),
   ]);
   const recentOptions = (
-    query ? recentMatches.filter((page) => !pagePaths.has(page.path)) : recentMatches
+    query ? recentMatches.filter((page) => !shownPaths.has(page.path)) : recentMatches
   ).map(
     (page): AutosuggestProps.Option => ({
       value: page.path,
