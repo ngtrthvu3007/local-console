@@ -5,7 +5,7 @@ import { createStoredStore, parseStoredList } from "@shared/storage.ts";
 const STORAGE_KEY = "localconsole:home-collapsed";
 const HOME_SECTION_IDS = ["connect-app", "connect-agent"] as const;
 
-export type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
+type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
 
 const isHomeSectionId = (value: unknown): value is HomeSectionId =>
   HOME_SECTION_IDS.some((id) => id === value);

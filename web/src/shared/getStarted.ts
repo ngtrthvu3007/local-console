@@ -1,6 +1,6 @@
 import { createStoredStore, readStorage } from "./storage.ts";
 
-export type GetStartedState = { copied?: true; openedResource?: true; hidden?: true };
+type GetStartedState = { copied?: true; openedResource?: true; hidden?: true };
 
 const STORAGE_KEY = "localconsole:get-started";
 const OLD_RECENT_KEY = "localconsole:recent-services";

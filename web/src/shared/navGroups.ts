@@ -4,7 +4,7 @@ import { parseStoredList } from "./storage.ts";
 
 export type NavGroup = { group: ServiceGroup; members: ServiceDefinition[]; expanded: boolean };
 
-export const isServiceGroup = (value: unknown): value is ServiceGroup =>
+const isServiceGroup = (value: unknown): value is ServiceGroup =>
   typeof value === "string" && Object.hasOwn(SERVICE_GROUPS, value);
 
 export const SERVICE_GROUP_IDS = Object.keys(SERVICE_GROUPS).filter(isServiceGroup);

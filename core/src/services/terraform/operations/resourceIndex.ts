@@ -6,7 +6,7 @@ import { terraformRoutes } from "../paths.ts";
 import type { StateDetail } from "../schemas.ts";
 import { getState, listStates } from "./states.ts";
 
-export type TerraformIndexEntry = { stateKey: string; address: string; stateHref: string };
+type TerraformIndexEntry = { stateKey: string; address: string; stateHref: string };
 export type TerraformIndex = Map<string, TerraformIndexEntry[]>;
 
 export function terraformIndex(states: readonly StateDetail[], region: string): TerraformIndex {
