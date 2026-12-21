@@ -7,6 +7,7 @@ export const MAIN_CONTENT_ID = "main-content";
 export const SKIP_LINK_TEXT = "Skip to main content";
 
 export const DOCS_URL = "https://ngtrthvu3007.github.io/local-console";
+export const TERRAFORM_DOCS_URL = `${DOCS_URL}/guide/terraform#keep-the-state-in-s3`;
 export const SERVICE_DOCS_URL = `${DOCS_URL}/services`;
 export const GETTING_STARTED_URL = `${DOCS_URL}/guide/getting-started`;
 export const UPGRADING_FLOCI_URL = `${DOCS_URL}/guide/upgrading-floci`;
