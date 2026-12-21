@@ -8,6 +8,7 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { pageState } from "@shared/components/PageState.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { s3Routes } from "@localconsole/core/s3";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
@@ -20,6 +21,7 @@ import {
 import { ForceUnlockModal } from "../components/ForceUnlockModal.tsx";
 import { OutputsTable, ResourcesTable } from "../components/ResourcesTable.tsx";
 import { useStateDetail } from "../hooks/useTerraform.ts";
+import { TerraformHelp } from "../help.tsx";
 import { lockSummary } from "../lockAge.ts";
 import { stateCrumbs } from "../routes.ts";
 
@@ -31,6 +33,7 @@ export function StatePage() {
   const bucket = params.bucket ?? "";
   const key = params.key ?? "";
   useBreadcrumbs(stateCrumbs(bucket, key));
+  useHelpPanel(TerraformHelp);
   const query = useStateDetail(bucket, key);
   const follow = useFollow();
   const [unlocking, setUnlocking] = useState(false);
