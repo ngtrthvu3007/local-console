@@ -11,6 +11,7 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { secretRefOf, AWSLOGS_OPTIONS } from "@localconsole/core/ecs";
 import { secretsRoutes } from "@localconsole/core/secretsmanager";
 import { ssmRoutes } from "@localconsole/core/ssm";
+import { LogGroupLink } from "../../logs/components/LogGroupLink.tsx";
 
 const DETAILS_COLUMNS = 3;
 
@@ -24,6 +25,23 @@ function SecretSource({ valueFrom }: { valueFrom: string }) {
     <Link href={href} onFollow={follow}>
       {ref.name}
     </Link>
+  );
+}
+
+function LogsValue({ driver, options }: { driver: string; options: Record<string, string> }) {
+  const group = options[AWSLOGS_OPTIONS.group];
+  const prefix = options[AWSLOGS_OPTIONS.streamPrefix];
+  return (
+    <>
+      {driver}
+      {group && (
+        <>
+          {LIST_SEPARATOR}
+          <LogGroupLink name={group} />
+        </>
+      )}
+      {prefix && LIST_SEPARATOR + prefix}
+    </>
   );
 }
 
@@ -78,11 +96,7 @@ function ContainerDetails({ container }: { container: ContainerDefinition }) {
           },
           {
             label: "Logs",
-            value: logDriver
-              ? [logDriver, options[AWSLOGS_OPTIONS.group], options[AWSLOGS_OPTIONS.streamPrefix]]
-                  .filter(Boolean)
-                  .join(LIST_SEPARATOR)
-              : NOT_AVAILABLE,
+            value: logDriver ? <LogsValue driver={logDriver} options={options} /> : NOT_AVAILABLE,
           },
         ]}
       />
