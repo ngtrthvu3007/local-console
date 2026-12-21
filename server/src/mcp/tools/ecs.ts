@@ -62,6 +62,7 @@ import {
   requiredUnlessList,
   sentFields,
   withoutEmpty,
+  rowsOf,
 } from "../input.ts";
 import { eventRow } from "../logEvents.ts";
 import { actOnFound, bulkResult, ok, page } from "../result.ts";
@@ -593,7 +594,7 @@ const runTask = defineTool({
       overrides: overrides.map(({ container, command, environment = {} }) => ({
         container,
         command: command ? JSON.stringify(command) : "",
-        environment: Object.entries(environment).map(([key, value]) => ({ key, value })),
+        environment: rowsOf(environment),
       })),
     });
     const outcome = await context.services.ecs.runTask(toRunTaskInput(values));

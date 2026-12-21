@@ -708,10 +708,7 @@ const putSchedule = defineTool({
       flexMode: z.enum(FLEXIBLE_MODES).optional().describe(FLEXIBLE_DESCRIPTION),
       flexMinutes: numericText().optional().describe("Flexible window in minutes, 1 to 1440."),
       targetKind: z.enum(ADDABLE_TARGET_KINDS).optional(),
-      target: z
-        .string()
-        .trim()
-        .min(1, "Enter a target.")
+      target: nameOf("target")
         .optional()
         .describe(
           "Name or ARN of the function, queue, topic, bus, state machine or ECS cluster, as targetKind says.",

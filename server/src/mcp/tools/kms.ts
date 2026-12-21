@@ -36,6 +36,8 @@ import {
   required,
   requiredUnlessList,
   withoutEmpty,
+  nameOf,
+  rowsOf,
 } from "../input.ts";
 import { bulkResult, ok, page, withHint } from "../result.ts";
 import {
@@ -72,7 +74,7 @@ const PROOF_OF_METHOD: Partial<Record<string, "signature" | "mac">> = {
   [CRYPTO_METHODS.verifyMac]: "mac",
 };
 
-const keyRef = z.string().trim().min(1, "Enter a key.").describe("Key ID, ARN or alias.");
+const keyRef = nameOf("key").describe("Key ID, ARN or alias.");
 const aliasRef = z
   .string()
   .trim()
@@ -160,9 +162,6 @@ interface CryptoValues {
   mac?: string;
 }
 
-const contextRows = (context: Record<string, string> = {}) =>
-  Object.entries(context).map(([key, value]) => ({ key, value }));
-
 const INVALID_CIPHERTEXT_ERROR = "InvalidCiphertextException";
 const INVALID_CIPHERTEXT_HINT = "Check the key and that context matches the one used to encrypt.";
 
@@ -182,7 +181,7 @@ function runCrypto(
   const encryption = () => ({
     keyId,
     input: input(),
-    context: contextRows(values.context),
+    context: rowsOf(values.context ?? {}),
     algorithm: encryptionAlgorithmOf(meta, values.algorithm),
   });
 
@@ -195,7 +194,7 @@ function runCrypto(
         .then((plaintext) => ({ plaintext }))
         .catch((error) => withHint(error, INVALID_CIPHERTEXT_ERROR, INVALID_CIPHERTEXT_HINT));
     case CRYPTO_METHODS.generateDataKey:
-      return kms.generateDataKey(keyId, contextRows(values.context));
+      return kms.generateDataKey(keyId, rowsOf(values.context ?? {}));
     case CRYPTO_METHODS.sign:
       return kms
         .sign({ keyId, input: input(), algorithm: signingAlgorithm() })

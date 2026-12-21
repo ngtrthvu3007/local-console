@@ -2,32 +2,29 @@ import { APIGatewayClient, paginateGetRestApis } from "@aws-sdk/client-api-gatew
 import { ApiGatewayV2Client, GetApisCommand } from "@aws-sdk/client-apigatewayv2";
 import { AppSyncClient, paginateListGraphqlApis } from "@aws-sdk/client-appsync";
 import { CloudFormationClient, paginateListStacks } from "@aws-sdk/client-cloudformation";
-import { CloudFrontClient, paginateListDistributions } from "@aws-sdk/client-cloudfront";
-import { CloudWatchLogsClient, paginateDescribeLogGroups } from "@aws-sdk/client-cloudwatch-logs";
-import {
-  CognitoIdentityProviderClient,
-  paginateListUserPools,
-} from "@aws-sdk/client-cognito-identity-provider";
+import { CloudFrontClient } from "@aws-sdk/client-cloudfront";
+import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
+import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient, paginateListTables } from "@aws-sdk/client-dynamodb";
-import { EC2Client, paginateDescribeInstances } from "@aws-sdk/client-ec2";
+import { EC2Client } from "@aws-sdk/client-ec2";
 import { ECSClient, paginateListClusters } from "@aws-sdk/client-ecs";
 import { ElastiCacheClient } from "@aws-sdk/client-elasticache";
 import { EventBridgeClient, ListRulesCommand } from "@aws-sdk/client-eventbridge";
 import { KinesisClient, paginateListStreams } from "@aws-sdk/client-kinesis";
-import { KMSClient, paginateListAliases } from "@aws-sdk/client-kms";
+import { KMSClient } from "@aws-sdk/client-kms";
 import { LambdaClient, paginateListFunctions } from "@aws-sdk/client-lambda";
-import { MqClient, paginateListBrokers } from "@aws-sdk/client-mq";
+import { MqClient } from "@aws-sdk/client-mq";
 import {
   RDSClient,
   paginateDescribeDBClusters,
   paginateDescribeDBInstances,
 } from "@aws-sdk/client-rds";
 import { ListBucketsCommand, S3Client } from "@aws-sdk/client-s3";
-import { SecretsManagerClient, paginateListSecrets } from "@aws-sdk/client-secrets-manager";
+import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { SFNClient, paginateListStateMachines } from "@aws-sdk/client-sfn";
 import { SNSClient, paginateListTopics } from "@aws-sdk/client-sns";
 import { SQSClient, paginateListQueues } from "@aws-sdk/client-sqs";
-import { SSMClient, paginateDescribeParameters } from "@aws-sdk/client-ssm";
+import { SSMClient } from "@aws-sdk/client-ssm";
 import {
   AWS_TEST_CREDENTIALS,
   allPages,
@@ -49,25 +46,25 @@ import {
   DELETE_COMPLETE_STATUS,
   resourceHref,
 } from "@localconsole/core/cloudformation";
-import { CLOUDFRONT_SERVICE_ID } from "@localconsole/core/cloudfront";
-import { COGNITO_SERVICE_ID, LIST_POOLS_PAGE_SIZE } from "@localconsole/core/cognito";
+import { CLOUDFRONT_SERVICE_ID, createCloudFrontService } from "@localconsole/core/cloudfront";
+import { COGNITO_SERVICE_ID, createCognitoService } from "@localconsole/core/cognito";
 import { DOCDB_SERVICE_ID, ENGINE_FILTER } from "@localconsole/core/docdb";
 import { DYNAMODB_SERVICE_ID } from "@localconsole/core/dynamodb";
-import { EC2_SERVICE_ID, nameTag } from "@localconsole/core/ec2";
+import { EC2_SERVICE_ID, createEc2Service, nameTag } from "@localconsole/core/ec2";
 import { ECS_SERVICE_ID } from "@localconsole/core/ecs";
 import { ELASTICACHE_SERVICE_ID, createElastiCacheService } from "@localconsole/core/elasticache";
 import { DEFAULT_BUS_NAME, EVENTBRIDGE_SERVICE_ID } from "@localconsole/core/eventbridge";
 import { KINESIS_SERVICE_ID } from "@localconsole/core/kinesis";
-import { AWS_ALIAS_PREFIX, KMS_SERVICE_ID } from "@localconsole/core/kms";
+import { AWS_ALIAS_PREFIX, KMS_SERVICE_ID, createKmsService } from "@localconsole/core/kms";
 import { LAMBDA_SERVICE_ID } from "@localconsole/core/lambda";
-import { LOGS_SERVICE_ID } from "@localconsole/core/logs";
-import { MQ_SERVICE_ID, mqRoutes } from "@localconsole/core/mq";
+import { LOGS_SERVICE_ID, createLogsService } from "@localconsole/core/logs";
+import { MQ_SERVICE_ID, createMqService, mqRoutes } from "@localconsole/core/mq";
 import { RDS_SERVICE_ID, isSupportedEngine } from "@localconsole/core/rds";
 import { S3_CLIENT_OPTIONS, S3_SERVICE_ID } from "@localconsole/core/s3";
-import { SECRETS_SERVICE_ID } from "@localconsole/core/secretsmanager";
+import { SECRETS_SERVICE_ID, createSecretsService } from "@localconsole/core/secretsmanager";
 import { SNS_SERVICE_ID } from "@localconsole/core/sns";
 import { SQS_SERVICE_ID, queueNameOfUrl } from "@localconsole/core/sqs";
-import { SSM_SERVICE_ID } from "@localconsole/core/ssm";
+import { SSM_SERVICE_ID, createSsmService } from "@localconsole/core/ssm";
 import { STEPFUNCTIONS_SERVICE_ID } from "@localconsole/core/stepfunctions";
 import type { Queue } from "@server/routes/rabbitmq/contract.ts";
 import { BROKER_AUTH_AREA, BROKER_AUTH_PREFIX } from "../services/mq/credentials.ts";
@@ -184,20 +181,14 @@ export const RESOURCE_LISTERS: ResourceLister[] = [
     ).map(sameIdAndName),
   ),
   lister(SECRETS_SERVICE_ID, "AWS::SecretsManager::Secret", "Secret", async (region) =>
-    (
-      await collectPages(
-        paginateListSecrets({ client: client(SecretsManagerClient, region) }, {}),
-        (page) => page.SecretList,
-      )
-    ).map((secret) => ({ id: secret.ARN, name: secret.Name })),
+    (await createSecretsService(client(SecretsManagerClient, region)).listSecrets()).map(
+      (secret) => ({ id: secret.ARN, name: secret.Name }),
+    ),
   ),
   lister(SSM_SERVICE_ID, "AWS::SSM::Parameter", "Parameter", async (region) =>
-    (
-      await collectPages(
-        paginateDescribeParameters({ client: client(SSMClient, region) }, {}),
-        (page) => page.Parameters,
-      )
-    ).map((parameter) => sameIdAndName(parameter.Name)),
+    (await createSsmService(client(SSMClient, region)).listParameters()).map((parameter) =>
+      sameIdAndName(parameter.Name),
+    ),
   ),
   lister(
     STEPFUNCTIONS_SERVICE_ID,
@@ -220,22 +211,14 @@ export const RESOURCE_LISTERS: ResourceLister[] = [
     ).map(sameIdAndName),
   ),
   lister(KMS_SERVICE_ID, "AWS::KMS::Alias", "Alias", async (region) =>
-    (
-      await collectPages(
-        paginateListAliases({ client: client(KMSClient, region) }, {}),
-        (page) => page.Aliases,
-      )
-    )
+    (await createKmsService(client(KMSClient, region)).listAliases())
       .flatMap(({ AliasName }) => (AliasName && isCustomerAlias(AliasName) ? [AliasName] : []))
       .map(sameIdAndName),
   ),
   lister(LOGS_SERVICE_ID, "AWS::Logs::LogGroup", "Log group", async (region) =>
-    (
-      await collectPages(
-        paginateDescribeLogGroups({ client: client(CloudWatchLogsClient, region) }, {}),
-        (page) => page.logGroups,
-      )
-    ).map((group) => sameIdAndName(group.logGroupName)),
+    (await createLogsService(client(CloudWatchLogsClient, region)).listLogGroups("")).map((group) =>
+      sameIdAndName(group.logGroupName),
+    ),
   ),
   lister(EVENTBRIDGE_SERVICE_ID, "AWS::Events::Rule", "Rule", async (region) =>
     (
@@ -248,15 +231,9 @@ export const RESOURCE_LISTERS: ResourceLister[] = [
     ).map((rule) => sameIdAndName(rule.Name)),
   ),
   lister(COGNITO_SERVICE_ID, "AWS::Cognito::UserPool", "User pool", async (region) =>
-    (
-      await collectPages(
-        paginateListUserPools(
-          { client: client(CognitoIdentityProviderClient, region) },
-          { MaxResults: LIST_POOLS_PAGE_SIZE },
-        ),
-        (page) => page.UserPools,
-      )
-    ).map((pool) => ({ id: pool.Id, name: pool.Name })),
+    (await createCognitoService(client(CognitoIdentityProviderClient, region)).listUserPools()).map(
+      (pool) => ({ id: pool.Id, name: pool.Name }),
+    ),
   ),
   { serviceId: APIGATEWAY_SERVICE_ID, list: apiRows },
   lister(CLOUDFORMATION_SERVICE_ID, "AWS::CloudFormation::Stack", "Stack", async (region) =>
@@ -304,12 +281,10 @@ export const RESOURCE_LISTERS: ResourceLister[] = [
     ),
   ),
   lister(MQ_SERVICE_ID, "AWS::AmazonMQ::Broker", "Broker", async (region) =>
-    (
-      await collectPages(
-        paginateListBrokers({ client: client(MqClient, region) }, {}),
-        (page) => page.BrokerSummaries,
-      )
-    ).map((broker) => ({ id: broker.BrokerId, name: broker.BrokerName })),
+    (await createMqService(client(MqClient, region)).listBrokers()).map((broker) => ({
+      id: broker.BrokerId,
+      name: broker.BrokerName,
+    })),
   ),
   lister(APPSYNC_SERVICE_ID, "AWS::AppSync::GraphQLApi", "GraphQL API", async (region) =>
     (
@@ -320,25 +295,15 @@ export const RESOURCE_LISTERS: ResourceLister[] = [
     ).map((api) => ({ id: api.apiId, name: api.name })),
   ),
   lister(CLOUDFRONT_SERVICE_ID, "AWS::CloudFront::Distribution", "Distribution", async (region) =>
-    (
-      await collectPages(
-        paginateListDistributions({ client: client(CloudFrontClient, region) }, {}),
-        (page) => page.DistributionList?.Items,
-      )
-    ).map((distribution) => sameIdAndName(distribution.Id)),
+    (await createCloudFrontService(client(CloudFrontClient, region)).listDistributions()).map(
+      (distribution) => sameIdAndName(distribution.Id),
+    ),
   ),
   lister(EC2_SERVICE_ID, "AWS::EC2::Instance", "Instance", async (region) =>
-    (
-      await collectPages(
-        paginateDescribeInstances({ client: client(EC2Client, region) }, {}),
-        (page) => page.Reservations,
-      )
-    )
-      .flatMap((reservation) => reservation.Instances ?? [])
-      .map((instance) => ({
-        id: instance.InstanceId,
-        name: nameTag(instance.Tags) || instance.InstanceId,
-      })),
+    (await createEc2Service(client(EC2Client, region)).listInstances()).map((instance) => ({
+      id: instance.InstanceId,
+      name: nameTag(instance.Tags) || instance.InstanceId,
+    })),
   ),
 ];
 

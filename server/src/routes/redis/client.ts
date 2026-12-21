@@ -12,7 +12,7 @@ import {
   MEMCACHED_ENGINE,
   type Address,
 } from "@localconsole/core/elasticache";
-import { chunks, MEBIBYTE, undefinedWhenMissing } from "@localconsole/core/shared";
+import { chunks, MEBIBYTE, strictUtf8, undefinedWhenMissing } from "@localconsole/core/shared";
 import {
   HTTP_BAD_GATEWAY,
   HTTP_BAD_REQUEST,
@@ -75,16 +75,8 @@ const nextCursor = (cursor: string) => (cursor === SCAN_DONE ? null : cursor);
 
 const PAIR_SIZE = 2;
 
-const utf8Decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-// Saving back a string decoded from binary data would corrupt it, so binary returns null
-function utf8OrNull(buffer: Buffer | null): string | null {
-  if (!buffer) return null;
-  try {
-    return utf8Decoder.decode(buffer);
-  } catch {
-    return null;
-  }
-}
+/** Saving back a string decoded from binary data would corrupt it, so binary returns null. */
+const utf8OrNull = (buffer: Buffer | null) => (buffer && strictUtf8(buffer)) ?? null;
 
 const keyNotFound = (name: string) =>
   new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.keyNotFound, `Key ${name} not found.`);

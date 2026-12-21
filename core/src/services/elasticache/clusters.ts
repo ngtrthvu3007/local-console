@@ -1,14 +1,10 @@
+import { addressText, type Address } from "#shared/utils/format.ts";
 import {
   CLUSTER_STATUS_AVAILABLE,
   ENGINE_LABELS,
   FAILED_STATUSES,
   REDIS_URL_SCHEME,
 } from "./constants.ts";
-
-export interface Address {
-  host: string;
-  port: number;
-}
 
 export interface ClusterNode {
   id: string;
@@ -32,7 +28,7 @@ export interface Cluster {
   nodes: ClusterNode[];
 }
 
-export const addressText = (address: Address) => `${address.host}:${address.port}`;
+export { addressText, type Address };
 
 export const connectionString = (address: Address) => `${REDIS_URL_SCHEME}${addressText(address)}`;
 

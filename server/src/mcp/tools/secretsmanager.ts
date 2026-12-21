@@ -29,6 +29,7 @@ import {
   requiredUnlessList,
   sentFields,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import { checkKmsKey, isArn, toArn } from "../references.ts";
 import { bulkResult, ok, page, tooLargeForMcp } from "../result.ts";
@@ -52,11 +53,7 @@ const VALUE_METHOD = "value";
 const VALUE_LABEL = "Secret value";
 const DAYS_PATTERN = /^\d+$/;
 
-const secretName = z
-  .string()
-  .trim()
-  .min(1, "Enter a secret name.")
-  .describe("Secret name or ARN, like app/dev/db.");
+const secretName = nameOf("secret name").describe("Secret name or ARN, like app/dev/db.");
 
 const secretUrl = ({ consoleUrl }: ToolContext, secret: string) =>
   consoleUrl(isArn(secret) ? secretsRoutes.secretOfArn(secret) : secretsRoutes.secret(secret));

@@ -60,6 +60,7 @@ import {
   rowsOf,
   sentFields,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import {
   checkKmsKey,
@@ -108,7 +109,7 @@ const templateName = enumOfKeys(eventTemplates(""));
 export const TRIGGER_NOT_FOUND = (id: string) =>
   `Trigger ${id} not found; read the triggers again.`;
 
-const functionName = z.string().trim().min(1, "Enter a function name.");
+const functionName = nameOf("function name");
 
 const withMappingPrefix = (id: string) => (UUID_PATTERN.test(id) ? mappingId(id) : id);
 const triggerId = z.string().trim().transform(withMappingPrefix);

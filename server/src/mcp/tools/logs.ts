@@ -30,6 +30,7 @@ import {
   required,
   requiredUnlessList,
   sentFields,
+  nameOf,
 } from "../input.ts";
 import { functionNamed, streamNamed } from "../references.ts";
 import { bulkResult, ok, page } from "../result.ts";
@@ -49,7 +50,7 @@ const DESTINATION_NEEDED =
 const STREAM_FORBIDS_FILTERS =
   "Send rangeId, filterPattern and errorsOnly without stream: a stream page has none of them.";
 
-const groupName = z.string().trim().min(1, "Enter a log group name.");
+const groupName = nameOf("log group name");
 const filterSchema = subscriptionFilterSchema.omit({ destinationType: true });
 const filterFields = filterSchema.shape;
 const RETENTION_VALUES = RETENTION_OPTIONS.map(({ value }) => value).join(", ");

@@ -25,9 +25,9 @@ const isUnreachable = (error?: NetworkError): boolean =>
     isUnreachable(error?.cause) ||
     (error?.errors ?? []).some(isUnreachable));
 
-const textResult = (text: string, isError = false): CallToolResult => ({
+const errorResult = (text: string): CallToolResult => ({
   content: [{ type: "text", text }],
-  ...(isError && { isError }),
+  isError: true,
 });
 
 // Text is JSON for clients that don't read structuredContent; the JSON round-trip turns Dates into the same strings on both sides
@@ -44,12 +44,11 @@ const validationMessage = ({ issues }: z.ZodError) =>
     .join(", ");
 
 export function fail(error: unknown): CallToolResult {
-  if (error instanceof z.ZodError) return textResult(validationMessage(error), true);
-  if ((error as Error)?.name === TIMEOUT_ERROR) return textResult(FLOCI_TIMEOUT_MESSAGE, true);
+  if (error instanceof z.ZodError) return errorResult(validationMessage(error));
+  if ((error as Error)?.name === TIMEOUT_ERROR) return errorResult(FLOCI_TIMEOUT_MESSAGE);
 
-  return textResult(
+  return errorResult(
     isUnreachable(error as NetworkError) ? FLOCI_DOWN_MESSAGE : agentText(errorMessage(error)),
-    true,
   );
 }
 

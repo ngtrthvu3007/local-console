@@ -12,14 +12,11 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { FormInput } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { DETAIL_SEPARATOR, formatDuration, lastArnPart } from "@localconsole/core/shared";
+import { DETAIL_SEPARATOR, formatDuration } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { BusLink } from "../../eventbridge/components/BusLink.tsx";
 import { DEFAULT_BUS_NAME, busNameOfArn, eventbridgeRoutes } from "@localconsole/core/eventbridge";
-import { QueueLink } from "../../sqs/components/QueueLink.tsx";
-import { TopicLink } from "../../sns/components/TopicLink.tsx";
 import {
   destinationKindOf,
   fromInvokeConfig,
@@ -36,7 +33,7 @@ import {
   useRemoveAsyncInvocation,
 } from "../hooks/useAsyncInvocation.ts";
 import { DestinationFields } from "./DestinationFields.tsx";
-import { FunctionLink } from "./FunctionLink.tsx";
+import { TargetResource } from "../../eventbridge/components/TargetResource.tsx";
 
 const ALL_KINDS = Object.keys(DESTINATION_KINDS) as DestinationKind[];
 const BUS_HINT =
@@ -47,17 +44,11 @@ const HINT =
 function DestinationValue({ arn }: { arn?: string }) {
   const kind = destinationKindOf(arn);
   if (!arn || kind === "none") return <>{DESTINATION_KINDS.none}</>;
-  const link = {
-    sqs: <QueueLink name={lastArnPart(arn)} />,
-    sns: <TopicLink name={lastArnPart(arn)} />,
-    lambda: <FunctionLink arn={arn} />,
-    eventbus: <BusLink name={busNameOfArn(arn)} />,
-  }[kind];
   return (
     <>
       {DESTINATION_KINDS[kind]}
       {DETAIL_SEPARATOR}
-      {link}
+      <TargetResource arn={arn} />
     </>
   );
 }

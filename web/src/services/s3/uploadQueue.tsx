@@ -38,19 +38,13 @@ interface UploadBatch {
 
 const FAILED_STATUSES: UploadStatus[] = ["error", "canceled"];
 const RETRYABLE_STATUSES: UploadStatus[] = ["pending", ...FAILED_STATUSES];
-const ABORT_ERROR_NAME = "AbortError";
 const CANCELED_REASON = "Canceled";
 const PERCENT = 100;
 
 const store = createStore<UploadBatch[]>([]);
 export const useUploadBatches = store.use;
 
-interface BatchControl {
-  canceled: boolean;
-  uploads: Set<Upload>;
-}
-
-const controls = new Map<number, BatchControl>();
+const controls = new Map<number, AbortController>();
 
 let nextId = 0;
 
@@ -107,9 +101,9 @@ async function uploadItem(
   s3: S3Client,
   batch: UploadBatch,
   item: UploadItem,
-  control: BatchControl,
+  control: AbortController,
 ) {
-  if (control.canceled) return updateItem(batch.id, item.id, { status: "canceled" });
+  if (control.signal.aborted) return updateItem(batch.id, item.id, { status: "canceled" });
   updateItem(batch.id, item.id, { status: "uploading", uploadedBytes: 0, error: undefined });
 
   const upload = new Upload({
@@ -117,6 +111,7 @@ async function uploadItem(
     queueSize: UPLOAD_PARTS_IN_PARALLEL,
     partSize: MIN_MULTIPART_PART_BYTES,
     leavePartsOnError: false,
+    abortController: control,
     params: {
       Bucket: batch.bucket,
       Key: batch.prefix + item.path,
@@ -128,8 +123,6 @@ async function uploadItem(
     },
   });
 
-  control.uploads.add(upload);
-
   upload.on("httpUploadProgress", (progress) =>
     updateItem(batch.id, item.id, { uploadedBytes: progress.loaded ?? 0 }),
   );
@@ -138,16 +131,13 @@ async function uploadItem(
     await upload.done();
     updateItem(batch.id, item.id, { status: "done", uploadedBytes: item.file.size });
   } catch (error) {
-    const { name, message } = error as Error;
-    const aborted = control.canceled || name === ABORT_ERROR_NAME;
-
     updateItem(
       batch.id,
       item.id,
-      aborted ? { status: "canceled" } : { status: "error", error: message },
+      control.signal.aborted
+        ? { status: "canceled" }
+        : { status: "error", error: (error as Error).message },
     );
-  } finally {
-    control.uploads.delete(upload);
   }
 }
 
@@ -169,7 +159,7 @@ function reportResult(batch: UploadBatch) {
 export async function runBatch(s3: S3Client, batchId: number, onFinished: () => void) {
   const batch = batchOf(batchId);
   if (!batch || batch.running) return;
-  const control: BatchControl = { canceled: false, uploads: new Set() };
+  const control = new AbortController();
   controls.set(batchId, control);
   updateBatch(batchId, () => ({ running: true }));
 
@@ -204,10 +194,7 @@ export function startBatch(
 }
 
 export function cancelBatch(batchId: number) {
-  const control = controls.get(batchId);
-  if (!control) return;
-  control.canceled = true;
-  control.uploads.forEach((upload) => upload.abort());
+  controls.get(batchId)?.abort();
 }
 
 export function releaseBatch(batchId: number) {

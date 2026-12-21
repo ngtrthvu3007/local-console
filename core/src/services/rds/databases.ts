@@ -1,4 +1,5 @@
 import type { DBInstance } from "@aws-sdk/client-rds";
+import { addressText, type Address } from "#shared/utils/format.ts";
 import {
   DATABASE_ACTIONS,
   DB_STATUSES,
@@ -33,12 +34,7 @@ export const isTransitional = (database: DBInstance) => {
 export const statusLabel = (status: string) =>
   (status.charAt(0).toUpperCase() + status.slice(1)).replaceAll("-", " ");
 
-export interface Address {
-  host: string;
-  port: number;
-}
-
-export const addressText = (address: Address) => `${address.host}:${address.port}`;
+export { addressText, type Address };
 
 export const endpointOf = (database: DBInstance): Address | undefined => {
   const { Address: host, Port: port } = database.Endpoint ?? {};

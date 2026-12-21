@@ -32,7 +32,7 @@ import {
   undefinedWhenMissing,
 } from "@localconsole/core/shared";
 import { GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
-import { onlyWith, pageShape, parseForm, required } from "../input.ts";
+import { onlyWith, pageShape, parseForm, required, nameOf } from "../input.ts";
 import { ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import { defineTool, DESTROYS, READ_ONLY, type ToolContext, type ToolGroup } from "../tool.ts";
 
@@ -50,7 +50,7 @@ const TEMPLATE_LABEL = "Template";
 const TEMPLATE_NEEDED = (name: string) =>
   `Send template to update stack ${name}: an existing stack has no default template.`;
 
-const stackName = z.string().trim().min(1, "Enter a stack name.").describe("Stack name, like app.");
+const stackName = nameOf("stack name").describe("Stack name, like app.");
 
 const stackUrl = ({ consoleUrl }: ToolContext, name: string) =>
   consoleUrl(cloudformationRoutes.stack(name));
