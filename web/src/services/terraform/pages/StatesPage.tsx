@@ -1,7 +1,14 @@
 import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import Header from "@cloudscape-design/components/header";
+import Box from "@cloudscape-design/components/box";
+import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
+import SpaceBetween from "@cloudscape-design/components/space-between";
+import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
+import { TERRAFORM_DOCS_URL } from "@shared/constants.ts";
+import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { s3Routes } from "@localconsole/core/s3";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
@@ -13,11 +20,12 @@ import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { formatDate, NOT_AVAILABLE } from "@localconsole/core/shared";
 import {
   NO_STATE_MESSAGE,
-  STATE_KEY_SUFFIX,
+  TERRAFORM_STATE_BUCKET,
   terraformRoutes,
   type StateListRow,
 } from "@localconsole/core/terraform";
 import { useStates } from "../hooks/useTerraform.ts";
+import { backendSnippet } from "../backendSnippet.ts";
 import { lockSummary } from "../lockAge.ts";
 import { statesCrumbs } from "../routes.ts";
 
@@ -28,6 +36,7 @@ export function StatesPage() {
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const states = useStates();
+  const { region, flociPublicUrl } = useLoadedConfig();
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount } =
     useCollectionParams<StateListRow>(states.data ?? [], {
@@ -35,8 +44,26 @@ export function StatesPage() {
         empty: emptyOrError(
           states,
           <EmptyState
-            title='No Terraform state'
-            description={`Terraform and OpenTofu keep their state here when they use the S3 backend. The state key must end with ${STATE_KEY_SUFFIX}.`}
+            title='No states found in this Floci'
+            description={`The console shows Terraform and OpenTofu states stored in an S3 bucket of this Floci (backend "s3"). States on your disk (backend "local") don't show here.`}
+            action={
+              <SpaceBetween size='xs'>
+                <Box textAlign='left'>
+                  <CodeSnippet code={backendSnippet(region, flociPublicUrl)} />
+                </Box>
+                <SpaceBetween size='xs' direction='horizontal'>
+                  <Button
+                    href={s3Routes.createBucketNamed(TERRAFORM_STATE_BUCKET)}
+                    onFollow={follow}
+                  >
+                    Create bucket
+                  </Button>
+                  <Link external href={TERRAFORM_DOCS_URL}>
+                    Learn more
+                  </Link>
+                </SpaceBetween>
+              </SpaceBetween>
+            }
           />,
         ),
       },

@@ -7,6 +7,13 @@ export const LOCK_KEY_SUFFIX = ".tflock";
 export const WORKSPACE_PREFIX = "env:/";
 export const DEFAULT_WORKSPACE = "default";
 
+/** Bounds the state reads one index build can cause, so a bucket full of states cannot slow every page. */
+export const TERRAFORM_INDEX_MAX_STATES = 20;
+
+/** Names the bucket and key the empty-state backend snippet suggests, matching the Terraform guide. */
+export const TERRAFORM_STATE_BUCKET = "terraform-state";
+export const TERRAFORM_STATE_KEY = "app/terraform.tfstate";
+
 export const FRESH_LOCK_MINUTES = 15;
 export const FRESH_LOCK_HINT = "an apply may still be running; ask the user before force unlock";
 

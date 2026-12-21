@@ -1,5 +1,5 @@
 import { Controller, useWatch } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
@@ -26,7 +26,7 @@ import {
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import { useCreateBucket } from "../hooks/useBuckets.ts";
-import { s3Routes } from "@localconsole/core/s3";
+import { SEARCH_PARAMS, s3Routes } from "@localconsole/core/s3";
 import { s3BaseCrumbs } from "../routes.ts";
 
 const ENCRYPTION_ITEMS: RadioGroupProps.RadioButtonDefinition[] = [
@@ -49,9 +49,10 @@ const NAME_ERROR_MESSAGES: Record<string, string> = {
 export function CreateBucket() {
   useBreadcrumbs([...s3BaseCrumbs, { text: "Create bucket", href: s3Routes.createBucket }]);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const createBucket = useCreateBucket();
   const form = useZodForm(createBucketSchema, {
-    name: "",
+    name: searchParams.get(SEARCH_PARAMS.name) ?? "",
     ...CREATE_BUCKET_DEFAULTS,
     tags: [],
     tagsValid: true,
