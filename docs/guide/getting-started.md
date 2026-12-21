@@ -117,7 +117,7 @@ Open **<http://localhost:3701>**. On Console Home you'll find:
 - **Connect your AI agent**: the [MCP](./mcp) settings for common clients.
 - **Continue where you left off**: the pages you opened last.
 
-Press `/` anywhere to search. Type part of a name to find a service, a page, or one of your resources: a bucket, a queue, a function, a table and more, in the region you're viewing. The first search after you open the console can take a moment. RabbitMQ queues show up once you've signed in to their broker.
+Press `/` anywhere to find a service or one of your resources by name. More on search, pinned services and the rest in [Using the console](./console).
 
 Floci not running yet? Every page shows the command to start it, then loads by itself once Floci is up.
 
