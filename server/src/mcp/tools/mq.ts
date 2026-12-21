@@ -30,7 +30,6 @@ import {
   peek,
   publish,
   purgeQueue as purgeRabbitQueue,
-  type Rabbit,
 } from "../../routes/rabbitmq/client.ts";
 import {
   DEFAULT_EXCHANGE,
@@ -196,9 +195,7 @@ async function rabbitFor(
 ) {
   const { id } = await brokerRef(context, broker);
   const authorization = basicAuthorization(username, password);
-  const rabbit: Rabbit = (path, init) => context.services.rabbit(id, authorization, path, init);
-
-  return { id, rabbit };
+  return { id, rabbit: context.services.rabbit(id, authorization) };
 }
 
 const queueView = ({ name, type, durable, messages }: Queue) =>

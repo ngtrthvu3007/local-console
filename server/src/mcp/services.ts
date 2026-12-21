@@ -81,6 +81,7 @@ export function createServices(config: Config) {
 
   const elastiCacheClient = awsClient(ElastiCacheClient, options);
   const mqClient = awsClient(MqClient, options);
+  const rdsClient = awsClient(RDSClient, options);
 
   const apigateway = createApiGatewayService(awsClient(APIGatewayClient, options), {
     v2: awsClient(ApiGatewayV2Client, options),
@@ -106,8 +107,8 @@ export function createServices(config: Config) {
     dynamodb,
     ssm: createSsmService(awsClient(SSMClient, options)),
     stepfunctions,
-    docdb: createDocDbService(awsClient(RDSClient, options)),
-    rds: createRdsService(awsClient(RDSClient, options)),
+    docdb: createDocDbService(rdsClient),
+    rds: createRdsService(rdsClient),
     kinesis: createKinesisService(awsClient(KinesisClient, options), { lambda }),
     kms: createKmsService(awsClient(KMSClient, options)),
     ec2: createEc2Service(awsClient(EC2Client, options)),

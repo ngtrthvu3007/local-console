@@ -1,9 +1,8 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import Button from "@cloudscape-design/components/button";
 import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import { useFollow } from "../../hooks/useFollow.ts";
-import { useSubmitOnce } from "../../hooks/useSubmitOnce.ts";
 import { ResponsiveActions } from "../ResponsiveActions.tsx";
 
 interface Props {
@@ -17,6 +16,7 @@ interface Props {
   children: ReactNode;
 }
 
+/** Async validation leaves isPending unset when a second click lands, so a ref guards against creating two resources. */
 export function FormPage(props: Props) {
   const {
     title,
@@ -30,7 +30,18 @@ export function FormPage(props: Props) {
   } = props;
 
   const follow = useFollow();
-  const submitOnce = useSubmitOnce(onSubmit);
+  const submitting = useRef(false);
+
+  const submitOnce = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
+
+    try {
+      await onSubmit();
+    } finally {
+      submitting.current = false;
+    }
+  };
 
   const actions = (
     <ResponsiveActions footer>

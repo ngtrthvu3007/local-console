@@ -3,10 +3,11 @@ import {
   GetObjectCommand,
   ListBucketsCommand,
   ListObjectsV2Command,
+  paginateListObjectsV2,
   type S3Client,
-  type _Object,
 } from "@aws-sdk/client-s3";
 import { undefinedWhenMissing } from "#shared/aws/errors.ts";
+import { collectPages } from "#shared/aws/pagination.ts";
 import { MILLISECONDS_PER_SECOND, SECONDS_PER_MINUTE } from "#shared/constants.ts";
 import {
   DEFAULT_WORKSPACE,
@@ -71,23 +72,11 @@ const lockFieldsOf = (text: string | undefined): Pick<StateDetail, "lock" | "loc
   }
 };
 
-async function listObjects(s3: S3Client, bucket: string): Promise<_Object[]> {
-  const objects: _Object[] = [];
-  let continuationToken: string | undefined;
-
-  do {
-    const page = await s3.send(
-      new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: continuationToken }),
-    );
-    objects.push(...(page.Contents ?? []));
-    continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
-  } while (continuationToken);
-
-  return objects;
-}
-
 async function listBucketStates(s3: S3Client, bucket: string): Promise<StateListRow[]> {
-  const objects = await listObjects(s3, bucket);
+  const objects = await collectPages(
+    paginateListObjectsV2({ client: s3 }, { Bucket: bucket }),
+    (page) => page.Contents,
+  );
   const states = objects.filter((object) => object.Key?.endsWith(STATE_KEY_SUFFIX));
   const lockedKeys = new Set(
     objects

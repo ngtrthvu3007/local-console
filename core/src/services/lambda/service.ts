@@ -21,7 +21,7 @@ import {
   listRotationUses,
   updateConfiguration,
 } from "./operations/functions.ts";
-import { invoke, type InvokeInput } from "./operations/invoke.ts";
+import { invoke } from "./operations/invoke.ts";
 import {
   createQueueTrigger,
   createStreamTrigger,
@@ -63,12 +63,12 @@ export const createLambdaService = (lambda: LambdaClient, deps: LambdaDeps) => (
     deleteMapping,
     editMapping,
     setMappingEnabled,
+    invoke,
   }),
   listRotationUses: (functions: readonly { name: string; arn: string }[]) =>
     listRotationUses(deps.secrets, functions),
   deleteFunctions: (input: DeleteFunctionsInput) => deleteFunctions(lambda, deps.logs, input),
   getCodePackage: (location: string) => getCodePackage(deps.codeUrl(location)),
-  invoke: (input: InvokeInput) => invoke(lambda, input),
 });
 
 export type LambdaService = ReturnType<typeof createLambdaService>;

@@ -53,8 +53,7 @@ function appsyncFunctionHref(arn: string) {
 }
 
 // A subscription ARN is the topic ARN + ":<uuid>"
-const topicNameOfSubscriptionArn = (arn: string) =>
-  arn.split(ARN_SEPARATOR).slice(-2, -1)[0] ?? arn;
+const topicNameOfSubscriptionArn = (arn: string) => arn.split(ARN_SEPARATOR).at(-2) ?? arn;
 export const stackNameOfArn = (arn: string) =>
   lastArnPart(arn).split(STACK_ARN_SEPARATOR)[STACK_ARN_NAME_INDEX] ?? arn;
 

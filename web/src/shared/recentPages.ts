@@ -5,7 +5,8 @@ import { useConfig } from "./hooks/useConfig.ts";
 import { useChosenRegion } from "./hooks/useRegion.ts";
 import { serviceIdFromPath } from "./navGroups.ts";
 import { markOpenedResource } from "./getStarted.ts";
-import { createStoredStore } from "./storage.ts";
+import { createStoredStore, parseStoredList } from "./storage.ts";
+import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 
 export type RecentPage = {
   path: string;
@@ -20,7 +21,6 @@ const STORAGE_KEY = "localconsole:recent-pages";
 const RECENT_PAGES_KEPT = 20;
 export const RECENT_PAGES_SHOWN = 6;
 const FORM_SEGMENTS = ["create", "edit", "upload"];
-const CONTEXT_SEPARATOR = " · ";
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
@@ -43,7 +43,7 @@ export function pageFromCrumbs(
   return {
     path: pathname,
     title: last.text,
-    context: [service.name, ...middle].join(CONTEXT_SEPARATOR),
+    context: [service.name, ...middle].join(DETAIL_SEPARATOR),
     serviceId: service.id,
     region,
     visitedAt: now,
@@ -51,10 +51,10 @@ export function pageFromCrumbs(
 }
 
 export const pushRecentPage = (list: RecentPage[], page: RecentPage) =>
-  [
-    page,
-    ...list.filter((other) => other.region !== page.region || other.path !== page.path),
-  ].slice(0, RECENT_PAGES_KEPT);
+  [page, ...list.filter((other) => other.region !== page.region || other.path !== page.path)].slice(
+    0,
+    RECENT_PAGES_KEPT,
+  );
 
 /** Parents stay saved: a missing detail page is removed later and its list page must show again. */
 export const withoutParents = (list: RecentPage[]) =>
@@ -83,16 +83,8 @@ const isRecentPage = (value: unknown, ids: readonly string[]): value is RecentPa
   );
 };
 
-/** Junk or removed service ids are skipped. No zod: main bundle. */
-export function parseRecentPages(raw: string | null, ids: readonly string[]): RecentPage[] {
-  try {
-    const parsed: unknown = JSON.parse(raw ?? "[]");
-
-    return Array.isArray(parsed) ? parsed.filter((page) => isRecentPage(page, ids)) : [];
-  } catch {
-    return [];
-  }
-}
+export const parseRecentPages = (raw: string | null, ids: readonly string[]) =>
+  parseStoredList(raw, (page): page is RecentPage => isRecentPage(page, ids));
 
 const recentStore = createStoredStore(
   STORAGE_KEY,
@@ -156,10 +148,7 @@ const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 export function timeAgo(visitedAt: number, now: number) {
   const minutes = Math.round((visitedAt - now) / MS_PER_MINUTE);
-  const [unit, size] = MINUTE_UNITS.find(([, size]) => Math.abs(minutes) >= size) ?? [
-    "minute",
-    1,
-  ];
+  const [unit, size] = MINUTE_UNITS.find(([, size]) => Math.abs(minutes) >= size) ?? ["minute", 1];
 
   return relativeTime.format(Math.round(minutes / size), unit);
 }

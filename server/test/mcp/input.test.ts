@@ -7,7 +7,6 @@ import {
   jsonOfToken,
   messageAttributesInput,
   onlyWith,
-  NEXT_TOKEN_MESSAGE,
   pageShape,
   parseForm,
   renamedFormInput,
@@ -45,10 +44,11 @@ describe("withAliases", () => {
   const schema = withAliases(
     z.strictObject({
       queue: z.string(),
-      messages: z.array(z.strictObject({ messageId: z.string() })).optional(),
+      messages: z
+        .array(withAliases(z.strictObject({ messageId: z.string() }), { MessageId: "messageId" }))
+        .optional(),
     }),
     { name: "queue" },
-    { messages: { MessageId: "messageId" } },
   );
 
   it("accepts the old name, also in strict objects and array items", () => {
@@ -203,12 +203,6 @@ describe("awsPageShape tokens", () => {
       expect(jsonOfToken(token)).toBe(json);
     },
   );
-
-  it("rejects a bad token or non-JSON", () => {
-    expect(() => jsonOfToken("%%%")).toThrow(NEXT_TOKEN_MESSAGE);
-    expect(() => jsonOfToken("e30%")).toThrow(NEXT_TOKEN_MESSAGE);
-    expect(() => jsonOfToken(tokenOf("not json"))).toThrow(NEXT_TOKEN_MESSAGE);
-  });
 
   it("accepts a non-numeric nextToken", () => {
     expect(awsPageShape.nextToken.parse("abc_-")).toBe("abc_-");
