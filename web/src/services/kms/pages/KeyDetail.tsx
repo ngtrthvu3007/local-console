@@ -7,9 +7,11 @@ import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { AliasesTab } from "../components/AliasesTab.tsx";
+import { KmsHelp } from "../help.tsx";
 import { DetailsTab } from "../components/DetailsTab.tsx";
 import { useKeyActions } from "../components/KeyActions.tsx";
 import { KeyStatus } from "../components/KeyStatus.tsx";
@@ -36,6 +38,7 @@ export function KeyDetail() {
   const keyActions = useKeyActions(row);
 
   useBreadcrumbs(keyCrumbs(key));
+  useHelpPanel(KmsHelp);
 
   const state = pageState(details, {
     ready: Boolean(row),

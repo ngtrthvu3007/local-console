@@ -14,6 +14,7 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { FormRadioGroup, FormSelect, FormTiles } from "@shared/components/form/FormFields.tsx";
 import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
@@ -37,6 +38,7 @@ import {
   useCodeTemplate,
 } from "../components/CodeSection.tsx";
 import { useDataSources } from "../hooks/useDataSources.ts";
+import { AppSyncHelp } from "../help.tsx";
 import { useApiFunctions } from "../hooks/useFunctions.ts";
 import { useResolvers, useSaveResolver } from "../hooks/useResolvers.ts";
 import { apiCrumbs } from "../routes.ts";
@@ -224,6 +226,7 @@ export function ResolverPage() {
   const dataSources = useDataSources(apiId);
   const functions = useApiFunctions(apiId);
 
+  useHelpPanel(AppSyncHelp);
   useBreadcrumbs([
     ...apiCrumbs(apiId),
     { text: `${typeName}.${fieldName}`, href: appsyncRoutes.resolver(apiId, typeName, fieldName) },

@@ -14,9 +14,11 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { DETAIL_SEPARATOR, formatDate, lastArnPart, reformatJson } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { StartExecutionModal } from "../components/StartExecutionModal.tsx";
+import { StepFunctionsHelp } from "../help.tsx";
 import { StateMachineLink } from "../components/StateMachineLink.tsx";
 import { PayloadBlock, StepsTable } from "../components/StepsTable.tsx";
 import {
@@ -152,6 +154,7 @@ export function ExecutionDetail() {
   const details = useExecution(arn);
   const machine = stateMachineOfExecutionArn(arn);
 
+  useHelpPanel(StepFunctionsHelp);
   useBreadcrumbs([
     ...stateMachineCrumbs(machine),
     {

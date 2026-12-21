@@ -109,5 +109,5 @@ See the [MCP guide](../guide/mcp).
 - Floci before 2.6.0 created an `awslambda-<region>-tasks` bucket with the first function. If you kept data from that version, the bucket still shows in the S3 bucket list.
 - Floci keeps a deleted function's queue and stream triggers, and they run again if you create a function with the same name. The delete dialog removes them by default, and queue, table and stream pages offer **Remove broken triggers**.
 - Floci accepts a second trigger for the same queue or stream and function, but the console blocks it.
-- Floci stores the environment encryption key but ignores its state, so a disabled key keeps working.
-- The **Triggers** tab checks every bucket, API, state machine and function each time you open it, so it gets slow once you have hundreds of them.
+- Disabling the environment encryption key doesn't stop the function: Floci keeps the key but ignores its state.
+- The **Triggers** tab checks every bucket, API, state machine and function each time you open it. With hundreds of them, expect a wait.

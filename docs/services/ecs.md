@@ -68,7 +68,7 @@ See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
-- Tasks are real Docker containers, so an image is pulled the first time a task uses it. If the pull fails, the task stops with `TaskFailedToStart`, and you'll find the reason on the task page.
+- Tasks are real Docker containers, so an image is pulled the first time a task uses it. If the pull fails, the task stops with `TaskFailedToStart`, and the task page says why.
 - When Floci restarts, it forgets running standalone tasks and every stopped task. Clusters, task definitions and services stay, and services start new tasks.
 - Deleting a service stops its running tasks. You can't delete a cluster while it still has services or tasks.
 - On update, Floci starts new tasks before it stops the old ones, so the running count takes a few seconds to settle.

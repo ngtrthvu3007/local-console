@@ -16,11 +16,13 @@ import { countIn } from "@shared/aws.ts";
 import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteStreamsModal } from "../components/DeleteStreamsModal.tsx";
+import { KinesisHelp } from "../help.tsx";
 import { useStreams, type StreamRow } from "../hooks/useStreams.ts";
 import { streamModeLabel, kinesisRoutes } from "@localconsole/core/kinesis";
 import { kinesisBaseCrumbs } from "../routes.ts";
@@ -41,6 +43,7 @@ const streamsElsewhere: OtherRegions = {
 
 export function StreamList() {
   useBreadcrumbs(kinesisBaseCrumbs);
+  useHelpPanel(KinesisHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

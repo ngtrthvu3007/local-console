@@ -15,11 +15,13 @@ import Table, { TwoLineCell, type TableProps } from "@shared/components/Responsi
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { pluralize, lastArnPart } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { CreateGroupModal } from "../components/CreateGroupModal.tsx";
+import { EventBridgeHelp } from "../help.tsx";
 import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { DeleteGroupModal } from "../components/DeleteGroupModal.tsx";
 import { DeleteSchedulesModal } from "../components/DeleteSchedulesModal.tsx";
@@ -46,6 +48,7 @@ type Modal = "delete" | "createGroup" | "deleteGroup" | null;
 
 export function ScheduleList() {
   useBreadcrumbs(schedulesCrumbs);
+  useHelpPanel(EventBridgeHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const [searchParams, setSearchParams] = useSearchParams();

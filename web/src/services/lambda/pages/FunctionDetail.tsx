@@ -16,9 +16,11 @@ import { LeaveModal } from "@shared/components/LeaveModal.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { CodeTab } from "../components/CodeTab.tsx";
+import { LambdaHelp } from "../help.tsx";
 import { ConfigurationTab } from "../components/ConfigurationTab.tsx";
 import { DeleteFunctionsModal } from "../components/FunctionModals.tsx";
 import { MonitorTab } from "../components/MonitorTab.tsx";
@@ -43,6 +45,7 @@ export function FunctionDetail() {
   const leaveBlocker = useLeaveGuard(hasUndeployedChanges);
 
   useBreadcrumbs(functionCrumbs(name));
+  useHelpPanel(LambdaHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data?.Configuration),

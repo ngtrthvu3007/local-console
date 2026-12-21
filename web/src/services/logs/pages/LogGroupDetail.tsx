@@ -9,12 +9,14 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
 import { DETAIL_SEPARATOR, formatBytes, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { LogEvents } from "@shared/logs/LogEvents.tsx";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteLogGroupsModal } from "../components/DeleteLogGroupsModal.tsx";
+import { LogsHelp } from "../help.tsx";
 import { EditRetentionModal } from "../components/EditRetentionModal.tsx";
 import { SendTestEventModal } from "../components/SendTestEventModal.tsx";
 import { StreamsTab } from "../components/StreamsTab.tsx";
@@ -44,6 +46,7 @@ export function LogGroupDetail() {
   const [modal, setModal] = useState<"delete" | "retention" | "event">();
 
   useBreadcrumbs(groupCrumbs(name));
+  useHelpPanel(LogsHelp);
 
   // Cached "missing" (page opened before the group existed) while refetching: wait, don't flash not found
   const checking = details.data === null && details.isFetching;

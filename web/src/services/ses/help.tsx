@@ -2,6 +2,7 @@ import HelpPanel from "@cloudscape-design/components/help-panel";
 import Link from "@cloudscape-design/components/link";
 import { SES_SERVICE_ID } from "@localconsole/core/ses";
 import { SERVICE_DOCS_URL } from "@shared/constants.ts";
+import { HelpAgentSection } from "@shared/components/HelpAgentSection.tsx";
 
 export function SesHelp() {
   return (
@@ -32,6 +33,10 @@ export function SesHelp() {
           the identity's default.
         </li>
       </ul>
+      <HelpAgentSection
+        serviceId={SES_SERVICE_ID}
+        tools={["ses_read_email", "ses_create_identity"]}
+      />
       <h3>Differs from AWS</h3>
       <ul>
         <li>Nothing is delivered. Every email stays in the mailbox.</li>

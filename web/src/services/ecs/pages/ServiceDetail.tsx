@@ -20,9 +20,11 @@ import {
   formatDate,
 } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteServicesModal } from "../components/DeleteServicesModal.tsx";
+import { EcsHelp } from "../help.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { TaskDefinitionLink } from "../components/TaskDefinitionLink.tsx";
 import { TasksTable } from "../components/TasksTable.tsx";
@@ -74,6 +76,7 @@ export function ServiceDetail() {
   const queryClient = useQueryClient();
   const fetchingCluster = useIsFetching({ queryKey: clusterKey(clusterName) });
 
+  useHelpPanel(EcsHelp);
   useBreadcrumbs([
     ...clusterCrumbs(clusterName),
     { text: name, href: ecsRoutes.service(clusterName, name) },

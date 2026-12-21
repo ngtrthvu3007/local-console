@@ -1,11 +1,11 @@
 ---
 title: "Amazon Kinesis Data Streams"
-description: "Local Amazon Kinesis console for Floci. Create data streams, put test records and read them shard by shard. Handy when you want to test your producers and the Lambda functions that consume them."
+description: "Local Amazon Kinesis console for Floci. Create data streams, put test records and read them shard by shard. Handy to test your producers and the Lambda functions that consume them."
 ---
 
 # ![](/icons/services/kinesis.svg) Amazon Kinesis Data Streams
 
-Create data streams, put test records and read them shard by shard. Handy when you want to test your producers and the Lambda functions that consume them.
+Create data streams, put test records and read them shard by shard. Handy to test your producers and the Lambda functions that consume them.
 
 ![Records in the Kinesis data viewer](/images/kinesis.png)
 
@@ -60,5 +60,5 @@ See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
-- Floci keeps the Lambda triggers of a deleted stream. To clean them up, delete them in Lambda › Triggers, where they show as "(not found)".
-- EventBridge rules deliver to a Kinesis stream. Schedules accept a Kinesis target and report success, but Floci delivers nothing to the stream. The console doesn't offer Kinesis as a target.
+- Deleting a stream keeps its Lambda triggers in Floci. Delete them in Lambda › Triggers, where they show as "(not found)".
+- EventBridge rules deliver to a Kinesis stream. Schedules take a Kinesis target and report success, but nothing reaches the stream. The console doesn't offer Kinesis as a target.

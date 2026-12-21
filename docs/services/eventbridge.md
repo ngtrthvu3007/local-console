@@ -63,7 +63,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 2. Enter a name and keep **Event pattern**. Write a pattern such as `{"source": ["my.app"]}`, check it under **Test pattern**, then choose **Create rule**.
 3. On the **Targets** tab, choose **Add target** and pick a Lambda function or SQS queue.
 4. Open **Event buses**, choose **Send events**, keep source `my.app`, enter a detail type such as `OrderCreated` and send.
-5. EventBridge doesn't report which target an event reached, so check delivery by polling the target queue or opening the function's Monitor tab.
+5. EventBridge doesn't tell you which target got the event. Poll the queue, or open the function's **Monitor** tab.
 
 ## Works with
 
@@ -85,8 +85,8 @@ See the [MCP guide](../guide/mcp).
 
 - Floci before 2.7.0 never matches `anything-but` with `wildcard` in event patterns, neither in **Test pattern** nor in real routing. The rule form tells you when your pattern uses it.
 - Rules deliver to Kinesis streams, but the console doesn't offer Kinesis targets. Add them with the CLI or IaC instead. Schedules with a Kinesis target never deliver, and the console marks them "(Floci doesn't deliver to Kinesis)". Floci accepts CloudWatch Logs targets but never delivers to them.
-- If you send an event to a bus that doesn't exist, Floci returns an event ID and then drops the event. That's why **Send events** only lists existing buses.
-- A one-time schedule whose time has already passed runs right away in Floci, while AWS rejects it.
+- Send an event to a bus that doesn't exist and Floci drops it, though it still returns an event ID. That's why **Send events** only lists existing buses.
+- A one-time schedule set in the past runs right away. AWS rejects it.
 - Floci ignores the flexible time window and fires at the scheduled time.
 - An ECS target with a bad network configuration reports success, but the task doesn't start. That's why the target forms always ask for subnets.
-- Floci doesn't check that EventBridge may send to the dead-letter queue: it delivers there without a queue policy, while AWS needs one.
+- On AWS, the dead-letter queue needs a policy that lets EventBridge send to it. Floci doesn't check, so it works here without one.

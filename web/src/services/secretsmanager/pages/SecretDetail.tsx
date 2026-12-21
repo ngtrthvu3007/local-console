@@ -13,9 +13,11 @@ import { copyable } from "@shared/components/CopyButton.tsx";
 import { isNotFoundError, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { pageState } from "@shared/components/PageState.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { secretSample } from "../codeSamples.ts";
+import { SecretsManagerHelp } from "../help.tsx";
 import { DeleteSecretModal } from "../components/DeleteSecretModal.tsx";
 import { EditDescriptionModal } from "../components/EditDescriptionModal.tsx";
 import { RotationSection } from "../components/RotationSection.tsx";
@@ -125,6 +127,7 @@ export function SecretDetail() {
   const details = useSecret(name);
 
   useBreadcrumbs(secretCrumbs(name));
+  useHelpPanel(SecretsManagerHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

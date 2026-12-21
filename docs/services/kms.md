@@ -65,8 +65,8 @@ See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
-- Other services store the key ID but don't check the key state after you pick it. A disabled or pending-deletion key keeps working for existing secrets, parameters, buckets, queues, topics, tables, functions and databases; only creating a secret or database with it fails. The disable and delete dialogs remind you of this.
+- Other services store the key ID but don't check the key state after you pick it. A disabled or pending-deletion key keeps working for existing secrets, parameters, buckets, queues, topics, tables, functions and databases. Only creating a secret or database with it fails. The disable and delete dialogs remind you of this.
 - Floci doesn't enforce key policies, so the **Key policy** tab is read only.
-- **Cancel deletion** leaves the key Enabled in Floci, while AWS leaves it Disabled.
+- **Cancel deletion** leaves the key Enabled in Floci. AWS leaves it Disabled.
 - Floci 2.6.0 reports `Enabled: true` for a key pending deletion, so check `KeyState` instead.
 - Floci accepts a deletion window of 6 or 31 days, but the console blocks it.

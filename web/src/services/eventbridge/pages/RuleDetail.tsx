@@ -9,10 +9,12 @@ import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteRulesModal } from "../components/DeleteRulesModal.tsx";
+import { EventBridgeHelp } from "../help.tsx";
 import { RuleDetailsTab } from "../components/RuleDetailsTab.tsx";
 import { TargetsTab } from "../components/TargetsTab.tsx";
 import {
@@ -115,6 +117,7 @@ export function RuleDetail() {
   const details = useRule(bus, ruleName);
 
   useBreadcrumbs(ruleCrumbs(bus, ruleName));
+  useHelpPanel(EventBridgeHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

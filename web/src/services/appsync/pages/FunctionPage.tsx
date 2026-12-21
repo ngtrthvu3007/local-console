@@ -9,6 +9,7 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { FormInput, FormRadioGroup, FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
@@ -30,6 +31,7 @@ import {
   useCodeTemplate,
 } from "../components/CodeSection.tsx";
 import { useDataSources } from "../hooks/useDataSources.ts";
+import { AppSyncHelp } from "../help.tsx";
 import { useApiFunctions, useSaveFunction } from "../hooks/useFunctions.ts";
 import { apiCrumbs } from "../routes.ts";
 
@@ -122,6 +124,7 @@ export function FunctionPage() {
   const dataSources = useDataSources(apiId);
   const fn = functions.data?.find((candidate) => candidate.functionId === functionId);
 
+  useHelpPanel(AppSyncHelp);
   useBreadcrumbs([
     ...apiCrumbs(apiId),
     {

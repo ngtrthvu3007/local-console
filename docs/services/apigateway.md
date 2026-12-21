@@ -1,11 +1,11 @@
 ---
 title: "Amazon API Gateway"
-description: "Local Amazon API Gateway console for Floci. Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP backends on Floci. You can call them from your machine or from containers in the compose."
+description: "Local Amazon API Gateway console for Floci. Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP backends on Floci. Call them from your machine or from containers in the compose."
 ---
 
 # ![](/icons/services/apigateway.svg) Amazon API Gateway
 
-Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP backends on Floci. You can call them from your machine or from containers in the compose.
+Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP backends on Floci. Call them from your machine or from containers in the compose.
 
 ![REST API resource tree with a GET method and its Lambda integration](/images/apigateway.png)
 
@@ -75,7 +75,7 @@ See the [MCP guide](../guide/mcp).
 - `CreateApi` returns an `ApiEndpoint` on `*.execute-api.<region>.amazonaws.com`, but that address doesn't reach Floci. Call the local URL from the **Stages** tab instead: `http://localhost:4566/restapis/<apiId>/<stage>/_user_request_/<path>` (HTTP APIs use the `$default` stage). The `$default` stage also answers at `http://<apiId>.execute-api.localhost.floci.io:4566/<path>`, but that one needs public DNS.
 - Floci serves the latest configuration on every stage, and deployments have no effect.
 - Floci replies to a WebSocket client only when the route is set to send the function's response. Once that's on, you can't turn it off: delete the route and create it again. Floci 2.6.0 also replies when the route has a route response selection expression but no route response (AWS doesn't).
-- Floci leaves child resources behind when you delete a resource, so the console only lets you delete resources without children.
+- Deleting a resource in Floci leaves its children behind, so the console only deletes resources without children.
 - Floci before 2.7.0 also accepts access tokens on a Cognito authorizer. AWS accepts only ID tokens unless the method has OAuth scopes.
 - Floci blocks local Cognito issuers for JWT authorizers, so requests get 401. To test sign-in locally, use a Lambda or Cognito user pool authorizer on a REST API instead.
 - Floci checks the request signature on AWS IAM methods, but not IAM policies. The **Test** tab sends unsigned requests.

@@ -10,8 +10,10 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeletePoolsModal } from "../components/DeletePoolsModal.tsx";
+import { CognitoHelp } from "../help.tsx";
 import { ClientsTab } from "../components/ClientsTab.tsx";
 import { GroupsTab } from "../components/GroupsTab.tsx";
 import { ProvidersTab } from "../components/ProvidersTab.tsx";
@@ -124,6 +126,7 @@ export function PoolDetail() {
   const details = useUserPool(poolId);
 
   useBreadcrumbs(poolCrumbs(poolId, details.data?.Name ?? poolId));
+  useHelpPanel(CognitoHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

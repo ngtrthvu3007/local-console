@@ -24,11 +24,13 @@ import {
 } from "@shared/components/TableStates.tsx";
 import { containsText, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useInstanceStateActions } from "../components/InstanceStateActions.tsx";
+import { Ec2Help } from "../help.tsx";
 import { STATE_FILTER_ALL, instanceId, instanceName, stateOf } from "@localconsole/core/ec2";
 import { INSTANCE_STATE_STYLES, STATE_FILTER_OPTIONS } from "../constants.ts";
 import { useInstances } from "../hooks/useInstances.ts";
@@ -52,6 +54,7 @@ const instancesElsewhere: OtherRegions = {
 
 export function InstanceList() {
   useBreadcrumbs(ec2BaseCrumbs);
+  useHelpPanel(Ec2Help);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();

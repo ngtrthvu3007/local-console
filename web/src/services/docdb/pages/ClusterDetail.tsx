@@ -8,9 +8,11 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { AddInstanceModal } from "../components/AddInstanceModal.tsx";
+import { DocDbHelp } from "../help.tsx";
 import { ConnectivityTab } from "../components/ConnectivityTab.tsx";
 import { DeleteClustersModal } from "../components/DeleteClustersModal.tsx";
 import { InstancesTab } from "../components/InstancesTab.tsx";
@@ -35,6 +37,7 @@ export function ClusterDetail() {
   const [modal, setModal] = useState<"add" | "delete">();
 
   useBreadcrumbs(clusterCrumbs(id));
+  useHelpPanel(DocDbHelp);
 
   const state = pageState(details, {
     ready: Boolean(cluster),
