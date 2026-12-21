@@ -1,9 +1,7 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
 import { TableLink } from "../../dynamodb/components/TableLink.tsx";
 import { ClusterLink } from "../../ecs/components/ClusterLink.tsx";
 import { CLUSTER_TABS } from "@localconsole/core/ecs";
-import { useFunctionExists } from "../../lambda/hooks/useFunctions.ts";
-import { lambdaRoutes } from "@localconsole/core/lambda";
+import { FunctionNameLink } from "../../lambda/components/FunctionLink.tsx";
 import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { TopicLink } from "../../sns/components/TopicLink.tsx";
 import type { TaskResource } from "@localconsole/core/stepfunctions";
@@ -18,12 +16,6 @@ const SERVICE_LABELS = {
   ecscluster: "ECS",
 } as const;
 
-// A deleted function / table shows "(not found)" instead of linking to an empty page
-function LambdaTaskLink({ name }: { name: string }) {
-  const missing = useFunctionExists(name).data === false;
-  return <ReferenceLink name={name} href={lambdaRoutes.function(name)} missing={missing} />;
-}
-
 const linkOf = (resource: Exclude<TaskResource, { kind: "other" }>) => {
   switch (resource.kind) {
     case "sqs":
@@ -33,7 +25,7 @@ const linkOf = (resource: Exclude<TaskResource, { kind: "other" }>) => {
     case "statemachine":
       return <StateMachineLink name={resource.name} />;
     case "lambda":
-      return <LambdaTaskLink name={resource.name} />;
+      return <FunctionNameLink name={resource.name} />;
     case "dynamodb":
       return <TableLink name={resource.name} />;
     case "ecscluster":

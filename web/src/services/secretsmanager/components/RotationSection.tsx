@@ -4,7 +4,6 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
-import Link from "@cloudscape-design/components/link";
 import { ActionBar } from "@shared/components/ActionBar.tsx";
 import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
@@ -17,24 +16,9 @@ import {
   ROTATION_STARTED_MESSAGE,
   scheduleOf,
 } from "@localconsole/core/secretsmanager";
+import { FunctionNameLink } from "../../lambda/components/FunctionLink.tsx";
 import { useRotateNow } from "../hooks/useSecrets.ts";
 import { EditRotationModal } from "./EditRotationModal.tsx";
-
-// Lambda logs are the only way to see how rotation ran (Floci runs it in the background)
-function LogsLink({ functionName, button }: { functionName: string; button?: boolean }) {
-  const follow = useFollow();
-  const href = lambdaRoutes.function(functionName, FUNCTION_TABS.monitor);
-
-  return button ? (
-    <Button href={href} onFollow={follow}>
-      View Lambda logs
-    </Button>
-  ) : (
-    <Link href={href} onFollow={follow}>
-      {functionName}
-    </Link>
-  );
-}
 
 interface Props {
   name: string;
@@ -45,6 +29,7 @@ export function RotationSection({ name, secret }: Props) {
   const { ref, compact } = useIsCompact();
   const [editing, setEditing] = useState(false);
   const rotateNow = useRotateNow(name);
+  const follow = useFollow();
   const functionName = secret.RotationLambdaARN && functionNameOfArn(secret.RotationLambdaARN);
   const schedule = scheduleOf(secret.RotationRules);
 
@@ -53,7 +38,14 @@ export function RotationSection({ name, secret }: Props) {
       undefined,
       notifyOutcome({
         success: ROTATION_STARTED_MESSAGE,
-        successAction: functionName && <LogsLink functionName={functionName} button />,
+        successAction: functionName && (
+          <Button
+            href={lambdaRoutes.function(functionName, FUNCTION_TABS.monitor)}
+            onFollow={follow}
+          >
+            View Lambda logs
+          </Button>
+        ),
         errorHeader: `Couldn't rotate ${name}`,
       }),
     );
@@ -94,7 +86,11 @@ export function RotationSection({ name, secret }: Props) {
             },
             {
               label: "Rotation function",
-              value: functionName ? <LogsLink functionName={functionName} /> : NOT_AVAILABLE,
+              value: functionName ? (
+                <FunctionNameLink name={functionName} tab={FUNCTION_TABS.monitor} />
+              ) : (
+                NOT_AVAILABLE
+              ),
             },
             { label: "Schedule", value: schedule ?? NOT_AVAILABLE },
             { label: "Last rotated", value: formatDate(secret.LastRotatedDate) },
