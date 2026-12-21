@@ -15,6 +15,7 @@ import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { formatDate, NOT_AVAILABLE } from "@localconsole/core/shared";
@@ -26,6 +27,7 @@ import {
 } from "@localconsole/core/terraform";
 import { useStates } from "../hooks/useTerraform.ts";
 import { backendSnippet } from "../backendSnippet.ts";
+import { TerraformHelp } from "../help.tsx";
 import { lockSummary } from "../lockAge.ts";
 import { statesCrumbs } from "../routes.ts";
 
@@ -33,6 +35,7 @@ const rowId = (row: StateListRow) => `${row.bucket}/${row.key}`;
 
 export function StatesPage() {
   useBreadcrumbs(statesCrumbs);
+  useHelpPanel(TerraformHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const states = useStates();

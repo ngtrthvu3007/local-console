@@ -7,9 +7,6 @@ const FORM_PAGE = /^(Create|Launch|Run|Upload)|(Form|Editor)\.tsx$/;
 const PAGE_FILE = /\.tsx$/;
 const ATTACHES_HELP = /^\s+useHelpPanel\(\w+Help\);$/m;
 
-/** Services still without a panel on every page; the list shrinks with each group's PR. */
-const NOT_YET = ["terraform"];
-
 const serviceDir = (id: string) => new URL(`../src/services/${id}/`, import.meta.url);
 const docsPageOf = (id: string) =>
   new URL(
@@ -18,7 +15,7 @@ const docsPageOf = (id: string) =>
   );
 
 describe("help panels", () => {
-  for (const { id } of services.filter((service) => !NOT_YET.includes(service.id))) {
+  for (const { id } of services) {
     it(`${id} has a help panel on every page but forms`, () => {
       expect(existsSync(new URL("help.tsx", serviceDir(id)))).toBe(true);
       const pages = readdirSync(new URL("pages/", serviceDir(id))).filter(
