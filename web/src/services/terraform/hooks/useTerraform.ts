@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createTerraformService } from "@localconsole/core/terraform";
 import { useS3Client } from "../../s3/hooks/useS3Service.ts";
+import { TERRAFORM_QUERY_ROOT } from "../constants.ts";
 
-const TERRAFORM_QUERY_ROOT = "terraform";
 const statesQueryKey = [TERRAFORM_QUERY_ROOT, "states"];
 const stateQueryKey = (bucket: string, key: string) => [TERRAFORM_QUERY_ROOT, "state", bucket, key];
 

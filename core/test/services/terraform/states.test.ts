@@ -9,6 +9,7 @@ import {
   NOT_A_STATE_MESSAGE,
   NOT_LOCKED_MESSAGE,
   STATE_NOT_FOUND_MESSAGE,
+  TERRAFORM_INDEX_MAX_STATES,
   workspaceOf,
 } from "#services/terraform/index.ts";
 import { fixture, LOCK_FIXTURE, LOCK_NO_STATE_FIXTURE, STATE_FIXTURE } from "./fixture.ts";
@@ -343,5 +344,41 @@ describe("lockChangedMessage", () => {
       "Lock changed: now held by root@d44e38f6cc8e for OperationTypeApply since 2026-12-10T07:16:10.972Z. Read the state again and ask the user before unlocking.",
     );
     expect(message).not.toContain(LOCK_ID);
+  });
+});
+
+describe("loadIndex", () => {
+  const REGION = "ap-southeast-1";
+
+  it("indexes the good state and ignores a broken state and a lock-only key", async () => {
+    const { client } = fakeClient({
+      tf: {
+        "app/terraform.tfstate": { body: fixture(STATE_FIXTURE) },
+        "bad/terraform.tfstate": { body: "not json" },
+        "lock/terraform.tfstate.tflock": { body: fixture(LOCK_NO_STATE_FIXTURE) },
+      },
+    });
+
+    const index = await createTerraformService(client).loadIndex(REGION);
+
+    expect(index.size).toBeGreaterThan(0);
+    expect([...index.values()].flat().every((e) => e.stateKey === "app/terraform.tfstate")).toBe(
+      true,
+    );
+  });
+
+  it("returns an empty index without reading any state above the limit", async () => {
+    const objects = Object.fromEntries(
+      Array.from({ length: TERRAFORM_INDEX_MAX_STATES + 1 }, (_, n) => [
+        `s${n}/terraform.tfstate`,
+        { body: fixture(STATE_FIXTURE) },
+      ]),
+    );
+    const { client, sent } = fakeClient({ tf: objects });
+
+    const index = await createTerraformService(client).loadIndex(REGION);
+
+    expect(index.size).toBe(0);
+    expect(sent.some((s) => s.name === "GetObjectCommand")).toBe(false);
   });
 });

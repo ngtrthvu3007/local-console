@@ -21,8 +21,11 @@ const CLOUDFORMATION_TYPE_BY_TERRAFORM_TYPE: Record<string, string> = {
   aws_apigatewayv2_api: CFN_API_TYPES.v2,
 };
 
+export const cloudformationTypeOf = (type: string): string | undefined =>
+  CLOUDFORMATION_TYPE_BY_TERRAFORM_TYPE[type];
+
 export const resourceLink = (type: string, id: string): string | undefined => {
-  const cloudformationType = CLOUDFORMATION_TYPE_BY_TERRAFORM_TYPE[type];
+  const cloudformationType = cloudformationTypeOf(type);
 
   return cloudformationType === undefined ? undefined : resourceHref(cloudformationType, id);
 };

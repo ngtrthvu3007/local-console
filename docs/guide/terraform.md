@@ -57,6 +57,7 @@ The **Terraform** page lists every state in your S3 buckets with its workspace, 
 - **S3 backend only.** States kept elsewhere (local file, remote service) don't appear.
 - **The key must end with `.tfstate`.** Other keys are ignored.
 - **A resource in another region** links to its page and switches the console to that region first.
+- **Managed by Terraform.** A resource page shows the state and address that manage the resource, so you know the next apply overwrites changes made in the console. It works with up to 20 states: with more, no label shows. Encrypted states are skipped.
 - **Force unlock** is on a locked state's page. It shows the lock ID, who holds it and for which operation, and deletes the lock only if the ID still matches. A lock younger than 15 minutes carries a stronger warning, since an apply may still be running.
 - **DynamoDB table locks** are not shown.
 
