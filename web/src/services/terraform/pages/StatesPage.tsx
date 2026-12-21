@@ -5,7 +5,9 @@ import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import shHighlight from "@cloudscape-design/code-view/highlight/sh";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
+import { hclHighlight } from "@shared/codeHighlight.ts";
 import { TERRAFORM_DOCS_URL } from "@shared/constants.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { s3Routes } from "@localconsole/core/s3";
@@ -26,7 +28,7 @@ import {
   type StateListRow,
 } from "@localconsole/core/terraform";
 import { useStates } from "../hooks/useTerraform.ts";
-import { backendSnippet } from "../backendSnippet.ts";
+import { backendBlock, TERRAFORM_INIT, terraformRun } from "../backendSnippet.ts";
 import { TerraformHelp } from "../help.tsx";
 import { lockSummary } from "../lockAge.ts";
 import { statesCrumbs } from "../routes.ts";
@@ -52,7 +54,13 @@ export function StatesPage() {
             action={
               <SpaceBetween size='xs'>
                 <Box textAlign='left'>
-                  <CodeSnippet code={backendSnippet(region, flociPublicUrl)} />
+                  <SpaceBetween size='xs'>
+                    <CodeSnippet code={backendBlock(region)} highlight={hclHighlight} />
+                    <CodeSnippet
+                      code={terraformRun(flociPublicUrl, TERRAFORM_INIT)}
+                      highlight={shHighlight}
+                    />
+                  </SpaceBetween>
                 </Box>
                 <SpaceBetween size='xs' direction='horizontal'>
                   <Button

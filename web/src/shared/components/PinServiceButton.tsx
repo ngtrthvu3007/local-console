@@ -17,11 +17,13 @@ export function PinServiceButton() {
   const isPinned = pinned.some((p) => p.id === service.id);
 
   return (
-    <Button
-      variant='icon'
-      iconName={isPinned ? "star-filled" : "star"}
-      ariaLabel={isPinned ? unpinLabel(service.name) : pinLabel(service.name)}
-      onClick={() => toggle(service.id)}
-    />
+    <span className='console-pin-button'>
+      <Button
+        variant='icon'
+        iconName={isPinned ? "star-filled" : "star"}
+        ariaLabel={isPinned ? unpinLabel(service.name) : pinLabel(service.name)}
+        onClick={() => toggle(service.id)}
+      />
+    </span>
   );
 }

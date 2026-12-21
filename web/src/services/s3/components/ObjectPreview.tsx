@@ -3,6 +3,7 @@ import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Spinner from "@cloudscape-design/components/spinner";
+import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { PREVIEW_FRAME_STYLE, PREVIEW_MAX_HEIGHT } from "@shared/constants.ts";
@@ -76,6 +77,7 @@ export function ObjectPreview({ bucket, objectKey, contentType, size }: Props) {
     <div style={PREVIEW_FRAME_STYLE}>
       <CodeSnippet
         code={kind === "json" ? reformatJson(text.data) : text.data}
+        highlight={kind === "json" ? jsonHighlight : undefined}
         wrap={kind === "text"}
       />
     </div>

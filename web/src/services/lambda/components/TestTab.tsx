@@ -14,6 +14,7 @@ import SegmentedControl from "@cloudscape-design/components/segmented-control";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Toggle from "@cloudscape-design/components/toggle";
+import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { NOT_AVAILABLE, jsonError, prettyJson } from "@localconsole/core/shared";
@@ -74,6 +75,7 @@ function InvokeResultView({
   // A handler error or timeout is the invocation's result, not a console error
   const succeeded = result.status === "succeeded";
   const parsedResponse = withParsedBody(result.response ?? "");
+  const shownResponse = parsedResponse && parseBody ? parsedResponse : result.response;
 
   const summary = [
     { label: "Duration", value: `${result.durationMs} ms (measured in the browser)` },
@@ -96,7 +98,8 @@ function InvokeResultView({
               </Toggle>
             )}
             <CodeSnippet
-              code={parsedResponse && parseBody ? parsedResponse : result.response}
+              code={shownResponse}
+              highlight={jsonHighlightIfValid(shownResponse)}
               ariaLabel='Response'
             />
           </SpaceBetween>
