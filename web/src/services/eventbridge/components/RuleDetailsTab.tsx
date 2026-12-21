@@ -5,6 +5,7 @@ import KeyValuePairs, {
 } from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
@@ -47,7 +48,7 @@ export function RuleDetailsTab({ rule }: { rule: Rule }) {
         </Container>
         {rule.eventPattern && (
           <Container header={<Header variant='h2'>Event pattern</Header>}>
-            <CodeSnippet code={reformatJson(rule.eventPattern)} />
+            <CodeSnippet code={reformatJson(rule.eventPattern)} highlight={jsonHighlight} />
           </Container>
         )}
         <ConnectCard sample={ruleSample(rule)} />

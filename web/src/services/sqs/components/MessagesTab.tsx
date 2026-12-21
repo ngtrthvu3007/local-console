@@ -10,6 +10,7 @@ import Box from "@cloudscape-design/components/box";
 import Toggle from "@cloudscape-design/components/toggle";
 import type { Message } from "@aws-sdk/client-sqs";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
@@ -64,7 +65,7 @@ function MessageDetails({ message }: { message: Message }) {
           </Toggle>
         </SpaceBetween>
       )}
-      <CodeSnippet code={code} wrap />
+      <CodeSnippet code={code} highlight={jsonHighlightIfValid(code)} wrap />
       {messageAttributes.length > 0 && (
         <SpaceBetween size='s'>
           <Header variant='h3'>Message attributes</Header>

@@ -4,6 +4,7 @@ import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
+import shHighlight from "@cloudscape-design/code-view/highlight/sh";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { copyable } from "@shared/components/CopyButton.tsx";
@@ -61,6 +62,7 @@ export function ConnectivityTab({ cluster }: { cluster: ClusterRow }) {
         <SpaceBetween size='m'>
           <CodeSnippet
             code={socatCommand(cluster.id, region)}
+            highlight={shHighlight}
             ariaLabel='Port forward command'
             wrap
           />

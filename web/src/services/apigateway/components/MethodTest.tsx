@@ -10,6 +10,7 @@ import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Textarea from "@cloudscape-design/components/textarea";
 import type { Method } from "@aws-sdk/client-api-gateway";
+import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -67,7 +68,12 @@ function ResultView({ result, functionName }: { result: MethodTestResult; functi
         )}
         <FormField label='Response body' stretch>
           {result.body ? (
-            <CodeSnippet code={result.body} wrap ariaLabel='Response body' />
+            <CodeSnippet
+              code={result.body}
+              highlight={jsonHighlightIfValid(result.body)}
+              wrap
+              ariaLabel='Response body'
+            />
           ) : (
             <Box color='text-body-secondary'>{EMPTY_BODY_TEXT}</Box>
           )}

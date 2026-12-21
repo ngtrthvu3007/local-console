@@ -10,6 +10,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import { pageState } from "@shared/components/PageState.tsx";
 import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
+import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
@@ -150,7 +151,12 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
       ),
     },
     ...(target?.Input
-      ? [{ label: "Input", value: <CodeSnippet code={reformatJson(target.Input)} /> }]
+      ? [
+          {
+            label: "Input",
+            value: <CodeSnippet code={reformatJson(target.Input)} highlight={jsonHighlight} />,
+          },
+        ]
       : []),
   ];
 

@@ -18,6 +18,8 @@
   --page-header-gap: 24px;
   --page-tools-gap: 16px;
   --service-icon-size: 24px; /* glyph inside: SERVICE_GLYPH_SIZE_PX */
+  /* The header's info slot sits the pin button on the h1 baseline, about 3px under the title's middle */
+  --pin-button-lift: 3px;
   /* Width of the longest label ("System", 115px) so shorter labels don't shift the buttons next to it */
   --color-mode-button-width: 116px;
   /* Cloudscape color-text-link-default */
@@ -66,6 +68,11 @@ body.awsui-dark-mode {
 *:not([class*="ace_"]) {
   scrollbar-width: thin;
   scrollbar-color: var(--console-scrollbar-thumb) var(--console-scrollbar-track);
+}
+
+.console-pin-button {
+  position: relative;
+  top: calc(-1 * var(--pin-button-lift));
 }
 
 .console-skip-link {
