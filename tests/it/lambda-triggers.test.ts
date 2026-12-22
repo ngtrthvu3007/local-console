@@ -11,12 +11,20 @@ import {
 import {
   ApiGatewayV2Client,
   CreateApiCommand,
+  CreateIntegrationCommand,
+  CreateRouteCommand,
   DeleteApiCommand,
+  DeleteRouteCommand,
 } from "@aws-sdk/client-apigatewayv2";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { CognitoIdentityProviderClient } from "@aws-sdk/client-cognito-identity-provider";
 import { EventBridgeClient } from "@aws-sdk/client-eventbridge";
-import { AddPermissionCommand, DeleteFunctionCommand, LambdaClient } from "@aws-sdk/client-lambda";
+import {
+  AddPermissionCommand,
+  DeleteFunctionCommand,
+  GetPolicyCommand,
+  LambdaClient,
+} from "@aws-sdk/client-lambda";
 import {
   CreateBucketCommand,
   DeleteBucketCommand,
@@ -39,6 +47,7 @@ import {
   DEFAULT_MAPPING_OPTIONS,
   DEFAULT_STARTING_POSITION,
   NO_INVOKE_PERMISSION,
+  NO_ROUTE,
   createLambdaService,
   createLambdaTriggersService,
   triggerSchema,
@@ -255,6 +264,51 @@ describe("Lambda Triggers", () => {
     ]);
   });
 
+  it("shows a deleted HTTP route as permission only and deletes every statement", async () => {
+    const statementIds = ["gone-any-stage", "gone-test-invoke"];
+    const { IntegrationId } = await v2.send(
+      new CreateIntegrationCommand({
+        ApiId: httpApiId,
+        IntegrationType: "AWS_PROXY",
+        IntegrationUri: httpArn,
+        PayloadFormatVersion: "2.0",
+      }),
+    );
+    const { RouteId } = await v2.send(
+      new CreateRouteCommand({
+        ApiId: httpApiId,
+        RouteKey: "GET /gone",
+        Target: `integrations/${IntegrationId}`,
+      }),
+    );
+    for (const [index, stage] of ["*", "test-invoke-stage"].entries()) {
+      await lambda.send(
+        new AddPermissionCommand({
+          FunctionName: httpFunction,
+          StatementId: statementIds[index],
+          Action: "lambda:InvokeFunction",
+          Principal: "apigateway.amazonaws.com",
+          SourceArn: `arn:aws:execute-api:${region}:${ACCOUNT_ID}:${httpApiId}/${stage}/GET/gone`,
+        }),
+      );
+    }
+    await v2.send(new DeleteRouteCommand({ ApiId: httpApiId, RouteId }));
+    const fn = { name: httpFunction, arn: httpArn };
+    const goneRow = async () =>
+      apigatewayRows(await triggers.listTriggers(fn)).find((row) => row.details === "GET /gone");
+
+    const row = await goneRow();
+    expect(row).toMatchObject({ warning: NO_ROUTE, statementIds });
+    await triggers.deleteTrigger(row!, httpFunction);
+
+    const { Policy = "" } = await lambda.send(new GetPolicyCommand({ FunctionName: httpFunction }));
+    for (const statementId of statementIds) expect(Policy).not.toContain(statementId);
+    expect(await goneRow()).toBeUndefined();
+    expect(apigatewayRows(await triggers.listTriggers(fn))).toEqual([
+      expect.objectContaining({ details: "$default" }),
+    ]);
+  });
+
   it("keeps an S3 trigger's id when another one on the bucket is deleted", async () => {
     await s3.send(new CreateBucketCommand({ Bucket: bucket }));
     const fn = { name: restFunction, arn: restArn };
@@ -286,9 +340,9 @@ describe("Lambda Triggers", () => {
     const [first, second] = await s3Rows();
     expect([first.id, second.id]).toEqual(ids.map((id) => `s3:${bucket}:${id}`));
 
-    await triggers.deleteTrigger(first);
+    await triggers.deleteTrigger(first, restFunction);
     expect((await s3Rows()).map((row) => row.id)).toEqual([second.id]);
-    await triggers.deleteTrigger(second);
+    await triggers.deleteTrigger(second, restFunction);
     expect(await s3Rows()).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
-import type { ApiRow } from "#services/apigateway/apis.ts";
+import type { ApiListing, ApiRow } from "#services/apigateway/apis.ts";
 import { ARN_WILDCARD, ROUTE_KEY_SEPARATOR } from "#services/apigateway/constants.ts";
 import { functionArnOfUri } from "#services/apigateway/integration.ts";
 import {
@@ -120,21 +120,42 @@ async function apiIntegrations(
     });
 }
 
+/** An API missing from a partial listing may still exist: only a complete listing proves it is gone. */
+function routeKnowledge(listing: ApiListing | undefined, failedApiIds: ReadonlySet<string>) {
+  const isEveryFamilyListed = listing?.failures.length === 0;
+
+  return (apiId: string) =>
+    !failedApiIds.has(apiId) &&
+    (isEveryFamilyListed || Boolean(listing?.rows.some((api) => api.id === apiId)));
+}
+
 async function listApiGatewayTriggers(
   lambda: LambdaService,
   apigateway: ApiGatewayService,
   { name, arn }: FunctionRef,
 ) {
-  const [policy, { rows }] = await Promise.all([
+  const [policy, listing] = await Promise.all([
     lambda.getPolicy(name),
-    apigateway.listApis().catch(() => ({ rows: [] })),
+    apigateway.listApis().catch(() => undefined),
   ]);
   const permissions = apiGatewaySourcesOf(policy);
+  const apis = listing?.rows ?? [];
+  const failedApiIds = new Set<string>();
   const integrations = await Promise.all(
-    rows.map((api) => apiIntegrations(apigateway, api, arn).catch(() => [])),
+    apis.map((api) =>
+      apiIntegrations(apigateway, api, arn).catch(() => {
+        failedApiIds.add(api.id);
+        return [];
+      }),
+    ),
   );
 
-  return apigatewayTriggerRows(permissions, integrations.flat(), rows);
+  return apigatewayTriggerRows(
+    permissions,
+    integrations.flat(),
+    apis,
+    routeKnowledge(listing, failedApiIds),
+  );
 }
 
 async function listStepFunctionsTriggers(
@@ -223,6 +244,7 @@ export async function addTrigger(
 export function deleteTrigger(
   { lambda, s3, sns }: Pick<TriggerServices, "lambda" | "s3" | "sns">,
   row: TriggerRow,
+  functionName: string,
 ) {
   if (row.source === "s3")
     return updateBucketRules(s3, row.resource, (rules) =>
@@ -230,5 +252,7 @@ export function deleteTrigger(
     );
 
   if (row.source === "sns") return sns.unsubscribe(row.subscriptionArn);
+  if (row.source === "apigateway")
+    return lambda.removePermissions(functionName, row.statementIds ?? []);
   return lambda.deleteMapping(row.mapping?.UUID);
 }

@@ -1,9 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
+import { removePermissions } from "#services/lambda/operations/functions.ts";
+import {
+  apiGatewaySourcesOf,
+  type ApiGatewayPermission,
+} from "#services/apigateway/lambdaPermissions.ts";
 import { ADD_TRIGGER_DEFAULTS } from "#services/lambda/schemas.ts";
 import { DEFAULT_BATCH_SIZES } from "#services/lambda/constants.ts";
-import { addTrigger } from "#services/lambda/operations/triggers.ts";
+import { addTrigger, deleteTrigger, listTriggers } from "#services/lambda/operations/triggers.ts";
 import {
   NO_INVOKE_PERMISSION,
+  NO_ROUTE,
   apigatewayTriggerRows,
   s3Row,
   statesInvoking,
@@ -14,6 +20,21 @@ import { triggerSchema } from "#services/lambda/schemas.ts";
 import type { NotificationRule } from "#services/s3/notificationRules.ts";
 
 const PREFIX = "ap-southeast-1:000000000000";
+
+const permission = (
+  apiId: string,
+  stage: string,
+  method: string,
+  path: string,
+): ApiGatewayPermission => ({ apiId, stage, method, path, statementIds: [] });
+const allRoutesKnown = () => true;
+const goneStatement = (apiId: string, stage: string, sid?: string) => ({
+  Sid: sid,
+  Principal: { Service: "apigateway.amazonaws.com" },
+  Condition: {
+    ArnLike: { "AWS:SourceArn": `arn:aws:execute-api:${PREFIX}:${apiId}/${stage}/GET/gone` },
+  },
+});
 
 describe("mappingSourceOf", () => {
   it("reads the source and resource from the event source ARN", () => {
@@ -40,9 +61,9 @@ describe("functionNameOfArn", () => {
 
 describe("apigatewayTriggerRows", () => {
   const sources = [
-    { apiId: "a1", stage: "*", method: "GET", path: "/items/*" },
-    { apiId: "k9", stage: "*", method: "*", path: "/*" },
-    { apiId: "gone", stage: "*", method: "POST", path: "/x" },
+    permission("a1", "*", "GET", "/items/*"),
+    permission("k9", "*", "*", "/*"),
+    permission("gone", "*", "POST", "/x"),
   ];
   const apis = [
     { id: "a1", name: "orders-rest", version: "v1", type: "REST" },
@@ -50,13 +71,14 @@ describe("apigatewayTriggerRows", () => {
   ] as const;
 
   it("links each source to its API page by version", () => {
-    expect(apigatewayTriggerRows(sources, [], [...apis]).slice(0, 2)).toEqual([
+    expect(apigatewayTriggerRows(sources, [], [...apis], allRoutesKnown).slice(0, 2)).toEqual([
       {
         id: "apigateway:a1:GET:/items/*",
         source: "apigateway",
         resource: "orders-rest",
         details: "GET /items/*",
         href: "/apigateway/v1/a1",
+        warning: NO_ROUTE,
       },
       {
         id: "apigateway:k9:*:/*",
@@ -69,7 +91,7 @@ describe("apigatewayTriggerRows", () => {
   });
 
   it("shows a deleted API as its ID without a link", () => {
-    const [deleted] = apigatewayTriggerRows([sources[2]], [], [...apis]);
+    const [deleted] = apigatewayTriggerRows([sources[2]], [], [...apis], allRoutesKnown);
 
     expect(deleted).toMatchObject({ resource: "gone", details: "POST /x" });
     expect(deleted.href).toBeUndefined();
@@ -77,9 +99,10 @@ describe("apigatewayTriggerRows", () => {
 
   it("names the authorizer instead of a method for an authorizer permission", () => {
     const [row] = apigatewayTriggerRows(
-      [{ apiId: "a1", stage: "authorizers", method: "au7", path: "" }],
+      [permission("a1", "authorizers", "au7", "")],
       [],
       [...apis],
+      allRoutesKnown,
     );
 
     expect(row).toMatchObject({ resource: "orders-rest", details: "Authorizer au7" });
@@ -87,7 +110,7 @@ describe("apigatewayTriggerRows", () => {
 
   it("shows a permission without a source ARN as any API", () => {
     expect(
-      apigatewayTriggerRows([{ apiId: "*", stage: "*", method: "*", path: "" }], [], [...apis]),
+      apigatewayTriggerRows([permission("*", "*", "*", "")], [], [...apis], allRoutesKnown),
     ).toEqual([
       {
         id: "apigateway:*:*:",
@@ -107,9 +130,10 @@ describe("apigatewayTriggerRows with integrations", () => {
 
   it("merges an integration with the permission that covers it", () => {
     const rows = apigatewayTriggerRows(
-      [{ apiId: "k9", stage: "*", method: "*", path: "/items/*" }],
+      [permission("k9", "*", "*", "/items/*")],
       [getItem],
       [...apis],
+      allRoutesKnown,
     );
 
     expect(rows).toEqual([
@@ -119,28 +143,251 @@ describe("apigatewayTriggerRows with integrations", () => {
 
   it("warns about an integration no permission covers and keeps unrelated permissions", () => {
     const rows = apigatewayTriggerRows(
-      [{ apiId: "k9", stage: "*", method: "POST", path: "/orders" }],
+      [permission("k9", "*", "POST", "/orders")],
       [defaultRoute],
       [...apis],
+      allRoutesKnown,
     );
 
     expect(rows).toEqual([
       expect.objectContaining({ details: "$default", warning: NO_INVOKE_PERMISSION }),
-      expect.objectContaining({ details: "POST /orders" }),
+      expect.objectContaining({ details: "POST /orders", warning: NO_ROUTE }),
     ]);
   });
 
   it("lets a permission without a source ARN cover every integration", () => {
     const rows = apigatewayTriggerRows(
-      [{ apiId: "*", stage: "*", method: "*", path: "" }],
+      [permission("*", "*", "*", "")],
       [defaultRoute, getItem],
       [...apis],
+      allRoutesKnown,
     );
 
     expect(rows.map((row) => [row.details, row.warning])).toEqual([
       ["$default", undefined],
       ["GET /items/{id}", undefined],
     ]);
+  });
+});
+
+describe("apigatewayTriggerRows without a route", () => {
+  const apis = [{ id: "k9", name: "orders-http", version: "v2", type: "HTTP" }] as const;
+  const gone = { ...permission("k9", "*", "GET", "/gone"), statementIds: ["s1"] };
+  const rowOf = (source: typeof gone) =>
+    apigatewayTriggerRows([source], [], [...apis], allRoutesKnown)[0];
+  const sourcesOfStatements = (...statements: object[]) =>
+    apiGatewaySourcesOf(JSON.stringify({ Statement: statements }));
+
+  it("marks a permission no integration covers, keeping the API link", () => {
+    expect(rowOf(gone)).toMatchObject({
+      details: "GET /gone",
+      warning: NO_ROUTE,
+      statementIds: ["s1"],
+      href: "/apigateway/v2/k9",
+    });
+  });
+
+  it("marks a permission of a deleted API, without a link", () => {
+    const row = rowOf({ ...gone, apiId: "gone" });
+
+    expect(row.warning).toBe(NO_ROUTE);
+    expect(row.href).toBeUndefined();
+  });
+
+  it("keeps every statement of merged permissions", () => {
+    const sources = sourcesOfStatements(
+      goneStatement("k9", "*", "a"),
+      goneStatement("k9", "test-invoke-stage", "b"),
+    );
+
+    expect(sources).toEqual([expect.objectContaining({ statementIds: ["a", "b"] })]);
+  });
+
+  it("does not mark a method permission on the path of an ANY route", () => {
+    const rows = apigatewayTriggerRows(
+      [gone],
+      [{ apiId: "k9", stage: "*", method: "ANY", path: "/gone" }],
+      [...apis],
+      allRoutesKnown,
+    );
+
+    expect(rows.map((row) => [row.details, row.warning, row.statementIds])).toEqual([
+      ["ANY /gone", NO_INVOKE_PERMISSION, undefined],
+      ["GET /gone", undefined, undefined],
+    ]);
+  });
+
+  const apiWide = { ...permission("k9", "*", "*", ""), statementIds: ["wide"] };
+
+  it("does not mark an API-wide permission of a listed API, which may serve its authorizer", () => {
+    const row = rowOf(apiWide);
+
+    expect(row.warning).toBeUndefined();
+    expect(row.statementIds).toBeUndefined();
+  });
+
+  it("marks an API-wide permission of a deleted API", () => {
+    expect(rowOf({ ...apiWide, apiId: "gone" })).toMatchObject({
+      warning: NO_ROUTE,
+      statementIds: ["wide"],
+    });
+  });
+
+  it("does not mark authorizer or Any API permissions", () => {
+    const rows = apigatewayTriggerRows(
+      [
+        { ...permission("k9", "authorizers", "au7", ""), statementIds: ["auth"] },
+        { ...permission("*", "*", "*", ""), statementIds: ["any"] },
+      ],
+      [],
+      [...apis],
+      allRoutesKnown,
+    );
+
+    expect(rows.map((row) => [row.warning, row.statementIds])).toEqual([
+      [undefined, undefined],
+      [undefined, undefined],
+    ]);
+  });
+
+  it("leaves statementIds unset when no statement has a Sid", () => {
+    const [source] = sourcesOfStatements(goneStatement("k9", "*"));
+    const row = rowOf(source);
+
+    expect(row.warning).toBe(NO_ROUTE);
+    expect(row.statementIds).toBeUndefined();
+  });
+});
+
+describe("apigatewayTriggerRows with a wildcard inside the permission path", () => {
+  const apis = [{ id: "k9", name: "orders-http", version: "v2", type: "HTTP" }] as const;
+  const rowsOf = (permissionPath: string, routePath: string) =>
+    apigatewayTriggerRows(
+      [permission("k9", "*", "GET", permissionPath)],
+      [{ apiId: "k9", stage: "*", method: "GET", path: routePath }],
+      [...apis],
+      allRoutesKnown,
+    ).map((row) => [row.details, row.warning]);
+
+  it("covers the route whose path parameter it replaces with *", () => {
+    expect(rowsOf("/users/*/orders", "/users/{id}/orders")).toEqual([
+      ["GET /users/{id}/orders", undefined],
+    ]);
+  });
+
+  it("does not cover a route that ends differently", () => {
+    expect(rowsOf("/users/*/orders", "/users/{id}/items")).toEqual([
+      ["GET /users/{id}/items", NO_INVOKE_PERMISSION],
+      ["GET /users/*/orders", NO_ROUTE],
+    ]);
+  });
+
+  it.each([
+    ["/users/*/orders", "/users/1/history/orders", true],
+    ["/a/*/b/*/c", "/a/1/b/2/c", true],
+    ["/a/*/b/*/c", "/a/1/x/2/c", false],
+    ["/a/*/a", "/a/a", false],
+    ["/*", "/a/b", true],
+    ["", "/a/b", true],
+  ])("matches %j against %j: %s", (permissionPath, routePath, isCovered) => {
+    expect(rowsOf(permissionPath, routePath)).toHaveLength(isCovered ? 1 : 2);
+  });
+});
+
+describe("listTriggers API Gateway permissions when listing routes fails", () => {
+  const fn = { name: "fn", arn: `arn:aws:lambda:${PREFIX}:function:fn` };
+  const listed = { id: "k9", name: "orders-http", version: "v2", type: "HTTP" };
+  const other = { id: "a1", name: "orders-rest", version: "v1", type: "REST" };
+  const policy = JSON.stringify({
+    Statement: [goneStatement("k9", "*", "s9"), goneStatement("a1", "*", "s1")],
+  });
+  const none = async () => [];
+  const listRejected = () => Promise.reject(new Error("unavailable"));
+  const markedRows = async (apigateway: object) => {
+    const services = {
+      lambda: { listMappings: none, getPolicy: async () => policy },
+      s3: { listBuckets: none },
+      sns: { listSubscriptionsOfEndpoint: none },
+      eventbridge: { listEventSources: async () => ({ rules: [], schedules: [] }) },
+      cognito: { listPoolTriggers: none },
+      secrets: { listRotatedSecrets: none },
+      stepfunctions: { listStateMachines: none },
+      apigateway: { listRoutes: none, listResources: none, ...apigateway },
+    } as unknown as Parameters<typeof listTriggers>[0];
+    const rows = await listTriggers(services, fn);
+
+    return rows.map((row) => [row.id.split(":")[1], row.warning, row.statementIds]);
+  };
+
+  it("marks permissions when every route was listed", async () => {
+    const listApis = async () => ({ rows: [listed, other], failures: [] });
+
+    expect(await markedRows({ listApis })).toEqual([
+      ["k9", NO_ROUTE, ["s9"]],
+      ["a1", NO_ROUTE, ["s1"]],
+    ]);
+  });
+
+  it("marks nothing when the APIs could not be listed", async () => {
+    expect(await markedRows({ listApis: listRejected })).toEqual([
+      ["k9", undefined, undefined],
+      ["a1", undefined, undefined],
+    ]);
+  });
+
+  it("does not mark the API whose routes could not be listed", async () => {
+    const listApis = async () => ({ rows: [listed, other], failures: [] });
+
+    expect(await markedRows({ listApis, listRoutes: listRejected })).toEqual([
+      ["k9", undefined, undefined],
+      ["a1", NO_ROUTE, ["s1"]],
+    ]);
+  });
+
+  it("does not mark an API missing from a partial listing", async () => {
+    const listApis = async () => ({
+      rows: [listed],
+      failures: [{ family: "REST", error: new Error("unavailable") }],
+    });
+
+    expect(await markedRows({ listApis })).toEqual([
+      ["k9", NO_ROUTE, ["s9"]],
+      ["a1", undefined, undefined],
+    ]);
+  });
+});
+
+describe("removePermissions", () => {
+  it("ignores a statement already gone", async () => {
+    const send = vi
+      .fn()
+      .mockRejectedValueOnce({ name: "ResourceNotFoundException" })
+      .mockResolvedValue({});
+    const lambda = { send } as unknown as Parameters<typeof removePermissions>[0];
+
+    await expect(removePermissions(lambda, "fn", ["a", "b"])).resolves.toBeUndefined();
+
+    expect(send.mock.calls.map(([command]) => command.input.StatementId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("deleteTrigger", () => {
+  it("removes every statement of an API Gateway row", async () => {
+    const removePermissions = vi.fn().mockResolvedValue(undefined);
+    const services = { lambda: { removePermissions } } as unknown as Parameters<
+      typeof deleteTrigger
+    >[0];
+    const row = {
+      id: "apigateway:k9:GET:/gone",
+      source: "apigateway" as const,
+      resource: "orders-http",
+      details: "GET /gone",
+      statementIds: ["a", "b"],
+    };
+
+    await deleteTrigger(services, row, "fn");
+
+    expect(removePermissions).toHaveBeenCalledWith("fn", ["a", "b"]);
   });
 });
 

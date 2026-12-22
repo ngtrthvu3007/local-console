@@ -642,7 +642,7 @@ const deleteTrigger = defineTool({
       const rows = await lambdaTriggers.listTriggers(functionRefOf(configuration));
       const row = rows.find((candidate) => candidate.id === id);
       if (!row) throw new Error(TRIGGER_NOT_FOUND(id));
-      await lambdaTriggers.deleteTrigger(row);
+      await lambdaTriggers.deleteTrigger(row, name);
     };
     if (id.startsWith(S3_PREFIX)) await inBucketQueue(id.split(ID_SEPARATOR)[1], remove);
     else await remove();

@@ -19,6 +19,7 @@ import {
   listFunctions,
   listFunctionsWithTriggers,
   listRotationUses,
+  removePermissions,
   updateConfiguration,
 } from "./operations/functions.ts";
 import { invoke } from "./operations/invoke.ts";
@@ -49,6 +50,7 @@ export const createLambdaService = (lambda: LambdaClient, deps: LambdaDeps) => (
     listFunctions,
     getFunction,
     getPolicy,
+    removePermissions,
     createFunction,
     listFunctionsWithTriggers,
     updateConfiguration,
