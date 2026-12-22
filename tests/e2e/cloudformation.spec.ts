@@ -66,7 +66,7 @@ test("events: newest first, failures only filters them out", async ({ page }) =>
   await page.goto(`/cloudformation/stacks/${stack}`);
   const events = page.getByRole("table").first();
   await expect(events.getByRole("row").nth(1)).toContainText("CREATE_COMPLETE");
-  await page.getByText("Failures only").click();
+  await page.getByRole("switch", { name: "Failures only" }).click();
   await expect(page.getByText("No events")).toBeVisible();
 });
 
