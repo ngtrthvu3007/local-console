@@ -16,6 +16,7 @@ import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { stateMachineSample } from "../codeSamples.ts";
 import { StepFunctionsHelp } from "../help.tsx";
+import { LogGroupLink } from "../../logs/components/LogGroupLink.tsx";
 import { DefinitionTab } from "../components/DefinitionTab.tsx";
 import { ExecutionsTab } from "../components/ExecutionsTab.tsx";
 import { StartExecutionModal } from "../components/StartExecutionModal.tsx";
@@ -28,6 +29,8 @@ import {
 } from "@localconsole/core/stepfunctions";
 import { useStateMachine } from "../hooks/useStateMachines.ts";
 import { stateMachineCrumbs } from "../routes.ts";
+
+const NO_EXECUTION_LOGS = "(Floci doesn't write execution logs)";
 
 function StateMachineView({ machine }: { machine: StateMachineDetails }) {
   const { ref, compact } = useIsCompact();
@@ -70,6 +73,12 @@ function StateMachineView({ machine }: { machine: StateMachineDetails }) {
             STATE_MACHINE_TYPE_LABELS[machine.type],
             `Created ${formatDate(machine.createdAt)}`,
           ].join(DETAIL_SEPARATOR)}
+          {machine.logGroup && (
+            <>
+              {DETAIL_SEPARATOR}Log group: <LogGroupLink name={machine.logGroup} />{" "}
+              {NO_EXECUTION_LOGS}
+            </>
+          )}
           <StackLink separated type='AWS::StepFunctions::StateMachine' physicalId={machine.arn} />
         </>
       }

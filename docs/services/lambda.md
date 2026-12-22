@@ -48,7 +48,7 @@ Write, deploy and test functions on Floci without a build pipeline. Edit Node.js
 - View ephemeral storage, role and architecture.
 - Edit environment variables and choose the KMS key that encrypts them.
 - **Connect** card with Node.js and Python code that invokes the function.
-- Asynchronous invocation: retry attempts, maximum event age, **On success** and **On failure** destinations (SQS queue, SNS topic, Lambda function or event bus), or remove the settings.
+- Asynchronous invocation: retry attempts, maximum event age, **On success** and **On failure** destinations (SQS queue, SNS topic, Lambda function or event bus), or remove the settings. The function's dead-letter queue shows here with a link; set it with your IaC or the AWS CLI.
 
 ### Triggers
 

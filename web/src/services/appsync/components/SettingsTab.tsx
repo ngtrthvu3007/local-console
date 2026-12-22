@@ -16,12 +16,14 @@ import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useUserPool } from "../../cognito/hooks/usePools.ts";
+import { TargetResource } from "../../eventbridge/components/TargetResource.tsx";
 import { cognitoRoutes } from "@localconsole/core/cognito";
 import {
   AUTHORIZATION_LOCKED,
   authLabel,
   authTypesOf,
   baseUpdate,
+  lambdaAuthorizerOf,
   localEndpoint,
   managedPoolOf,
   EDITABLE_AUTH_TYPES,
@@ -82,6 +84,7 @@ export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolea
   const graphqlUri = api.uris?.GRAPHQL ?? "";
   const endpoint = graphqlUri ? localEndpoint(flociPublicUrl, graphqlUri) : "";
   const poolId = managedPoolOf(api);
+  const authorizerArn = lambdaAuthorizerOf(api);
   const callable = authTypesOf(api);
   const authEditable = EDITABLE_AUTH_TYPES.includes(api.authenticationType ?? "");
   const firstKey = keys.data?.find((key) => isValidKey(key, Date.now()))?.id;
@@ -145,6 +148,9 @@ export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolea
                   .map((provider) => authLabel(provider.authenticationType))
                   .join(LIST_SEPARATOR) || NOT_AVAILABLE,
             },
+            ...(authorizerArn
+              ? [{ label: "Lambda authorizer", value: <TargetResource arn={authorizerArn} /> }]
+              : []),
             ...(poolId ? [{ label: "User pool", value: <UserPoolLink poolId={poolId} /> }] : []),
           ]}
         />

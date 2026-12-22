@@ -246,7 +246,12 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
         empty={<EmptyState title='No environment variables' />}
         header={environmentHeader}
       />
-      {configuration.FunctionName && <AsyncInvocationBlock name={configuration.FunctionName} />}
+      {configuration.FunctionName && (
+        <AsyncInvocationBlock
+          name={configuration.FunctionName}
+          deadLetterArn={configuration.DeadLetterConfig?.TargetArn}
+        />
+      )}
       {openModal === "general" && (
         <GeneralConfigurationModal configuration={configuration} onDismiss={closeModal} />
       )}
