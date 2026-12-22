@@ -8,4 +8,5 @@ export const KEY_STATE_STYLES: StatusStyles = {
   Disabled: { label: "Disabled", type: "stopped" },
   PendingDeletion: { label: "Pending deletion", type: "pending" },
 };
+export const ANY_KEY_STATE = "any";
 export const OTHER_STATE_TYPE: StatusIndicatorProps.Type = "in-progress";

@@ -3,6 +3,7 @@ import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { UserPoolType, UserType } from "@aws-sdk/client-cognito-identity-provider";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
+import Grid, { type GridProps } from "@cloudscape-design/components/grid";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
@@ -35,6 +36,10 @@ import { CreateUserModal } from "./CreateUserModal.tsx";
 import { UserActionModal } from "./UserActionModal.tsx";
 
 const USERNAME_FIELD = "Username";
+const FILTER_GRID: GridProps.ElementDefinition[] = [
+  { colspan: { default: 12, xs: 8 } },
+  { colspan: { default: 12, xs: 4 } },
+];
 
 const STATUS_OPTIONS = [
   { value: ANY_STATUS, label: "Any status" },
@@ -181,7 +186,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
           </Header>
         }
         filter={
-          <SpaceBetween size='xs' direction={compact ? "vertical" : "horizontal"}>
+          <Grid gridDefinition={FILTER_GRID}>
             <ListFilter
               {...filterProps}
               label='Find by username or email'
@@ -193,7 +198,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
               selectedOption={STATUS_OPTIONS.find((option) => option.value === status) ?? null}
               onChange={({ detail }) => setStatus(detail.selectedOption.value ?? ANY_STATUS)}
             />
-          </SpaceBetween>
+          </Grid>
         }
         pagination={<Pagination {...paginationProps} />}
       />

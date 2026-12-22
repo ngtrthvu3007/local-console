@@ -94,7 +94,7 @@ export function StatePage() {
         )}
         {state?.encrypted && <Alert type='info'>{ENCRYPTED_STATE_MESSAGE}</Alert>}
         {parsed && (
-          <>
+          <SpaceBetween size='l'>
             <ResourcesTable
               title='Resources'
               rows={resources.filter((row) => row.mode === "managed")}
@@ -106,7 +106,7 @@ export function StatePage() {
               showRegion={false}
             />
             <OutputsTable outputs={parsed.outputs} />
-          </>
+          </SpaceBetween>
         )}
         <Box color='text-body-secondary'>{LOCK_HINT}</Box>
       </SpaceBetween>

@@ -12,7 +12,9 @@ import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { StackLink } from "@shared/StackLink.tsx";
+import { BusLink } from "../components/BusLink.tsx";
 import { DeleteRulesModal } from "../components/DeleteRulesModal.tsx";
 import { EventBridgeHelp } from "../help.tsx";
 import { RuleDetailsTab } from "../components/RuleDetailsTab.tsx";
@@ -75,11 +77,11 @@ function RuleView({ rule }: { rule: Rule }) {
       variant='h1'
       description={
         <>
-          {[
-            RULE_TYPES[ruleType(rule)],
-            rule.enabled ? "Enabled" : "Disabled",
-            `bus ${rule.bus}`,
-          ].join(DETAIL_SEPARATOR)}
+          <EnabledStatus enabled={rule.enabled} />
+          {DETAIL_SEPARATOR}
+          {RULE_TYPES[ruleType(rule)]}
+          {DETAIL_SEPARATOR}
+          bus <BusLink name={rule.bus} />
           <StackLink separated type='AWS::Events::Rule' physicalId={rule.name} />
         </>
       }

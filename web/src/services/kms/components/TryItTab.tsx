@@ -170,7 +170,7 @@ function EncryptPanels({ meta }: { meta: KeyMetadata }) {
   const encrypted = encrypt.data;
 
   return (
-    <>
+    <SpaceBetween size='l'>
       {!symmetric && algorithm && (
         <Container>
           <AlgorithmField options={algorithms} value={algorithm} onChange={setAlgorithm} />
@@ -222,15 +222,15 @@ function EncryptPanels({ meta }: { meta: KeyMetadata }) {
           run={() => dataKey.mutate()}
           result={
             dataKey.data && (
-              <>
+              <SpaceBetween size='m'>
                 <Result label='Plaintext key (base64)' code={dataKey.data.plaintext} />
                 <Result label='Encrypted key (base64)' code={dataKey.data.ciphertext} />
-              </>
+              </SpaceBetween>
             )
           }
         />
       )}
-    </>
+    </SpaceBetween>
   );
 }
 
@@ -247,7 +247,7 @@ function SignPanels({ meta }: { meta: KeyMetadata }) {
   if (!algorithm) return null;
 
   return (
-    <>
+    <SpaceBetween size='l'>
       <Container>
         <AlgorithmField options={algorithms} value={algorithm} onChange={setAlgorithm} />
       </Container>
@@ -288,7 +288,7 @@ function SignPanels({ meta }: { meta: KeyMetadata }) {
           <CodeSnippet code={publicKey.data} ariaLabel='Public key (PEM)' />
         )}
       </Container>
-    </>
+    </SpaceBetween>
   );
 }
 
@@ -304,7 +304,7 @@ function MacPanels({ meta }: { meta: KeyMetadata }) {
   if (!algorithm) return null;
 
   return (
-    <>
+    <SpaceBetween size='l'>
       {algorithms.length > 1 && (
         <Container>
           <AlgorithmField options={algorithms} value={algorithm} onChange={setAlgorithm} />
@@ -339,7 +339,7 @@ function MacPanels({ meta }: { meta: KeyMetadata }) {
           />
         </FormField>
       </Operation>
-    </>
+    </SpaceBetween>
   );
 }
 

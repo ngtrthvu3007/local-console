@@ -91,7 +91,7 @@ test("disable, edit the rate, then delete the schedule and the group", async ({ 
   await page.goto(`/eventbridge/schedules/${group}/${schedule}`);
   await page.getByRole("button", { name: "Disable", exact: true }).click();
   await expect(flash(page).getByText("Disabled schedule")).toBeVisible();
-  await expect(page.getByText(/Recurring · rate\(1 hour\) · Disabled/)).toBeVisible();
+  await expect(page.getByText(/Disabled · Recurring · rate\(1 hour\)/)).toBeVisible();
 
   await page.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Rate" })).toHaveValue("1");
