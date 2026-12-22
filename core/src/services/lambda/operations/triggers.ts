@@ -84,12 +84,17 @@ const listS3Triggers = async (s3: S3Service, functionArn: string) =>
     .filter(({ rule }) => targetsFunction(rule, functionArn))
     .map(({ bucket, rule }, index) => s3Row(bucket, rule, index));
 
+/** Such a URI resolves per stage, so whether its route calls the function is unknown. */
+const STAGE_VARIABLE_REFERENCE = "${stageVariables.";
+
 async function apiIntegrations(
   apigateway: ApiGatewayService,
   api: ApiRow,
   functionArn: string,
+  unknownApiIds: Set<string>,
 ): Promise<ApiGatewaySource[]> {
   const callsFunction = (uri?: string) => {
+    if (uri?.includes(STAGE_VARIABLE_REFERENCE)) unknownApiIds.add(api.id);
     const arn = functionArnOfUri(uri);
     return arn !== undefined && isArnOrQualified(arn, functionArn);
   };
@@ -121,11 +126,11 @@ async function apiIntegrations(
 }
 
 /** An API missing from a partial listing may still exist: only a complete listing proves it is gone. */
-function routeKnowledge(listing: ApiListing | undefined, failedApiIds: ReadonlySet<string>) {
+function routeKnowledge(listing: ApiListing | undefined, unknownApiIds: ReadonlySet<string>) {
   const isEveryFamilyListed = listing?.failures.length === 0;
 
   return (apiId: string) =>
-    !failedApiIds.has(apiId) &&
+    !unknownApiIds.has(apiId) &&
     (isEveryFamilyListed || Boolean(listing?.rows.some((api) => api.id === apiId)));
 }
 
@@ -140,11 +145,11 @@ async function listApiGatewayTriggers(
   ]);
   const permissions = apiGatewaySourcesOf(policy);
   const apis = listing?.rows ?? [];
-  const failedApiIds = new Set<string>();
+  const unknownApiIds = new Set<string>();
   const integrations = await Promise.all(
     apis.map((api) =>
-      apiIntegrations(apigateway, api, arn).catch(() => {
-        failedApiIds.add(api.id);
+      apiIntegrations(apigateway, api, arn, unknownApiIds).catch(() => {
+        unknownApiIds.add(api.id);
         return [];
       }),
     ),
@@ -154,7 +159,7 @@ async function listApiGatewayTriggers(
     permissions,
     integrations.flat(),
     apis,
-    routeKnowledge(listing, failedApiIds),
+    routeKnowledge(listing, unknownApiIds),
   );
 }
 

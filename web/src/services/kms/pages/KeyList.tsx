@@ -36,9 +36,9 @@ import {
   keyUsageLabel,
   kmsRoutes,
 } from "@localconsole/core/kms";
-import { containsText } from "@localconsole/core/shared";
 import { useKeys, type KeyRow } from "../hooks/useKeys.ts";
 import { ANY_KEY_STATE, KEY_STATE_STYLES } from "../constants.ts";
+import { matchesKey } from "../matchesKey.ts";
 import { kmsBaseCrumbs } from "../routes.ts";
 
 const keyIdOfRow = (row: KeyRow) => row.meta.KeyId ?? "";
@@ -52,11 +52,6 @@ const STATE_OPTIONS = [
   { value: ANY_KEY_STATE, label: "Any status" },
   ...Object.entries(KEY_STATE_STYLES).map(([value, { label }]) => ({ value, label })),
 ];
-
-/** State is filtered here, not beforehand: Cloudscape shows noMatch, not empty, only while the source list has rows. */
-const matchesKey = (row: KeyRow, text: string, state: string) =>
-  (state === ANY_KEY_STATE || row.meta.KeyState === state) &&
-  containsText([keyIdOfRow(row), ...row.aliases], text);
 
 const PAGES: Record<KeyManager, { title: string; description: string; crumb: string }> = {
   CUSTOMER: {

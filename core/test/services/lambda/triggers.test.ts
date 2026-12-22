@@ -344,6 +344,18 @@ describe("listTriggers API Gateway permissions when listing routes fails", () =>
     ]);
   });
 
+  it("does not mark an API with a stage-variable integration", async () => {
+    const listApis = async () => ({ rows: [listed, other], failures: [] });
+    const listRoutes = async () => [
+      { key: "GET /items", integrationUri: "${stageVariables.fn}" },
+    ];
+
+    expect(await markedRows({ listApis, listRoutes })).toEqual([
+      ["k9", undefined, undefined],
+      ["a1", NO_ROUTE, ["s1"]],
+    ]);
+  });
+
   it("does not mark an API missing from a partial listing", async () => {
     const listApis = async () => ({
       rows: [listed],

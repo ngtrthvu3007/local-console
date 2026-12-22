@@ -24,7 +24,6 @@ import {
   EVENT_SOURCE_STATES,
   SOURCE_LABELS,
   TRIGGER_SOURCES,
-  VIEW_ONLY_SOURCES,
   type TriggerRowSource,
   type TriggerFormOutput,
   type TriggerRow,
@@ -37,6 +36,7 @@ import {
   useTriggers,
 } from "../hooks/useTriggers.ts";
 import { OtherSenders } from "../../integrations/components/OtherSenders.tsx";
+import { isViewOnly, selectedTrigger } from "../triggerSelection.ts";
 import { AddTriggerModal } from "./AddTriggerModal.tsx";
 import { EditTriggerModal } from "./EditTriggerModal.tsx";
 
@@ -146,7 +146,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
   const [selected, setSelected] = useState<TriggerRow[]>([]);
   const [openModal, setOpenModal] = useState<"add" | "edit" | "delete" | null>(null);
   const rows = triggers.data ?? [];
-  const single = selected[0];
+  const single = selectedTrigger(rows, selected[0]);
   const mapping = single?.mapping;
   const closeModal = () => setOpenModal(null);
 
@@ -167,6 +167,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     );
 
   const remove = () =>
+    single &&
     deleteTrigger.mutate(
       single,
       notifyOutcome({
@@ -276,13 +277,11 @@ export function TriggersTab({ functionName, functionArn }: Props) {
           )}
           trackBy='id'
           items={rows}
-          selectedItems={selected}
+          selectedItems={single ? [single] : []}
           onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
           loading={triggers.isLoading}
           loadingText='Loading triggers'
-          isItemDisabled={(row) =>
-            VIEW_ONLY_SOURCES.includes(row.source) && !row.statementIds?.length
-          }
+          isItemDisabled={isViewOnly}
           columnDefinitions={COLUMNS}
           wrapLines
           empty={empty}

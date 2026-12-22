@@ -148,37 +148,35 @@ export function DataViewerTab({ stream }: { stream: string }) {
       <SpaceBetween size='l'>
         <form onSubmit={submit}>
           <Container>
-            <SpaceBetween size='m'>
-              <SpaceBetween
-                direction={compact ? "vertical" : "horizontal"}
-                size='s'
-                alignItems={compact ? undefined : "end"}
-              >
-                <FormSelect
+            <SpaceBetween
+              direction={compact ? "vertical" : "horizontal"}
+              size='s'
+              alignItems={compact ? undefined : "end"}
+            >
+              <FormSelect
+                control={form.control}
+                name='shardId'
+                label='Shard'
+                options={shardOptions}
+                placeholder='Choose a shard'
+              />
+              <FormSelect
+                control={form.control}
+                name='position'
+                label='Starting position'
+                options={POSITION_OPTIONS}
+              />
+              {position === "AT_TIMESTAMP" && (
+                <FormInput
                   control={form.control}
-                  name='shardId'
-                  label='Shard'
-                  options={shardOptions}
-                  placeholder='Choose a shard'
+                  name='timestamp'
+                  label='Timestamp'
+                  placeholder='2026-11-25 09:00:00'
                 />
-                <FormSelect
-                  control={form.control}
-                  name='position'
-                  label='Starting position'
-                  options={POSITION_OPTIONS}
-                />
-                {position === "AT_TIMESTAMP" && (
-                  <FormInput
-                    control={form.control}
-                    name='timestamp'
-                    label='Timestamp'
-                    placeholder='2026-11-25 09:00:00'
-                  />
-                )}
-                <Button formAction='submit' loading={records.loading}>
-                  Get records
-                </Button>
-              </SpaceBetween>
+              )}
+              <Button formAction='submit' loading={records.loading}>
+                Get records
+              </Button>
             </SpaceBetween>
           </Container>
         </form>
