@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
 import Button from "@cloudscape-design/components/button";
-import ColumnLayout from "@cloudscape-design/components/column-layout";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
@@ -150,7 +149,11 @@ export function DataViewerTab({ stream }: { stream: string }) {
         <form onSubmit={submit}>
           <Container>
             <SpaceBetween size='m'>
-              <ColumnLayout columns={compact ? 1 : 3}>
+              <SpaceBetween
+                direction={compact ? "vertical" : "horizontal"}
+                size='s'
+                alignItems={compact ? undefined : "end"}
+              >
                 <FormSelect
                   control={form.control}
                   name='shardId'
@@ -172,10 +175,10 @@ export function DataViewerTab({ stream }: { stream: string }) {
                     placeholder='2026-11-25 09:00:00'
                   />
                 )}
-              </ColumnLayout>
-              <Button formAction='submit' loading={records.loading}>
-                Get records
-              </Button>
+                <Button formAction='submit' loading={records.loading}>
+                  Get records
+                </Button>
+              </SpaceBetween>
             </SpaceBetween>
           </Container>
         </form>

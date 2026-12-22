@@ -16,6 +16,7 @@ import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Textarea, { type TextareaProps } from "@cloudscape-design/components/textarea";
 import type { ZodType } from "zod";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
+import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { KeyValueEditor, type KeyValue } from "@shared/components/KeyValueEditor.tsx";
 import { errorMessage } from "@localconsole/core/shared";
 import {
@@ -60,9 +61,11 @@ function Operation(props: {
     <Container header={<Header variant='h2'>{title}</Header>}>
       <SpaceBetween size='m'>
         {children}
-        <Button onClick={run} loading={state.isPending}>
-          {action}
-        </Button>
+        <ResponsiveActions footer>
+          <Button onClick={run} loading={state.isPending}>
+            {action}
+          </Button>
+        </ResponsiveActions>
         {state.isError && <Alert type='error'>{errorMessage(state.error)}</Alert>}
         {result}
       </SpaceBetween>
