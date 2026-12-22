@@ -159,6 +159,31 @@ describe("trigger ids", () => {
   });
 });
 
+describe("lambda_delete_trigger with a subscription id", () => {
+  it("passes the row and the function name to deleteTrigger", async () => {
+    const row = { id: "sns:arn:sub", source: "sns" };
+    const deleted: unknown[] = [];
+    const result = await kitRun(
+      "lambda_delete_trigger",
+      { function: "f", id: row.id },
+      {
+        region: "us-east-1",
+        lambda: {
+          getFunction: async () => ({
+            Configuration: { FunctionName: "f", FunctionArn: "arn:f" },
+          }),
+        },
+        lambdaTriggers: {
+          listTriggers: async () => [row],
+          deleteTrigger: async (...args: unknown[]) => void deleted.push(args),
+        },
+      },
+    );
+    expect(result.isError).toBeFalsy();
+    expect(deleted).toEqual([[row, "f"]]);
+  });
+});
+
 describe("lambda_add_trigger source", () => {
   const ARN = "arn:aws:sqs:us-east-1:000000000000:orders";
   const STREAM_ARN = "arn:aws:kinesis:us-east-1:000000000000:stream/clicks";

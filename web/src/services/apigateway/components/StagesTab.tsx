@@ -91,7 +91,9 @@ export function StagesTab({ version, apiId, apiType }: Props) {
                 <Button disabled={!target} onClick={() => setDeleting(true)}>
                   Delete
                 </Button>
-                <Button onClick={() => setCreating(true)}>Create stage</Button>
+                <Button variant='primary' onClick={() => setCreating(true)}>
+                  Create stage
+                </Button>
               </SpaceBetween>
             }
           >

@@ -7,13 +7,14 @@ import {
   GetPolicyCommand,
   ListEventSourceMappingsCommand,
   paginateListFunctions,
+  RemovePermissionCommand,
   UpdateFunctionCodeCommand,
   UpdateFunctionConfigurationCommand,
   type LambdaClient,
   type Runtime,
   type UpdateFunctionConfigurationCommandInput,
 } from "@aws-sdk/client-lambda";
-import { orEmptyWhenNotFound } from "#shared/aws/errors.ts";
+import { orEmptyWhenNotFound, undefinedWhenMissing } from "#shared/aws/errors.ts";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
 import type { LogsService } from "#services/logs/service.ts";
@@ -181,5 +182,18 @@ export async function addPermission(lambda: LambdaClient, input: AddPermissionIn
     );
   } catch (error) {
     if (!(error instanceof Error && error.name === RESOURCE_CONFLICT_ERROR)) throw error;
+  }
+}
+
+/** A statement already gone counts as removed. */
+export async function removePermissions(
+  lambda: LambdaClient,
+  functionName: string,
+  statementIds: readonly string[],
+) {
+  for (const StatementId of statementIds) {
+    await undefinedWhenMissing(() =>
+      lambda.send(new RemovePermissionCommand({ FunctionName: functionName, StatementId })),
+    );
   }
 }

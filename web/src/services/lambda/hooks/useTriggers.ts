@@ -83,7 +83,9 @@ export function useAddTrigger(functionName: string, functionArn: string) {
 export function useDeleteTrigger(functionName: string) {
   const triggers = useLambdaTriggersService();
 
-  return useTriggerMutation(functionName, (row: TriggerRow) => triggers.deleteTrigger(row));
+  return useTriggerMutation(functionName, (row: TriggerRow) =>
+    triggers.deleteTrigger(row, functionName),
+  );
 }
 
 interface EditTriggerInput {

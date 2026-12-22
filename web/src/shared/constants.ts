@@ -51,6 +51,7 @@ export const COPY_TEXTS = {
   copy: "Copy",
   copied: "Copied",
   failed: "Couldn't copy",
+  code: "Copy code",
 } as const;
 
 export const COMPACT_WIDTH_PX = 900;

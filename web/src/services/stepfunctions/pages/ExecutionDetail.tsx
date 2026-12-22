@@ -52,7 +52,7 @@ function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutpu
   );
 
   const barActions: BarAction[] = running
-    ? [{ id: "stop", text: "Stop execution", primary: true, onClick: () => setStopping(true) }]
+    ? [{ id: "stop", text: "Stop execution", onClick: () => setStopping(true) }]
     : [];
 
   const menuItems = [

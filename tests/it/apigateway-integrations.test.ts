@@ -529,7 +529,13 @@ describe("authorizers backed by other services", () => {
     const { Policy } = await lambda.send(new GetPolicyCommand({ FunctionName: fn.name }));
 
     expect(apiGatewaySourcesOf(Policy ?? "")).toEqual([
-      { apiId, stage: "authorizers", method: authorizerId, path: "" },
+      {
+        apiId,
+        stage: "authorizers",
+        method: authorizerId,
+        path: "",
+        statementIds: ["apigw-authorizer"],
+      },
     ]);
   });
 });

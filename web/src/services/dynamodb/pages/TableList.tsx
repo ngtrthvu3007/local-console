@@ -88,7 +88,7 @@ export function TableList() {
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={dynamodbRoutes.createTable} onFollow={follow}>
+    <Button href={dynamodbRoutes.createTable} onFollow={follow}>
       Create table
     </Button>
   );

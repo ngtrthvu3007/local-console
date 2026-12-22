@@ -65,7 +65,7 @@ const APP_STATE = "app/terraform.tfstate";
 const LOCK_ID = "d10f9b9d-2d25-1f63-e804-b94c71d23c8b";
 const HELD_LOCK = {
   id: LOCK_ID,
-  operation: "OperationTypeApply",
+  operation: "apply",
   who: "root@d44e38f6cc8e",
   version: "1.17.2",
   created: new Date("2026-12-10T07:16:10.972Z"),
@@ -235,7 +235,7 @@ describe("getState", () => {
     const detail = await createTerraformService(client).getState("tf", "fresh/terraform.tfstate");
 
     expect(detail.state).toBeUndefined();
-    expect(detail.lock?.operation).toBe("OperationTypeApply");
+    expect(detail.lock?.operation).toBe("apply");
     expect(sent.filter((command) => command.name === "GetObjectCommand")).toHaveLength(1);
   });
 
@@ -341,7 +341,7 @@ describe("lockChangedMessage", () => {
     const message = lockChangedMessage(HELD_LOCK);
 
     expect(message).toBe(
-      "Lock changed: now held by root@d44e38f6cc8e for OperationTypeApply since 2026-12-10T07:16:10.972Z. Read the state again and ask the user before unlocking.",
+      "Lock changed: now held by root@d44e38f6cc8e for apply since 2026-12-10T07:16:10.972Z. Read the state again and ask the user before unlocking.",
     );
     expect(message).not.toContain(LOCK_ID);
   });

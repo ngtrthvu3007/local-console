@@ -143,14 +143,15 @@ function StackView({ stack, query }: { stack: Stack; query: ReturnType<typeof us
           compact={compact}
           actions={[
             refreshAction(query),
+            { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
             {
               id: "edit",
               text: "Edit template",
+              primary: true,
               href: cloudformationRoutes.editStack(name),
               disabled: Boolean(lockReason),
               disabledReason: lockReason,
             },
-            { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
           ]}
         />
       }

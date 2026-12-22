@@ -111,14 +111,14 @@ export function ServicesTab({ cluster, enabled }: Props) {
 
   const barActions: BarAction[] = [
     refreshAction(services),
-    { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setModal("delete") },
     {
       id: "update",
       text: "Update",
       disabled: selected.length !== 1,
       onClick: () => setModal("update"),
     },
-    { id: "create", text: "Create", primary: true, href: createHref },
+    { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setModal("delete") },
+    { id: "create", text: "Create", primary: true, quiet: true, href: createHref },
   ];
 
   return (

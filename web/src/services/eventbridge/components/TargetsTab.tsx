@@ -89,7 +89,7 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
       onClick: () => setModal("edit"),
     },
     { id: "remove", text: "Remove", disabled: !selected.length, onClick: () => setModal("remove") },
-    { id: "add", text: "Add target", primary: true, onClick: () => setModal("add") },
+    { id: "add", text: "Add target", primary: true, quiet: true, onClick: () => setModal("add") },
   ];
 
   return (

@@ -11,7 +11,7 @@ export const Figure = ({ children }: { children: ReactNode }) => (
 );
 
 export const FigureHeader = ({ children }: { children: ReactNode }) => (
-  <Box textAlign='right' fontWeight='bold'>
+  <Box textAlign='right' fontWeight='bold' color='inherit'>
     {children}
   </Box>
 );

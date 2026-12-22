@@ -13,6 +13,7 @@ import {
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { textOptions } from "@shared/selectOptions.ts";
 import { useTables } from "../../dynamodb/hooks/useTables.ts";
 import { dynamodbRoutes } from "@localconsole/core/dynamodb";
 import { useStreams } from "../../kinesis/hooks/useStreams.ts";
@@ -38,7 +39,7 @@ import {
 import { MappingOptionsFields } from "./MappingOptionsFields.tsx";
 
 const SOURCE_ITEMS = Object.entries(TRIGGER_SOURCES).map(([value, label]) => ({ value, label }));
-const EVENT_OPTIONS = S3_TRIGGER_EVENTS.map((event) => ({ value: event }));
+const EVENT_OPTIONS = textOptions(S3_TRIGGER_EVENTS);
 
 interface Props {
   linkedSourceArns: readonly string[];

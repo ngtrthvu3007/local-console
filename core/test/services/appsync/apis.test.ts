@@ -203,7 +203,7 @@ describe("schemaErrors", () => {
 });
 
 describe("resolverRows", () => {
-  it("lists every root field, only resolved fields of other types, then resolvers gone from the schema", () => {
+  it("lists every field of every object type, root types first, then resolvers gone from the schema", () => {
     const getTodo = { typeName: "Query", fieldName: "getTodo", dataSourceName: "todos" };
     const owner = { typeName: "Todo", fieldName: "owner", dataSourceName: "users" };
     const gone = { typeName: "Query", fieldName: "gone" };
@@ -220,8 +220,16 @@ describe("resolverRows", () => {
       { typeName: "Query", fieldName: "getTodo", resolver: getTodo, notInSchema: false },
       { typeName: "Query", fieldName: "listTodos", resolver: undefined, notInSchema: false },
       { typeName: "Query", fieldName: "gone", resolver: gone, notInSchema: true },
+      { typeName: "Todo", fieldName: "id", resolver: undefined, notInSchema: false },
       { typeName: "Todo", fieldName: "owner", resolver: owner, notInSchema: false },
       { typeName: "Todo", fieldName: "", resolver: unnamed, notInSchema: true },
+      { typeName: "Comment", fieldName: "id", resolver: undefined, notInSchema: false },
+    ]);
+  });
+
+  it("lists the fields of a type without resolvers", () => {
+    expect(resolverRows([{ name: "Foo", fields: ["x"] }], [])).toEqual([
+      { typeName: "Foo", fieldName: "x", resolver: undefined, notInSchema: false },
     ]);
   });
 

@@ -59,7 +59,7 @@ export function InstanceList() {
   const [state, setState] = useState(STATE_FILTER_ALL);
 
   const launchButton = (
-    <Button variant='primary' href={ec2Routes.launchInstance} onFollow={follow}>
+    <Button href={ec2Routes.launchInstance} onFollow={follow}>
       Launch instance
     </Button>
   );

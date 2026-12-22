@@ -95,7 +95,7 @@ export function ParameterList() {
   };
 
   const createButton = (
-    <Button variant='primary' href={ssmRoutes.createParameter} onFollow={follow}>
+    <Button href={ssmRoutes.createParameter} onFollow={follow}>
       Create parameter
     </Button>
   );

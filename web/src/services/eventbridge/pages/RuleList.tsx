@@ -26,6 +26,7 @@ import { BusSenders } from "../components/BusSenders.tsx";
 import { EventBridgeHelp } from "../help.tsx";
 import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { DeleteRulesModal } from "../components/DeleteRulesModal.tsx";
+import { enableDisableActions } from "../components/enableDisableActions.ts";
 import {
   DEFAULT_BUS_NAME,
   RULE_TYPES,
@@ -58,7 +59,7 @@ export function RuleList() {
   const busArn = buses.data?.find((item) => item.name === bus)?.arn ?? "";
 
   const createButton = (
-    <Button variant='primary' href={eventbridgeRoutes.createRule(createBus)} onFollow={follow}>
+    <Button href={eventbridgeRoutes.createRule(createBus)} onFollow={follow}>
       Create rule
     </Button>
   );
@@ -153,20 +154,7 @@ export function RuleList() {
 
   const barActions: BarAction[] = [
     refreshAction(rules),
-    {
-      id: "enable",
-      text: "Enable",
-      disabled: !selected.length,
-      loading: setEnabled.isPending,
-      onClick: () => setState(true),
-    },
-    {
-      id: "disable",
-      text: "Disable",
-      disabled: !selected.length,
-      loading: setEnabled.isPending,
-      onClick: () => setState(false),
-    },
+    ...enableDisableActions(selected.length, setEnabled.isPending, setState),
     { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setDeleting(true) },
     {
       id: "create",

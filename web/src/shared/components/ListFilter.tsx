@@ -1,4 +1,5 @@
 import TextFilter, { type TextFilterProps } from "@cloudscape-design/components/text-filter";
+import { pluralize } from "@localconsole/core/shared";
 
 interface Props extends Omit<
   TextFilterProps,
@@ -13,6 +14,6 @@ export const ListFilter = ({ label, count = 0, ...filterProps }: Props) => (
     {...filterProps}
     filteringPlaceholder={label}
     filteringAriaLabel={label}
-    countText={`${count} matches`}
+    countText={pluralize(count, "match", "matches")}
   />
 );

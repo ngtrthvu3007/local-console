@@ -146,7 +146,7 @@ function ApiTestForm({
         variant='h3'
         description={note}
         actions={
-          <Button variant='primary' disabled={disabled} loading={test.isPending} onClick={runTest}>
+          <Button disabled={disabled} loading={test.isPending} onClick={runTest}>
             Test
           </Button>
         }

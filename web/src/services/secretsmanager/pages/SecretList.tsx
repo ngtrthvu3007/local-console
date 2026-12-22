@@ -50,7 +50,7 @@ export function SecretList() {
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={secretsRoutes.createSecret} onFollow={follow}>
+    <Button href={secretsRoutes.createSecret} onFollow={follow}>
       Store a new secret
     </Button>
   );

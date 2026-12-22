@@ -291,6 +291,7 @@ describe("appsync_read_api", () => {
         notInSchema: true,
       },
       { typeName: "Mutation", fieldName: "addTodo" },
+      { typeName: "Todo", fieldName: "id" },
     ]);
     expect((await read({ method: "resolvers", api: ID, typeName: "Mutation" })).items).toEqual([
       { typeName: "Mutation", fieldName: "addTodo" },

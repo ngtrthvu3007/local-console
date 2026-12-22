@@ -27,6 +27,7 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { emptyOrError } from "@shared/components/TableStates.tsx";
 import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { textOptions } from "@shared/selectOptions.ts";
 import { AddMembersModal } from "../components/AddMembersModal.tsx";
 import { CognitoHelp } from "../help.tsx";
 import { AttributeModal } from "../components/AttributeModal.tsx";
@@ -100,8 +101,10 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
   const [addingToGroup, setAddingToGroup] = useState(false);
   const memberOf = new Set((userGroups.data ?? []).map((group) => group.GroupName));
 
-  const joinable = (allGroups.data ?? []).flatMap((group) =>
-    group.GroupName && !memberOf.has(group.GroupName) ? [{ value: group.GroupName }] : [],
+  const joinable = textOptions(
+    (allGroups.data ?? []).flatMap((group) =>
+      group.GroupName && !memberOf.has(group.GroupName) ? [group.GroupName] : [],
+    ),
   );
 
   const removeFromGroup = (group: string) =>

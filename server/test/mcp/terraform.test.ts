@@ -27,7 +27,7 @@ const run = (name: string, input: unknown, terraform: object) =>
 
 const lockAt = (ageMinutes: number): StateLock => ({
   id: "d10f9b9d",
-  operation: "OperationTypeApply",
+  operation: "apply",
   who: "root@host",
   version: "1.17.2",
   created: new Date(Date.now() - ageMinutes * MINUTE_MS),
@@ -128,7 +128,7 @@ describe("Terraform tools", () => {
       key: KEY,
       workspace: "default",
       updatedAt: "2026-12-10T07:16:12.000Z",
-      lock: { who: "root@host", operation: "OperationTypeApply", createdAt: created.toISOString() },
+      lock: { who: "root@host", operation: "apply", createdAt: created.toISOString() },
     });
     expect(second).toEqual({
       bucket: BUCKET,
@@ -278,7 +278,7 @@ describe("Terraform tools", () => {
     });
     expect(changed.isError).toBe(true);
     expect(changed.content[0].text).toContain("root@host");
-    expect(changed.content[0].text).toContain("OperationTypeApply");
+    expect(changed.content[0].text).toContain("apply");
     expect(changed.content[0].text).not.toContain("new-secret-id");
 
     const missing = await run(UNLOCK, input, {

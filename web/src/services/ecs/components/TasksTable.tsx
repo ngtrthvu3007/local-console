@@ -114,7 +114,7 @@ export function TasksTable({ cluster, serviceName, enabled }: Props) {
   const barActions: BarAction[] = [
     refreshAction(tasks),
     { id: "stop", text: "Stop", disabled: !selected.length, onClick: () => setStopping(true) },
-    { id: "run", text: "Run task", primary: true, href: runTaskHref },
+    { id: "run", text: "Run task", primary: true, quiet: true, href: runTaskHref },
   ];
 
   return (

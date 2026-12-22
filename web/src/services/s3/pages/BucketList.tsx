@@ -42,7 +42,7 @@ export function BucketList() {
   const [openModal, setOpenModal] = useState<"delete" | "empty" | null>(null);
 
   const createButton = (
-    <Button variant='primary' href={s3Routes.createBucket} onFollow={follow}>
+    <Button href={s3Routes.createBucket} onFollow={follow}>
       Create bucket
     </Button>
   );

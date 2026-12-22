@@ -101,7 +101,7 @@ export function BehaviorsTab({
           "behavior",
           (behavior) => pathLabel(behavior) ?? "",
         )}
-        wrapLines={compact}
+        wrapLines
         header={
           <Header
             counter={`(${behaviors.length})`}

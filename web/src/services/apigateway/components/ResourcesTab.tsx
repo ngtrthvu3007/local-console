@@ -111,6 +111,7 @@ export function ResourcesTab({ apiId }: { apiId: string }) {
         Create resource
       </Button>
       <Button
+        variant='primary'
         disabled={!freeMethods.length}
         disabledReason={freeMethods.length ? undefined : ALL_METHODS_REASON}
         onClick={() => setDialog("createMethod")}

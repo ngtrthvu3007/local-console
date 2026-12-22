@@ -129,7 +129,9 @@ export function RoutesTab({ apiId, apiType, routeSelection }: Props) {
                 <Button disabled={!target} onClick={() => setDialog("delete")}>
                   Delete
                 </Button>
-                <Button onClick={() => setDialog("create")}>Create route</Button>
+                <Button variant='primary' onClick={() => setDialog("create")}>
+                  Create route
+                </Button>
               </SpaceBetween>
             }
           >

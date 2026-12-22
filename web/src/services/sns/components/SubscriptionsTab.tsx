@@ -119,6 +119,7 @@ export function SubscriptionsTab({ topic }: { topic: Topic }) {
       id: "create",
       text: "Create subscription",
       primary: true,
+      quiet: true,
       onClick: () => setModal(MODALS.create),
     },
   ];
