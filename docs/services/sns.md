@@ -22,7 +22,7 @@ Create topics, wire them to queues, functions and HTTP endpoints, and publish te
 
 ### Subscriptions
 
-- **Subscriptions** tab: protocol, endpoint (linked to the queue or function), status, raw delivery and filter policy.
+- **Subscriptions** tab: protocol, endpoint (linked to the queue or function), status, raw delivery, filter policy and dead-letter queue.
 - **Create subscription** to an SQS queue, a Lambda function or an HTTP(S) URL.
 - Raw message delivery for SQS and HTTP(S).
 - Filter policy on message attributes or message body; **Edit filter policy** and **Edit raw delivery** on an existing subscription.

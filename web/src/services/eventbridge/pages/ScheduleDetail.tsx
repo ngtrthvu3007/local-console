@@ -19,6 +19,7 @@ import {
   NOT_AVAILABLE,
   reformatJson,
   isNotFoundError,
+  lastArnPart,
 } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -31,6 +32,7 @@ import { scheduleSample } from "../codeSamples.ts";
 import { EventBridgeHelp } from "../help.tsx";
 import { DeleteSchedulesModal } from "../components/DeleteSchedulesModal.tsx";
 import { TargetResource } from "../components/TargetResource.tsx";
+import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import {
   AFTER_COMPLETION,
   FLEXIBLE_MODES,
@@ -152,6 +154,14 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
         />
       ),
     },
+    ...(target?.DeadLetterConfig?.Arn
+      ? [
+          {
+            label: "Dead-letter queue",
+            value: <QueueLink name={lastArnPart(target.DeadLetterConfig.Arn)} />,
+          },
+        ]
+      : []),
     ...(target?.Input
       ? [
           {

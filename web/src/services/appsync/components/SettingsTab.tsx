@@ -5,19 +5,17 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { isNotFoundError, LIST_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
+import { LIST_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { FormInput } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
 import { TwoLineCell } from "@shared/components/ResponsiveTable.tsx";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { useUserPool } from "../../cognito/hooks/usePools.ts";
+import { UserPoolLink } from "../../cognito/components/UserPoolLink.tsx";
 import { TargetResource } from "../../eventbridge/components/TargetResource.tsx";
-import { cognitoRoutes } from "@localconsole/core/cognito";
 import {
   AUTHORIZATION_LOCKED,
   authLabel,
@@ -63,17 +61,6 @@ function RenameModal({ api, onDismiss }: { api: GraphqlApi; onDismiss: () => voi
     >
       <FormInput control={form.control} name='name' label='Name' autoFocus />
     </FormModal>
-  );
-}
-
-function UserPoolLink({ poolId }: { poolId: string }) {
-  const pool = useUserPool(poolId);
-  return (
-    <ReferenceLink
-      name={poolId}
-      href={cognitoRoutes.pool(poolId)}
-      missing={Boolean(pool.error) && isNotFoundError(pool.error)}
-    />
   );
 }
 

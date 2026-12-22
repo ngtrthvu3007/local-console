@@ -14,6 +14,7 @@ import Link from "@cloudscape-design/components/link";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { proxyEndpoint } from "@shared/aws.ts";
+import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { DETAIL_SEPARATOR, errorMessage, reformatJson } from "@localconsole/core/shared";
@@ -357,7 +358,7 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
             </Header>
           }
         >
-          <CodeSnippet code={response.body} wrap />
+          <CodeSnippet code={response.body} highlight={jsonHighlightIfValid(response.body)} wrap />
         </Container>
       )}
     </SpaceBetween>

@@ -39,6 +39,7 @@ export const SUBSCRIPTION_ATTRIBUTES = {
   filterPolicy: "FilterPolicy",
   filterScope: "FilterPolicyScope",
   pending: "PendingConfirmation",
+  redrivePolicy: "RedrivePolicy",
 } as const;
 
 // Publish message attributes: String and Number only (SNS allows up to 10)

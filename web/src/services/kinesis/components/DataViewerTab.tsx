@@ -5,6 +5,7 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
+import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
@@ -45,7 +46,11 @@ function RecordDetails({ record }: { record: KinesisRecord }) {
   const data = recordText(record.Data);
   return (
     <SpaceBetween size='l'>
-      <CodeSnippet code={data.kind === "json" ? reformatJson(data.text) : data.text} wrap />
+      <CodeSnippet
+        code={data.kind === "json" ? reformatJson(data.text) : data.text}
+        highlight={data.kind === "json" ? jsonHighlight : undefined}
+        wrap
+      />
       <KeyValuePairs
         items={[
           { label: "Partition key", value: record.PartitionKey ?? NOT_AVAILABLE },

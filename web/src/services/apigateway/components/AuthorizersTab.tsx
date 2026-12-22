@@ -1,7 +1,6 @@
 import { useState } from "react";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
-import Link from "@cloudscape-design/components/link";
 import Popover from "@cloudscape-design/components/popover";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
@@ -9,10 +8,9 @@ import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import { cognitoRoutes } from "@localconsole/core/cognito";
+import { UserPoolLink } from "../../cognito/components/UserPoolLink.tsx";
 import { usedByText } from "@localconsole/core/shared";
 import {
   AUTHORIZER_TYPES,
@@ -41,7 +39,6 @@ interface Props {
 export function AuthorizersTab({ version, apiId, apiType }: Props) {
   const authorizers = useAuthorizers(version, apiId);
   const deleteAuthorizer = useDeleteAuthorizer(version, apiId);
-  const follow = useFollow();
   const [selected, setSelected] = useState<AuthorizerRow[]>([]);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   // selectedItems keeps the stale row after a refetch (e.g. a rename); read the fresh one
@@ -55,17 +52,7 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
     if (a.type === AUTHORIZER_TYPES.cognito) {
       return a.providerArns?.map((arn) => {
         const poolId = cognitoPoolIdOfProviderArn(arn);
-        return (
-          <div key={arn}>
-            {poolId ? (
-              <Link href={cognitoRoutes.pool(poolId)} onFollow={follow}>
-                {poolId}
-              </Link>
-            ) : (
-              arn
-            )}
-          </div>
-        );
+        return <div key={arn}>{poolId ? <UserPoolLink poolId={poolId} /> : arn}</div>;
       });
     }
     if (a.type === AUTHORIZER_TYPES.jwt && a.issuer) {

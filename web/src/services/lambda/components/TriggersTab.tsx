@@ -14,7 +14,8 @@ import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import Link from "@cloudscape-design/components/link";
-import { dynamodbRoutes } from "@localconsole/core/dynamodb";
+import { BucketLink } from "../../s3/components/BucketLink.tsx";
+import { TableLink } from "../../dynamodb/components/TableLink.tsx";
 import { s3Routes } from "@localconsole/core/s3";
 import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { TopicLink } from "../../sns/components/TopicLink.tsx";
@@ -67,22 +68,18 @@ const RESOURCE_NOUNS: Record<TriggerRowSource, string> = {
   stepfunctions: "state machine",
 };
 
-const RESOURCE_HREFS: Partial<Record<TriggerRowSource, (name: string) => string>> = {
-  s3: (bucket) => s3Routes.bucket(bucket),
-  dynamodb: (table) => dynamodbRoutes.table(table),
-};
-
 function ResourceCell({ row }: { row: TriggerRow }) {
   const follow = useFollow();
 
+  if (row.source === "s3") return <BucketLink name={row.resource} />;
+  if (row.source === "dynamodb") return <TableLink name={row.resource} />;
   if (row.source === "sqs") return <QueueLink name={row.resource} />;
   if (row.source === "sns") return <TopicLink name={row.resource} />;
   if (row.source === "kinesis") return <StreamLink name={row.resource} />;
-  const href = row.href ?? RESOURCE_HREFS[row.source]?.(row.resource);
-  if (!href) return <>{row.resource}</>;
+  if (!row.href) return <>{row.resource}</>;
 
   return (
-    <Link href={href} onFollow={follow}>
+    <Link href={row.href} onFollow={follow}>
       {row.resource}
     </Link>
   );

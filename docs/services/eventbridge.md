@@ -48,7 +48,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 ### Schedule page
 
 - Schedule: expression, time zone, flexible time window, state, group, delete after completion, description and ARN.
-- Target: type, resource link and input.
+- Target: type, resource link, dead-letter queue and input.
 - **Connect** card with Node.js and Python code that creates a schedule with the same timing, target and input. FIFO, event bus and ECS targets need a few more settings, which you add yourself.
 - **Copy ARN**; **Stack: X** link when the schedule was created by CloudFormation.
 

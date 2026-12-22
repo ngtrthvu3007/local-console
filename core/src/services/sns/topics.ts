@@ -1,4 +1,5 @@
 import type { Subscription as SnsSubscription } from "@aws-sdk/client-sns";
+import { z } from "zod";
 import { lastArnPart } from "#shared/utils/arn.ts";
 import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
 import { ATTRIBUTE_TRUE } from "#services/sqs/constants.ts";
@@ -38,6 +39,7 @@ export interface Subscription {
   rawDelivery: boolean;
   filterPolicy?: string;
   filterScope: FilterScope;
+  deadLetterArn?: string;
 }
 
 // Topics have no URL like queues: the ARN is built from region, Floci's account and name
@@ -58,6 +60,17 @@ export function toTopic(arn: string, attributes: Attributes): Topic {
   };
 }
 
+const redrivePolicySchema = z.object({ deadLetterTargetArn: z.string().min(1) });
+
+function deadLetterArnOf(text?: string): string | undefined {
+  if (!text) return undefined;
+  try {
+    return redrivePolicySchema.safeParse(JSON.parse(text)).data?.deadLetterTargetArn;
+  } catch {
+    return undefined;
+  }
+}
+
 export function toSubscription(listed: SnsSubscription, attributes: Attributes): Subscription {
   return {
     arn: listed.SubscriptionArn ?? "",
@@ -70,6 +83,7 @@ export function toSubscription(listed: SnsSubscription, attributes: Attributes):
     filterScope:
       (attributes[SUBSCRIPTION_ATTRIBUTES.filterScope] as FilterScope | undefined) ??
       DEFAULT_FILTER_SCOPE,
+    deadLetterArn: deadLetterArnOf(attributes[SUBSCRIPTION_ATTRIBUTES.redrivePolicy]),
   };
 }
 
