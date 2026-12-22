@@ -11,11 +11,15 @@ export function CodeSnippet({
   wrap = false,
   highlight,
   ariaLabel = CODE_LABEL,
+  copyLabel = COPY_CODE_LABEL,
+  onCopy,
 }: {
   code?: string;
   wrap?: boolean;
   highlight?: CodeViewProps["highlight"];
   ariaLabel?: string;
+  copyLabel?: string;
+  onCopy?: () => void;
 }) {
   return (
     <CodeView
@@ -23,7 +27,7 @@ export function CodeSnippet({
       highlight={highlight}
       wrapLines={wrap}
       ariaLabel={ariaLabel}
-      actions={<CopyButton variant='icon' text={code} label={COPY_CODE_LABEL} />}
+      actions={<CopyButton variant='icon' text={code} label={copyLabel} onCopy={onCopy} />}
     />
   );
 }

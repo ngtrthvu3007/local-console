@@ -10,8 +10,12 @@ import Pagination from "@cloudscape-design/components/pagination";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { Bucket } from "@aws-sdk/client-s3";
-import { copyToClipboard } from "@shared/clipboard.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import {
+  ActionBar,
+  copyAction,
+  refreshAction,
+  type BarAction,
+} from "@shared/components/ActionBar.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -47,7 +51,11 @@ export function BucketList() {
     buckets,
     <EmptyState
       title='No buckets'
-      description={<>You don't have any buckets in <RegionName region={region} />.</>}
+      description={
+        <>
+          You don't have any buckets in <RegionName region={region} />.
+        </>
+      }
       action={createButton}
     />,
   );
@@ -89,13 +97,7 @@ export function BucketList() {
 
   const barActions: BarAction[] = [
     refreshAction(buckets),
-    {
-      id: "copy-name",
-      text: "Copy name",
-      iconName: "copy",
-      disabled: !selectedBucket,
-      onClick: () => selectedBucket && copyToClipboard(selectedBucket, "bucket name"),
-    },
+    copyAction("Copy name", selectedBucket, "bucket name"),
     { id: "empty", text: "Empty", disabled: !selectedBucket, onClick: () => setOpenModal("empty") },
     {
       id: "delete",
@@ -113,7 +115,13 @@ export function BucketList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={buckets.data ? `(${buckets.data.length})` : undefined}
-      description={<>Buckets are containers for data stored in S3.<br />Region: <RegionName region={region} />.</>}
+      description={
+        <>
+          Buckets are containers for data stored in S3.
+          <br />
+          Region: <RegionName region={region} />.
+        </>
+      }
       actions={headerActions}
     >
       Buckets

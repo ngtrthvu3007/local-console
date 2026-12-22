@@ -38,7 +38,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 ### Schedules (EventBridge Scheduler)
 
 - List schedules of all groups or one group, with group, target and state; find by name.
-- **Create group** and **Delete group** (deleting a group deletes its schedules; the `default` group can't be deleted).
+- **Create group** and **Delete group** in the **Actions** menu (deleting a group deletes its schedules; the `default` group can't be deleted).
 - **Create schedule** and **Edit**: one-time (date and time) or recurring cron, both with a time zone, or recurring rate (minutes, hours or days).
 - One-time schedules can **Delete after completion**.
 - Flexible time window: off, or flexible with a window in minutes.

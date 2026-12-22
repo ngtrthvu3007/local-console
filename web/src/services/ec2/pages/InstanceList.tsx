@@ -8,7 +8,7 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
-import Grid, { type GridProps } from "@cloudscape-design/components/grid";
+import Grid from "@cloudscape-design/components/grid";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
@@ -23,6 +23,7 @@ import {
   type OtherRegions,
 } from "@shared/components/TableStates.tsx";
 import { containsText, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
+import { FILTER_GRID } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
@@ -39,10 +40,6 @@ import { ec2BaseCrumbs } from "../routes.ts";
 
 const ID_FIELD = "InstanceId";
 const LAUNCH_TIME_FIELD = "LaunchTime";
-const FILTER_GRID: GridProps.ElementDefinition[] = [
-  { colspan: { default: 12, xs: 8 } },
-  { colspan: { default: 12, xs: 4 } },
-];
 
 const matchesText = (instance: Instance, text: string) =>
   containsText([instanceName(instance), instanceId(instance)], text);
@@ -152,7 +149,13 @@ export function InstanceList() {
       variant='awsui-h1-sticky'
       info={<PinServiceButton />}
       counter={instances.data ? `(${instances.data.length})` : undefined}
-      description={<>EC2 instances running as containers in Floci.<br />Region: <RegionName region={region} />.</>}
+      description={
+        <>
+          EC2 instances running as containers in Floci.
+          <br />
+          Region: <RegionName region={region} />.
+        </>
+      }
       actions={
         <ActionBar
           compact={compact}

@@ -64,8 +64,9 @@ test("a bus that doesn't exist is reported, not shown as an empty bus", async ({
 test("a schedule group that doesn't exist is reported and can't be deleted", async ({ page }) => {
   await page.goto(`/eventbridge/schedules?group=${missing}`);
   await expect(page.getByText(`Schedule group ${missing} not found`)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Delete group" })).toBeDisabled();
   await expect(page.getByRole("button", { name: new RegExp(missing) })).toBeVisible();
+  await page.getByRole("button", { name: "Actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Delete group" })).toBeDisabled();
 });
 
 test("choosing another bus moves a schedule rule back to an event pattern rule", async ({

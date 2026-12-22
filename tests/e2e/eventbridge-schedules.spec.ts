@@ -41,9 +41,10 @@ test.afterAll(async () => {
 
 test("create a schedule group; the default group can't be deleted", async ({ page }) => {
   await page.goto("/eventbridge/schedules");
-  await expect(page.getByRole("button", { name: "Delete group" })).toBeDisabled();
+  await page.getByRole("button", { name: "Actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Delete group" })).toBeDisabled();
 
-  await page.getByRole("button", { name: "Create group" }).click();
+  await page.getByRole("menuitem", { name: "Create group" }).click();
   const dialog = page.getByRole("dialog", { name: "Create schedule group" });
   await dialog.getByPlaceholder("jobs").fill("not valid");
   await dialog.getByRole("button", { name: "Create group" }).click();
@@ -53,7 +54,8 @@ test("create a schedule group; the default group can't be deleted", async ({ pag
   await dialog.getByRole("button", { name: "Create group" }).click();
   await expect(flash(page).getByText(`Created schedule group ${group}`)).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`group=${group}`));
-  await expect(page.getByRole("button", { name: "Delete group" })).toBeEnabled();
+  await page.getByRole("button", { name: "Actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Delete group" })).toBeEnabled();
 });
 
 test("create a rate schedule to the queue and the queue receives its input", async ({ page }) => {
@@ -108,7 +110,8 @@ test("disable, edit the rate, then delete the schedule and the group", async ({ 
   await expect(flash(page).getByText("Deleted 1 schedule")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/eventbridge/schedules\\?group=${group}$`));
 
-  await page.getByRole("button", { name: "Delete group" }).click();
+  await page.getByRole("button", { name: "Actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete group" }).click();
   const del = page.getByRole("dialog", { name: /Delete schedule group/ });
   await del.getByPlaceholder("delete").fill("delete");
   await del.getByRole("button", { name: "Delete", exact: true }).click();

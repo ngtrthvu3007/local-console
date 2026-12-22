@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import shHighlight from "@cloudscape-design/code-view/highlight/sh";
@@ -5,6 +6,7 @@ import {
   hclHighlight,
   jsonHighlightIfValid,
   shHighlightIfScript,
+  tomlHighlight,
 } from "../../src/shared/codeHighlight.ts";
 
 describe("jsonHighlightIfValid", () => {
@@ -36,7 +38,19 @@ describe("shHighlightIfScript", () => {
 });
 
 describe("hclHighlight", () => {
-  it("renders a Terraform block", () => {
-    expect(hclHighlight('terraform {\n  backend "s3" {}\n}')).toBeTruthy();
+  it("colors a Terraform block", () => {
+    const html = renderToStaticMarkup(hclHighlight?.('terraform {\n  backend "s3" {}\n}'));
+
+    expect(html).toContain("ace_storage");
+    expect(html).toContain('<span class="ace_string">s3</span>');
+  });
+});
+
+describe("tomlHighlight", () => {
+  it("colors a table and its values", () => {
+    const html = renderToStaticMarkup(tomlHighlight?.('[mcp_servers.local-console]\nurl = "x"'));
+
+    expect(html).toContain("ace_variable");
+    expect(html).toContain("ace_string");
   });
 });

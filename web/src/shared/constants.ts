@@ -1,3 +1,4 @@
+import type { GridProps } from "@cloudscape-design/components/grid";
 import { MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
 
 export const APP_NAME = "Local Console";
@@ -28,6 +29,12 @@ export const OLDER_FLOCI_IMAGE_TAG = "1.0";
 export const PREVIEW_MAX_HEIGHT = "70vh";
 export const PREVIEW_FRAME_STYLE = { maxHeight: PREVIEW_MAX_HEIGHT, overflow: "auto" } as const;
 
+/** Search box beside one other control: wide enough for the placeholder, stacked on phones. */
+export const FILTER_GRID: GridProps.ElementDefinition[] = [
+  { colspan: { default: 12, xs: 8 } },
+  { colspan: { default: 12, xs: 4 } },
+];
+
 export const TABLE_PAGE_SIZE = 50;
 export const TABLE_PAGE_SIZE_OPTIONS = [TABLE_PAGE_SIZE, 100, 200, 500];
 export const NAME_TAKEN_ERROR = "taken";
@@ -39,6 +46,7 @@ export const FLASHBAR_STACK_THRESHOLD = 3;
 export const PHONE_FLASHBAR_STACK_THRESHOLD = 1;
 export const QUERY_RETRY_COUNT = 1;
 
+export const COPY_COMMAND_LABEL = "Copy command";
 export const COPY_TEXTS = {
   copy: "Copy",
   copied: "Copied",

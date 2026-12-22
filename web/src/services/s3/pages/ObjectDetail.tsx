@@ -11,8 +11,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import { pageState } from "@shared/components/PageState.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { copyToClipboard } from "@shared/clipboard.ts";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ActionBar, copyAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
 import { TagsTable } from "@shared/components/TagsTable.tsx";
@@ -193,12 +192,7 @@ export function ObjectDetail() {
   ];
 
   const actions: BarAction[] = [
-    {
-      id: "copy-uri",
-      text: "Copy S3 URI",
-      iconName: "copy",
-      onClick: () => copyToClipboard(uri, "S3 URI"),
-    },
+    copyAction("Copy S3 URI", uri, "S3 URI"),
     {
       id: MODALS.presign,
       text: "Share with a pre-signed URL",

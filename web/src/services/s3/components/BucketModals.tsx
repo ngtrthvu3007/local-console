@@ -78,8 +78,7 @@ export function EmptyBucketModal({ bucket, visible, onDismiss }: Props) {
       onDismiss={onDismiss}
     >
       <Alert type='warning'>
-        Every object in the bucket is deleted, including all versions and delete markers. This can't
-        be undone.
+        Deletes every object, version and delete marker. This can't be undone.
       </Alert>
     </ConfirmModal>
   );

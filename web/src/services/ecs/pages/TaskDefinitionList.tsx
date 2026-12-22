@@ -2,6 +2,7 @@ import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
+import Grid from "@cloudscape-design/components/grid";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
@@ -9,8 +10,8 @@ import SegmentedControl from "@cloudscape-design/components/segmented-control";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { FILTER_GRID } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -107,7 +108,7 @@ export function TaskDefinitionList() {
           </Header>
         }
         filter={
-          <ResponsiveActions>
+          <Grid gridDefinition={FILTER_GRID}>
             <ListFilter
               {...filterProps}
               label='Find task definitions by family'
@@ -121,7 +122,7 @@ export function TaskDefinitionList() {
                 setStatus(detail.selectedId === STATUS.inactive ? STATUS.inactive : STATUS.active)
               }
             />
-          </ResponsiveActions>
+          </Grid>
         }
         pagination={<Pagination {...paginationProps} />}
       />

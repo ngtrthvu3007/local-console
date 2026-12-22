@@ -11,6 +11,7 @@ import {
   isOlderFlociVersion,
 } from "@localconsole/core/shared";
 import { services } from "../../registry.ts";
+import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
@@ -43,13 +44,13 @@ export function Home() {
   };
 
   const actions = (
-    <SpaceBetween size='xs' direction='horizontal'>
+    <ResponsiveActions toolbar>
       <Button iconName='refresh' ariaLabel='Refresh' onClick={floci.refresh} />
       <Button onClick={() => setChangingVersion(true)}>Change version</Button>
       <Button disabled={floci.state !== "running"} onClick={() => setResetting(true)}>
         Reset data
       </Button>
-    </SpaceBetween>
+    </ResponsiveActions>
   );
 
   const header = (

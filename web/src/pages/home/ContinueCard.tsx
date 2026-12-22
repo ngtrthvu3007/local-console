@@ -35,7 +35,9 @@ export function ContinueCard() {
 
   return (
     <Container header={<Header variant='h2'>{TITLE}</Header>}>
-      <List ariaLabel={TITLE} items={recent} renderItem={renderPage} />
+      <div className='console-link-list'>
+        <List ariaLabel={TITLE} items={recent} renderItem={renderPage} />
+      </div>
     </Container>
   );
 }

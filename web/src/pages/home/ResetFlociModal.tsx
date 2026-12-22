@@ -2,10 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { commandHighlight } from "@shared/commandHighlight.ts";
+import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { TerminalBlock } from "@shared/components/TerminalBlock.tsx";
 import { RESET_PORT_NOTE } from "@localconsole/core/elasticache";
-import { FLOCI_RESTART_COMMAND } from "@shared/constants.ts";
+import { COPY_COMMAND_LABEL, FLOCI_RESTART_COMMAND } from "@shared/constants.ts";
 import { useFlociService } from "@shared/hooks/useFlociService.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { clearRecentPages } from "@shared/recentPages.ts";
@@ -57,16 +58,22 @@ export function ResetFlociModal({
     >
       <SpaceBetween size='m'>
         <Box>
-          Deletes everything in every region: buckets, functions, tables, databases, queues, topics,
-          caches, brokers, the SES mailbox and text messages. This can&apos;t be undone.
+          Deletes everything in every region, from buckets and databases to the SES mailbox and text
+          messages. This can&apos;t be undone.
         </Box>
         <Alert type='info'>
           <SpaceBetween size='xs'>
             <Box>
-              Containers of deleted databases, caches and brokers keep running until Floci restarts,
-              and creating a database fails until then. {RESET_PORT_NOTE} To stop them:
+              Containers of deleted databases, caches and brokers keep running, and creating a
+              database fails, until you restart Floci:
             </Box>
-            <TerminalBlock code={FLOCI_RESTART_COMMAND} prompt />
+            <CodeSnippet
+              code={FLOCI_RESTART_COMMAND}
+              highlight={commandHighlight}
+              copyLabel={COPY_COMMAND_LABEL}
+              wrap
+            />
+            <Box>{RESET_PORT_NOTE}</Box>
           </SpaceBetween>
         </Alert>
       </SpaceBetween>

@@ -4,7 +4,7 @@ import { useWatch } from "react-hook-form";
 import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
 import type { SegmentedControlProps } from "@cloudscape-design/components/segmented-control";
-import shHighlight from "@cloudscape-design/code-view/highlight/sh";
+import { commandHighlight } from "@shared/commandHighlight.ts";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { FormSegmentedControl, FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
@@ -90,14 +90,15 @@ export function PresignModal({ bucket, objectKey, onDismiss }: Props) {
           label='URL'
           description={`Valid until ${formatDate(signed.expiresAt)}. ${PRESIGN_SIGNATURE_NOTE}`}
         >
-          <CodeSnippet code={signed.url} />
+          <CodeSnippet code={signed.url} wrap />
         </FormField>
       )}
       {signed && method === "PUT" && (
         <FormField label='Upload with curl'>
           <CodeSnippet
             code={curlUploadCommand(fileNameOf(objectKey), signed.url)}
-            highlight={shHighlight}
+            highlight={commandHighlight}
+            wrap
           />
         </FormField>
       )}

@@ -3,6 +3,7 @@ import ButtonDropdown, {
   type ButtonDropdownProps,
 } from "@cloudscape-design/components/button-dropdown";
 import type { IconProps } from "@cloudscape-design/components/icon";
+import { copyToClipboard } from "../clipboard.ts";
 import { ResponsiveActions } from "./ResponsiveActions.tsx";
 import { useFollow } from "../hooks/useFollow.ts";
 
@@ -44,6 +45,14 @@ export const refreshAction = (query: RefetchableQuery): BarAction => ({
   pinned: true,
   loading: query.isFetching,
   onClick: () => query.refetch(),
+});
+
+export const copyAction = (text: string, value: string | undefined, noun: string): BarAction => ({
+  id: "copy",
+  text,
+  iconName: "copy",
+  disabled: !value,
+  onClick: () => value && copyToClipboard(value, noun),
 });
 
 const toMenuItem = (action: BarAction): ButtonDropdownProps.Item => ({

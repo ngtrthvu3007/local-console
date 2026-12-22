@@ -1,16 +1,15 @@
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
+import { ActionBar, copyAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import Button from "@cloudscape-design/components/button";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
 import { DETAIL_SEPARATOR, nounFor } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
+import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteClustersModal } from "../components/DeleteClustersModal.tsx";
 import { ElastiCacheHelp } from "../help.tsx";
@@ -46,6 +45,7 @@ export function ClusterDetail() {
   const cluster = details.data;
   const info = useServerInfo(clusterId, Boolean(cluster && !isTransitional(cluster)));
   const [deleting, setDeleting] = useState(false);
+  const { ref, compact } = useIsCompact();
 
   useBreadcrumbs(clusterCrumbs(clusterId));
   useHelpPanel(ElastiCacheHelp);
@@ -70,15 +70,11 @@ export function ClusterDetail() {
     { id: CLUSTER_TABS.details, label: "Details", content: <DetailsTab cluster={cluster} /> },
   ];
 
-  const headerActions = (
-    <ResponsiveActions>
-      <CopyButton
-        label='Copy endpoint'
-        text={cluster.endpoint ? addressText(cluster.endpoint) : undefined}
-      />
-      <Button onClick={() => setDeleting(true)}>Delete</Button>
-    </ResponsiveActions>
-  );
+  const { endpoint } = cluster;
+  const barActions: BarAction[] = [
+    copyAction("Copy endpoint", endpoint && addressText(endpoint), "endpoint"),
+    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
+  ];
 
   const header = (
     <Header
@@ -91,22 +87,24 @@ export function ClusterDetail() {
           )}
         </>
       }
-      actions={headerActions}
+      actions={<ActionBar compact={compact} actions={barActions} />}
     >
       {cluster.id}
     </Header>
   );
 
   return (
-    <ContentLayout header={header}>
-      <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
-      {deleting && (
-        <DeleteClustersModal
-          clusters={[cluster]}
-          onDismiss={() => setDeleting(false)}
-          onDone={() => navigate(elasticacheRoutes.clusters)}
-        />
-      )}
-    </ContentLayout>
+    <div ref={ref}>
+      <ContentLayout header={header}>
+        <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
+        {deleting && (
+          <DeleteClustersModal
+            clusters={[cluster]}
+            onDismiss={() => setDeleting(false)}
+            onDone={() => navigate(elasticacheRoutes.clusters)}
+          />
+        )}
+      </ContentLayout>
+    </div>
   );
 }

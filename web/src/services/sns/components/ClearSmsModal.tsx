@@ -33,8 +33,8 @@ export function ClearSmsModal({ count, onDismiss }: Props) {
       onDismiss={onDismiss}
     >
       <Alert type='warning'>
-        Floci only supports deleting all text messages at once. This deletes every text message in
-        every region, not only the {count} shown here.
+        Floci can only delete all text messages at once: in every region, not only the {count} shown
+        here.
       </Alert>
     </ConfirmModal>
   );

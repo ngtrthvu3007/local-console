@@ -34,11 +34,32 @@
     justify-content: center;
     text-align: center;
   }
-  /* Same row as the title when it fits, wraps under a long title; always flush right with the search box */
+  /* Section headers: same row as the title when it fits, else below; always flush right with the search box */
   .local-console [class*="awsui_actions_"]:has(> .console-actions--toolbar) {
     margin-inline-start: auto;
   }
   .console-actions--toolbar {
     justify-content: flex-end;
+  }
+  /* Page headers: the title takes the full width and the buttons always get their own row below, whatever its length */
+  .local-console [class*="awsui_main-variant-h1_"] > [class*="awsui_actions_"] {
+    flex: 1 0 100%;
+  }
+  .local-console [class*="awsui_main-variant-h1_"] .console-actions--toolbar {
+    justify-content: flex-start;
+  }
+}
+/* 689px = PHONE_MAX_WIDTH_PX + 1. Wider screens have room: long titles wrap beside the buttons instead of pushing them down */
+@media (min-width: 689px) {
+  body
+    .local-console
+    [class*="awsui_main-variant-h1_"]:has(> [class*="awsui_actions_"] > .console-actions):not(#\9) {
+    flex-wrap: nowrap;
+  }
+  .local-console
+    [class*="awsui_main-variant-h1_"]
+    > [class*="awsui_actions_"]:has(> .console-actions) {
+    flex-shrink: 0;
+    align-self: flex-start;
   }
 }

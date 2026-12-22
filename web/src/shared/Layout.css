@@ -17,6 +17,7 @@
   --page-crumbs-gap: 12px;
   --page-header-gap: 24px;
   --page-tools-gap: 16px;
+  --code-padding: 16px;
   --service-icon-size: 24px; /* glyph inside: SERVICE_GLYPH_SIZE_PX */
   /* The header's info slot sits the pin button on the h1 baseline, about 3px under the title's middle */
   --pin-button-lift: 3px;
@@ -37,7 +38,6 @@
   --brand-color: #ff9900; /* logo tile color (mark.svg) */
   --terminal-background: #0f141a;
   --terminal-text: #f9f9fa;
-  --terminal-prompt: var(--brand-color);
   --console-scrollbar-thumb: #8c8c94;
   --console-scrollbar-thumb-dark: #6f7480;
   --console-scrollbar-track: transparent;
@@ -128,36 +128,6 @@ body.awsui-dark-mode {
 .console-page-loading__logo {
   inline-size: 48px;
   block-size: 48px;
-}
-
-.console-command {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 8px 8px 8px 16px;
-  border-radius: 8px;
-  background: var(--terminal-background);
-  color: var(--terminal-text);
-}
-.console-command code {
-  flex: 1;
-  align-self: center;
-  min-inline-size: 0;
-  /* Wrap at spaces first, break inside a word (long URL) only when it overflows.
-     Horizontal scroll would hide the end of the command on phones; copy still copies verbatim */
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: Monaco, Menlo, Consolas, "Courier Prime", Courier, "Courier New", monospace;
-  font-size: 14px;
-}
-.console-command__prompt {
-  margin-inline-end: 8px;
-  color: var(--terminal-prompt);
-  user-select: none;
-}
-/* Cloudscape's icon copy button is blue by default, which disappears on the dark background */
-body .console-command [class*="awsui_button_"]:not(#\9) {
-  color: var(--terminal-text);
 }
 
 .console-unavailable__notes {
@@ -376,13 +346,16 @@ body
      Table resource links on mobile get the same target instead of taller rows; :not(#\9) matches
      Cloudscape's link specificity. */
   body :is(.local-console, [role="dialog"]) [class*="awsui_button_"]:not(#\9),
+  body .console-link-list a:not(#\9),
   body .console-table[data-mobile] tbody a:not(#\9) {
     position: relative;
   }
+  body .console-link-list a:not(#\9),
   body .console-table[data-mobile] tbody a:not(#\9) {
     display: inline-block;
   }
   body :is(.local-console, [role="dialog"]) [class*="awsui_button_"]:not(#\9)::after,
+  body .console-link-list a:not(#\9)::after,
   body .console-table[data-mobile] tbody a:not(#\9)::after {
     content: "";
     position: absolute;
@@ -421,21 +394,6 @@ body
   }
   :is(.local-console, [role="dialog"]) [class*="awsui_button-trigger_"]:not(#\9) {
     min-block-size: 44px;
-  }
-  /* Selects next to a button in one row (Schedule group + Create group) match the button height (32px),
-     with the ::after 44px touch target. Selects in forms stay 44px. */
-  .console-inline-select [class*="awsui_button-trigger_"]:not(#\9) {
-    min-block-size: var(--phone-button-size);
-    position: relative;
-  }
-  .console-inline-select [class*="awsui_button-trigger_"]:not(#\9)::after {
-    content: "";
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-start: 50%;
-    inline-size: max(100%, var(--touch-target));
-    block-size: max(100%, var(--touch-target));
-    transform: translate(-50%, -50%);
   }
   /* Wrapped phone headers: Cloudscape's 4px / 8px gaps (title → buttons → search) look cramped. */
   body .local-console [class*="awsui_main_"]:has(> [class*="awsui_actions_"]):not(#\9) {
@@ -528,4 +486,12 @@ body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
 body button[aria-label^="Appearance"]:has(> [class*="awsui_text_"]):not(#\9) {
   min-inline-size: var(--color-mode-button-width);
   text-align: center;
+}
+
+/* Code blocks: Cloudscape's code view has a fixed 8px padding and no prop for it */
+body [class*="awsui_code-table_"]:not(#\9) {
+  padding-block: var(--code-padding);
+}
+body [class*="awsui_code-line_"]:not(#\9) {
+  padding-inline: var(--code-padding);
 }

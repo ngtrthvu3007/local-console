@@ -16,10 +16,12 @@ import {
   exchangeValue,
   type PeekedMessage,
 } from "@server/routes/rabbitmq/contract.ts";
+import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
+import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
 import { pluralize, reformatJson, wholeNumberIn } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useRunOnMount } from "@shared/hooks/useRunOnMount.ts";
@@ -135,8 +137,6 @@ export function PublishModal({
   );
 }
 
-const preStyle = { whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 } as const;
-
 function MessageCard({ message, position }: { message: PeekedMessage; position: number }) {
   return (
     <Container
@@ -157,9 +157,11 @@ function MessageCard({ message, position }: { message: PeekedMessage; position: 
       }
     >
       <ColumnLayout columns={1}>
-        <Box variant='code'>
-          <pre style={preStyle}>{reformatJson(message.payload)}</pre>
-        </Box>
+        <CodeSnippet
+          code={reformatJson(message.payload)}
+          highlight={jsonHighlightIfValid(message.payload)}
+          wrap
+        />
         {Object.keys(message.properties).length > 0 && (
           <KeyValuePairs
             items={Object.entries(message.properties).map(([label, value]) => ({
