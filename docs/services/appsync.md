@@ -21,7 +21,7 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 ### Schema
 
 - Edit the schema in a GraphQL editor and **Save schema**; Floci's validation errors are shown above the editor.
-- Resolvers table: every Query, Mutation and Subscription field, plus the fields of other types that have a resolver. Each row shows the data source (or pipeline) and runtime; filter by type.
+- Resolvers table: every field of every object type (Query, Mutation and Subscription first). Each row shows the data source (or pipeline) and runtime; filter by type.
 - **Attach resolver** to a field, **Edit** or **Delete** an existing one; resolvers on a field you removed from a type are flagged. Remove the whole type and its resolvers no longer show, so delete them first.
 - Unsaved schema or resolver changes ask before you leave the page.
 

@@ -6,10 +6,12 @@ import Button from "@cloudscape-design/components/button";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
+import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { s3Routes } from "@localconsole/core/s3";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import {
@@ -36,6 +38,7 @@ export function StatePage() {
   useHelpPanel(TerraformHelp);
   const query = useStateDetail(bucket, key);
   const follow = useFollow();
+  const { ref, compact } = useIsCompact();
   const [unlocking, setUnlocking] = useState(false);
   const detail = query.data;
 
@@ -53,73 +56,76 @@ export function StatePage() {
   const resources = parsed?.resources ?? [];
 
   return (
-    <ContentLayout
-      header={
-        <Header
-          variant='h1'
-          description={[
-            bucket,
-            `Workspace ${detail.workspace}`,
-            parsed && `Terraform ${parsed.terraformVersion}`,
-          ]
-            .filter(Boolean)
-            .join(DETAIL_SEPARATOR)}
-        >
-          {key}
-        </Header>
-      }
-    >
-      <SpaceBetween size='l'>
-        {lock && (
-          <Alert
-            type='warning'
-            header='State is locked'
-            action={<Button onClick={() => setUnlocking(true)}>Force unlock</Button>}
+    <div ref={ref}>
+      <ContentLayout
+        header={
+          <Header
+            variant='h1'
+            description={[
+              bucket,
+              `Workspace ${detail.workspace}`,
+              parsed && `Terraform ${parsed.terraformVersion}`,
+            ]
+              .filter(Boolean)
+              .join(DETAIL_SEPARATOR)}
+            actions={<ActionBar compact={compact} actions={[refreshAction(query)]} />}
           >
-            {lockSummary(lock)}
-          </Alert>
+            {key}
+          </Header>
+        }
+      >
+        <SpaceBetween size='l'>
+          {lock && (
+            <Alert
+              type='warning'
+              header='State is locked'
+              action={<Button onClick={() => setUnlocking(true)}>Force unlock</Button>}
+            >
+              {lockSummary(lock)}
+            </Alert>
+          )}
+          {lockError && (
+            <Alert
+              type='warning'
+              header='This lock file is broken and blocks Terraform'
+              action={
+                <Button href={s3Routes.object(bucket, lockKeyOf(key))} onFollow={follow}>
+                  Open lock file
+                </Button>
+              }
+            >
+              {lockError}
+            </Alert>
+          )}
+          {state?.encrypted && <Alert type='info'>{ENCRYPTED_STATE_MESSAGE}</Alert>}
+          {parsed && (
+            <SpaceBetween size='l'>
+              <ResourcesTable
+                title='Resources'
+                rows={resources.filter((row) => row.mode === "managed")}
+                showRegion
+              />
+              <ResourcesTable
+                title='Data sources'
+                rows={resources.filter((row) => row.mode === "data")}
+                showRegion={false}
+              />
+              <OutputsTable outputs={parsed.outputs} />
+            </SpaceBetween>
+          )}
+          <Box color='text-body-secondary'>{LOCK_HINT}</Box>
+        </SpaceBetween>
+        {unlocking && lock && (
+          <ForceUnlockModal
+            key={lock.id}
+            bucket={bucket}
+            stateKey={key}
+            lock={lock}
+            onDismiss={() => setUnlocking(false)}
+            onDone={() => setUnlocking(false)}
+          />
         )}
-        {lockError && (
-          <Alert
-            type='warning'
-            header='This lock file is broken and blocks Terraform'
-            action={
-              <Button href={s3Routes.object(bucket, lockKeyOf(key))} onFollow={follow}>
-                Open lock file
-              </Button>
-            }
-          >
-            {lockError}
-          </Alert>
-        )}
-        {state?.encrypted && <Alert type='info'>{ENCRYPTED_STATE_MESSAGE}</Alert>}
-        {parsed && (
-          <>
-            <ResourcesTable
-              title='Resources'
-              rows={resources.filter((row) => row.mode === "managed")}
-              showRegion
-            />
-            <ResourcesTable
-              title='Data sources'
-              rows={resources.filter((row) => row.mode === "data")}
-              showRegion={false}
-            />
-            <OutputsTable outputs={parsed.outputs} />
-          </>
-        )}
-        <Box color='text-body-secondary'>{LOCK_HINT}</Box>
-      </SpaceBetween>
-      {unlocking && lock && (
-        <ForceUnlockModal
-          key={lock.id}
-          bucket={bucket}
-          stateKey={key}
-          lock={lock}
-          onDismiss={() => setUnlocking(false)}
-          onDone={() => setUnlocking(false)}
-        />
-      )}
-    </ContentLayout>
+      </ContentLayout>
+    </div>
   );
 }

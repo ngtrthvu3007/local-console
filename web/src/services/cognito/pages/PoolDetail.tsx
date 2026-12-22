@@ -82,13 +82,12 @@ function PoolView({ pool, poolId }: { pool: UserPoolType; poolId: string }) {
               <ActionBar
                 compact={compact}
                 actions={[
-                  { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                   {
                     id: "test-sign-in",
                     text: "Test sign-in",
-                    primary: true,
                     onClick: () => setTestingSignIn(true),
                   },
+                  { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                 ]}
               />
             }

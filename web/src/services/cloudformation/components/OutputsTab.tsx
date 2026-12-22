@@ -1,6 +1,5 @@
 import type { Output } from "@aws-sdk/client-cloudformation";
 import Header from "@cloudscape-design/components/header";
-import { BreakableText } from "@shared/components/BreakableText.tsx";
 import { CopyButton } from "@shared/components/CopyButton.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState } from "@shared/components/TableStates.tsx";
@@ -12,10 +11,7 @@ const columns: TableProps.ColumnDefinition<Output>[] = [
     id: "value",
     header: "Value",
     cell: (output) => (
-      <span>
-        <BreakableText text={output.OutputValue ?? ""} />{" "}
-        <CopyButton variant='icon' label={`Copy ${output.OutputKey}`} text={output.OutputValue} />
-      </span>
+      <CopyButton variant='inline' text={output.OutputValue} label={`Copy ${output.OutputKey}`} />
     ),
   },
   { id: "export", header: "Export name", cell: (output) => output.ExportName ?? NOT_AVAILABLE },

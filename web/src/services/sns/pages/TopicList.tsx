@@ -46,7 +46,7 @@ export function TopicList() {
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={snsRoutes.createTopic} onFollow={follow}>
+    <Button href={snsRoutes.createTopic} onFollow={follow}>
       Create topic
     </Button>
   );

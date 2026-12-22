@@ -100,7 +100,7 @@ export function ConfigurationSetPanel({ name, onAdd, onDelete }: Props) {
       disabled: !single,
       onClick: () => onDelete(single?.Name ?? ""),
     },
-    { id: "add", text: "Add destination", primary: true, onClick: onAdd },
+    { id: "add", text: "Add destination", primary: true, quiet: true, onClick: onAdd },
   ];
 
   return (

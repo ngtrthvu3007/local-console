@@ -171,7 +171,13 @@ export function CollectionTable(props: Props) {
       isFetching: query.isFetching && !query.isFetchingNextPage,
       refetch: () => query.refetch(),
     }),
-    { id: "add", text: config.addText, primary: true, onClick: () => setModal({ id: "add" }) },
+    {
+      id: "add",
+      text: config.addText,
+      primary: true,
+      quiet: true,
+      onClick: () => setModal({ id: "add" }),
+    },
   ];
   const lockedReason = binarySelectionReason(selected);
   const menuItems: ButtonDropdownProps.Item[] = [
@@ -232,6 +238,7 @@ export function CollectionTable(props: Props) {
         header={
           <Header
             counter={`(${value.length.toLocaleString()})`}
+            description={lockedReason}
             actions={
               <ActionBar
                 compact={compact}

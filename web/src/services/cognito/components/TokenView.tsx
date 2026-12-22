@@ -1,10 +1,10 @@
 import type { AuthenticationResultType } from "@aws-sdk/client-cognito-identity-provider";
-import CodeView from "@cloudscape-design/code-view/code-view";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs from "@cloudscape-design/components/tabs";
+import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { CopyButton } from "@shared/components/CopyButton.tsx";
 import {
   MILLISECONDS_PER_SECOND,
@@ -26,6 +26,7 @@ function TokenClaims({ token }: { token: string }) {
       <KeyValuePairs
         columns={1}
         items={[
+          { label: "Token", value: <CopyButton text={token} /> },
           {
             label: "Expires",
             value: (
@@ -42,14 +43,12 @@ function TokenClaims({ token }: { token: string }) {
           },
         ]}
       />
-      {/* Copy sits outside the code block: it copies the raw token (for the Authorization header), not the JSON */}
-      <CodeView
-        content={prettyJson({ header, payload })}
+      <CodeSnippet
+        code={prettyJson({ header, payload })}
         highlight={jsonHighlight}
-        wrapLines
+        wrap
         ariaLabel='Decoded token'
       />
-      <CopyButton text={token} label='Copy token' />
     </SpaceBetween>
   );
 }

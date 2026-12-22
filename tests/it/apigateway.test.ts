@@ -344,8 +344,14 @@ describe("lambda permission for API Gateway", () => {
     const { Policy } = await lambda.send(new GetPolicyCommand({ FunctionName: fnName }));
 
     expect(apiGatewaySourcesOf(Policy!)).toEqual([
-      { apiId: "r1abcdef", stage: "*", method: "GET", path: "/items/*" },
-      { apiId: "h2abcdef", stage: "*", method: "*", path: "/*" },
+      {
+        apiId: "r1abcdef",
+        stage: "*",
+        method: "GET",
+        path: "/items/*",
+        statementIds: ["lc-it-rest"],
+      },
+      { apiId: "h2abcdef", stage: "*", method: "*", path: "/*", statementIds: ["lc-it-http"] },
     ]);
   });
 });

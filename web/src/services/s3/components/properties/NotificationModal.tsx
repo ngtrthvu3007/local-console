@@ -12,6 +12,7 @@ import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { FLOCI_ACCOUNT_ID } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { textOptions } from "@shared/selectOptions.ts";
 import { useFunctions } from "../../../lambda/hooks/useFunctions.ts";
 import { useTopics } from "../../../sns/hooks/useTopics.ts";
 import { useQueues } from "../../../sqs/hooks/useQueues.ts";
@@ -26,7 +27,7 @@ import {
 } from "@localconsole/core/s3";
 import type { NotificationRule } from "@localconsole/core/s3";
 
-const EVENT_OPTIONS = NOTIFICATION_EVENT_TYPES.map((event) => ({ value: event }));
+const EVENT_OPTIONS = textOptions(NOTIFICATION_EVENT_TYPES);
 
 const DESTINATION_ITEMS: RadioGroupProps.RadioButtonDefinition[] = Object.entries(
   NOTIFICATION_DESTINATIONS,

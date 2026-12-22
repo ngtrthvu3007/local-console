@@ -145,6 +145,7 @@ describe("APIs and stages", () => {
       stage: "*",
       method: "$default",
       path: "",
+      statementIds: expect.any(Array),
     });
   });
 
@@ -234,6 +235,7 @@ describe("REST resources and methods", () => {
       stage: "*",
       method: "GET",
       path: "/items/{id}",
+      statementIds: expect.any(Array),
     });
   });
 
@@ -354,6 +356,7 @@ describe("HTTP and WebSocket routes", () => {
       stage: "*",
       method: "GET",
       path: "/items/{id}",
+      statementIds: expect.any(Array),
     });
   });
 
@@ -462,6 +465,7 @@ describe("authorizers", () => {
       stage: "authorizers",
       method: authorizerId,
       path: "",
+      statementIds: expect.any(Array),
     });
 
     await apigateway.saveMethod(

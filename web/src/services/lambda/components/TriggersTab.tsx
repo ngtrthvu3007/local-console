@@ -24,7 +24,6 @@ import {
   EVENT_SOURCE_STATES,
   SOURCE_LABELS,
   TRIGGER_SOURCES,
-  VIEW_ONLY_SOURCES,
   type TriggerRowSource,
   type TriggerFormOutput,
   type TriggerRow,
@@ -37,6 +36,7 @@ import {
   useTriggers,
 } from "../hooks/useTriggers.ts";
 import { OtherSenders } from "../../integrations/components/OtherSenders.tsx";
+import { isViewOnly, selectedTrigger } from "../triggerSelection.ts";
 import { AddTriggerModal } from "./AddTriggerModal.tsx";
 import { EditTriggerModal } from "./EditTriggerModal.tsx";
 
@@ -146,7 +146,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
   const [selected, setSelected] = useState<TriggerRow[]>([]);
   const [openModal, setOpenModal] = useState<"add" | "edit" | "delete" | null>(null);
   const rows = triggers.data ?? [];
-  const single = selected[0];
+  const single = selectedTrigger(rows, selected[0]);
   const mapping = single?.mapping;
   const closeModal = () => setOpenModal(null);
 
@@ -167,6 +167,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     );
 
   const remove = () =>
+    single &&
     deleteTrigger.mutate(
       single,
       notifyOutcome({
@@ -239,7 +240,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     triggers,
     <EmptyState
       title='No triggers'
-      description='Add an S3, SQS or DynamoDB trigger to run this function. SNS subscriptions and EventBridge rules are added from their own pages. API Gateway routes and Step Functions states that call the function show here too.'
+      description='Add an S3, SQS, DynamoDB or Kinesis trigger to run this function. SNS subscriptions and EventBridge rules are added from their own pages. API Gateway routes and Step Functions states that call the function show here too.'
     />,
   );
 
@@ -251,6 +252,11 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     ) : single?.source === "sns" ? (
       <Box>
         This removes the subscription of topic <b>{single.resource}</b> to this function.
+      </Box>
+    ) : single?.source === "apigateway" ? (
+      <Box>
+        This removes the permission that lets API <b>{single.resource}</b> call this function (
+        {single.details}). Its route is already gone.
       </Box>
     ) : (
       <Box>
@@ -271,11 +277,11 @@ export function TriggersTab({ functionName, functionArn }: Props) {
           )}
           trackBy='id'
           items={rows}
-          selectedItems={selected}
+          selectedItems={single ? [single] : []}
           onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
           loading={triggers.isLoading}
           loadingText='Loading triggers'
-          isItemDisabled={(row) => VIEW_ONLY_SOURCES.includes(row.source)}
+          isItemDisabled={isViewOnly}
           columnDefinitions={COLUMNS}
           wrapLines
           empty={empty}

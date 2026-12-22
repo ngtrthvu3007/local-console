@@ -75,7 +75,7 @@ export function ClusterList() {
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={elasticacheRoutes.createCluster} onFollow={follow}>
+    <Button href={elasticacheRoutes.createCluster} onFollow={follow}>
       Create cluster
     </Button>
   );

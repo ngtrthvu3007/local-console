@@ -78,16 +78,16 @@ export function TaskDefinitionRevisions() {
   const barActions: BarAction[] = [
     refreshAction(revisions),
     {
-      id: "delete",
-      text: "Delete",
-      disabled: !allSelected(STATUS.inactive),
-      onClick: () => setAction("delete"),
-    },
-    {
       id: "deregister",
       text: "Deregister",
       disabled: !allSelected(STATUS.active),
       onClick: () => setAction("deregister"),
+    },
+    {
+      id: "delete",
+      text: "Delete",
+      disabled: !allSelected(STATUS.inactive),
+      onClick: () => setAction("delete"),
     },
     {
       id: "create",

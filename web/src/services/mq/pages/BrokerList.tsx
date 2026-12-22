@@ -64,7 +64,7 @@ export function BrokerList() {
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={mqRoutes.createBroker} onFollow={follow}>
+    <Button href={mqRoutes.createBroker} onFollow={follow}>
       Create broker
     </Button>
   );

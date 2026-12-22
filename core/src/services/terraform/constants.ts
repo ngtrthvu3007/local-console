@@ -2,6 +2,9 @@ import type { StateLock } from "./schemas.ts";
 
 export const TERRAFORM_SERVICE_ID = "terraform";
 
+/** Terraform writes a lock's operation as this prefix followed by the command name. */
+export const LOCK_OPERATION_PREFIX = "OperationType";
+
 export const STATE_KEY_SUFFIX = ".tfstate";
 export const LOCK_KEY_SUFFIX = ".tflock";
 export const WORKSPACE_PREFIX = "env:/";

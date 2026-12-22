@@ -1,5 +1,5 @@
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
-import type { ApiRow } from "#services/apigateway/apis.ts";
+import type { ApiListing, ApiRow } from "#services/apigateway/apis.ts";
 import { ARN_WILDCARD, ROUTE_KEY_SEPARATOR } from "#services/apigateway/constants.ts";
 import { functionArnOfUri } from "#services/apigateway/integration.ts";
 import {
@@ -84,12 +84,17 @@ const listS3Triggers = async (s3: S3Service, functionArn: string) =>
     .filter(({ rule }) => targetsFunction(rule, functionArn))
     .map(({ bucket, rule }, index) => s3Row(bucket, rule, index));
 
+/** Such a URI resolves per stage, so whether its route calls the function is unknown. */
+const STAGE_VARIABLE_REFERENCE = "${stageVariables.";
+
 async function apiIntegrations(
   apigateway: ApiGatewayService,
   api: ApiRow,
   functionArn: string,
+  unknownApiIds: Set<string>,
 ): Promise<ApiGatewaySource[]> {
   const callsFunction = (uri?: string) => {
+    if (uri?.includes(STAGE_VARIABLE_REFERENCE)) unknownApiIds.add(api.id);
     const arn = functionArnOfUri(uri);
     return arn !== undefined && isArnOrQualified(arn, functionArn);
   };
@@ -120,21 +125,42 @@ async function apiIntegrations(
     });
 }
 
+/** An API missing from a partial listing may still exist: only a complete listing proves it is gone. */
+function routeKnowledge(listing: ApiListing | undefined, unknownApiIds: ReadonlySet<string>) {
+  const isEveryFamilyListed = listing?.failures.length === 0;
+
+  return (apiId: string) =>
+    !unknownApiIds.has(apiId) &&
+    (isEveryFamilyListed || Boolean(listing?.rows.some((api) => api.id === apiId)));
+}
+
 async function listApiGatewayTriggers(
   lambda: LambdaService,
   apigateway: ApiGatewayService,
   { name, arn }: FunctionRef,
 ) {
-  const [policy, { rows }] = await Promise.all([
+  const [policy, listing] = await Promise.all([
     lambda.getPolicy(name),
-    apigateway.listApis().catch(() => ({ rows: [] })),
+    apigateway.listApis().catch(() => undefined),
   ]);
   const permissions = apiGatewaySourcesOf(policy);
+  const apis = listing?.rows ?? [];
+  const unknownApiIds = new Set<string>();
   const integrations = await Promise.all(
-    rows.map((api) => apiIntegrations(apigateway, api, arn).catch(() => [])),
+    apis.map((api) =>
+      apiIntegrations(apigateway, api, arn, unknownApiIds).catch(() => {
+        unknownApiIds.add(api.id);
+        return [];
+      }),
+    ),
   );
 
-  return apigatewayTriggerRows(permissions, integrations.flat(), rows);
+  return apigatewayTriggerRows(
+    permissions,
+    integrations.flat(),
+    apis,
+    routeKnowledge(listing, unknownApiIds),
+  );
 }
 
 async function listStepFunctionsTriggers(
@@ -223,6 +249,7 @@ export async function addTrigger(
 export function deleteTrigger(
   { lambda, s3, sns }: Pick<TriggerServices, "lambda" | "s3" | "sns">,
   row: TriggerRow,
+  functionName: string,
 ) {
   if (row.source === "s3")
     return updateBucketRules(s3, row.resource, (rules) =>
@@ -230,5 +257,7 @@ export function deleteTrigger(
     );
 
   if (row.source === "sns") return sns.unsubscribe(row.subscriptionArn);
+  if (row.source === "apigateway")
+    return lambda.removePermissions(functionName, row.statementIds ?? []);
   return lambda.deleteMapping(row.mapping?.UUID);
 }

@@ -106,7 +106,7 @@ test("disable then delete the rule", async ({ page }) => {
   await page.getByRole("link", { name: rule }).click();
   await page.getByRole("button", { name: "Disable", exact: true }).click();
   await expect(flash(page).getByText("Disabled rule")).toBeVisible();
-  await expect(page.getByText(/Disabled · bus default/)).toBeVisible();
+  await expect(page.getByText(/Disabled · .* · bus default/)).toBeVisible();
 
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /Delete 1 rule/ });

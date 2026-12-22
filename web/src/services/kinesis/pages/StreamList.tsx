@@ -51,7 +51,7 @@ export function StreamList() {
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={kinesisRoutes.createStream} onFollow={follow}>
+    <Button href={kinesisRoutes.createStream} onFollow={follow}>
       Create data stream
     </Button>
   );

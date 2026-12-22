@@ -130,7 +130,7 @@ export function StreamTriggersTable({ description, compact, ...modalProps }: Tab
             action={<Button onClick={add}>Add trigger</Button>}
           />
         }
-        addAction={{ onClick: add }}
+        onAdd={add}
       />
       {adding && <StreamTriggerModal {...modalProps} onDismiss={() => setAdding(false)} />}
     </>

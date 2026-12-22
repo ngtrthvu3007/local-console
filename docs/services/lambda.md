@@ -57,6 +57,7 @@ Write, deploy and test functions on Floci without a build pipeline. Edit Node.js
 - Add a DynamoDB stream or Kinesis trigger: starting position, batch size, filter patterns, retry attempts, maximum record age, on-failure SQS queue or SNS topic.
 - Edit, enable, disable and delete queue and stream triggers; delete S3 triggers and SNS subscriptions.
 - See SNS subscriptions, EventBridge rules and schedules, Cognito user pool triggers, Secrets Manager rotations, API Gateway routes and methods whose integration calls the function (with a warning when no permission lets API Gateway invoke it) and Step Functions state machines whose Task calls it, each linked to its page.
+- Permissions left after their route or API is deleted show as "No route (permission only)" and can be deleted.
 - **Other senders**: other functions whose asynchronous destinations point at this one.
 
 ## Typical workflow

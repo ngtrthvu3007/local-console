@@ -4,7 +4,6 @@ import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { BreakableText } from "@shared/components/BreakableText.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable, CopyButton } from "@shared/components/CopyButton.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
@@ -39,12 +38,7 @@ export function ConnectivityTab({ database }: { database: DBInstance }) {
     const url = engine && address && connectionUrl(engine, database, address);
     if (!url) return NOT_AVAILABLE;
 
-    return (
-      <span>
-        <BreakableText text={url} />{" "}
-        <CopyButton variant='icon' label={`Copy ${label}`} text={url} />
-      </span>
-    );
+    return <CopyButton variant='inline' text={url} label={`Copy ${label}`} />;
   };
 
   // No API returns the password: point to where it lives (rds!… secret or the one set at creation)

@@ -94,12 +94,7 @@ function ClientView({
   const generalItems: KeyValuePairsProps.Item[] = [
     {
       label: "Client ID",
-      value: (
-        <SpaceBetween size='xs' direction='horizontal' alignItems='center'>
-          <code style={WRAP_STYLE}>{clientId}</code>
-          <CopyButton text={clientId} variant='icon' label='Copy client ID' />
-        </SpaceBetween>
-      ),
+      value: <CopyButton variant='inline' text={clientId} label='Copy client ID' />,
     },
     { label: "Client secret", value: secretValue },
     { label: "Auth flows", value: listValue(client.ExplicitAuthFlows) },
@@ -132,7 +127,6 @@ function ClientView({
               <ActionBar
                 compact={compact}
                 actions={[
-                  { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                   {
                     id: "open-hosted-ui",
                     text: "Open hosted UI",
@@ -140,6 +134,7 @@ function ClientView({
                     disabledReason: hostedUiReason,
                     onClick: () => setOpeningHostedUi(true),
                   },
+                  { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                   {
                     id: "edit",
                     text: "Edit",

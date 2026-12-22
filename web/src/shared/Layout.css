@@ -41,6 +41,9 @@
   --console-scrollbar-thumb: #8c8c94;
   --console-scrollbar-thumb-dark: #6f7480;
   --console-scrollbar-track: transparent;
+  /* Ace theme backgrounds: dawn, and cloud_editor_dark in the dark block */
+  --editor-background: #f9f9f9;
+  --editor-copy-padding: 4px;
 }
 
 /* Default buttons look bulky next to inputs: input-like radius and border, still 32px tall to line up.
@@ -62,6 +65,7 @@ body.awsui-dark-mode {
 body.awsui-dark-mode {
   --nav-group-title-color: #b4b4bb;
   --focus-ring-color: #42b4ff;
+  --editor-background: #282c34;
 }
 
 /* Thin scrollbars everywhere; Ace editor keeps its own custom scrollbar */
@@ -158,6 +162,18 @@ body.awsui-dark-mode {
 /* Cloudscape's icon copy button is blue by default, which disappears on the dark background */
 body .console-command [class*="awsui_button_"]:not(#\9) {
   color: var(--terminal-text);
+}
+
+.console-editor {
+  display: flex;
+}
+.console-editor__body {
+  flex: 1;
+  min-inline-size: 0;
+}
+.console-editor__copy {
+  padding: var(--editor-copy-padding);
+  background: var(--editor-background);
 }
 
 .console-unavailable__notes {

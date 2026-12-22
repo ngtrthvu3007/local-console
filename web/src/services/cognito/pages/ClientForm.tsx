@@ -14,6 +14,7 @@ import { pageState } from "@shared/components/PageState.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { textOptions } from "@shared/selectOptions.ts";
 import {
   AUTH_FLOWS,
   CLIENT_SECRET_MODES,
@@ -46,9 +47,9 @@ const SECRET_ITEMS = [
   },
 ];
 
-// Existing values missing from the standard list (e.g. custom scopes) must still show so Edit doesn't remove them
+/** Existing values missing from the standard list (e.g. custom scopes) must still show so Edit doesn't remove them. */
 const optionsWith = (standard: readonly string[], current: string[]) =>
-  [...new Set([...standard, ...current])].map((value) => ({ value }));
+  textOptions([...new Set([...standard, ...current])]);
 
 const EMPTY_URL = { value: "" };
 

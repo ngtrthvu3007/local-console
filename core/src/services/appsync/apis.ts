@@ -180,11 +180,10 @@ export function resolverRows(
   const rows = types.flatMap(({ name, fields }) => {
     const own = byType(name);
     const find = (field: string) => own.find((resolver) => resolver.fieldName === field);
-    const listed = ROOT_TYPES.includes(name) ? fields : fields.filter((field) => find(field));
     const gone = own.filter((resolver) => !fields.includes(resolver.fieldName ?? ""));
 
     return [
-      ...listed.map((fieldName) => ({
+      ...fields.map((fieldName) => ({
         typeName: name,
         fieldName,
         resolver: find(fieldName),

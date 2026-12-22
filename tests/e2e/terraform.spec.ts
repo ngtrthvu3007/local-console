@@ -94,7 +94,7 @@ test("force unlock clears the lock", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(LOCK_ID);
   await expect(dialog).toContainText("root@");
-  await expect(dialog).toContainText("OperationTypeApply");
+  await expect(dialog).toContainText("apply");
   await dialog.getByPlaceholder("delete").fill("delete");
   await dialog.getByRole("button", { name: "Force unlock" }).click();
   await expect(page.getByText("State is locked")).toHaveCount(0);

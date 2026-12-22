@@ -226,7 +226,7 @@ const findResolver = async (
 const readApi = defineTool({
   name: "appsync_read_api",
   description:
-    "Reads AppSync GraphQL APIs. method list: every API with its default authType and endpoint; get: one API with the additional authorization types, user pool and composeEndpoint (for containers in the same compose); schema: the SDL; resolvers: the fields of Query, Mutation and Subscription with their resolvers, and every other field that has one (typeName keeps one type; typeName with fieldName gets one resolver with its code); data_sources; functions: the pipeline functions and the resolvers that run them (functionId gets one with its code); api_keys: the keys with their expiry.",
+    "Reads AppSync GraphQL APIs. method list: every API with its default authType and endpoint; get: one API with the additional authorization types, user pool and composeEndpoint (for containers in the same compose); schema: the SDL; resolvers: every field of every object type with its resolver if any, Query, Mutation and Subscription first (typeName keeps one type; typeName with fieldName gets one resolver with its code); data_sources; functions: the pipeline functions and the resolvers that run them (functionId gets one with its code); api_keys: the keys with their expiry.",
   inputSchema: z
     .strictObject({
       method: z.enum([

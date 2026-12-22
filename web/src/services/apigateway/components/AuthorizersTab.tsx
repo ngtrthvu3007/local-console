@@ -131,7 +131,9 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
                 >
                   Delete
                 </Button>
-                <Button onClick={() => setDialog("create")}>Create authorizer</Button>
+                <Button variant='primary' onClick={() => setDialog("create")}>
+                  Create authorizer
+                </Button>
               </SpaceBetween>
             }
           >

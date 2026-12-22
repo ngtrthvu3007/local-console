@@ -63,7 +63,7 @@ export function SubscriptionFiltersTab({ group }: { group: string }) {
       disabled: !selected.length,
       onClick: () => setModal("delete"),
     },
-    { id: "create", text: "Create", primary: true, onClick: () => setModal("create") },
+    { id: "create", text: "Create", primary: true, quiet: true, onClick: () => setModal("create") },
   ];
 
   return (

@@ -19,6 +19,7 @@ import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { DETAIL_SEPARATOR, errorMessage, reformatJson } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
+import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useClients } from "../../cognito/hooks/useClients.ts";
 import { useSignIn } from "../../cognito/hooks/useTestSignIn.ts";
 import { cognitoRoutes } from "@localconsole/core/cognito";
@@ -65,6 +66,7 @@ function CognitoSignIn({
   const follow = useFollow();
   const clients = useClients(poolId);
   const signIn = useSignIn();
+  const { ref, compact } = useIsCompact();
   const [clientId, setClientId] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -99,51 +101,57 @@ function CognitoSignIn({
     );
 
   return (
-    <SpaceBetween size='s'>
-      <ColumnLayout columns={3} minColumnWidth={160}>
-        <FormField label='App client'>
-          <Select
-            selectedOption={
-              client
-                ? { value: client.ClientId, label: client.ClientName ?? client.ClientId }
-                : null
-            }
-            options={(clients.data ?? []).map((item) => ({
-              value: item.ClientId,
-              label: item.ClientName ?? item.ClientId,
-            }))}
-            placeholder='Choose an app client'
-            statusType={clients.isLoading ? "loading" : "finished"}
-            onChange={({ detail }) => setClientId(detail.selectedOption.value ?? "")}
-          />
-        </FormField>
-        <FormField label='Username'>
-          <Input value={username} onChange={({ detail }) => setUsername(detail.value)} />
-        </FormField>
-        <FormField label='Password'>
-          <Input
-            type='password'
-            value={password}
-            onChange={({ detail }) => setPassword(detail.value)}
-          />
-        </FormField>
-      </ColumnLayout>
-      <Button
-        disabled={!client || !username || !password}
-        loading={signIn.isPending}
-        onClick={submit}
-      >
-        Sign in
-      </Button>
-      {error && (
-        <Alert type='error'>
-          {error}{" "}
-          <Link href={cognitoRoutes.pool(poolId)} onFollow={follow}>
-            Open the user pool
-          </Link>
-        </Alert>
-      )}
-    </SpaceBetween>
+    <div ref={ref}>
+      <SpaceBetween size='s'>
+        <SpaceBetween
+          direction={compact ? "vertical" : "horizontal"}
+          size='s'
+          alignItems={compact ? undefined : "end"}
+        >
+          <FormField label='App client'>
+            <Select
+              selectedOption={
+                client
+                  ? { value: client.ClientId, label: client.ClientName ?? client.ClientId }
+                  : null
+              }
+              options={(clients.data ?? []).map((item) => ({
+                value: item.ClientId,
+                label: item.ClientName ?? item.ClientId,
+              }))}
+              placeholder='Choose an app client'
+              statusType={clients.isLoading ? "loading" : "finished"}
+              onChange={({ detail }) => setClientId(detail.selectedOption.value ?? "")}
+            />
+          </FormField>
+          <FormField label='Username'>
+            <Input value={username} onChange={({ detail }) => setUsername(detail.value)} />
+          </FormField>
+          <FormField label='Password'>
+            <Input
+              type='password'
+              value={password}
+              onChange={({ detail }) => setPassword(detail.value)}
+            />
+          </FormField>
+          <Button
+            disabled={!client || !username || !password}
+            loading={signIn.isPending}
+            onClick={submit}
+          >
+            Sign in
+          </Button>
+        </SpaceBetween>
+        {error && (
+          <Alert type='error'>
+            {error}{" "}
+            <Link href={cognitoRoutes.pool(poolId)} onFollow={follow}>
+              Open the user pool
+            </Link>
+          </Alert>
+        )}
+      </SpaceBetween>
+    </div>
   );
 }
 

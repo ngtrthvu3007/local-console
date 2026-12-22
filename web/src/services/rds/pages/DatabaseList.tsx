@@ -45,7 +45,7 @@ export function DatabaseList() {
   const databases = useDatabases();
 
   const createButton = (
-    <Button variant='primary' href={rdsRoutes.createDatabase} onFollow={follow}>
+    <Button href={rdsRoutes.createDatabase} onFollow={follow}>
       Create database
     </Button>
   );

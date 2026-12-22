@@ -25,6 +25,7 @@ import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { StackLink } from "@shared/StackLink.tsx";
 import { scheduleSample } from "../codeSamples.ts";
 import { EventBridgeHelp } from "../help.tsx";
@@ -75,13 +76,13 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
     );
 
   const barActions: BarAction[] = [
-    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "state",
       text: enabled ? "Disable" : "Enable",
       loading: setEnabled.isPending,
       onClick: toggleState,
     },
+    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "edit",
       text: "Edit",
@@ -95,11 +96,12 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
       variant='h1'
       description={
         <>
+          <EnabledStatus enabled={enabled} />
+          {DETAIL_SEPARATOR}
           {[
             kind === "at" ? "One-time" : "Recurring",
             schedule.ScheduleExpression,
             schedule.ScheduleExpressionTimezone,
-            enabled ? "Enabled" : "Disabled",
           ]
             .filter(Boolean)
             .join(DETAIL_SEPARATOR)}
