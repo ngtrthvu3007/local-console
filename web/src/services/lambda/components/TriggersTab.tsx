@@ -239,7 +239,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     triggers,
     <EmptyState
       title='No triggers'
-      description='Add an S3, SQS or DynamoDB trigger to run this function. SNS subscriptions and EventBridge rules are added from their own pages. API Gateway routes and Step Functions states that call the function show here too.'
+      description='Add an S3, SQS, DynamoDB or Kinesis trigger to run this function. SNS subscriptions and EventBridge rules are added from their own pages. API Gateway routes and Step Functions states that call the function show here too.'
     />,
   );
 
@@ -251,6 +251,11 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     ) : single?.source === "sns" ? (
       <Box>
         This removes the subscription of topic <b>{single.resource}</b> to this function.
+      </Box>
+    ) : single?.source === "apigateway" ? (
+      <Box>
+        This removes the permission that lets API <b>{single.resource}</b> call this function (
+        {single.details}). Its route is already gone.
       </Box>
     ) : (
       <Box>
@@ -275,7 +280,9 @@ export function TriggersTab({ functionName, functionArn }: Props) {
           onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
           loading={triggers.isLoading}
           loadingText='Loading triggers'
-          isItemDisabled={(row) => VIEW_ONLY_SOURCES.includes(row.source)}
+          isItemDisabled={(row) =>
+            VIEW_ONLY_SOURCES.includes(row.source) && !row.statementIds?.length
+          }
           columnDefinitions={COLUMNS}
           wrapLines
           empty={empty}
