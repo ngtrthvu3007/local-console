@@ -25,6 +25,7 @@ import { EventBridgeHelp } from "../help.tsx";
 import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { DeleteGroupModal } from "../components/DeleteGroupModal.tsx";
 import { DeleteSchedulesModal } from "../components/DeleteSchedulesModal.tsx";
+import { enableDisableActions } from "../components/enableDisableActions.ts";
 import { TargetResource } from "../components/TargetResource.tsx";
 import {
   DEFAULT_SCHEDULE_GROUP,
@@ -157,20 +158,7 @@ export function ScheduleList() {
 
   const barActions: BarAction[] = [
     refreshAction(schedules),
-    {
-      id: "enable",
-      text: "Enable",
-      disabled: !selected.length,
-      loading: setEnabled.isPending,
-      onClick: () => setState(true),
-    },
-    {
-      id: "disable",
-      text: "Disable",
-      disabled: !selected.length,
-      loading: setEnabled.isPending,
-      onClick: () => setState(false),
-    },
+    ...enableDisableActions(selected.length, setEnabled.isPending, setState),
     { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setModal("delete") },
     {
       id: "create",

@@ -25,6 +25,7 @@ import { BusSenders } from "../components/BusSenders.tsx";
 import { EventBridgeHelp } from "../help.tsx";
 import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { DeleteRulesModal } from "../components/DeleteRulesModal.tsx";
+import { enableDisableActions } from "../components/enableDisableActions.ts";
 import {
   DEFAULT_BUS_NAME,
   RULE_TYPES,
@@ -152,20 +153,7 @@ export function RuleList() {
 
   const barActions: BarAction[] = [
     refreshAction(rules),
-    {
-      id: "enable",
-      text: "Enable",
-      disabled: !selected.length,
-      loading: setEnabled.isPending,
-      onClick: () => setState(true),
-    },
-    {
-      id: "disable",
-      text: "Disable",
-      disabled: !selected.length,
-      loading: setEnabled.isPending,
-      onClick: () => setState(false),
-    },
+    ...enableDisableActions(selected.length, setEnabled.isPending, setState),
     { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setDeleting(true) },
     {
       id: "create",

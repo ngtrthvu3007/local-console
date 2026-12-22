@@ -75,13 +75,13 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
     );
 
   const barActions: BarAction[] = [
-    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "state",
       text: enabled ? "Disable" : "Enable",
       loading: setEnabled.isPending,
       onClick: toggleState,
     },
+    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "edit",
       text: "Edit",

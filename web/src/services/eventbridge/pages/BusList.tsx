@@ -78,13 +78,13 @@ export function BusList() {
 
   const barActions: BarAction[] = [
     refreshAction(buses),
+    { id: "send", text: "Send events", onClick: () => setModal("send") },
     {
       id: "delete",
       text: "Delete",
       disabled: !selected.length,
       onClick: () => setModal("delete"),
     },
-    { id: "send", text: "Send events", onClick: () => setModal("send") },
     { id: "create", text: "Create event bus", primary: true, onClick: () => setModal("create") },
   ];
 

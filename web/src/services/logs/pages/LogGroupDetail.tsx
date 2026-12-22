@@ -65,8 +65,8 @@ export function LogGroupDetail() {
   const source = logSourceOf(name);
   const barActions: BarAction[] = [
     refreshAction(details),
-    { id: "delete", text: "Delete", onClick: () => setModal("delete") },
     { id: "retention", text: "Edit retention", onClick: () => setModal("retention") },
+    { id: "delete", text: "Delete", onClick: () => setModal("delete") },
     { id: "event", text: "Send test event", primary: true, onClick: () => setModal("event") },
   ];
 

@@ -55,13 +55,13 @@ function RuleView({ rule }: { rule: Rule }) {
   ];
 
   const barActions: BarAction[] = [
-    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "state",
       text: rule.enabled ? "Disable" : "Enable",
       loading: setEnabled.isPending,
       onClick: toggleState,
     },
+    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "edit",
       text: "Edit",

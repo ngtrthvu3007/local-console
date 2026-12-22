@@ -132,7 +132,6 @@ function ClientView({
               <ActionBar
                 compact={compact}
                 actions={[
-                  { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                   {
                     id: "open-hosted-ui",
                     text: "Open hosted UI",
@@ -140,6 +139,7 @@ function ClientView({
                     disabledReason: hostedUiReason,
                     onClick: () => setOpeningHostedUi(true),
                   },
+                  { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                   {
                     id: "edit",
                     text: "Edit",
