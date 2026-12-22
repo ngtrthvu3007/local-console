@@ -238,6 +238,7 @@ export function CollectionTable(props: Props) {
         header={
           <Header
             counter={`(${value.length.toLocaleString()})`}
+            description={lockedReason}
             actions={
               <ActionBar
                 compact={compact}
