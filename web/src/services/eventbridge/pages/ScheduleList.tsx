@@ -63,11 +63,7 @@ export function ScheduleList() {
   const createGroup = unknownGroup ? undefined : group;
 
   const createButton = (
-    <Button
-      variant='primary'
-      href={eventbridgeRoutes.createSchedule(createGroup)}
-      onFollow={follow}
-    >
+    <Button href={eventbridgeRoutes.createSchedule(createGroup)} onFollow={follow}>
       Create schedule
     </Button>
   );

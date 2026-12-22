@@ -173,7 +173,7 @@ export function DataViewerTab({ stream }: { stream: string }) {
                   />
                 )}
               </ColumnLayout>
-              <Button variant='primary' formAction='submit' loading={records.loading}>
+              <Button formAction='submit' loading={records.loading}>
                 Get records
               </Button>
             </SpaceBetween>

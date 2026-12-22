@@ -5,7 +5,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
 import { EVENT_SOURCE_STATES, FUNCTION_TABS } from "@localconsole/core/lambda";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { emptyOrError } from "@shared/components/TableStates.tsx";
@@ -43,13 +43,13 @@ interface Props {
   compact: boolean;
   description: string;
   empty: ReactNode;
-  addAction: Pick<BarAction, "onClick" | "primary">;
+  onAdd: () => void;
 }
 
 export function FunctionTriggersTable(props: Props) {
-  const { triggers, columns, compact, description, empty, addAction } = props;
+  const { triggers, columns, compact, description, empty, onAdd } = props;
   const mappings = triggers.data ?? [];
-  const actions = [refreshAction(triggers), { id: "add", text: "Add trigger", ...addAction }];
+  const actions = [refreshAction(triggers), { id: "add", text: "Add trigger", onClick: onAdd }];
 
   return (
     <SpaceBetween size='l'>

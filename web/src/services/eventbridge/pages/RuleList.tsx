@@ -57,7 +57,7 @@ export function RuleList() {
   const busArn = buses.data?.find((item) => item.name === bus)?.arn ?? "";
 
   const createButton = (
-    <Button variant='primary' href={eventbridgeRoutes.createRule(createBus)} onFollow={follow}>
+    <Button href={eventbridgeRoutes.createRule(createBus)} onFollow={follow}>
       Create rule
     </Button>
   );

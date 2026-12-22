@@ -46,7 +46,7 @@ export function QueueList() {
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={sqsRoutes.createQueue} onFollow={follow}>
+    <Button href={sqsRoutes.createQueue} onFollow={follow}>
       Create queue
     </Button>
   );

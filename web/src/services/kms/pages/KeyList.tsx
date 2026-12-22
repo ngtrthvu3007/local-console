@@ -70,7 +70,7 @@ function KeyList({ manager }: { manager: KeyManager }) {
   const keys = useKeys(manager);
 
   const createButton = (
-    <Button variant='primary' href={kmsRoutes.createKey} onFollow={follow}>
+    <Button href={kmsRoutes.createKey} onFollow={follow}>
       Create key
     </Button>
   );

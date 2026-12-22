@@ -46,7 +46,7 @@ export function FunctionList() {
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={lambdaRoutes.createFunction} onFollow={follow}>
+    <Button href={lambdaRoutes.createFunction} onFollow={follow}>
       Create function
     </Button>
   );

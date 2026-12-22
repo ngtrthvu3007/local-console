@@ -56,6 +56,7 @@ export function ResolversTable({ apiId, rows, loading, compact }: Props) {
       id: "attach",
       text: "Attach resolver",
       primary: true,
+      quiet: true,
       disabled: !target || Boolean(target.resolver),
       disabledReason: target?.resolver ? "This field has a resolver: edit it." : "Choose a field.",
       onClick: () => target && open(target),

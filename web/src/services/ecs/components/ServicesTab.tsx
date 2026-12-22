@@ -118,7 +118,7 @@ export function ServicesTab({ cluster, enabled }: Props) {
       disabled: selected.length !== 1,
       onClick: () => setModal("update"),
     },
-    { id: "create", text: "Create", primary: true, href: createHref },
+    { id: "create", text: "Create", primary: true, quiet: true, href: createHref },
   ];
 
   return (

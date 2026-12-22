@@ -51,7 +51,7 @@ export function InstancesTab({ instances, onAdd }: Props) {
 
   const barActions: BarAction[] = [
     { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setDeleting(true) },
-    { id: "add", text: "Add instance", primary: true, onClick: onAdd },
+    { id: "add", text: "Add instance", primary: true, quiet: true, onClick: onAdd },
   ];
 
   return (
