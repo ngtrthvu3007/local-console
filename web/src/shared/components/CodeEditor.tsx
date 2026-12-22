@@ -23,6 +23,8 @@ import jsonWorkerUrl from "ace-builds/src-noconflict/worker-json?url";
 import CloudscapeCodeEditor, {
   type CodeEditorProps,
 } from "@cloudscape-design/components/code-editor";
+import { COPY_TEXTS } from "../constants.ts";
+import { CopyButton } from "./CopyButton.tsx";
 
 // Cloudscape picks by color mode; cloud_editor_dark matches the page background
 const EDITOR_THEMES = { light: ["dawn"], dark: ["cloud_editor_dark"] };
@@ -75,17 +77,24 @@ export default function CodeEditor({
   });
 
   return (
-    <CloudscapeCodeEditor
-      ref={autoFocus ? focusAfterModalOpens : undefined}
-      ace={ace}
-      language={language}
-      value={value}
-      onChange={({ detail }) => onChange(detail.value)}
-      preferences={preferences}
-      onPreferencesChange={({ detail }) => setPreferences(detail)}
-      editorContentHeight={contentHeight}
-      onEditorContentResize={({ detail }) => setContentHeight(detail.height)}
-      themes={EDITOR_THEMES}
-    />
+    <div className='console-editor'>
+      <div className='console-editor__body'>
+        <CloudscapeCodeEditor
+          ref={autoFocus ? focusAfterModalOpens : undefined}
+          ace={ace}
+          language={language}
+          value={value}
+          onChange={({ detail }) => onChange(detail.value)}
+          preferences={preferences}
+          onPreferencesChange={({ detail }) => setPreferences(detail)}
+          editorContentHeight={contentHeight}
+          onEditorContentResize={({ detail }) => setContentHeight(detail.height)}
+          themes={EDITOR_THEMES}
+        />
+      </div>
+      <div className='console-editor__copy'>
+        <CopyButton variant='icon' text={value} label={COPY_TEXTS.code} />
+      </div>
+    </div>
   );
 }
