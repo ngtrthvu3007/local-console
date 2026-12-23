@@ -61,7 +61,7 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
           loading={save.isPending}
           onClick={submit}
         >
-          Save schema
+          Save
         </Button>
       }
     >

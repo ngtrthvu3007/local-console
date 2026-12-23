@@ -7,6 +7,7 @@ import { ActionBar, type BarAction, pageState, StackLink } from "@shared/compone
 import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { DETAIL_SEPARATOR, lastArnPart } from "@localconsole/core/shared";
 import { DeleteQueuesModal } from "../components/DeleteQueuesModal.tsx";
+import { QueueLink } from "../components/QueueLink.tsx";
 import { MessagesTab } from "../components/MessagesTab.tsx";
 import { PurgeModal, RedriveModal, SendMessageModal } from "../components/MessageModals.tsx";
 import { SettingsTab } from "../components/SettingsTab.tsx";
@@ -25,15 +26,6 @@ import { SqsHelp } from "../help.tsx";
 
 const MODALS = { send: "send", purge: "purge", delete: "delete", redrive: "redrive" } as const;
 type ModalId = (typeof MODALS)[keyof typeof MODALS];
-
-const queueSummary = (queue: Queue) =>
-  [
-    queueTypeLabel(queue),
-    messageCountsText(queue),
-    queue.redrivePolicy && `DLQ: ${lastArnPart(queue.redrivePolicy.deadLetterTargetArn)}`,
-  ]
-    .filter(Boolean)
-    .join(DETAIL_SEPARATOR);
 
 function QueueView({
   queue,
@@ -82,7 +74,15 @@ function QueueView({
       variant='h1'
       description={
         <>
-          {queueSummary(queue)}
+          {queueTypeLabel(queue)}
+          {DETAIL_SEPARATOR}
+          {messageCountsText(queue)}
+          {queue.redrivePolicy && (
+            <>
+              {DETAIL_SEPARATOR}DLQ:{" "}
+              <QueueLink name={lastArnPart(queue.redrivePolicy.deadLetterTargetArn)} />
+            </>
+          )}
           <StackLink separated type='AWS::SQS::Queue' physicalId={queue.url} />
         </>
       }

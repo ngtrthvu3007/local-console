@@ -175,7 +175,7 @@ function ProviderFormView({
     <FormPage
       title={editing ? "Edit identity provider" : "Create identity provider"}
       cancelHref={backHref}
-      actionText={editing ? "Save identity provider" : "Create identity provider"}
+      actionText={editing ? "Save" : "Create identity provider"}
       loading={create.isPending || update.isPending}
       onSubmit={submit}
     >

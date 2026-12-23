@@ -4,7 +4,7 @@ import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { copyable, CopyButton } from "@shared/components";
+import { copyable, CopyButton, DetailPairs } from "@shared/components";
 import { ConnectCard } from "@shared/components/code";
 import { useFollow, useLoadedConfig } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
@@ -74,7 +74,6 @@ export function ConnectivityTab({ database }: { database: DBInstance }) {
             ]}
           />
           <KeyValuePairs
-            columns={2}
             items={[
               { label: "URL from your machine", value: urlFor("URL from your machine", machine) },
               {
@@ -109,17 +108,19 @@ function MasterCredentials({ secretArn }: { secretArn?: string }) {
 export function ConfigurationTab({ database }: { database: DBInstance }) {
   return (
     <Container header={<Header variant='h2'>Configuration</Header>}>
-      <KeyValuePairs
+      <DetailPairs
         columns={3}
+        wideItems={[
+          {
+            label: "Master credentials",
+            value: <MasterCredentials secretArn={database.MasterUserSecret?.SecretArn} />,
+          },
+        ]}
         items={[
           { label: "Engine", value: engineText(database) || NOT_AVAILABLE },
           { label: "Instance class", value: database.DBInstanceClass ?? NOT_AVAILABLE },
           { label: "Initial database", value: database.DBName || NOT_AVAILABLE },
           { label: "Master username", value: copyable(database.MasterUsername) },
-          {
-            label: "Master credentials",
-            value: <MasterCredentials secretArn={database.MasterUserSecret?.SecretArn} />,
-          },
           {
             label: "Storage encryption",
             value: !database.StorageEncrypted ? (
