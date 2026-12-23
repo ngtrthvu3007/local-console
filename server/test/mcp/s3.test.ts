@@ -251,7 +251,9 @@ describe("S3 tools", () => {
         destinationFolder: "a",
       }),
     ).toContain("Pick a different destination.");
-    expect(await refusal({ keys: ["a/b.txt"] })).toContain("Choose a bucket.");
+    expect(await refusal({ keys: ["a/b.txt"] })).toContain(
+      "destinationBucket: Send a valid value for destinationBucket.",
+    );
     expect(await refusal({ keys: ["a/b.txt"], prefix: "c/", destinationBucket: "x" })).toBe(
       "Key a/b.txt isn't under prefix c/.",
     );

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { fail } from "../../src/mcp/result.ts";
 import {
   awsPageShape,
   epochMsToIso,
@@ -130,7 +131,7 @@ describe("parseForm", () => {
     expect(() => parseForm(form, values, { targetArn: "target", overrides: "runs" })).toThrow(
       expect.objectContaining({
         issues: [
-          expect.objectContaining({ path: ["target"], message: "Send target." }),
+          expect.objectContaining({ path: ["target"] }),
           expect.objectContaining({ path: ["runs", 0, "command"] }),
         ],
       }),
@@ -140,22 +141,25 @@ describe("parseForm", () => {
 
 describe("parseForm choices", () => {
   const method = z.object({ functionArn: z.string().min(1, "Choose a function.") });
+  const agentError = (run: () => unknown) => {
+    try {
+      run();
+    } catch (error) {
+      return fail(error).content[0];
+    }
+  };
 
   it("tells the caller to send the input instead of choosing", () => {
-    expect(() => parseForm(method, { functionArn: "" }, { functionArn: "function" })).toThrow(
-      expect.objectContaining({
-        issues: [expect.objectContaining({ path: ["function"], message: "Send function." })],
-      }),
-    );
+    expect(
+      agentError(() => parseForm(method, { functionArn: "" }, { functionArn: "function" })),
+    ).toMatchObject({ text: "function: Send a valid value for function." });
   });
 
   it("tells to send the field itself when the tool doesn't rename it", () => {
     const same = z.object({ function: z.string().min(1, "Choose a function.") });
-    expect(() => parseForm(same, { function: "" })).toThrow(
-      expect.objectContaining({
-        issues: [expect.objectContaining({ path: ["function"], message: "Send function." })],
-      }),
-    );
+    expect(agentError(() => parseForm(same, { function: "" }))).toMatchObject({
+      text: "function: Send a valid value for function.",
+    });
   });
 
   it("keeps a message that is not a choice", () => {

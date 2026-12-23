@@ -361,8 +361,12 @@ describe("ecs read tools", () => {
 });
 
 describe("ecs write tools", () => {
-  it("creates a cluster with the form name rule", async () => {
-    expect(await data("ecs_create_cluster", { cluster: "app" })).toEqual({ cluster: "app" });
+  it("creates a cluster with the form name rule, and says when it already exists", async () => {
+    expect(await data("ecs_create_cluster", { cluster: "new" })).toEqual({ cluster: "new" });
+    expect(await data("ecs_create_cluster", { cluster: "app" })).toEqual({
+      cluster: "app",
+      existed: true,
+    });
     expect(messagesOf("ecs_create_cluster", { cluster: "bad name!" })?.[0]).toContain("Use 1–255");
   });
 

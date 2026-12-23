@@ -124,17 +124,27 @@ type InputNames = Record<string, string>;
 
 const FORM_CHOICE_PREFIX = "Choose ";
 
-// A form says "Choose a function."; a caller has nothing to choose from, so the issue names the input to send
+type IssuePath = readonly (PropertyKey | { readonly key: PropertyKey })[] | undefined;
+
+export const fieldOf = (path: IssuePath) =>
+  path?.length
+    ? path.map((part) => String(typeof part === "object" ? part.key : part)).join(".")
+    : undefined;
+
+// A form says "Choose a function." both when the field is empty and when the value is refused; a caller
+// has nothing to choose from, so the issue names the input to send
+export const agentIssueMessage = (input: string | undefined, message: string) =>
+  input !== undefined && message.startsWith(FORM_CHOICE_PREFIX)
+    ? `Send a valid value for ${input}.`
+    : message;
+
 const renamedIssues = (issues: readonly z.core.$ZodIssue[], inputNames: InputNames) =>
   issues.map(({ path: [field, ...rest], message }) => {
     const input = field === undefined ? undefined : (inputNames[String(field)] ?? field);
     return {
       code: "custom" as const,
       path: input === undefined ? [] : [input, ...rest],
-      message:
-        input !== undefined && message.startsWith(FORM_CHOICE_PREFIX)
-          ? `Send ${String(input)}.`
-          : message,
+      message,
       input: undefined,
     };
   });

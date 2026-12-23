@@ -86,7 +86,6 @@ import {
   HAS_CHILDREN_REASON,
 } from "@localconsole/core/apigateway";
 import { ALREADY_TRIGGERED } from "@localconsole/core/lambda";
-import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
 import { lockKeyOf } from "@localconsole/core/terraform";
 import {
   FIFO_QUEUE_NEEDS_FIFO_TOPIC,
@@ -614,6 +613,22 @@ describe("S3 lifecycle", () => {
     });
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toMatch(/Overlaps/);
+  });
+
+  it("asks for an input instead of saying Choose, as a form would", async () => {
+    const noEvents = await call("s3_create_notification", {
+      bucket,
+      destination: "sqs",
+      target: queueArn,
+      events: [],
+    });
+    expect(noEvents.content[0].text).toContain("events: Send a valid value for events.");
+    const noBucket = await call(
+      "cloudfront_create_distribution",
+      { bucket: "" },
+      "?services=cloudfront",
+    );
+    expect(noBucket.content[0].text).toContain("bucket: Send a valid value for bucket.");
   });
 
   it("deletes a notification by its generated id and refuses an unknown id", async () => {
@@ -2540,7 +2555,7 @@ export const handler = async (event) => {
   it("creates a group with retention, changes it, and refuses a retention AWS refuses", async () => {
     const refused = await failing("logs_create_log_group", { group, retention: 2 });
     expect(refused.isError).toBe(true);
-    expect(refused.content[0].text).toContain("Choose a retention period.");
+    expect(refused.content[0].text).toContain("retention: Send a valid value for retention.");
 
     expect(await logs("logs_create_log_group", { group, retention: 7 })).toMatchObject({
       group,
@@ -3281,7 +3296,9 @@ describe("Secrets Manager", () => {
   it("refuses to rotate without a rotation function", async () => {
     const result = await failing("secretsmanager_rotate_secret", { secret });
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain(ROTATION_FUNCTION_REQUIRED);
+    expect(result.content[0].text).toContain(
+      "set one with secretsmanager_update_secret rotation.function",
+    );
   });
 
   it("turns rotation on by function name, rotates, then turns it off", async () => {
@@ -4196,7 +4213,7 @@ describe("API Gateway", () => {
       httpMethod: "GET",
     });
     expect(refused.isError).toBe(true);
-    expect(refused.content[0].text).toContain("Send function.");
+    expect(refused.content[0].text).toContain("function: Send a valid value for function.");
   });
 
   it("quick-creates an HTTP API that answers on its invoke URL", async () => {

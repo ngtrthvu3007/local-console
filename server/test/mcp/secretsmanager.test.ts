@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ROTATION_STARTED_MESSAGE } from "@localconsole/core/secretsmanager";
+import {
+  ROTATION_FUNCTION_REQUIRED,
+  ROTATION_STARTED_MESSAGE,
+} from "@localconsole/core/secretsmanager";
 import { APP_DATA_WARNING, DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { SECRETSMANAGER_TOOLS } from "../../src/mcp/tools/secretsmanager.ts";
-import { toolKit } from "./toolKit.ts";
+import { failsWith, toolKit } from "./toolKit.ts";
 
 const { tool, namesWith, messagesOf, run: kitRun } = toolKit(SECRETSMANAGER_TOOLS);
 
@@ -354,6 +357,21 @@ describe("secretsmanager_rotate_secret and secretsmanager_delete_secret", () => 
       message: ROTATION_STARTED_MESSAGE,
       consoleUrl: URL,
     });
+  });
+
+  it("says which tool sets the rotation function when there is none", async () => {
+    await failsWith(
+      run(
+        "secretsmanager_rotate_secret",
+        { secret: NAME },
+        {
+          rotateNow: async () => {
+            throw new Error(ROTATION_FUNCTION_REQUIRED);
+          },
+        },
+      ),
+      "This secret has no rotation function: set one with secretsmanager_update_secret rotation.function.",
+    );
   });
 
   it("deletes each secret and reports the ones that failed", async () => {
