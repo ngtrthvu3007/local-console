@@ -35,29 +35,25 @@ export function TabCodeBlock({
   copyLabel = COPY_ENVIRONMENT_LABEL,
   highlight = commandHighlight,
   command,
+  onCopy,
 }: {
   code: string;
   note: string;
   copyLabel?: string;
   highlight?: CodeViewProps["highlight"];
   command?: string;
+  onCopy?: () => void;
 }) {
   return (
     <Box padding={{ top: "s" }}>
       <SpaceBetween size='s'>
-        <CodeSnippet
-          code={code}
-          highlight={highlight}
-          copyLabel={copyLabel}
-          onCopy={markCopied}
-          wrap
-        />
+        <CodeSnippet code={code} highlight={highlight} copyLabel={copyLabel} onCopy={onCopy} wrap />
         {command && (
           <CodeSnippet
             code={command}
             highlight={commandHighlight}
             copyLabel={COPY_COMMAND_LABEL}
-            onCopy={markCopied}
+            onCopy={onCopy}
             wrap
           />
         )}
@@ -81,6 +77,7 @@ export function ConnectYourApp() {
         <TabCodeBlock
           code={environmentFor(config.flociPublicUrl, config.region)}
           note='For apps started with npm, go run, IDE debuggers…'
+          onCopy={markCopied}
         />
       ),
     },
@@ -91,6 +88,7 @@ export function ConnectYourApp() {
         <TabCodeBlock
           code={environmentFor(config.flociInternalUrl, config.region)}
           note='The service must be on the same Compose network as Floci.'
+          onCopy={markCopied}
         />
       ),
     },
@@ -104,6 +102,7 @@ export function ConnectYourApp() {
           command={terraformRun(config.flociPublicUrl, TERRAFORM_APPLY)}
           copyLabel={COPY_TERRAFORM_LABEL}
           note='OpenTofu reads the same settings; run tofu apply instead.'
+          onCopy={markCopied}
         />
       ),
     },

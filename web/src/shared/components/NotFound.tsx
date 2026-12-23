@@ -15,8 +15,8 @@ interface Props {
 
 export function NotFound({ title, description, backHref, backText }: Props) {
   const follow = useFollow();
-  const { pathname } = useLocation();
-  useEffect(() => forgetMissingPage(pathname), [pathname]);
+  const { pathname, search } = useLocation();
+  useEffect(() => forgetMissingPage(pathname, search), [pathname, search]);
   return (
     <Container>
       <EmptyState
