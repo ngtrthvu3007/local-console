@@ -208,6 +208,31 @@ test("reset asks to type 'reset', then calls Floci's reset", async ({ page }) =>
   await expect(confirm).toBeDisabled();
 });
 
+test("the reset dialog warns about RDS and cache containers only before Floci 2.7.0", async ({
+  page,
+}) => {
+  const databaseNote = page.getByText(/^Floci keeps database containers running after a reset/);
+  const openDialog = async () => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Reset data" }).click();
+    await expect(page.getByRole("dialog", { name: "Reset all Floci data?" })).toBeVisible();
+  };
+
+  await page.route("**/aws/_floci/info", (route) =>
+    route.fulfill({ json: { version: "2.6.0", edition: "community" } }),
+  );
+  await openDialog();
+  await expect(databaseNote).toBeVisible();
+  await expect(page.getByText(/^Floci keeps cache containers running after a reset/)).toBeVisible();
+
+  await page.unroute("**/aws/_floci/info");
+  await openDialog();
+  await expect(
+    page.getByText(/DocumentDB clusters and Amazon MQ brokers keep running/),
+  ).toBeVisible();
+  await expect(databaseNote).toHaveCount(0);
+});
+
 test("home shows how to connect an AI agent to the MCP server of this console", async ({
   page,
 }) => {

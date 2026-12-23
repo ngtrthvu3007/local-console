@@ -19,7 +19,13 @@ import {
   unsupportedKeyTitle,
   type Cluster,
 } from "@localconsole/core/elasticache";
-import { errorMessage, runEach, withQuery, withTab } from "@localconsole/core/shared";
+import {
+  errorMessage,
+  runEach,
+  staticFlociNoteText,
+  withQuery,
+  withTab,
+} from "@localconsole/core/shared";
 import { HttpError } from "../../middleware/error.ts";
 import {
   createKey,
@@ -262,7 +268,7 @@ const readKeyTool = defineTool({
 
 const createCluster = defineTool({
   name: "elasticache_create_cluster",
-  description: `Creates a cluster. ${CREATE_CLUSTER_NOTE} It starts creating: read it with elasticache_read_cluster method get until serverInfo shows, which also gives its connection string. The first cluster downloads the Valkey image, so it takes longer. ${RESET_PORT_NOTE}`,
+  description: `Creates a cluster. ${CREATE_CLUSTER_NOTE} It starts creating: read it with elasticache_read_cluster method get until serverInfo shows, which also gives its connection string. The first cluster downloads the Valkey image, so it takes longer. ${staticFlociNoteText(RESET_PORT_NOTE)}`,
   inputSchema: renamedFormInput(
     createClusterSchema,
     { engine: DEFAULT_ENGINE },

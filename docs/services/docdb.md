@@ -56,5 +56,6 @@ See the [MCP guide](../guide/mcp).
 - A cluster created on Floci before 2.6.0 doesn't start again on 2.6.0, even though it still shows **Available**. Delete it and create it again. Clusters created on 2.6.0 keep running, with their data, when Floci restarts.
 - On Floci, an instance is only a record. The cluster works without any instances.
 - Deleting a cluster leaves its Docker volume (`floci-aws-docdb-…`) behind. Remove it with `docker volume rm`.
+- After **Reset data**, the cluster containers keep running, so run `docker compose restart floci`.
 - The first cluster takes about 30 seconds while Floci downloads MongoDB.
 - Stop, start and reboot aren't supported, and a cluster in a CloudFormation stack is a stub. The console has no snapshot actions.

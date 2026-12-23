@@ -1,10 +1,13 @@
 import HelpPanel from "@cloudscape-design/components/help-panel";
 import Link from "@cloudscape-design/components/link";
 import { HelpAgentSection } from "@shared/components";
-import { RDS_SERVICE_ID } from "@localconsole/core/rds";
+import { useFlociStatus } from "@shared/hooks";
+import { RDS_SERVICE_ID, RESET_DATABASE_NOTE } from "@localconsole/core/rds";
+import { isFlociNoteShown } from "@localconsole/core/shared";
 import { SERVICE_DOCS_URL } from "@shared/constants.ts";
 
 export function RdsHelp() {
+  const { version } = useFlociStatus();
   return (
     <HelpPanel
       header={<h2>Amazon RDS</h2>}
@@ -36,9 +39,12 @@ export function RdsHelp() {
       <ul>
         <li>The endpoint only works from Lambda and containers in the compose.</li>
         <li>A stopped database stays stopped.</li>
-        <li>
-          After <b>Reset data</b>, run <code>docker compose restart floci</code>.
-        </li>
+        {isFlociNoteShown(RESET_DATABASE_NOTE, version) && (
+          <li>
+            <b>Reset data</b>: {RESET_DATABASE_NOTE.text} Run{" "}
+            <code>docker compose restart floci</code>.
+          </li>
+        )}
       </ul>
     </HelpPanel>
   );

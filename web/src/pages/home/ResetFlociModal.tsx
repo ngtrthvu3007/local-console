@@ -4,8 +4,10 @@ import Box from "@cloudscape-design/components/box";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { CodeSnippet, commandHighlight } from "@shared/components/code";
 import { ConfirmModal } from "@shared/components/modal";
-import { notifyOutcome, useFlociService } from "@shared/hooks";
+import { notifyOutcome, useFlociService, useFlociStatus } from "@shared/hooks";
 import { RESET_PORT_NOTE } from "@localconsole/core/elasticache";
+import { RESET_DATABASE_NOTE } from "@localconsole/core/rds";
+import { isFlociNoteShown } from "@localconsole/core/shared";
 import { COPY_COMMAND_LABEL, FLOCI_RESTART_COMMAND } from "@shared/constants.ts";
 import { clearRecentPages } from "@shared/recentPages.ts";
 
@@ -33,6 +35,7 @@ export function ResetFlociModal({
   onDismiss: () => void;
 }) {
   const reset = useResetFloci();
+  const { version } = useFlociStatus();
 
   const confirm = () =>
     reset.mutate(
@@ -62,8 +65,8 @@ export function ResetFlociModal({
         <Alert type='info'>
           <SpaceBetween size='xs'>
             <Box>
-              Containers of deleted databases, caches and brokers keep running, and creating a
-              database fails, until you restart Floci:
+              Containers of deleted DocumentDB clusters and Amazon MQ brokers keep running until you
+              restart Floci:
             </Box>
             <CodeSnippet
               code={FLOCI_RESTART_COMMAND}
@@ -71,7 +74,11 @@ export function ResetFlociModal({
               copyLabel={COPY_COMMAND_LABEL}
               wrap
             />
-            <Box>{RESET_PORT_NOTE}</Box>
+            {[RESET_DATABASE_NOTE, RESET_PORT_NOTE]
+              .filter((note) => isFlociNoteShown(note, version))
+              .map((note) => (
+                <Box key={note.text}>{note.text}</Box>
+              ))}
           </SpaceBetween>
         </Alert>
       </SpaceBetween>

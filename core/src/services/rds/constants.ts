@@ -1,3 +1,5 @@
+import type { FlociNote } from "#shared/floci/version.ts";
+
 // PostgreSQL / MySQL RDS instances only; Aurora is out of scope
 export const ENGINE_LABELS = { postgres: "PostgreSQL", mysql: "MySQL" } as const;
 export type Engine = keyof typeof ENGINE_LABELS;
@@ -48,3 +50,8 @@ export const RDS_LOG_GROUP_PREFIX = "/aws/rds/instance/";
 export const errorLogGroup = (id: string) => `${RDS_LOG_GROUP_PREFIX}${id}/error`;
 
 export const RDS_KEY_SERVICE = "rds";
+
+export const RESET_DATABASE_NOTE: FlociNote = {
+  text: "Floci keeps database containers running after a reset: a new database fails until you restart Floci.",
+  fixedIn: "2.7.0",
+};
