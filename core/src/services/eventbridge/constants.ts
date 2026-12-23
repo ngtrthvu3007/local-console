@@ -24,13 +24,13 @@ export const SCHEDULE_PLACEHOLDER = "rate(5 minutes)";
 
 export const RULE_STATES = { enabled: "ENABLED", disabled: "DISABLED" } as const;
 
-export const INPUT_MODES = { matched: "Matched event", transformer: "Input transformer" } as const;
-export const TARGET_INPUT_LABELS = {
-  matched: INPUT_MODES.matched,
-  transformer: "Transformer",
+export const INPUT_MODES = {
+  matched: "Matched event",
+  transformer: "Input transformer",
   constant: "Constant",
   path: "Input path",
 } as const;
+export const TARGET_INPUT_LABELS = { ...INPUT_MODES, transformer: "Transformer" } as const;
 export const RETRY_ATTEMPTS = { min: 0, max: 185 };
 export const NO_DEAD_LETTER_QUEUE = "";
 export const FIFO_DEAD_LETTER_MESSAGE = "A dead-letter queue must be a standard queue, not FIFO.";

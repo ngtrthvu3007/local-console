@@ -4,7 +4,11 @@ import { API_VERSIONS, apigatewayRoutes } from "#services/apigateway/paths.ts";
 import { API_TABS, appsyncRoutes } from "#services/appsync/paths.ts";
 import { NESTED_STACK_TYPE } from "#services/cloudformation/constants.ts";
 import { cloudformationRoutes } from "#services/cloudformation/paths.ts";
-import { resourceHref, stackNameOfArn } from "#services/cloudformation/resourceLinks.ts";
+import {
+  resourceHref,
+  rulePhysicalId,
+  stackNameOfArn,
+} from "#services/cloudformation/resourceLinks.ts";
 import { cloudfrontRoutes } from "#services/cloudfront/paths.ts";
 import { cognitoRoutes } from "#services/cognito/paths.ts";
 import { docdbRoutes } from "#services/docdb/paths.ts";
@@ -130,5 +134,13 @@ describe("resourceHref", () => {
     ["AWS::IAM::Role", "role"],
   ])("leaves %s %j without a link", (type, physicalId) => {
     expect(resourceHref(type, physicalId)).toBeUndefined();
+  });
+
+  it("gives a rule the physical ID CloudFormation gives it, on any bus", () => {
+    expect(rulePhysicalId(DEFAULT_BUS_NAME, "orders")).toBe("orders");
+    expect(rulePhysicalId("shop", "orders")).toBe("shop|orders");
+    expect(resourceHref("AWS::Events::Rule", rulePhysicalId("shop", "orders"))).toBe(
+      eventbridgeRoutes.rule("shop", "orders"),
+    );
   });
 });

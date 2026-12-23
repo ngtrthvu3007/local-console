@@ -13,6 +13,7 @@ import {
 } from "@shared/hooks";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
+import { rulePhysicalId } from "@localconsole/core/cloudformation";
 import { BusLink } from "../components/BusLink.tsx";
 import { DeleteRulesModal } from "../components/DeleteRulesModal.tsx";
 import { EventBridgeHelp } from "../help.tsx";
@@ -81,7 +82,11 @@ function RuleView({ rule }: { rule: Rule }) {
           {RULE_TYPES[ruleType(rule)]}
           {DETAIL_SEPARATOR}
           bus <BusLink name={rule.bus} />
-          <StackLink separated type='AWS::Events::Rule' physicalId={rule.name} />
+          <StackLink
+            separated
+            type='AWS::Events::Rule'
+            physicalId={rulePhysicalId(rule.bus, rule.name)}
+          />
         </>
       }
       actions={

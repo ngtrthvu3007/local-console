@@ -166,6 +166,43 @@ describe("input transformer and dead-letter queue", () => {
     expect(errorsOf({ ...transformer, deadLetterArn: QUEUE })).toEqual(["deadLetterArn"]);
     expect(errorsOf({ ...transformer, retryAttempts: "186" })).toEqual(["retryAttempts"]);
   });
+
+  it.each([
+    [
+      "constant",
+      { Input: '{"job":"nightly"}' },
+      { constantInput: '{"job":"nightly"}' },
+      { input: '{"job":"nightly"}', inputPath: undefined },
+    ],
+    [
+      "path",
+      { InputPath: "$.detail" },
+      { inputPath: "$.detail" },
+      { input: undefined, inputPath: "$.detail" },
+    ],
+  ])("opens a %s input as it is, and sends it back alone", (mode, target, fields, sent) => {
+    const form = targetFormOf({ Id: "t", Arn: PLAIN_QUEUE, ...target }, "sqs");
+    expect(form).toMatchObject({ inputMode: mode, ...fields });
+
+    const input = toAddTargetInput(addTargetSchema(new Set()).parse(form), options);
+    expect(input).toMatchObject({ inputTransformer: undefined, ...sent });
+  });
+
+  it("sends no input when the matched event is chosen over a constant", () => {
+    const form = targetFormOf({ Id: "t", Arn: PLAIN_QUEUE, Input: "{}" }, "sqs");
+    const values = addTargetSchema(new Set()).parse({ ...form, inputMode: "matched" });
+    expect(toAddTargetInput(values, options)).toMatchObject({ input: undefined });
+  });
+
+  it("blocks a constant that isn't JSON and a path that isn't a JSONPath", () => {
+    const constant = { ...transformer, inputMode: "constant" };
+    expect(errorsOf({ ...constant, constantInput: '{"a":' })).toEqual(["constantInput"]);
+    expect(errorsOf({ ...constant, constantInput: " " })).toEqual(["constantInput"]);
+    expect(errorsOf({ ...constant, constantInput: '"text"' })).toBeUndefined();
+    const path = { ...transformer, inputMode: "path" };
+    expect(errorsOf({ ...path, inputPath: "detail" })).toEqual(["inputPath"]);
+    expect(errorsOf({ ...path, inputPath: "$.detail" })).toBeUndefined();
+  });
 });
 
 describe("SEND_EVENT_DEFAULTS", () => {

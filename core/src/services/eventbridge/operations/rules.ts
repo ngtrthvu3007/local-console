@@ -49,6 +49,8 @@ export interface AddTargetInput {
   messageGroupId?: string;
   ecs?: EcsTarget;
   inputTransformer?: InputTransformer;
+  input?: string;
+  inputPath?: string;
   deadLetterArn?: string;
   retryAttempts?: number;
 }
@@ -154,18 +156,23 @@ export const testPattern = async (
     .Result === true;
 
 // A target takes one kind of input, so a transformer replaces a constant input or input path
-const inputOf = (transformer?: InputTransformer) =>
-  transformer
-    ? { InputTransformer: transformer, Input: undefined, InputPath: undefined }
-    : { InputTransformer: undefined };
-
-// PutTargets replaces the whole target: `existing` keeps what the form lacks (constant input,
-// retry age, other parameters)
+// PutTargets replaces the whole target: `existing` keeps what the form lacks (retry age, other
+// parameters)
 export async function addTarget(
   events: EventBridgeClient,
   bus: string,
   rule: string,
-  { arn, id, messageGroupId, ecs, inputTransformer, deadLetterArn, retryAttempts }: AddTargetInput,
+  {
+    arn,
+    id,
+    messageGroupId,
+    ecs,
+    inputTransformer,
+    input,
+    inputPath,
+    deadLetterArn,
+    retryAttempts,
+  }: AddTargetInput,
   existing?: Target,
 ) {
   if (targetKindOfArn(arn) === "eventbus" && busNameOfArn(arn) === bus)
@@ -178,7 +185,9 @@ export async function addTarget(
       Targets: [
         {
           ...existing,
-          ...inputOf(inputTransformer),
+          InputTransformer: inputTransformer,
+          Input: input,
+          InputPath: inputPath,
           Id: id,
           Arn: arn,
           SqsParameters: messageGroupId ? { MessageGroupId: messageGroupId } : undefined,

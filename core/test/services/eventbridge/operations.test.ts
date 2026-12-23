@@ -67,7 +67,7 @@ describe("addTarget", () => {
     expect(sent.map(({ name }) => name)).toEqual(["PutTargetsCommand"]);
   });
 
-  it("keeps on edit what the form doesn't hold, and drops the input a transformer replaces", async () => {
+  it("keeps on edit what the form doesn't hold, and sends only the input it is given", async () => {
     const { events, sent } = fakeEvents();
     const existing = {
       Id: "t",
@@ -81,7 +81,7 @@ describe("addTarget", () => {
       events,
       "default",
       "r",
-      { arn: ORDERS_ARN, id: "t", retryAttempts: 5 },
+      { arn: ORDERS_ARN, id: "t", input: '{"fixed":true}', retryAttempts: 5 },
       existing,
     );
     expect(sent[0].input.Targets).toEqual([
@@ -93,6 +93,9 @@ describe("addTarget", () => {
       },
     ]);
 
+    await addTarget(events, "default", "r", { arn: ORDERS_ARN, id: "t" }, existing);
+    expect(sent[1].input.Targets).toEqual([expect.objectContaining({ Input: undefined })]);
+
     const inputTransformer = { InputTemplate: '"<id>"', InputPathsMap: { id: "$.id" } };
     await addTarget(
       events,
@@ -101,7 +104,7 @@ describe("addTarget", () => {
       { arn: ORDERS_ARN, id: "t", inputTransformer },
       existing,
     );
-    expect(sent[1].input.Targets).toEqual([
+    expect(sent[2].input.Targets).toEqual([
       expect.objectContaining({ InputTransformer: inputTransformer, Input: undefined }),
     ]);
   });

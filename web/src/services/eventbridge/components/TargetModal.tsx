@@ -31,6 +31,8 @@ const INPUT_MODE_ITEMS = [
     label: INPUT_MODES.transformer,
     description: "Pick values from the event and put them in a template.",
   },
+  { value: "constant", label: INPUT_MODES.constant, description: "The same JSON every time." },
+  { value: "path", label: INPUT_MODES.path, description: "One part of the event, by JSONPath." },
 ];
 
 export interface EditedTarget {
@@ -134,6 +136,23 @@ export function TargetModal({ bus, rule, edited, onDismiss }: Props) {
             height={SHORT_EDITOR_HEIGHT_PX}
           />
         </>
+      )}
+      {inputMode === "constant" && (
+        <FormValueEditor
+          control={form.control}
+          name='constantInput'
+          label='JSON'
+          language='json'
+          height={SHORT_EDITOR_HEIGHT_PX}
+        />
+      )}
+      {inputMode === "path" && (
+        <FormInput
+          control={form.control}
+          name='inputPath'
+          label='JSONPath'
+          placeholder='$.detail'
+        />
       )}
       <FormSelect
         control={form.control}
