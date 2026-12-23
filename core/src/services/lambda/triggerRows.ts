@@ -22,7 +22,7 @@ import { secretsRoutes } from "#services/secretsmanager/paths.ts";
 import { stepfunctionsRoutes } from "#services/stepfunctions/paths.ts";
 import { summarizeFilterPolicy } from "#services/sns/filterPolicy.ts";
 import type { Subscription } from "#services/sns/topics.ts";
-import type { TriggerRowSource } from "./constants.ts";
+import { VIEW_ONLY_SOURCES, type TriggerRowSource } from "./constants.ts";
 import { mappingSourceOf } from "./helpers.ts";
 import { mappingDetails } from "./mappingOptions.ts";
 
@@ -48,6 +48,10 @@ export interface TriggerRow {
   href?: string;
   warning?: string;
 }
+
+/** A route-less API Gateway row can be deleted: its permission is all that is left. */
+export const isViewOnly = (row: TriggerRow) =>
+  VIEW_ONLY_SOURCES.includes(row.source) && !row.statementIds?.length;
 
 // Includes ARNs with a version / alias (my-function:prod)
 export const targetsFunction = (rule: NotificationRule, functionArn: string) =>

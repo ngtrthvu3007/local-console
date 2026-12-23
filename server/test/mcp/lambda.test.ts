@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { DEFAULT_BATCH_SIZES } from "@localconsole/core/lambda";
 import { MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
-import { LAMBDA_TOOLS, TRIGGER_NOT_FOUND } from "../../src/mcp/tools/lambda.ts";
+import {
+  LAMBDA_TOOLS,
+  NOT_DELETABLE_MESSAGE,
+  TRIGGER_NOT_FOUND,
+} from "../../src/mcp/tools/lambda.ts";
 import { toolKit } from "./toolKit.ts";
 
 const { tool, namesWith, messagesOf, run: kitRun } = toolKit(LAMBDA_TOOLS);
@@ -159,9 +163,8 @@ describe("trigger ids", () => {
   });
 });
 
-describe("lambda_delete_trigger with a subscription id", () => {
-  it("passes the row and the function name to deleteTrigger", async () => {
-    const row = { id: "sns:arn:sub", source: "sns" };
+describe("lambda_delete_trigger with a row id", () => {
+  const deleteRow = async (row: { id: string; source: string; statementIds?: string[] }) => {
     const deleted: unknown[] = [];
     const result = await kitRun(
       "lambda_delete_trigger",
@@ -179,8 +182,26 @@ describe("lambda_delete_trigger with a subscription id", () => {
         },
       },
     );
+    return { result, deleted };
+  };
+
+  it.each([
+    { id: "sns:arn:sub", source: "sns" },
+    { id: "apigateway:k9:GET:/gone", source: "apigateway", statementIds: ["s1"] },
+  ])("passes the $source row and the function name to deleteTrigger", async (row) => {
+    const { result, deleted } = await deleteRow(row);
     expect(result.isError).toBeFalsy();
     expect(deleted).toEqual([[row, "f"]]);
+  });
+
+  it.each([
+    { id: "apigateway:k9:GET:/x", source: "apigateway" },
+    { id: "eventbridge:default/rule", source: "eventbridge" },
+  ])("refuses the $source row that is still in use", async (row) => {
+    const { result, deleted } = await deleteRow(row);
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(NOT_DELETABLE_MESSAGE);
+    expect(deleted).toEqual([]);
   });
 });
 

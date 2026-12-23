@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
-import { EVENT_SOURCE_STATES, FUNCTION_TABS } from "@localconsole/core/lambda";
+import { FUNCTION_TABS } from "@localconsole/core/lambda";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { emptyOrError } from "@shared/components/TableStates.tsx";
+import { TRIGGER_STATE_STYLES } from "../constants.ts";
 import { BrokenTriggersAlert } from "./BrokenTriggersAlert.tsx";
 import { FunctionLink } from "./FunctionLink.tsx";
 
@@ -24,11 +25,7 @@ export const TRIGGER_COLUMNS = {
   state: {
     id: "state",
     header: "State",
-    cell: ({ State }) => (
-      <StatusIndicator type={State === EVENT_SOURCE_STATES.enabled ? "success" : "stopped"}>
-        {State}
-      </StatusIndicator>
-    ),
+    cell: ({ State }) => <StatusBadge status={State} styles={TRIGGER_STATE_STYLES} />,
   },
   batchSize: {
     id: "batch-size",

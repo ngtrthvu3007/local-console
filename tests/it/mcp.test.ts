@@ -15,6 +15,7 @@ import {
 import { GetQueueAttributesCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { DeleteEmailIdentityCommand, SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
 import {
+  AddPermissionCommand,
   DeleteEventSourceMappingCommand,
   DeleteFunctionCommand,
   GetPolicyCommand,
@@ -1496,6 +1497,21 @@ describe("Lambda", () => {
     await data("lambda_delete_trigger", { function: name, id: s3Row.id });
     const { rules } = await data("s3_read_bucket", { method: "notifications", bucket });
     expect(rules).toEqual([expect.objectContaining({ id: "to-queue" })]);
+  });
+
+  it("deletes an API Gateway permission whose API is gone", async () => {
+    await new LambdaClient(viaConsole(region)).send(
+      new AddPermissionCommand({
+        FunctionName: name,
+        StatementId: "gone",
+        Action: "lambda:InvokeFunction",
+        Principal: "apigateway.amazonaws.com",
+        SourceArn: `arn:aws:execute-api:${region}:${ACCOUNT_ID}:gone/*/GET/orders`,
+      }),
+    );
+    const row = (await triggers()).find((item) => item.source === "apigateway")!;
+    await data("lambda_delete_trigger", { function: name, id: row.id });
+    expect((await triggers()).filter((item) => item.source === "apigateway")).toEqual([]);
   });
 
   it("refuses a DynamoDB table whose stream is off", async () => {
