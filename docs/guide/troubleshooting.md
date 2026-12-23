@@ -186,7 +186,7 @@ docker compose up -d --force-recreate floci
 
 ### How do I reset all data?
 
-- **Reset data** on Console Home wipes every service in every region, including the SES mailbox and SMS inbox. Then run `docker compose restart floci` to remove leftover Redis, RabbitMQ and database containers. Until you do, a new RDS database ends **Failed** because port `7001` is still taken. A cache you create again can get a new port (6380…), so give your Redis client a timeout.
+- **Reset data** on Console Home wipes every service in every region, including the SES mailbox and SMS inbox. Then run `docker compose restart floci` to remove leftover DocumentDB and RabbitMQ containers. On Floci before 2.7.0, Redis and RDS containers are left too: until you restart, a new RDS database ends **Failed** because port `7001` is still taken, and a cache you create again can get a new port (6380…), so give your Redis client a timeout.
 - To remove everything, Floci's stored data included, run `docker compose down -v`.
 
 ## MCP

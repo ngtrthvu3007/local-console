@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   CREATE_CLUSTER_NOTE,
   DELETE_CLUSTERS_WARNING,
-  RESET_PORT_NOTE,
   type Cluster,
 } from "@localconsole/core/elasticache";
 import { DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
@@ -397,7 +396,9 @@ describe("ElastiCache tools", () => {
     expect(sent).toEqual([["createCluster", { name: "cache", engine: "valkey" }]]);
     expect(result.structuredContent).toMatchObject({ cluster: "cache", status: "creating" });
     expect(tool("elasticache_create_cluster").description).toContain(CREATE_CLUSTER_NOTE);
-    expect(tool("elasticache_create_cluster").description).toContain(RESET_PORT_NOTE);
+    expect(tool("elasticache_create_cluster").description).toContain(
+      "Floci before 2.7.0 keeps cache containers running after a reset",
+    );
   });
 
   it("deletes the clusters it finds and names the missing ones", async () => {

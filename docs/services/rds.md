@@ -70,6 +70,6 @@ See the [MCP guide](../guide/mcp).
 - Deleting a database leaves its Docker volume (`floci-aws-rds-…`) behind. Remove it with `docker volume rm`.
 - Floci accepts master passwords AWS rejects, so the create form checks the AWS rules itself.
 - A database created by CloudFormation without `EngineVersion` has no engine version. Floci also ignores `ManageMasterUserPassword` there, so no `rds!` secret is created.
-- After **Reset data**, the database containers keep running. Run `docker compose restart floci`, or a new database ends up **Failed** because port `7001` is still taken.
+- On Floci before 2.7.0, the database containers keep running after **Reset data**. Run `docker compose restart floci`, or a new database ends up **Failed** because port `7001` is still taken.
 - On a PostgreSQL database created on Floci 2.6.0, the master user is a member of `rds_superuser`, not a superuser. So `ALTER SYSTEM` doesn't work (same as AWS), and you can't create extensions that need a superuser, such as `dblink`, `postgis` or `pg_stat_statements`. AWS allows those.
 - Don't set `FLOCI_SERVICES_RDS_ENDPOINT_HOST=localhost` on Floci. If you do, Lambda functions can't reach the database.

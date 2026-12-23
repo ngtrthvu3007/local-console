@@ -1,10 +1,17 @@
 import HelpPanel from "@cloudscape-design/components/help-panel";
 import Link from "@cloudscape-design/components/link";
 import { showGetStartedAgain, useGetStarted } from "@shared/getStarted.ts";
+import { useFlociStatus } from "@shared/hooks";
+import { RESET_DATABASE_NOTE } from "@localconsole/core/rds";
+import { isFlociNoteShown } from "@localconsole/core/shared";
 import { FLOCI_VERSION_ENV, GETTING_STARTED_URL, UPGRADING_FLOCI_URL } from "@shared/constants.ts";
 
 export function HomeHelp() {
   const { hidden } = useGetStarted();
+  const { version } = useFlociStatus();
+  const leftovers = isFlociNoteShown(RESET_DATABASE_NOTE, version)
+    ? "cache, broker and database"
+    : "DocumentDB and Amazon MQ";
   return (
     <HelpPanel
       header={<h2>Console Home</h2>}
@@ -53,8 +60,8 @@ export function HomeHelp() {
         </li>
         <li>
           <b>Reset data</b> wipes every service in every region. Run{" "}
-          <code>docker compose restart floci</code> after it to stop leftover cache, broker and
-          database containers.
+          <code>docker compose restart floci</code> after it to stop leftover {leftovers}{" "}
+          containers.
         </li>
       </ul>
       <h3>Upgrade or stay</h3>
