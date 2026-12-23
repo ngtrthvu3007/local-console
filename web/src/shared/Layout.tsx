@@ -14,8 +14,6 @@ import TopNavigation, {
 import { REGIONS } from "@server/constants.ts";
 import {
   APP_NAME,
-  FLASHBAR_STACK_THRESHOLD,
-  PHONE_FLASHBAR_STACK_THRESHOLD,
   HOME_PATH,
   LOADING_PLACEHOLDER,
   LOGO_PATH,
@@ -238,14 +236,7 @@ export function Layout({ children }: { children?: ReactNode }) {
     />
   );
 
-  const stackThreshold =
-    window.innerWidth <= PHONE_MAX_WIDTH_PX
-      ? PHONE_FLASHBAR_STACK_THRESHOLD
-      : FLASHBAR_STACK_THRESHOLD;
-
-  const notifications = messages.length > 0 && (
-    <Flashbar items={messages} stackItems={messages.length > stackThreshold} />
-  );
+  const notifications = messages.length > 0 && <Flashbar items={messages} stackItems />;
 
   const splitPanel = panel && (
     <SplitPanel header={panel.header} headerDescription={panel.description}>

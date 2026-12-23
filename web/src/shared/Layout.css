@@ -38,6 +38,8 @@
   --brand-color: #ff9900; /* logo tile color (mark.svg) */
   --terminal-background: #0f141a;
   --terminal-text: #f9f9fa;
+  /* Ten regions; the rest scroll, so Reset and the help link stay in view */
+  --region-list-height: 302px;
   --console-scrollbar-thumb: #8c8c94;
   --console-scrollbar-thumb-dark: #6f7480;
   --console-scrollbar-track: transparent;
@@ -92,6 +94,10 @@ body.awsui-dark-mode {
 }
 .console-focus-target:focus {
   outline: none;
+}
+
+.awsui-context-top-navigation [class*="awsui_items-list-container_"] {
+  max-block-size: var(--region-list-height);
 }
 
 .console-region-banner {

@@ -8,13 +8,14 @@ type Message = FlashbarProps.MessageDefinition & { id: string };
 
 const FAILURE_PREVIEW_COUNT = 5;
 
+/** Newest first: a stacked Flashbar shows the first item on top and hides the rest behind it. */
 const store = createStore<Message[]>([]);
 let nextMessageId = 0;
 
 function notify(message: Omit<Message, "id" | "dismissible" | "onDismiss">) {
   const id = String(nextMessageId++);
   const remove = () => store.set(store.get().filter((existing) => existing.id !== id));
-  store.set([...store.get(), { ...message, id, dismissible: true, onDismiss: remove }]);
+  store.set([{ ...message, id, dismissible: true, onDismiss: remove }, ...store.get()]);
   if (message.type === "success") setTimeout(remove, SUCCESS_MESSAGE_LIFETIME_MS);
 }
 
@@ -30,7 +31,7 @@ export function setLiveMessage(id: string, message: Omit<Message, "id"> | null) 
   store.set(
     exists
       ? messages.map((existing) => (existing.id === id ? live : existing))
-      : [...messages, live],
+      : [live, ...messages],
   );
 }
 
