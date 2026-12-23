@@ -1,9 +1,7 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -16,7 +14,6 @@ import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/
 import { pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -42,7 +39,6 @@ export function ClusterList() {
   useHelpPanel(EcsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const clusters = useClusters();
   const [modal, setModal] = useState<"create" | "delete">();
 
@@ -53,12 +49,7 @@ export function ClusterList() {
       filtering: {
         empty: emptyOrError(
           clusters,
-          <EmptyState
-            title='No clusters'
-            otherRegions={clustersElsewhere}
-            description={<>You don't have any clusters in <RegionName region={region} />.</>}
-            action={createButton}
-          />,
+          <EmptyState title='No clusters' otherRegions={clustersElsewhere} action={createButton} />,
         ),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
@@ -122,15 +113,13 @@ export function ClusterList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={clusters.data ? `(${clusters.data.length})` : undefined}
-      description={<>Clusters group the services and tasks Floci runs as Docker containers.<br />Region: <RegionName region={region} />.</>}
+    <ListHeader
+      title='Clusters'
+      count={clusters.data?.length}
+      description='Clusters group the services and tasks Floci runs as Docker containers.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Clusters
-    </Header>
+    />
   );
 
   return (

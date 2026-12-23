@@ -1,10 +1,8 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
 import { useState } from "react";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Grid, { type GridProps } from "@cloudscape-design/components/grid";
-import Header from "@cloudscape-design/components/header";
+import Grid from "@cloudscape-design/components/grid";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
@@ -13,6 +11,7 @@ import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { KMSClient } from "@aws-sdk/client-kms";
 import { countIn } from "@shared/aws.ts";
+import { FILTER_GRID } from "@shared/constants.ts";
 import {
   EmptyState,
   emptyOrError,
@@ -21,7 +20,6 @@ import {
 } from "@shared/components/TableStates.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -42,11 +40,6 @@ import { matchesKey } from "../matchesKey.ts";
 import { kmsBaseCrumbs } from "../routes.ts";
 
 const keyIdOfRow = (row: KeyRow) => row.meta.KeyId ?? "";
-
-const FILTER_GRID: GridProps.ElementDefinition[] = [
-  { colspan: { default: 12, xs: 8 } },
-  { colspan: { default: 12, xs: 4 } },
-];
 
 const STATE_OPTIONS = [
   { value: ANY_KEY_STATE, label: "Any status" },
@@ -82,7 +75,6 @@ function KeyList({ manager }: { manager: KeyManager }) {
   useHelpPanel(KmsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const keys = useKeys(manager);
   const [state, setState] = useState(ANY_KEY_STATE);
 
@@ -163,17 +155,11 @@ function KeyList({ manager }: { manager: KeyManager }) {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={keys.data ? `(${keys.data.length})` : undefined}
-      description={
-        <>
-          {page.description}
-          <br />
-          Region: <RegionName region={region} />.
-        </>
-      }
+    <ListHeader
+      title={page.title}
+      count={keys.data?.length}
+      description={page.description}
+      showRegion
       actions={
         <ActionBar
           compact={compact}
@@ -182,9 +168,7 @@ function KeyList({ manager }: { manager: KeyManager }) {
           onMenuItemClick={customer ? keyActions.onMenuItemClick : undefined}
         />
       }
-    >
-      {page.title}
-    </Header>
+    />
   );
 
   return (

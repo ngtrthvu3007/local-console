@@ -1,15 +1,14 @@
+import { AutoRefreshToggle } from "@shared/components/AutoRefreshToggle.tsx";
 import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { Fragment, useState } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import CollectionPreferences from "@cloudscape-design/components/collection-preferences";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Toggle from "@cloudscape-design/components/toggle";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -263,22 +262,21 @@ export function Mailbox() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={emails ? `(${emails.length})` : undefined}
-      description={<>Emails your app sent through SES in <RegionName region={region} />. Nothing is delivered.</>}
+    <ListHeader
+      title='Mailbox'
+      count={emails?.length}
+      description={
+        <>
+          Emails your app sent through SES in <RegionName region={region} />. Nothing is delivered.
+        </>
+      }
       actions={
         <SpaceBetween direction='horizontal' size='l' alignItems='center'>
-          <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>
-            Auto refresh
-          </Toggle>
+          <AutoRefreshToggle checked={autoRefresh} onChange={setAutoRefresh} />
           <ActionBar compact={compact} actions={barActions} />
         </SpaceBetween>
       }
-    >
-      Mailbox
-    </Header>
+    />
   );
 
   return (

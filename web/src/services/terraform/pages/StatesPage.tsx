@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
-import Header from "@cloudscape-design/components/header";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
@@ -83,15 +82,12 @@ export function StatesPage() {
         columnDefinitions={columns}
         wrapLines={compact}
         header={
-          <Header
-            variant='awsui-h1-sticky'
-            info={<PinServiceButton />}
-            counter={states.data ? `(${states.data.length})` : undefined}
+          <ListHeader
+            title='States'
+            count={states.data?.length}
             description='Terraform and OpenTofu state files in your S3 buckets, with their locks.'
             actions={<ActionBar compact={compact} actions={[refreshAction(states)]} />}
-          >
-            States
-          </Header>
+          />
         }
         filter={
           <ListFilter {...filterProps} label='Find states by key' count={filteredItemsCount} />

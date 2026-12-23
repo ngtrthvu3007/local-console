@@ -1,10 +1,8 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { Instance } from "@aws-sdk/client-ec2";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
@@ -26,7 +24,6 @@ import { containsText, NOT_AVAILABLE, formatDate } from "@localconsole/core/shar
 import { FILTER_GRID } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -54,7 +51,6 @@ export function InstanceList() {
   useHelpPanel(Ec2Help);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const instances = useInstances();
   const [state, setState] = useState(STATE_FILTER_ALL);
 
@@ -145,17 +141,11 @@ export function InstanceList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={instances.data ? `(${instances.data.length})` : undefined}
-      description={
-        <>
-          EC2 instances running as containers in Floci.
-          <br />
-          Region: <RegionName region={region} />.
-        </>
-      }
+    <ListHeader
+      title='Instances'
+      count={instances.data?.length}
+      description='EC2 instances running as containers in Floci.'
+      showRegion
       actions={
         <ActionBar
           compact={compact}
@@ -164,9 +154,7 @@ export function InstanceList() {
           onMenuItemClick={stateActions.onMenuItemClick}
         />
       }
-    >
-      Instances
-    </Header>
+    />
   );
 
   return (

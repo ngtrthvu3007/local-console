@@ -6,6 +6,7 @@ import Link from "@cloudscape-design/components/link";
 import SegmentedControl from "@cloudscape-design/components/segmented-control";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
+import { AutoRefreshToggle } from "../components/AutoRefreshToggle.tsx";
 import { ResponsiveActions } from "../components/ResponsiveActions.tsx";
 import Table, { type TableProps } from "../components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "../components/TableStates.tsx";
@@ -83,9 +84,7 @@ export function LogEvents({
       <Toggle checked={errorsOnly} onChange={({ detail }) => setErrorsOnly(detail.checked)}>
         Errors only
       </Toggle>
-      <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>
-        Auto refresh
-      </Toggle>
+      <AutoRefreshToggle checked={autoRefresh} onChange={setAutoRefresh} />
       {/* Auto refresh shouldn't spin the button every 5 seconds */}
       <Button
         iconName='refresh'

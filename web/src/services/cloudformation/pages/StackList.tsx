@@ -1,10 +1,9 @@
 import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { Stack } from "@aws-sdk/client-cloudformation";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -56,7 +55,12 @@ export function StackList() {
           <EmptyState
             title='No stacks'
             otherRegions={stacksElsewhere}
-            description={<>You don't have any stacks in <RegionName region={region} />. Deploy one with CDK or the AWS CLI, or create one here.</>}
+            description={
+              <>
+                You don't have any stacks in <RegionName region={region} />. Deploy one with CDK or
+                the AWS CLI, or create one here.
+              </>
+            }
             action={
               <Button href={cloudformationRoutes.createStack} onFollow={follow}>
                 Create stack
@@ -109,15 +113,12 @@ export function StackList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={stacks.data ? `(${stacks.data.length})` : undefined}
+    <ListHeader
+      title='Stacks'
+      count={stacks.data?.length}
       description='Stacks that CDK or the AWS CLI deployed to Floci: events, resources and outputs.'
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Stacks
-    </Header>
+    />
   );
 
   return (

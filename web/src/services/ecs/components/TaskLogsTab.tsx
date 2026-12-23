@@ -5,7 +5,7 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import Select from "@cloudscape-design/components/select";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Toggle from "@cloudscape-design/components/toggle";
+import { AutoRefreshToggle } from "@shared/components/AutoRefreshToggle.tsx";
 import Table from "@shared/components/ResponsiveTable.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { ViewInLogsLink } from "../../logs/components/LogGroupLink.tsx";
@@ -69,12 +69,7 @@ export function TaskLogsTab({ taskId, definition, loading }: Props) {
           actions={
             <ResponsiveActions>
               {target && <ViewInLogsLink href={logsRoutes.stream(target.group, target.stream)} />}
-              <Toggle
-                checked={autoRefresh}
-                onChange={({ detail }) => setAutoRefresh(detail.checked)}
-              >
-                Auto refresh
-              </Toggle>
+              <AutoRefreshToggle checked={autoRefresh} onChange={setAutoRefresh} />
               <Button
                 iconName='refresh'
                 ariaLabel='Refresh logs'

@@ -1,9 +1,7 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -18,7 +16,6 @@ import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/
 import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -35,7 +32,7 @@ const endpointText = (cluster: ClusterRow) =>
   cluster.endpoint ? `${cluster.endpoint}:${cluster.port}` : NOT_AVAILABLE;
 
 const clustersElsewhere: OtherRegions = {
-  noun: "cluster",
+  noun: "DocumentDB cluster",
   count: countIn(RDSClient, async (rds) => (await createDocDbService(rds).listClusters()).length),
 };
 
@@ -44,7 +41,6 @@ export function ClusterList() {
   useHelpPanel(DocDbHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const clusters = useClusters();
   const [deleting, setDeleting] = useState(false);
 
@@ -59,12 +55,7 @@ export function ClusterList() {
       filtering: {
         empty: emptyOrError(
           clusters,
-          <EmptyState
-            title='No clusters'
-            otherRegions={clustersElsewhere}
-            description={<>You don't have any DocumentDB clusters in <RegionName region={region} />.</>}
-            action={createButton}
-          />,
+          <EmptyState title='No clusters' otherRegions={clustersElsewhere} action={createButton} />,
         ),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: ID_FIELD } } },
@@ -133,15 +124,13 @@ export function ClusterList() {
         columnDefinitions={compact ? compactColumns : wideColumns}
         wrapLines={compact}
         header={
-          <Header
-            variant='awsui-h1-sticky'
-            info={<PinServiceButton />}
-            counter={clusters.data ? `(${clusters.data.length})` : undefined}
-            description={<>MongoDB-compatible clusters Floci runs as MongoDB containers.<br />Region: <RegionName region={region} />.</>}
+          <ListHeader
+            title='Clusters'
+            count={clusters.data?.length}
+            description='MongoDB-compatible clusters Floci runs as MongoDB containers.'
+            showRegion
             actions={<ActionBar compact={compact} actions={barActions} />}
-          >
-            Clusters
-          </Header>
+          />
         }
         filter={
           <ListFilter {...filterProps} label='Find clusters by name' count={filteredItemsCount} />

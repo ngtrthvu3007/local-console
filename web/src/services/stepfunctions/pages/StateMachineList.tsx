@@ -1,7 +1,6 @@
 import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
@@ -48,7 +47,12 @@ export function StateMachineList() {
           <EmptyState
             title='No state machines'
             otherRegions={stateMachinesElsewhere}
-            description={<>You don't have any state machines in <RegionName region={region} />. Deploy one with CDK or the AWS CLI.</>}
+            description={
+              <>
+                You don't have any state machines in <RegionName region={region} />. Deploy one with
+                CDK or the AWS CLI.
+              </>
+            }
           />,
         ),
       },
@@ -90,15 +94,12 @@ export function StateMachineList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={machines.data ? `(${machines.data.length})` : undefined}
+    <ListHeader
+      title='State machines'
+      count={machines.data?.length}
       description='Workflows deployed to Floci. Start an execution and follow it step by step.'
       actions={<ActionBar compact={compact} actions={[refreshAction(machines)]} />}
-    >
-      State machines
-    </Header>
+    />
   );
 
   return (

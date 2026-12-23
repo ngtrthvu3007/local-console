@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
-import Toggle from "@cloudscape-design/components/toggle";
+import { AutoRefreshToggle } from "@shared/components/AutoRefreshToggle.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import Table from "@shared/components/ResponsiveTable.tsx";
@@ -64,12 +64,7 @@ export function LogStream() {
           description={`${group} › ${stream}`}
           actions={
             <ResponsiveActions>
-              <Toggle
-                checked={autoRefresh}
-                onChange={({ detail }) => setAutoRefresh(detail.checked)}
-              >
-                Auto refresh
-              </Toggle>
+              <AutoRefreshToggle checked={autoRefresh} onChange={setAutoRefresh} />
               {/* No spinner on the 5-second auto-refresh */}
               <Button
                 iconName='refresh'

@@ -1,11 +1,10 @@
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
 import Grid from "@cloudscape-design/components/grid";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
@@ -187,10 +186,9 @@ export function ScheduleList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={schedules.data ? `(${schedules.data.length})` : undefined}
+    <ListHeader
+      title='Schedules'
+      count={schedules.data?.length}
       description='Schedules run a target once or on a recurring schedule.'
       actions={
         <ActionBar
@@ -200,9 +198,7 @@ export function ScheduleList() {
           onMenuItemClick={(id) => setModal(id as Modal)}
         />
       }
-    >
-      Schedules
-    </Header>
+    />
   );
 
   const filter = (

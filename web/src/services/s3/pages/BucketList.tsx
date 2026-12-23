@@ -1,10 +1,9 @@
 import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
@@ -108,24 +107,14 @@ export function BucketList() {
     { id: "create", text: "Create bucket", primary: true, href: s3Routes.createBucket },
   ];
 
-  const headerActions = <ActionBar compact={compact} actions={barActions} />;
-
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={buckets.data ? `(${buckets.data.length})` : undefined}
-      description={
-        <>
-          Buckets are containers for data stored in S3.
-          <br />
-          Region: <RegionName region={region} />.
-        </>
-      }
-      actions={headerActions}
-    >
-      Buckets
-    </Header>
+    <ListHeader
+      title='Buckets'
+      count={buckets.data?.length}
+      description='Buckets are containers for data stored in S3.'
+      showRegion
+      actions={<ActionBar compact={compact} actions={barActions} />}
+    />
   );
 
   const filter = (

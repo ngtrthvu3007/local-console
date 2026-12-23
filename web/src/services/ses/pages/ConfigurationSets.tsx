@@ -1,12 +1,12 @@
 import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { ListFilter } from "@shared/components/ListFilter.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
@@ -68,18 +68,25 @@ export function ConfigurationSets() {
       action={<Button onClick={() => setCreating(true)}>Create configuration set</Button>}
     />,
   );
-  const { items, collectionProps, paginationProps, actions } = useCollectionParams<SetRow>(rows, {
-    filtering: { empty: emptyState },
-    sorting: { defaultState: { sortingColumn: { sortingField: "name" } } },
-    selection: { trackBy: "name" },
-  });
+  const { items, collectionProps, filterProps, filteredItemsCount, paginationProps, actions } =
+    useCollectionParams<SetRow>(rows, {
+      filtering: { empty: emptyState, fields: ["name"] },
+      sorting: { defaultState: { sortingColumn: { sortingField: "name" } } },
+      selection: { trackBy: "name" },
+    });
   const selected = collectionProps.selectedItems ?? [];
 
   useSplitPanel(
     openName
       ? {
           header: openName,
-          description: <>Events of mail sent with this configuration set.<br />Region: <RegionName region={region} />.</>,
+          description: (
+            <>
+              Events of mail sent with this configuration set.
+              <br />
+              Region: <RegionName region={region} />.
+            </>
+          ),
           onClose: opened.close,
           body: (
             <ConfigurationSetPanel
@@ -167,15 +174,15 @@ export function ConfigurationSets() {
         columnDefinitions={columns}
         wrapLines={compact}
         header={
-          <Header
-            variant='awsui-h1-sticky'
-            info={<PinServiceButton />}
-            counter={sets.data ? `(${sets.data.length})` : undefined}
+          <ListHeader
+            title='Configuration sets'
+            count={sets.data?.length}
             description='Send the events of your mail (send, delivery, bounce, complaint) to an SNS topic or an event bus.'
             actions={<ActionBar compact={compact} actions={barActions} />}
-          >
-            Configuration sets
-          </Header>
+          />
+        }
+        filter={
+          <ListFilter {...filterProps} label='Find configuration sets' count={filteredItemsCount} />
         }
         pagination={<Pagination {...paginationProps} />}
       />
