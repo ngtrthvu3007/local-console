@@ -107,7 +107,7 @@ const defaultPanelSize = () =>
 export function Layout({ children }: { children?: ReactNode }) {
   const follow = useFollow();
   const navigation = useSideNavigation();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const mainContent = useRef<HTMLDivElement>(null);
 
   const [navigationOpen, setNavigationOpen] = useState(initialNavigationOpen);
@@ -133,7 +133,7 @@ export function Layout({ children }: { children?: ReactNode }) {
   const config = configQuery.data;
   const breadcrumbs = useBreadcrumbItems();
   const chosenRegion = useChosenRegion();
-  useRecordRecentPage(pathname, breadcrumbs, chosenRegion ?? config?.region);
+  useRecordRecentPage(pathname, search, breadcrumbs, chosenRegion ?? config?.region);
 
   useEffect(() => {
     document.title = pageTitle(breadcrumbs);

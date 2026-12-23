@@ -1,4 +1,8 @@
-import { expect, test } from "./fixtures.ts";
+import { DeleteParameterCommand, PutParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
+import { consoleConfig, viaConsole } from "../it/helpers.ts";
+import { expect, test, uniqueName } from "./fixtures.ts";
+
+const CONTINUE_LIST = "Continue where you left off";
 
 test("the side navigation stays closed after a reload", async ({ page }) => {
   await page.goto("/");
@@ -138,6 +142,43 @@ test.describe(() => {
   });
 });
 
+test.describe(() => {
+  test.use({ danglingProbes: true });
+
+  test("continue goes back to a page named in the query, and forgets it once deleted", async ({
+    page,
+  }) => {
+    const ssm = new SSMClient(viaConsole((await consoleConfig()).region));
+    const name = `/${uniqueName("continue")}/db-host`;
+    await ssm.send(new PutParameterCommand({ Name: name, Value: "x", Type: "String" }));
+    const recent = page.getByRole("list", { name: CONTINUE_LIST });
+    const row = recent.getByRole("link", { name, exact: true });
+
+    try {
+      await page.goto(`/ssm/parameters/detail?${new URLSearchParams({ name })}`);
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      await page.getByRole("tab", { name: "History" }).click();
+      await page.goto("/");
+      await expect(row).toHaveCount(1);
+
+      await row.click();
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+    } finally {
+      await ssm.send(new DeleteParameterCommand({ Name: name }));
+    }
+
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: /not found/i })).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Console Home" })).toBeVisible();
+    await expect(row).toHaveCount(0);
+  });
+});
+
 test("reset asks to type 'reset', then calls Floci's reset", async ({ page }) => {
   // Fake the reset: tests must never wipe real Floci data
   const resets: string[] = [];
@@ -145,7 +186,11 @@ test("reset asks to type 'reset', then calls Floci's reset", async ({ page }) =>
     resets.push(route.request().method());
     return route.fulfill({ json: { status: "OK" } });
   });
+  await page.goto("/sqs/queues");
+  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
   await page.goto("/");
+  const recent = page.getByRole("list", { name: CONTINUE_LIST });
+  await expect(recent.getByRole("link", { name: "Queues", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Reset data" }).click();
   const dialog = page.getByRole("dialog", { name: "Reset all Floci data?" });
   await expect(dialog.getByText("docker compose restart floci")).toBeVisible();
@@ -156,6 +201,7 @@ test("reset asks to type 'reset', then calls Floci's reset", async ({ page }) =>
   await expect(page.getByText("Reset Floci: all data deleted")).toBeVisible();
   await expect(dialog).toBeHidden();
   expect(resets).toEqual(["POST"]);
+  await expect(recent).toHaveCount(0);
 
   await page.getByRole("button", { name: "Reset data" }).click();
   await expect(dialog.getByRole("textbox")).toHaveValue("");

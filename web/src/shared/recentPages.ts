@@ -12,6 +12,7 @@ export type RecentPage = {
   path: string;
   title: string;
   context: string;
+  parents: string[];
   serviceId: string;
   region: string;
   visitedAt: number;
@@ -20,7 +21,7 @@ export type RecentPage = {
 const STORAGE_KEY = "localconsole:recent-pages";
 const RECENT_PAGES_KEPT = 20;
 const RECENT_PAGES_SHOWN = 6;
-const FORM_SEGMENTS = ["create", "edit", "upload"];
+const FORM_SEGMENTS = ["create", "edit", "upload", "launch", "run-task"];
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
@@ -28,21 +29,35 @@ const HOURS_PER_DAY = 24;
 export const isFormPath = (pathname: string) =>
   pathname.split("/").some((segment) => FORM_SEGMENTS.includes(segment));
 
+// Some pages keep the resource name in the query, and add params of their own (tab, step)
+const isAtLocation = (path: string, pathname: string, search: string) => {
+  const [pathPart, query] = path.split("?");
+  const current = new URLSearchParams(search);
+
+  return (
+    pathPart === pathname &&
+    [...new URLSearchParams(query)].every(([key, value]) => current.get(key) === value)
+  );
+};
+
 export function pageFromCrumbs(
   pathname: string,
+  search: string,
   crumbs: { text: string; href?: string }[],
   service: ServiceDefinition,
   region: string,
   now: number,
 ): RecentPage | undefined {
   const last = crumbs.at(-1);
-  if (!last || last.href !== pathname || isFormPath(pathname)) return undefined;
-  const middle = crumbs.slice(1, -1).map((crumb) => crumb.text);
+  if (!last?.href || !last.text || isFormPath(pathname)) return undefined;
+  if (!isAtLocation(last.href, pathname, search)) return undefined;
+  const earlier = crumbs.slice(0, -1);
 
   return {
-    path: pathname,
+    path: last.href,
     title: last.text,
-    context: [service.name, ...middle].join(DETAIL_SEPARATOR),
+    context: [service.name, ...earlier.slice(1).map((crumb) => crumb.text)].join(DETAIL_SEPARATOR),
+    parents: earlier.flatMap((crumb) => (crumb.href ? [crumb.href] : [])),
     serviceId: service.id,
     region,
     visitedAt: now,
@@ -61,11 +76,11 @@ export const withoutParents = (list: RecentPage[]) =>
     (page, index) =>
       !list
         .slice(0, index)
-        .some((newer) => newer.region === page.region && newer.path.startsWith(`${page.path}/`)),
+        .some((newer) => newer.region === page.region && newer.parents.includes(page.path)),
   );
 
-export const withoutPath = (list: RecentPage[], path: string) =>
-  list.filter((other) => other.path !== path);
+export const withoutLocation = (list: RecentPage[], pathname: string, search: string) =>
+  list.filter((other) => !isAtLocation(other.path, pathname, search));
 
 const isRecentPage = (value: unknown, ids: readonly string[]): value is RecentPage => {
   if (typeof value !== "object" || value === null) return false;
@@ -75,6 +90,7 @@ const isRecentPage = (value: unknown, ids: readonly string[]): value is RecentPa
     typeof page.path === "string" &&
     typeof page.title === "string" &&
     typeof page.context === "string" &&
+    Array.isArray(page.parents) &&
     typeof page.region === "string" &&
     typeof page.visitedAt === "number" &&
     typeof page.serviceId === "string" &&
@@ -93,12 +109,12 @@ const recentStore = createStoredStore(
 
 export const clearRecentPages = () => recentStore.set([]);
 
-let missingPath: string | undefined;
+let missingLocation: string | undefined;
 
-// NotFound effects can run before the recorder, which would add the path back
-export function forgetMissingPage(path: string) {
-  missingPath = path;
-  recentStore.set(withoutPath(recentStore.get(), path));
+// NotFound effects can run before the recorder, which would add the page back
+export function forgetMissingPage(pathname: string, search: string) {
+  missingLocation = pathname + search;
+  recentStore.set(withoutLocation(recentStore.get(), pathname, search));
 }
 
 export function useRecentPages(): RecentPage[] {
@@ -118,24 +134,26 @@ export function useRecentPages(): RecentPage[] {
 
 export function useRecordRecentPage(
   pathname: string,
+  search: string,
   crumbs: BreadcrumbGroupProps.Item[],
   region: string | undefined,
 ) {
-  const lastPathname = useRef(pathname);
+  const lastLocation = useRef(pathname + search);
 
   useEffect(() => {
-    if (lastPathname.current !== pathname) {
-      lastPathname.current = pathname;
-      missingPath = undefined;
+    const location = pathname + search;
+    if (lastLocation.current !== location) {
+      lastLocation.current = location;
+      missingLocation = undefined;
     }
     const id = serviceIdFromPath(pathname, SERVICE_IDS);
     const service = services.find((candidate) => candidate.id === id);
-    if (!service || !region || missingPath === pathname) return;
-    const page = pageFromCrumbs(pathname, crumbs, service, region, Date.now());
+    if (!service || !region || missingLocation === location) return;
+    const page = pageFromCrumbs(pathname, search, crumbs, service, region, Date.now());
     if (!page) return;
     if (!service.navigation.some((link) => link.href === pathname)) markOpenedResource();
     recentStore.set(pushRecentPage(recentStore.get(), page));
-  }, [pathname, crumbs, region]);
+  }, [pathname, search, crumbs, region]);
 }
 
 const MINUTE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
