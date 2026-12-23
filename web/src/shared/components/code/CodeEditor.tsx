@@ -3,6 +3,8 @@ import ace from "ace-builds";
 import type { EditorLanguage } from "@localconsole/core/shared";
 // Needed because CodeEditor enables autocomplete
 import "ace-builds/src-noconflict/ext-language_tools";
+// Ctrl+F / Cmd+F loads the search box by relative path (404 under Vite), so preload it
+import "ace-builds/src-noconflict/ext-searchbox";
 import "ace-builds/src-noconflict/mode-graphqlschema";
 import "ace-builds/src-noconflict/mode-javascript";
 import "ace-builds/src-noconflict/mode-json";
@@ -45,6 +47,9 @@ ace.require("ace/mode/yaml").Mode.prototype.createWorker = () => null;
 
 // The dark theme draws the print margin as a bright line through the text, and lines wrap anyway
 ace.config.setDefaultValue("renderer", "showPrintMargin", false);
+
+// Ace's touch menu covers the code, and the copy button is already there
+ace.config.setDefaultValue("editor", "enableMobileMenu", false);
 
 // "text" mode is built into ace, so it needs no import
 export type { EditorLanguage };
