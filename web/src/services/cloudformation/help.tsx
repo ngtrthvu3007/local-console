@@ -34,7 +34,10 @@ export function CloudFormationHelp() {
       <h3>Differs from AWS</h3>
       <ul>
         <li>Unsupported types are stubbed: the stack succeeds, but nothing is created.</li>
-        <li>A template can take over a queue, table or function you already have.</li>
+        <li>
+          Floci would take over a queue, topic, table or function a template names, so Deploy
+          refuses one that already exists.
+        </li>
       </ul>
     </HelpPanel>
   );

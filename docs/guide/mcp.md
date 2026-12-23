@@ -507,7 +507,7 @@ Floci doesn't check the Lambda invoke permission, so granting it only shows the 
 
 <!-- #endregion cognito -->
 
-Your assistant sees every token, client secret and password you send or read here. `cognito_reset_user_password` doesn't email a code (a Floci limit, [#10657](https://github.com/floci-io/floci/issues/10657)), and there is no forgot-password tool: set a new password with `cognito_update_user`. Hosted UI opens from an app client's page in the console, not from a tool.
+Your assistant sees every token, client secret and password you send or read here. On Floci before 2.7.0, `cognito_reset_user_password` doesn't email a code ([#10657](https://github.com/floci-io/floci/issues/10657)). There is no forgot-password tool: set a new password with `cognito_update_user`. Hosted UI opens from an app client's page in the console, not from a tool.
 
 ### ECS (`ecs`)
 

@@ -76,7 +76,6 @@ const socialImage = {
 };
 const HOME_PAGE = "index.md";
 
-/** Clean URLs: `guide/mcp.md` is served at `guide/mcp`, `services/index.md` at `services/`. */
 const pageUrl = (relativePath: string) =>
   siteUrl + relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
 
