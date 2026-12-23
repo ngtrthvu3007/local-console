@@ -16,6 +16,7 @@ export const UPGRADING_FLOCI_URL = `${DOCS_URL}/guide/upgrading-floci`;
 export const REGION_HELP_URL = `${DOCS_URL}/guide/troubleshooting#lists-are-empty-but-my-app-created-resources`;
 export const REGION_HELP_TEXT =
   "Only this browser switches. Your app and the MCP server use AWS_REGION";
+export const NOT_FOUND_SUFFIX = " (not found)";
 export const CONFIG_QUERY_KEY = ["config"];
 
 export const FLOCI_RESTART_COMMAND = "docker compose restart floci";
@@ -35,15 +36,12 @@ export const FILTER_GRID: GridProps.ElementDefinition[] = [
   { colspan: { default: 12, xs: 4 } },
 ];
 
-export const TABLE_PAGE_SIZE = 50;
-export const TABLE_PAGE_SIZE_OPTIONS = [TABLE_PAGE_SIZE, 100, 200, 500];
+export const TABLE_PAGE_SIZE = 25;
+export const TABLE_PAGE_SIZE_OPTIONS = [TABLE_PAGE_SIZE, 50, 100, 200, 500];
 export const NAME_TAKEN_ERROR = "taken";
 
 export const HEALTH_REFRESH_INTERVAL_MS = 10 * MILLISECONDS_PER_SECOND;
 export const SUCCESS_MESSAGE_LIFETIME_MS = 5 * MILLISECONDS_PER_SECOND;
-export const FLASHBAR_STACK_THRESHOLD = 3;
-// Phone: each banner is ~60px tall, so stack from the 2nd one to keep content in view
-export const PHONE_FLASHBAR_STACK_THRESHOLD = 1;
 export const QUERY_RETRY_COUNT = 1;
 
 export const COPY_COMMAND_LABEL = "Copy command";

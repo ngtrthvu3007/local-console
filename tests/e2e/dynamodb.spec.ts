@@ -180,8 +180,20 @@ test("items use the full width, load a chosen page size and remember hidden colu
     expect(await mainContentWidth(page)).toBeLessThanOrEqual(DEFAULT_MAX_CONTENT_WIDTH_PX);
 
     await page.goto(`/dynamodb/tables/${wide}`);
-    await expect(page.getByRole("button", { name: "Load 50 more" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Items (25+)" })).toBeVisible();
     expect(await mainContentWidth(page)).toBeGreaterThan(DEFAULT_MAX_CONTENT_WIDTH_PX);
+
+    await page.getByRole("button", { name: "Next page" }).click();
+    await expect(page.getByRole("heading", { name: "Items (50+)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Page 2" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+
+    const [loadedKey] = await page.getByRole("link", { name: /^item#/ }).allInnerTexts();
+    await page.getByRole("searchbox", { name: "Find in loaded items" }).fill(loadedKey);
+    await expect(page.getByRole("link", { name: loadedKey, exact: true })).toBeVisible();
+    await page.getByRole("searchbox", { name: "Find in loaded items" }).fill("");
 
     await page.getByRole("button", { name: "Preferences" }).click();
     const preferences = page.getByRole("dialog", { name: "Preferences" });
@@ -191,7 +203,6 @@ test("items use the full width, load a chosen page size and remember hidden colu
 
     const itemsHeading = page.getByRole("heading", { name: `Items (${WIDE_ITEMS})` });
     await expect(itemsHeading).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Load \d+ more$/ })).toHaveCount(0);
     await expect(page.getByRole("columnheader", { name: "note" })).toHaveCount(0);
     await expect(page.getByRole("columnheader", { name: "size" })).toBeVisible();
 

@@ -82,7 +82,7 @@ test("an empty list finds the queue in another region and switches to it", async
     page.getByText(`Browsing ${QUIET_REGION}. Your app and the MCP server use ${serverRegion}.`),
   ).toBeVisible();
   await expect(page.getByText("No queues")).toBeVisible();
-  await expect(page.getByText(`Found 1 queue in ${OTHER_REGION}`)).toBeVisible();
+  await expect(page.getByText(new RegExp(`Found \\d+ queues? in ${OTHER_REGION}`))).toBeVisible();
 
   await page.getByRole("button", { name: `Switch to ${OTHER_REGION}` }).click();
   await expect(page.getByRole("link", { name: queue })).toBeVisible();

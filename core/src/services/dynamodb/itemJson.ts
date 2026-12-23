@@ -1,7 +1,7 @@
 import type { AttributeValue } from "@aws-sdk/client-dynamodb";
 import { marshall, NumberValueImpl, unmarshall } from "@aws-sdk/util-dynamodb";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE } from "#shared/constants.ts";
-import { formatBytes, truncate } from "#shared/utils/format.ts";
+import { containsText, formatBytes, truncate } from "#shared/utils/format.ts";
 import { isRecord, prettyJson } from "#shared/utils/json.ts";
 import {
   ATTRIBUTE_VALUE_TYPES,
@@ -302,6 +302,12 @@ export function cellText(value: AttributeValue | undefined): string {
   if (value.B) return `Binary (${formatBytes(value.B.length)})`;
   return truncate(compactText(value), CELL_PREVIEW_MAX_LENGTH);
 }
+
+export const itemMatches = (item: Item, text: string) =>
+  containsText(
+    Object.values(item).map((value) => value.S ?? compactText(value)),
+    text,
+  );
 
 export const isNestedValue = (value: AttributeValue | undefined) =>
   Boolean(value && (value.M || value.L || value.SS || value.NS || value.BS));

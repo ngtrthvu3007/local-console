@@ -14,6 +14,7 @@ import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDateMs } from "@localconsole/core/shared";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import {
   isFailed,
   needsTls,
@@ -23,8 +24,6 @@ import {
 } from "@localconsole/core/cloudformation";
 import { useStackEvents } from "../hooks/useStacks.ts";
 import { StackStatus } from "./StackStatus.tsx";
-
-const PAGE_SIZE = 100;
 
 export function EventsTab({ stack, running }: { stack: string; running: boolean }) {
   const follow = useFollow();
@@ -42,7 +41,7 @@ export function EventsTab({ stack, running }: { stack: string; running: boolean 
         empty: emptyOrError(events, <EmptyState title='No events' />),
         noMatch: <EmptyState title='No matches' />,
       },
-      pagination: { pageSize: PAGE_SIZE },
+      pagination: { pageSize: TABLE_PAGE_SIZE },
     });
 
   const logicalId = (event: StackEvent) => {
@@ -101,7 +100,11 @@ export function EventsTab({ stack, running }: { stack: string; running: boolean 
         wrapLines
         header={header}
         filter={
-          <SpaceBetween size='s' direction={compact ? "vertical" : "horizontal"}>
+          <SpaceBetween
+            size='s'
+            direction={compact ? "vertical" : "horizontal"}
+            alignItems={compact ? undefined : "center"}
+          >
             <ListFilter {...filterProps} label='Find events' count={filteredItemsCount} />
             <Toggle
               checked={failuresOnly}

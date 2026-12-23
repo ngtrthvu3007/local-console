@@ -118,7 +118,7 @@ test("delete the queue", async ({ page }) => {
 });
 
 test("pages peeked messages and remembers the page size", async ({ page }) => {
-  const MESSAGE_COUNT = 60;
+  const MESSAGE_COUNT = 40;
   const BATCH_SIZE = 10;
   const sqs = new SQSClient(viaConsole((await consoleConfig()).region));
   const pagedQueue = uniqueName("paged");

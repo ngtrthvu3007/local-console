@@ -8,7 +8,7 @@ describe("parseTablePreferences", () => {
   });
 
   it("falls back to the defaults for nothing, junk or a page size it doesn't offer", () => {
-    const defaults = { pageSize: 50, contentDisplay: [] };
+    const defaults = { pageSize: 25, contentDisplay: [] };
     for (const raw of [null, "not json", "[]", '"text"'])
       expect(parseTablePreferences(raw)).toEqual(defaults);
     expect(parseTablePreferences('{"pageSize":7,"contentDisplay":"x"}')).toEqual(defaults);
