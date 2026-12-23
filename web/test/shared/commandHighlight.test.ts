@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { commandHighlight } from "../../src/shared/commandHighlight.ts";
+import { commandHighlight, connectionStringHighlight } from "../../src/shared/commandHighlight.ts";
 
 const render = (code: string) => renderToStaticMarkup(commandHighlight(code));
 const command = (name: string) => `<span class="ace_support ace_function">${name}</span>`;
@@ -51,5 +51,18 @@ describe("commandHighlight", () => {
     expect(render(code).replace(/<[^>]+>/g, "")).toBe(
       renderToStaticMarkup(code).replace(/<[^>]+>/g, ""),
     );
+  });
+});
+
+describe("connectionStringHighlight", () => {
+  it("colors the scheme, the password placeholder and the options", () => {
+    const html = renderToStaticMarkup(
+      connectionStringHighlight("mongodb://admin:<password>@db:27017/?retryWrites=false"),
+    );
+
+    expect(html).toContain('<span class="ace_keyword">mongodb://</span>');
+    expect(html).toContain(flag("&lt;password&gt;"));
+    expect(html).toContain(variable("retryWrites"));
+    expect(html).toContain(string("false"));
   });
 });

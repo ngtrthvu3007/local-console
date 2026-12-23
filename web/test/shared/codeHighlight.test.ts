@@ -5,7 +5,7 @@ import shHighlight from "@cloudscape-design/code-view/highlight/sh";
 import {
   hclHighlight,
   jsonHighlightIfValid,
-  shHighlightIfScript,
+  userDataHighlight,
   tomlHighlight,
 } from "../../src/shared/codeHighlight.ts";
 
@@ -19,22 +19,20 @@ describe("jsonHighlightIfValid", () => {
   });
 });
 
-describe("shHighlightIfScript", () => {
-  it.each(["#!/bin/bash\necho hi", "#!/usr/bin/env sh\n", "#!/bin/zsh"])(
+describe("userDataHighlight", () => {
+  it.each(["#!/bin/bash\necho hi", "#!/usr/bin/env sh\n", "#!/bin/zsh", "echo hi"])(
     "colors a shell script: %j",
     (text) => {
-      expect(shHighlightIfScript(text)).toBe(shHighlight);
+      expect(userDataHighlight(text)).toBe(shHighlight);
     },
   );
 
-  it.each([
-    "#!/usr/bin/env python3\nprint(1)",
-    "#cloud-config\npackages: []",
-    "echo hi",
-    undefined,
-  ])("leaves %j uncolored", (text) => {
-    expect(shHighlightIfScript(text)).toBeUndefined();
-  });
+  it.each(["#!/usr/bin/env python3\nprint(1)", "#cloud-config\npackages: []", undefined])(
+    "leaves %j uncolored",
+    (text) => {
+      expect(userDataHighlight(text)).toBeUndefined();
+    },
+  );
 });
 
 describe("hclHighlight", () => {
