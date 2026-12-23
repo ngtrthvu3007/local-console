@@ -31,6 +31,8 @@ import { patternError } from "./pattern.ts";
 import { timingErrors } from "./scheduleExpression.ts";
 import {
   ADDABLE_TARGET_KINDS,
+  inputModeOf,
+  inputPathError,
   inputPathsError,
   inputTemplateError,
   type AddableTargetKind,
@@ -117,6 +119,8 @@ export const addTargetSchema = (fifoArns: ReadonlySet<string>) =>
       inputMode: enumOfKeys(INPUT_MODES).default("matched"),
       inputPaths: z.string().default(""),
       inputTemplate: z.string().default(""),
+      constantInput: z.string().default(""),
+      inputPath: z.string().default(""),
       deadLetterArn: z.string().default(NO_DEAD_LETTER_QUEUE),
       retryAttempts: wholeNumberIn(RETRY_ATTEMPTS).prefault(String(RETRY_ATTEMPTS.max)),
     })
@@ -126,6 +130,14 @@ export const addTargetSchema = (fifoArns: ReadonlySet<string>) =>
         addIssue("groupId", "Enter a message group ID.");
       if (values.kind === "ecs") checkEcsTarget(values, addIssue);
       if (fifoArns.has(values.deadLetterArn)) addIssue("deadLetterArn", FIFO_DEAD_LETTER_MESSAGE);
+      if (values.inputMode === "constant") {
+        const constantError = values.constantInput.trim()
+          ? jsonError(values.constantInput)
+          : "Enter the input, as JSON.";
+        if (constantError) addIssue("constantInput", constantError);
+      }
+      const pathError = values.inputMode === "path" && inputPathError(values.inputPath);
+      if (pathError) addIssue("inputPath", pathError);
       if (values.inputMode !== "transformer") return;
       const pathsError = inputPathsError(values.inputPaths);
       if (pathsError) addIssue("inputPaths", pathsError);
@@ -146,6 +158,8 @@ export const ADD_TARGET_DEFAULTS: AddTargetForm = {
   inputMode: "matched",
   inputPaths: "",
   inputTemplate: "",
+  constantInput: "",
+  inputPath: "",
   deadLetterArn: NO_DEAD_LETTER_QUEUE,
   retryAttempts: String(RETRY_ATTEMPTS.max),
 };
@@ -166,9 +180,11 @@ export function targetFormOf(target: Target, kind: AddableTargetKind): Required<
     taskRevision: taskDefinition?.revision?.toString() ?? "",
     subnets: network?.Subnets ?? [],
     securityGroups: network?.SecurityGroups ?? [],
-    inputMode: transformer ? "transformer" : "matched",
+    inputMode: inputModeOf(target),
     inputPaths: transformer?.InputPathsMap ? prettyJson(transformer.InputPathsMap) : "",
     inputTemplate: transformer?.InputTemplate ?? "",
+    constantInput: target.Input ?? "",
+    inputPath: target.InputPath ?? "",
     deadLetterArn: target.DeadLetterConfig?.Arn ?? NO_DEAD_LETTER_QUEUE,
     retryAttempts: String(target.RetryPolicy?.MaximumRetryAttempts ?? RETRY_ATTEMPTS.max),
   };

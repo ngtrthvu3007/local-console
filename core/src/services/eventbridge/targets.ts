@@ -3,7 +3,7 @@ import { ARN_SEPARATOR, lastArnPart } from "#shared/utils/arn.ts";
 import { jsonError, jsonObjectError } from "#shared/utils/json.ts";
 import { clusterNameOf, taskDefinitionArn } from "#services/ecs/arns.ts";
 import { LAUNCH_TYPE } from "#services/ecs/constants.ts";
-import { TARGET_INPUT_LABELS } from "./constants.ts";
+import { INPUT_MODES, TARGET_INPUT_LABELS } from "./constants.ts";
 import type { AddTargetInput } from "./operations/rules.ts";
 import type { addTargetSchema } from "./schemas.ts";
 import type { z } from "zod";
@@ -123,12 +123,17 @@ export function inputTemplateError(template: string) {
   return jsonError(template.replace(TEMPLATE_PLACEHOLDER, PLACEHOLDER_FILLER));
 }
 
-export const targetInputLabel = (target: Target) => {
-  if (target.InputTransformer) return TARGET_INPUT_LABELS.transformer;
-  if (target.Input !== undefined) return TARGET_INPUT_LABELS.constant;
-  if (target.InputPath !== undefined) return TARGET_INPUT_LABELS.path;
-  return TARGET_INPUT_LABELS.matched;
+export const inputModeOf = (target: Target): keyof typeof INPUT_MODES => {
+  if (target.InputTransformer) return "transformer";
+  if (target.Input !== undefined) return "constant";
+  if (target.InputPath !== undefined) return "path";
+  return "matched";
 };
+
+export const targetInputLabel = (target: Target) => TARGET_INPUT_LABELS[inputModeOf(target)];
+
+export const inputPathError = (path: string) =>
+  path.trim().startsWith(JSON_PATH_PREFIX) ? undefined : "Enter a JSONPath, such as $.detail.";
 
 export const toAddTargetInput = (
   values: z.output<ReturnType<typeof addTargetSchema>>,
@@ -145,6 +150,8 @@ export const toAddTargetInput = (
           InputTemplate: values.inputTemplate,
         }
       : undefined,
+  input: values.inputMode === "constant" ? values.constantInput : undefined,
+  inputPath: values.inputMode === "path" ? values.inputPath.trim() : undefined,
   deadLetterArn: values.deadLetterArn || undefined,
   retryAttempts: values.retryAttempts,
 });

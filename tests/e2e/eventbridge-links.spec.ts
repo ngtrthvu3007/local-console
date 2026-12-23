@@ -47,7 +47,7 @@ const rule = uniqueName("rule");
 const schedule = uniqueName("sched");
 const aliasRule = uniqueName("alias-rule");
 const pagedQueue = uniqueName("paged");
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 25;
 const PAGED_RULES = PAGE_SIZE + 1;
 const pagedRules = Array.from({ length: PAGED_RULES }, (_, i) => `${uniqueName("p")}-${i}`);
 const ALIAS = "prod";

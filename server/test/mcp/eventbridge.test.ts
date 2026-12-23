@@ -75,7 +75,7 @@ const fakeEventBridge = (overrides: object = {}) => ({
     {
       Id: "ecs-dev-worker",
       Arn: "arn:aws:ecs:us-east-1:000000000000:cluster/dev",
-      Input: "plain text",
+      Input: '"plain text"',
       EcsParameters: {
         TaskDefinitionArn: TASK_ARN,
         NetworkConfiguration: {
@@ -232,7 +232,7 @@ describe("EventBridge tools", () => {
           id: "ecs-dev-worker",
           kind: "ecs",
           arn: "arn:aws:ecs:us-east-1:000000000000:cluster/dev",
-          input: "plain text",
+          input: '"plain text"',
           ecs: { taskDefinition: "worker:3", subnets: ["subnet-1"], securityGroups: ["sg-1"] },
         },
         {
@@ -847,6 +847,16 @@ describe("EventBridge write tools", () => {
           ecs: { subnets: ["subnet-1"], securityGroups: ["sg-1"] },
           retryAttempts: 1,
         });
+      });
+
+      it("keeps a constant input, and drops it for the matched event", async () => {
+        reset("constant");
+        await run("eventbridge_add_target", ECS, existing("constant"));
+        await run("eventbridge_add_target", { ...ECS, inputTemplate: "" }, existing("constant"));
+
+        const [kept, matched] = addedArgs("constant");
+        expect(kept[2]).toMatchObject({ input: '"plain text"' });
+        expect(matched[2]).toMatchObject({ input: undefined, inputTransformer: undefined });
       });
 
       it("keeps the security groups when only subnets are sent", async () => {

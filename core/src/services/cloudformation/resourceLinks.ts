@@ -70,6 +70,8 @@ export function childStackOf(
 
 // A rule's physical ID is its name on the default bus, or "<bus>|<name>" on another bus
 const RULE_ID_SEPARATOR = "|";
+export const rulePhysicalId = (bus: string, name: string) =>
+  bus === DEFAULT_BUS_NAME ? name : `${bus}${RULE_ID_SEPARATOR}${name}`;
 function ruleHref(id: string) {
   const [bus, rule] = id.includes(RULE_ID_SEPARATOR)
     ? id.split(RULE_ID_SEPARATOR)
