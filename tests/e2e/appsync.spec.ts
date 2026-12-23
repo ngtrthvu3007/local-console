@@ -91,7 +91,7 @@ test("saves an edited schema and lists its fields", async ({ page }) => {
   await page.goto(apiPath);
   await expect(page.getByRole("radio", { name: /getTodo/ })).toBeVisible();
   await replaceCode(page, SCHEMA);
-  await page.getByRole("button", { name: "Save schema" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(flash(page)).toContainText("Saved schema");
   await expect(page.getByRole("radio", { name: /listTodos/ })).toBeVisible();

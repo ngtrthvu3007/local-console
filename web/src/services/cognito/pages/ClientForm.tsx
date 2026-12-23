@@ -161,7 +161,7 @@ function ClientFormView({
     <FormPage
       title={editing ? "Edit app client" : "Create app client"}
       cancelHref={backHref}
-      actionText={editing ? "Save app client" : "Create app client"}
+      actionText={editing ? "Save" : "Create app client"}
       loading={pending}
       onSubmit={submit}
     >

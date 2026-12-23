@@ -20,7 +20,7 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 
 ### Schema
 
-- Edit the schema in a GraphQL editor and **Save schema**; Floci's validation errors are shown above the editor.
+- Edit the schema in a GraphQL editor and **Save**; Floci's validation errors are shown above the editor.
 - Resolvers table: every field of every object type (Query, Mutation and Subscription first). Each row shows the data source (or pipeline) and runtime; filter by type.
 - **Attach resolver** to a field, **Edit** or **Delete** an existing one; resolvers on a field you removed from a type are flagged. Remove the whole type and its resolvers no longer show, so delete them first.
 - Unsaved schema or resolver changes ask before you leave the page.
@@ -57,7 +57,7 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 ## Typical workflow
 
 1. On **APIs**, choose **Create API**, enter a name and keep **API key** authorization.
-2. On the **Schema** tab, edit the sample schema and choose **Save schema**.
+2. On the **Schema** tab, edit the sample schema and choose **Save**.
 3. On the **Data sources** tab, choose **Create data source** and pick a DynamoDB table or a Lambda function.
 4. Back on **Schema**, select a field in the Resolvers table and choose **Attach resolver**. Pick the data source, adjust the code and choose **Save**.
 5. On the **Queries** tab, write a query and choose **Run**. When it works, copy the endpoint and key from **Settings** into your app.
