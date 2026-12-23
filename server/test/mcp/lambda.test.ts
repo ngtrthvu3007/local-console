@@ -692,7 +692,7 @@ describe("Lambda results in the MCP shape", () => {
       { method: "triggers", function: "fn" },
       services,
     );
-    const [queue, bucket] = structuredContent?.triggers;
+    const [queue, bucket] = structuredContent!.triggers;
     expect(Object.keys(queue).sort()).toEqual(triggerKeys);
     expect(queue).toMatchObject({ enabled: true, batchSize: 10 });
     expect(bucket).not.toHaveProperty("mapping");

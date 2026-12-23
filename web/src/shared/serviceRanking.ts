@@ -34,12 +34,18 @@ function sortByRank<T>(entries: T[], rank: (entry: T) => number, isPinned: (entr
     .filter((scored) => scored.rank !== NO_MATCH)
     .sort(
       (a, b) =>
-        a.rank - b.rank || Number(isPinned(b.entry)) - Number(isPinned(a.entry)) || a.index - b.index,
+        a.rank - b.rank ||
+        Number(isPinned(b.entry)) - Number(isPinned(a.entry)) ||
+        a.index - b.index,
     )
     .map((scored) => scored.entry);
 }
 
-export function rankServices<T extends Rankable>(items: T[], text: string, pinnedIds: string[]): T[] {
+export function rankServices<T extends Rankable>(
+  items: T[],
+  text: string,
+  pinnedIds: string[],
+): T[] {
   const query = text.trim().toLowerCase();
 
   return sortByRank(

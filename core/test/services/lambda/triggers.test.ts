@@ -346,9 +346,7 @@ describe("listTriggers API Gateway permissions when listing routes fails", () =>
 
   it("does not mark an API with a stage-variable integration", async () => {
     const listApis = async () => ({ rows: [listed, other], failures: [] });
-    const listRoutes = async () => [
-      { key: "GET /items", integrationUri: "${stageVariables.fn}" },
-    ];
+    const listRoutes = async () => [{ key: "GET /items", integrationUri: "${stageVariables.fn}" }];
 
     expect(await markedRows({ listApis, listRoutes })).toEqual([
       ["k9", undefined, undefined],

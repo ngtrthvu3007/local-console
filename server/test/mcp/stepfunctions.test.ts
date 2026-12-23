@@ -288,7 +288,7 @@ describe("stepfunctions_read_execution", () => {
       { method: "steps", execution: EXECUTION_ARN },
       nestedService,
     );
-    const inner = (steps.structuredContent?.items as { id: string; name: string }[]).find(
+    const inner = (steps.structuredContent!.items as { id: string; name: string }[]).find(
       (item) => item.name === "In",
     )!;
     const opened = await run(

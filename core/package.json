@@ -13,7 +13,6 @@
   },
   "scripts": {
     "typecheck": "tsc",
-    "lint": "oxlint",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {

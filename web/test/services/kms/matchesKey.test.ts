@@ -3,7 +3,10 @@ import { ANY_KEY_STATE } from "../../../src/services/kms/constants.ts";
 import { matchesKey } from "../../../src/services/kms/matchesKey.ts";
 
 describe("matchesKey", () => {
-  const row = { meta: { KeyId: "abc-123", KeyState: "Enabled" as const }, aliases: ["alias/orders"] };
+  const row = {
+    meta: { KeyId: "abc-123", KeyState: "Enabled" as const },
+    aliases: ["alias/orders"],
+  };
 
   it.each([
     ["", ANY_KEY_STATE, true],
