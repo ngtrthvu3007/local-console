@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.ts";
+import { test, expect, resourceName } from "./fixtures.ts";
 
 test.describe("touch viewport edges", () => {
   test.use({ isMobile: true, hasTouch: true });
@@ -23,6 +23,23 @@ test.describe("touch viewport edges", () => {
       });
     });
   }
+
+  test("tapping the code editor doesn't open Ace's own menu over the code", async ({ page }) => {
+    await page.goto(`/lambda/functions/${resourceName}?tab=test`);
+    const editor = page.locator(".ace_editor").first();
+    await editor.locator(".ace_content").tap();
+    await expect(editor.locator(".ace_text-input")).toBeFocused();
+    await expect(editor.locator(".ace_mobile-menu")).toHaveCount(0);
+  });
+});
+
+test("the find shortcut opens the search box in the code editor", async ({ page }) => {
+  await page.goto(`/lambda/functions/${resourceName}?tab=test`);
+  const editor = page.locator(".ace_editor").first();
+  await editor.locator(".ace_content").click();
+  await expect(editor.locator(".ace_text-input")).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+f");
+  await expect(editor.locator(".ace_search_field").first()).toBeFocused();
 });
 
 test("desktop keeps its reserved scrollbar gutter", async ({ page }) => {
