@@ -453,7 +453,7 @@ describe("asyncInvocation destinations", () => {
     const { result, saved } = await update({ onSuccessKind: "sqs" }, null, {
       general: { memory: 512 },
     });
-    expect(result.content[0].text).toContain("Choose a destination.");
+    expect(result.content[0].text).toContain("onSuccessArn: Send a valid value for onSuccessArn.");
     expect(saved).toEqual([]);
   });
 

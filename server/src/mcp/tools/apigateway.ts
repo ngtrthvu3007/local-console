@@ -4,6 +4,7 @@ import { isCognitoMissing } from "@localconsole/core/cognito";
 import {
   ACCESS_TOKEN_NOTE,
   ANY_METHOD,
+  DEFAULT_KEY,
   API_FORM_DEFAULTS,
   API_TYPES,
   apiSchema,
@@ -43,6 +44,7 @@ import {
   routeFormOf,
   routeSchema,
   runMethodTest,
+  routeRequestOf,
   runRouteTest,
   SELECTION_EXPRESSION_REPLIES,
   STAGE_NAME_HINT,
@@ -851,6 +853,18 @@ const TEST_METHOD_ON_HTTP =
   "resource and httpMethod are for REST APIs: for an HTTP API send route.";
 const TEST_NEEDS_ROUTE = "Send route (route ID or key, like GET /orders/{id}) for an HTTP API.";
 const TEST_NEEDS_METHOD = "Send resource and httpMethod for a REST API.";
+const TEST_PATH_ONLY_DEFAULT =
+  "path is for the $default route of an HTTP API: send pathParams for the {name} parts of a path.";
+const requestMethodUnused = (declared: string) =>
+  `requestMethod is for an ANY method or route, or $default: this one always sends ${declared}.`;
+
+// Only an ANY method or route sends requestMethod; only $default sends path
+function refuseUnusedTestInputs(declared: string, path?: string, requestMethod?: string) {
+  if (path !== undefined) throw new Error(TEST_PATH_ONLY_DEFAULT);
+  if (requestMethod !== undefined && declared !== ANY_METHOD)
+    throw new Error(requestMethodUnused(declared));
+}
+
 const TEST_ROUTE_NOT_FOUND_HINT = "Get route IDs and keys from apigateway_read_api method routes.";
 
 const refuseMissingPathParams = (template: string, pathParams?: Record<string, string>) => {
@@ -909,6 +923,7 @@ const testMethod = defineTool({
       const declared = found.resourceMethods?.[method];
       const resourcePath = found.path ?? "";
       if (!declared) throw new Error(methodNotOnMessage(method, resourcePath));
+      refuseUnusedTestInputs(method, path, request.requestMethod);
       refuseMissingPathParams(resourcePath, request.pathParams);
       result = await runMethodTest(
         {
@@ -928,6 +943,8 @@ const testMethod = defineTool({
       const route =
         routes.find((row) => row.id === routeRef) ?? routes.find((row) => row.key === routeRef);
       if (!route) throw new Error(`${routeNotFound(routeRef)} ${TEST_ROUTE_NOT_FOUND_HINT}`);
+      if (route.key !== DEFAULT_KEY)
+        refuseUnusedTestInputs(routeRequestOf(route.key).declared, path, request.requestMethod);
       refuseMissingPathParams(route.key, request.pathParams);
       result = await runRouteTest(services.flociUrl, id, route, { ...sent, path }, fetch);
     }

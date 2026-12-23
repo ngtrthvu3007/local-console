@@ -316,7 +316,7 @@ describe("KMS tools", () => {
 
   it("refuses a spec of another type and an alias in use", async () => {
     const spec = await run("kms_create_key", { type: "hmac", spec: "RSA_2048" });
-    expect(spec.content[0]?.text).toContain("Choose a key spec.");
+    expect(spec.content[0]?.text).toContain("spec: Send a valid value for spec.");
     const alias = await run("kms_create_key", { alias: "app" });
     expect(alias.content[0]?.text).toContain("This alias already exists.");
   });

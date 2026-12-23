@@ -170,24 +170,24 @@ describe("logs_read_event", () => {
     { timestamp: 2, logStreamName: STREAM, message: "ERROR boom" },
   ];
 
+  const quoteHint = (term: string) =>
+    `Unquoted terms with - or spaces don't match as written: use ${term}.`;
+
   it.each([
-    ["agt-boom", true],
-    ["ERROR agt-boom", true],
-    ['"agt-boom"', false],
-    ["ERROR ?WARN -debug", false],
-    ['{ $.level = "x-y" }', false],
-  ])("warns about the unquoted term in %s: %s", async (filterPattern, warns) => {
+    ["order-42", quoteHint('"order-42"')],
+    ["ERROR order-42", quoteHint('"order-42"')],
+    ["ERROR -order-42", quoteHint('-"order-42"')],
+    ['"order-42"', undefined],
+    ["ERROR ?WARN -debug", undefined],
+    ['{ $.level = "x-y" }', undefined],
+  ])("warns about the unquoted term in %s", async (filterPattern, warning) => {
     const result = await run(
       "logs_read_event",
       { group: GROUP, filterPattern },
       { listLogEvents: async () => events },
     );
 
-    if (warns)
-      expect(result.structuredContent?.warning).toBe(
-        'Unquoted terms with - or spaces don\'t match as written: use "agt-boom".',
-      );
-    else expect(result.structuredContent).not.toHaveProperty("warning");
+    expect(result.structuredContent?.warning).toBe(warning);
   });
 
   it("keeps only error lines of a group with errorsOnly, and cuts long messages", async () => {

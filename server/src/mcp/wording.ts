@@ -4,6 +4,7 @@ import { NO_INVITATION_NOTE } from "@localconsole/core/cognito";
 import { RUN_TASK_NOTE } from "@localconsole/core/ecs";
 import { AT_DESCRIPTION, DELIVERY_HINT } from "@localconsole/core/eventbridge";
 import { INLINE_EDIT_MAX_BYTES, INLINE_EDIT_UNAVAILABLE } from "@localconsole/core/lambda";
+import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
 import { formatBytes } from "@localconsole/core/shared";
 import { STATE_NOT_FOUND_MESSAGE } from "@localconsole/core/terraform";
 
@@ -40,6 +41,10 @@ const AGENT_TEXT = new Map([
     `Only Node.js and Python functions packaged as .zip, up to ${formatBytes(INLINE_EDIT_MAX_BYTES)}, can be changed with these tools; deploy others from your project.`,
   ],
   [STATE_NOT_FOUND_MESSAGE, "State not found: terraform_read_state method list shows the states."],
+  [
+    ROTATION_FUNCTION_REQUIRED,
+    "This secret has no rotation function: set one with secretsmanager_update_secret rotation.function.",
+  ],
 ]);
 
 // Core writes these sentences for the UI. Whoever reads a tool's answer has no tab, button or field to look at

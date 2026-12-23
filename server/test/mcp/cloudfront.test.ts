@@ -467,7 +467,7 @@ describe("cloudfront_put_origin", () => {
   });
 
   it("names the field a new origin lacks", async () => {
-    expect(await failing({})).toContain("Choose a bucket.");
+    expect(await failing({})).toContain("bucket: Send a valid value for bucket.");
     expect(await failing({ type: "custom" })).toContain("Enter a host name only");
   });
 

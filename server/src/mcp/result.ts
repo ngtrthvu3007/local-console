@@ -3,6 +3,7 @@ import { z } from "zod";
 import { errorMessage, FLOCI_START_COMMAND, runEach } from "@localconsole/core/shared";
 import { HEALTH_TIMEOUT_MS } from "../constants.ts";
 import { MCP_MAX_TEXT_CHARS, MCP_PAGE_SIZE } from "./constants.ts";
+import { agentIssueMessage, fieldOf } from "./input.ts";
 import { agentText } from "./wording.ts";
 
 export const FLOCI_DOWN_MESSAGE = `Floci isn't running. Start it from the folder with the console's docker-compose.yml: ${FLOCI_START_COMMAND}`;
@@ -41,7 +42,11 @@ export function ok(data: object, consoleUrl?: string): CallToolResult {
 // Same form as the SDK's own input errors, so every validation error reads alike
 const validationMessage = ({ issues }: z.ZodError) =>
   issues
-    .map(({ path, message }) => (path.length ? `${path.join(".")}: ${message}` : message))
+    .map(({ path, message }) => {
+      const field = fieldOf(path);
+      const text = agentIssueMessage(field, message);
+      return field ? `${field}: ${text}` : text;
+    })
     .join(", ");
 
 export function fail(error: unknown): CallToolResult {

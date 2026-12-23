@@ -426,7 +426,7 @@ const readTaskDefinition = defineTool({
 
 const createCluster = defineTool({
   name: "ecs_create_cluster",
-  description: "Creates an ECS cluster.",
+  description: "Creates an ECS cluster. A cluster with that name is not changed: existed is true.",
   inputSchema: renamedFormInput(
     createClusterSchema,
     {},
@@ -435,8 +435,10 @@ const createCluster = defineTool({
   ),
   annotations: CREATES,
   handler: async ({ name }, context) => {
-    await context.services.ecs.createCluster(name);
-    return ok({ cluster: name }, clusterUrl(context, name));
+    const { ecs } = context.services;
+    const existed = Boolean(await ecs.getCluster(name));
+    if (!existed) await ecs.createCluster(name);
+    return ok({ cluster: name, ...(existed && { existed }) }, clusterUrl(context, name));
   },
 });
 

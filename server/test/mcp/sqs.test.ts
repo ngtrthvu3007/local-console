@@ -417,7 +417,7 @@ describe("sqs_update_queue deadLetter", () => {
 
   it("needs a queue when there is none yet", async () => {
     const { result, sent } = await update({ maxReceiveCount: 2 });
-    expect(result.content[0].text).toContain("Send deadLetterTargetArn.");
+    expect(result.content[0].text).toContain("Send a valid value for deadLetterTargetArn.");
     expect(sent).toEqual([]);
   });
 

@@ -782,6 +782,8 @@ describe("API Gateway write tools", () => {
   });
 
   it("says which inputs each API type takes in test_method", async () => {
+    const PATH_ONLY_DEFAULT =
+      "path is for the $default route of an HTTP API: send pathParams for the {name} parts of a path.";
     const cases: [object, string][] = [
       [{ api: "http1" }, "Send route (route ID or key, like GET /orders/{id}) for an HTTP API."],
       [
@@ -796,6 +798,16 @@ describe("API Gateway write tools", () => {
       [
         { api: "ws1", route: "r1" },
         "apigateway_test_method works on REST and HTTP APIs, not WebSocket APIs.",
+      ],
+      [{ api: "rest1", resource: "items", httpMethod: "GET", path: "/other" }, PATH_ONLY_DEFAULT],
+      [{ api: "http1", route: "r1", path: "/other" }, PATH_ONLY_DEFAULT],
+      [
+        { api: "rest1", resource: "items", httpMethod: "GET", requestMethod: "DELETE" },
+        "requestMethod is for an ANY method or route, or $default: this one always sends GET.",
+      ],
+      [
+        { api: "http1", route: "r1", requestMethod: "DELETE" },
+        "requestMethod is for an ANY method or route, or $default: this one always sends GET.",
       ],
     ];
     for (const [input, message] of cases)
@@ -1090,7 +1102,7 @@ describe("API Gateway write tools", () => {
     );
     await failsWith(
       create({ api: "rest1", name: "mine", type: "COGNITO_USER_POOLS" }),
-      "userPool: Send userPool.",
+      "userPool: Send a valid value for userPool.",
     );
     await failsWith(
       create({ api: "rest1", name: "mine", type: "COGNITO_USER_POOLS", userPool: "nope" }),

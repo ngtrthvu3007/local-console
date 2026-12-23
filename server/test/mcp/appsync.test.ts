@@ -401,7 +401,7 @@ describe("appsync_create_api", () => {
     expect(await errorOf("create_api", { ...cognito, userPool: "nope" }, services)).toBe(
       "User pool nope does not exist.",
     );
-    expect(messagesOf("appsync_create_api", cognito)).toEqual(["Send userPool."]);
+    expect(messagesOf("appsync_create_api", cognito)).toEqual(["Choose a user pool."]);
     expect(await errorOf("create_api", { name: "shop", userPool: POOL }, services)).toBe(
       "userPool is for Cognito authorization only.",
     );
@@ -635,7 +635,7 @@ describe("appsync_put_data_source", () => {
     expect(
       await failing({ dataSource: "a", type: "AWS_LAMBDA", function: missing }, services),
     ).toBe(`Function ${missing} not found.`);
-    expect(await failing({ dataSource: "a" }, services)).toContain("Send table.");
+    expect(await failing({ dataSource: "a" }, services)).toContain("Send a valid value for table.");
     expect(sentTo("saveDataSource")).toEqual([]);
   });
 

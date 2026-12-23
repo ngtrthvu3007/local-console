@@ -38,18 +38,20 @@ const NON_WORD = /\W/;
 const STRUCTURED_PATTERN = /^\s*[{[]/;
 const WHITESPACE = /\s+/;
 
-const UNQUOTED_TERM_WARNING =
-  'Unquoted terms with - or spaces don\'t match as written: use "agt-boom".';
+const quoteHint = (term: string) =>
+  `Unquoted terms with - or spaces don't match as written: use ${term}.`;
 
-// A term like agt-boom is split by CloudWatch Logs, so it matches nothing as written
-const filterWarning = (filterPattern: string) =>
-  !STRUCTURED_PATTERN.test(filterPattern) &&
-  filterPattern
+// A term like order-42 is split by CloudWatch Logs, so it matches nothing as written
+function filterWarning(filterPattern: string) {
+  if (STRUCTURED_PATTERN.test(filterPattern)) return {};
+  const term = filterPattern
     .replace(QUOTED_TERM, " ")
     .split(WHITESPACE)
-    .some((term) => NON_WORD.test(term.replace(TERM_PREFIX, "")))
-    ? { warning: UNQUOTED_TERM_WARNING }
-    : {};
+    .find((candidate) => NON_WORD.test(candidate.replace(TERM_PREFIX, "")));
+  if (!term) return {};
+  const prefix = term.match(TERM_PREFIX)?.[0] ?? "";
+  return { warning: quoteHint(`${prefix}"${term.slice(prefix.length)}"`) };
+}
 
 interface EventPageOptions {
   errorsOnly: boolean;
