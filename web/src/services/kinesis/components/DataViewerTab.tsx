@@ -7,15 +7,12 @@ import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
+import { CodeSnippet } from "@shared/components/code";
+import { FormInput, FormSelect } from "@shared/components/form";
+import { EmptyState, Table, type TableProps, TwoLineCell } from "@shared/components/table";
+import { useIsCompact, useSplitPanel, useZodForm } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate, truncate, reformatJson } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_ITERATOR_TYPE,
   defaultShardId,

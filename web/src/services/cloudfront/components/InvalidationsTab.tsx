@@ -5,14 +5,11 @@ import Alert from "@cloudscape-design/components/alert";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { FormTextarea } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import Table from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { FormModal, FormTextarea } from "@shared/components/form";
+import { emptyOrError, EmptyState, Table } from "@shared/components/table";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { formatDate } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_INVALIDATION_PATH,
   INVALIDATION_COMPLETED,

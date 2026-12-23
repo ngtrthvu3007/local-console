@@ -1,15 +1,18 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { notifyBulkOutcome, notifyOutcome, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatBytes, formatDate } from "@localconsole/core/shared";
-import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
 import type { VersionEntry } from "@localconsole/core/s3";
 import { useObjectHistory, useRestoreVersion } from "../hooks/useObject.ts";
 import { useDeleteObjects } from "../hooks/useObjects.ts";

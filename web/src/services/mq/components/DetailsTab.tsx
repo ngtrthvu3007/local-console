@@ -6,12 +6,11 @@ import KeyValuePairs, {
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import type { DescribeBrokerResponse } from "@aws-sdk/client-mq";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { CodeSamples } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import { CodeSamples } from "@shared/components/code";
+import { useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { brokerSample, brokerUrl } from "../codeSamples.ts";
 import { LogGroupLink } from "../../logs/components/LogGroupLink.tsx";
 import { COMPOSE_NOTE, ENGINE_LABEL, HOST_PORT_HINT, brokerLogGroup } from "@localconsole/core/mq";

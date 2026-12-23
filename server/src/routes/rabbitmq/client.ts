@@ -19,7 +19,6 @@ import {
   type Queue,
 } from "./contract.ts";
 
-// Fail after 5 seconds instead of hanging when the broker is unreachable
 const REQUEST_TIMEOUT_MS = 5000;
 const NOT_FOUND_EXCEPTION = "NotFoundException";
 // Amazon MQ uses the default vhost "/"; the management API needs it encoded as %2F

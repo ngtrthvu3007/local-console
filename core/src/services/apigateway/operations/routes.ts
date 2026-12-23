@@ -76,7 +76,7 @@ async function createIntegration(
 const isTwoWay = (apiType: ApiType, values: RouteValues) =>
   apiType === API_TYPES.websocket && values.twoWay && !ONE_WAY_ROUTES.includes(values.routeKey);
 
-/** WebSocket authorizers attach only to $connect (AWS rule); Floci would accept them elsewhere. */
+// WebSocket authorizers attach only to $connect on AWS; Floci would accept them elsewhere
 function routeAuthorizationOf(
   clients: ApiGatewayClients,
   apiId: string,

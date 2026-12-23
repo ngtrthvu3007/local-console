@@ -7,7 +7,7 @@ interface Props {
   text?: string;
   label?: string;
   variant?: "button" | "icon" | "inline";
-  /** Fired on click: CopyToClipboard has no copy event. */
+  // Fired on click: CopyToClipboard has no copy event
   onCopy?: () => void;
 }
 

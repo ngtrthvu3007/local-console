@@ -4,8 +4,7 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
+import { copyable, StatusBadge } from "@shared/components";
 import {
   DETAIL_SEPARATOR,
   LIST_SEPARATOR,

@@ -6,9 +6,9 @@ import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FLOCI_START_COMMAND } from "@localconsole/core/shared";
-import { commandHighlight } from "../commandHighlight.ts";
+import { commandHighlight } from "./code/commandHighlight.ts";
 import { COPY_COMMAND_LABEL, DEV_SERVER_START_COMMAND } from "../constants.ts";
-import { CodeSnippet } from "./CodeSnippet.tsx";
+import { CodeSnippet } from "./code/CodeSnippet.tsx";
 
 interface Props {
   title: string;

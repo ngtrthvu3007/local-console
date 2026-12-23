@@ -5,13 +5,10 @@ import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { FormInput, FormModal } from "@shared/components/form";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome, notifySuccess, useLoadedConfig, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
-import { notifyOutcome, notifySuccess } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { HOSTED_UI_PATHS, domainSchema, type DomainForm } from "@localconsole/core/cognito";
 import { useCreateDomain, useDeleteDomain } from "../hooks/usePools.ts";
 

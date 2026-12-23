@@ -52,7 +52,6 @@ export const addableKindOf = (arn: string) =>
 const FUNCTION_QUALIFIER_INDEX = 7;
 export const qualifierOfArn = (arn: string) => arn.split(ARN_SEPARATOR)[FUNCTION_QUALIFIER_INDEX];
 
-// "arn:aws:events:r:0:event-bus/orders" → "orders"
 const BUS_ARN_MARKER = "event-bus/";
 export const busNameOfArn = (arn: string) => arn.split(BUS_ARN_MARKER).pop() ?? arn;
 
@@ -116,7 +115,8 @@ export function inputPathsError(text: string) {
   return allPaths ? undefined : "Each value must be a JSONPath, such as $.detail.id.";
 }
 
-/** A template that is a JSON object must stay JSON once each <placeholder> is filled; text templates are free-form. */
+// A template that is a JSON object must stay JSON once each <placeholder> is filled;
+// text templates are free-form
 export function inputTemplateError(template: string) {
   if (!template.trim()) return "Enter an input template.";
   if (!template.trimStart().startsWith(JSON_OBJECT_START)) return undefined;

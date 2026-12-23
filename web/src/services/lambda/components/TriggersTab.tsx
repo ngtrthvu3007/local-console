@@ -1,19 +1,20 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import Link from "@cloudscape-design/components/link";
+import { ActionBar, type BarAction, refreshAction, StatusBadge } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { notifyOutcome, useFollow, useIsCompact } from "@shared/hooks";
 import { BucketLink } from "../../s3/components/BucketLink.tsx";
 import { TableLink } from "../../dynamodb/components/TableLink.tsx";
 import { s3Routes } from "@localconsole/core/s3";

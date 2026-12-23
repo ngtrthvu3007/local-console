@@ -3,12 +3,15 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
+import { ActionBar, refreshAction, StatusBadge } from "@shared/components";
+import {
+  emptyOrError,
+  Figure,
+  FigureHeader,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
 import { FUNCTION_TABS } from "@localconsole/core/lambda";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { emptyOrError } from "@shared/components/TableStates.tsx";
 import { TRIGGER_STATE_STYLES } from "../constants.ts";
 import { BrokenTriggersAlert } from "./BrokenTriggersAlert.tsx";
 import { FunctionLink } from "./FunctionLink.tsx";

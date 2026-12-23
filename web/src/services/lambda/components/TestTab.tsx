@@ -1,4 +1,3 @@
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useState } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
@@ -14,13 +13,11 @@ import SegmentedControl from "@cloudscape-design/components/segmented-control";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Toggle from "@cloudscape-design/components/toggle";
-import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
+import { ResponsiveActions } from "@shared/components";
+import { CodeSnippet, jsonHighlightIfValid, LazyCodeEditor } from "@shared/components/code";
+import { notifyError, notifySuccess, useLoadedConfig } from "@shared/hooks";
 import { NOT_AVAILABLE, jsonError, prettyJson } from "@localconsole/core/shared";
 import { PHONE_MAX_WIDTH_PX } from "@shared/constants.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { notifyError, notifySuccess } from "@shared/hooks/useNotify.ts";
 import {
   DEFAULT_EVENT_TEMPLATE,
   INVOCATION_TYPES,

@@ -42,7 +42,7 @@ let filteredUrl: string;
 let rawUrl: string;
 let filteredSubscription: string;
 
-// Same as web/src/services/sns/topics.ts: topics have no URL, the ARN is built from Floci's region + account
+// Topics have no URL, so the ARN is built from Floci's region + account
 const arnFor = (name: string) => `arn:aws:sns:${region}:${ACCOUNT_ID}:${name}`;
 
 const queueArnOf = async (url: string) =>

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { AliasInput } from "@localconsole/core/kms";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { KMS_QUERY_ROOT } from "./useKeys.ts";
 import { useKmsService } from "./useKmsService.ts";
 

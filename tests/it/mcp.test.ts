@@ -108,7 +108,7 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-/** 2025 protocol client: the SDK serves it on the stateless path. */
+// 2025 protocol client: the SDK serves it on the stateless path
 const PROTOCOL_VERSION = "2025-06-18";
 const MODERN_PROTOCOL_VERSION = "2026-07-28";
 const MODERN_META = {
@@ -2224,7 +2224,7 @@ describe("DynamoDB stream to Lambda", () => {
   const deliveredOrder = uniqueName("order");
   const stoppedOrder = uniqueName("order");
   const deliveryTimeoutMs = 60_000;
-  /** "Not delivered" has no event to wait for: wait this long, then check the logs. */
+  // "Not delivered" has no event to wait for: wait this long, then check the logs
   const stoppedStreamQuietMs = 10_000;
   const source = `
 export const handler = async (event) => {

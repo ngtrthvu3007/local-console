@@ -2,12 +2,16 @@ import { useState } from "react";
 import Header from "@cloudscape-design/components/header";
 import Popover from "@cloudscape-design/components/popover";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, truncate, lastArnPart } from "@localconsole/core/shared";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { FunctionLink } from "../../lambda/components/FunctionLink.tsx";
 import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import {

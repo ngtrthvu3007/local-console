@@ -44,7 +44,6 @@ const SERVER_INFO = {
   uptimeSeconds: 60,
 };
 
-/** Runs each call against the given Redis client, like createRedisConnector does after the address lookup. */
 const connector = (client: object) => (_cluster: string, run: (redis: never) => Promise<unknown>) =>
   run(client as never);
 

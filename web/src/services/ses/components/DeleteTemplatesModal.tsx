@@ -1,6 +1,6 @@
 import Alert from "@cloudscape-design/components/alert";
 import type { EmailTemplateMetadata } from "@aws-sdk/client-sesv2";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { useDeleteTemplates } from "../hooks/useTemplates.ts";
 
 interface Props {

@@ -45,7 +45,7 @@ export const endpointOf = (database: DBInstance): Address | undefined => {
 export const machineAddress = (flociPublicUrl: string, port?: number): Address | undefined =>
   port ? { host: new URL(flociPublicUrl).hostname, port } : undefined;
 
-/** No password: no API returns it. */
+// No password: no API returns it
 export function connectionUrl(engine: Engine, database: DBInstance, address: Address) {
   const url = new URL(`${URL_SCHEMES[engine]}://${address.host}:${address.port}`);
   url.username = database.MasterUsername ?? "";

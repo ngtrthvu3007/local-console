@@ -36,7 +36,6 @@ export async function gunzipIfGzip(data: Uint8Array): Promise<Uint8Array> {
   }
 }
 
-// "arn:aws:kinesis:…:stream/clicks" → "clicks"
 const STREAM_ARN_MARKER = ":stream/";
 export const streamNameOfArn = (arn: string) => arn.split(STREAM_ARN_MARKER)[1] ?? NOT_AVAILABLE;
 

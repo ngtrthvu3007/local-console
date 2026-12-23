@@ -1,29 +1,36 @@
-import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Grid from "@cloudscape-design/components/grid";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, EnabledStatus, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  notifyBulkOutcome,
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { pluralize } from "@localconsole/core/shared";
 import { FILTER_GRID } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { BusSenders } from "../components/BusSenders.tsx";
 import { EventBridgeHelp } from "../help.tsx";
-import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { DeleteRulesModal } from "../components/DeleteRulesModal.tsx";
 import { enableDisableActions } from "../components/enableDisableActions.ts";
 import {

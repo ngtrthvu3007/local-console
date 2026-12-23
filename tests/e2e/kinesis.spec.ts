@@ -32,7 +32,6 @@ const putRecord = async (page: Page, partitionKey: string, data: string) => {
   await page.getByRole("button", { name: "Put record" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Partition key" }).fill(partitionKey);
-  // The editor is Ace: type into its hidden textarea
   await dialog.locator(".ace_text-input").focus();
   await page.keyboard.type(data);
   await dialog.getByRole("button", { name: "Put record" }).click();

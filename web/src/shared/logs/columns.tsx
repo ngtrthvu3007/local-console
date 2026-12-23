@@ -1,7 +1,7 @@
 import type { OutputLogEvent } from "@aws-sdk/client-cloudwatch-logs";
 import Badge from "@cloudscape-design/components/badge";
 import Box from "@cloudscape-design/components/box";
-import type { TableProps } from "../components/ResponsiveTable.tsx";
+import type { TableProps } from "../components/table/ResponsiveTable.tsx";
 import { formatDate, prettyJson, timeZoneLabel } from "@localconsole/core/shared";
 import { isErrorLine, logMessageText, trailingJson } from "@localconsole/core/logs";
 

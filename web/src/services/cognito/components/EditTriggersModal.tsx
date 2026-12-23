@@ -1,12 +1,10 @@
 import type { UserPoolType } from "@aws-sdk/client-cognito-identity-provider";
 import Alert from "@cloudscape-design/components/alert";
 import type { SelectProps } from "@cloudscape-design/components/select";
-import { FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormModal, FormSelect } from "@shared/components/form";
+import { notifySuccess, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
 import { NOT_FOUND_SUFFIX } from "@shared/constants.ts";
-import { notifySuccess } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { functionNameOfArn } from "@localconsole/core/lambda";
 import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import { useUpdateUserPool } from "../hooks/usePools.ts";

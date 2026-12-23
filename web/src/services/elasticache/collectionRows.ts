@@ -16,7 +16,7 @@ const BINARY_ROW_REASON = `${BINARY_ELEMENT_NOTE}: it isn't text, so it can't be
 export const binarySelectionReason = (rows: Pick<Row, "binary">[]) =>
   rows.some((row) => row.binary) ? BINARY_ROW_REASON : undefined;
 
-/** Binary rows get their position as id: their decoded text can repeat. */
+// Binary rows get their position as id: their decoded text can repeat
 export function rowsOf(value: CollectionValue): Row[] {
   const shown = (text: string, binary?: true) => (binary ? BINARY_ELEMENT_NOTE : text);
 

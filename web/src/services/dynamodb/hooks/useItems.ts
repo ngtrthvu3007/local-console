@@ -14,7 +14,8 @@ import { tableQueryKey, useInvalidateTable } from "./useTables.ts";
 const itemsQueryKey = (table: string) => tableQueryKey(table, "items");
 
 export interface SearchRequest extends ItemSearchInput {
-  runId: number; // re-running the same search still reloads from page one
+  // Re-running the same search still reloads from page one
+  runId: number;
 }
 
 export function useItemPages(table: string, request?: SearchRequest) {

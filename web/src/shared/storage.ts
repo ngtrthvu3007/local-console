@@ -29,7 +29,7 @@ export function writeStorage(key: string, value: string, area: StorageArea = "lo
   }
 }
 
-/** Never saved or junk gives `fallback`; items failing `isItem` are dropped. No zod: main bundle. */
+// Never saved or junk gives `fallback`; items failing `isItem` are dropped. No zod: main bundle
 export function parseStoredList<T>(
   raw: string | null,
   isItem: (value: unknown) => value is T,
@@ -44,7 +44,6 @@ export function parseStoredList<T>(
   }
 }
 
-/** Store whose value is read from storage once and written back on every `set`. */
 export function createStoredStore<T>(
   key: string,
   parse: (raw: string | null) => T,

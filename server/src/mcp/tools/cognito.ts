@@ -900,7 +900,7 @@ const clientFormFrom = (
     ...(logoutUrls && { logoutUrls: urlRows(logoutUrls) }),
   });
 
-/** Floci saves a client with a provider the pool doesn't have, and drops scopes while OAuth is off. */
+// Floci saves a client with a provider the pool doesn't have, and drops scopes while OAuth is off
 async function checkClient(
   { cognito }: Services,
   poolId: string,
@@ -982,7 +982,7 @@ const deleteClient = defineTool({
 const mappingRows = (mapping: Record<string, string>) =>
   Object.entries(mapping).map(([poolAttribute, idpClaim]) => ({ poolAttribute, idpClaim }));
 
-/** Google gives these itself: a value sent for them would be dropped. */
+// Google gives these itself: a value sent for them would be dropped
 const FIELDS_OF_PROVIDER = {
   issuer: [PROVIDER_TYPES.OIDC],
   authorizeUrl: [PROVIDER_TYPES.OIDC],

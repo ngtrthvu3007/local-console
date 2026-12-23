@@ -1,8 +1,7 @@
 import type { Output } from "@aws-sdk/client-cloudformation";
 import Header from "@cloudscape-design/components/header";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
+import { CopyButton } from "@shared/components";
+import { EmptyState, Table, type TableProps } from "@shared/components/table";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 
 const columns: TableProps.ColumnDefinition<Output>[] = [

@@ -1,4 +1,4 @@
-import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
+import type { StatusStyles } from "@shared/components";
 import type { RevisionStatus } from "@localconsole/core/ecs";
 
 const IN_PROGRESS = "in-progress";

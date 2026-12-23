@@ -3,7 +3,7 @@ import { TERRAFORM_SERVICE_ID } from "./constants.ts";
 
 export const TERRAFORM_ROUTE_PATTERNS = {
   states: "states",
-  /** The key goes in one encoded segment: it holds "/" (folders, "env:/<workspace>/"). */
+  // The key goes in one encoded segment: it holds "/" (folders, "env:/<workspace>/")
   state: "states/:bucket/:key",
 } as const;
 

@@ -1,20 +1,26 @@
-import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import type { EmailTemplateMetadata } from "@aws-sdk/client-sesv2";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useHelpPanel,
+  useIsCompact,
+  useOpenParam,
+  useSplitPanel,
+} from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteTemplatesModal } from "../components/DeleteTemplatesModal.tsx";
 import { TemplatePanel } from "../components/TemplatePanel.tsx";
 import { useTemplate, useTemplates } from "../hooks/useTemplates.ts";

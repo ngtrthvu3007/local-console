@@ -15,7 +15,6 @@ const SDK_MARKERS = {
   kms: "TrentService",
   lambda: "2015-03-31/functions",
 };
-// Allowed growth over the baseline
 const MAX_GROWTH = 0.05;
 const ASSETS_DIR = "assets";
 const INDEX_CHUNK_PREFIX = "index-";

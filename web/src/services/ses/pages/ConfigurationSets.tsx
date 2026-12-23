@@ -1,22 +1,27 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, refreshAction, RegionName } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useHelpPanel,
+  useIsCompact,
+  useLoadedConfig,
+  useOpenParam,
+  useSplitPanel,
+} from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { AddDestinationModal } from "../components/AddDestinationModal.tsx";
 import { DeleteDestinationModal } from "../components/DeleteDestinationModal.tsx";
 import { ConfigurationSetPanel } from "../components/ConfigurationSetPanel.tsx";

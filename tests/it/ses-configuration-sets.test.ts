@@ -42,7 +42,8 @@ const sender = `${uniqueName("sender")}@example.com`;
 const setName = uniqueName("set");
 const topicName = uniqueName("mail-events");
 const queueName = uniqueName("mail-queue");
-const DEFAULT_BUS = "default"; // SES only sends to the default bus
+// SES only sends to the default bus
+const DEFAULT_BUS = "default";
 const ruleName = uniqueName("mail-rule");
 const busQueueName = uniqueName("bus-queue");
 const SIMULATOR_SUCCESS = "success@simulator.amazonses.com";

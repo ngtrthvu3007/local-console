@@ -7,19 +7,23 @@ import Header from "@cloudscape-design/components/header";
 import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type {
   GlobalSecondaryIndexDescription,
   LocalSecondaryIndexDescription,
   TableDescription,
 } from "@aws-sdk/client-dynamodb";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import {
+  emptyOrError,
+  EmptyState,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StreamTriggersTable } from "../../lambda/components/StreamTriggers.tsx";
 import { useStreamTriggers } from "../../lambda/hooks/useTriggers.ts";
 import {

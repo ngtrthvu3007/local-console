@@ -2,10 +2,8 @@ import { useWatch } from "react-hook-form";
 import Alert from "@cloudscape-design/components/alert";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import type { Method } from "@aws-sdk/client-api-gateway";
-import { FormInput, FormRadioGroup, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormRadioGroup, FormSelect } from "@shared/components/form";
+import { notifyBulkOutcome, useZodForm } from "@shared/hooks";
 import {
   API_VERSIONS,
   AUTH_IAM,

@@ -6,17 +6,18 @@ import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  copyable,
+  DetailPairs,
+  pageState,
+  refreshAction,
+  StackLink,
+} from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { parameterSample } from "../codeSamples.ts";
 import { SsmHelp } from "../help.tsx";
 import { KeyLink } from "../../kms/components/KeyLink.tsx";

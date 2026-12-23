@@ -7,7 +7,7 @@ import {
   jsonHighlightIfValid,
   userDataHighlight,
   tomlHighlight,
-} from "../../src/shared/codeHighlight.ts";
+} from "../../src/shared/components/code/codeHighlight.ts";
 
 describe("jsonHighlightIfValid", () => {
   it.each(['{"a":1}', "[1,2]"])("colors valid JSON: %s", (text) => {

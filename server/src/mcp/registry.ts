@@ -27,7 +27,7 @@ import { STEPFUNCTIONS_TOOLS } from "./tools/stepfunctions.ts";
 import { SQS_TOOLS } from "./tools/sqs.ts";
 import { TERRAFORM_TOOLS } from "./tools/terraform.ts";
 
-/** Adding a service = one file in tools/ + one line here + a client in createServices. */
+// Adding a service = one file in tools/ + one line here + a client in createServices
 const TOOL_GROUPS: ToolGroup[] = [
   FLOCI_TOOLS,
   RESET_TOOLS,
@@ -63,7 +63,7 @@ export const TOOL_GROUP_IDS = TOOL_GROUPS.map((group) => group.id);
 export class McpQueryError extends Error {}
 
 export interface ToolFilter {
-  /** Absent = DEFAULT_GROUPS. */
+  // Absent = DEFAULT_GROUPS
   services?: string[];
   readOnly: boolean;
 }
@@ -74,7 +74,8 @@ function isSelected(id: string, services?: string[]) {
   return services.includes(ALL_GROUPS) && id !== RESET_GROUP;
 }
 
-/** Fails on an unknown id instead of ignoring it: a typo like "sqs,sse" would hide the SES tools with no explanation. */
+// Fails on an unknown id instead of ignoring it: a typo like "sqs,sse" would hide the SES
+// tools with no explanation
 export function unavailableToolMessage(name: string, { services, readOnly }: ToolFilter) {
   const group = TOOL_GROUPS.find((candidate) => candidate.tools.some((tool) => tool.name === name));
   if (!group) return undefined;
@@ -108,7 +109,7 @@ const INSTRUCTIONS_READ_ONLY = "Read-only: writes are off, reads of secret value
 const INSTRUCTIONS_STATUS = "Call floci_read_status first when something doesn't work.";
 const INSTRUCTIONS_STATUS_WITHOUT_FLOCI = `When something doesn't work, turn the ${FLOCI_GROUP} group on and call floci_read_status.`;
 
-/** Sent at initialize so an agent knows which groups exist before it calls tools/list. */
+// Sent at initialize so an agent knows which groups exist before it calls tools/list
 export function mcpInstructions({ services, readOnly }: ToolFilter) {
   const groups = TOOL_GROUP_IDS.filter((id) => isSelected(id, services));
   const off = TOOL_GROUP_IDS.filter((id) => !groups.includes(id));

@@ -166,7 +166,7 @@ const functionView = (configuration: FunctionConfiguration) => {
   });
 };
 
-/** State can also be Enabling, Updating or Creating, which are all still active. */
+// State can also be Enabling, Updating or Creating, which are all still active
 const MAPPING_DISABLED = /^Disabl/;
 
 const triggerRowView = (context: ToolContext, row: TriggerRow, name: string) => ({
@@ -319,7 +319,7 @@ const createFunction = defineTool({
 
 const ASYNC_DESTINATIONS = Object.keys(DESTINATION_KINDS).filter((kind) => kind !== "none");
 
-/** "none" drops the current destination, also one the console can't show (an S3 bucket). */
+// "none" drops the current destination, also one the console can't show (an S3 bucket)
 const withoutDropped = <S extends { onSuccessKind?: string; onFailureKind?: string }>(sent: S) => ({
   ...sent,
   ...(sent.onSuccessKind === "none" && { onSuccessArn: "" }),

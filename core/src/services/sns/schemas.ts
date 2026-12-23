@@ -147,7 +147,6 @@ export const publishSchema = ({ fifo, contentBasedDedup }: PublishTarget) =>
       attributeIssues(values.attributes, addIssue);
 
       if (!fifo) return;
-      // Check before sending; SNS would return InvalidParameter
       if (!values.groupId) addIssue("groupId", "Enter a message group ID.");
       if (!contentBasedDedup && !values.dedupId)
         addIssue("dedupId", "Enter a deduplication ID, or turn on content-based deduplication.");

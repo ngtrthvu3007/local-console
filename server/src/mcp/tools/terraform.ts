@@ -58,7 +58,7 @@ const resourceRow = (context: ToolContext) => (row: ResourceRow) => ({
     }),
 });
 
-/** A broken state can still be locked, and its lock ID is what terraform_force_unlock needs. */
+// A broken state can still be locked, and its lock ID is what terraform_force_unlock needs
 async function stateOrLock(
   { services }: ToolContext,
   bucket: string,

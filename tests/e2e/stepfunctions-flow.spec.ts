@@ -168,7 +168,6 @@ test("an event on the rule runs the state machine, and each step links to the se
   await expect(page.getByRole("heading", { level: 1, name: names.queue })).toBeVisible();
   await expect(page.getByText(ORDER_ID).first()).toBeVisible();
 
-  // 7. Link Lambda → trang function
   await page.goto(executionUrl);
   await page.getByRole("link", { name: names.fn }).click();
   await expect(page.getByRole("heading", { level: 1, name: names.fn })).toBeVisible();

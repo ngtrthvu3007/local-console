@@ -2,8 +2,8 @@ import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { ErrorState } from "@shared/components/TableStates.tsx";
+import { CodeSnippet } from "@shared/components/code";
+import { ErrorState } from "@shared/components/table";
 import { useKeyPolicy } from "../hooks/useKeys.ts";
 
 // Read-only: Floci doesn't enforce permissions, so editing the policy has no effect

@@ -1,4 +1,3 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState, type ReactNode } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import Alert from "@cloudscape-design/components/alert";
@@ -11,18 +10,24 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination, { type PaginationProps } from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { BulkActionModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  ListFilter,
+  noMatchState,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { notifyOutcome, useFullWidth, useIsCompact, useTablePreferences } from "@shared/hooks";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useFullWidth } from "@shared/hooks/useFullWidth.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useTablePreferences } from "@shared/hooks/useTablePreferences.ts";
 import {
   EMPTY_SEARCH,
   RESULT_SEPARATOR,
@@ -46,7 +51,6 @@ import {
   useItemPages,
   type SearchRequest,
 } from "../hooks/useItems.ts";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { DeleteAllItemsModal } from "./DeleteAllItemsModal.tsx";
 import { ImportModal } from "./ImportModal.tsx";
 import { ItemEditorModal, type ItemEditorMode } from "./ItemEditorModal.tsx";
@@ -270,7 +274,7 @@ export function ItemsTab({ table }: Props) {
     pagination: { pageSize: preferences.pageSize },
   });
 
-  /** A loaded page can add few or no matching rows; the collection falls back to page 1 for a page it lacks. */
+  // A loaded page can add few or no matching rows; the collection falls back to page 1 for a page it lacks
   const loadNextPage: PaginationProps["onNextPageClick"] = async ({ detail }) => {
     if (detail.requestedPageAvailable) return;
     const { data } = await pages.fetchNextPage();

@@ -12,7 +12,7 @@ export const DEFAULT_ITERATOR_TYPE: IteratorType = "TRIM_HORIZON";
 
 export const RECORDS_PAGE_SIZE = 50;
 
-// AWS naming rule; Floci accepts invalid names, so the console checks them
+// Floci accepts invalid names, so the console checks them
 export const STREAM_NAME_PATTERN = /^[a-zA-Z0-9_.-]{1,128}$/;
 export const STREAM_NAME_MAX_LENGTH = 128;
 export const SHARD_COUNT = { min: 1, default: 1 } as const;

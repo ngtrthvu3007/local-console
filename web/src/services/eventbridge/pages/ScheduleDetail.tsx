@@ -7,14 +7,19 @@ import KeyValuePairs, {
   type KeyValuePairsProps,
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  copyable,
+  DetailPairs,
+  EnabledStatus,
+  pageState,
+  StackLink,
+} from "@shared/components";
+import { CodeSnippet, ConnectCard } from "@shared/components/code";
+import { notifyOutcome, useBreadcrumbs, useHelpPanel, useIsCompact } from "@shared/hooks";
 import {
   DETAIL_SEPARATOR,
   NOT_AVAILABLE,
@@ -23,12 +28,6 @@ import {
   lastArnPart,
 } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
-import { StackLink } from "@shared/StackLink.tsx";
 import { scheduleSample } from "../codeSamples.ts";
 import { EventBridgeHelp } from "../help.tsx";
 import { DeleteSchedulesModal } from "../components/DeleteSchedulesModal.tsx";

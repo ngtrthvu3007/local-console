@@ -3,13 +3,9 @@ import Alert from "@cloudscape-design/components/alert";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { useWatch } from "react-hook-form";
-import { FormInput, FormSelect, FormTiles } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormInput, FormModal, FormSelect, FormTiles } from "@shared/components/form";
+import { notifySuccess, useFollow, useLoadedConfig, useZodForm } from "@shared/hooks";
 import { FLOCI_ACCOUNT_ID, errorMessage } from "@localconsole/core/shared";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifySuccess } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useIdentities } from "../../ses/hooks/useIdentities.ts";
 import { sesRoutes } from "@localconsole/core/ses";
 import {

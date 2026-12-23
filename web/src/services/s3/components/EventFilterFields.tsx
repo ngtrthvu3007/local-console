@@ -1,7 +1,7 @@
 import type { Control, FieldValues, Path } from "react-hook-form";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormMultiselect } from "@shared/components/form/FormFields.tsx";
+import { FormInput, FormMultiselect } from "@shared/components/form";
 import { textOptions } from "@shared/selectOptions.ts";
 
 interface Props<TValues extends FieldValues> {

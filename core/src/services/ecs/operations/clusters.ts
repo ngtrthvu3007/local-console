@@ -35,7 +35,6 @@ export const toClusterRow = (cluster: Cluster): ClusterRow => ({
   pendingTasks: cluster.pendingTasksCount ?? 0,
 });
 
-// ListClusters returns only ARNs; DescribeClusters in batches for service / task counts
 export async function listClusters(ecs: ECSClient) {
   const arns = await collectPages(
     paginateListClusters({ client: ecs }, {}),
@@ -56,6 +55,5 @@ export async function createCluster(ecs: ECSClient, name: string) {
   return name;
 }
 
-// Floci rejects clusters that still have services / tasks, like AWS; the error shows per cluster
 export const deleteClusters = (ecs: ECSClient, names: readonly string[]) =>
   runEach(names, String, (name) => ecs.send(new DeleteClusterCommand({ cluster: name })));

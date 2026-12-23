@@ -3,12 +3,10 @@ import ExpandableSection from "@cloudscape-design/components/expandable-section"
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import type { CodeViewProps } from "@cloudscape-design/code-view/code-view";
-import { hclHighlight } from "@shared/codeHighlight.ts";
-import { commandHighlight } from "@shared/commandHighlight.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
+import { CodeSnippet, commandHighlight, hclHighlight } from "@shared/components/code";
+import { useLoadedConfig } from "@shared/hooks";
 import { AWS_TEST_CREDENTIALS } from "@localconsole/core/shared";
 import { COPY_COMMAND_LABEL } from "@shared/constants.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { markCopied } from "@shared/getStarted.ts";
 import { useHomeSection } from "./homeSections.ts";
 import {

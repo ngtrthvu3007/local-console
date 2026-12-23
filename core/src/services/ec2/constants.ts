@@ -23,6 +23,6 @@ export const TRANSITIONAL_STATES: string[] = [
   INSTANCE_STATES.shuttingDown,
 ];
 
-// AWS limits: user data 16 KB (bytes, before base64), tag value 256 chars
+// AWS counts user data before base64 encoding
 export const USER_DATA_MAX_BYTES = 16 * 1024;
 export const NAME_MAX_LENGTH = 256;

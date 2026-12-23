@@ -52,7 +52,7 @@ export async function createResource(
   return { id, path };
 }
 
-/** Floci deletes a parent and leaves its children orphaned, so only leaf resources can be deleted. */
+// Floci deletes a parent and leaves its children orphaned, so only leaf resources can be deleted
 export async function deleteResource(
   clients: ApiGatewayClients,
   apiId: string,
@@ -66,7 +66,8 @@ export async function deleteResource(
   await clients.v1.send(new DeleteResourceCommand({ restApiId: apiId, resourceId }));
 }
 
-/** PutIntegration replaces everything, so an integration of the same type keeps what the form doesn't show (method, timeout, mappings). A type switch starts fresh. */
+// PutIntegration replaces everything, so an integration of the same type keeps what the form
+// doesn't show (method, timeout, mappings)
 const integrationOf = (region: string, values: MethodValues, current?: Integration) => {
   const type =
     values.integration === "lambda" ? INTEGRATION_TYPES.awsProxy : INTEGRATION_TYPES.httpProxy;
@@ -99,7 +100,7 @@ const isSameTarget = (values: MethodValues, existing: Method) => {
   );
 };
 
-/** PutIntegration overwrites the target, so "other" (IaC-made) and unchanged integrations are left untouched. */
+// PutIntegration overwrites the target, so "other" (IaC-made) and unchanged integrations are left untouched
 export async function saveMethod(
   clients: ApiGatewayClients,
   apiId: string,

@@ -1,5 +1,5 @@
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome } from "@shared/hooks";
 import { useDeleteStack } from "../hooks/useStacks.ts";
 
 interface Props {

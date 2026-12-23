@@ -8,7 +8,7 @@ type Message = FlashbarProps.MessageDefinition & { id: string };
 
 const FAILURE_PREVIEW_COUNT = 5;
 
-/** Newest first: a stacked Flashbar shows the first item on top and hides the rest behind it. */
+// Newest first: a stacked Flashbar shows the first item on top and hides the rest behind it
 const store = createStore<Message[]>([]);
 let nextMessageId = 0;
 

@@ -66,7 +66,8 @@ interface GraphqlRun extends Pick<RequestInput, "proxyBase" | "flociInternalUrl"
   operationName?: string;
 }
 
-/** A name that isn't in the query goes to Floci as is: falling back to the first operation could run a mutation nobody asked for. */
+// A name that isn't in the query goes to Floci as is: falling back to the first operation could run
+// a mutation nobody asked for
 export async function runGraphql(
   { api, query, variables, operationName, ...request }: GraphqlRun,
   fetcher: typeof fetch,

@@ -631,7 +631,6 @@ test.describe("CloudFormation", () => {
         }),
       }),
     );
-    // Wait until nothing is *_IN_PROGRESS before reading the physical id
     await waitFor(`stack ${stack} to settle`, async () => {
       const { Stacks } = await cloudformation.send(new DescribeStacksCommand({ StackName: stack }));
       return Stacks?.[0]?.StackStatus?.endsWith("_IN_PROGRESS") ? undefined : Stacks?.[0];

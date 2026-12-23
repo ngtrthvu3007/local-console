@@ -1,9 +1,9 @@
 const HTTP_NOT_FOUND = 404;
 const HTTP_BAD_REQUEST = 400;
 const NOT_CONFIGURED_ERROR_PREFIX = "NoSuch";
-/** CloudWatch Logs reports not found with 400 and this error name. */
+// CloudWatch Logs reports not found with 400 and this error name
 const RESOURCE_NOT_FOUND_ERROR = "ResourceNotFoundException";
-/** A missing bucket is a real error, not "not configured", though it is also a 404 with a NoSuch prefix. */
+// A missing bucket is a real error, not "not configured", though it is also a 404 with a NoSuch prefix
 const MISSING_BUCKET_ERROR = "NoSuchBucket";
 
 interface AwsError {
@@ -24,7 +24,7 @@ export function isNotFoundError(error: unknown): boolean {
 export const isBadRequestError = (error: unknown) =>
   (error as AwsError)?.$metadata?.httpStatusCode === HTTP_BAD_REQUEST;
 
-/** Other errors still throw. isMissing: for services reporting missing with another code (SQS returns 400). */
+// Other errors still throw. isMissing: for services reporting missing with another code (SQS returns 400)
 export async function undefinedWhenMissing<T>(
   request: () => Promise<T>,
   isMissing: (error: unknown) => boolean = isNotFoundError,
@@ -37,7 +37,7 @@ export async function undefinedWhenMissing<T>(
   }
 }
 
-/** false = resource gone, see undefinedWhenMissing. */
+// false = resource gone, see undefinedWhenMissing
 export const existsUnlessMissing = async (
   request: () => Promise<unknown>,
   isMissing?: (error: unknown) => boolean,

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { AsyncInvocationInput } from "@localconsole/core/lambda";
 import { functionQueryKey } from "./useFunctions.ts";
 import { useLambdaService } from "./useLambdaService.ts";

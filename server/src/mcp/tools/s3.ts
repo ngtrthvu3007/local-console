@@ -134,7 +134,7 @@ async function throwIfBucketMissing(services: Services, bucket: string) {
     throw await bucketMissing(services, bucket);
 }
 
-/** S3 answers 404 for a missing bucket, object or version alike, and 400 for a malformed version. */
+// S3 answers 404 for a missing bucket, object or version alike, and 400 for a malformed version
 async function whenObjectExists<T>(
   context: ToolContext,
   { bucket, key, versionId }: ObjectLocation,
@@ -152,7 +152,7 @@ async function whenObjectExists<T>(
   }
 }
 
-/** S3 answers a missing bucket with an error that has no neighbours to suggest; check the bucket and name them. */
+// S3 answers a missing bucket with an error that has no neighbours to suggest; check the bucket and name them
 async function whenBucketExists<T>(
   { services }: ToolContext,
   bucket: string,
@@ -483,7 +483,7 @@ const folderOf = (key: string) => {
 const RENAME_NOT_DIRECT_CHILD_MESSAGE =
   "newName renames one item directly under prefix: set prefix to the folder that contains the key.";
 
-/** A rename is a copy, and a copy replaces the file or merges into the folder that has the name. */
+// A rename is a copy, and a copy replaces the file or merges into the folder that has the name
 async function refuseTakenName(
   { services }: ToolContext,
   bucket: string,

@@ -18,8 +18,10 @@ export interface BarAction {
   iconName?: IconProps.Name;
   iconOnly?: boolean;
   primary?: boolean;
-  quiet?: boolean; // primary slot, normal style: for pages that already have another primary button
-  pinned?: boolean; // stays its own button on narrow layouts unless a split button can absorb it
+  // Primary slot, normal style: for pages that already have another primary button
+  quiet?: boolean;
+  // Stays its own button on narrow layouts unless a split button can absorb it
+  pinned?: boolean;
 }
 
 interface Props {

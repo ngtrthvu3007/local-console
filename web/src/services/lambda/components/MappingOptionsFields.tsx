@@ -10,9 +10,8 @@ import Button from "@cloudscape-design/components/button";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import FormField from "@cloudscape-design/components/form-field";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
+import { FormCheckbox, FormInput, FormSelect, FormValueEditor } from "@shared/components/form";
 import { DestinationFields } from "./DestinationFields.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 import {
   FILTER_PATTERN_LIMIT,
   SQS_BATCH_SIZE,

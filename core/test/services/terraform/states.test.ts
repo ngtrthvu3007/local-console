@@ -23,7 +23,7 @@ type Sent = { name: string; input: Record<string, unknown> };
 const missing = (error: typeof NoSuchBucket | typeof NoSuchKey) =>
   new error({ message: "gone", $metadata: {} });
 
-/** Pages of ListObjectsV2 are 2 keys long so every list over 2 keys crosses a page. */
+// Pages of ListObjectsV2 are 2 keys long so every list over 2 keys crosses a page
 function fakeClient(buckets: Record<string, Record<string, FakeObject>>, gone: string[] = []) {
   const sent: Sent[] = [];
   const client = new S3Client({ region: "us-east-1" });

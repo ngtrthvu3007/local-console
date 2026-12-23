@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { useTableExists } from "../hooks/useTables.ts";
 import { dynamodbRoutes } from "@localconsole/core/dynamodb";
 

@@ -136,7 +136,8 @@ const resolveValue = (
   return undefined;
 };
 
-/** Names Floci resolves before creating resources; a template that cannot be parsed yields none so deploy reports it itself. */
+// Names Floci resolves before creating resources; a template that cannot be parsed yields none so
+// deploy reports it itself
 export const templateResourceNames = (
   template: string,
   context: Context,

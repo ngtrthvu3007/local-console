@@ -27,7 +27,8 @@ import type { Queue } from "./queues.ts";
 interface SqsDeps {
   lambda: LambdaService;
   flociUrl: string;
-  region: string; // Floci finds the queue by the region in the peek endpoint's header
+  // Floci finds the queue by the region in the peek endpoint's header
+  region: string;
 }
 
 export type AddQueueTriggerInput = Omit<QueueTriggerInput, "queueArn">;

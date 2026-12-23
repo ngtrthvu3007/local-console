@@ -19,7 +19,7 @@ export const AUTH_LABELS: Record<string, string> = {
   [LAMBDA_AUTH_TYPE]: "Lambda",
 };
 
-// AppSync rule: extra auth modes can only call fields with the matching directive
+// Extra auth modes can only call fields with the matching directive
 export const AUTH_DIRECTIVES: Record<string, string> = {
   API_KEY: "@aws_api_key",
   AMAZON_COGNITO_USER_POOLS: "@aws_cognito_user_pools",
@@ -56,7 +56,6 @@ export const DATA_SOURCE_LABELS: Record<string, string> = {
   RELATIONAL_DATABASE: "Relational database",
 };
 
-// Floci doesn't run Lambda direct resolvers
 export const LAMBDA_INVOKE_NOTE =
   "Floci passes arguments to Lambda only through an Invoke request; a resolver without code gets an empty event.";
 
@@ -69,7 +68,6 @@ export const VTL_VERSION = "2018-05-29";
 
 export const RESOLVER_KINDS = { unit: "UNIT", pipeline: "PIPELINE" } as const;
 
-// AWS allows 1–365 days; Floci defaults to 7 and rejects less than 1 day
 export const API_KEY_DAYS = { min: 1, max: 365, default: 7 } as const;
 
 // Floci saves a schema in ~1 second
@@ -86,7 +84,7 @@ export const RESOURCE_NAME_PATTERN = /^[A-Za-z0-9_]+$/;
 
 export const ROOT_TYPES = ["Query", "Mutation", "Subscription"];
 
-/** The types to look at when the schema can't be read: resolvers are listed per type. */
+// The types to look at when the schema can't be read: resolvers are listed per type
 export const FALLBACK_TYPES = ROOT_TYPES.slice(0, 2);
 
 export const SCHEMA_TIMEOUT = "Floci is still processing the schema. Check it again in a moment.";

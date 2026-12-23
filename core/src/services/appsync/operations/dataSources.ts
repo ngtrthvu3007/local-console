@@ -10,7 +10,7 @@ import { collectPages } from "#shared/aws/pagination.ts";
 import { DATA_SOURCE_TYPE_LOCKED, DATA_SOURCE_TYPES } from "#services/appsync/constants.ts";
 import type { DataSourceForm } from "#services/appsync/schemas.ts";
 
-/** current is the data source being edited: what the form does not show on it is kept. */
+// current is the data source being edited: what the form does not show on it is kept
 export type SaveDataSourceInput = DataSourceForm & { current?: DataSource };
 
 export const listDataSources = (appsync: AppSyncClient, apiId: string) =>

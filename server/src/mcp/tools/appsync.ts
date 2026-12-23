@@ -127,7 +127,7 @@ const codeFields = {
 const apiUrl = ({ consoleUrl }: ToolContext, id: string, tab?: ApiTab) =>
   consoleUrl(appsyncRoutes.api(id, tab));
 
-/** Floci answers the list calls of an unknown API with an empty list, so a wrong ID would read as an empty API. */
+// Floci answers the list calls of an unknown API with an empty list, so a wrong ID would read as an empty API
 async function apiOrThrow({ services }: ToolContext, id: string) {
   const api = await services.appsync.getApi(id);
   if (!api) throw new Error(`API ${id} not found.`);
@@ -153,7 +153,7 @@ const apiDetails = (context: ToolContext, api: GraphqlApi) =>
     composeEndpoint: graphqlUri(api),
   });
 
-/** Code can be sent back to a write tool, so it comes whole or not at all. */
+// Code can be sent back to a write tool, so it comes whole or not at all
 function codeView({ runtime, code, request, response }: CodeForm, url: string) {
   const view = runtime === RUNTIMES.js ? { code } : { request, response };
   if (Object.values(view).join("").length > MCP_MAX_TEXT_CHARS)
@@ -541,13 +541,15 @@ const updateSchema = defineTool({
   },
 });
 
-/** The forms ignore the fields of another type, kind or runtime, so an agent that sent one would be told its change was saved. */
+// The forms ignore the fields of another type, kind or runtime, so an agent that sent one would be
+// told its change was saved
 function refuseFields(sent: Record<string, unknown>, fields: readonly string[], what: string) {
   const field = fields.find((name) => sent[name] !== undefined);
   if (field) throw new Error(`${field} is for ${what} only.`);
 }
 
-/** Floci looks the data source up only for a new resolver or function, so an edit could point at one that doesn't exist. */
+// Floci looks the data source up only for a new resolver or function, so an edit could point
+// at one that doesn't exist
 function refuseMissing(dataSources: readonly DataSource[], sent?: string) {
   if (sent && !dataSources.some(({ name }) => name === sent))
     throw new Error(`Data source ${sent} not found.`);

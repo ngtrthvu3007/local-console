@@ -9,7 +9,7 @@ const isServiceGroup = (value: unknown): value is ServiceGroup =>
 
 export const SERVICE_GROUP_IDS = Object.keys(SERVICE_GROUPS).filter(isServiceGroup);
 
-/** A pinned current service forces no group open: its Pinned link is the active one. */
+// A pinned current service forces no group open: its Pinned link is the active one
 export function navGroups(
   services: readonly ServiceDefinition[],
   pinnedIds: readonly string[],
@@ -28,7 +28,7 @@ export function navGroups(
 
 export const parseOpenGroups = (raw: string | null) => parseStoredList(raw, isServiceGroup);
 
-/** Returns the same array when nothing changes, so the caller can skip the write. */
+// Returns the same array when nothing changes, so the caller can skip the write
 export function toggleOpenGroup(
   open: ServiceGroup[],
   group: ServiceGroup,

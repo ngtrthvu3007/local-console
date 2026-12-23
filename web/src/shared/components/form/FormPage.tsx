@@ -16,7 +16,8 @@ interface Props {
   children: ReactNode;
 }
 
-/** Async validation leaves isPending unset when a second click lands, so a ref guards against creating two resources. */
+// Async validation leaves isPending unset when a second click lands, so a ref guards
+// against creating two resources
 export function FormPage(props: Props) {
   const {
     title,

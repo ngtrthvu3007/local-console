@@ -1,6 +1,3 @@
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { pageState } from "@shared/components/PageState.tsx";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { useCallback, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 import Box from "@cloudscape-design/components/box";
@@ -9,12 +6,16 @@ import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { ActionBar, type BarAction, pageState } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  notifyOutcome,
+  useBreadcrumbs,
+  useHelpPanel,
+  useIsCompact,
+  useTabParam,
+} from "@shared/hooks";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { DeleteBrokersModal } from "../components/DeleteBrokersModal.tsx";
 import { MqHelp } from "../help.tsx";
 import { DetailsTab } from "../components/DetailsTab.tsx";

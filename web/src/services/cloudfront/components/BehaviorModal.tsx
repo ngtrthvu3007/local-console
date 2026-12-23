@@ -1,9 +1,7 @@
 import type { CacheBehavior, DistributionConfig } from "@aws-sdk/client-cloudfront";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormSelect } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import {
   BEHAVIOR_ORDER_NOTE,
   DEFAULT_BEHAVIOR_LABEL,

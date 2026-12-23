@@ -1,4 +1,4 @@
-import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
+import type { StatusStyles } from "@shared/components";
 import type { StepStatus } from "@localconsole/core/stepfunctions";
 
 export const EXECUTION_POLL_INTERVAL_MS = 2000;

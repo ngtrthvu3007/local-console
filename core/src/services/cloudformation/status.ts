@@ -47,7 +47,6 @@ export const isNoUpdatesError = (error: unknown) =>
 
 type StatusGroup = "in-progress" | "error" | "success" | "info";
 
-// A completed rollback still counts as an error
 export function statusGroup(status = ""): StatusGroup {
   if (isInProgress(status)) return "in-progress";
   if (isFailed(status) || status.endsWith(ROLLBACK_COMPLETE_SUFFIX)) return "error";

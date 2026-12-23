@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { useBucketExists } from "../hooks/useBuckets.ts";
 import { s3Routes } from "@localconsole/core/s3";
 

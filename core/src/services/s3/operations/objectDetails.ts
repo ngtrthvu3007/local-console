@@ -84,7 +84,8 @@ export const putObject = (
 const newestFirst = (left: VersionEntry, right: VersionEntry) =>
   (right.LastModified?.getTime() ?? 0) - (left.LastModified?.getTime() ?? 0);
 
-/** The Prefix filter also matches longer keys (notes.txt matches notes.txt.bak), so entries are filtered by exact key. */
+// The Prefix filter also matches longer keys (notes.txt matches notes.txt.bak), so entries
+// are filtered by exact key
 export async function getObjectHistory(
   s3: S3Client,
   bucket: string,
@@ -109,14 +110,14 @@ export const putObjectTags = (s3: S3Client, bucket: string, { key, tags }: Objec
     }),
   );
 
-/** A copy gets the bucket's default encryption and storage class unless the request repeats the object's own. */
+// A copy gets the bucket's default encryption and storage class unless the request repeats the object's own
 export const storageOf = (head: HeadObjectOutput) => ({
   ServerSideEncryption: head.ServerSideEncryption,
   SSEKMSKeyId: head.SSEKMSKeyId,
   StorageClass: head.StorageClass,
 });
 
-/** A HEAD error has no message, so a missing object or version is left for the copy to name. */
+// A HEAD error has no message, so a missing object or version is left for the copy to name
 export async function headForCopy(
   s3: S3Client,
   bucket: string,
@@ -130,7 +131,8 @@ export async function headForCopy(
   return head ?? {};
 }
 
-/** S3 can't edit metadata in place: copy the object onto itself. REPLACE drops every header the request leaves out. */
+// S3 can't edit metadata in place: copy the object onto itself. REPLACE drops every
+// header the request leaves out
 export async function editMetadata(
   s3: S3Client,
   bucket: string,

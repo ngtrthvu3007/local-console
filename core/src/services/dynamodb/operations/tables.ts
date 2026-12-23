@@ -80,7 +80,6 @@ export function createTable(
     new CreateTableCommand({
       TableName: name,
       BillingMode: BILLING_MODE_ON_DEMAND,
-      // AWS-owned key is the default: send no SSESpecification
       SSESpecification:
         encryption === TABLE_ENCRYPTION.awsOwned
           ? undefined

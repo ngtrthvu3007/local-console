@@ -1,11 +1,11 @@
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Form from "@cloudscape-design/components/form";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { ResponsiveActions } from "@shared/components";
+import { FormInput } from "@shared/components/form";
+import { useZodForm } from "@shared/hooks";
 import { basicAuthorization, signInSchema } from "@localconsole/core/mq";
 
 interface Props {

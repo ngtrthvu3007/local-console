@@ -29,7 +29,7 @@ export const CREATE_POOL_DEFAULTS: CreatePoolForm = {
 };
 export const DELETE_POOLS_NOTE =
   "Users, groups, app clients and domains of these pools are deleted too.";
-/** The issuer sentence has inline markup, so the web renders these fragments around its own <code> tags. */
+// The issuer sentence has inline markup, so the web renders these fragments around its own <code> tags
 export const ISSUER_NOTE = {
   beforeHost: "Tokens carry this issuer even when your app reaches Floci at ",
   host: "floci:4566",
@@ -72,10 +72,8 @@ export const HOSTED_UI_BLOCKERS = {
   codeFlow: "Turn on the authorization code flow for this client first.",
 } as const;
 
-// JWT = header.payload.signature
 export const JWT_PART_COUNT = 3;
 export const INVALID_JWT_ERROR = "Token is not a valid JWT";
-// Cognito SECRET_HASH = Base64(HMAC-SHA256(clientSecret, username + clientId))
 export const SECRET_HASH_ALGORITHM = { name: "HMAC", hash: "SHA-256" } as const;
 
 export const UNCONFIRMED_STATUS = "UNCONFIRMED";

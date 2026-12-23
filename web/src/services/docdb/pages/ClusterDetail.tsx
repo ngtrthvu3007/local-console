@@ -3,14 +3,15 @@ import { useNavigate, useParams } from "react-router";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import Tabs from "@cloudscape-design/components/tabs";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  pageState,
+  refreshAction,
+  StatusBadge,
+} from "@shared/components";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { AddInstanceModal } from "../components/AddInstanceModal.tsx";
 import { DocDbHelp } from "../help.tsx";
 import { ConnectivityTab } from "../components/ConnectivityTab.tsx";

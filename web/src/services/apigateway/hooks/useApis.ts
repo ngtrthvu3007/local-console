@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { ApiSettings, ApiVersion } from "@localconsole/core/apigateway";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { LAMBDA_QUERY_ROOT } from "../../lambda/hooks/useFunctions.ts";
 import { useApiGatewayService } from "./useApiGatewayService.ts";
 
@@ -38,6 +38,8 @@ export function useUpdateApi(version: ApiVersion, apiId: string) {
 export function useDeleteApi() {
   const apigateway = useApiGatewayService();
 
-  // Refresh only the list: refetching the deleted API's detail returns 404, turning the page into not found and unmounting the modal before it navigates (removeQueries too: the re-render recreates and refetches the query)
+  // Refresh only the list: refetching the deleted API returns 404, which turns the page into not
+  // found and unmounts the modal before it navigates. removeQueries fails too: the re-render
+  // recreates and refetches the query
   return useInvalidatingMutation(apigateway.deleteApi, apisQueryKey);
 }

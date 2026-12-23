@@ -107,7 +107,8 @@ const v2Only = (what: string, type: ApiType) => {
   if (type === API_TYPES.rest) throw new Error(`${what} is for HTTP and WebSocket APIs only.`);
 };
 
-/** Agents send only the API ID: version (v1 or v2) and type come from the list, so they never need to know either. */
+// Agents send only the API ID: version (v1 or v2) and type come from the list, so they
+// never need to know either
 async function apiOf({ apigateway }: Pick<Services, "apigateway">, api: string) {
   const { rows } = await apigateway.listApis();
   const found = rows.find((row) => row.id === api);
@@ -116,7 +117,7 @@ async function apiOf({ apigateway }: Pick<Services, "apigateway">, api: string) 
   return { ref: { version: found.version, apiId: found.id }, type: found.type };
 }
 
-/** The field names the integration: "point this route at my function" must not need integration too. */
+// The field names the integration: "point this route at my function" must not need integration too
 const integrationOf = ({ function: target, url }: { function?: string; url?: string }) => {
   if (target && url) throw new Error("Send function or url, not both.");
   if (target) return { integration: "lambda" as const };
@@ -125,7 +126,8 @@ const integrationOf = ({ function: target, url }: { function?: string; url?: str
 
 const TARGET_OF_INTEGRATION = { function: ["lambda"], url: ["http"] };
 
-/** An integration the console can't edit (IaC) is kept: asking to change its target would otherwise be dropped without a word. */
+// An integration the console can't edit (IaC) is kept: asking to change its target would otherwise
+// be dropped without a word
 const refuseRetarget = (
   integration: string,
   {
@@ -684,7 +686,7 @@ type AuthorizerChanges = Partial<z.infer<z.ZodObject<typeof authorizerFields>>>;
 
 const poolIdOf = (pool: string) => (isArn(pool) ? cognitoPoolIdOfProviderArn(pool) : pool);
 
-/** Floci saves an authorizer on a pool that doesn't exist, then refuses every call. */
+// Floci saves an authorizer on a pool that doesn't exist, then refuses every call
 async function existingPoolId({ cognito }: Services, userPool: string) {
   const id = poolIdOf(userPool);
   if (!(await existsUnlessMissing(() => cognito.getUserPool(id), isCognitoMissing)))

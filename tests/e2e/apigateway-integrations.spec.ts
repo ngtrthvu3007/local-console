@@ -148,7 +148,8 @@ test("an SQS integration shows AWS → sqs, and Test with a JSON content type qu
   expect(await queuedBody(queueUrl)).toBe('{"from":"console"}');
 });
 
-// Without Content-Type, Floci (like AWS) treats the body as application/json (a browser would send text/plain and the template wouldn't run)
+// Without Content-Type, Floci (like AWS) treats the body as JSON; a browser would send text/plain
+// and the template wouldn't run
 test("Test without a Content-Type header queues the body like AWS does", async ({ page }) => {
   const { apiId, queueUrl } = await sqsIntegration();
 

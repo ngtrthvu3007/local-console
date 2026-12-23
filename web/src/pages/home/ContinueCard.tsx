@@ -3,9 +3,9 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import List from "@cloudscape-design/components/list";
+import { ServiceIcon } from "@shared/components";
+import { useFollow } from "@shared/hooks";
 import { services } from "../../registry.ts";
-import { ServiceIcon } from "@shared/components/ServiceIcon.tsx";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { timeAgo, useRecentPages, type RecentPage } from "@shared/recentPages.ts";
 
 const TITLE = "Continue where you left off";

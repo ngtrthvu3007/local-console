@@ -1,8 +1,7 @@
 import Box from "@cloudscape-design/components/box";
 import type { RadioGroupProps } from "@cloudscape-design/components/radio-group";
-import { FormCheckbox, FormInput, FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormCheckbox, FormInput, FormModal, FormRadioGroup } from "@shared/components/form";
+import { useZodForm } from "@shared/hooks";
 import {
   LIFECYCLE_DEFAULTS,
   LIFECYCLE_STATUS,

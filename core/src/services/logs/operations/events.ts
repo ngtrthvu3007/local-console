@@ -7,8 +7,8 @@ import {
 import { collectPages } from "#shared/aws/pagination.ts";
 import { LOG_RANGES, type LogRangeId } from "#services/logs/constants.ts";
 
-// Check first: reading a missing group / stream makes Floci return 400 and the browser log console.error.
-// Filter by prefix, then match the exact name: /aws/lambda/demo also matches /aws/lambda/demo-consumer
+// Check first: Floci returns 400 for a missing group / stream, which the browser logs. Match the
+// exact name, since the prefix /aws/lambda/demo also finds /aws/lambda/demo-consumer
 export async function findLogGroup(logs: CloudWatchLogsClient, name: string) {
   for await (const page of paginateDescribeLogGroups(
     { client: logs },

@@ -1,10 +1,10 @@
 import HelpPanel from "@cloudscape-design/components/help-panel";
 import Link from "@cloudscape-design/components/link";
+import { HelpAgentSection } from "@shared/components";
+import { useFlociStatus } from "@shared/hooks";
 import { COGNITO_SERVICE_ID, RESET_CODE_NOTE } from "@localconsole/core/cognito";
 import { isFlociNoteShown } from "@localconsole/core/shared";
 import { SERVICE_DOCS_URL } from "@shared/constants.ts";
-import { HelpAgentSection } from "@shared/components/HelpAgentSection.tsx";
-import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
 
 export function CognitoHelp() {
   const { version } = useFlociStatus();

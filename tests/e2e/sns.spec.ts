@@ -17,7 +17,6 @@ const SKIPPED = "LC_E2E_SKIPPED";
 
 test.describe.configure({ mode: "serial" });
 
-// The editor is Ace: type into its hidden textarea (the nth editor in the modal)
 async function typeInEditor(page: Page, index: number, text: string) {
   await page.getByRole("dialog").locator(".ace_text-input").nth(index).focus();
   await page.keyboard.type(text);

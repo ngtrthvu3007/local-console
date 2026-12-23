@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import {
   BROKER_REFRESH_INTERVAL_MS,
   BROKER_RUNNING,
@@ -6,7 +7,6 @@ import {
   type BrokerRef,
   type CreateBrokerForm,
 } from "@localconsole/core/mq";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useMqService } from "./useMqService.ts";
 
 const brokersQueryKey = ["mq", "brokers"];

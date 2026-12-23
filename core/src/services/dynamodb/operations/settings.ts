@@ -23,7 +23,7 @@ export interface StreamChange {
   current?: StreamSpecification;
 }
 
-/** Disabling TTL still requires the current attribute name. */
+// Disabling TTL still requires the current attribute name
 export const toTimeToLiveChange = (
   partial: Partial<TimeToLiveChange>,
   current: TimeToLiveDescription,

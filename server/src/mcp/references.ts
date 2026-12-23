@@ -31,18 +31,17 @@ const LABELS: Record<ResourceKind, string> = {
 
 const URL_PATTERN = /^https?:\/\//;
 const ARN_PARTS = /[:/]/;
-/** SQS and Step Functions answer 400 for a missing resource, which isNotFoundError doesn't cover. */
+// SQS and Step Functions answer 400 for a missing resource, which isNotFoundError doesn't cover
 const MISSING_ERROR_NAME = /DoesNotExist$/;
 
 const FUNCTION_ARN_MARKER = ":function:";
 
-/** "fn:prod" or "arn:…:function:fn:prod": names a version or alias of the function. */
+// "fn:prod" or "arn:…:function:fn:prod": names a version or alias of the function
 const isQualified = (functionRef: string) => {
   const name = functionRef.split(FUNCTION_ARN_MARKER)[1] ?? functionRef;
   return name.includes(ARN_SEPARATOR);
 };
 
-/** The function a name, ARN or "fn:prod" refers to, without its version or alias. */
 export const functionNameOf = (functionRef: string) =>
   (functionRef.split(FUNCTION_ARN_MARKER)[1] ?? functionRef).split(ARN_SEPARATOR)[0];
 
@@ -62,7 +61,6 @@ function editDistance(a: string, b: string) {
   return row[b.length];
 }
 
-/** Names that contain the ref, that the ref contains, or that differ by a typo; the closest first. */
 export function nearNames(ref: string, names: readonly string[]) {
   const wanted = ref.toLowerCase();
   return names
@@ -90,10 +88,8 @@ function nameOfArn(kind: ResourceKind, arn: string) {
   return arn.split(ARN_PARTS).at(-1) ?? arn;
 }
 
-/**
- * A name is looked up in the console's region. list gives the names to suggest when it is missing. The ARN that comes back is compared with the one sent,
- * so a resource that only shares its name is never used, changed or deleted instead.
- */
+// The ARN that comes back is compared with the one sent, so a resource that only shares its name is
+// never used, changed or deleted instead
 async function named<T>(
   kind: ResourceKind,
   ref: string,
@@ -113,14 +109,13 @@ async function named<T>(
   return resource;
 }
 
-/** An ARN may name another region or account, so a local name close to it could be the wrong resource. */
+// An ARN may name another region or account, so a local name close to it could be the wrong resource
 async function missing(kind: ResourceKind, ref: string, list?: () => Promise<string[]>) {
   if (isArn(ref)) return notFound(kind, ref);
   const names = (await list?.().catch(() => [])) ?? [];
   return notFound(kind, ref, nearNames(ref, names));
 }
 
-/** A table that is missing, with the names of the ones that are close. Other errors stay as they are. */
 export async function tableNamed({ dynamodb }: Services, table: string) {
   try {
     return await dynamodb.getTable(table);
@@ -172,7 +167,7 @@ export const functionNamed = ({ lambda }: Services, ref: string) =>
     async () => (await lambda.listFunctions()).map(({ FunctionName = "" }) => FunctionName),
   );
 
-/** Changing or deleting through fn:prod would reach the whole function, not only that version or alias. */
+// Changing or deleting through fn:prod would reach the whole function, not only that version or alias
 export async function wholeFunctionNamed(services: Services, ref: string) {
   const configuration = required((await functionNamed(services, ref)).Configuration, "function");
   if (isQualified(ref))
@@ -213,13 +208,13 @@ const ARN_OF: Record<AddableTargetKind, (services: Services, ref: string) => Pro
     ),
 };
 
-/** Floci saves any text as the key. AWS creates its own keys on first use, so those may be missing. */
+// Floci saves any text as the key. AWS creates its own keys on first use, so those may be missing
 export async function checkKmsKey({ kms }: Services, ref?: string) {
   if (!ref || ref.includes(AWS_ALIAS_PREFIX)) return;
   if (!(await kms.keyExists(ref))) throw new Error(`KMS key ${ref} not found.`);
 }
 
-/** Takes a name or an ARN and checks that the resource exists: Floci saves a link to a missing one. */
+// Floci saves a link to a missing resource, so check that it exists
 export async function toArn(services: Services, kind: AddableTargetKind, ref: string) {
   const arn = await ARN_OF[kind](services, ref);
   return isArn(ref) ? ref : arn;

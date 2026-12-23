@@ -23,7 +23,6 @@ export interface DatabaseActionInput {
   action: DatabaseAction;
 }
 
-// Aurora cluster instances and other engines are out of scope
 export async function listDatabases(rds: RDSClient) {
   const databases = await collectPages(
     paginateDescribeDBInstances({ client: rds }, {}),
@@ -32,7 +31,7 @@ export async function listDatabases(rds: RDSClient) {
   return databases.filter((database) => isSupportedEngine(database.Engine));
 }
 
-/** null = not found. DocumentDB instances answer to the same API: acting on one here would break its cluster. */
+// null = not found. DocumentDB instances answer to the same API: acting on one here would break its cluster
 export async function getDatabase(rds: RDSClient, id: string) {
   const { DBInstances = [] } = await rds.send(
     new DescribeDBInstancesCommand({ DBInstanceIdentifier: id }),

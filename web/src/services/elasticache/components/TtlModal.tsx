@@ -1,8 +1,6 @@
-import { FormInput, FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormInput, FormModal, FormRadioGroup } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { formatDuration, isWholeNumberIn } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useSetTtl } from "../hooks/useRedis.ts";
 import { TTL_MODES, TTL_SECONDS, ttlSchema } from "../redisSchemas.ts";
 

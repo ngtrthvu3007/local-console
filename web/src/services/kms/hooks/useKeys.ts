@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { KeyActionInput, KeyManager, KeyRow, NewKey } from "@localconsole/core/kms";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useKmsService } from "./useKmsService.ts";
 
 export type { KeyRow };

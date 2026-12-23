@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import Header from "@cloudscape-design/components/header";
-import { useLoadedConfig } from "../hooks/useConfig.ts";
-import { PinServiceButton } from "./PinServiceButton.tsx";
-import { RegionName } from "./RegionName.tsx";
+import { useLoadedConfig } from "../../hooks/useConfig.ts";
+import { PinServiceButton } from "../PinServiceButton.tsx";
+import { RegionName } from "../RegionName.tsx";
 
 interface Props {
   title: string;

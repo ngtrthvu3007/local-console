@@ -1,20 +1,27 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { ListHeader } from "@shared/components/ListHeader.tsx";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ListStateMachinesCommand, SFNClient } from "@aws-sdk/client-sfn";
+import { ActionBar, refreshAction, RegionName } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+  useLoadedConfig,
+} from "@shared/hooks";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useStateMachines } from "../hooks/useStateMachines.ts";
 import { StepFunctionsHelp } from "../help.tsx";
 import { stepfunctionsRoutes, type StateMachine } from "@localconsole/core/stepfunctions";

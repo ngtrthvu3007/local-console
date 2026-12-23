@@ -1,25 +1,31 @@
-import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Alert from "@cloudscape-design/components/alert";
 import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { VerificationStatus, type IdentityInfo } from "@aws-sdk/client-sesv2";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { CodeSamples } from "@shared/components/CodeSamples.tsx";
+import { ActionBar, type BarAction, refreshAction, StatusBadge } from "@shared/components";
+import { CodeSamples } from "@shared/components/code";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+  useSplitPanel,
+} from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { AddEmailModal } from "../components/AddEmailModal.tsx";
 import { DeleteIdentitiesModal } from "../components/DeleteIdentitiesModal.tsx";
 import { identitySample, senderOf } from "../codeSamples.ts";

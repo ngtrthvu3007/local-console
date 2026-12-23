@@ -5,7 +5,7 @@ import { fetchJson } from "#shared/http/fetchJson.ts";
 import { AWS_TEST_CREDENTIALS } from "#shared/constants.ts";
 import { PEEK_QUEUE_URL_PARAM, SIGNING_SERVICE } from "./constants.ts";
 
-const ISO_DATE_LENGTH = 10; // "2026-11-17"
+const ISO_DATE_LENGTH = 10;
 const DATE_SEPARATOR = /-/g;
 // Floci doesn't check the signature, it only reads the region from Credential
 const UNCHECKED_SIGNATURE = "unsigned";

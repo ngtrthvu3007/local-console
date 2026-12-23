@@ -65,7 +65,7 @@ const assertSmallValues = (parameters: Parameter[], consoleUrl: string, decrypte
     throw tooLargeForMcp(VALUE_LABEL, consoleUrl);
 };
 
-/** A SecureString only says it has a value: the decrypted one comes from method value. */
+// A SecureString only says it has a value: the decrypted one comes from method value
 const valueFields = (parameter: Parameter) =>
   isSecure(parameter) ? { hasValue: true } : { value: parameter.Value };
 
@@ -82,7 +82,7 @@ const parameterValueRow = (parameter: Parameter) => ({
   ...valueFields(parameter),
 });
 
-/** Floci finds a parameter by ARN, but not its key or history. */
+// Floci finds a parameter by ARN, but not its key or history
 const nameOfParameter = async ({ services }: ToolContext, ref: string) =>
   isArn(ref) ? ((await services.ssm.getParameter(ref)).parameter.Name ?? ref) : ref;
 

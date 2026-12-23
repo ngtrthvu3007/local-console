@@ -46,8 +46,8 @@ export const appConnectionString = (
 export const localConnectionString = (user = USER_PLACEHOLDER) =>
   `mongodb://${user}:${PASSWORD_PLACEHOLDER}@localhost:${DOCDB_PORT}/?directConnection=true`;
 
-// Take the network from the MongoDB container itself so it doesn't depend on the compose folder name; target
-// the container name so a recreated cluster still works; bind only 127.0.0.1 to stay off the LAN
+// The network comes from the MongoDB container, not the compose folder name; the container name
+// still works after the cluster is recreated; 127.0.0.1 stays off the LAN
 export function socatCommand(cluster: string, region: string) {
   const container = `${FLOCI_CONTAINER_PREFIX}${FLOCI_ACCOUNT_ID}-${region}-${cluster}`;
   const network = `"$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' ${container})"`;

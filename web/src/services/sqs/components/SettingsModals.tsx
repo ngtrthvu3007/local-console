@@ -1,11 +1,9 @@
 import { useWatch } from "react-hook-form";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormCheckbox, FormInput, FormModal, FormSelect } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { SECONDS_PER_MINUTE, formatDuration } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   MAX_RECEIVE_COUNT,
   SETTING_LIMITS,
@@ -110,7 +108,6 @@ export function EditDeadLetterModal({ queue, onDismiss }: Props) {
     maxReceiveCount: String(current?.maxReceiveCount ?? MAX_RECEIVE_COUNT.default),
   });
   const enabled = useWatch({ control: form.control, name: "enabled" });
-  // SQS requires the DLQ to match the source type: FIFO can only pick FIFO queues
   const options = (queues.data ?? [])
     .filter((candidate) => candidate.fifo === queue.fifo && candidate.arn !== queue.arn)
     .map((candidate) => ({ value: candidate.arn, label: candidate.name }));

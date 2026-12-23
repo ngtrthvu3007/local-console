@@ -52,7 +52,6 @@ const ELLIPSIS = "…";
 export const truncate = (text: string, length: number) =>
   text.length > length ? `${text.slice(0, length)}${ELLIPSIS}` : text;
 
-// Counts UTF-8 bytes, as AWS limits do, not characters
 const textEncoder = new TextEncoder();
 export const byteLength = (text: string) => textEncoder.encode(text).length;
 
@@ -83,7 +82,7 @@ export function formatDuration(totalSeconds: number): string {
     .join(" ");
 }
 
-/** AWS returns numeric attributes as text and leaves out the ones that aren't set. */
+// AWS returns numeric attributes as text and leaves out the ones that aren't set
 export const numberOf = (value?: string) => Number(value ?? 0);
 
 export const listFormat = new Intl.ListFormat("en", { type: "conjunction" });

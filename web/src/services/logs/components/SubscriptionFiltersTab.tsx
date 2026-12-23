@@ -2,12 +2,16 @@ import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { SubscriptionFilter } from "@aws-sdk/client-cloudwatch-logs";
 import Header from "@cloudscape-design/components/header";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { BulkActionModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import { StreamLink } from "../../kinesis/components/StreamLink.tsx";
 import { FunctionNameLink } from "../../lambda/components/FunctionLink.tsx";
 import {

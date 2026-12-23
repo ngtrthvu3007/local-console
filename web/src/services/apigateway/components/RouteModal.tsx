@@ -5,12 +5,11 @@ import {
   FormAutosuggest,
   FormCheckbox,
   FormInput,
+  FormModal,
   FormRadioGroup,
   FormSelect,
-} from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+} from "@shared/components/form";
+import { notifyBulkOutcome, useZodForm } from "@shared/hooks";
 import {
   API_TYPES,
   API_VERSIONS,

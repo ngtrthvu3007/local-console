@@ -6,10 +6,10 @@ import Button from "@cloudscape-design/components/button";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { errorMessage, nounFor, pluralize } from "@localconsole/core/shared";
-import { useLoadedConfig } from "../hooks/useConfig.ts";
-import { useSwitchRegion } from "../hooks/useRegion.ts";
-import { findInRegions, probeRegions } from "../regions.ts";
-import { RegionName } from "./RegionName.tsx";
+import { useLoadedConfig } from "../../hooks/useConfig.ts";
+import { useSwitchRegion } from "../../hooks/useRegion.ts";
+import { findInRegions, probeRegions } from "../../regions.ts";
+import { RegionName } from "../RegionName.tsx";
 
 const OTHER_REGIONS_QUERY_ROOT = "other-regions";
 

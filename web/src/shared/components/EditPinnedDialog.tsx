@@ -5,7 +5,7 @@ import { services } from "../../registry.ts";
 import { SERVICE_GROUPS } from "../constants.ts";
 import { SERVICE_GROUP_IDS } from "../navGroups.ts";
 import { keepPinOrder, usePinnedServices } from "../pinnedServices.ts";
-import { ModalFooter } from "./ModalFooter.tsx";
+import { ModalFooter } from "./modal/ModalFooter.tsx";
 
 const MODAL_HEADER = "Edit pinned services";
 const SAVE_TEXT = "Save";
@@ -23,7 +23,7 @@ const SERVICE_OPTIONS = GROUPED_OPTIONS.flatMap((group) => group.options);
 const selectedIds = (options: readonly MultiselectProps.Option[]) =>
   options.flatMap((option) => (option.value ? [option.value] : []));
 
-/** Stays mounted after first open so Modal restores focus on close; the draft is re-seeded each time it opens. */
+// Stays mounted after first open so Modal restores focus on close; the draft is re-seeded each time it opens
 export default function EditPinnedModal({
   visible,
   onDismiss,

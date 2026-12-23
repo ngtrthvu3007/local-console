@@ -1,6 +1,6 @@
 import Link from "@cloudscape-design/components/link";
+import { useFollow } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { taskDefinitionLabel, taskDefinitionRefOf, ecsRoutes } from "@localconsole/core/ecs";
 
 export function TaskDefinitionLink({ arn }: { arn?: string }) {

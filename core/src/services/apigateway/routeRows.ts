@@ -25,7 +25,6 @@ interface IntegrationInput {
   IntegrationUri?: string;
 }
 
-// Target = integrations/<id>
 export const integrationIdOf = (target?: string) =>
   target?.startsWith(INTEGRATION_TARGET_PREFIX)
     ? target.slice(INTEGRATION_TARGET_PREFIX.length)

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Checkbox from "@cloudscape-design/components/checkbox";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { ReferencedWarning } from "@shared/components/ReferencedWarning.tsx";
+import { BulkActionModal, ReferencedWarning } from "@shared/components/modal";
 import { LIST_SEPARATOR } from "@localconsole/core/shared";
 import { DELETE_WARNINGS } from "@localconsole/core/lambda";
 import { useReferencedNames } from "../../s3/hooks/useReferencedNames.ts";

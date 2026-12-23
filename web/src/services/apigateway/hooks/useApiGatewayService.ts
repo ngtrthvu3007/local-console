@@ -2,10 +2,10 @@ import { useMemo } from "react";
 import { APIGatewayClient } from "@aws-sdk/client-api-gateway";
 import { ApiGatewayV2Client } from "@aws-sdk/client-apigatewayv2";
 import { LambdaClient } from "@aws-sdk/client-lambda";
+import { useLoadedConfig } from "@shared/hooks";
 import { createApiGatewayService } from "@localconsole/core/apigateway";
 import { createLambdaPermissionService } from "@localconsole/core/lambda";
 import { useAwsClient, useCoreService } from "@shared/aws.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 
 export function useApiGatewayService() {
   const v1 = useAwsClient(APIGatewayClient);

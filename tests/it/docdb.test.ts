@@ -89,7 +89,6 @@ describe("clusters", () => {
     });
   });
 
-  // The console deletes the instances first, then the cluster
   it("refuses to delete a cluster that still has instances, then deletes it after them", async () => {
     const extra = uniqueName("docdb-del");
     await rds.send(

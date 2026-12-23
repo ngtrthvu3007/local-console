@@ -108,7 +108,6 @@ describe("kinesisRoutes", () => {
   });
 });
 
-// CloudWatch Logs subscription filters send gzipped JSON records
 describe("gunzipIfGzip", () => {
   it("decompresses gzip records and leaves other bytes alone", async () => {
     const json = '{"logEvents":[{"message":"ERROR boom"}]}';

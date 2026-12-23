@@ -174,15 +174,13 @@ interface FakeOptions {
   identities?: { IdentityName: string; IdentityType: string }[];
   signInWithEmail?: boolean;
   userStatus?: string;
-  /** Names of cognito methods that throw, so a step fails midway. */
+  // Names of cognito methods that throw, so a step fails midway
   failing?: string[];
-  /** Actions of runUserAction that report a failure instead of succeeding. */
+  // Actions of runUserAction that report a failure instead of succeeding
   failingActions?: string[];
-  /** Identity providers the pool has, by name. */
   providers?: Record<string, IdentityProviderType>;
-  /** Makes signIn answer with the new-password challenge instead of tokens. */
+  // Makes signIn answer with the new-password challenge instead of tokens
   challenge?: boolean;
-  /** Fields of the pool that getUserPool returns, on top of the default pool. */
   poolOverrides?: Partial<UserPoolType>;
 }
 

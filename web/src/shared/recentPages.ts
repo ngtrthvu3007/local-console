@@ -55,7 +55,7 @@ export const pushRecentPage = (list: RecentPage[], page: RecentPage) =>
     RECENT_PAGES_KEPT,
   );
 
-/** Parents stay saved: a missing detail page is removed later and its list page must show again. */
+// Parents stay saved: a missing detail page is removed later and its list page must show again
 export const withoutParents = (list: RecentPage[]) =>
   list.filter(
     (page, index) =>
@@ -95,7 +95,7 @@ export const clearRecentPages = () => recentStore.set([]);
 
 let missingPath: string | undefined;
 
-/** NotFound effects can run before the recorder, which would add the path back. */
+// NotFound effects can run before the recorder, which would add the path back
 export function forgetMissingPage(path: string) {
   missingPath = path;
   recentStore.set(withoutPath(recentStore.get(), path));

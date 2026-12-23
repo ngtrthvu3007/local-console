@@ -1,8 +1,6 @@
 import { Controller } from "react-hook-form";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormModal, FormValueEditor, KeyValueEditor } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { usePutSecretValue } from "../hooks/useSecrets.ts";
 import {
   keyValueSchema,
@@ -10,7 +8,6 @@ import {
   textOfKeyValue,
   type KeyValue,
 } from "@localconsole/core/secretsmanager";
-import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
 
 interface Props {
   name: string;

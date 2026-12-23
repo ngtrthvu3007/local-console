@@ -87,7 +87,7 @@ function findBroker(brokers: readonly BrokerSummary[], broker: string): BrokerRe
   return found && { id: found.BrokerId ?? "", name: found.BrokerName ?? "" };
 }
 
-/** Floci describes a broker by ID only, and broker names are unique. */
+// Floci describes a broker by ID only, and broker names are unique
 async function brokerRef({ services }: ToolContext, broker: string) {
   const found = findBroker(await services.mq.listBrokers(), broker);
   if (!found) throw new Error(`Broker ${broker} not found.`);
@@ -236,7 +236,8 @@ const readExchange = defineTool({
   },
 });
 
-/** Properties hold the headers, which can be longer than the payload (a stack trace), so they share the size limit. */
+// Properties hold the headers, which can be longer than the payload (a stack trace), so
+// they share the size limit
 function messageView(
   { payload, exchange, properties, truncated: cutByRabbit, ...message }: PeekedMessage,
   max: number,

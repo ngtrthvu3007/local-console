@@ -1,6 +1,6 @@
 import Header from "@cloudscape-design/components/header";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
+import { Table, type TableProps } from "@shared/components/table";
 import type { Sender } from "@localconsole/core/integrations";
 
 const COLUMNS: TableProps.ColumnDefinition<Sender>[] = [

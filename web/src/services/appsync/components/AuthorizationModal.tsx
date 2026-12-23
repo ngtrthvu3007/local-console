@@ -1,15 +1,8 @@
 import { useWatch } from "react-hook-form";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import {
-  FormMultiselect,
-  FormRadioGroup,
-  FormSelect,
-} from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormModal, FormMultiselect, FormRadioGroup, FormSelect } from "@shared/components/form";
+import { notifyOutcome, useLoadedConfig, useZodForm } from "@shared/hooks";
 import { useUserPools } from "../../cognito/hooks/usePools.ts";
 import {
   authorizationFormOf,

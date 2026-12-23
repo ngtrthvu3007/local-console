@@ -4,8 +4,8 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { ErrorState } from "@shared/components/TableStates.tsx";
+import { CodeSnippet } from "@shared/components/code";
+import { ErrorState } from "@shared/components/table";
 import { PREVIEW_FRAME_STYLE, PREVIEW_MAX_HEIGHT } from "@shared/constants.ts";
 import { formatBytes, reformatJson } from "@localconsole/core/shared";
 import {

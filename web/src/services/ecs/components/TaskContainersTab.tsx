@@ -1,10 +1,10 @@
 import type { Container as TaskContainer, Task } from "@aws-sdk/client-ecs";
 import Box from "@cloudscape-design/components/box";
 import Header from "@cloudscape-design/components/header";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { StatusBadge } from "@shared/components";
+import { Table, type TableProps } from "@shared/components/table";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TASK_STATUS_STYLES } from "../constants.ts";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 
 interface Row {
   container: TaskContainer;

@@ -111,17 +111,16 @@ const withResponses = (config: DistributionConfig, responses: CustomErrorRespons
   CustomErrorResponses: listOf(responses),
 });
 
-/** Keeps the other error pages, like 404 → /404.html of a static site. */
+// Keeps the other error pages, like 404 → /404.html of a static site
 export const withoutSpa = (config: DistributionConfig): DistributionConfig =>
   withResponses(
     config,
     errorResponsesOf(config).filter((response) => !isSpaResponse(response)),
   );
 
-/**
- * Error pages change only with what they follow: turning SPA on or off, or a page that served the old root
- * object. Others (only 403, or a page at /app/index.html) come from IaC and survive every other edit.
- */
+// Error pages change only with what they follow: turning SPA on or off, or a page that served
+// the old root object. Others (only 403, or a page at /app/index.html) come from IaC and
+// survive every other edit
 export function withSettings(
   config: DistributionConfig,
   { description, defaultRootObject, spa }: DistributionSettings,
@@ -259,7 +258,6 @@ interface BehaviorChange {
   originId: string;
 }
 
-// Editing changes only path and origin; policies and functions stay as set
 export function withBehavior(
   config: DistributionConfig,
   { originalPath, path, originId }: BehaviorChange,
@@ -347,13 +345,12 @@ export const settingsFormOf = (config: DistributionConfig): DistributionSettings
   spa: isSpa(config),
 });
 
-/** Like the AWS console, a new origin is named after its domain. */
 export const defaultOriginId = (
   { type, bucket, domain }: Pick<OriginForm, "type" | "bucket" | "domain">,
   region: string,
 ) => (type === ORIGIN_TYPES.s3 ? (bucket ? s3OriginDomain(bucket, region) : "") : domain);
 
-/** A new protocol sent without a port takes that protocol's port, as the form does while the port is untouched. */
+// A new protocol sent without a port takes that protocol's port, as the form does while the port is untouched
 export function withProtocolPort(form: OriginForm, sent: Partial<OriginForm>): OriginForm {
   const next = { ...form, ...sent };
   const keepsPort = sent.port !== undefined || next.protocol === form.protocol;
@@ -385,7 +382,7 @@ interface NewDistribution extends DistributionSettings {
   region: string;
 }
 
-// S3 origin in the form CDK uses (RegionalDomainName); Id = domain, like the AWS console
+// S3 origin in the form CDK uses (RegionalDomainName)
 export function newDistributionConfig({
   bucket,
   region,

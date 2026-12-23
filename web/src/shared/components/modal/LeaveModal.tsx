@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { LeaveGuard } from "../hooks/useLeaveGuard.ts";
+import type { LeaveGuard } from "../../hooks/useLeaveGuard.ts";
 import { ConfirmModal } from "./ConfirmModal.tsx";
 
 export function LeaveModal({ blocker, children }: { blocker: LeaveGuard; children: ReactNode }) {

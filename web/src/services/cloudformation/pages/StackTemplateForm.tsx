@@ -5,14 +5,10 @@ import Box from "@cloudscape-design/components/box";
 import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { pageState } from "@shared/components";
+import { FormInput, FormPage, FormValueEditor } from "@shared/components/form";
+import { notifyInfo, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
-import { notifyInfo } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   LOADING_EDIT_LOCK_REASON,
   STARTER_TEMPLATE,

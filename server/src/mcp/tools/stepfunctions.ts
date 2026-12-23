@@ -43,7 +43,7 @@ const EXECUTION_ARN_HINT =
   "Send the execution ARN (field execution of stepfunctions_start_execution, or stepfunctions_read_execution method list).";
 const EXECUTION_MISSING_ERROR = "ExecutionDoesNotExist";
 
-/** A name is not an execution: Step Functions answers "does not exist" without saying an ARN is needed. */
+// A name is not an execution: Step Functions answers "does not exist" without saying an ARN is needed
 async function executionOf({ stepfunctions }: ToolContext["services"], ref: string) {
   try {
     return await stepfunctions.getExecution(ref);

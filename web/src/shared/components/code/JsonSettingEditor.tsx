@@ -6,9 +6,9 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { jsonError } from "@localconsole/core/shared";
-import { ConfirmModal } from "./ConfirmModal.tsx";
+import { ConfirmModal } from "../modal/ConfirmModal.tsx";
 import { LazyCodeEditor } from "./LazyCodeEditor.tsx";
-import { ErrorState, type FailableQuery } from "./TableStates.tsx";
+import { ErrorState, type FailableQuery } from "../table/TableStates.tsx";
 
 interface Props {
   title: string;

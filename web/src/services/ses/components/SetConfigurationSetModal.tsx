@@ -1,7 +1,5 @@
-import { FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormModal, FormSelect } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { useConfigurationSets } from "../hooks/useConfigurationSets.ts";
 import { useSetIdentityConfigurationSet } from "../hooks/useIdentities.ts";
 import { setConfigurationSetSchema } from "@localconsole/core/ses";

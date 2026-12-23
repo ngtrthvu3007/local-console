@@ -9,19 +9,25 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import Box from "@cloudscape-design/components/box";
 import Toggle from "@cloudscape-design/components/toggle";
 import type { Message } from "@aws-sdk/client-sqs";
-import { AutoRefreshToggle } from "@shared/components/AutoRefreshToggle.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import {
+  ActionBar,
+  AutoRefreshToggle,
+  type BarAction,
+  refreshAction,
+  ResponsiveActions,
+} from "@shared/components";
+import { CodeSnippet, jsonHighlightIfValid } from "@shared/components/code";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { useIsCompact, useOpenParam, useSplitPanel, useTablePreferences } from "@shared/hooks";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { useTablePreferences } from "@shared/hooks/useTablePreferences.ts";
 import { lastArnPart, reformatJson } from "@localconsole/core/shared";
 import { TopicLink } from "../../sns/components/TopicLink.tsx";
 import { usePeek } from "../hooks/useMessages.ts";

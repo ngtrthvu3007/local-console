@@ -52,7 +52,8 @@ const VIEWPORTS = {
   tablet: { width: 768, height: 1024 },
   phone: { width: 390, height: 844 },
 } as const;
-const SETTLE_MS = 300; // Cloudscape adjusts the layout to the viewport after a tick
+// Cloudscape adjusts the layout to the viewport after a tick
+const SETTLE_MS = 300;
 
 async function shot(page: Page, testInfo: TestInfo, name: string, fullPage = false) {
   for (const [label, viewport] of Object.entries(VIEWPORTS)) {

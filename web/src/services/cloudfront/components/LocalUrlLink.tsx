@@ -1,5 +1,5 @@
 import Link from "@cloudscape-design/components/link";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { useLoadedConfig } from "@shared/hooks";
 import { localUrl } from "@localconsole/core/cloudfront";
 
 export function LocalUrlLink({ id }: { id: string }) {

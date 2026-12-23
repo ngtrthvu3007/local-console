@@ -1,8 +1,8 @@
 import HelpPanel from "@cloudscape-design/components/help-panel";
 import Link from "@cloudscape-design/components/link";
+import { HelpAgentSection } from "@shared/components";
 import { STEPFUNCTIONS_SERVICE_ID } from "@localconsole/core/stepfunctions";
 import { SERVICE_DOCS_URL } from "@shared/constants.ts";
-import { HelpAgentSection } from "@shared/components/HelpAgentSection.tsx";
 
 export function StepFunctionsHelp() {
   return (

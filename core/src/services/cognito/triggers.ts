@@ -27,7 +27,6 @@ const CUSTOM_SENDER_TRIGGERS = [
 // "" = None
 export type TriggerSelection = Record<TriggerKey, string>;
 
-// Edit replaces these keys; others (custom sender, KMSKeyID…) are kept
 const REPLACED_KEYS: ReadonlySet<string> = new Set([
   ...LAMBDA_TRIGGERS.map(({ key }) => key),
   "PreTokenGenerationConfig" satisfies keyof LambdaConfigType,

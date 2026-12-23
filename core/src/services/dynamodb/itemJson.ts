@@ -81,14 +81,12 @@ function lostDigits(value: number, source: string): boolean {
     : significantDigits(source) > MAX_EXACT_SIGNIFICANT_DIGITS;
 }
 
-/**
- * For a number whose source text is gone (already parsed from JSON). Integers are read through
- * BigInt because JS prints 1e21 and up as "1e+21", which would pass as a short decimal.
- */
+// For a number whose source text is gone (already parsed from JSON). Integers are read through
+// BigInt because JS prints 1e21 and up as "1e+21", which would pass as a short decimal
 export const hasLostDigits = (value: number): boolean =>
   lostDigits(value, Number.isInteger(value) ? BigInt(value).toString() : String(value));
 
-/** A number past JS precision keeps its source text (context.source), so the item gets an exact {N: "..."}. */
+// A number past JS precision keeps its source text (context.source), so the item gets an exact {N: "..."}
 function exactNumberReviver(_key: string, value: unknown, context?: { source?: string }) {
   if (typeof value !== "number" || !context?.source) return value;
   const source = context.source;
@@ -123,7 +121,6 @@ const textList = (path: string, value: unknown) =>
     ? (value as string[])
     : fail(path, "expected a list of text values.");
 
-// DynamoDB rejects empty Sets
 const setList = (path: string, value: unknown) => {
   const entries = textList(path, value);
   return entries.length ? entries : fail(path, "a set can't be empty.");
@@ -195,7 +192,6 @@ const keyRoles = (keys: IndexKeys) =>
     keys.sortKey && { role: "sort key", attribute: keys.sortKey },
   ].filter((entry) => entry !== undefined);
 
-/** DynamoDB also rejects an empty string or binary as a key. */
 function keyValueError(value: AttributeValue, { type }: KeyAttribute, label: string) {
   if (!KEY_TYPE_CHECKS[type](value)) return `The ${label} must be a ${KEY_TYPES[type]}.`;
   if (value.S === "" || value.B?.length === 0) return `The ${label} can't be empty.`;
@@ -214,7 +210,7 @@ export function keyError(item: Item, keys: IndexKeys): string | undefined {
   return undefined;
 }
 
-/** Unlike the table's keys, an item may lack an index key: it is then left out of that index. */
+// Unlike the table's keys, an item may lack an index key: it is then left out of that index
 function indexKeyError(item: Item, indexes: readonly NamedIndexKeys[]): string | undefined {
   for (const { name, keys } of indexes)
     for (const { role, attribute } of keyRoles(keys)) {

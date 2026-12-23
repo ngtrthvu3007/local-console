@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { notifyBulkOutcome } from "@shared/hooks";
 import { pluralize } from "@localconsole/core/shared";
 import type { IndexKeys } from "@localconsole/core/dynamodb";
 import { useDeleteAllItems } from "../hooks/useItems.ts";

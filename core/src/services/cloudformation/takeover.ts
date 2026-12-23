@@ -5,7 +5,7 @@ import { NAME_PROPERTIES, templateResourceNames, type NamedResourceType } from "
 
 type Find = (name: string) => Promise<unknown>;
 
-/** Facades the check reads: each getter resolves when the resource exists and rejects with the service's own error. */
+// Each getter resolves when the resource exists and rejects with the service's own error
 interface TakeoverServices {
   sqs: { getQueue: Find };
   sns: { getTopic: Find };
@@ -20,7 +20,7 @@ type Lookup = {
   isMissing: (error: unknown) => boolean;
 };
 
-/** A not-found error means the name is free; any other error stops the deploy. */
+// A not-found error means the name is free; any other error stops the deploy
 const LOOKUPS = {
   "AWS::SQS::Queue": { find: ({ sqs }, name) => sqs.getQueue(name), isMissing: isQueueMissing },
   "AWS::SNS::Topic": { find: ({ sns }, name) => sns.getTopic(name), isMissing: isTopicMissing },
@@ -45,7 +45,7 @@ const takeoverMessage = (type: NamedResourceType, name: string, property: string
 export const unreadResourcesMessage = (stack: string, reason: string) =>
   `Couldn't read the resources of stack ${stack} to check the template: ${reason}.`;
 
-/** Fails closed: when the stack's own resources cannot be read, the template is not deployed. */
+// Fails closed: when the stack's own resources cannot be read, the template is not deployed
 export async function readOwnResources(
   stack: string,
   list: () => Promise<readonly { ResourceType?: string; PhysicalResourceId?: string }[]>,
@@ -63,7 +63,8 @@ export async function readOwnResources(
   }
 }
 
-/** Floci takes over an existing resource a template names, then deletes it with its data if the stack fails or is deleted. */
+// Floci takes over an existing resource a template names, then deletes it with its data if the
+// stack fails or is deleted
 export async function refuseTakeover(
   services: TakeoverServices,
   template: string,

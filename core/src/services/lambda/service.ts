@@ -40,7 +40,7 @@ interface LambdaDeps {
   codeUrl: (location: string) => string;
 }
 
-// The Triggers tab aggregation lives in a separate facade because those services depend on Lambda
+// Trigger lookups live in their own facade, because the services they read depend on Lambda
 export const createLambdaPermissionService = (lambda: LambdaClient) =>
   bindClient(lambda, { addPermission });
 

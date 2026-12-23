@@ -7,19 +7,16 @@ import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { pageState } from "@shared/components";
 import {
   FormCheckbox,
   FormInput,
+  FormPage,
   FormSelect,
   FormTiles,
-} from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+  FormValueEditor,
+} from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useFlociStatus, useZodForm } from "@shared/hooks";
 import { isNotFoundError } from "@localconsole/core/shared";
 import { TestPatternSection } from "../components/TestPatternSection.tsx";
 import {
@@ -83,7 +80,6 @@ function RuleFormView({ bus, existing }: FormProps) {
     ),
   );
 
-  // AWS rule: scheduled rules exist only on the default bus
   const typeItems = [
     {
       value: "pattern",

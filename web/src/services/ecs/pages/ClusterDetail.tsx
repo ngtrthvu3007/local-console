@@ -4,14 +4,10 @@ import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs from "@cloudscape-design/components/tabs";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
+import { ActionBar, type BarAction, refreshAction, StackLink } from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { clusterPageState } from "../clusterPageState.ts";
 import { clusterSample } from "../codeSamples.ts";
 import { EcsHelp } from "../help.tsx";
@@ -30,7 +26,8 @@ export function ClusterDetail() {
   const [tab, setTab] = useTabParam(CLUSTER_TABS, CLUSTER_TABS.services);
   const details = useCluster(name);
   const cluster = details.data ?? undefined;
-  // Cached cluster data may be stale (e.g. Back after a delete): call ListServices / ListTasks only after this mount re-checked the cluster, to avoid a 400 and Floci auto-creating "default"
+  // Cached cluster data may be stale (e.g. Back after a delete): ListServices / ListTasks wait
+  // until this mount has re-checked the cluster, to avoid a 400 and Floci auto-creating "default"
   const confirmed = details.isFetchedAfterMount;
   const [defaultSubnet = ""] = useNetworkOptions().data?.defaults.subnets ?? [];
   const [deleting, setDeleting] = useState(false);

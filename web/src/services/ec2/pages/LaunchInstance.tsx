@@ -6,13 +6,9 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { FormInput, FormPage, FormSelect, FormValueEditor } from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_INSTANCE_TYPE,
   INSTANCE_TYPES,

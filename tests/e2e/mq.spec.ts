@@ -9,7 +9,8 @@ import { confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
 const broker = uniqueName("broker");
 const queue = uniqueName("queue");
 const USERNAME = "lce2e";
-const PASSWORD = "lc-e2e-password-1"; // MQ requires a password of at least 12 characters
+// MQ requires a password of at least 12 characters
+const PASSWORD = "lc-e2e-password-1";
 const PAYLOAD = '{"order":"xin chào"}';
 
 test.describe.configure({ mode: "serial" });

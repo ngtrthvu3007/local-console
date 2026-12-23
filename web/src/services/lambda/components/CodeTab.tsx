@@ -8,9 +8,9 @@ import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
-import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
-import { EmptyState, ErrorState } from "@shared/components/TableStates.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { LazyCodeEditor } from "@shared/components/code";
+import { EmptyState, ErrorState } from "@shared/components/table";
+import { notifyOutcome } from "@shared/hooks";
 import {
   canEditInline,
   editorLanguageOf,

@@ -1,30 +1,33 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { LogGroup } from "@aws-sdk/client-cloudwatch-logs";
 import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
-import { createLogsService } from "@localconsole/core/logs";
-import { countIn } from "@shared/aws.ts";
+import { ActionBar, type BarAction, refreshAction, RegionName } from "@shared/components";
 import {
-  EmptyState,
   emptyOrError,
+  EmptyState,
+  ListHeader,
   noMatchState,
   type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+  useLoadedConfig,
+} from "@shared/hooks";
+import { createLogsService } from "@localconsole/core/logs";
+import { countIn } from "@shared/aws.ts";
 import { formatBytes, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { CreateLogGroupModal } from "../components/CreateLogGroupModal.tsx";
 import { LogsHelp } from "../help.tsx";
 import { DeleteLogGroupsModal } from "../components/DeleteLogGroupsModal.tsx";

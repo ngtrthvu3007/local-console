@@ -1,28 +1,32 @@
 import { useState } from "react";
-import { ListHeader } from "@shared/components/ListHeader.tsx";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Grid from "@cloudscape-design/components/grid";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { KMSClient } from "@aws-sdk/client-kms";
-import { countIn } from "@shared/aws.ts";
-import { FILTER_GRID } from "@shared/constants.ts";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
 import {
-  EmptyState,
   emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
   noMatchState,
   type OtherRegions,
-} from "@shared/components/TableStates.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
+import { countIn } from "@shared/aws.ts";
+import { FILTER_GRID } from "@shared/constants.ts";
 import { useKeyActions } from "../components/KeyActions.tsx";
 import { KmsHelp } from "../help.tsx";
 import { KeyStatus } from "../components/KeyStatus.tsx";

@@ -248,7 +248,8 @@ test("the EventBridge block of a queue paginates when many rules send to it", as
   });
   await expect(block).toBeVisible();
   const container = page.locator("[class*='awsui_container_']").filter({ has: block });
-  await expect(container.getByRole("row")).toHaveCount(PAGE_SIZE + 1); // + header row
+  // Plus the header row
+  await expect(container.getByRole("row")).toHaveCount(PAGE_SIZE + 1);
   await container.getByRole("button", { name: "Next page" }).click();
   await expect(container.getByRole("row")).toHaveCount(2);
 });

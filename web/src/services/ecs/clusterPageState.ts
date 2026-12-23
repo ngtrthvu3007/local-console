@@ -1,4 +1,4 @@
-import { pageState } from "@shared/components/PageState.tsx";
+import { pageState } from "@shared/components";
 import { ecsRoutes } from "@localconsole/core/ecs";
 import type { useCluster } from "./hooks/useClusters.ts";
 

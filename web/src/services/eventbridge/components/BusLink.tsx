@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { useBuses } from "../hooks/useBuses.ts";
 import { eventbridgeRoutes } from "@localconsole/core/eventbridge";
 

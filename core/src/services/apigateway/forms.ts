@@ -73,7 +73,8 @@ export function methodFormOf(method: Method): MethodForm {
   };
 }
 
-/** The WebSocket form only supports Lambda targets, so IaC-created HTTP proxy routes are locked like unknown types. */
+// The WebSocket form only supports Lambda targets, so IaC-created HTTP proxy routes are
+// locked like unknown types
 export function routeFormOf(apiType: ApiType, route: RouteRow): RouteForm {
   const [method, path = ""] = route.key.split(ROUTE_KEY_SEPARATOR);
   const httpKey = apiType === API_TYPES.http && route.key !== DEFAULT_KEY;

@@ -10,7 +10,6 @@ import { useKeyOptions } from "../hooks/useKeys.ts";
 const CUSTOM_VALUE = "custom";
 // Generic label: Lambda accepts only ARNs, other services also key IDs / aliases; the schema error says which
 const CUSTOM_OPTION = { value: CUSTOM_VALUE, label: "Enter a key manually" };
-// Floci records the key but keeps using it when it is disabled / deleted
 const FLOCI_NOTE =
   "Floci records the key but doesn't stop using it when the key is disabled or deleted.";
 

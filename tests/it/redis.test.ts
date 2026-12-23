@@ -145,10 +145,8 @@ describe("Redis through /api/redis", () => {
   });
 });
 
-/**
- * Floci's endpoint proxy doesn't keep bytes that aren't text, so write them from inside the Valkey
- * container. Arguments use valkey-cli's own "\xHH" escapes; replies come back escaped too.
- */
+// Floci's endpoint proxy doesn't keep bytes that aren't text, so write them from inside the Valkey
+// container. Arguments use valkey-cli's own "\xHH" escapes; replies come back escaped too
 function valkeyCli(container: string, ...commands: string[]) {
   return execFileSync("docker", ["exec", "-i", container, "valkey-cli", "--no-raw"], {
     input: commands.join("\n"),

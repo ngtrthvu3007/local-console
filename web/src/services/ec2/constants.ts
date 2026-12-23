@@ -1,4 +1,4 @@
-import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
+import type { StatusStyles } from "@shared/components";
 import { MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
 import { INSTANCE_STATES, STATE_FILTER_ALL } from "@localconsole/core/ec2";
 

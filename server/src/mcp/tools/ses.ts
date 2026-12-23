@@ -66,7 +66,7 @@ const shortText = (text: string) => {
   return { text: short.text, ...(short.truncated && { truncated: true }) };
 };
 
-// Like the UI's useMimeFields: SendRawEmail mail only has subject / recipients after parsing the MIME
+// SendRawEmail mail only has subject / recipients after parsing the MIME
 const withListFields = async (ses: SesService, email: Email) =>
   needsMimeFields(email) ? withMimeFields(email, await ses.readEmail(email)) : email;
 
@@ -110,7 +110,7 @@ const readEmail = defineTool({
 
     const email = emails.find((candidate) => candidate.Id === id);
     if (!email) throw new Error(`Email ${id} doesn't exist.`);
-    // Blocked mail has no content; the UI also shows only the reason
+    // Blocked mail has no content
     if (email.RejectReason) return ok(emailSummary(email), emailUrl(context, id));
     const { html, text, attachments, ...content } = await ses.readEmail(email);
 
@@ -391,7 +391,7 @@ const destinationFields = {
 
 type DestinationChanges = z.output<z.ZodObject<typeof destinationFields>>;
 
-/** Update overwrites the whole destination, so keep what wasn't sent, also a target these tools can't set. */
+// Update overwrites the whole destination, so keep what wasn't sent, also a target these tools can't set
 async function editedDestination(
   services: Services,
   { Name, ...current }: EventDestination,

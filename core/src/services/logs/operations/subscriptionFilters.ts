@@ -22,7 +22,8 @@ export async function listSubscriptionFilters(logs: CloudWatchLogsClient, group:
   return subscriptionFilters;
 }
 
-/** Put overwrites the filter, so the fields the form lacks (distribution, role, system fields) come from the current one. No AddPermission: Floci doesn't check it. */
+// Put overwrites the filter, so what the form lacks (distribution, role, system fields) comes from
+// the current one. No AddPermission: Floci doesn't check it
 export async function putSubscriptionFilter(
   logs: CloudWatchLogsClient,
   group: string,

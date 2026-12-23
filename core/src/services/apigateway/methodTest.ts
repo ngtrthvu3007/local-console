@@ -29,7 +29,7 @@ const consoleHeaders = new Set(
   Object.entries(SECURITY_HEADERS).map(([name, value]) => `${name.toLowerCase()}:${value}`),
 );
 
-/** Reads the whole body before stopping the clock, so latency includes the download. */
+// Reads the whole body before stopping the clock, so latency includes the download
 export async function readTestResponse(
   response: Response,
   startedAt: number,
@@ -63,10 +63,8 @@ export type ApiTestResult = MethodTestResult & { stage: string; functionName?: s
 const sentMethod = (declared: string, requestMethod?: string) =>
   declared === ANY_METHOD ? (requestMethod ?? DEFAULT_METHOD) : declared;
 
-/**
- * A 4xx / 5xx is the result; only network errors throw.
- * The body is an untyped Blob: a string would get Content-Type text/plain from the browser and Floci would then skip the application/json template, while an untyped Blob sends no Content-Type (unless the caller sets one), which Floci treats as JSON like AWS.
- */
+// The body is an untyped Blob: a string gets Content-Type text/plain from the browser and Floci
+// then skips the application/json template. Without a Content-Type Floci assumes JSON, like AWS
 async function runApiTest(input: ApiTestInput, fetcher: typeof fetch): Promise<ApiTestResult> {
   const url = testInvokeUrl(
     input.base,
@@ -100,7 +98,7 @@ export type MethodTestInput = Pick<
   requestMethod?: string;
 };
 
-/** Floci serves the latest config on every stage, so the first stage is enough. */
+// Floci serves the latest config on every stage, so the first stage is enough
 export function runMethodTest(
   { stages, resourcePath, method, requestMethod, ...request }: MethodTestInput,
   fetcher: typeof fetch,
@@ -125,10 +123,10 @@ export type RouteTestRequest = Pick<ApiTestInput, "pathParams" | "query" | "head
   path?: string;
 };
 
-/** Agents often send `orders/42`; the test URL needs the leading slash. */
+// Agents often send `orders/42`; the test URL needs the leading slash
 const rootedPath = (path = "") => (path.startsWith(ROOT_PATH) ? path : `${ROOT_PATH}${path}`);
 
-/** `$default` matches any method and path, so the caller picks both. */
+// `$default` matches any method and path, so the caller picks both
 export function routeRequestOf(key: string, path?: string) {
   if (key === DEFAULT_KEY) return { declared: ANY_METHOD, pathTemplate: rootedPath(path) };
   const [declared, pathTemplate] = key.split(ROUTE_KEY_SEPARATOR);
@@ -138,10 +136,9 @@ export function routeRequestOf(key: string, path?: string) {
 const hasContentType = (headers: [string, string][]) =>
   headers.some(([name]) => name.toLowerCase() === CONTENT_TYPE_HEADER.toLowerCase());
 
-/**
- * HTTP APIs ignore stages other than $default in Floci, so $default is always called.
- * A body without Content-Type goes out as JSON: Floci hands such a body to the Lambda of an HTTP API as base64.
- */
+// HTTP APIs ignore stages other than $default in Floci, so $default is always called.
+// A body without Content-Type goes out as JSON: Floci hands such a body to the Lambda
+// of an HTTP API as base64
 export function runRouteTest(
   base: string,
   apiId: string,

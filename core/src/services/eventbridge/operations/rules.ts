@@ -46,7 +46,7 @@ export interface PutRuleInput {
 export interface AddTargetInput {
   arn: string;
   id: string;
-  messageGroupId?: string; // queue FIFO
+  messageGroupId?: string;
   ecs?: EcsTarget;
   inputTransformer?: InputTransformer;
   deadLetterArn?: string;
@@ -95,7 +95,8 @@ export const getRule = async (events: EventBridgeClient, bus: string, name: stri
   bus,
 });
 
-/** PutRule overwrites the whole rule: on edit keep what the form lacks (the role, the second half of a rule with a pattern and a schedule). */
+// PutRule overwrites the whole rule: on edit keep what the form lacks (the role, the second half of
+// a rule with a pattern and a schedule)
 export const putRule = (events: EventBridgeClient, input: PutRuleInput, existing?: Rule) => {
   const both = existing?.eventPattern && existing.scheduleExpression ? existing : undefined;
 
@@ -152,13 +153,14 @@ export const testPattern = async (
   (await events.send(new TestEventPatternCommand({ EventPattern: pattern, Event: event })))
     .Result === true;
 
-/** A target takes one kind of input, so a transformer replaces a constant input or input path. */
+// A target takes one kind of input, so a transformer replaces a constant input or input path
 const inputOf = (transformer?: InputTransformer) =>
   transformer
     ? { InputTransformer: transformer, Input: undefined, InputPath: undefined }
     : { InputTransformer: undefined };
 
-/** PutTargets replaces the whole target: an edit passes `existing` so what the form lacks (constant input, retry age, other parameters) is kept. */
+// PutTargets replaces the whole target: `existing` keeps what the form lacks (constant input,
+// retry age, other parameters)
 export async function addTarget(
   events: EventBridgeClient,
   bus: string,

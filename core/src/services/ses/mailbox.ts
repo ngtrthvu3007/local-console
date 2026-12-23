@@ -136,7 +136,8 @@ async function contentFromMime(
     attachments: mime.attachments.map((attachment) => ({
       fileName: attachment.filename ?? UNNAMED_ATTACHMENT,
       mimeType: attachment.mimeType,
-      // attachmentEncoding defaults to ArrayBuffer, but calendars (.ics) are Uint8Array; postal-mime's type also allows string, which never happens
+      // attachmentEncoding defaults to ArrayBuffer, but calendars (.ics) come as Uint8Array. The
+      // type also allows string, which postal-mime never returns
       content: attachment.content as EmailAttachment["content"],
     })),
   };
@@ -158,7 +159,6 @@ export function needsMimeFields(email: Email): boolean {
   return Boolean(email.RawData) && !email.RejectReason && (!email.Subject || !email.Destination);
 }
 
-// Don't overwrite values Floci returned: only fill the gaps
 export function withMimeFields(
   email: Email,
   { subject, to, cc = [], bcc = [] }: Pick<EmailContent, "subject" | "to" | "cc" | "bcc">,

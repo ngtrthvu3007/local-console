@@ -6,19 +6,16 @@ import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { pageState } from "@shared/components";
 import {
   FormCheckbox,
   FormInput,
+  FormPage,
   FormSelect,
   FormTiles,
-} from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+  FormValueEditor,
+} from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useLoadedConfig, useZodForm } from "@shared/hooks";
 import { ECS_TARGET_NAMES, EcsTargetFields } from "../components/EcsTargetFields.tsx";
 import { TargetResource } from "../components/TargetResource.tsx";
 import {

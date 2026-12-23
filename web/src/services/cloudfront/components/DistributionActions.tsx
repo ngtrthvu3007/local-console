@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome } from "@shared/hooks";
 import { DISABLED_URL_NOTE, withEnabled } from "@localconsole/core/cloudfront";
 import { useDeleteDistribution, useUpdateDistribution } from "../hooks/useDistributions.ts";
 

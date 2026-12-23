@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import type { Control, FieldValues, Path } from "react-hook-form";
-import type { EditorLanguage } from "./CodeEditor.tsx";
-import { ControlledField } from "./form/FormFields.tsx";
-import { LazyCodeEditor } from "./LazyCodeEditor.tsx";
+import type { EditorLanguage } from "../code/CodeEditor.tsx";
+import { ControlledField } from "./FormFields.tsx";
+import { LazyCodeEditor } from "../code/LazyCodeEditor.tsx";
 
 const EDITOR_HEIGHT_PX = 360;
 

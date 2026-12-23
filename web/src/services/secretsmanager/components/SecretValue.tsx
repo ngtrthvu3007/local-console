@@ -5,11 +5,9 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs from "@cloudscape-design/components/tabs";
-import { BreakableText } from "@shared/components/BreakableText.tsx";
-import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ErrorState } from "@shared/components/TableStates.tsx";
+import { BreakableText } from "@shared/components";
+import { CodeSnippet, jsonHighlightIfValid } from "@shared/components/code";
+import { ErrorState, Table, type TableProps } from "@shared/components/table";
 import {
   SECRET_TYPES,
   type SecretType,

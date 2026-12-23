@@ -1,5 +1,5 @@
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
+import { ConnectCard } from "@shared/components/code";
 import { BucketDistributions } from "../../cloudfront/components/BucketDistributions.tsx";
 import { bucketSample } from "../codeSamples.ts";
 import { BucketTagsSection } from "./properties/BucketTagsSection.tsx";

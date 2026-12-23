@@ -5,9 +5,9 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ErrorState } from "@shared/components/TableStates.tsx";
-import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { LazyCodeEditor } from "@shared/components/code";
+import { ErrorState } from "@shared/components/table";
+import { notifyOutcome } from "@shared/hooks";
 import {
   resolverRows,
   SCHEMA_SAVE_NOTE,

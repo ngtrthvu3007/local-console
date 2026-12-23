@@ -21,7 +21,7 @@ import {
 export const wellKnownUrl = (baseUrl: string, poolId: string, path: string) =>
   `${baseUrl}/${poolId}/${path}`;
 
-/** Floci signs tokens with its FLOCI_HOSTNAME host, which can differ from the address the console calls. */
+// Floci signs tokens with its FLOCI_HOSTNAME host, which can differ from the address the console calls
 export const poolIssuer = async (baseUrl: string, poolId: string) =>
   (
     await fetchJson<{ issuer: string }>(

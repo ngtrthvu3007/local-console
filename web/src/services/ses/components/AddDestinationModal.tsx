@@ -4,14 +4,12 @@ import Link from "@cloudscape-design/components/link";
 import {
   FormCheckbox,
   FormInput,
+  FormModal,
   FormMultiselect,
   FormSelect,
   FormTiles,
-} from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+} from "@shared/components/form";
+import { notifyOutcome, useFollow, useZodForm } from "@shared/hooks";
 import { useBuses } from "../../eventbridge/hooks/useBuses.ts";
 import { DEFAULT_BUS_NAME, eventbridgeRoutes } from "@localconsole/core/eventbridge";
 import { useTopics } from "../../sns/hooks/useTopics.ts";

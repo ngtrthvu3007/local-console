@@ -1,7 +1,7 @@
 import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
-import { tomlHighlight } from "@shared/codeHighlight.ts";
+import { tomlHighlight } from "@shared/components/code";
 import { COPY_COMMAND_LABEL } from "@shared/constants.ts";
 import { ROUTES } from "@server/constants.ts";
 import { MCP_SERVER_NAME } from "@server/mcp/constants.ts";

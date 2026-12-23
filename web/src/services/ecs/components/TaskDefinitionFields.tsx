@@ -6,7 +6,7 @@ import {
   type FieldValues,
   type Path,
 } from "react-hook-form";
-import { FormSelect } from "@shared/components/form/FormFields.tsx";
+import { FormSelect } from "@shared/components/form";
 import { revisionToSelect, STATUS } from "@localconsole/core/ecs";
 import { REVISION_STATUS_STYLES } from "../constants.ts";
 import { useFamilies, useRevisions } from "../hooks/useTaskDefinitions.ts";

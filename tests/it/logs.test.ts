@@ -47,7 +47,7 @@ const findGroup = async (name: string) =>
     (group) => group.logGroupName === name,
   );
 
-// Same call sequence as Send test event: look up the stream first, create it only if missing (a blind CreateLogStream returns 400)
+// Look up the stream first: a blind CreateLogStream returns 400 when it exists
 const sendTestEvent = async (group: string, stream: string, message: string) => {
   const { logStreams = [] } = await logs.send(
     new DescribeLogStreamsCommand({ logGroupName: group, logStreamNamePrefix: stream }),

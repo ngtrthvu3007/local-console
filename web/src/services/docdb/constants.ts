@@ -1,4 +1,4 @@
-import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
+import type { StatusStyles } from "@shared/components";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { FORWARD_CONTAINER_PREFIX } from "@localconsole/core/docdb";
 

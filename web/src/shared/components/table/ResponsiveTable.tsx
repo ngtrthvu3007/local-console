@@ -6,8 +6,8 @@ import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import CloudscapeTable, { type TableProps } from "@cloudscape-design/components/table";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
-import { ITEM_LIST_WIDTH_PX } from "../constants.ts";
-import { useIsCompact } from "../hooks/useIsCompact.ts";
+import { ITEM_LIST_WIDTH_PX } from "../../constants.ts";
+import { useIsCompact } from "../../hooks/useIsCompact.ts";
 import "./ResponsiveTable.css";
 
 export type { TableProps } from "@cloudscape-design/components/table";

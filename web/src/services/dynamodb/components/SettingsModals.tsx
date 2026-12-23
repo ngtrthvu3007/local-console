@@ -1,10 +1,8 @@
 import { useWatch } from "react-hook-form";
 import Alert from "@cloudscape-design/components/alert";
 import type { StreamSpecification, TimeToLiveDescription } from "@aws-sdk/client-dynamodb";
-import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormCheckbox, FormInput, FormModal, FormSelect } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import {
   DEFAULT_STREAM_VIEW_TYPE,
   STREAM_VIEW_TYPES,

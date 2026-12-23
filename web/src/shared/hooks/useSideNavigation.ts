@@ -72,7 +72,7 @@ function navigationItems(
 const groupOfSection = (text: string) =>
   SERVICE_GROUP_IDS.find((group) => SERVICE_GROUPS[group].label === text);
 
-/** Only user toggles are stored: a group opened for the current page is not. */
+// Only user toggles are stored: a group opened for the current page is not
 function rememberToggle({ detail }: { detail: SideNavigationProps.ChangeDetail }) {
   if (detail.item.type !== "section") return;
   const group = groupOfSection(detail.item.text);
@@ -92,12 +92,9 @@ const NAVIGABLE_PATHS = [
 
 const byLongestFirst = (left: string, right: string) => right.length - left.length;
 
-/**
- * Cloudscape resets every section to `defaultExpanded` when the items change identity. So the items
- * change only with the pins or the active group, never with the page or a toggle: open groups are
- * read, not subscribed to, as Cloudscape already shows the toggle and a rebuild would reopen the
- * active group the user just closed.
- */
+// Cloudscape resets every section to `defaultExpanded` when the items change identity, so they
+// change only with the pins or the active group. Open groups are read, not subscribed to: a rebuild
+// would reopen the active group the user just closed
 export function useSideNavigation() {
   const { pathname } = useLocation();
   const { pinned } = usePinnedServices();

@@ -8,8 +8,8 @@ export const uniqueName = (kind: string) =>
 
 export const LAMBDA_ROLE = "lc-e2e-lambda";
 
-// A bucket without lifecycle/tags makes S3 return 404, which the console treats as empty (orEmptyWhenNotFound);
-// the browser still logs console.error for those 404s, so ignore exactly these requests
+// S3 returns 404 for a bucket without lifecycle / tags; the console treats it as empty, but
+// the browser still logs it
 const NOT_CONFIGURED_S3_QUERY = /\/aws\/[^/?]+\/\?(lifecycle|tagging)=?$/;
 // A function without a resource policy makes Lambda return 404 for GetPolicy; the Triggers tab treats it as no rows
 const NOT_CONFIGURED_LAMBDA_POLICY = /\/aws\/2015-03-31\/functions\/[^/]+\/policy$/;
@@ -19,8 +19,8 @@ const isExpectedNotFound = (text: string, url: string) =>
 
 const isAwsRequest = (url: string) => new URL(url).pathname.startsWith("/aws/");
 
-// Tests that deliberately leave a dangling reference (queue deleted while a rule still targets it): the console's Link
-// probes the deleted resource, so the browser logs a 400/404 console.error for /aws/. Enable only with test.use({ danglingProbes: true })
+// For tests that leave a dangling reference on purpose: the console's Link probes the deleted
+// resource, so the browser logs a 400 / 404. Enable only with test.use({ danglingProbes: true })
 const isDanglingProbe = (text: string, url: string) =>
   /status of (400|404)/.test(text) && isAwsRequest(url);
 const isFlociOutage = (text: string, url: string) =>
@@ -63,8 +63,7 @@ export const test = base.extend<{
 
 export const flash = (page: Page) => page.locator('[class*="awsui_flashbar"]');
 
-// Cloudscape Select in a dialog: click the field's button (name matches `field`), then pick the option. `.last()` because
-// the most recently chosen field comes last when both the label and the button match
+// `.last()` because the most recently chosen field comes last when both the label and the button match
 export async function choose(
   page: Page,
   dialog: Locator,

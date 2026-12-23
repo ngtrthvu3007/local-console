@@ -33,7 +33,6 @@ import {
   type ServerInfo,
 } from "./contract.ts";
 
-// Fail after 5 seconds instead of hanging when Redis is unreachable
 const CONNECT_TIMEOUT_MS = 5000;
 const COMMAND_TIMEOUT_MS = 5000;
 const READY_STATUS = "ready";
@@ -48,9 +47,9 @@ const UNSUPPORTED_REASONS = {
   memcached: "Memcached clusters aren't supported.",
 };
 
-// ~50 keys per page; scan at most 10,000 keys per request so rarely matching patterns don't hang
 const KEYS_PAGE_SIZE = 50;
 const SCAN_BATCH_SIZE = 1000;
+// The cap keeps patterns that rarely match from hanging the request
 const SCAN_LIMIT_PER_REQUEST = 10_000;
 const SCAN_DONE = "0";
 const COLLECTION_PAGE_SIZE = 100;
@@ -75,7 +74,7 @@ const nextCursor = (cursor: string) => (cursor === SCAN_DONE ? null : cursor);
 
 const PAIR_SIZE = 2;
 
-/** Saving back a string decoded from binary data would corrupt it, so binary returns null. */
+// Saving back a string decoded from binary data would corrupt it, so binary returns null
 const utf8OrNull = (buffer: Buffer | null) => (buffer && strictUtf8(buffer)) ?? null;
 
 const keyNotFound = (name: string) =>
@@ -83,7 +82,7 @@ const keyNotFound = (name: string) =>
 const itemNotFound = (item: string, rest = "") =>
   new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.memberNotFound, `${item} not found.${rest}`);
 
-/** Redis deletes what it finds and stays silent about the rest. */
+// Redis deletes what it finds and stays silent about the rest
 function reportMissing(what: string, names: readonly unknown[], found: readonly unknown[]) {
   const missing = names.filter((_name, index) => !found[index]);
   if (!missing.length) return;
@@ -96,7 +95,7 @@ const BINARY_REFUSAL = `${BINARY_ELEMENT_NOTE}: it isn't text, so the console ca
 
 const binaryFlag = (text: string) => (isBinaryText(text) ? { binary: true as const } : {});
 
-/** Strings are read as real text, so only the collection operations can hit a decoded binary element. */
+// Strings are read as real text, so only the collection operations can hit a decoded binary element
 function refuseBinary(update: KeyUpdate) {
   if (update.operation === "setString") return;
   if (
@@ -360,7 +359,7 @@ export async function createKey(redis: Redis, input: CreateKeyInput) {
 
 const isThere = (value: string | null) => value !== null;
 
-/** SET replaces a key of any type, and KEEPTTL keeps the expiry the app set. */
+// SET replaces a key of any type, and KEEPTTL keeps the expiry the app set
 async function setString(redis: Redis, name: string, value: string) {
   const type = await redis.type(name);
   if (type !== "string")

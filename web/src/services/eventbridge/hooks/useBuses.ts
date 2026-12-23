@@ -1,11 +1,12 @@
 import { useMutation, useQuery, type QueryClient, type QueryKey } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { useEventBridgeService } from "./useEventBridgeService.ts";
 
 export const EVENTBRIDGE_QUERY_ROOT = "eventbridge";
 const busesQueryKey = [EVENTBRIDGE_QUERY_ROOT, "buses"];
 
-// EventBridge changes show up in many places (target counts in the rule list, linked blocks in Lambda / SQS / SNS), so refresh the whole group
+// EventBridge changes show up in many places (target counts, linked blocks in Lambda / SQS / SNS),
+// so refresh the whole group
 export const EVENTBRIDGE_QUERY_KEY = [EVENTBRIDGE_QUERY_ROOT];
 
 const startsWith = (key: QueryKey, prefix: QueryKey) =>

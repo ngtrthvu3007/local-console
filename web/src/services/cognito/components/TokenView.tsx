@@ -4,8 +4,8 @@ import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs from "@cloudscape-design/components/tabs";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { CopyButton } from "@shared/components";
+import { CodeSnippet } from "@shared/components/code";
 import {
   MILLISECONDS_PER_SECOND,
   NOT_AVAILABLE,
@@ -14,7 +14,6 @@ import {
 } from "@localconsole/core/shared";
 import { decodeJwt, isExpired, GROUPS_CLAIM, GROUPS_SEPARATOR } from "@localconsole/core/cognito";
 
-// JWT exp / iat are in seconds
 const dateOf = (seconds?: number) => formatDate(seconds && seconds * MILLISECONDS_PER_SECOND);
 
 function TokenClaims({ token }: { token: string }) {

@@ -7,8 +7,8 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import TreeView from "@cloudscape-design/components/tree-view";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { emptyOrError, EmptyState } from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import { useResources } from "../hooks/useApiDetail.ts";
 import {
   ALL_METHODS_REASON,

@@ -3,11 +3,9 @@ import { useWatch } from "react-hook-form";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
-import { FormFileUpload, FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormFileUpload, FormModal, FormRadioGroup } from "@shared/components/form";
+import { notifyBulkOutcome, useZodForm } from "@shared/hooks";
 import { formatBytes, pluralize, errorMessage } from "@localconsole/core/shared";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   IMPORT_FILE_EXTENSION,
   IMPORT_MAX_BYTES,

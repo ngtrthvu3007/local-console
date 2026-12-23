@@ -25,7 +25,7 @@ export const authorizerTypeLabel = (type: string) => AUTHORIZER_TYPE_LABELS[type
 
 type IdentityKind = "header" | "querystring";
 
-/** identityNamesOf leaves a source of another kind ("$context.…", a header next to a query string) whole. */
+// identityNamesOf leaves a source of another kind ("$context.…", a header next to a query string) whole
 export const isWholeSource = (name: string) =>
   /^(\$|(method|route)\.request\.|context\.|stageVariables\.)/.test(name);
 

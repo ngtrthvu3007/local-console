@@ -4,7 +4,7 @@ import Alert from "@cloudscape-design/components/alert";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { Table, type TableProps, TwoLineCell } from "@shared/components/table";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { FunctionLink } from "../../lambda/components/FunctionLink.tsx";
 import {

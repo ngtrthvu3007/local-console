@@ -72,7 +72,7 @@ export const listParametersByPath = (ssm: SSMClient, path: string, recursive: bo
     (page) => page.Parameters,
   );
 
-/** Floci drops the allowed pattern on overwrite, so an edit sends the current one back. */
+// Floci drops the allowed pattern on overwrite, so an edit sends the current one back
 export const putParameter = async (
   ssm: SSMClient,
   { name, description, type, value, keyId }: ParameterInput,

@@ -3,7 +3,7 @@ import pythonHighlight from "@cloudscape-design/code-view/highlight/python";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import Tabs from "@cloudscape-design/components/tabs";
-import type { CodeSample } from "../codeSamples.ts";
+import type { CodeSample } from "../../codeSamples.ts";
 import { CodeSnippet } from "./CodeSnippet.tsx";
 
 const LANGUAGES = [

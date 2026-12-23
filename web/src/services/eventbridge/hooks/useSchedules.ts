@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { SaveScheduleInput, ScheduleRow } from "@localconsole/core/eventbridge";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { EVENTBRIDGE_QUERY_KEY, EVENTBRIDGE_QUERY_ROOT, invalidateExcept } from "./useBuses.ts";
 import { useEventBridgeService } from "./useEventBridgeService.ts";
 

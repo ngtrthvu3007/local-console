@@ -1,6 +1,6 @@
 import Box from "@cloudscape-design/components/box";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome } from "@shared/hooks";
 import { useDeleteDestination } from "../hooks/useConfigurationSets.ts";
 
 interface Props {

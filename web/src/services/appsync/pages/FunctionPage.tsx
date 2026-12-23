@@ -4,15 +4,17 @@ import type { DataSource, FunctionConfiguration } from "@aws-sdk/client-appsync"
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { LeaveModal } from "@shared/components/LeaveModal.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { FormInput, FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { pageState } from "@shared/components";
+import { FormInput, FormPage, FormRadioGroup } from "@shared/components/form";
+import { LeaveModal } from "@shared/components/modal";
+import {
+  notifyOutcome,
+  skipLeaveGuard,
+  useBreadcrumbs,
+  useHelpPanel,
+  useLeaveGuard,
+  useZodForm,
+} from "@shared/hooks";
 import {
   formOfFunction,
   codeTemplate,

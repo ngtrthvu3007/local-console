@@ -16,7 +16,7 @@ export type ApiGatewaySource = { apiId: string; stage: string; method: string; p
 
 export type ApiGatewayPermission = ApiGatewaySource & { statementIds: string[] };
 
-// The policy can be user-written and malformed, so don't trust its shape
+// The policy can be user-written and malformed
 function statementsOf(policy: string): unknown[] {
   let parsed: unknown;
   try {
@@ -60,10 +60,8 @@ function sourceOfArn(arn: string): ApiGatewaySource {
   return { apiId, stage, method, path };
 }
 
-/**
- * Statements differing only by stage (CDK adds a test-invoke-stage copy) merge into one entry that
- * keeps every Sid, so removing the entry removes all of them.
- */
+// Statements differing only by stage (CDK adds a test-invoke-stage copy) merge into one entry that
+// keeps every Sid, so removing the entry removes all of them
 export function apiGatewaySourcesOf(policy: string): ApiGatewayPermission[] {
   const found = new Map<string, ApiGatewayPermission>();
   for (const statement of statementsOf(policy)) {
@@ -129,11 +127,9 @@ export function permissionStatementId(apiId: string, target: PermissionTarget) {
   return `${readable}-${hash}`;
 }
 
-/**
- * Keeping the same function on edit skips the grant: a duplicate statement makes Lambda return 409,
- * which the browser logs as console.error. `sameTarget = false` means the SourceArn changed
- * (new route key), so grant again even for the same function.
- */
+// Keeping the same function on edit skips the grant: a duplicate statement makes Lambda
+// return 409, which the browser logs. `sameTarget = false` means the SourceArn changed (new
+// route key), so grant again
 export const grantIfChanged = <T extends { grant: boolean; functionArn: string }>(
   values: T,
   currentArn = "",

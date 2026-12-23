@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { SNSClient } from "@aws-sdk/client-sns";
+import { useLoadedConfig } from "@shared/hooks";
 import { createSnsService } from "@localconsole/core/sns";
 import { proxyEndpoint, useAwsClient } from "@shared/aws.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 
 export function useSnsService() {
   const sns = useAwsClient(SNSClient);

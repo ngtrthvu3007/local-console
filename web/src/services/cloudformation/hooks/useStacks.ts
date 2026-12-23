@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { notifyError, notifyInfo, notifySuccess, useLoadedConfig } from "@shared/hooks";
 import {
   isNoUpdatesError,
   isRunning,
@@ -8,8 +9,6 @@ import {
   readOwnResources,
   refuseTakeover,
 } from "@localconsole/core/cloudformation";
-import { notifyError, notifyInfo, notifySuccess } from "@shared/hooks/useNotify.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useDynamoDbService } from "../../dynamodb/hooks/useDynamoDbService.ts";
 import { useLambdaService } from "../../lambda/hooks/useLambdaService.ts";
 import { useSnsService } from "../../sns/hooks/useSnsService.ts";
@@ -90,7 +89,8 @@ export function useStackTemplate(name: string) {
   });
 }
 
-// Report the result here, not in the page: mutate() callbacks don't run once the user has left. On error the page shows it under the editor if still open (pageOpen), otherwise a flash
+// Report the result here, not in the page: mutate() callbacks don't run once the user has left. An
+// error shows under the editor if the page is still open (pageOpen), otherwise as a flash
 export function useDeployStack(editing: boolean, pageOpen: () => boolean) {
   const cloudformation = useCloudFormationService();
   const sqs = useSqsService();

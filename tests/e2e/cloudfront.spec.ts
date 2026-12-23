@@ -34,7 +34,7 @@ let region = "";
 let flociPublicUrl = "";
 let id = "";
 
-// Like the console's localUrl: fixed host, Floci's port
+// The host is fixed; only the port comes from Floci
 const localUrl = (path = "") => {
   const url = new URL(flociPublicUrl);
   url.hostname = `${id.toLowerCase()}.cloudfront.localhost.floci.io`;

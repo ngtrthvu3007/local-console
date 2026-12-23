@@ -4,7 +4,7 @@ import Spinner from "@cloudscape-design/components/spinner";
 import { isNotFoundError } from "@localconsole/core/shared";
 import { LOGO_PATH } from "../constants.ts";
 import { NotFound } from "./NotFound.tsx";
-import { ErrorState, type FailableQuery } from "./TableStates.tsx";
+import { ErrorState, type FailableQuery } from "./table/TableStates.tsx";
 
 const LOADING_LABEL = "Loading";
 const DEFAULT_NOT_FOUND_DESCRIPTION =

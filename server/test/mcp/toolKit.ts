@@ -38,7 +38,6 @@ export function toolKit(group: ToolGroup) {
   return { tool, namesWith, messagesOf, handlerOf, run };
 }
 
-/** The structured content of a call that worked, without consoleUrl. */
 export async function dataOf(result: Promise<ToolResult>) {
   const { isError, content, structuredContent } = await result;
   expect(isError, content[0].text).toBeFalsy();

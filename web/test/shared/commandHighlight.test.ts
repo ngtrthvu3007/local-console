@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { commandHighlight, connectionStringHighlight } from "../../src/shared/commandHighlight.ts";
+import {
+  commandHighlight,
+  connectionStringHighlight,
+} from "../../src/shared/components/code/commandHighlight.ts";
 
 const render = (code: string) => renderToStaticMarkup(commandHighlight(code));
 const command = (name: string) => `<span class="ace_support ace_function">${name}</span>`;

@@ -36,7 +36,6 @@ let queueArn: string;
 let deadLetterUrl: string;
 let deadLetterArn: string;
 
-// Same as the console's toUpdateInput: request = GetSchedule + the changes
 const toUpdate = (current: GetScheduleCommandOutput, changes: object) => ({
   Name: current.Name,
   GroupName: current.GroupName,

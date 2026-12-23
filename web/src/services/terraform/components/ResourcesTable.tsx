@@ -2,12 +2,9 @@ import { useNavigate } from "react-router";
 import Badge from "@cloudscape-design/components/badge";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
-import { BreakableText } from "@shared/components/BreakableText.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useSwitchRegion } from "@shared/hooks/useRegion.ts";
+import { BreakableText } from "@shared/components";
+import { EmptyState, Table, type TableProps } from "@shared/components/table";
+import { useFollow, useLoadedConfig, useSwitchRegion } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import type { ResourceRow, StateOutput } from "@localconsole/core/terraform";
 

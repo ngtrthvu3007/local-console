@@ -4,14 +4,12 @@ import KeyValuePairs, {
   type KeyValuePairsProps,
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { CodeSamples } from "@shared/components/CodeSamples.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import { CodeSamples } from "@shared/components/code";
+import { useIsCompact, useLoadedConfig } from "@shared/hooks";
 import { EventSources } from "../../eventbridge/components/EventSources.tsx";
 import { OtherSenders } from "../../integrations/components/OtherSenders.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { KeyLink } from "../../kms/components/KeyLink.tsx";
 import { topicSample } from "../codeSamples.ts";
 import { topicTypeLabel, type Topic } from "@localconsole/core/sns";

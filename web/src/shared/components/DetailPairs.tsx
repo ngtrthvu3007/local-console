@@ -4,7 +4,7 @@ import KeyValuePairs, {
 import SpaceBetween from "@cloudscape-design/components/space-between";
 
 interface Props {
-  /** ARNs, URLs and other long identifiers: each gets a full-width row, since a column would break them early. */
+  // ARNs, URLs and other long identifiers: each gets a full-width row, since a column would break them early
   wideItems: readonly KeyValuePairsProps.Item[];
   items: readonly KeyValuePairsProps.Item[];
   columns: number;

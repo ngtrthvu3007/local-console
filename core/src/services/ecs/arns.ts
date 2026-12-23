@@ -22,7 +22,6 @@ const afterMarker = (text: string, marker: string) => {
 export const clusterNameOf = (nameOrArn: string) =>
   afterMarker(nameOrArn, CLUSTER_MARKER) ?? nameOrArn;
 
-// "…:task/<cluster>/<id>" → "<id>"
 export const taskIdOf = (arn: string) => arn.split(PATH_SEPARATOR).pop() ?? arn;
 
 // "…:service/<cluster>/<service>"; old-format ARNs have no cluster → undefined

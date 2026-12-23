@@ -4,18 +4,9 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import {
-  FormToggle,
-  FormCheckbox,
-  FormInput,
-  FormTiles,
-} from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
+import { FormCheckbox, FormInput, FormPage, FormTiles, FormToggle } from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useFollow, useZodForm } from "@shared/hooks";
 import { NAME_TAKEN_ERROR } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   CREATE_TOPIC_DEFAULTS,
   FIFO_SUFFIX,

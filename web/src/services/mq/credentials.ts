@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { readStorage, writeStorage } from "@shared/storage.ts";
 
-/** AWS never returns the password, so user / pass live in sessionStorage: kept across reloads, cleared when the tab closes. */
+// AWS never returns the password, so user / pass live in sessionStorage: kept across reloads,
+// cleared when the tab closes
 export const BROKER_AUTH_PREFIX = "localconsole:mq:";
 export const BROKER_AUTH_AREA = "sessionStorage";
 

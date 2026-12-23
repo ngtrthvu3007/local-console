@@ -22,7 +22,7 @@ import { topicArn } from "./topics.ts";
 
 interface SnsDeps {
   flociUrl: string;
-  region: string; // topic ARNs are built from region + Floci's account
+  region: string;
 }
 
 export const createSnsService = (sns: SNSClient, deps: SnsDeps) => ({

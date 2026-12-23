@@ -42,7 +42,7 @@ export const IMAGE_CONTENT_TYPE_PREFIX = "image/";
 export const JSON_FILE_EXTENSION = "json";
 
 export const DOWNLOAD_URL_LIFETIME_SECONDS = 5 * SECONDS_PER_MINUTE;
-/** Browsers block downloads fired too quickly. */
+// Browsers block downloads fired too quickly
 export const DOWNLOAD_SPACING_MS = 0.4 * MILLISECONDS_PER_SECOND;
 
 export const PRESIGN_SIGNATURE_NOTE =

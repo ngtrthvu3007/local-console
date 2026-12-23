@@ -3,11 +3,9 @@ import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
 import Button from "@cloudscape-design/components/button";
+import { FormModal, FormSelect } from "@shared/components/form";
+import { notifyOutcome, useFollow } from "@shared/hooks";
 import { FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
-import { FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useFunctionOptions } from "../hooks/useTriggers.ts";
 
 function ViewFunctionButton({ functionName }: { functionName: string }) {
@@ -24,7 +22,7 @@ interface Props<TInput extends FieldValues, TOutput extends { functionName: stri
   addTrigger: UseMutationResult<unknown, Error, TOutput>;
   triggers?: EventSourceMappingConfiguration[];
   sourceName: string;
-  /** Completes "<function> now runs when …", e.g. "items in orders change". */
+  // Completes "<function> now runs when …", e.g. "items in orders change"
   runsWhen: string;
   onDismiss: () => void;
   children: ReactNode;

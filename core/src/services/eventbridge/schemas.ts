@@ -107,7 +107,6 @@ function checkEcsTarget(
   if (!values.subnets.length) addIssue("subnets", "Choose at least one subnet.");
 }
 
-// FIFO queues need a message group ID (SQS rule)
 export const addTargetSchema = (fifoArns: ReadonlySet<string>) =>
   z
     .object({
@@ -185,7 +184,6 @@ const JSON_INPUT_TARGET_KINDS: ReadonlySet<string> = new Set([
   "stepfunctions",
 ]);
 
-// FIFO queues need a message group ID (SQS rule)
 export const scheduleSchema = (fifoArns: ReadonlySet<string>) =>
   z
     .object({
@@ -231,7 +229,7 @@ export const scheduleSchema = (fifoArns: ReadonlySet<string>) =>
         if (!values.detailType) addIssue("detailType", "Enter a detail type.");
       }
 
-      // Floci rule: Lambda, event bus and state machine targets take JSON Input; SQS, SNS take any text
+      // Floci takes any text for SQS and SNS targets, but only JSON for Lambda, event buses and state machines
       if (JSON_INPUT_TARGET_KINDS.has(values.targetKind)) {
         const error = jsonError(values.input);
         if (error) addIssue("input", error);

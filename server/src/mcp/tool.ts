@@ -5,7 +5,8 @@ import type { Services } from "./services.ts";
 
 export interface ToolContext {
   services: Services;
-  consoleUrl: (path: string) => string; // origin from the request's Host header, so it stays right when the user changes the port
+  // Origin comes from the request's Host header, so it stays right when the user changes the port
+  consoleUrl: (path: string) => string;
 }
 
 export interface McpTool {

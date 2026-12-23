@@ -35,7 +35,6 @@ const STACK_ARN_NAME_INDEX = 1;
 // AppSync ARNs: "…:apis/<apiId>/types/<type>/resolvers/<field>", "…/datasources/<name>", "…/functions/<id>"
 const APPSYNC_ARN_SEPARATOR = "/";
 const appsyncArnParts = (arn: string) => lastArnPart(arn).split(APPSYNC_ARN_SEPARATOR);
-// AWS::AppSync::GraphQLSchema physical ID is "<apiId>GraphQLSchema"
 const GRAPHQL_SCHEMA_SUFFIX = "GraphQLSchema";
 
 function appsyncDataSourceHref(arn: string) {
@@ -69,7 +68,7 @@ export function childStackOf(
   return child === stack ? undefined : child;
 }
 
-/** A rule's physical ID is its name on the default bus, or "<bus>|<name>" on another bus. */
+// A rule's physical ID is its name on the default bus, or "<bus>|<name>" on another bus
 const RULE_ID_SEPARATOR = "|";
 function ruleHref(id: string) {
   const [bus, rule] = id.includes(RULE_ID_SEPARATOR)

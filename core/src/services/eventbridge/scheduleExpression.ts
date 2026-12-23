@@ -4,7 +4,8 @@ import { RATE_UNITS, type RateUnit, type ScheduleKind } from "./constants.ts";
 
 interface ScheduleTiming {
   kind: ScheduleKind;
-  atTime: string; // yyyy-mm-ddThh:mm:ss in the schedule's timezone
+  // yyyy-mm-ddThh:mm:ss in the schedule's timezone
+  atTime: string;
   rateValue: string;
   rateUnit: RateUnit;
   cron: string;

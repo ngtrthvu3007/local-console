@@ -64,7 +64,8 @@ const UPDATE_USER_POOL_CLIENT_FIELDS = [
   "UserPoolId" | "ClientId"
 >[];
 
-// Fails to compile if the SDK adds a field missing here, instead of silently resetting config (exported so noUnusedLocals skips it)
+// Fails to compile if the SDK adds a field missing here, instead of silently resetting config.
+// Exported so noUnusedLocals skips it
 type AssertNoMissingField<TMissing extends never> = TMissing;
 
 export type UnlistedUserPoolFields = AssertNoMissingField<

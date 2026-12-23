@@ -4,9 +4,9 @@ import ExpandableSection from "@cloudscape-design/components/expandable-section"
 import FormField from "@cloudscape-design/components/form-field";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { ValueEditor } from "@shared/components/ValueEditor.tsx";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { ResponsiveActions } from "@shared/components";
+import { ValueEditor } from "@shared/components/form";
+import { useLoadedConfig } from "@shared/hooks";
 import { errorMessage, jsonObjectError } from "@localconsole/core/shared";
 import {
   DEFAULT_SAMPLE_EVENT,

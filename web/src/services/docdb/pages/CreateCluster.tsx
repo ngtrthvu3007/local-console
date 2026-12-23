@@ -2,11 +2,8 @@ import { useNavigate } from "react-router";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormPage, FormSelect } from "@shared/components/form";
+import { notifyBulkOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import {
   CLASS_OPTIONS,
   CREATE_CLUSTER_DEFAULTS,

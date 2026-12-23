@@ -13,20 +13,26 @@ import KeyValuePairs, {
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Toggle from "@cloudscape-design/components/toggle";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  copyable,
+  EnabledStatus,
+  pageState,
+  StatusBadge,
+} from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import { emptyOrError, Table, type TableProps } from "@shared/components/table";
+import {
+  notifyBulkOutcome,
+  notifyOutcome,
+  useBreadcrumbs,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { emptyOrError } from "@shared/components/TableStates.tsx";
-import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { textOptions } from "@shared/selectOptions.ts";
 import { AddMembersModal } from "../components/AddMembersModal.tsx";
 import { CognitoHelp } from "../help.tsx";

@@ -54,7 +54,8 @@ import { readStorage, writeStorage } from "./storage.ts";
 import "./Layout.css";
 
 const TOP_NAVIGATION_ID = "top-nav";
-const TOP_NAVIGATION_LAYER = 1002; // above Cloudscape's AppLayout
+// Above Cloudscape's AppLayout
+const TOP_NAVIGATION_LAYER = 1002;
 
 const topNavigationStyle = {
   position: "sticky",

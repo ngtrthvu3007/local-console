@@ -1,5 +1,5 @@
 import Header from "@cloudscape-design/components/header";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { Table, type TableProps } from "@shared/components/table";
 import { lastArnPart } from "@localconsole/core/shared";
 import { summarizeFilterPolicy, type Subscription } from "@localconsole/core/sns";
 import { useSubscriptionsOfEndpoint } from "../hooks/useSubscriptions.ts";

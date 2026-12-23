@@ -1,15 +1,17 @@
 import { useNavigate, useSearchParams } from "react-router";
 import type { RegisterTaskDefinitionCommandInput } from "@aws-sdk/client-ecs";
 import Container from "@cloudscape-design/components/container";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { LeaveModal } from "@shared/components/LeaveModal.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { pageState } from "@shared/components";
+import { FormPage, FormValueEditor } from "@shared/components/form";
+import { LeaveModal } from "@shared/components/modal";
+import {
+  notifyOutcome,
+  skipLeaveGuard,
+  useBreadcrumbs,
+  useLeaveGuard,
+  useLoadedConfig,
+  useZodForm,
+} from "@shared/hooks";
 import {
   taskDefinitionRefOf,
   taskDefinitionFormSchema,

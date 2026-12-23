@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { notifyError } from "@shared/hooks";
 import type { DataViewerForm, KinesisRecord } from "@localconsole/core/kinesis";
-import { notifyError } from "@shared/hooks/useNotify.ts";
 import { useKinesisService } from "./useKinesisService.ts";
 
 export type { KinesisRecord };

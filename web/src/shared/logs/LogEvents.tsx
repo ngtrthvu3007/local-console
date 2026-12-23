@@ -8,8 +8,8 @@ import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
 import { AutoRefreshToggle } from "../components/AutoRefreshToggle.tsx";
 import { ResponsiveActions } from "../components/ResponsiveActions.tsx";
-import Table, { type TableProps } from "../components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "../components/TableStates.tsx";
+import Table, { type TableProps } from "../components/table/ResponsiveTable.tsx";
+import { EmptyState, emptyOrError } from "../components/table/TableStates.tsx";
 import { useFollow } from "../hooks/useFollow.ts";
 import { useIsCompact } from "../hooks/useIsCompact.ts";
 import {

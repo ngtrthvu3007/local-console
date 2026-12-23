@@ -1,4 +1,4 @@
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { useDeleteParameters } from "../hooks/useParameters.ts";
 
 interface Props {

@@ -7,15 +7,12 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
   FormCheckbox,
   FormInput,
+  FormPage,
   FormRadioGroup,
   FormTiles,
-} from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
+} from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useFollow, useZodForm } from "@shared/hooks";
 import { NAME_TAKEN_ERROR } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   CREATE_QUEUE_DEFAULTS,
   QUEUE_ENCRYPTION,
