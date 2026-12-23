@@ -7,7 +7,7 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Toggle from "@cloudscape-design/components/toggle";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import type { TableProps } from "@cloudscape-design/components/table";
+import type { TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { DeletePreview } from "@shared/components/DeletePreview.tsx";

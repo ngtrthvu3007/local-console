@@ -139,7 +139,7 @@ export function ResourcesTab({ apiId }: { apiId: string }) {
   return (
     <div ref={ref}>
       <ColumnLayout columns={compact ? 1 : 2}>
-        <Container header={<Header actions={treeActions}>Resources</Header>}>
+        <Container fitHeight header={<Header actions={treeActions}>Resources</Header>}>
           <TreeView
             items={items}
             getItemId={(item) => item.id}
@@ -171,6 +171,7 @@ export function ResourcesTab({ apiId }: { apiId: string }) {
           />
         </Container>
         <Container
+          fitHeight
           header={
             <Header variant='h2' actions={detailActions}>
               {selection ? `${selection.m.httpMethod} ${selection.path}` : resource.path}

@@ -1,10 +1,9 @@
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs, {
-  type KeyValuePairsProps,
-} from "@cloudscape-design/components/key-value-pairs";
+import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
@@ -25,7 +24,6 @@ export function RuleDetailsTab({ rule }: { rule: Rule }) {
     { label: "State", value: rule.enabled ? "Enabled" : "Disabled" },
     { label: "Event bus", value: <BusLink name={rule.bus} /> },
     { label: "Description", value: rule.description ?? NOT_AVAILABLE },
-    { label: "ARN", value: copyable(rule.arn) },
     ...(rule.scheduleExpression
       ? [{ label: "Schedule expression", value: rule.scheduleExpression }]
       : []),
@@ -35,7 +33,11 @@ export function RuleDetailsTab({ rule }: { rule: Rule }) {
     <div ref={ref}>
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>General</Header>}>
-          <KeyValuePairs columns={compact ? 1 : DETAILS_COLUMNS} items={items} />
+          <DetailPairs
+            columns={compact ? 1 : DETAILS_COLUMNS}
+            wideItems={[{ label: "ARN", value: copyable(rule.arn) }]}
+            items={items}
+          />
         </Container>
         {rule.eventPattern && (
           <Container header={<Header variant='h2'>Event pattern</Header>}>

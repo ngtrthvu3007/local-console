@@ -6,6 +6,7 @@ import KeyValuePairs, {
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import type { DescribeBrokerResponse } from "@aws-sdk/client-mq";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { CodeSamples } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
@@ -16,7 +17,7 @@ import { LogGroupLink } from "../../logs/components/LogGroupLink.tsx";
 import { COMPOSE_NOTE, ENGINE_LABEL, HOST_PORT_HINT, brokerLogGroup } from "@localconsole/core/mq";
 
 const CONNECT_COLUMNS = 2;
-const GENERAL_COLUMNS = 4;
+const GENERAL_COLUMNS = 3;
 
 export function DetailsTab({ broker }: { broker: DescribeBrokerResponse }) {
   // Single column in narrow layouts so endpoints don't break mid-word
@@ -35,6 +36,8 @@ export function DetailsTab({ broker }: { broker: DescribeBrokerResponse }) {
     { label: "Deployment mode", value: broker.DeploymentMode ?? NOT_AVAILABLE },
     { label: "Instance type", value: broker.HostInstanceType ?? NOT_AVAILABLE },
     { label: "Created", value: formatDate(broker.Created) },
+  ];
+  const wideItems: KeyValuePairsProps.Item[] = [
     { label: "Broker ID", value: copyable(broker.BrokerId) },
     { label: "ARN", value: copyable(broker.BrokerArn) },
     {
@@ -64,7 +67,11 @@ export function DetailsTab({ broker }: { broker: DescribeBrokerResponse }) {
           </SpaceBetween>
         </Container>
         <Container header={<Header variant='h2'>General</Header>}>
-          <KeyValuePairs columns={compact ? 1 : GENERAL_COLUMNS} items={generalItems} />
+          <DetailPairs
+            columns={compact ? 1 : GENERAL_COLUMNS}
+            wideItems={wideItems}
+            items={generalItems}
+          />
         </Container>
       </SpaceBetween>
     </div>

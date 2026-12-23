@@ -6,6 +6,7 @@ import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { LIST_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { FormInput } from "@shared/components/form/FormFields.tsx";
@@ -88,11 +89,13 @@ export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolea
           </Header>
         }
       >
-        <KeyValuePairs
+        <DetailPairs
           columns={compact ? 1 : DETAILS_COLUMNS}
           items={[
             { label: "Name", value: api.name },
             { label: "API ID", value: copyable(api.apiId) },
+          ]}
+          wideItems={[
             { label: "ARN", value: copyable(api.arn) },
             {
               label: "GraphQL endpoint",

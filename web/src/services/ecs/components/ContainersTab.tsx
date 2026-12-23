@@ -2,9 +2,9 @@ import type { ContainerDefinition } from "@aws-sdk/client-ecs";
 import Box from "@cloudscape-design/components/box";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { LIST_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -54,12 +54,10 @@ function ContainerDetails({ container }: { container: ContainerDefinition }) {
 
   return (
     <Container header={<Header variant='h2'>{container.name}</Header>}>
-      <KeyValuePairs
+      <DetailPairs
         columns={DETAILS_COLUMNS}
-        items={[
+        wideItems={[
           { label: "Image", value: copyable(container.image) },
-          { label: "Essential", value: container.essential === false ? "No" : "Yes" },
-          { label: "Port mappings", value: ports.join(LIST_SEPARATOR) || NOT_AVAILABLE },
           {
             label: "Command",
             value: container.command?.length ? (
@@ -68,6 +66,10 @@ function ContainerDetails({ container }: { container: ContainerDefinition }) {
               NOT_AVAILABLE
             ),
           },
+        ]}
+        items={[
+          { label: "Essential", value: container.essential === false ? "No" : "Yes" },
+          { label: "Port mappings", value: ports.join(LIST_SEPARATOR) || NOT_AVAILABLE },
           {
             label: "Environment variables",
             value: container.environment?.length ? (

@@ -2,7 +2,7 @@ import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
@@ -23,7 +23,7 @@ export function EmailPanel({ email }: { email: Email }) {
 
   if (email.RejectReason) return <Alert type='error'>{email.RejectReason}</Alert>;
   // readEmail never rejects (falls back to fields on bad MIME), so only the loading state remains
-  if (!content.data) return <Spinner />;
+  if (!content.data) return <StatusIndicator type='loading'>Loading email</StatusIndicator>;
 
   const { html, text, headers, attachments } = content.data;
   const tabs: TabsProps.Tab[] = [];

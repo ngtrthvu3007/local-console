@@ -54,7 +54,9 @@ function StatusCell({ subscription }: { subscription: Subscription }) {
 
   return (
     <Popover content={PENDING_HELP} triggerType='custom' dismissButton={false}>
-      <StatusIndicator type='pending'>Pending confirmation</StatusIndicator>
+      <StatusIndicator type='pending' wrapText={false}>
+        Pending confirmation
+      </StatusIndicator>
     </Popover>
   );
 }

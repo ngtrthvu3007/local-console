@@ -7,6 +7,7 @@ import KeyValuePairs, {
   type KeyValuePairsProps,
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
@@ -48,6 +49,7 @@ import { useSchedule, useSetSchedulesEnabled } from "../hooks/useSchedules.ts";
 import { scheduleCrumbs } from "../routes.ts";
 
 const DETAILS_COLUMNS = 3;
+const TARGET_COLUMNS = 2;
 
 function flexibleWindow(schedule: Schedule): string {
   const window = schedule.FlexibleTimeWindow;
@@ -138,10 +140,6 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
         ]
       : []),
     { label: "Description", value: schedule.Description ?? NOT_AVAILABLE },
-    {
-      label: "ARN",
-      value: copyable(schedule.Arn),
-    },
   ];
   const targetItems: KeyValuePairsProps.Item[] = [
     { label: "Type", value: TARGET_KINDS[targetKindOfArn(target?.Arn ?? "")] },
@@ -178,10 +176,14 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
         <div ref={detailsRef}>
           <SpaceBetween size='l'>
             <Container header={<Header variant='h2'>Schedule</Header>}>
-              <KeyValuePairs columns={phone ? 1 : DETAILS_COLUMNS} items={scheduleItems} />
+              <DetailPairs
+                columns={phone ? 1 : DETAILS_COLUMNS}
+                wideItems={[{ label: "ARN", value: copyable(schedule.Arn) }]}
+                items={scheduleItems}
+              />
             </Container>
             <Container header={<Header variant='h2'>Target</Header>}>
-              <KeyValuePairs columns={phone ? 1 : DETAILS_COLUMNS} items={targetItems} />
+              <KeyValuePairs columns={phone ? 1 : TARGET_COLUMNS} items={targetItems} />
             </Container>
             <ConnectCard sample={scheduleSample(schedule)} />
           </SpaceBetween>

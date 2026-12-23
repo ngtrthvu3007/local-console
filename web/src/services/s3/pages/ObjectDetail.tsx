@@ -4,10 +4,9 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs, {
-  type KeyValuePairsProps,
-} from "@cloudscape-design/components/key-value-pairs";
+import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
@@ -110,7 +109,6 @@ export function ObjectDetail() {
   const download = () => downloadObject(s3, bucket, key);
 
   const overviewItems: KeyValuePairsProps.Item[] = [
-    { label: "Key", value: key },
     { label: "Size", value: formatBytes(object?.ContentLength) },
     { label: "Type", value: object?.ContentType ?? NOT_AVAILABLE },
     { label: "Last modified", value: formatDate(object?.LastModified) },
@@ -132,6 +130,9 @@ export function ObjectDetail() {
         NOT_AVAILABLE
       ),
     },
+  ];
+  const wideItems: KeyValuePairsProps.Item[] = [
+    { label: "Key", value: key },
     { label: "S3 URI", value: copyable(uri) },
     { label: "Object URL", value: copyable(url) },
   ];
@@ -148,7 +149,7 @@ export function ObjectDetail() {
   const propertiesTab = (
     <SpaceBetween size='l'>
       <Container header={<Header variant='h2'>Object overview</Header>}>
-        <KeyValuePairs columns={OVERVIEW_COLUMNS} items={overviewItems} />
+        <DetailPairs columns={OVERVIEW_COLUMNS} wideItems={wideItems} items={overviewItems} />
       </Container>
       <Table
         variant='container'

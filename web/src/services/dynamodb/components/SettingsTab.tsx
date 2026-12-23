@@ -4,11 +4,10 @@ import Button from "@cloudscape-design/components/button";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs, {
-  type KeyValuePairsProps,
-} from "@cloudscape-design/components/key-value-pairs";
+import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type {
   GlobalSecondaryIndexDescription,
@@ -38,7 +37,7 @@ import { KeyLink } from "../../kms/components/KeyLink.tsx";
 import { KeyLabel, keyText } from "./KeyLabel.tsx";
 import { StreamModal, TimeToLiveModal } from "./SettingsModals.tsx";
 
-const GENERAL_COLUMNS = 4;
+const GENERAL_COLUMNS = 3;
 type ModalId = "ttl" | "stream";
 
 interface IndexRow {
@@ -73,10 +72,6 @@ export function SettingsTab({ table }: { table: TableDescription }) {
     { label: "Sort key", value: <KeyLabel attribute={keys.sortKey} /> },
     { label: "Items", value: (table.ItemCount ?? 0).toLocaleString() },
     { label: "Created", value: formatDate(table.CreationDateTime) },
-    {
-      label: "ARN",
-      value: copyable(table.TableArn),
-    },
     { label: "Encryption", value: <TableEncryptionValue table={table} /> },
   ];
 
@@ -174,7 +169,11 @@ export function SettingsTab({ table }: { table: TableDescription }) {
     <div ref={ref}>
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>General information</Header>}>
-          <KeyValuePairs columns={GENERAL_COLUMNS} items={generalItems} />
+          <DetailPairs
+            columns={GENERAL_COLUMNS}
+            wideItems={[{ label: "ARN", value: copyable(table.TableArn) }]}
+            items={generalItems}
+          />
         </Container>
         <ConnectCard sample={tableSample(tableName, keyAttributesOf(keys))} />
 

@@ -4,7 +4,7 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
@@ -88,7 +88,7 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
               ))}
             </Alert>
           )}
-          {schema.isLoading && <Spinner />}
+          {schema.isLoading && <StatusIndicator type='loading'>Loading schema</StatusIndicator>}
           {/* Read failed (not "no schema yet"): don't show the sample, saving it would overwrite the real schema */}
           {schema.isError && (
             <ErrorState error={schema.error} onRetry={() => void schema.refetch()} />

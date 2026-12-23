@@ -1,6 +1,6 @@
 import Box from "@cloudscape-design/components/box";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import type { TableProps } from "@cloudscape-design/components/table";
+import type { TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { LifecycleRule } from "@aws-sdk/client-s3";
 import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";

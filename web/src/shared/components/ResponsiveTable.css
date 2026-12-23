@@ -48,3 +48,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.console-table:not([data-mobile]) tbody [class*="awsui_display-inline-block_"]:not(#\9) {
+  word-break: normal;
+}

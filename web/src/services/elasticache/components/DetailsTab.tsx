@@ -6,6 +6,7 @@ import KeyValuePairs, {
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { REDIS_ERROR_CODES } from "@server/routes/redis/contract.ts";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
@@ -42,7 +43,7 @@ import { ClusterStatus } from "./ClusterStatus.tsx";
 
 const CONNECT_COLUMNS = 3;
 const SERVER_COLUMNS = 4;
-const GENERAL_COLUMNS = 4;
+const GENERAL_COLUMNS = 3;
 
 const columnsFor = (compact: boolean, columns: number) => (compact ? 1 : columns);
 
@@ -150,6 +151,8 @@ export function DetailsTab({ cluster }: { cluster: Cluster }) {
     { label: "Cluster mode", value: cluster.clusterMode ? "On" : "Off" },
     { label: "Node type", value: cluster.nodeType ?? NOT_AVAILABLE },
     { label: "Created", value: formatDate(cluster.createdAt) },
+  ];
+  const wideItems: KeyValuePairsProps.Item[] = [
     { label: "ARN", value: copyable(cluster.arn) },
     { label: "Log group", value: <LogGroupLink name={engineLogGroup(cluster.id)} /> },
   ];
@@ -199,7 +202,11 @@ export function DetailsTab({ cluster }: { cluster: Cluster }) {
         />
         <ServerBlock cluster={cluster} compact={compact} />
         <Container header={<Header variant='h2'>General</Header>}>
-          <KeyValuePairs columns={columnsFor(compact, GENERAL_COLUMNS)} items={generalItems} />
+          <DetailPairs
+            columns={columnsFor(compact, GENERAL_COLUMNS)}
+            wideItems={wideItems}
+            items={generalItems}
+          />
         </Container>
         <Table
           variant='container'

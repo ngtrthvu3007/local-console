@@ -64,7 +64,7 @@ function VersioningModal({ bucket, status, onDismiss }: ModalProps) {
   return (
     <FormModal
       header='Edit bucket versioning'
-      actionText='Save changes'
+      actionText='Save'
       loading={setVersioning.isPending}
       onSubmit={save}
       onDismiss={onDismiss}

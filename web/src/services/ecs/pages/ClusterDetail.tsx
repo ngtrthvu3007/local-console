@@ -7,12 +7,12 @@ import Tabs from "@cloudscape-design/components/tabs";
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
 import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
+import { clusterPageState } from "../clusterPageState.ts";
 import { clusterSample } from "../codeSamples.ts";
 import { EcsHelp } from "../help.tsx";
 import { DeleteClustersModal } from "../components/DeleteClustersModal.tsx";
@@ -38,13 +38,7 @@ export function ClusterDetail() {
   useBreadcrumbs(clusterCrumbs(name));
   useHelpPanel(EcsHelp);
 
-  const state = pageState(details, {
-    ready: Boolean(cluster),
-    notFound: details.data === null,
-    title: `Cluster ${name} not found`,
-    backHref: ecsRoutes.clusters,
-    backText: "View clusters",
-  });
+  const state = clusterPageState(details, name);
   if (state || !cluster) return state;
 
   const barActions: BarAction[] = [

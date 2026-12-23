@@ -5,10 +5,9 @@ import ColumnLayout from "@cloudscape-design/components/column-layout";
 import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs, {
-  type KeyValuePairsProps,
-} from "@cloudscape-design/components/key-value-pairs";
+import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
@@ -96,8 +95,7 @@ function GeneralConfigurationModal({ configuration, onDismiss }: ModalProps) {
       <FormInput
         control={form.control}
         name='description'
-        label='Description'
-        description='Optional.'
+        label='Description - optional'
         constraintText={`Up to ${DESCRIPTION_MAX_LENGTH} characters.`}
       />
       <ColumnLayout columns={2}>
@@ -199,7 +197,6 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
       label: "Ephemeral storage",
       value: ephemeralStorage ? formatBytes(ephemeralStorage * MEBIBYTE) : NOT_AVAILABLE,
     },
-    { label: "Role", value: configuration.Role },
     {
       label: "Architecture",
       value: configuration.Architectures?.join(LIST_SEPARATOR) || NOT_AVAILABLE,
@@ -232,7 +229,11 @@ export function ConfigurationTab({ configuration }: { configuration: FunctionCon
   return (
     <SpaceBetween size='l'>
       <Container header={generalHeader}>
-        <KeyValuePairs columns={GENERAL_COLUMNS} items={generalItems} />
+        <DetailPairs
+          columns={GENERAL_COLUMNS}
+          wideItems={[{ label: "Role", value: configuration.Role }]}
+          items={generalItems}
+        />
       </Container>
       {configuration.FunctionName && (
         <ConnectCard sample={functionSample(configuration.FunctionName)} />

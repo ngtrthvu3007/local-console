@@ -2,10 +2,9 @@ import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs, {
-  type KeyValuePairsProps,
-} from "@cloudscape-design/components/key-value-pairs";
+import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import {
   DETAIL_SEPARATOR,
@@ -85,15 +84,20 @@ export function OverviewSection({ bucket }: { bucket: string }) {
   const items: KeyValuePairsProps.Item[] = [
     { label: "Region", value: region.data ?? LOADING_PLACEHOLDER },
     { label: "Creation date", value: formatDate(created) },
-    { label: "ARN", value: copyable(arn) },
-    { label: "S3 URI", value: copyable(uri) },
     { label: "Total size", value: <TotalSize bucket={bucket} /> },
     { label: "Default encryption", value: <DefaultEncryption bucket={bucket} /> },
   ];
 
   return (
     <Container header={<Header variant='h2'>Bucket overview</Header>}>
-      <KeyValuePairs columns={OVERVIEW_COLUMNS} items={items} />
+      <DetailPairs
+        columns={OVERVIEW_COLUMNS}
+        wideItems={[
+          { label: "ARN", value: copyable(arn) },
+          { label: "S3 URI", value: copyable(uri) },
+        ]}
+        items={items}
+      />
     </Container>
   );
 }
