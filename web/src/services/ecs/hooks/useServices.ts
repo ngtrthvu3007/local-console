@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { ServiceUpdate, ServiceValues } from "@localconsole/core/ecs";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { clusterKey, useEcsService } from "./useEcsService.ts";
 
 // Under the cluster key: running / stopping tasks also changes service counts

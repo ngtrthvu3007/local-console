@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
+import { useInvalidatingMutation } from "@shared/hooks";
 import {
   ALREADY_TRIGGERED,
   functionNameOfMapping,
@@ -8,7 +9,6 @@ import {
   type StreamTriggerInput,
   type TriggerRow,
 } from "@localconsole/core/lambda";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { SNS_QUERY_ROOT } from "../../sns/hooks/useTopics.ts";
 import { functionQueryKey, LAMBDA_QUERY_ROOT, useFunctions } from "./useFunctions.ts";
 import { useLambdaService } from "./useLambdaService.ts";

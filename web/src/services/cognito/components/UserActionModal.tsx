@@ -1,7 +1,7 @@
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
+import { BulkActionModal } from "@shared/components/modal";
+import { useFlociStatus } from "@shared/hooks";
 import { isFlociNoteShown, pluralize } from "@localconsole/core/shared";
 import { ACTION_COPY, DELETE_USER_NOTE, type UserAction } from "@localconsole/core/cognito";
 import { useUserActions } from "../hooks/useUsers.ts";

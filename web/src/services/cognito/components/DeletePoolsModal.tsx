@@ -1,7 +1,7 @@
 import { DELETE_POOLS_NOTE } from "@localconsole/core/cognito";
 import Alert from "@cloudscape-design/components/alert";
 import type { UserPoolDescriptionType } from "@aws-sdk/client-cognito-identity-provider";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { useDeleteUserPools } from "../hooks/usePools.ts";
 
 interface Props {

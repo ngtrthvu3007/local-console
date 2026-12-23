@@ -1,4 +1,4 @@
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import type { ClusterRow } from "@localconsole/core/docdb";
 import { useDeleteClusters } from "../hooks/useClusters.ts";
 

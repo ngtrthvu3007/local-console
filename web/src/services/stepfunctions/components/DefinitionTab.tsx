@@ -1,7 +1,7 @@
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
+import { CodeSnippet } from "@shared/components/code";
 import { reformatJson } from "@localconsole/core/shared";
 
 // Read-only: workflows are written in CDK, console edits would be overwritten by the next deploy

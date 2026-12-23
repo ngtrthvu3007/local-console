@@ -8,15 +8,15 @@ import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import Input from "@cloudscape-design/components/input";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { FormInput, FormSelect, FormTiles } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { copyable, pageState } from "@shared/components";
+import { FormInput, FormPage, FormSelect, FormTiles } from "@shared/components/form";
+import {
+  notifyOutcome,
+  useBreadcrumbs,
+  useFollow,
+  useLoadedConfig,
+  useZodForm,
+} from "@shared/hooks";
 import { HOST_FROM_CONTAINER } from "@localconsole/core/sns";
 import {
   googleRedirectUri,

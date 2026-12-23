@@ -1,6 +1,3 @@
-import { AutoRefreshToggle } from "@shared/components/AutoRefreshToggle.tsx";
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { Fragment, useState } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
@@ -9,24 +6,39 @@ import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
+import {
+  ActionBar,
+  AutoRefreshToggle,
+  type BarAction,
+  refreshAction,
+  RegionName,
+  ResponsiveActions,
+} from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFullWidth,
+  useHelpPanel,
+  useIsCompact,
+  useLoadedConfig,
+  useOpenParam,
+  useSplitPanel,
+  useTablePreferences,
+} from "@shared/hooks";
 import { proxyEndpoint, countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
-import { useFullWidth } from "@shared/hooks/useFullWidth.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { useTablePreferences } from "@shared/hooks/useTablePreferences.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteEmailsModal } from "../components/DeleteEmailsModal.tsx";
 import { EmailPanel } from "../components/EmailPanel.tsx";
 import {

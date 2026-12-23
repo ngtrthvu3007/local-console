@@ -1,7 +1,7 @@
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Tabs from "@cloudscape-design/components/tabs";
 import type { Method } from "@aws-sdk/client-api-gateway";
-import { BreakableText } from "@shared/components/BreakableText.tsx";
+import { BreakableText } from "@shared/components";
 import {
   authorizerTypeLabel,
   AUTH_IAM,

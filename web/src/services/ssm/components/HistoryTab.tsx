@@ -1,11 +1,17 @@
 import type { ParameterHistory } from "@aws-sdk/client-ssm";
 import Header from "@cloudscape-design/components/header";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useParameterHistory } from "../hooks/useParameters.ts";
 import { ParameterValue } from "./ParameterValue.tsx";
 

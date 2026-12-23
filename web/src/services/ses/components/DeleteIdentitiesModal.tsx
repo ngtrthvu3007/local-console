@@ -1,6 +1,6 @@
 import Alert from "@cloudscape-design/components/alert";
 import type { IdentityInfo } from "@aws-sdk/client-sesv2";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { useDeleteIdentities } from "../hooks/useIdentities.ts";
 
 interface Props {

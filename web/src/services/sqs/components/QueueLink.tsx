@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { useQueueExists } from "../hooks/useQueues.ts";
 import { sqsRoutes } from "@localconsole/core/sqs";
 

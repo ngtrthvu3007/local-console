@@ -1,7 +1,7 @@
 import Alert from "@cloudscape-design/components/alert";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
+import { CodeSnippet } from "@shared/components/code";
 import { errorMessage } from "@localconsole/core/shared";
 import { PREVIEW_FRAME_STYLE } from "@shared/constants.ts";
 import { useTemplate } from "../hooks/useTemplates.ts";

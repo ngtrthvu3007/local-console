@@ -7,12 +7,10 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Toggle from "@cloudscape-design/components/toggle";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import type { TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { ConfirmModal, DeletePreview } from "@shared/components/modal";
+import type { TableProps } from "@shared/components/table";
+import { notifyOutcome, useFollow } from "@shared/hooks";
 import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import {
   NOTIFICATION_DESTINATIONS,
   notificationRuleId,

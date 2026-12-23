@@ -2,9 +2,8 @@ import Box from "@cloudscape-design/components/box";
 import Link from "@cloudscape-design/components/link";
 import Modal from "@cloudscape-design/components/modal";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { commandHighlight } from "@shared/commandHighlight.ts";
+import { CodeSnippet, commandHighlight } from "@shared/components/code";
 import { flociVersionSupportText } from "@localconsole/core/shared";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import {
   COPY_COMMAND_LABEL,
   FLOCI_APPLY_VERSION_COMMAND,

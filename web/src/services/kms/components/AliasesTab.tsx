@@ -2,16 +2,11 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import Alert from "@cloudscape-design/components/alert";
 import Header from "@cloudscape-design/components/header";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table from "@shared/components/ResponsiveTable.tsx";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { ActionBar, type BarAction } from "@shared/components";
+import { FormInput, FormModal } from "@shared/components/form";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { EmptyState, selectionLabels, Table } from "@shared/components/table";
+import { notifyOutcome, useIsCompact, useZodForm } from "@shared/hooks";
 import {
   KEY_MANAGERS,
   aliasesOf,

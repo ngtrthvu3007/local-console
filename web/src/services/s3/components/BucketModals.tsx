@@ -1,8 +1,8 @@
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome } from "@shared/hooks";
 import { useBucketHasObjects, useDeleteBucket, useEmptyBucket } from "../hooks/useBuckets.ts";
 
 interface Props {

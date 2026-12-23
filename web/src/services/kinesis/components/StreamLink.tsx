@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { useStreams } from "../hooks/useStreams.ts";
 import { kinesisRoutes } from "@localconsole/core/kinesis";
 

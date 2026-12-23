@@ -1,5 +1,5 @@
 import Alert from "@cloudscape-design/components/alert";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { useDeleteConfigurationSets } from "../hooks/useConfigurationSets.ts";
 
 interface Props {

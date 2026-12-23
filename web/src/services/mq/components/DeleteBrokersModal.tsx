@@ -1,5 +1,5 @@
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import Alert from "@cloudscape-design/components/alert";
+import { BulkActionModal } from "@shared/components/modal";
 import { DELETE_BROKERS_NOTE, type BrokerRef } from "@localconsole/core/mq";
 import { useDeleteBrokers } from "../hooks/useBrokers.ts";
 

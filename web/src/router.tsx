@@ -1,7 +1,6 @@
 import { createBrowserRouter } from "react-router";
+import { NotFound, PageSpinner } from "@shared/components";
 import { HOME_PATH } from "@shared/constants.ts";
-import { NotFound } from "@shared/components/NotFound.tsx";
-import { PageSpinner } from "@shared/components/PageState.tsx";
 import { Layout } from "@shared/Layout.tsx";
 import { lazyPage } from "@shared/lazyPage.ts";
 import { servicePath, services } from "./registry.ts";

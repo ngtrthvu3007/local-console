@@ -6,17 +6,18 @@ import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import {
+  ActionBar,
+  copyable,
+  DetailPairs,
+  pageState,
+  refreshAction,
+  StackLink,
+} from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import { EditDescriptionModal } from "@shared/components/modal";
+import { useBreadcrumbs, useHelpPanel, useIsCompact } from "@shared/hooks";
 import { isNotFoundError, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { EditDescriptionModal } from "@shared/components/EditDescriptionModal.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { secretSample } from "../codeSamples.ts";
 import { SecretsManagerHelp } from "../help.tsx";
 import { DeleteSecretModal } from "../components/DeleteSecretModal.tsx";

@@ -9,13 +9,10 @@ import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormInput, FormModal } from "@shared/components/form";
+import { ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome, useFollow, useZodForm } from "@shared/hooks";
 import { DETAIL_SEPARATOR, formatDuration } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { DEFAULT_BUS_NAME, busNameOfArn, eventbridgeRoutes } from "@localconsole/core/eventbridge";
 import {
   destinationKindOf,

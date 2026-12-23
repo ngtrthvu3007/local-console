@@ -15,9 +15,9 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Textarea, { type TextareaProps } from "@cloudscape-design/components/textarea";
 import type { ZodType } from "zod";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { KeyValueEditor, type KeyValue } from "@shared/components/KeyValueEditor.tsx";
+import { ResponsiveActions } from "@shared/components";
+import { CodeSnippet } from "@shared/components/code";
+import { type KeyValue, KeyValueEditor } from "@shared/components/form";
 import { errorMessage } from "@localconsole/core/shared";
 import {
   KEY_USAGES,

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { NewSecret, RotationValues } from "@localconsole/core/secretsmanager";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSecretsService } from "./useSecretsService.ts";
 
 const SECRETS_QUERY_ROOT = "secretsmanager";

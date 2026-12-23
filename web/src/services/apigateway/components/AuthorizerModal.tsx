@@ -1,10 +1,7 @@
 import { useWatch } from "react-hook-form";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormRadioGroup, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormRadioGroup, FormSelect } from "@shared/components/form";
+import { notifyBulkOutcome, useFlociStatus, useZodForm } from "@shared/hooks";
 import {
   API_TYPES,
   AUTHORIZER_TYPES,

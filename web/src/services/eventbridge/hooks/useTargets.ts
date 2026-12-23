@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Target } from "@aws-sdk/client-eventbridge";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import {
   ADDABLE_TARGET_KINDS,
   TARGET_KINDS,

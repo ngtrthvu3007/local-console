@@ -1,5 +1,5 @@
-import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 import type { VerificationStatus } from "@aws-sdk/client-sesv2";
+import type { StatusStyles } from "@shared/components";
 
 export const HTML_PREVIEW_HEIGHT = "70vh";
 export const HTML_PREVIEW_SANDBOX = "allow-popups allow-popups-to-escape-sandbox";

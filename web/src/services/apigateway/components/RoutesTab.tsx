@@ -1,14 +1,16 @@
 import { useState } from "react";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { notifyOutcome, useIsCompact, useSplitPanel } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import {
   API_TYPES,

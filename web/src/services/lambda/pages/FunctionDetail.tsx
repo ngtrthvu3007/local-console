@@ -1,7 +1,3 @@
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import Button from "@cloudscape-design/components/button";
@@ -11,13 +7,16 @@ import Header from "@cloudscape-design/components/header";
 import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { LeaveModal } from "@shared/components/LeaveModal.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import { copyable, DetailPairs, pageState, ResponsiveActions, StackLink } from "@shared/components";
+import { LeaveModal } from "@shared/components/modal";
+import {
+  skipLeaveGuard,
+  useBreadcrumbs,
+  useHelpPanel,
+  useLeaveGuard,
+  useTabParam,
+} from "@shared/hooks";
 import { formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { CodeTab } from "../components/CodeTab.tsx";
 import { LambdaHelp } from "../help.tsx";
 import { ConfigurationTab } from "../components/ConfigurationTab.tsx";

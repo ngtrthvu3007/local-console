@@ -1,20 +1,22 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState, type ReactNode } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { ConfirmModal, DeletePreview } from "@shared/components/modal";
+import {
+  EmptyState,
+  Figure,
+  FigureHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { notifyOutcome, useIsCompact } from "@shared/hooks";
 import type { CollectionValue, KeyUpdate } from "@server/routes/redis/contract.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { PANEL_LIST_WIDTH_PX, VALUE_PREVIEW_MAX_LENGTH } from "../constants.ts";
 import { useUpdateKey, type KeyValueQuery } from "../hooks/useRedis.ts";
 import type { CollectionKind } from "../redisSchemas.ts";

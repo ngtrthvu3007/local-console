@@ -2,14 +2,10 @@ import { Controller } from "react-hook-form";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
-import { TagsModal } from "@shared/components/TagsModal.tsx";
+import { FormInput, FormModal, FormSelect, KeyValueEditor } from "@shared/components/form";
+import { BulkActionModal, TagsModal } from "@shared/components/modal";
+import { notifyBulkOutcome, notifyOutcome, useZodForm } from "@shared/hooks";
 import { pluralize } from "@localconsole/core/shared";
-import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   type ObjectRow,
   asFolderKey,

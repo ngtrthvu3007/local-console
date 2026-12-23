@@ -10,10 +10,8 @@ import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Textarea from "@cloudscape-design/components/textarea";
 import type { Method } from "@aws-sdk/client-api-gateway";
-import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
-import { useFollow } from "@shared/hooks/useFollow.ts";
+import { CodeSnippet, jsonHighlightIfValid, LazyCodeEditor } from "@shared/components/code";
+import { useFollow } from "@shared/hooks";
 import { FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
 import {
   ANY_METHOD,

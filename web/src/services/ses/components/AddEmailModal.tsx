@@ -1,7 +1,5 @@
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { useCreateEmailIdentity } from "../hooks/useIdentities.ts";
 import { addEmailSchema, type AddEmailForm } from "@localconsole/core/ses";
 

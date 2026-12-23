@@ -13,13 +13,10 @@ import KeyValuePairs, {
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import { useFollow, useIsCompact, useLoadedConfig } from "@shared/hooks";
 import { NOT_AVAILABLE, errorMessage, formatDate, pluralize } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { sesRoutes } from "@localconsole/core/ses";
 import {
   wellKnownUrl,

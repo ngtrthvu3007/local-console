@@ -1,5 +1,5 @@
 import Link from "@cloudscape-design/components/link";
-import { useFollow } from "@shared/hooks/useFollow.ts";
+import { useFollow } from "@shared/hooks";
 import { logsRoutes } from "@localconsole/core/logs";
 
 // No existence check; the Logs page shows not found itself

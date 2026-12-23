@@ -2,14 +2,11 @@ import Box from "@cloudscape-design/components/box";
 import Link from "@cloudscape-design/components/link";
 import Modal from "@cloudscape-design/components/modal";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { CodeSnippet, commandHighlight, hclHighlight } from "@shared/components/code";
+import { useFollow, useLoadedConfig } from "@shared/hooks";
 import { s3Routes } from "@localconsole/core/s3";
 import { TERRAFORM_STATE_BUCKET } from "@localconsole/core/terraform";
-import { hclHighlight } from "@shared/codeHighlight.ts";
-import { commandHighlight } from "@shared/commandHighlight.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { COPY_COMMAND_LABEL, TERRAFORM_DOCS_URL } from "@shared/constants.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { backendBlock, TERRAFORM_INIT, terraformRun } from "../backendSnippet.ts";
 
 export function SetUpBackendModal({ onDismiss }: { onDismiss: () => void }) {

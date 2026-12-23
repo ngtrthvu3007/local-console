@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { StreamChange, TimeToLiveChange } from "@localconsole/core/dynamodb";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useDynamoDbService } from "./useDynamoDbService.ts";
 import { tableQueryKey, useInvalidateTable } from "./useTables.ts";
 

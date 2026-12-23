@@ -3,12 +3,9 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { emptyOrError } from "@shared/components/TableStates.tsx";
+import { copyable, DetailPairs, StatusBadge } from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import { emptyOrError, Table, type TableProps } from "@shared/components/table";
 import {
   KIBIBYTE,
   NOT_AVAILABLE,

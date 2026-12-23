@@ -1,6 +1,6 @@
 import CodeView, { type CodeViewProps } from "@cloudscape-design/code-view/code-view";
-import { COPY_TEXTS, LOADING_PLACEHOLDER } from "../constants.ts";
-import { CopyButton } from "./CopyButton.tsx";
+import { COPY_TEXTS, LOADING_PLACEHOLDER } from "../../constants.ts";
+import { CopyButton } from "../CopyButton.tsx";
 
 const CODE_LABEL = "Code";
 

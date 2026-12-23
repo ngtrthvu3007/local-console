@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { ObjectRow, TransferInput, VersionMarker } from "@localconsole/core/s3";
 import { useS3Service } from "./useS3Service.ts";
 

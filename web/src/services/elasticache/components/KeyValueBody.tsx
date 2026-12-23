@@ -1,21 +1,20 @@
-import { PageSpinner } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useState } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { PageSpinner, ResponsiveActions } from "@shared/components";
+import { ValueEditor } from "@shared/components/form";
+import { EmptyState, ErrorState } from "@shared/components/table";
+import { notifyOutcome } from "@shared/hooks";
 import type { KeyValue } from "@server/routes/redis/contract.ts";
-import { EmptyState, ErrorState } from "@shared/components/TableStates.tsx";
 import {
   binaryValueNote,
   UNSUPPORTED_KEY_NOTE,
   unsupportedKeyTitle,
 } from "@localconsole/core/elasticache";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { STRING_EDITOR_HEIGHT_PX } from "../constants.ts";
 import { isKeyNotFound, useUpdateKey, type KeyValueQuery } from "../hooks/useRedis.ts";
 import { CollectionTable } from "./CollectionTable.tsx";
-import { ValueEditor } from "@shared/components/ValueEditor.tsx";
 
 type StringValue = Extract<KeyValue, { kind: "string" }>;
 

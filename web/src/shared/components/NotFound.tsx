@@ -4,7 +4,7 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import { useFollow } from "../hooks/useFollow.ts";
 import { forgetMissingPage } from "../recentPages.ts";
-import { EmptyState } from "./TableStates.tsx";
+import { EmptyState } from "./table/TableStates.tsx";
 
 interface Props {
   title: string;

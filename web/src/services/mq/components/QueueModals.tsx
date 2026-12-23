@@ -16,20 +16,21 @@ import {
   exchangeValue,
   type PeekedMessage,
 } from "@server/routes/rabbitmq/contract.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { ErrorState } from "@shared/components/TableStates.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
 import { pluralize, reformatJson, wholeNumberIn } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useRunOnMount } from "@shared/hooks/useRunOnMount.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useCreateQueue, useExchanges, usePeek, usePublish } from "../hooks/useRabbit.ts";
 import { CREATE_QUEUE_DEFAULTS, createQueueSchema, publishSchema } from "@localconsole/core/mq";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 import { z } from "zod";
+import { CodeSnippet, jsonHighlightIfValid } from "@shared/components/code";
+import {
+  FormCheckbox,
+  FormInput,
+  FormModal,
+  FormSelect,
+  FormValueEditor,
+} from "@shared/components/form";
+import { ErrorState } from "@shared/components/table";
+import { notifyOutcome, useRunOnMount, useZodForm } from "@shared/hooks";
 
 const peekSchema = z.object({ count: wholeNumberIn(PEEK_COUNT) });
 

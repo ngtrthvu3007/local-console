@@ -1,5 +1,5 @@
 import { useMutation, useQuery, type QueryClient, type QueryKey } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { useEventBridgeService } from "./useEventBridgeService.ts";
 
 export const EVENTBRIDGE_QUERY_ROOT = "eventbridge";

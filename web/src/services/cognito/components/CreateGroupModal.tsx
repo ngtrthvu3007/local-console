@@ -1,9 +1,7 @@
 import Alert from "@cloudscape-design/components/alert";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormInput, FormModal } from "@shared/components/form";
+import { notifySuccess, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
-import { notifySuccess } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useCreateGroup } from "../hooks/useGroups.ts";
 import { CREATE_GROUP_DEFAULTS, createGroupSchema } from "@localconsole/core/cognito";
 

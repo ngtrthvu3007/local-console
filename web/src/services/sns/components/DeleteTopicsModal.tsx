@@ -1,6 +1,5 @@
 import Alert from "@cloudscape-design/components/alert";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { ReferencedWarning } from "@shared/components/ReferencedWarning.tsx";
+import { BulkActionModal, ReferencedWarning } from "@shared/components/modal";
 import { pluralize } from "@localconsole/core/shared";
 import { useReferencedNames } from "../../s3/hooks/useReferencedNames.ts";
 import { useDeleteTopics } from "../hooks/useTopics.ts";

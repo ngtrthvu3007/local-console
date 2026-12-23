@@ -1,9 +1,9 @@
 import { useState } from "react";
 import Button from "@cloudscape-design/components/button";
 import type { EventSourceMappingConfiguration } from "@aws-sdk/client-lambda";
-import { EmptyState } from "@shared/components/TableStates.tsx";
+import { EmptyState } from "@shared/components/table";
+import { useZodForm } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   STARTING_POSITIONS,
   STREAM_TRIGGER_DEFAULTS,

@@ -2,12 +2,14 @@ import Box from "@cloudscape-design/components/box";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { commandHighlight, connectionStringHighlight } from "@shared/commandHighlight.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import {
+  CodeSnippet,
+  commandHighlight,
+  ConnectCard,
+  connectionStringHighlight,
+} from "@shared/components/code";
+import { useLoadedConfig } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import {
   appConnectionString,

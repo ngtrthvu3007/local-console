@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome } from "@shared/hooks";
 import { DELETE_API_NOTE } from "@localconsole/core/appsync";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useDeleteApi } from "../hooks/useApis.ts";
 
 const DELETE_ACTION = "delete";

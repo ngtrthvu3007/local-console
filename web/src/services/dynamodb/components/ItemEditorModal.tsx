@@ -6,11 +6,11 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Toggle from "@cloudscape-design/components/toggle";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
-import { ModalFooter } from "@shared/components/ModalFooter.tsx";
-import { ErrorState } from "@shared/components/TableStates.tsx";
+import { LazyCodeEditor } from "@shared/components/code";
+import { ModalFooter } from "@shared/components/modal";
+import { ErrorState } from "@shared/components/table";
+import { notifySuccess } from "@shared/hooks";
 import { errorMessage, prettyJson } from "@localconsole/core/shared";
-import { notifySuccess } from "@shared/hooks/useNotify.ts";
-import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
 import {
   ITEM_FORMATS,
   ITEM_FORMAT_LABELS,

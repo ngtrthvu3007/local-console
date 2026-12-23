@@ -3,15 +3,16 @@ import { useNavigate, useParams } from "react-router";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  pageState,
+  refreshAction,
+  StackLink,
+  StatusBadge,
+} from "@shared/components";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { StreamTriggersTable } from "../../lambda/components/StreamTriggers.tsx";
 import { KinesisHelp } from "../help.tsx";
 import { ConfigurationTab } from "../components/ConfigurationTab.tsx";

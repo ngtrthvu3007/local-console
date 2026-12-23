@@ -1,5 +1,5 @@
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import Alert from "@cloudscape-design/components/alert";
+import { BulkActionModal } from "@shared/components/modal";
 import { DELETE_CLUSTERS_WARNING, type Cluster } from "@localconsole/core/elasticache";
 import { useDeleteClusters } from "../hooks/useClusters.ts";
 

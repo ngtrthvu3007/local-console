@@ -1,5 +1,5 @@
 import type { StatusIndicatorProps } from "@cloudscape-design/components/status-indicator";
-import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
+import type { StatusStyles } from "@shared/components";
 
 // UI-agnostic constants live in core (shared with MCP); this file holds the display ones
 

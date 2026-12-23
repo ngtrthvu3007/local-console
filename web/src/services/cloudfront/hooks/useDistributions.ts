@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { DistributionConfig } from "@aws-sdk/client-cloudfront";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { useCloudFrontService } from "./useCloudFrontService.ts";
 
 export const CLOUDFRONT_QUERY_ROOT = "cloudfront";

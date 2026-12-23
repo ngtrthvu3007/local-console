@@ -1,4 +1,4 @@
-import { BreakableText } from "@shared/components/BreakableText.tsx";
+import { BreakableText } from "@shared/components";
 import { FunctionNameLink } from "../../lambda/components/FunctionLink.tsx";
 import {
   INTEGRATION_ARROW,

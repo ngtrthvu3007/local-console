@@ -6,14 +6,12 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
   FormInput,
+  FormPage,
   FormRadioGroup,
   FormSelect,
   FormTiles,
-} from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+} from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import {
   KEY_TYPES,
   KEY_USAGE_LABELS,

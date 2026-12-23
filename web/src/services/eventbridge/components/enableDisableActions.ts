@@ -1,4 +1,4 @@
-import type { BarAction } from "@shared/components/ActionBar.tsx";
+import type { BarAction } from "@shared/components";
 
 export const enableDisableActions = (
   selectedCount: number,

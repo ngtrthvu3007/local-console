@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { ProviderForm } from "@localconsole/core/cognito";
 import { COGNITO_QUERY_ROOT, useCognitoService } from "./useCognitoService.ts";
 

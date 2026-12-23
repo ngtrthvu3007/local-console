@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { TagsModal, type Tag } from "@shared/components/TagsModal.tsx";
-import { TagsTable } from "@shared/components/TagsTable.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { type Tag, TagsModal } from "@shared/components/modal";
+import { TagsTable } from "@shared/components/table";
+import { notifyOutcome } from "@shared/hooks";
 import { useBucketTags, useSaveBucketTags } from "../../hooks/useBucketSettings.ts";
 
 export function BucketTagsSection({ bucket }: { bucket: string }) {

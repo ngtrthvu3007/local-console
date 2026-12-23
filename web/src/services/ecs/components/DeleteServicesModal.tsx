@@ -1,6 +1,6 @@
+import { BulkActionModal } from "@shared/components/modal";
 import { DELETE_SERVICES_NOTE } from "@localconsole/core/ecs";
 import { useDeleteServices } from "../hooks/useServices.ts";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 
 interface Props {
   cluster: string;

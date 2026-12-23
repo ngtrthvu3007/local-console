@@ -4,8 +4,8 @@ import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs from "@cloudscape-design/components/tabs";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { CopyButton } from "@shared/components";
+import { CodeSnippet } from "@shared/components/code";
 import {
   MILLISECONDS_PER_SECOND,
   NOT_AVAILABLE,

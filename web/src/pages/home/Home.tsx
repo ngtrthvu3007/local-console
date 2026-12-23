@@ -4,6 +4,8 @@ import Button from "@cloudscape-design/components/button";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { ResponsiveActions } from "@shared/components";
+import { useFlociStatus, useHelpPanel, useLoadedConfig } from "@shared/hooks";
 import {
   BASE_FLOCI_VERSION,
   TESTED_FLOCI_VERSION,
@@ -12,10 +14,6 @@ import {
   listFormat,
 } from "@localconsole/core/shared";
 import { services } from "../../registry.ts";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { CONSOLE_IMAGE, OLDER_FLOCI_IMAGE_TAG } from "@shared/constants.ts";
 import { ChangeVersionModal } from "./ChangeVersionModal.tsx";
 import { ConnectYourAgent } from "./ConnectYourAgent.tsx";

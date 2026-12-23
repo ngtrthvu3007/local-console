@@ -1,6 +1,5 @@
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormModal } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { NEVER_EXPIRE, retentionDays, retentionSchema } from "@localconsole/core/logs";
 import { usePutRetention } from "../hooks/useLogGroups.ts";
 import { RetentionSelect } from "./CreateLogGroupModal.tsx";

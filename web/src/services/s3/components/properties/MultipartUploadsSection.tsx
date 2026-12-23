@@ -1,14 +1,18 @@
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { MultipartUpload } from "@aws-sdk/client-s3";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ResponsiveActions } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { notifyOutcome } from "@shared/hooks";
 import { formatDate, pluralize } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useAbortMultipartUploads, useMultipartUploads } from "../../hooks/useBucketSettings.ts";
 
 const COLUMNS: TableProps.ColumnDefinition<MultipartUpload>[] = [

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { z } from "zod";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { useLoadedConfig } from "@shared/hooks";
 import { readStorage, writeStorage } from "@shared/storage.ts";
 import type { QueryDraft } from "../components/QueriesTab.tsx";
 

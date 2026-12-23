@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Modal, { type ModalProps } from "@cloudscape-design/components/modal";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ModalFooter } from "../ModalFooter.tsx";
+import { ModalFooter } from "../modal/ModalFooter.tsx";
 
 interface Props {
   header: string;

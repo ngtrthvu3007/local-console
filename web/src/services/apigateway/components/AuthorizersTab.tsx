@@ -2,14 +2,16 @@ import { useState } from "react";
 import Header from "@cloudscape-design/components/header";
 import Popover from "@cloudscape-design/components/popover";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { notifyOutcome, useIsCompact, useLoadedConfig } from "@shared/hooks";
 import { UserPoolLink } from "../../cognito/components/UserPoolLink.tsx";
 import { usedByText } from "@localconsole/core/shared";
 import {

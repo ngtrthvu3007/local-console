@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { isTransitional, type InstanceActionInput } from "@localconsole/core/ec2";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { INSTANCE_POLL_INTERVAL_MS } from "../constants.ts";
 import { useEc2Service } from "./useEc2Service.ts";
 

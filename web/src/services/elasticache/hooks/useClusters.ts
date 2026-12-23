@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { isTransitional } from "@localconsole/core/elasticache";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { CLUSTER_REFRESH_INTERVAL_MS } from "../constants.ts";
 import { useElastiCacheService } from "./useElastiCacheService.ts";
 

@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { SQSClient } from "@aws-sdk/client-sqs";
+import { useLoadedConfig } from "@shared/hooks";
 import { createSqsService } from "@localconsole/core/sqs";
 import { proxyEndpoint, useAwsClient } from "@shared/aws.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useLambdaService } from "../../lambda/hooks/useLambdaService.ts";
 
 export function useSqsService() {

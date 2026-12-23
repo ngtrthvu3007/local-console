@@ -7,14 +7,17 @@ import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, refreshAction, StatusBadge } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { useFollow, useIsCompact } from "@shared/hooks";
 import { formatDate } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX, TABLE_PAGE_SIZE } from "@shared/constants.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { formatElapsed, stepfunctionsRoutes } from "@localconsole/core/stepfunctions";
 import {
   EXECUTION_STATUS_FILTERS,

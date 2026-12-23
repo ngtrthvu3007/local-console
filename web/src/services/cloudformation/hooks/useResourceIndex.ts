@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { useLoadedConfig } from "@shared/hooks";
 import { RESOURCE_INDEX_STALE_MS } from "../constants.ts";
 
 export const CLOUDFORMATION_QUERY_ROOT = "cloudformation";

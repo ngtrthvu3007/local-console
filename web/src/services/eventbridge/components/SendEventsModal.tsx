@@ -1,10 +1,7 @@
 import Box from "@cloudscape-design/components/box";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { CopyButton } from "@shared/components";
+import { FormInput, FormModal, FormSelect, FormValueEditor } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import {
   DEFAULT_EVENT_SOURCE,
   DELIVERY_HINT,

@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { functionNameOfArn, lambdaRoutes, type FunctionTab } from "@localconsole/core/lambda";
 import { useFunctionExists } from "../hooks/useFunctions.ts";
 

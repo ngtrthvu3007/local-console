@@ -1,4 +1,3 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
@@ -8,20 +7,19 @@ import Header from "@cloudscape-design/components/header";
 import Icon from "@cloudscape-design/components/icon";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
+import { ActionBar, type BarAction, copyAction, refreshAction } from "@shared/components";
 import {
-  ActionBar,
-  copyAction,
-  refreshAction,
-  type BarAction,
-} from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { useFollow, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatBytes, formatDate, sleep } from "@localconsole/core/shared";
 import { FILTER_GRID } from "@shared/constants.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DOWNLOAD_SPACING_MS, extensionOf, s3Uri } from "@localconsole/core/s3";
 import { useIsVersioned } from "../hooks/useBucketSettings.ts";
 import type { ObjectRow } from "@localconsole/core/s3";

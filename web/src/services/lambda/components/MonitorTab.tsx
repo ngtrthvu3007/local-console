@@ -1,8 +1,8 @@
 import Button from "@cloudscape-design/components/button";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { EmptyState } from "@shared/components/TableStates.tsx";
-import { useFullWidth } from "@shared/hooks/useFullWidth.ts";
-import { LogEvents } from "@shared/logs/LogEvents.tsx";
+import { EmptyState } from "@shared/components/table";
+import { useFullWidth } from "@shared/hooks";
+import { LogEvents } from "@shared/logs";
 import { ViewInLogsLink } from "../../logs/components/LogGroupLink.tsx";
 import { logsRoutes } from "@localconsole/core/logs";
 import { ASYNC_RETRY_ATTEMPTS } from "@localconsole/core/lambda";

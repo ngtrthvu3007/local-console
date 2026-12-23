@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { useDocDbService } from "./useDocDbService.ts";
 
 export const clustersKey = ["docdb", "clusters"];

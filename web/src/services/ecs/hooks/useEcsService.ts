@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { ECSClient } from "@aws-sdk/client-ecs";
+import { useLogsService } from "@shared/logs";
 import { createEcsService } from "@localconsole/core/ecs";
 import { useAwsClient } from "@shared/aws.ts";
-import { useLogsService } from "@shared/logs/useLogsService.ts";
 
 export const ECS_QUERY_ROOT = "ecs";
 

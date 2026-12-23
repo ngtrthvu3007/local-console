@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { useClusters } from "../hooks/useClusters.ts";
 import { ecsRoutes, type CLUSTER_TABS } from "@localconsole/core/ecs";
 

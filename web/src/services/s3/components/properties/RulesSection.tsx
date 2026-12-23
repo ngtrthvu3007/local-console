@@ -1,11 +1,16 @@
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState, type ReactNode } from "react";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { EmptyState, emptyOrError, type FailableQuery } from "@shared/components/TableStates.tsx";
+import { ResponsiveActions } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  type FailableQuery,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
 
 interface CreateModalProps<TRule> {
   existingIds: string[];

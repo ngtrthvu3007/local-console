@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { ECS_QUERY_ROOT, clusterKey, useEcsService } from "./useEcsService.ts";
 
 const clustersQueryKey = [ECS_QUERY_ROOT, "clusters"];

@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { useStateMachineExists } from "../hooks/useStateMachines.ts";
 import { stepfunctionsRoutes } from "@localconsole/core/stepfunctions";
 

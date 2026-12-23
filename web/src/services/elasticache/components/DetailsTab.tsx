@@ -6,13 +6,17 @@ import KeyValuePairs, {
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { ActionBar, copyable, DetailPairs, refreshAction } from "@shared/components";
+import { CodeSamples } from "@shared/components/code";
+import {
+  EmptyState,
+  ErrorState,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { useIsCompact, useLoadedConfig } from "@shared/hooks";
 import { REDIS_ERROR_CODES } from "@server/routes/redis/contract.ts";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { CodeSamples } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { EmptyState, ErrorState } from "@shared/components/TableStates.tsx";
 import {
   NOT_AVAILABLE,
   formatBytes,
@@ -21,8 +25,6 @@ import {
   errorMessage,
 } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { cacheSample } from "../codeSamples.ts";
 import { LogGroupLink } from "../../logs/components/LogGroupLink.tsx";
 import {

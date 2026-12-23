@@ -1,11 +1,9 @@
 import { useWatch } from "react-hook-form";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormCheckbox, FormInput, FormModal, FormSelect } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { SECONDS_PER_MINUTE, formatDuration } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   MAX_RECEIVE_COUNT,
   SETTING_LIMITS,

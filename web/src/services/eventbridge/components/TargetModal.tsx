@@ -1,13 +1,15 @@
 import { useEffect } from "react";
 import { useWatch } from "react-hook-form";
 import type { Target } from "@aws-sdk/client-eventbridge";
-import { FormInput, FormRadioGroup, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
+import {
+  FormInput,
+  FormModal,
+  FormRadioGroup,
+  FormSelect,
+  FormValueEditor,
+} from "@shared/components/form";
+import { notifyOutcome, useLoadedConfig, useZodForm } from "@shared/hooks";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { TARGET_KIND_OPTIONS, useSaveTarget, useTargetOptions } from "../hooks/useTargets.ts";
 import {
   ADD_TARGET_DEFAULTS,

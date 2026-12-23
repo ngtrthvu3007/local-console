@@ -1,9 +1,9 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { descriptionSchema } from "@localconsole/core/shared";
-import { notifyOutcome } from "../hooks/useNotify.ts";
-import { useZodForm } from "../hooks/useZodForm.ts";
-import { FormInput } from "./form/FormFields.tsx";
-import { FormModal } from "./form/FormModal.tsx";
+import { notifyOutcome } from "../../hooks/useNotify.ts";
+import { useZodForm } from "../../hooks/useZodForm.ts";
+import { FormInput } from "../form/FormFields.tsx";
+import { FormModal } from "../form/FormModal.tsx";
 
 interface Props {
   name: string;

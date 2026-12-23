@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type {
   ConfigurationChanges,
   CreateFunctionInput,
@@ -7,7 +8,6 @@ import type {
   LambdaService,
 } from "@localconsole/core/lambda";
 import { existsQuery } from "@shared/aws.ts";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useCognitoService } from "../../cognito/hooks/useCognitoService.ts";
 import { useLambdaService } from "./useLambdaService.ts";
 

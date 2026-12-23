@@ -1,10 +1,10 @@
+import { BulkActionModal } from "@shared/components/modal";
 import {
   DELETE_REVISIONS_NOTE,
   DEREGISTER_REVISIONS_NOTE,
   taskDefinitionLabel,
 } from "@localconsole/core/ecs";
 import { useDeleteRevisions, useDeregisterRevisions } from "../hooks/useTaskDefinitions.ts";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 
 interface Props {
   action: "deregister" | "delete";

@@ -5,7 +5,7 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
+import { useFlociStatus } from "@shared/hooks";
 import { hideGetStarted, showGetStarted, useGetStarted } from "@shared/getStarted.ts";
 
 const TITLE = "Get started";

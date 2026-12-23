@@ -1,27 +1,33 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { ListHeader } from "@shared/components/ListHeader.tsx";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { Bucket } from "@aws-sdk/client-s3";
 import {
   ActionBar,
+  type BarAction,
   copyAction,
   refreshAction,
-  type BarAction,
-} from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+  RegionName,
+} from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+  useLoadedConfig,
+} from "@shared/hooks";
 import { formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteBucketModal, EmptyBucketModal } from "../components/BucketModals.tsx";
 import { useBuckets } from "../hooks/useBuckets.ts";
 import { s3Routes } from "@localconsole/core/s3";

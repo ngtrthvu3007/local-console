@@ -1,6 +1,6 @@
 import { useWatch, type Control, type FieldValues, type Path } from "react-hook-form";
 import type { DataSource } from "@aws-sdk/client-appsync";
-import { FormSelect } from "@shared/components/form/FormFields.tsx";
+import { FormSelect } from "@shared/components/form";
 import {
   DATA_SOURCE_TYPES,
   LAMBDA_INVOKE_NOTE,

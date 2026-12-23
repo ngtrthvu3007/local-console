@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { isNotFoundError } from "@localconsole/core/shared";
 import { useUserPool } from "../hooks/usePools.ts";
 import { cognitoRoutes } from "@localconsole/core/cognito";

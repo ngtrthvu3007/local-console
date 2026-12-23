@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import type { CORSRule, LifecycleRule, NotificationConfiguration } from "@aws-sdk/client-s3";
+import { useInvalidatingMutation } from "@shared/hooks";
 import {
   VERSIONING_STATUS,
   type MultipartUploadReference,
   type VersioningStatus,
 } from "@localconsole/core/s3";
 import type { KeyValue } from "@localconsole/core/shared";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { bucketQueryKey } from "./useBuckets.ts";
 import { useS3Service } from "./useS3Service.ts";
 

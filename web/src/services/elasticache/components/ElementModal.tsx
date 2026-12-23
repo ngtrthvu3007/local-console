@@ -1,9 +1,7 @@
 import Box from "@cloudscape-design/components/box";
+import { FormInput, FormModal, FormRadioGroup, FormValueEditor } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import type { KeyUpdate } from "@server/routes/redis/contract.ts";
-import { FormInput, FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useUpdateKey } from "../hooks/useRedis.ts";
 import {
   LIST_ENDS,
@@ -11,7 +9,6 @@ import {
   type CollectionKind,
   type ElementForm,
 } from "../redisSchemas.ts";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 
 export interface ElementTarget {
   field?: string;

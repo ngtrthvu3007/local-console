@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { FamilyStatus } from "@localconsole/core/ecs";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { ECS_QUERY_ROOT, useEcsService } from "./useEcsService.ts";
 
 const taskDefinitionsKey = [ECS_QUERY_ROOT, "taskDefinitions"];

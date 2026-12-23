@@ -7,11 +7,9 @@ import type { RadioGroupProps } from "@cloudscape-design/components/radio-group"
 import StatusIndicator, {
   type StatusIndicatorProps,
 } from "@cloudscape-design/components/status-indicator";
-import { FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormModal, FormRadioGroup } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { LOADING_PLACEHOLDER } from "@shared/constants.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   VERSIONING_DESCRIPTION,
   VERSIONING_STATUS,

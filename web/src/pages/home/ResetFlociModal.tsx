@@ -2,13 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { commandHighlight } from "@shared/commandHighlight.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { CodeSnippet, commandHighlight } from "@shared/components/code";
+import { ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome, useFlociService } from "@shared/hooks";
 import { RESET_PORT_NOTE } from "@localconsole/core/elasticache";
 import { COPY_COMMAND_LABEL, FLOCI_RESTART_COMMAND } from "@shared/constants.ts";
-import { useFlociService } from "@shared/hooks/useFlociService.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { clearRecentPages } from "@shared/recentPages.ts";
 
 const CONFIRM_RESET = "reset";

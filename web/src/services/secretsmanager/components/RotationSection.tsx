@@ -4,12 +4,9 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
-import { ActionBar } from "@shared/components/ActionBar.tsx";
-import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
+import { ActionBar, EnabledStatus } from "@shared/components";
+import { notifyOutcome, useFollow, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { functionNameOfArn, FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
 import {
   ROTATION_FUNCTION_REQUIRED,

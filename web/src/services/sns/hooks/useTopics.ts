@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation, useLoadedConfig } from "@shared/hooks";
 import {
   isTopicMissing,
   topicArn,
@@ -7,9 +8,7 @@ import {
   type SnsService,
   type Topic,
 } from "@localconsole/core/sns";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { existsQuery } from "@shared/aws.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { lastArnPart } from "@localconsole/core/shared";
 import { useSnsService } from "./useSnsService.ts";
 

@@ -1,4 +1,4 @@
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { useDeleteLogGroups } from "../hooks/useLogGroups.ts";
 
 interface Props {

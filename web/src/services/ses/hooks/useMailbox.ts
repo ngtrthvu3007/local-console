@@ -1,11 +1,11 @@
 import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import {
   MAILBOX_REFRESH_INTERVAL_MS,
   needsMimeFields,
   withMimeFields,
   type Email,
 } from "@localconsole/core/ses";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSesService } from "./useSesService.ts";
 
 const mailboxQueryKey = ["ses", "mailbox"];

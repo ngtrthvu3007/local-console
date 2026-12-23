@@ -1,11 +1,8 @@
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormSelect, FormValueEditor } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { KEY_TYPE_OPTIONS } from "../constants.ts";
 import { useCreateKey } from "../hooks/useRedis.ts";
 import { createKeySchema, type CreateKeyForm } from "../redisSchemas.ts";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 
 interface Props {
   cluster: string;

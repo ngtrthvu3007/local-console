@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { ApiSettings, ApiVersion } from "@localconsole/core/apigateway";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { LAMBDA_QUERY_ROOT } from "../../lambda/hooks/useFunctions.ts";
 import { useApiGatewayService } from "./useApiGatewayService.ts";
 

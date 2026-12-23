@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { Method } from "@aws-sdk/client-api-gateway";
+import { useInvalidatingMutation } from "@shared/hooks";
 import {
   API_VERSIONS,
   type ApiGatewayService,

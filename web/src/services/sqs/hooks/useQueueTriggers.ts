@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { AddQueueTriggerInput, Queue } from "@localconsole/core/sqs";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { queueQueryKey } from "./useQueues.ts";
 import { useSqsService } from "./useSqsService.ts";
 

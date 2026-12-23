@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { notifyError, notifyInfo, notifySuccess, useLoadedConfig } from "@shared/hooks";
 import {
   isNoUpdatesError,
   isRunning,
@@ -8,8 +9,6 @@ import {
   readOwnResources,
   refuseTakeover,
 } from "@localconsole/core/cloudformation";
-import { notifyError, notifyInfo, notifySuccess } from "@shared/hooks/useNotify.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useDynamoDbService } from "../../dynamodb/hooks/useDynamoDbService.ts";
 import { useLambdaService } from "../../lambda/hooks/useLambdaService.ts";
 import { useSnsService } from "../../sns/hooks/useSnsService.ts";

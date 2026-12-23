@@ -1,4 +1,4 @@
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { useZodForm } from "@shared/hooks";
 import { QueueOptionFields } from "../../lambda/components/MappingOptionsFields.tsx";
 import { SourceTriggerModal } from "../../lambda/components/SourceTriggerModal.tsx";
 import { useAddQueueTrigger, useQueueTriggers } from "../hooks/useQueueTriggers.ts";

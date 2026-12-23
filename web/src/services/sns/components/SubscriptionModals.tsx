@@ -5,18 +5,17 @@ import Box from "@cloudscape-design/components/box";
 import Checkbox from "@cloudscape-design/components/checkbox";
 import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 import {
   FormCheckbox,
   FormInput,
+  FormModal,
   FormSegmentedControl,
   FormSelect,
-} from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
+  FormValueEditor,
+} from "@shared/components/form";
+import { BulkActionModal } from "@shared/components/modal";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { reformatJson } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import { useQueues } from "../../sqs/hooks/useQueues.ts";
 import {

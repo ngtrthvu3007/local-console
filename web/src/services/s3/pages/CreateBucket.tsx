@@ -6,12 +6,9 @@ import Header from "@cloudscape-design/components/header";
 import type { RadioGroupProps } from "@cloudscape-design/components/radio-group";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import TagEditor from "@cloudscape-design/components/tag-editor";
-import { FormInput, FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { activeTags } from "@shared/components/TagsModal.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyError, notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormPage, FormRadioGroup } from "@shared/components/form";
+import { activeTags } from "@shared/components/modal";
+import { notifyError, notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import {
   ENCRYPTION_TYPES,
   S3_KEY_SERVICE,

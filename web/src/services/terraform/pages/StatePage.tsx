@@ -6,12 +6,8 @@ import Button from "@cloudscape-design/components/button";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { ActionBar, pageState, refreshAction } from "@shared/components";
+import { useBreadcrumbs, useFollow, useHelpPanel, useIsCompact } from "@shared/hooks";
 import { s3Routes } from "@localconsole/core/s3";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import {

@@ -3,13 +3,12 @@ import type { RadioGroupProps } from "@cloudscape-design/components/radio-group"
 import {
   FormAutosuggest,
   FormInput,
+  FormModal,
   FormRadioGroup,
   FormSelect,
-} from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+} from "@shared/components/form";
+import { useLoadedConfig, useZodForm } from "@shared/hooks";
 import { FLOCI_ACCOUNT_ID } from "@localconsole/core/shared";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useFunctions } from "../../../lambda/hooks/useFunctions.ts";
 import { useTopics } from "../../../sns/hooks/useTopics.ts";
 import { useQueues } from "../../../sqs/hooks/useQueues.ts";

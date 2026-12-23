@@ -1,8 +1,8 @@
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
-import Table from "@shared/components/ResponsiveTable.tsx";
+import Table from "@shared/components/table/ResponsiveTable.tsx";
 import { EmptyState } from "./TableStates.tsx";
-import type { Tag } from "./TagsModal.tsx";
+import type { Tag } from "../modal/TagsModal.tsx";
 
 interface Props {
   tags: Tag[];

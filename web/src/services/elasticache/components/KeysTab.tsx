@@ -1,5 +1,3 @@
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useEffect, useState } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
@@ -12,19 +10,22 @@ import Link from "@cloudscape-design/components/link";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { ActionBar, type BarAction, refreshAction, ResponsiveActions } from "@shared/components";
+import { CONFIRM_DELETE, ConfirmModal, DeletePreview } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { notifyOutcome, useIsCompact, useOpenParam, useSplitPanel } from "@shared/hooks";
 import { REDIS_ERROR_CODES, type KeySummary } from "@server/routes/redis/contract.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { pluralize, errorMessage } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { ALL_KEYS_PATTERN } from "@server/routes/redis/contract.ts";
 import { ALL_TYPES_OPTION, KEY_TYPE_OPTIONS } from "../constants.ts";
 import { isTransitional, type Cluster, SEARCH_PARAMS } from "@localconsole/core/elasticache";

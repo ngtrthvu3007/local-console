@@ -4,13 +4,11 @@ import Alert from "@cloudscape-design/components/alert";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import Table from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import { EmptyState, selectionLabels, Table } from "@shared/components/table";
+import { notifyOutcome } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import {
   DEFAULT_BEHAVIOR_LABEL,
   DEFAULT_BEHAVIOR_PATH,

@@ -1,9 +1,8 @@
 import { useForm } from "react-hook-form";
 import type { UserPoolClientType } from "@aws-sdk/client-cognito-identity-provider";
 import Box from "@cloudscape-design/components/box";
-import { FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { FormModal, FormSelect } from "@shared/components/form";
+import { useLoadedConfig } from "@shared/hooks";
 import { hostedUiUrl, COGNITO_PROVIDER, HOSTED_UI_PATHS } from "@localconsole/core/cognito";
 
 const NEW_TAB_TARGET = "_blank";

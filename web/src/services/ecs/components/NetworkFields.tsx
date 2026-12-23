@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useController, type Control, type FieldValues, type Path } from "react-hook-form";
-import { FormMultiselect } from "@shared/components/form/FormFields.tsx";
+import { FormMultiselect } from "@shared/components/form";
 import { SUBNET_NOTE, withDefaultNetwork } from "@localconsole/core/ecs";
 import { useNetworkOptions } from "../hooks/useNetworkOptions.ts";
 

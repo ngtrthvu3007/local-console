@@ -1,10 +1,15 @@
 import Header from "@cloudscape-design/components/header";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { ActionBar, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import type { Exchange } from "@server/routes/rabbitmq/contract.ts";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useExchanges, useOnUnauthorized } from "../hooks/useRabbit.ts";
 import { exchangeLabel } from "./QueueModals.tsx";
 

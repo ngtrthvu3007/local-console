@@ -4,8 +4,8 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import { notifyError } from "@shared/hooks";
 import {
   DETAIL_SEPARATOR,
   formatBytes,
@@ -14,7 +14,6 @@ import {
   pluralize,
 } from "@localconsole/core/shared";
 import { LOADING_PLACEHOLDER } from "@shared/constants.ts";
-import { notifyError } from "@shared/hooks/useNotify.ts";
 import {
   bucketArn,
   s3Uri,

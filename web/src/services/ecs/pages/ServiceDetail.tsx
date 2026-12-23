@@ -7,26 +7,27 @@ import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs from "@cloudscape-design/components/tabs";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  copyable,
+  DetailPairs,
+  pageState,
+  refreshAction,
+  StackLink,
+  StatusBadge,
+} from "@shared/components";
+import { Table, type TableProps } from "@shared/components/table";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import {
   DETAIL_SEPARATOR,
   LIST_SEPARATOR,
   NOT_AVAILABLE,
   formatDate,
 } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { clusterPageState } from "../clusterPageState.ts";
 import { DeleteServicesModal } from "../components/DeleteServicesModal.tsx";
 import { EcsHelp } from "../help.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { TaskDefinitionLink } from "../components/TaskDefinitionLink.tsx";
 import { TasksTable } from "../components/TasksTable.tsx";
 import { UpdateServiceModal } from "../components/UpdateServiceModal.tsx";

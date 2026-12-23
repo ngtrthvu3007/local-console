@@ -6,24 +6,23 @@ import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { ActionBar, copyAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
-import { TagsTable } from "@shared/components/TagsTable.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  copyable,
+  copyAction,
+  DetailPairs,
+  pageState,
+} from "@shared/components";
+import { EmptyState, Table, type TableProps, TagsTable } from "@shared/components/table";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useLoadedConfig } from "@shared/hooks";
 import {
   DETAIL_SEPARATOR,
   NOT_AVAILABLE,
   formatBytes,
   formatDate,
 } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import {
   DeleteObjectsModal,
   EditMetadataModal,

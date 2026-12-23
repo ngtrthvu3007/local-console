@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { EmptyState } from "@shared/components/TableStates.tsx";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { EmptyState } from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import {
   FunctionTriggersTable,
   TRIGGER_COLUMNS,

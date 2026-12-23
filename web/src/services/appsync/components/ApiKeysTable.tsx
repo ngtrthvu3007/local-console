@@ -4,17 +4,12 @@ import type { ButtonDropdownProps } from "@cloudscape-design/components/button-d
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import Table from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, copyable } from "@shared/components";
+import { FormInput, FormModal } from "@shared/components/form";
+import { ConfirmModal } from "@shared/components/modal";
+import { emptyOrError, EmptyState, selectionLabels, Table } from "@shared/components/table";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { MILLISECONDS_PER_SECOND, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import {
   API_KEY_DAYS,
   API_KEY_DEFAULTS,

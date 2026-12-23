@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import {
   isQueueMissing,
   type CreateQueueInput,
@@ -9,7 +10,6 @@ import {
   AUTO_REFRESH_INTERVAL_MS,
 } from "@localconsole/core/sqs";
 import { existsQuery } from "@shared/aws.ts";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSqsService } from "./useSqsService.ts";
 
 const SQS_QUERY_ROOT = "sqs";

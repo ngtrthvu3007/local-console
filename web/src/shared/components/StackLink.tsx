@@ -1,9 +1,9 @@
 import Link from "@cloudscape-design/components/link";
-import { useResourceIndex } from "../services/cloudformation/hooks/useResourceIndex.ts";
-import { useTerraformIndex } from "../services/terraform/hooks/useTerraformIndex.ts";
+import { useResourceIndex } from "../../services/cloudformation/hooks/useResourceIndex.ts";
+import { useTerraformIndex } from "../../services/terraform/hooks/useTerraformIndex.ts";
 import { cloudformationRoutes } from "@localconsole/core/cloudformation";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
-import { useFollow } from "./hooks/useFollow.ts";
+import { useFollow } from "../hooks/useFollow.ts";
 
 const OVERWRITE_WARNING = "Changes made here are overwritten on the stack's next deploy.";
 const TERRAFORM_OVERWRITE_WARNING = "Changes made here are overwritten on the next apply.";

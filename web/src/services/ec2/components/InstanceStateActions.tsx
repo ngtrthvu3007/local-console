@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { Instance } from "@aws-sdk/client-ec2";
 import Alert from "@cloudscape-design/components/alert";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome } from "@shared/hooks";
 import { useInstanceAction } from "../hooks/useInstances.ts";
 import {
   ACTION_ALLOWED,

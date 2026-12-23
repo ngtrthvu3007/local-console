@@ -1,7 +1,3 @@
-import { AutoRefreshToggle } from "@shared/components/AutoRefreshToggle.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import Box from "@cloudscape-design/components/box";
@@ -10,17 +6,30 @@ import type { ButtonDropdownProps } from "@cloudscape-design/components/button-d
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import {
+  ActionBar,
+  AutoRefreshToggle,
+  type BarAction,
+  refreshAction,
+  ResponsiveActions,
+} from "@shared/components";
+import { BulkActionModal, CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  ListFilter,
+  noMatchState,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { notifyOutcome, useIsCompact } from "@shared/hooks";
 import { MESSAGE_COUNT_NOTE, type Queue } from "@server/routes/rabbitmq/contract.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX, TABLE_PAGE_SIZE } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import {
   useDeleteQueues,
   useOnUnauthorized,

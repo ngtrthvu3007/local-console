@@ -1,6 +1,6 @@
+import { BulkActionModal } from "@shared/components/modal";
 import { STOP_TASKS_NOTE, taskIdOf } from "@localconsole/core/ecs";
 import { useStopTasks } from "../hooks/useTasks.ts";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 
 interface Props {
   cluster: string;

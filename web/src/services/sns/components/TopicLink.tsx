@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { useTopicExists } from "../hooks/useTopics.ts";
 import { snsRoutes } from "@localconsole/core/sns";
 

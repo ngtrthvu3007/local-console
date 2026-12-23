@@ -1,32 +1,35 @@
-import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { Instance } from "@aws-sdk/client-ec2";
 import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
 import Grid from "@cloudscape-design/components/grid";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { EC2Client } from "@aws-sdk/client-ec2";
-import { createEc2Service } from "@localconsole/core/ec2";
-import { countIn } from "@shared/aws.ts";
+import { ActionBar, type BarAction, refreshAction, StatusBadge } from "@shared/components";
 import {
-  EmptyState,
   emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
   noMatchState,
   type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
+import { createEc2Service } from "@localconsole/core/ec2";
+import { countIn } from "@shared/aws.ts";
 import { containsText, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { FILTER_GRID } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useInstanceStateActions } from "../components/InstanceStateActions.tsx";
 import { Ec2Help } from "../help.tsx";
 import { STATE_FILTER_ALL, instanceId, instanceName, stateOf } from "@localconsole/core/ec2";

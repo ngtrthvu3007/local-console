@@ -5,7 +5,7 @@ import { services } from "../../registry.ts";
 import { SERVICE_GROUPS } from "../constants.ts";
 import { SERVICE_GROUP_IDS } from "../navGroups.ts";
 import { keepPinOrder, usePinnedServices } from "../pinnedServices.ts";
-import { ModalFooter } from "./ModalFooter.tsx";
+import { ModalFooter } from "./modal/ModalFooter.tsx";
 
 const MODAL_HEADER = "Edit pinned services";
 const SAVE_TEXT = "Save";

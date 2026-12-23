@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Box from "@cloudscape-design/components/box";
-import { DELETE_PREVIEW_COUNT } from "../constants.ts";
+import { DELETE_PREVIEW_COUNT } from "../../constants.ts";
 
 export function DeletePreview({ lines }: { lines: readonly ReactNode[] }) {
   const hiddenCount = lines.length - DELETE_PREVIEW_COUNT;

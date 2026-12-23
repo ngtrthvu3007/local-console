@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { CreateBucketInput, DeleteBucketInput } from "@localconsole/core/s3";
 import { existsUnlessMissing } from "@localconsole/core/shared";
 import { objectsQueryKey } from "./useObjects.ts";

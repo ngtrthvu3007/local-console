@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ExecutionStatus } from "@aws-sdk/client-sfn";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { type StartExecutionInput, RUNNING_STATUS } from "@localconsole/core/stepfunctions";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { EXECUTION_POLL_INTERVAL_MS } from "../constants.ts";
 import { STEPFUNCTIONS_QUERY_ROOT } from "./useStateMachines.ts";
 import { useStepFunctionsService } from "./useStepFunctionsService.ts";

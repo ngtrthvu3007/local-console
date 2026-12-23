@@ -23,8 +23,8 @@ import jsonWorkerUrl from "ace-builds/src-noconflict/worker-json?url";
 import CloudscapeCodeEditor, {
   type CodeEditorProps,
 } from "@cloudscape-design/components/code-editor";
-import { COPY_TEXTS } from "../constants.ts";
-import { CopyButton } from "./CopyButton.tsx";
+import { COPY_TEXTS } from "../../constants.ts";
+import { CopyButton } from "../CopyButton.tsx";
 
 // Cloudscape picks by color mode; cloud_editor_dark matches the page background
 const EDITOR_THEMES = { light: ["dawn"], dark: ["cloud_editor_dark"] };

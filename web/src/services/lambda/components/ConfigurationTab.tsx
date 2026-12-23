@@ -7,17 +7,19 @@ import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { DetailPairs } from "@shared/components/DetailPairs.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { KeyValueEditor, type KeyValue } from "@shared/components/KeyValueEditor.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
+import { DetailPairs } from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import {
+  FormInput,
+  FormModal,
+  FormSelect,
+  type KeyValue,
+  KeyValueEditor,
+} from "@shared/components/form";
+import { EmptyState, Table, type TableProps } from "@shared/components/table";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { LIST_SEPARATOR, MEBIBYTE, NOT_AVAILABLE, formatBytes } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   LAMBDA_KEY_SERVICE,
   DESCRIPTION_MAX_LENGTH,

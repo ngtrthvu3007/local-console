@@ -12,7 +12,7 @@ import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Toggle from "@cloudscape-design/components/toggle";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { useZodForm } from "@shared/hooks";
 import {
   FILTER_OPERATORS,
   FILTER_VALUE_TYPES,

@@ -2,8 +2,8 @@ import type { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import Button from "@cloudscape-design/components/button";
 import ProgressBar from "@cloudscape-design/components/progress-bar";
+import { notifyBulkResult, setLiveMessage } from "@shared/hooks";
 import { formatBytes, pluralize } from "@localconsole/core/shared";
-import { notifyBulkResult, setLiveMessage } from "@shared/hooks/useNotify.ts";
 import { createStore } from "@shared/store.ts";
 import {
   SSE_KMS_ALGORITHM,
