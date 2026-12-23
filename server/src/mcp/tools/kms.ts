@@ -7,7 +7,6 @@ import {
   ciphertextSchema,
   CREATE_KEY_DEFAULTS,
   createKeySchema,
-  descriptionSchema,
   KEY_ACTIONS,
   KEY_MANAGERS,
   KEY_SPECS,
@@ -27,7 +26,7 @@ import {
   USAGE_OF_TYPE,
   type KeyRow,
 } from "@localconsole/core/kms";
-import { enumOfKeys, runEach } from "@localconsole/core/shared";
+import { descriptionSchema, enumOfKeys, runEach } from "@localconsole/core/shared";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   onlyWith,

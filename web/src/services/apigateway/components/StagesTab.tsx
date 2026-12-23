@@ -1,12 +1,13 @@
 import { useState } from "react";
-import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
+import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import {
   API_TYPES,
@@ -34,6 +35,7 @@ export function StagesTab({ version, apiId, apiType }: Props) {
   const [selected, setSelected] = useState<StageRow[]>([]);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const { ref, compact } = useIsCompact();
   const websocket = apiType === API_TYPES.websocket;
   const target = selected[0]?.name;
 
@@ -68,8 +70,14 @@ export function StagesTab({ version, apiId, apiType }: Props) {
     { id: "updated", header: "Updated", cell: (s) => formatDate(s.updated) },
   ];
 
+  const barActions: BarAction[] = [
+    refreshAction(stages),
+    { id: "delete", text: "Delete", disabled: !target, onClick: () => setDeleting(true) },
+    { id: "create", text: "Create stage", primary: true, onClick: () => setCreating(true) },
+  ];
+
   return (
-    <>
+    <div ref={ref}>
       <Table
         variant='container'
         trackBy='name'
@@ -86,16 +94,7 @@ export function StagesTab({ version, apiId, apiType }: Props) {
           <Header
             counter={stages.data ? `(${stages.data.length})` : undefined}
             description={STAGES_DESCRIPTION}
-            actions={
-              <SpaceBetween size='xs' direction='horizontal'>
-                <Button disabled={!target} onClick={() => setDeleting(true)}>
-                  Delete
-                </Button>
-                <Button variant='primary' onClick={() => setCreating(true)}>
-                  Create stage
-                </Button>
-              </SpaceBetween>
-            }
+            actions={<ActionBar compact={compact} actions={barActions} />}
           >
             Stages
           </Header>
@@ -122,6 +121,6 @@ export function StagesTab({ version, apiId, apiType }: Props) {
           }}
         />
       )}
-    </>
+    </div>
   );
 }

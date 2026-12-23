@@ -50,7 +50,7 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 ### Settings
 
 - Details: name (editable), API ID, ARN, GraphQL endpoint for your machine and for containers in the same compose.
-- **Edit** authorization: default type, additional types, user pool (link to Cognito).
+- **Edit** authorization: default type, additional types, user pool (link to Cognito). A Lambda authorizer shows with a link to its function.
 - API keys: create (description, expiry in days), copy, delete; expired keys are marked.
 - **Connect** card with Node.js and Python samples that call the endpoint. With an API key they're ready to run. For Cognito, add your ID token; for IAM, sign the request.
 

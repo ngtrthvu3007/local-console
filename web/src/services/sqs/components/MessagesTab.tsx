@@ -9,6 +9,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import Box from "@cloudscape-design/components/box";
 import Toggle from "@cloudscape-design/components/toggle";
 import type { Message } from "@aws-sdk/client-sqs";
+import { AutoRefreshToggle } from "@shared/components/AutoRefreshToggle.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
@@ -163,12 +164,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
       description={`${messageCountsText(queue)}. Peek doesn't change the queue. Use Poll to act as a consumer.`}
       actions={
         <ResponsiveActions>
-          <Toggle
-            checked={autoRefresh}
-            onChange={({ detail }) => onAutoRefreshChange(detail.checked)}
-          >
-            Auto refresh
-          </Toggle>
+          <AutoRefreshToggle checked={autoRefresh} onChange={onAutoRefreshChange} />
           <ActionBar compact={compact} actions={barActions} />
         </ResponsiveActions>
       }

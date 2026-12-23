@@ -61,36 +61,31 @@ export function EditSettingsModal({ queue, onDismiss }: Props) {
           control={form.control}
           name='visibilityTimeout'
           label='Visibility timeout'
-          description='How long a received message stays hidden from other consumers.'
-          constraintText={secondsRange(SETTING_LIMITS.visibilityTimeout)}
+          constraintText={`How long a received message stays hidden from other consumers. ${secondsRange(SETTING_LIMITS.visibilityTimeout)}`}
         />
         <FormInput
           control={form.control}
           name='delay'
           label='Delivery delay'
-          description='How long new messages wait before consumers can receive them.'
-          constraintText={secondsRange(SETTING_LIMITS.delay)}
+          constraintText={`How long new messages wait before consumers can receive them. ${secondsRange(SETTING_LIMITS.delay)}`}
         />
         <FormInput
           control={form.control}
           name='retention'
           label='Message retention'
-          description='How long a message stays in the queue if no one deletes it.'
-          constraintText={secondsRange(SETTING_LIMITS.retention)}
+          constraintText={`How long a message stays in the queue if no one deletes it. ${secondsRange(SETTING_LIMITS.retention)}`}
         />
         <FormInput
           control={form.control}
           name='maxMessageSizeKiB'
           label='Maximum message size'
-          description='Largest message body the queue accepts.'
-          constraintText={`${SETTING_LIMITS.maxMessageSizeKiB.min}–${SETTING_LIMITS.maxMessageSizeKiB.max} KiB.`}
+          constraintText={`Largest message body the queue accepts. ${SETTING_LIMITS.maxMessageSizeKiB.min}–${SETTING_LIMITS.maxMessageSizeKiB.max} KiB.`}
         />
         <FormInput
           control={form.control}
           name='receiveWait'
           label='Receive message wait time'
-          description='Long polling: how long a receive call waits for a message.'
-          constraintText={secondsRange(SETTING_LIMITS.receiveWait)}
+          constraintText={`Long polling: how long a receive call waits for a message. ${secondsRange(SETTING_LIMITS.receiveWait)}`}
         />
       </ColumnLayout>
       {queue.fifo && (

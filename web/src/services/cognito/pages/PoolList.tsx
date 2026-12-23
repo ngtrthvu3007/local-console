@@ -1,9 +1,8 @@
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { UserPoolDescriptionType } from "@aws-sdk/client-cognito-identity-provider";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -120,14 +119,11 @@ export function PoolList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={pools.data ? `(${pools.data.length})` : undefined}
+    <ListHeader
+      title='User pools'
+      count={pools.data?.length}
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      User pools
-    </Header>
+    />
   );
 
   const filter = (

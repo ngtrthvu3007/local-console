@@ -7,6 +7,7 @@ export const AUTH_TYPES = {
   cognito: "AMAZON_COGNITO_USER_POOLS",
   iam: "AWS_IAM",
 } as const satisfies Record<string, AuthenticationType>;
+export const LAMBDA_AUTH_TYPE = "AWS_LAMBDA" as const satisfies AuthenticationType;
 export type AuthType = (typeof AUTH_TYPES)[keyof typeof AUTH_TYPES];
 export const EDITABLE_AUTH_TYPES: readonly string[] = Object.values(AUTH_TYPES);
 
@@ -15,7 +16,7 @@ export const AUTH_LABELS: Record<string, string> = {
   AMAZON_COGNITO_USER_POOLS: "Cognito user pool",
   AWS_IAM: "AWS IAM",
   OPENID_CONNECT: "OpenID Connect",
-  AWS_LAMBDA: "Lambda",
+  [LAMBDA_AUTH_TYPE]: "Lambda",
 };
 
 // AppSync rule: extra auth modes can only call fields with the matching directive

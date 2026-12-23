@@ -3,9 +3,9 @@ import { useParams } from "react-router";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs from "@cloudscape-design/components/tabs";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
@@ -22,6 +22,7 @@ import {
   TASKS_NOT_KEPT,
   ecsRoutes,
 } from "@localconsole/core/ecs";
+import { clusterPageState } from "../clusterPageState.ts";
 import { TASK_STATUS_STYLES } from "../constants.ts";
 import { EcsHelp } from "../help.tsx";
 import { ClusterLink } from "../components/ClusterLink.tsx";
@@ -61,13 +62,7 @@ export function TaskDetail() {
     { text: taskId, href: ecsRoutes.task(clusterName, taskId) },
   ]);
 
-  const clusterState = pageState(cluster, {
-    ready: Boolean(cluster.data),
-    notFound: cluster.data === null,
-    title: `Cluster ${clusterName} not found`,
-    backHref: ecsRoutes.clusters,
-    backText: "View clusters",
-  });
+  const clusterState = clusterPageState(cluster, clusterName);
   if (clusterState) return clusterState;
 
   const state = pageState(details, {
@@ -105,10 +100,10 @@ export function TaskDetail() {
       >
         <SpaceBetween size='l'>
           <Container header={<Header variant='h2'>Overview</Header>}>
-            <KeyValuePairs
+            <DetailPairs
               columns={DETAILS_COLUMNS}
+              wideItems={[{ label: "ARN", value: copyable(task.taskArn) }]}
               items={[
-                { label: "ARN", value: copyable(task.taskArn) },
                 { label: "Cluster", value: <ClusterLink name={clusterName} /> },
                 {
                   label: "Task definition",

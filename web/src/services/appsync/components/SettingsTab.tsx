@@ -5,23 +5,24 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { isNotFoundError, LIST_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
+import { LIST_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { FormInput } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
 import { TwoLineCell } from "@shared/components/ResponsiveTable.tsx";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { useUserPool } from "../../cognito/hooks/usePools.ts";
-import { cognitoRoutes } from "@localconsole/core/cognito";
+import { UserPoolLink } from "../../cognito/components/UserPoolLink.tsx";
+import { TargetResource } from "../../eventbridge/components/TargetResource.tsx";
 import {
   AUTHORIZATION_LOCKED,
   authLabel,
   authTypesOf,
   baseUpdate,
+  lambdaAuthorizerOf,
   localEndpoint,
   managedPoolOf,
   EDITABLE_AUTH_TYPES,
@@ -64,17 +65,6 @@ function RenameModal({ api, onDismiss }: { api: GraphqlApi; onDismiss: () => voi
   );
 }
 
-function UserPoolLink({ poolId }: { poolId: string }) {
-  const pool = useUserPool(poolId);
-  return (
-    <ReferenceLink
-      name={poolId}
-      href={cognitoRoutes.pool(poolId)}
-      missing={Boolean(pool.error) && isNotFoundError(pool.error)}
-    />
-  );
-}
-
 export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolean }) {
   const { flociPublicUrl } = useLoadedConfig();
   const keys = useApiKeys(api.apiId ?? "");
@@ -82,6 +72,7 @@ export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolea
   const graphqlUri = api.uris?.GRAPHQL ?? "";
   const endpoint = graphqlUri ? localEndpoint(flociPublicUrl, graphqlUri) : "";
   const poolId = managedPoolOf(api);
+  const authorizerArn = lambdaAuthorizerOf(api);
   const callable = authTypesOf(api);
   const authEditable = EDITABLE_AUTH_TYPES.includes(api.authenticationType ?? "");
   const firstKey = keys.data?.find((key) => isValidKey(key, Date.now()))?.id;
@@ -98,11 +89,13 @@ export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolea
           </Header>
         }
       >
-        <KeyValuePairs
+        <DetailPairs
           columns={compact ? 1 : DETAILS_COLUMNS}
           items={[
             { label: "Name", value: api.name },
             { label: "API ID", value: copyable(api.apiId) },
+          ]}
+          wideItems={[
             { label: "ARN", value: copyable(api.arn) },
             {
               label: "GraphQL endpoint",
@@ -145,6 +138,9 @@ export function SettingsTab({ api, compact }: { api: GraphqlApi; compact: boolea
                   .map((provider) => authLabel(provider.authenticationType))
                   .join(LIST_SEPARATOR) || NOT_AVAILABLE,
             },
+            ...(authorizerArn
+              ? [{ label: "Lambda authorizer", value: <TargetResource arn={authorizerArn} /> }]
+              : []),
             ...(poolId ? [{ label: "User pool", value: <UserPoolLink poolId={poolId} /> }] : []),
           ]}
         />

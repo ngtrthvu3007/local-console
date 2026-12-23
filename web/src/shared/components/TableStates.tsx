@@ -5,10 +5,11 @@ import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { errorMessage, pluralize } from "@localconsole/core/shared";
+import { errorMessage, nounFor, pluralize } from "@localconsole/core/shared";
 import { useLoadedConfig } from "../hooks/useConfig.ts";
 import { useSwitchRegion } from "../hooks/useRegion.ts";
 import { findInRegions, probeRegions } from "../regions.ts";
+import { RegionName } from "./RegionName.tsx";
 
 const OTHER_REGIONS_QUERY_ROOT = "other-regions";
 
@@ -29,21 +30,30 @@ function FoundInOtherRegions({ noun, count }: OtherRegions) {
   });
 
   return found.data?.map((other) => (
-    <SpaceBetween key={other.region} size='xxs'>
-      <Box color='text-body-secondary'>
-        Found {pluralize(other.count, noun)} in {other.region}
-      </Box>
-      <Button onClick={() => switchRegion(other.region)}>Switch to {other.region}</Button>
-    </SpaceBetween>
+    <Box key={other.region} color='text-body-secondary'>
+      Found {pluralize(other.count, noun)} in {other.region}.{" "}
+      <Button variant='inline-link' onClick={() => switchRegion(other.region)}>
+        Switch to {other.region}
+      </Button>
+    </Box>
   ));
+}
+
+function NoneInRegion({ noun }: Pick<OtherRegions, "noun">) {
+  const { region } = useLoadedConfig();
+  return (
+    <>
+      You don't have any {nounFor(0, noun)} in <RegionName region={region} />.
+    </>
+  );
 }
 
 export function EmptyState({
   title,
-  description,
+  otherRegions,
+  description = otherRegions && <NoneInRegion noun={otherRegions.noun} />,
   action,
   titleTag,
-  otherRegions,
 }: {
   title: string;
   description?: ReactNode;
@@ -75,8 +85,15 @@ export const emptyOrError = (query: FailableQuery, empty: ReactNode) =>
   query.isError ? <ErrorState error={query.error} onRetry={() => query.refetch()} /> : empty;
 
 // Takes a callback because useCollection's actions don't exist yet when its options are built
-export const noMatchState = (onClear: () => void) => (
-  <EmptyState title='No matches' action={<Button onClick={onClear}>Clear filter</Button>} />
+export const noMatchState = (onClear: () => void, loadMore?: ReactNode) => (
+  <EmptyState
+    title='No matches'
+    action={
+      <Box>
+        <Button onClick={onClear}>Clear filter</Button> {loadMore}
+      </Box>
+    }
+  />
 );
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {

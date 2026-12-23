@@ -51,8 +51,8 @@ export function LifecycleModal({ existingIds, saving, onSave, onDismiss }: Props
       <FormInput
         control={form.control}
         name='prefix'
-        label='Prefix'
-        description='Optional. Leave empty to apply the rule to the whole bucket.'
+        label='Prefix - optional'
+        description='Leave empty to apply the rule to the whole bucket.'
         placeholder='tmp/'
       />
       <FormRadioGroup control={form.control} name='status' label='Status' items={STATUS_ITEMS} />

@@ -1,13 +1,11 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { SecretListEntry } from "@aws-sdk/client-secrets-manager";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
@@ -18,7 +16,6 @@ import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -45,7 +42,6 @@ export function SecretList() {
   useHelpPanel(SecretsManagerHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const secrets = useSecrets();
   const [deleting, setDeleting] = useState(false);
 
@@ -60,12 +56,7 @@ export function SecretList() {
       filtering: {
         empty: emptyOrError(
           secrets,
-          <EmptyState
-            title='No secrets'
-            otherRegions={secretsElsewhere}
-            description={<>You don't have any secrets in <RegionName region={region} />.</>}
-            action={createButton}
-          />,
+          <EmptyState title='No secrets' otherRegions={secretsElsewhere} action={createButton} />,
         ),
         fields: [NAME_FIELD],
       },
@@ -82,7 +73,7 @@ export function SecretList() {
   );
 
   const rotation = (secret: SecretListEntry) =>
-    secret.RotationEnabled ? <StatusIndicator>Enabled</StatusIndicator> : NOT_AVAILABLE;
+    secret.RotationEnabled ? <EnabledStatus enabled /> : NOT_AVAILABLE;
 
   const nameColumn: TableProps.ColumnDefinition<SecretListEntry> = {
     id: "name",
@@ -119,15 +110,13 @@ export function SecretList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={secrets.data ? `(${secrets.data.length})` : undefined}
-      description={<>Credentials and settings your apps read at run time.<br />Region: <RegionName region={region} />.</>}
+    <ListHeader
+      title='Secrets'
+      count={secrets.data?.length}
+      description='Credentials and settings your apps read at run time.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Secrets
-    </Header>
+    />
   );
 
   return (

@@ -109,10 +109,10 @@ export function EditEmailModal({ pool, poolId, onDismiss }: Props) {
           <FormInput
             control={form.control}
             name='from'
-            label='From address'
-            description='Optional. Name <email>. Defaults to the identity.'
+            label='From address - optional'
+            description='Name <email>. Defaults to the identity.'
           />
-          <FormInput control={form.control} name='replyTo' label='Reply-to address' />
+          <FormInput control={form.control} name='replyTo' label='Reply-to address - optional' />
         </SpaceBetween>
       )}
     </FormModal>

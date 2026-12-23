@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { BreadcrumbGroupProps } from "@cloudscape-design/components/breadcrumb-group";
-import { services, type ServiceDefinition } from "../registry.ts";
+import { SERVICE_IDS, services, type ServiceDefinition } from "../registry.ts";
 import { useConfig } from "./hooks/useConfig.ts";
 import { useChosenRegion } from "./hooks/useRegion.ts";
 import { serviceIdFromPath } from "./navGroups.ts";
@@ -24,7 +24,6 @@ const FORM_SEGMENTS = ["create", "edit", "upload"];
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
-const SERVICE_IDS = services.map((service) => service.id);
 
 export const isFormPath = (pathname: string) =>
   pathname.split("/").some((segment) => FORM_SEGMENTS.includes(segment));

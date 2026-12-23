@@ -3,7 +3,7 @@ import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
 import Modal from "@cloudscape-design/components/modal";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Toggle from "@cloudscape-design/components/toggle";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
 import { ModalFooter } from "@shared/components/ModalFooter.tsx";
@@ -70,7 +70,7 @@ export function ItemEditorModal(props: Props) {
   ) : fullItem.data === null ? (
     <Box>This item no longer exists. It may have been deleted.</Box>
   ) : (
-    <Spinner />
+    <StatusIndicator type='loading'>Loading item</StatusIndicator>
   );
 
   return (

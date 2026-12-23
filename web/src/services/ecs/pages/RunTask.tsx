@@ -28,13 +28,11 @@ import {
 } from "@localconsole/core/ecs";
 import { NetworkFields } from "../components/NetworkFields.tsx";
 import { TaskDefinitionFields } from "../components/TaskDefinitionFields.tsx";
+import { DEFINITION_NAMES, NETWORK_NAMES } from "../constants.ts";
 import { useClusters } from "../hooks/useClusters.ts";
 import { useTaskDefinition } from "../hooks/useTaskDefinitions.ts";
 import { useRunTask } from "../hooks/useTasks.ts";
 import { ecsClusterCrumbs } from "../routes.ts";
-
-const NETWORK_NAMES = { subnets: "subnets", securityGroups: "securityGroups" } as const;
-const DEFINITION_NAMES = { family: "family", revision: "revision" } as const;
 
 function ContainerOverrides({
   control,

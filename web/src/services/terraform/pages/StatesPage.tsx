@@ -1,16 +1,8 @@
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
-import Header from "@cloudscape-design/components/header";
-import Box from "@cloudscape-design/components/box";
+import { useState } from "react";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import SpaceBetween from "@cloudscape-design/components/space-between";
-import shHighlight from "@cloudscape-design/code-view/highlight/sh";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { hclHighlight } from "@shared/codeHighlight.ts";
-import { TERRAFORM_DOCS_URL } from "@shared/constants.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { s3Routes } from "@localconsole/core/s3";
 import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
@@ -21,14 +13,10 @@ import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { formatDate, NOT_AVAILABLE } from "@localconsole/core/shared";
-import {
-  NO_STATE_MESSAGE,
-  TERRAFORM_STATE_BUCKET,
-  terraformRoutes,
-  type StateListRow,
-} from "@localconsole/core/terraform";
+import { NO_STATE_MESSAGE, terraformRoutes, type StateListRow } from "@localconsole/core/terraform";
+import { BucketLink } from "../../s3/components/BucketLink.tsx";
+import { SetUpBackendModal } from "../components/SetUpBackendModal.tsx";
 import { useStates } from "../hooks/useTerraform.ts";
-import { backendBlock, TERRAFORM_INIT, terraformRun } from "../backendSnippet.ts";
 import { TerraformHelp } from "../help.tsx";
 import { lockSummary } from "../lockAge.ts";
 import { statesCrumbs } from "../routes.ts";
@@ -41,7 +29,7 @@ export function StatesPage() {
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const states = useStates();
-  const { region, flociPublicUrl } = useLoadedConfig();
+  const [settingUp, setSettingUp] = useState(false);
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount } =
     useCollectionParams<StateListRow>(states.data ?? [], {
@@ -49,39 +37,16 @@ export function StatesPage() {
         empty: emptyOrError(
           states,
           <EmptyState
-            title='No states found in this Floci'
+            title='No states'
             description={`The console shows Terraform and OpenTofu states stored in an S3 bucket of this Floci (backend "s3"). States on your disk (backend "local") don't show here.`}
-            action={
-              <SpaceBetween size='xs'>
-                <Box textAlign='left'>
-                  <SpaceBetween size='xs'>
-                    <CodeSnippet code={backendBlock(region)} highlight={hclHighlight} />
-                    <CodeSnippet
-                      code={terraformRun(flociPublicUrl, TERRAFORM_INIT)}
-                      highlight={shHighlight}
-                    />
-                  </SpaceBetween>
-                </Box>
-                <SpaceBetween size='xs' direction='horizontal'>
-                  <Button
-                    href={s3Routes.createBucketNamed(TERRAFORM_STATE_BUCKET)}
-                    onFollow={follow}
-                  >
-                    Create bucket
-                  </Button>
-                  <Link external href={TERRAFORM_DOCS_URL}>
-                    Learn more
-                  </Link>
-                </SpaceBetween>
-              </SpaceBetween>
-            }
+            action={<Button onClick={() => setSettingUp(true)}>Set up S3 backend</Button>}
           />,
         ),
       },
     });
 
   const columns: TableProps.ColumnDefinition<StateListRow>[] = [
-    { id: "bucket", header: "Bucket", cell: (row) => row.bucket },
+    { id: "bucket", header: "Bucket", cell: (row) => <BucketLink name={row.bucket} /> },
     {
       id: "key",
       header: "Key",
@@ -117,21 +82,19 @@ export function StatesPage() {
         columnDefinitions={columns}
         wrapLines={compact}
         header={
-          <Header
-            variant='awsui-h1-sticky'
-            info={<PinServiceButton />}
-            counter={states.data ? `(${states.data.length})` : undefined}
+          <ListHeader
+            title='States'
+            count={states.data?.length}
             description='Terraform and OpenTofu state files in your S3 buckets, with their locks.'
             actions={<ActionBar compact={compact} actions={[refreshAction(states)]} />}
-          >
-            States
-          </Header>
+          />
         }
         filter={
           <ListFilter {...filterProps} label='Find states by key' count={filteredItemsCount} />
         }
         pagination={<Pagination {...paginationProps} />}
       />
+      {settingUp && <SetUpBackendModal onDismiss={() => setSettingUp(false)} />}
     </div>
   );
 }

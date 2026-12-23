@@ -1,11 +1,12 @@
 import { useState } from "react";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
-import SpaceBetween from "@cloudscape-design/components/space-between";
+import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
@@ -51,6 +52,7 @@ export function RoutesTab({ apiId, apiType, routeSelection }: Props) {
   const target = routes.data?.find((route) => route.id === selected[0]?.id);
   const [testedId, setTestedId] = useState<string>();
   const tested = routes.data?.find((route) => route.id === testedId);
+  const { ref, compact } = useIsCompact();
   const testable = apiType === API_TYPES.http;
   const close = () => setDialog(null);
 
@@ -90,6 +92,13 @@ export function RoutesTab({ apiId, apiType, routeSelection }: Props) {
     },
   ];
 
+  const barActions: BarAction[] = [
+    refreshAction(routes),
+    { id: "edit", text: "Edit", disabled: !target, onClick: () => setDialog("edit") },
+    { id: "delete", text: "Delete", disabled: !target, onClick: () => setDialog("delete") },
+    { id: "create", text: "Create route", primary: true, onClick: () => setDialog("create") },
+  ];
+
   const confirmDelete = (route: RouteRow) =>
     deleteRoute.mutate(
       route.id,
@@ -104,7 +113,7 @@ export function RoutesTab({ apiId, apiType, routeSelection }: Props) {
     );
 
   return (
-    <>
+    <div ref={ref}>
       <Table
         variant='container'
         trackBy='id'
@@ -121,19 +130,7 @@ export function RoutesTab({ apiId, apiType, routeSelection }: Props) {
           <Header
             counter={routes.data ? `(${routes.data.length})` : undefined}
             description={routeSelection ? ROUTE_SELECTION_LABEL + routeSelection : undefined}
-            actions={
-              <SpaceBetween size='xs' direction='horizontal'>
-                <Button disabled={!target} onClick={() => setDialog("edit")}>
-                  Edit
-                </Button>
-                <Button disabled={!target} onClick={() => setDialog("delete")}>
-                  Delete
-                </Button>
-                <Button variant='primary' onClick={() => setDialog("create")}>
-                  Create route
-                </Button>
-              </SpaceBetween>
-            }
+            actions={<ActionBar compact={compact} actions={barActions} />}
           >
             Routes
           </Header>
@@ -160,6 +157,6 @@ export function RoutesTab({ apiId, apiType, routeSelection }: Props) {
           Its integration is deleted too when no other route uses it.
         </ConfirmModal>
       )}
-    </>
+    </div>
   );
 }

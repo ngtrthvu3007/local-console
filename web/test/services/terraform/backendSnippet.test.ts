@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   backendBlock,
+  providerBlock,
   TERRAFORM_INIT,
   terraformRun,
 } from "../../../src/services/terraform/backendSnippet.ts";
@@ -19,6 +20,23 @@ describe("backendBlock", () => {
 
   it("holds HCL only, the command has its own box", () => {
     expect(block).not.toContain("terraform init");
+  });
+});
+
+describe("providerBlock", () => {
+  const block = providerBlock("ap-southeast-1");
+
+  it("fills the provider region", () => {
+    expect(block).toContain('provider "aws"');
+    expect(block).toMatch(/region\s+= "ap-southeast-1"/);
+  });
+
+  it("uses path-style S3 like every other client", () => {
+    expect(block).toContain("s3_use_path_style = true");
+  });
+
+  it("relies on AWS_ENDPOINT_URL instead of per-service endpoints", () => {
+    expect(block).not.toContain("endpoints {");
   });
 });
 

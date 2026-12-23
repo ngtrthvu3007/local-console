@@ -155,8 +155,8 @@ export function CreateDatabase() {
             <FormInput
               control={form.control}
               name='databaseName'
-              label='Initial database name'
-              constraintText='Optional. Letters, numbers and underscores. Start with a letter.'
+              label='Initial database name - optional'
+              constraintText='Letters, numbers and underscores. Start with a letter.'
               placeholder='appdb'
             />
           </SpaceBetween>

@@ -5,9 +5,9 @@ import type { Deployment, ServiceEvent } from "@aws-sdk/client-ecs";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs from "@cloudscape-design/components/tabs";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
@@ -23,6 +23,7 @@ import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StackLink } from "@shared/StackLink.tsx";
+import { clusterPageState } from "../clusterPageState.ts";
 import { DeleteServicesModal } from "../components/DeleteServicesModal.tsx";
 import { EcsHelp } from "../help.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
@@ -82,13 +83,7 @@ export function ServiceDetail() {
     { text: name, href: ecsRoutes.service(clusterName, name) },
   ]);
 
-  const clusterState = pageState(cluster, {
-    ready: Boolean(cluster.data),
-    notFound: cluster.data === null,
-    title: `Cluster ${clusterName} not found`,
-    backHref: ecsRoutes.clusters,
-    backText: "View clusters",
-  });
+  const clusterState = clusterPageState(cluster, clusterName);
   if (clusterState) return clusterState;
 
   const state = pageState(details, {
@@ -159,10 +154,10 @@ export function ServiceDetail() {
               content: (
                 <SpaceBetween size='l'>
                   <Container header={<Header variant='h2'>Configuration</Header>}>
-                    <KeyValuePairs
+                    <DetailPairs
                       columns={DETAILS_COLUMNS}
+                      wideItems={[{ label: "ARN", value: copyable(service.serviceArn) }]}
                       items={[
-                        { label: "ARN", value: copyable(service.serviceArn) },
                         {
                           label: "Task definition",
                           value: <TaskDefinitionLink arn={service.taskDefinition} />,

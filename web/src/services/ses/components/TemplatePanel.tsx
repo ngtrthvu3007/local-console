@@ -1,5 +1,5 @@
 import Alert from "@cloudscape-design/components/alert";
-import Spinner from "@cloudscape-design/components/spinner";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { errorMessage } from "@localconsole/core/shared";
@@ -11,7 +11,7 @@ export function TemplatePanel({ name }: { name: string }) {
   const template = useTemplate(name);
 
   if (template.error) return <Alert type='error'>{errorMessage(template.error)}</Alert>;
-  if (!template.data) return <Spinner />;
+  if (!template.data) return <StatusIndicator type='loading'>Loading template</StatusIndicator>;
 
   const { Html: html, Text: text } = template.data;
   const tabs: TabsProps.Tab[] = [];

@@ -1,10 +1,15 @@
 import type { DescribeSecretResponse } from "@aws-sdk/client-secrets-manager";
 import { z } from "zod";
-import { containsText, enumOfKeys, runEach, wholeNumberIn } from "@localconsole/core/shared";
+import {
+  containsText,
+  descriptionSchema,
+  enumOfKeys,
+  runEach,
+  wholeNumberIn,
+} from "@localconsole/core/shared";
 import {
   CREATE_SECRET_DEFAULTS,
   createSecretSchema,
-  descriptionSchema,
   keyValueOf,
   keyValueSchema,
   plaintextSchema,

@@ -1,10 +1,9 @@
 import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { LogGroup } from "@aws-sdk/client-cloudwatch-logs";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
@@ -76,7 +75,11 @@ export function LogGroupList() {
         <EmptyState
           title='No log groups'
           otherRegions={logGroupsElsewhere}
-          description={<>Services and apps haven't written logs in <RegionName region={region} /> yet.</>}
+          description={
+            <>
+              Services and apps haven't written logs in <RegionName region={region} /> yet.
+            </>
+          }
           action={<Button onClick={() => setModal("create")}>Create log group</Button>}
         />,
       );
@@ -144,15 +147,13 @@ export function LogGroupList() {
         wrapLines={compact}
         empty={empty}
         header={
-          <Header
-            variant='awsui-h1-sticky'
-            info={<PinServiceButton />}
-            counter={groups.data ? `(${groups.data.length})` : undefined}
-            description={<>Logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon MQ and your apps write to Floci.<br />Region: <RegionName region={region} />.</>}
+          <ListHeader
+            title='Log groups'
+            count={groups.data?.length}
+            description='Logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon MQ and your apps write to Floci.'
+            showRegion
             actions={<ActionBar compact={compact} actions={barActions} />}
-          >
-            Log groups
-          </Header>
+          />
         }
         filter={
           <TextFilter

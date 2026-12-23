@@ -1,3 +1,7 @@
+import { LOCAL_HOSTNAMES } from "@localconsole/core/shared";
+
+export const LOCAL_HOSTS = new Set<string>(LOCAL_HOSTNAMES);
+
 export const DEFAULTS = {
   port: 3701,
   flociInternalUrl: "http://floci:4566", // from inside Docker

@@ -53,6 +53,8 @@ const checkedText = (check: (text: string) => string | undefined) =>
 export const jsonText = checkedText(jsonError);
 export const jsonObjectText = checkedText(jsonObjectError);
 
+export const descriptionSchema = z.object({ description: z.string().trim() });
+
 export const nameText = (
   label: string,
   maxLength: number,

@@ -4,9 +4,9 @@ import type { Parameter } from "@aws-sdk/client-ssm";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
@@ -73,8 +73,9 @@ function ParameterView({ name, parameter, description, keyId, query }: ViewProps
       content: (
         <SpaceBetween size='l'>
           <Container header={<Header variant='h2'>Parameter details</Header>}>
-            <KeyValuePairs
+            <DetailPairs
               columns={2}
+              wideItems={[{ label: "ARN", value: copyable(arn) }]}
               items={[
                 { label: "Type", value: parameter.Type },
                 {
@@ -88,7 +89,6 @@ function ParameterView({ name, parameter, description, keyId, query }: ViewProps
                   value: <ParameterValue type={parameter.Type} value={parameter.Value ?? ""} />,
                 },
                 { label: "Description", value: description || NOT_AVAILABLE },
-                { label: "ARN", value: copyable(arn) },
                 ...(parameter.Type === SECURE_STRING
                   ? [
                       {

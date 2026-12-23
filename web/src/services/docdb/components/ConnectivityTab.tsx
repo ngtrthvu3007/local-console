@@ -1,10 +1,10 @@
 import Box from "@cloudscape-design/components/box";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import shHighlight from "@cloudscape-design/code-view/highlight/sh";
+import { commandHighlight, connectionStringHighlight } from "@shared/commandHighlight.ts";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { copyable } from "@shared/components/CopyButton.tsx";
@@ -28,13 +28,15 @@ export function ConnectivityTab({ cluster }: { cluster: ClusterRow }) {
   return (
     <SpaceBetween size='l'>
       <Container header={<Header variant='h2'>Endpoints</Header>}>
-        <KeyValuePairs
+        <DetailPairs
           columns={DETAILS_COLUMNS}
           items={[
             { label: "Endpoint", value: copyable(cluster.endpoint) },
             { label: "Reader endpoint", value: copyable(cluster.readerEndpoint) },
             { label: "Port", value: cluster.port },
             { label: "Master username", value: cluster.username ?? NOT_AVAILABLE },
+          ]}
+          wideItems={[
             { label: "Log group", value: <LogGroupLink name={auditLogGroup(cluster.id)} /> },
           ]}
         />
@@ -48,6 +50,7 @@ export function ConnectivityTab({ cluster }: { cluster: ClusterRow }) {
       >
         <CodeSnippet
           code={appConnectionString(cluster, cluster.username)}
+          highlight={connectionStringHighlight}
           ariaLabel='Connection string for apps in Docker'
           wrap
         />
@@ -62,13 +65,14 @@ export function ConnectivityTab({ cluster }: { cluster: ClusterRow }) {
         <SpaceBetween size='m'>
           <CodeSnippet
             code={socatCommand(cluster.id, region)}
-            highlight={shHighlight}
+            highlight={commandHighlight}
             ariaLabel='Port forward command'
             wrap
           />
           <Box variant='p'>Then connect Compass or mongosh to:</Box>
           <CodeSnippet
             code={localConnectionString(cluster.username)}
+            highlight={connectionStringHighlight}
             ariaLabel='Connection string for Compass'
             wrap
           />

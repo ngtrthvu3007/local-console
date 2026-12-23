@@ -1,10 +1,9 @@
 import { useLocation } from "react-router";
 import Button from "@cloudscape-design/components/button";
-import { services } from "../../registry.ts";
+import { SERVICE_IDS, services } from "../../registry.ts";
 import { serviceIdFromPath } from "../navGroups.ts";
 import { usePinnedServices } from "../pinnedServices.ts";
 
-const SERVICE_IDS = services.map((service) => service.id);
 const pinLabel = (name: string) => `Pin ${name} to the sidebar`;
 const unpinLabel = (name: string) => `Unpin ${name} from the sidebar`;
 

@@ -109,12 +109,7 @@ export function CreateSecret() {
               constraintText={NAME_CONSTRAINT}
               placeholder='app/dev/db'
             />
-            <FormInput
-              control={form.control}
-              name='description'
-              label='Description'
-              constraintText='Optional.'
-            />
+            <FormInput control={form.control} name='description' label='Description - optional' />
           </SpaceBetween>
         </Container>
         <Container header={<Header variant='h2'>Encryption</Header>}>

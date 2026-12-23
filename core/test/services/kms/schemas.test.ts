@@ -8,11 +8,11 @@ import {
   PENDING_WINDOW_DAYS,
   SYMMETRIC_SPEC,
 } from "#services/kms/constants.ts";
+import { descriptionSchema } from "#shared/validation/schemas.ts";
 import {
   aliasSchema,
   ciphertextSchema,
   createKeySchema,
-  descriptionSchema,
   KEY_PENDING,
   kmsKeyArnSchema,
   kmsKeyIdSchema,

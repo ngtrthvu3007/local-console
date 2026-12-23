@@ -4,9 +4,9 @@ import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs from "@cloudscape-design/components/tabs";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
@@ -98,12 +98,14 @@ export function TaskDefinitionDetail() {
       <ContentLayout header={header}>
         <SpaceBetween size='l'>
           <Container header={<Header variant='h2'>Overview</Header>}>
-            <KeyValuePairs
+            <DetailPairs
               columns={DETAILS_COLUMNS}
-              items={[
+              wideItems={[
                 { label: "ARN", value: copyable(arn) },
                 { label: "Task role", value: definition.taskRoleArn ?? NOT_AVAILABLE },
                 { label: "Execution role", value: definition.executionRoleArn ?? NOT_AVAILABLE },
+              ]}
+              items={[
                 { label: "Network mode", value: definition.networkMode ?? NOT_AVAILABLE },
                 { label: "CPU", value: definition.cpu ?? NOT_AVAILABLE },
                 { label: "Memory (MiB)", value: definition.memory ?? NOT_AVAILABLE },

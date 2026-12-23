@@ -1,10 +1,10 @@
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import FormField from "@cloudscape-design/components/form-field";
-import Header from "@cloudscape-design/components/header";
+import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
+import Grid from "@cloudscape-design/components/grid";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
@@ -14,6 +14,7 @@ import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { pluralize, lastArnPart } from "@localconsole/core/shared";
+import { FILTER_GRID } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -40,6 +41,7 @@ import { schedulesCrumbs } from "../routes.ts";
 
 const NAME_FIELD = "name";
 const ALL_GROUPS = "";
+const ALL_GROUPS_LABEL = "All groups";
 
 const targetLabel = (row: ScheduleRow) =>
   `${TARGET_KINDS[targetKindOfArn(row.targetArn)]} ${lastArnPart(row.targetArn)}`;
@@ -169,54 +171,46 @@ export function ScheduleList() {
   ];
 
   const groupOptions = [
-    { value: ALL_GROUPS, label: "All groups" },
+    { value: ALL_GROUPS, label: ALL_GROUPS_LABEL },
     ...(groups.data ?? []).map((name) => ({ value: name })),
   ];
   const canDeleteGroup = Boolean(group) && !unknownGroup && group !== DEFAULT_SCHEDULE_GROUP;
+  const groupActions: ButtonDropdownProps.Item[] = [
+    { id: "createGroup", text: "Create group" },
+    {
+      id: "deleteGroup",
+      text: "Delete group",
+      disabled: !canDeleteGroup,
+      disabledReason: `Choose a group other than ${DEFAULT_SCHEDULE_GROUP} first`,
+    },
+  ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={schedules.data ? `(${schedules.data.length})` : undefined}
+    <ListHeader
+      title='Schedules'
+      count={schedules.data?.length}
       description='Schedules run a target once or on a recurring schedule.'
-      actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Schedules
-    </Header>
+      actions={
+        <ActionBar
+          compact={compact}
+          actions={barActions}
+          menuItems={groupActions}
+          onMenuItemClick={(id) => setModal(id as Modal)}
+        />
+      }
+    />
   );
 
   const filter = (
-    <SpaceBetween size='s'>
-      <FormField label='Schedule group'>
-        {/* Narrow layout: the select (44px tall on phones) and the button (32px) go on separate rows so they don't misalign */}
-        <SpaceBetween
-          size='xs'
-          direction={compact ? "vertical" : "horizontal"}
-          alignItems={compact ? "start" : "center"}
-        >
-          <div className='console-inline-select'>
-            <Select
-              selectedOption={
-                groupOptions.find((option) => option.value === group) ?? {
-                  value: group,
-                  label: group,
-                }
-              }
-              options={groupOptions}
-              onChange={({ detail }) => changeGroup(detail.selectedOption.value ?? ALL_GROUPS)}
-            />
-          </div>
-          <SpaceBetween size='xs' direction='horizontal'>
-            <Button onClick={() => setModal("createGroup")}>Create group</Button>
-            <Button disabled={!canDeleteGroup} onClick={() => setModal("deleteGroup")}>
-              Delete group
-            </Button>
-          </SpaceBetween>
-        </SpaceBetween>
-      </FormField>
+    <Grid gridDefinition={FILTER_GRID}>
       <ListFilter {...filterProps} label='Find schedules by name' count={filteredItemsCount} />
-    </SpaceBetween>
+      <Select
+        ariaLabel='Schedule group'
+        selectedOption={{ value: group, label: group ? `Group: ${group}` : ALL_GROUPS_LABEL }}
+        options={groupOptions}
+        onChange={({ detail }) => changeGroup(detail.selectedOption.value ?? ALL_GROUPS)}
+      />
+    </Grid>
   );
 
   return (

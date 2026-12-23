@@ -1,3 +1,4 @@
+import { AutoRefreshToggle } from "@shared/components/AutoRefreshToggle.tsx";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -10,7 +11,6 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import Toggle from "@cloudscape-design/components/toggle";
 import { MESSAGE_COUNT_NOTE, type Queue } from "@server/routes/rabbitmq/contract.ts";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
@@ -145,9 +145,7 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
       description={MESSAGE_COUNT_NOTE}
       actions={
         <ResponsiveActions>
-          <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>
-            Auto refresh
-          </Toggle>
+          <AutoRefreshToggle checked={autoRefresh} onChange={setAutoRefresh} />
           <ActionBar
             compact={compact}
             actions={barActions}

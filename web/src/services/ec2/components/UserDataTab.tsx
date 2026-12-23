@@ -1,7 +1,7 @@
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import Box from "@cloudscape-design/components/box";
-import { shHighlightIfScript } from "@shared/codeHighlight.ts";
+import { userDataHighlight } from "@shared/codeHighlight.ts";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { useUserData } from "../hooks/useInstances.ts";
@@ -25,7 +25,7 @@ export function UserDataTab({ instanceId }: { instanceId: string }) {
       ) : userData.data === "" ? (
         <Box color='text-body-secondary'>No user data</Box>
       ) : (
-        <CodeSnippet code={userData.data} highlight={shHighlightIfScript(userData.data)} wrap />
+        <CodeSnippet code={userData.data} highlight={userDataHighlight(userData.data)} wrap />
       )}
     </Container>
   );

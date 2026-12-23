@@ -29,6 +29,7 @@ import {
   FALLBACK_TYPES,
   isDataSourceKind,
   JS_RUNTIME,
+  LAMBDA_AUTH_TYPE,
   QUERY_ALERTS,
   RESOLVER_KINDS,
   ROOT_TYPES,
@@ -328,6 +329,11 @@ export const managedPoolOf = (api: GraphqlApi) =>
   [api, ...(api.additionalAuthenticationProviders ?? [])].find(
     (provider) => provider.authenticationType === AUTH_TYPES.cognito,
   )?.userPoolConfig?.userPoolId;
+
+export const lambdaAuthorizerOf = (api: GraphqlApi) =>
+  [api, ...(api.additionalAuthenticationProviders ?? [])].find(
+    (provider) => provider.authenticationType === LAMBDA_AUTH_TYPE,
+  )?.lambdaAuthorizerConfig?.authorizerUri;
 
 export function withAuthorization(
   api: GraphqlApi,

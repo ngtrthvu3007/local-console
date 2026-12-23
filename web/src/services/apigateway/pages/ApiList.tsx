@@ -1,9 +1,7 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Alert from "@cloudscape-design/components/alert";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -16,7 +14,6 @@ import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/
 import { errorMessage, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -54,17 +51,12 @@ export function ApiList() {
   useHelpPanel(ApiGatewayHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const apis = useApis();
   const [deleting, setDeleting] = useState(false);
 
   const emptyState = emptyOrError(
     apis,
-    <EmptyState
-      title='No APIs'
-      otherRegions={apisElsewhere}
-      description={<>You don't have any APIs in <RegionName region={region} />.</>}
-    />,
+    <EmptyState title='No APIs' otherRegions={apisElsewhere} />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
@@ -119,15 +111,13 @@ export function ApiList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={apis.data ? `(${apis.data.rows.length})` : undefined}
-      description={<>REST, HTTP and WebSocket APIs.<br />Region: <RegionName region={region} />.</>}
+    <ListHeader
+      title='APIs'
+      count={apis.data?.rows.length}
+      description='REST, HTTP and WebSocket APIs.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      APIs
-    </Header>
+    />
   );
 
   return (

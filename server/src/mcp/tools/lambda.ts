@@ -25,9 +25,11 @@ import {
   LAMBDA_SERVICE_ID,
   lambdaRoutes,
   logGroupOf,
+  isViewOnly,
   MAPPING_PREFIX,
   mappingRow,
   mappingOptionsShape,
+  NO_ROUTE,
   mappingSourceOf,
   NOT_EDITABLE_MESSAGE,
   textFilesOf,
@@ -39,7 +41,7 @@ import {
   zipPackage,
 } from "@localconsole/core/lambda";
 import { DEFAULT_LOG_RANGE } from "@localconsole/core/logs";
-import { enumOfKeys, jsonText } from "@localconsole/core/shared";
+import { enumOfKeys, jsonText, UUID_PATTERN } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
 import {
   APP_DATA_WARNING,
@@ -98,12 +100,9 @@ import {
 import { agentText } from "../wording.ts";
 
 const S3_PREFIX = "s3:";
-const SNS_PREFIX = "sns:";
 const ID_SEPARATOR = ":";
-const DELETABLE_PREFIXES = [MAPPING_PREFIX, S3_PREFIX, SNS_PREFIX];
-const NOT_DELETABLE_MESSAGE =
-  "Only queue, stream, S3 and SNS triggers can be deleted here; the others are set on their source.";
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const NOT_DELETABLE_MESSAGE =
+  "Only queue, stream, S3 and SNS triggers and API Gateway permissions without a route can be deleted here; the others are set on their source.";
 const templateName = enumOfKeys(eventTemplates(""));
 
 export const TRIGGER_NOT_FOUND = (id: string) =>
@@ -616,16 +615,10 @@ const updateTrigger = defineTool({
 
 const deleteTrigger = defineTool({
   name: "lambda_delete_trigger",
-  description:
-    "Deletes a queue or stream trigger (mapping:<UUID>), an S3 event notification (s3:…) or an SNS subscription (sns:…). id: lambda_read_function method triggers, must belong to function; a bare UUID means mapping:<UUID>. An id from sqs_read_queue also works after its function was deleted: send that function's old name.",
+  description: `Deletes a queue or stream trigger (mapping:<UUID>), an S3 event notification (s3:…), an SNS subscription (sns:…) or an API Gateway permission whose route is gone (apigateway:…, warning ${NO_ROUTE}). id: lambda_read_function method triggers, must belong to function; a bare UUID means mapping:<UUID>. An id from sqs_read_queue also works after its function was deleted: send that function's old name.`,
   inputSchema: z.strictObject({
     function: functionName,
-    id: triggerId
-      .refine(
-        (id) => DELETABLE_PREFIXES.some((prefix) => id.startsWith(prefix)),
-        NOT_DELETABLE_MESSAGE,
-      )
-      .describe("From lambda_read_function method triggers."),
+    id: triggerId.describe("From lambda_read_function method triggers."),
   }),
   annotations: DESTROYS,
   handler: async ({ function: name, id }, context) => {
@@ -642,6 +635,7 @@ const deleteTrigger = defineTool({
       const rows = await lambdaTriggers.listTriggers(functionRefOf(configuration));
       const row = rows.find((candidate) => candidate.id === id);
       if (!row) throw new Error(TRIGGER_NOT_FOUND(id));
+      if (isViewOnly(row)) throw new Error(NOT_DELETABLE_MESSAGE);
       await lambdaTriggers.deleteTrigger(row, name);
     };
     if (id.startsWith(S3_PREFIX)) await inBucketQueue(id.split(ID_SEPARATOR)[1], remove);

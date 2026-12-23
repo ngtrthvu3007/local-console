@@ -2,13 +2,13 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { GroupType, UserType } from "@aws-sdk/client-cognito-identity-provider";
-import Button from "@cloudscape-design/components/button";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
@@ -110,6 +110,23 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
     { id: "enabled", header: "Enabled", cell: (user) => <EnabledStatus enabled={user.Enabled} /> },
   ];
 
+  const barActions: BarAction[] = [
+    refreshAction(members),
+    {
+      id: "remove",
+      text: "Remove",
+      disabled: !selected.length,
+      onClick: () => setRemoving(true),
+    },
+    {
+      id: "add",
+      text: "Add users",
+      primary: true,
+      disabled: !allUsers.data || !members.data,
+      onClick: () => setAdding(true),
+    },
+  ];
+
   const remove = () =>
     setMembership.mutate(
       { add: false, pairs: selectedNames.map((username) => ({ username, group: name })) },
@@ -153,20 +170,7 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
                 variant='h2'
                 description={GROUP_MEMBERS_DESCRIPTION}
                 counter={members.data ? `(${members.data.length})` : undefined}
-                actions={
-                  <SpaceBetween size='xs' direction='horizontal'>
-                    <Button disabled={!selected.length} onClick={() => setRemoving(true)}>
-                      Remove
-                    </Button>
-                    <Button
-                      variant='primary'
-                      disabled={!allUsers.data || !members.data}
-                      onClick={() => setAdding(true)}
-                    >
-                      Add users
-                    </Button>
-                  </SpaceBetween>
-                }
+                actions={<ActionBar compact={compact} actions={barActions} />}
               >
                 Users
               </Header>

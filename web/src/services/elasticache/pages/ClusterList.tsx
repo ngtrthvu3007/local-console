@@ -1,10 +1,8 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
@@ -19,7 +17,6 @@ import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/
 import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { ClusterStatus } from "../components/ClusterStatus.tsx";
@@ -70,7 +67,6 @@ export function ClusterList() {
   useHelpPanel(ElastiCacheHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const clusters = useClusters();
   const [deleting, setDeleting] = useState(false);
 
@@ -82,12 +78,7 @@ export function ClusterList() {
 
   const emptyState = emptyOrError(
     clusters,
-    <EmptyState
-      title='No clusters'
-      otherRegions={clustersElsewhere}
-      description={<>You don't have any clusters in <RegionName region={region} />.</>}
-      action={createButton}
-    />,
+    <EmptyState title='No clusters' otherRegions={clustersElsewhere} action={createButton} />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
@@ -154,15 +145,13 @@ export function ClusterList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={clusters.data ? `(${clusters.data.length})` : undefined}
-      description={<>Data in clusters is cleared when Floci restarts.<br />Region: <RegionName region={region} />.</>}
+    <ListHeader
+      title='Clusters'
+      count={clusters.data?.length}
+      description='Data in clusters is cleared when Floci restarts.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Clusters
-    </Header>
+    />
   );
 
   const filter = (

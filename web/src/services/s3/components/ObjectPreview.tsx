@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Spinner from "@cloudscape-design/components/spinner";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
@@ -68,7 +68,7 @@ export function ObjectPreview({ bucket, objectKey, contentType, size }: Props) {
     const image = imageUrl ? (
       <img src={imageUrl} alt={objectKey} style={imageStyle} />
     ) : (
-      <Spinner />
+      <StatusIndicator type='loading'>Loading preview</StatusIndicator>
     );
     return <Container>{image}</Container>;
   }
@@ -85,7 +85,7 @@ export function ObjectPreview({ bucket, objectKey, contentType, size }: Props) {
 
   return (
     <Container>
-      {text.isLoading && <Spinner />}
+      {text.isLoading && <StatusIndicator type='loading'>Loading preview</StatusIndicator>}
       {text.isError && <ErrorState error={text.error} onRetry={() => text.refetch()} />}
       {textBody}
     </Container>

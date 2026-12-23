@@ -1,3 +1,4 @@
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
 import { pageState } from "@shared/components/PageState.tsx";
 import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
@@ -7,9 +8,7 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs, {
-  type KeyValuePairsProps,
-} from "@cloudscape-design/components/key-value-pairs";
+import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { LeaveModal } from "@shared/components/LeaveModal.tsx";
@@ -149,10 +148,7 @@ export function FunctionDetail() {
     <ContentLayout header={header}>
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>Function overview</Header>}>
-          <SpaceBetween size='l'>
-            <KeyValuePairs items={[arnItem]} />
-            <KeyValuePairs columns={OVERVIEW_COLUMNS} items={overviewItems} />
-          </SpaceBetween>
+          <DetailPairs columns={OVERVIEW_COLUMNS} wideItems={[arnItem]} items={overviewItems} />
         </Container>
         <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
       </SpaceBetween>

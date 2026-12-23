@@ -1,8 +1,6 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -12,7 +10,6 @@ import Table, { TwoLineCell, type TableProps } from "@shared/components/Responsi
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -33,7 +30,6 @@ export function BusList() {
   useHelpPanel(EventBridgeHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const buses = useBuses();
   const [modal, setModal] = useState<Modal>(null);
 
@@ -89,15 +85,13 @@ export function BusList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={buses.data ? `(${buses.data.length})` : undefined}
-      description={<>Buses receive events and route them to rules.<br />Region: <RegionName region={region} />.</>}
+    <ListHeader
+      title='Event buses'
+      count={buses.data?.length}
+      description='Buses receive events and route them to rules.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Event buses
-    </Header>
+    />
   );
 
   return (

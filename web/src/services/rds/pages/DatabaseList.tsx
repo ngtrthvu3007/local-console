@@ -1,9 +1,7 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { DBInstance } from "@aws-sdk/client-rds";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -16,7 +14,6 @@ import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -41,7 +38,6 @@ export function DatabaseList() {
   useHelpPanel(RdsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const databases = useDatabases();
 
   const createButton = (
@@ -118,11 +114,11 @@ export function DatabaseList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={databases.data ? `(${databases.data.length})` : undefined}
-      description={<>PostgreSQL and MySQL databases running in Floci.<br />Region: <RegionName region={region} />.</>}
+    <ListHeader
+      title='Databases'
+      count={databases.data?.length}
+      description='PostgreSQL and MySQL databases running in Floci.'
+      showRegion
       actions={
         <ActionBar
           compact={compact}
@@ -131,9 +127,7 @@ export function DatabaseList() {
           onMenuItemClick={databaseActions.onMenuItemClick}
         />
       }
-    >
-      Databases
-    </Header>
+    />
   );
 
   return (

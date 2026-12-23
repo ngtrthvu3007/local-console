@@ -9,8 +9,10 @@ import {
   TESTED_FLOCI_VERSION,
   isNewerFlociVersion,
   isOlderFlociVersion,
+  listFormat,
 } from "@localconsole/core/shared";
 import { services } from "../../registry.ts";
+import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFlociStatus } from "@shared/hooks/useFlociStatus.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
@@ -25,7 +27,6 @@ import { HomeHelp } from "./help.tsx";
 import { ResetFlociModal } from "./ResetFlociModal.tsx";
 
 const OLDER_FLOCI_IMAGE = `${CONSOLE_IMAGE}:${OLDER_FLOCI_IMAGE_TAG}`;
-const serviceList = new Intl.ListFormat("en", { type: "conjunction" });
 
 export function Home() {
   const floci = useFlociStatus();
@@ -43,13 +44,13 @@ export function Home() {
   };
 
   const actions = (
-    <SpaceBetween size='xs' direction='horizontal'>
+    <ResponsiveActions toolbar>
       <Button iconName='refresh' ariaLabel='Refresh' onClick={floci.refresh} />
       <Button onClick={() => setChangingVersion(true)}>Change version</Button>
       <Button disabled={floci.state !== "running"} onClick={() => setResetting(true)}>
         Reset data
       </Button>
-    </SpaceBetween>
+    </ResponsiveActions>
   );
 
   const header = (
@@ -72,7 +73,7 @@ export function Home() {
         )}
         {turnedOff.length > 0 && (
           <Alert type='warning'>
-            Turned off in Floci: {serviceList.format(turnedOff.map((service) => service.name))}.
+            Turned off in Floci: {listFormat.format(turnedOff.map((service) => service.name))}.
             Their pages won't load until you turn them on in Floci.
           </Alert>
         )}

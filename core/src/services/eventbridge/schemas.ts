@@ -1,5 +1,6 @@
 import type { Target } from "@aws-sdk/client-eventbridge";
 import { z } from "zod";
+import { SCHEDULE_EXPRESSION_PATTERN } from "#shared/constants.ts";
 import { jsonError, prettyJson } from "#shared/utils/json.ts";
 import { taskDefinitionRefOf } from "#services/ecs/arns.ts";
 import {
@@ -24,7 +25,6 @@ import {
   RATE_UNITS,
   RETRY_ATTEMPTS,
   RULE_TYPES,
-  SCHEDULE_EXPRESSION_PATTERN,
   SCHEDULE_KINDS,
 } from "./constants.ts";
 import { patternError } from "./pattern.ts";

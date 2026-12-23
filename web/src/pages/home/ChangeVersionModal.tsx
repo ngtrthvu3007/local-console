@@ -2,9 +2,11 @@ import Box from "@cloudscape-design/components/box";
 import Link from "@cloudscape-design/components/link";
 import Modal from "@cloudscape-design/components/modal";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { commandHighlight } from "@shared/commandHighlight.ts";
 import { flociVersionSupportText } from "@localconsole/core/shared";
-import { TerminalBlock } from "@shared/components/TerminalBlock.tsx";
+import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import {
+  COPY_COMMAND_LABEL,
   FLOCI_APPLY_VERSION_COMMAND,
   FLOCI_VERSION_ENV,
   UPGRADING_FLOCI_URL,
@@ -24,9 +26,19 @@ export function ChangeVersionModal({
       <SpaceBetween size='m'>
         <Box>{flociVersionSupportText(version)}</Box>
         <Box>Back up your data first. Then add this line to your .env file:</Box>
-        <TerminalBlock code={`${FLOCI_VERSION_ENV}=<version>`} copyLabel='Copy .env line' />
+        <CodeSnippet
+          code={`${FLOCI_VERSION_ENV}=<version>`}
+          highlight={commandHighlight}
+          copyLabel='Copy .env line'
+          wrap
+        />
         <Box>Apply it:</Box>
-        <TerminalBlock code={FLOCI_APPLY_VERSION_COMMAND} prompt />
+        <CodeSnippet
+          code={FLOCI_APPLY_VERSION_COMMAND}
+          highlight={commandHighlight}
+          copyLabel={COPY_COMMAND_LABEL}
+          wrap
+        />
         <Link href={UPGRADING_FLOCI_URL} external>
           Upgrading Floci
         </Link>

@@ -13,6 +13,7 @@ import KeyValuePairs, {
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import { NOT_AVAILABLE, errorMessage, formatDate, pluralize } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
@@ -50,7 +51,6 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
 
   const generalItems: KeyValuePairsProps.Item[] = [
     { label: "Pool ID", value: copyable(poolId) },
-    { label: "ARN", value: copyable(pool.Arn) },
     {
       label: "Sign-in with",
       value:
@@ -136,7 +136,11 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
     <div ref={ref}>
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>General</Header>}>
-          <KeyValuePairs columns={compact ? 1 : GENERAL_COLUMNS} items={generalItems} />
+          <DetailPairs
+            columns={compact ? 1 : GENERAL_COLUMNS}
+            wideItems={[{ label: "ARN", value: copyable(pool.Arn) }]}
+            items={generalItems}
+          />
         </Container>
         <Container header={<Header variant='h2'>Endpoints</Header>}>
           <SpaceBetween size='m'>

@@ -135,7 +135,13 @@ function AsyncInvocationModal({ name, initial, onDismiss }: ModalProps) {
   );
 }
 
-export function AsyncInvocationBlock({ name }: { name: string }) {
+export function AsyncInvocationBlock({
+  name,
+  deadLetterArn,
+}: {
+  name: string;
+  deadLetterArn?: string;
+}) {
   const config = useAsyncInvocation(name);
   const remove = useRemoveAsyncInvocation(name);
   const [openModal, setOpenModal] = useState<"edit" | "remove" | null>(null);
@@ -182,6 +188,9 @@ export function AsyncInvocationBlock({ name }: { name: string }) {
                   <DestinationValue arn={current?.DestinationConfig?.OnFailure?.Destination} />
                 ),
               },
+              ...(deadLetterArn
+                ? [{ label: "Dead-letter queue", value: <DestinationValue arn={deadLetterArn} /> }]
+                : []),
             ]}
           />
           <Box color='text-body-secondary'>{HINT}</Box>

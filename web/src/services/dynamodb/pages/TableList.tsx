@@ -1,10 +1,8 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
@@ -19,7 +17,6 @@ import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/
 import { pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteTablesModal } from "../components/DeleteTablesModal.tsx";
@@ -83,7 +80,6 @@ export function TableList() {
   useHelpPanel(DynamoDbHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const tables = useTables();
   const [deleting, setDeleting] = useState(false);
 
@@ -95,12 +91,7 @@ export function TableList() {
 
   const emptyState = emptyOrError(
     tables,
-    <EmptyState
-      title='No tables'
-      otherRegions={tablesElsewhere}
-      description={<>You don't have any tables in <RegionName region={region} />.</>}
-      action={createButton}
-    />,
+    <EmptyState title='No tables' otherRegions={tablesElsewhere} action={createButton} />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
@@ -170,15 +161,13 @@ export function TableList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={tables.data ? `(${tables.data.length})` : undefined}
-      description={<>Tables hold your items.<br />Region: <RegionName region={region} />.</>}
+    <ListHeader
+      title='Tables'
+      count={tables.data?.length}
+      description='Tables hold your items.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Tables
-    </Header>
+    />
   );
 
   const filter = (

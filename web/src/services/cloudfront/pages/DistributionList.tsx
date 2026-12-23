@@ -1,8 +1,7 @@
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { DistributionSummary } from "@aws-sdk/client-cloudfront";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -141,10 +140,9 @@ export function DistributionList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={distributions.data ? `(${distributions.data.length})` : undefined}
+    <ListHeader
+      title='Distributions'
+      count={distributions.data?.length}
       description='Floci serves each distribution at a local URL, without caching.'
       actions={
         <ActionBar
@@ -154,9 +152,7 @@ export function DistributionList() {
           onMenuItemClick={distributionActions.onMenuItemClick}
         />
       }
-    >
-      Distributions
-    </Header>
+    />
   );
 
   return (

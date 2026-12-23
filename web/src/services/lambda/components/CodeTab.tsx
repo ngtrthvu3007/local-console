@@ -6,7 +6,6 @@ import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
@@ -114,7 +113,7 @@ export function CodeTab(props: Props) {
   );
 
   const body = codePackage.isLoading ? (
-    <Spinner />
+    <StatusIndicator type='loading'>Loading code</StatusIndicator>
   ) : codePackage.isError ? (
     <ErrorState error={codePackage.error} onRetry={() => codePackage.refetch()} />
   ) : (

@@ -1,11 +1,13 @@
 import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
+import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
+import { tomlHighlight } from "@shared/codeHighlight.ts";
+import { COPY_COMMAND_LABEL } from "@shared/constants.ts";
 import { ROUTES } from "@server/constants.ts";
 import { MCP_SERVER_NAME } from "@server/mcp/constants.ts";
 import { TabCodeBlock } from "./ConnectYourApp.tsx";
 import { useHomeSection } from "./homeSections.ts";
 
-const COPY_COMMAND_LABEL = "Copy command";
 const COPY_CONFIG_LABEL = "Copy configuration";
 const JSON_INDENT = 2;
 
@@ -32,6 +34,7 @@ export function ConnectYourAgent() {
       content: (
         <TabCodeBlock
           code={`[mcp_servers.${MCP_SERVER_NAME}]\nurl = "${url}"`}
+          highlight={tomlHighlight}
           copyLabel={COPY_CONFIG_LABEL}
           note='Add to ~/.codex/config.toml.'
         />
@@ -47,6 +50,7 @@ export function ConnectYourAgent() {
             undefined,
             JSON_INDENT,
           )}
+          highlight={jsonHighlight}
           copyLabel={COPY_CONFIG_LABEL}
           note='Cursor: ~/.cursor/mcp.json. Copilot, Cline, Continue…: add an HTTP MCP server with this URL.'
         />

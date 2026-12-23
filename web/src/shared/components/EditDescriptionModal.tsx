@@ -1,18 +1,18 @@
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { useUpdateDescription } from "../hooks/useSecrets.ts";
-import { descriptionSchema } from "@localconsole/core/secretsmanager";
+import type { UseMutationResult } from "@tanstack/react-query";
+import { descriptionSchema } from "@localconsole/core/shared";
+import { notifyOutcome } from "../hooks/useNotify.ts";
+import { useZodForm } from "../hooks/useZodForm.ts";
+import { FormInput } from "./form/FormFields.tsx";
+import { FormModal } from "./form/FormModal.tsx";
 
 interface Props {
   name: string;
   description: string;
+  update: UseMutationResult<unknown, Error, string>;
   onDismiss: () => void;
 }
 
-export function EditDescriptionModal({ name, description, onDismiss }: Props) {
-  const update = useUpdateDescription(name);
+export function EditDescriptionModal({ name, description, update, onDismiss }: Props) {
   const form = useZodForm(descriptionSchema, { description });
 
   const submit = form.handleSubmit((values) =>

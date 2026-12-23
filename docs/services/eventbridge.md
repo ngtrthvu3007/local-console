@@ -38,7 +38,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 ### Schedules (EventBridge Scheduler)
 
 - List schedules of all groups or one group, with group, target and state; find by name.
-- **Create group** and **Delete group** (deleting a group deletes its schedules; the `default` group can't be deleted).
+- **Create group** and **Delete group** in the **Actions** menu (deleting a group deletes its schedules; the `default` group can't be deleted).
 - **Create schedule** and **Edit**: one-time (date and time) or recurring cron, both with a time zone, or recurring rate (minutes, hours or days).
 - One-time schedules can **Delete after completion**.
 - Flexible time window: off, or flexible with a window in minutes.
@@ -48,7 +48,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 ### Schedule page
 
 - Schedule: expression, time zone, flexible time window, state, group, delete after completion, description and ARN.
-- Target: type, resource link and input.
+- Target: type, resource link, dead-letter queue and input.
 - **Connect** card with Node.js and Python code that creates a schedule with the same timing, target and input. FIFO, event bus and ECS targets need a few more settings, which you add yourself.
 - **Copy ARN**; **Stack: X** link when the schedule was created by CloudFormation.
 

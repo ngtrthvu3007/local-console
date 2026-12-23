@@ -136,15 +136,7 @@ export function CreateBucket() {
             )}
           </SpaceBetween>
         </Container>
-        <Container
-          header={
-            <Header variant='h2' description='Optional key–value pairs.'>
-              Tags
-            </Header>
-          }
-        >
-          {tagsEditor}
-        </Container>
+        <Container header={<Header variant='h2'>Tags - optional</Header>}>{tagsEditor}</Container>
       </SpaceBetween>
     </FormPage>
   );

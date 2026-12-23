@@ -12,6 +12,8 @@ interface Row {
   environment: string[];
 }
 
+const COMMAND_COLUMN_MIN_WIDTH_PX = 240;
+
 const code = (text?: string) => (text ? <Box variant='code'>{text}</Box> : NOT_AVAILABLE);
 
 export function TaskContainersTab({ task }: { task: Task }) {
@@ -38,6 +40,7 @@ export function TaskContainersTab({ task }: { task: Task }) {
     {
       id: "command",
       header: "Command override",
+      minWidth: COMMAND_COLUMN_MIN_WIDTH_PX,
       cell: (row) => code(row.command && JSON.stringify(row.command)),
     },
     {

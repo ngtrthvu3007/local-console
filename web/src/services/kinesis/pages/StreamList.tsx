@@ -1,9 +1,7 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
@@ -17,7 +15,6 @@ import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/
 import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -46,7 +43,6 @@ export function StreamList() {
   useHelpPanel(KinesisHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const streams = useStreams();
   const [deleting, setDeleting] = useState(false);
 
@@ -64,7 +60,6 @@ export function StreamList() {
           <EmptyState
             title='No data streams'
             otherRegions={streamsElsewhere}
-            description={<>You don't have any data streams in <RegionName region={region} />.</>}
             action={createButton}
           />,
         ),
@@ -128,15 +123,13 @@ export function StreamList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={streams.data ? `(${streams.data.length})` : undefined}
-      description={<>Data streams keep records in order per shard for your consumers.<br />Region: <RegionName region={region} />.</>}
+    <ListHeader
+      title='Data streams'
+      count={streams.data?.length}
+      description='Data streams keep records in order per shard for your consumers.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Data streams
-    </Header>
+    />
   );
 
   return (

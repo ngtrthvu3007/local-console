@@ -1,10 +1,8 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
@@ -19,7 +17,6 @@ import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/
 import { formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { BrokerStatus } from "../components/BrokerStatus.tsx";
@@ -59,7 +56,6 @@ export function BrokerList() {
   useHelpPanel(MqHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const brokers = useBrokers();
   const [deleting, setDeleting] = useState(false);
 
@@ -74,12 +70,7 @@ export function BrokerList() {
       filtering: {
         empty: emptyOrError(
           brokers,
-          <EmptyState
-            title='No brokers'
-            otherRegions={brokersElsewhere}
-            description={<>You don't have any brokers in <RegionName region={region} />.</>}
-            action={createButton}
-          />,
+          <EmptyState title='No brokers' otherRegions={brokersElsewhere} action={createButton} />,
         ),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
@@ -141,15 +132,13 @@ export function BrokerList() {
         columnDefinitions={compact ? compactColumns : wideColumns}
         wrapLines={compact}
         header={
-          <Header
-            variant='awsui-h1-sticky'
-            info={<PinServiceButton />}
-            counter={brokers.data ? `(${brokers.data.length})` : undefined}
-            description={<>RabbitMQ brokers.<br />Region: <RegionName region={region} />.</>}
+          <ListHeader
+            title='Brokers'
+            count={brokers.data?.length}
+            description='RabbitMQ brokers.'
+            showRegion
             actions={<ActionBar compact={compact} actions={barActions} />}
-          >
-            Brokers
-          </Header>
+          />
         }
         filter={
           <ListFilter {...filterProps} label='Find brokers by name' count={filteredItemsCount} />

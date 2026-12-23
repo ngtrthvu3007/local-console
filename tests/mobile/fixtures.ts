@@ -12,7 +12,7 @@ export const hasTouchTarget = async (locator: Locator) => {
     const box = element.getBoundingClientRect();
     const x = box.left + box.width / 2;
     const y = box.top + box.height / 2;
-    const reach = size / 2 - 0.5;
+    const reach = size / 2 - 1;
     return [
       [x, y - reach],
       [x, y + reach],

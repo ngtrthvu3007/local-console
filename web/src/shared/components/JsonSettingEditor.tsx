@@ -4,7 +4,7 @@ import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { jsonError } from "@localconsole/core/shared";
 import { ConfirmModal } from "./ConfirmModal.tsx";
 import { LazyCodeEditor } from "./LazyCodeEditor.tsx";
@@ -45,7 +45,7 @@ export function JsonSettingEditor({
   const locked = query.isLoading || query.isError;
 
   const body = query.isLoading ? (
-    <Spinner />
+    <StatusIndicator type='loading'>Loading settings</StatusIndicator>
   ) : query.isError ? (
     <ErrorState error={query.error} onRetry={() => query.refetch()} />
   ) : (
@@ -77,7 +77,7 @@ export function JsonSettingEditor({
                 loading={saving}
                 onClick={() => onSave(draft)}
               >
-                Save changes
+                Save
               </Button>
             </SpaceBetween>
           }

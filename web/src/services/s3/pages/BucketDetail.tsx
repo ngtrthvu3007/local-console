@@ -2,11 +2,9 @@ import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
+import { ActionBar, copyAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
@@ -67,6 +65,7 @@ export function BucketDetail() {
   ];
 
   const barActions: BarAction[] = [
+    copyAction("Copy S3 URI", uri, "S3 URI"),
     { id: MODALS.empty, text: "Empty", onClick: () => setModal(MODALS.empty) },
     { id: MODALS.delete, text: "Delete", onClick: () => setModal(MODALS.delete) },
   ];
@@ -80,12 +79,7 @@ export function BucketDetail() {
           <StackLink separated type='AWS::S3::Bucket' physicalId={bucket} />
         </>
       }
-      actions={
-        <SpaceBetween direction='horizontal' size='xs'>
-          <CopyButton label='Copy S3 URI' text={uri} />
-          <ActionBar compact={compact} actions={barActions} />
-        </SpaceBetween>
-      }
+      actions={<ActionBar compact={compact} actions={barActions} />}
     >
       {bucket}
     </Header>

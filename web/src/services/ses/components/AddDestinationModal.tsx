@@ -25,7 +25,7 @@ import {
 import { useAddDestination } from "../hooks/useConfigurationSets.ts";
 
 const EVENT_TYPES_DESCRIPTION =
-  "Delivery delay events are not emitted locally, and Reject only for mail with the EICAR test string. Floci sends Delivery and Bounce events only for SES simulator addresses such as success@simulator.amazonses.com.";
+  "Floci sends Delivery and Bounce only for SES simulator addresses such as success@simulator.amazonses.com, Reject only for mail with the EICAR test string, and never Delivery delay.";
 const EVENT_TYPE_OPTIONS = Object.entries(EVENT_TYPE_LABELS).map(([value, label]) => ({
   value,
   label,

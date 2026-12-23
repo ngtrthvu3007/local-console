@@ -1,10 +1,9 @@
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import FormField from "@cloudscape-design/components/form-field";
-import Header from "@cloudscape-design/components/header";
+import Grid from "@cloudscape-design/components/grid";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
@@ -15,6 +14,7 @@ import { ListFilter } from "@shared/components/ListFilter.tsx";
 import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
+import { FILTER_GRID } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
@@ -166,30 +166,24 @@ export function RuleList() {
   const busOptions = (buses.data ?? [{ name: bus }]).map(({ name }) => ({ value: name }));
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={rules.data ? `(${rules.data.length})` : undefined}
+    <ListHeader
+      title='Rules'
+      count={rules.data?.length}
       description='Rules match events on a bus and send them to targets.'
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Rules
-    </Header>
+    />
   );
 
   const filter = (
-    <SpaceBetween size='s'>
-      <FormField label='Event bus'>
-        <Select
-          selectedOption={
-            busOptions.find((option) => option.value === bus) ?? { value: bus, label: bus }
-          }
-          options={busOptions}
-          onChange={({ detail }) => changeBus(detail.selectedOption.value ?? DEFAULT_BUS_NAME)}
-        />
-      </FormField>
+    <Grid gridDefinition={FILTER_GRID}>
       <ListFilter {...filterProps} label='Find rules by name' count={filteredItemsCount} />
-    </SpaceBetween>
+      <Select
+        ariaLabel='Event bus'
+        selectedOption={{ value: bus, label: `Event bus: ${bus}` }}
+        options={busOptions}
+        onChange={({ detail }) => changeBus(detail.selectedOption.value ?? DEFAULT_BUS_NAME)}
+      />
+    </Grid>
   );
 
   return (

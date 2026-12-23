@@ -22,12 +22,13 @@ interface Props<TValues extends FieldValues> {
   control: Control<TValues, unknown, FieldValues>;
   path: string; // vd: "partitionKey", "indexes.0.sortKey"
   label?: string;
+  optional?: boolean;
   description?: string;
   placeholder?: string;
 }
 
 export function KeyFields<TValues extends FieldValues>(props: Props<TValues>) {
-  const { control, path, label, description, placeholder } = props;
+  const { control, path, label, optional, description, placeholder } = props;
   const namePath = `${path}.name` as Path<TValues>;
   const typePath = `${path}.type` as Path<TValues>;
   return (
@@ -40,7 +41,7 @@ export function KeyFields<TValues extends FieldValues>(props: Props<TValues>) {
           name={typePath}
           render={({ field: typeField, fieldState: typeState }) => (
             <FormField
-              label={label}
+              label={label && optional ? `${label} - optional` : label}
               description={description}
               errorText={nameState.error?.message ?? typeState.error?.message}
             >

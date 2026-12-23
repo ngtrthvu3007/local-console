@@ -11,7 +11,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import { Controller } from "react-hook-form";
 import { LeaveModal } from "@shared/components/LeaveModal.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
-import { FormRadioGroup, FormSelect, FormTiles } from "@shared/components/form/FormFields.tsx";
+import { FormRadioGroup, FormTiles } from "@shared/components/form/FormFields.tsx";
 import { FormPage } from "@shared/components/form/FormPage.tsx";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
@@ -19,11 +19,8 @@ import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
-  dataSourceOptions,
   formOfResolver,
   moveAt,
-  DATA_SOURCE_TYPES,
-  LAMBDA_INVOKE_NOTE,
   RESOLVER_KINDS,
   codeTemplate,
   newResolverForm,
@@ -37,6 +34,7 @@ import {
   RUNTIME_ITEMS,
   useCodeTemplate,
 } from "../components/CodeSection.tsx";
+import { DataSourceField } from "../components/DataSourceField.tsx";
 import { useDataSources } from "../hooks/useDataSources.ts";
 import { AppSyncHelp } from "../help.tsx";
 import { useApiFunctions } from "../hooks/useFunctions.ts";
@@ -77,7 +75,6 @@ function ResolverEditor({
     control: form.control,
     name: ["kind", "runtime", "dataSourceName"],
   });
-  const dataSourceType = dataSources.find((dataSource) => dataSource.name === dataSourceName)?.type;
 
   useCodeTemplate(
     codeTemplate(dataSources, { kind, runtime, dataSourceName }),
@@ -128,15 +125,10 @@ function ResolverEditor({
                 items={RUNTIME_ITEMS}
               />
               {kind === RESOLVER_KINDS.unit ? (
-                <FormSelect
+                <DataSourceField
                   control={form.control}
                   name='dataSourceName'
-                  label='Data source'
-                  placeholder='Choose a data source'
-                  description={
-                    dataSourceType === DATA_SOURCE_TYPES.lambda ? LAMBDA_INVOKE_NOTE : undefined
-                  }
-                  options={dataSourceOptions(dataSources)}
+                  dataSources={dataSources}
                 />
               ) : (
                 <Controller

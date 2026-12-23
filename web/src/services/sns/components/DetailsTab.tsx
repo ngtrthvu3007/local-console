@@ -4,6 +4,7 @@ import KeyValuePairs, {
   type KeyValuePairsProps,
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { CodeSamples } from "@shared/components/CodeSamples.tsx";
 import { EventSources } from "../../eventbridge/components/EventSources.tsx";
 import { OtherSenders } from "../../integrations/components/OtherSenders.tsx";
@@ -27,7 +28,6 @@ export function DetailsTab({ topic }: { topic: Topic }) {
   const detailItems: KeyValuePairsProps.Item[] = [
     { label: "Type", value: topicTypeLabel(topic) },
     { label: "Subscriptions", value: topic.subscriptions },
-    { label: "ARN", value: copyable(topic.arn) },
     {
       label: "Encryption",
       value: topic.kmsKeyId ? <KeyLink value={topic.kmsKeyId} /> : "Off",
@@ -59,7 +59,11 @@ export function DetailsTab({ topic }: { topic: Topic }) {
     <div ref={ref}>
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>General</Header>}>
-          <KeyValuePairs columns={compact ? 1 : DETAILS_COLUMNS} items={detailItems} />
+          <DetailPairs
+            columns={compact ? 1 : DETAILS_COLUMNS}
+            wideItems={[{ label: "ARN", value: copyable(topic.arn) }]}
+            items={detailItems}
+          />
         </Container>
         <Container
           header={

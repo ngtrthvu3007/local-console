@@ -85,8 +85,8 @@ export function CreateKeyModal({ cluster, onDismiss, onCreated }: Props) {
       <FormInput
         control={form.control}
         name='ttl'
-        label='TTL (seconds)'
-        constraintText='Optional. Leave empty for no expiry.'
+        label='TTL (seconds) - optional'
+        constraintText='Leave empty for no expiry.'
         placeholder='3600'
       />
     </FormModal>

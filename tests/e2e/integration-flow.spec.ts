@@ -205,6 +205,7 @@ test("Lambda async On success sends the result to an SNS topic, then the queue",
   page,
 }) => {
   await page.goto(`/lambda/functions/${fn}?tab=configuration`);
+  await expect(page.getByRole("heading", { name: "Asynchronous invocation" })).toBeVisible();
   await page.getByRole("button", { name: "Edit" }).last().click();
   const dialog = page.getByRole("dialog", { name: /asynchronous invocation/i });
   await dialog.getByLabel("Retry attempts").fill("0");
@@ -327,6 +328,7 @@ test("Lambda async and SES send events to the default bus; the bus page lists bo
   );
 
   await page.goto(`/lambda/functions/${fn}?tab=configuration`);
+  await expect(page.getByRole("heading", { name: "Asynchronous invocation" })).toBeVisible();
   await page.getByRole("button", { name: "Edit" }).last().click();
   const dialog = page.getByRole("dialog", { name: /asynchronous invocation/i });
   await dialog.getByLabel("Retry attempts").fill("0");

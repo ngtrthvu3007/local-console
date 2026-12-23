@@ -1,10 +1,8 @@
-import { RegionName } from "@shared/components/RegionName.tsx";
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ListFilter } from "@shared/components/ListFilter.tsx";
@@ -17,7 +15,6 @@ import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/
 import { formatBytes, formatDate } from "@localconsole/core/shared";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteFunctionsModal } from "../components/FunctionModals.tsx";
@@ -41,7 +38,6 @@ export function FunctionList() {
   useHelpPanel(LambdaHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const functions = useFunctions();
   const [deleting, setDeleting] = useState(false);
 
@@ -53,12 +49,7 @@ export function FunctionList() {
 
   const emptyState = emptyOrError(
     functions,
-    <EmptyState
-      title='No functions'
-      otherRegions={functionsElsewhere}
-      description={<>You don't have any functions in <RegionName region={region} />.</>}
-      action={createButton}
-    />,
+    <EmptyState title='No functions' otherRegions={functionsElsewhere} action={createButton} />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
@@ -124,15 +115,13 @@ export function FunctionList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={functions.data ? `(${functions.data.length})` : undefined}
-      description={<>Functions run your code when they are invoked or triggered.<br />Region: <RegionName region={region} />.</>}
+    <ListHeader
+      title='Functions'
+      count={functions.data?.length}
+      description='Functions run your code when they are invoked or triggered.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Functions
-    </Header>
+    />
   );
 
   const filter = (

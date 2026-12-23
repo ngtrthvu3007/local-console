@@ -54,7 +54,9 @@ function StatusCell({ subscription }: { subscription: Subscription }) {
 
   return (
     <Popover content={PENDING_HELP} triggerType='custom' dismissButton={false}>
-      <StatusIndicator type='pending'>Pending confirmation</StatusIndicator>
+      <StatusIndicator type='pending' wrapText={false}>
+        Pending confirmation
+      </StatusIndicator>
     </Popover>
   );
 }
@@ -93,7 +95,25 @@ const filterColumn: TableProps.ColumnDefinition<Subscription> = {
   cell: (subscription) => summarizeFilterPolicy(subscription.filterPolicy),
 };
 
-const WIDE_COLUMNS = [protocolColumn, endpointColumn, statusColumn, rawColumn, filterColumn];
+const deadLetterColumn: TableProps.ColumnDefinition<Subscription> = {
+  id: "deadLetter",
+  header: "Dead-letter queue",
+  cell: (subscription) =>
+    subscription.deadLetterArn ? (
+      <QueueLink name={lastArnPart(subscription.deadLetterArn)} />
+    ) : (
+      NOT_AVAILABLE
+    ),
+};
+
+const WIDE_COLUMNS = [
+  protocolColumn,
+  endpointColumn,
+  statusColumn,
+  rawColumn,
+  filterColumn,
+  deadLetterColumn,
+];
 // Narrow layout still needs Protocol: a queue and a function can share a name
 const COMPACT_COLUMNS = [endpointColumn, protocolColumn, statusColumn];
 

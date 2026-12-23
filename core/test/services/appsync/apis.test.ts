@@ -26,6 +26,7 @@ import {
   functionInput,
   isValidKey,
   localEndpoint,
+  lambdaAuthorizerOf,
   managedPoolOf,
   operationsOf,
   parseVariables,
@@ -46,6 +47,7 @@ import {
   API_KEY_DAYS,
   AUTH_LABELS,
   AUTH_TYPES,
+  LAMBDA_AUTH_TYPE,
   AUTHORIZATION_LOCKED,
   COGNITO_DEFAULT_ACTION,
   DATA_SOURCE_LOCKED,
@@ -481,6 +483,29 @@ describe("managedPoolOf", () => {
       managedPoolOf({
         additionalAuthenticationProviders: [{ authenticationType: AUTH_TYPES.cognito }],
       }),
+    ).toBeUndefined();
+  });
+});
+
+describe("lambdaAuthorizerOf", () => {
+  const lambda = (authorizerUri: string) => ({
+    authenticationType: LAMBDA_AUTH_TYPE,
+    lambdaAuthorizerConfig: { authorizerUri },
+  });
+
+  it("reads the default or the first extra Lambda provider", () => {
+    expect(lambdaAuthorizerOf(lambda("fn-1"))).toBe("fn-1");
+    expect(
+      lambdaAuthorizerOf({
+        authenticationType: AUTH_TYPES.apiKey,
+        additionalAuthenticationProviders: [cognito("p1"), lambda("fn-2")],
+      }),
+    ).toBe("fn-2");
+  });
+
+  it("ignores a config left behind by a default that is no longer Lambda", () => {
+    expect(
+      lambdaAuthorizerOf({ ...lambda("old"), authenticationType: AUTH_TYPES.apiKey }),
     ).toBeUndefined();
   });
 });

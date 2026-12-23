@@ -1,9 +1,9 @@
 import type { Shard, StreamDescriptionSummary } from "@aws-sdk/client-kinesis";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { ConnectCard } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
@@ -58,10 +58,10 @@ export function ConfigurationTab({ stream }: { stream: StreamDescriptionSummary 
   return (
     <SpaceBetween size='l'>
       <Container header={<Header variant='h2'>Data stream configuration</Header>}>
-        <KeyValuePairs
+        <DetailPairs
           columns={DETAILS_COLUMNS}
+          wideItems={[{ label: "ARN", value: copyable(stream.StreamARN) }]}
           items={[
-            { label: "ARN", value: copyable(stream.StreamARN) },
             {
               label: "Status",
               value: <StatusBadge status={stream.StreamStatus} styles={STREAM_STATUS_STYLES} />,

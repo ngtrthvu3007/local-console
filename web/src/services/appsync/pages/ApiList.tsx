@@ -1,8 +1,7 @@
-import { PinServiceButton } from "@shared/components/PinServiceButton.tsx";
+import { ListHeader } from "@shared/components/ListHeader.tsx";
 import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
@@ -125,10 +124,9 @@ export function ApiList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      info={<PinServiceButton />}
-      counter={apis.data ? `(${apis.data.length})` : undefined}
+    <ListHeader
+      title='APIs'
+      count={apis.data?.length}
       description='GraphQL APIs in Floci. Run queries against them on the API page.'
       actions={
         <ActionBar
@@ -138,9 +136,7 @@ export function ApiList() {
           onMenuItemClick={apiActions.onMenuItemClick}
         />
       }
-    >
-      APIs
-    </Header>
+    />
   );
 
   return (

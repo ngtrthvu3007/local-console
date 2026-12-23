@@ -7,6 +7,7 @@ import KeyValuePairs, {
   type KeyValuePairsProps,
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { pageState } from "@shared/components/PageState.tsx";
 import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
@@ -19,6 +20,7 @@ import {
   NOT_AVAILABLE,
   reformatJson,
   isNotFoundError,
+  lastArnPart,
 } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
@@ -31,6 +33,7 @@ import { scheduleSample } from "../codeSamples.ts";
 import { EventBridgeHelp } from "../help.tsx";
 import { DeleteSchedulesModal } from "../components/DeleteSchedulesModal.tsx";
 import { TargetResource } from "../components/TargetResource.tsx";
+import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import {
   AFTER_COMPLETION,
   FLEXIBLE_MODES,
@@ -46,6 +49,7 @@ import { useSchedule, useSetSchedulesEnabled } from "../hooks/useSchedules.ts";
 import { scheduleCrumbs } from "../routes.ts";
 
 const DETAILS_COLUMNS = 3;
+const TARGET_COLUMNS = 2;
 
 function flexibleWindow(schedule: Schedule): string {
   const window = schedule.FlexibleTimeWindow;
@@ -136,10 +140,6 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
         ]
       : []),
     { label: "Description", value: schedule.Description ?? NOT_AVAILABLE },
-    {
-      label: "ARN",
-      value: copyable(schedule.Arn),
-    },
   ];
   const targetItems: KeyValuePairsProps.Item[] = [
     { label: "Type", value: TARGET_KINDS[targetKindOfArn(target?.Arn ?? "")] },
@@ -152,6 +152,14 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
         />
       ),
     },
+    ...(target?.DeadLetterConfig?.Arn
+      ? [
+          {
+            label: "Dead-letter queue",
+            value: <QueueLink name={lastArnPart(target.DeadLetterConfig.Arn)} />,
+          },
+        ]
+      : []),
     ...(target?.Input
       ? [
           {
@@ -168,10 +176,14 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
         <div ref={detailsRef}>
           <SpaceBetween size='l'>
             <Container header={<Header variant='h2'>Schedule</Header>}>
-              <KeyValuePairs columns={phone ? 1 : DETAILS_COLUMNS} items={scheduleItems} />
+              <DetailPairs
+                columns={phone ? 1 : DETAILS_COLUMNS}
+                wideItems={[{ label: "ARN", value: copyable(schedule.Arn) }]}
+                items={scheduleItems}
+              />
             </Container>
             <Container header={<Header variant='h2'>Target</Header>}>
-              <KeyValuePairs columns={phone ? 1 : DETAILS_COLUMNS} items={targetItems} />
+              <KeyValuePairs columns={phone ? 1 : TARGET_COLUMNS} items={targetItems} />
             </Container>
             <ConnectCard sample={scheduleSample(schedule)} />
           </SpaceBetween>

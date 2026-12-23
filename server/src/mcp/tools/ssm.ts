@@ -77,6 +77,11 @@ const parameterRow = (parameter: Parameter & Pick<ParameterHistory, "Description
   description: parameter.Description,
 });
 
+const parameterValueRow = (parameter: Parameter) => ({
+  ...parameterRow(parameter),
+  ...valueFields(parameter),
+});
+
 /** Floci finds a parameter by ARN, but not its key or history. */
 const nameOfParameter = async ({ services }: ToolContext, ref: string) =>
   isArn(ref) ? ((await services.ssm.getParameter(ref)).parameter.Name ?? ref) : ref;
@@ -153,10 +158,7 @@ const readParameter = defineTool({
       return ok(
         {
           ...rest,
-          items: items.map((parameter) => ({
-            ...parameterRow(parameter),
-            ...valueFields(parameter),
-          })),
+          items: items.map(parameterValueRow),
         },
         url,
       );
@@ -192,10 +194,7 @@ const readParameter = defineTool({
     return ok(
       {
         ...rest,
-        items: items.map((parameter) => ({
-          ...parameterRow(parameter),
-          ...valueFields(parameter),
-        })),
+        items: items.map(parameterValueRow),
       },
       url,
     );

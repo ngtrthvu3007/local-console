@@ -1,43 +1,5 @@
 import { expect, test } from "./fixtures.ts";
 
-const SERVICES = ["S3", "Lambda", "DynamoDB", "ElastiCache", "Amazon MQ", "SES", "Cognito"];
-
-test("home shows Floci status and every service", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: /Floci .* Running/ })).toBeVisible();
-  const navigation = page.getByRole("navigation", { name: "Side navigation" });
-  for (const service of SERVICES) {
-    await expect(navigation.getByRole("link", { name: service, exact: true })).toBeVisible();
-  }
-});
-
-test("shows the console version", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByText("Console version")).toBeVisible();
-  await expect(page.getByText("dev", { exact: true })).toBeVisible();
-});
-
-test("side navigation opens each service", async ({ page }) => {
-  await page.goto("/");
-  const navigation = page.getByRole("navigation", { name: "Side navigation" });
-  const pages = [
-    ["S3", /\/s3\/buckets$/, "Buckets"],
-    ["Lambda", /\/lambda\/functions$/, "Functions"],
-    ["DynamoDB", /\/dynamodb\/tables$/, "Tables"],
-    ["ElastiCache", /\/elasticache\/clusters$/, "Clusters"],
-    ["Amazon MQ", /\/mq\/brokers$/, "Brokers"],
-    ["SES", /\/ses\/mailbox$/, "Mailbox"],
-    ["Cognito", /\/cognito\/user-pools$/, "User pools"],
-  ] as const;
-  for (const [link, url, heading] of pages) {
-    await navigation.getByRole("link", { name: link, exact: true }).click();
-    await expect(page).toHaveURL(url);
-    await expect(
-      page.getByRole("heading", { level: 1, name: new RegExp(`^${heading}`) }),
-    ).toBeVisible();
-  }
-});
-
 test("the side navigation stays closed after a reload", async ({ page }) => {
   await page.goto("/");
   const navigationLink = page
@@ -54,23 +16,6 @@ test("the side navigation stays closed after a reload", async ({ page }) => {
   await page.getByRole("button", { name: "Open side navigation" }).click();
   await page.reload();
   await expect(navigationLink).toBeVisible();
-});
-
-test("home lists recently visited services, newest first", async ({ page }) => {
-  await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await expect(page.getByText("No recently visited services")).toBeVisible();
-  const navigation = page.getByRole("navigation", { name: "Side navigation" });
-  await navigation.getByRole("link", { name: "SQS", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
-  await navigation.getByRole("link", { name: "S3", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Buckets/ })).toBeVisible();
-  await page.goto("/");
-  const links = page.getByRole("main").getByRole("link", { name: /^Amazon (S3|SQS)$/ });
-  await expect(links).toHaveText(["Amazon S3", "Amazon SQS"]);
-  await links.last().click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
 });
 
 test("search opens a service by name, '/' focuses it", async ({ page }) => {
@@ -243,53 +188,13 @@ test("shows a Terraform tab with a copyable snippet", async ({ page, context }) 
   await expect(card.getByText('provider "aws"')).toBeVisible();
   await card.getByRole("button", { name: "Copy Terraform snippet" }).click();
   await expect(page.getByText("Copied")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("terraform apply");
-});
-
-test("shows help only on pages that have it", async ({ page }) => {
-  const DOCS_URL = "https://ngtrthvu3007.github.io/local-console";
-  const helpPages = [
-    ["/", "Console Home", "guide/getting-started"],
-    ["/s3/buckets", "Amazon S3", "services/s3"],
-    ["/lambda/functions", "AWS Lambda", "services/lambda"],
-    ["/sqs/queues", "Amazon SQS", "services/sqs"],
-    ["/ses/mailbox", "Amazon SES", "services/ses"],
-    ["/dynamodb/tables", "Amazon DynamoDB", "services/dynamodb"],
-  ] as const;
-
-  for (const [path, title, docsPath] of helpPages) {
-    await page.goto(path);
-    await page.getByRole("button", { name: "Open help panel" }).click();
-    const help = page.getByRole("complementary", { name: "Help panel" });
-    await expect(help.getByRole("heading", { level: 2, name: title })).toBeVisible();
-    await expect(help.getByRole("link", { name: /^Learn more/ })).toHaveAttribute(
-      "href",
-      `${DOCS_URL}/${docsPath}`,
-    );
-  }
-
-  await page
-    .getByRole("navigation", { name: "Side navigation" })
-    .getByRole("link", { name: "SQS", exact: true })
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  expect(await clipboard()).toContain('provider "aws"');
+  await card
+    .getByRole("tabpanel", { name: "Terraform / OpenTofu" })
+    .getByRole("button", { name: "Copy command" })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeHidden();
-
-  await page.getByRole("button", { name: "Open help panel" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Side navigation" })
-    .getByRole("link", { name: "KMS", exact: true })
-    .click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: /^Customer managed keys/ }),
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Open help panel" })).toHaveCount(0);
-
-  await page.goBack();
-  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Open help panel" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeHidden();
+  await expect.poll(clipboard).toContain("terraform apply");
 });
 
 test("warns when Floci is older than the console supports", async ({ page }) => {

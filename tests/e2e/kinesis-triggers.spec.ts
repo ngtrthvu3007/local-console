@@ -89,7 +89,7 @@ test("edits the batch size of the Kinesis trigger", async ({ page }) => {
     .getByRole("row", { name: new RegExp(fromLambda) })
     .getByRole("radio")
     .click();
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Batch size" }).fill(String(EDITED_BATCH_SIZE));
   await dialog.getByRole("button", { name: "Save" }).click();

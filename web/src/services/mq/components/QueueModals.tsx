@@ -5,7 +5,7 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import {
   DEFAULT_EXCHANGE,
   DEFAULT_EXCHANGE_NOTE,
@@ -16,10 +16,12 @@ import {
   exchangeValue,
   type PeekedMessage,
 } from "@server/routes/rabbitmq/contract.ts";
+import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
 import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
 import { FormModal } from "@shared/components/form/FormModal.tsx";
 import { ErrorState } from "@shared/components/TableStates.tsx";
 import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
+import { jsonHighlightIfValid } from "@shared/codeHighlight.ts";
 import { pluralize, reformatJson, wholeNumberIn } from "@localconsole/core/shared";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useRunOnMount } from "@shared/hooks/useRunOnMount.ts";
@@ -135,8 +137,6 @@ export function PublishModal({
   );
 }
 
-const preStyle = { whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 } as const;
-
 function MessageCard({ message, position }: { message: PeekedMessage; position: number }) {
   return (
     <Container
@@ -157,9 +157,11 @@ function MessageCard({ message, position }: { message: PeekedMessage; position: 
       }
     >
       <ColumnLayout columns={1}>
-        <Box variant='code'>
-          <pre style={preStyle}>{reformatJson(message.payload)}</pre>
-        </Box>
+        <CodeSnippet
+          code={reformatJson(message.payload)}
+          highlight={jsonHighlightIfValid(message.payload)}
+          wrap
+        />
         {Object.keys(message.properties).length > 0 && (
           <KeyValuePairs
             items={Object.entries(message.properties).map(([label, value]) => ({
@@ -202,7 +204,7 @@ export function PeekModal({
         label='Number of messages'
         constraintText={`${PEEK_COUNT.min}–${PEEK_COUNT.max}. ${PEEK_NOTE}`}
       />
-      {peek.isPending && <Spinner />}
+      {peek.isPending && <StatusIndicator type='loading'>Loading messages</StatusIndicator>}
       {peek.isError && <ErrorState error={peek.error} onRetry={() => run()} />}
       {peek.isSuccess && messages.length === 0 && <Alert type='info'>The queue is empty.</Alert>}
       {messages.length > 0 && (

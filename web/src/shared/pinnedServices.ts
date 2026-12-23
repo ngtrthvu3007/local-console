@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { services } from "../registry.ts";
+import { SERVICE_IDS, services } from "../registry.ts";
 import { createStoredStore, parseStoredList } from "./storage.ts";
 
 export const DEFAULT_PINNED = ["s3", "lambda", "sqs", "dynamodb", "ses"];
@@ -21,8 +21,6 @@ export const keepPinOrder = (pinned: readonly string[], selected: readonly strin
   ...pinned.filter((id) => selected.includes(id)),
   ...selected.filter((id) => !pinned.includes(id)),
 ];
-
-const SERVICE_IDS = services.map((service) => service.id);
 
 const pinnedStore = createStoredStore(
   STORAGE_KEY,

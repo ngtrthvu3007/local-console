@@ -16,6 +16,7 @@ Run the state machines you deployed to Floci with CDK or the AWS CLI. Follow eac
 - List state machines with type (Standard or Express) and creation date; find by name.
 - Read-only **Definition** tab with the workflow JSON.
 - **Connect** card with Node.js and Python code that starts an execution and reads its status.
+- Link to the log group set in the logging configuration.
 - Copy the ARN; **Stack: X** link when CloudFormation created the state machine.
 
 ### Executions

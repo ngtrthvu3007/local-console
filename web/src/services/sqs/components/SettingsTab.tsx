@@ -7,6 +7,7 @@ import KeyValuePairs, {
   type KeyValuePairsProps,
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { DetailPairs } from "@shared/components/DetailPairs.tsx";
 import { CodeSamples } from "@shared/components/CodeSamples.tsx";
 import { copyable } from "@shared/components/CopyButton.tsx";
 import {
@@ -49,8 +50,6 @@ export function SettingsTab({ queue }: { queue: Queue }) {
     { label: "Type", value: queueTypeLabel(queue) },
     { label: "Created", value: formatDate(queue.created) },
     { label: "Last modified", value: formatDate(queue.modified) },
-    { label: "URL", value: copyable(queue.url) },
-    { label: "ARN", value: copyable(queue.arn) },
     {
       label: "Encryption",
       value: queue.encryption.kmsKeyId ? (
@@ -110,7 +109,14 @@ export function SettingsTab({ queue }: { queue: Queue }) {
     <div ref={ref}>
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>Details</Header>}>
-          <KeyValuePairs columns={compact ? 1 : DETAILS_COLUMNS} items={detailItems} />
+          <DetailPairs
+            columns={compact ? 1 : DETAILS_COLUMNS}
+            wideItems={[
+              { label: "URL", value: copyable(queue.url) },
+              { label: "ARN", value: copyable(queue.arn) },
+            ]}
+            items={detailItems}
+          />
         </Container>
         <Container
           header={

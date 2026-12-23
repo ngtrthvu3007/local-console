@@ -3,7 +3,7 @@ import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { UserPoolType, UserType } from "@aws-sdk/client-cognito-identity-provider";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
-import Grid, { type GridProps } from "@cloudscape-design/components/grid";
+import Grid from "@cloudscape-design/components/grid";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
@@ -15,7 +15,7 @@ import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { FILTER_GRID, TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { selectionLabels } from "@shared/tableAriaLabels.ts";
@@ -36,10 +36,6 @@ import { CreateUserModal } from "./CreateUserModal.tsx";
 import { UserActionModal } from "./UserActionModal.tsx";
 
 const USERNAME_FIELD = "Username";
-const FILTER_GRID: GridProps.ElementDefinition[] = [
-  { colspan: { default: 12, xs: 8 } },
-  { colspan: { default: 12, xs: 4 } },
-];
 
 const STATUS_OPTIONS = [
   { value: ANY_STATUS, label: "Any status" },

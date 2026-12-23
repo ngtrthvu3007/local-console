@@ -22,6 +22,10 @@ export const MEBIBYTE = 1024 * KIBIBYTE;
 
 export const FIFO_SUFFIX = ".fifo";
 
+export const E164_PATTERN = /^\+[1-9]\d{1,14}$/;
+export const SCHEDULE_EXPRESSION_PATTERN = /^(rate|cron)\(.+\)$/;
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"] as const;
 
 export const NOT_AVAILABLE = "—";

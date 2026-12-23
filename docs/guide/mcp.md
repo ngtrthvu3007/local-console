@@ -151,7 +151,7 @@ Watch out for secrets: your assistant sees whatever a tool returns, and whatever
 | `lambda_invoke_function` |           | Invoke with a JSON event or a sample event, sync or async.                                                               |
 | `lambda_add_trigger`     |           | Run the function on S3 events, an SQS queue, a DynamoDB stream or a Kinesis stream.                                      |
 | `lambda_update_trigger`  |           | Change a queue or stream trigger, or turn it on or off. Take its `id` from `lambda_read_function`.                       |
-| `lambda_delete_trigger`  |           | Delete a trigger: queue or stream, S3 notification or SNS subscription.                                                  |
+| `lambda_delete_trigger`  |           | Delete a trigger: queue or stream, S3 notification, SNS subscription or an API Gateway permission whose route is gone.   |
 | `lambda_delete_function` |           | Delete functions with their log groups and queue / stream triggers.                                                      |
 
 <!-- #endregion lambda -->
