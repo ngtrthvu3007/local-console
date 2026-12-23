@@ -495,8 +495,8 @@ const addTarget = defineTool({
       taskRevision: numericText()
         .optional()
         .describe("ECS task definition revision, for example 3."),
-      subnets: z.array(z.string()).default([]),
-      securityGroups: z.array(z.string()).default([]),
+      subnets: z.array(z.string()).optional(),
+      securityGroups: z.array(z.string()).optional(),
       inputPathsMap: z
         .record(z.string(), z.string())
         .optional()
@@ -540,33 +540,33 @@ const addTarget = defineTool({
       targets,
     );
     const current = targets.find((existing) => existing.Id === id);
+    const merged = {
+      ...ADD_TARGET_DEFAULTS,
+      ...(current && targetFormOf(current, kind)),
+      ...sentFields({
+        inputMode:
+          inputTemplate === undefined ? undefined : inputTemplate ? "transformer" : "matched",
+        inputTemplate,
+        inputPaths: inputPathsMap && JSON.stringify(inputPathsMap),
+        deadLetterArn:
+          deadLetterQueue === undefined
+            ? undefined
+            : deadLetterQueue && (await toArn(services, "sqs", deadLetterQueue)),
+        retryAttempts,
+        groupId: messageGroupId,
+        ...rest,
+      }),
+      kind,
+      arn,
+    };
     const values = parseForm(
       addTargetSchema(fifoArns),
-      {
-        ...ADD_TARGET_DEFAULTS,
-        ...(current && targetFormOf(current, kind)),
-        ...sentFields({
-          inputMode:
-            inputTemplate === undefined ? undefined : inputTemplate ? "transformer" : "matched",
-          inputTemplate,
-          inputPaths: inputPathsMap && JSON.stringify(inputPathsMap),
-          deadLetterArn:
-            deadLetterQueue === undefined
-              ? undefined
-              : deadLetterQueue && (await toArn(services, "sqs", deadLetterQueue)),
-          retryAttempts,
-        }),
-        ...sentFields({ taskFamily: rest.taskFamily, taskRevision: rest.taskRevision }),
-        ...(kind === "ecs"
-          ? withDefaultNetwork(
-              { subnets: rest.subnets, securityGroups: rest.securityGroups },
-              (await ec2.listNetworkOptions()).defaults,
-            )
-          : {}),
-        kind,
-        arn,
-        groupId: messageGroupId ?? "",
-      },
+      kind === "ecs"
+        ? withDefaultNetwork(
+            { subnets: [], securityGroups: [], ...merged },
+            (await ec2.listNetworkOptions()).defaults,
+          )
+        : merged,
       TARGET_INPUT,
     );
     if (inputPathsMap && values.inputMode !== "transformer") throw new Error(PATHS_NEED_TEMPLATE);

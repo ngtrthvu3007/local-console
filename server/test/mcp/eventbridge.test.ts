@@ -829,6 +829,52 @@ describe("EventBridge write tools", () => {
       ]);
     });
 
+    describe("added again", () => {
+      const ECS = {
+        rule: "a",
+        kind: "ecs",
+        target: "arn:aws:ecs:us-east-1:000000000000:cluster/dev",
+        taskFamily: "worker",
+        taskRevision: "3",
+      };
+      const existing = (name: string) => add(name, { listTargets: fakeEventBridge().listTargets });
+
+      it("keeps the ECS network when it isn't sent", async () => {
+        reset("network");
+        await run("eventbridge_add_target", { ...ECS, retryAttempts: 1 }, existing("network"));
+
+        expect(addedArgs("network")[0][2]).toMatchObject({
+          ecs: { subnets: ["subnet-1"], securityGroups: ["sg-1"] },
+          retryAttempts: 1,
+        });
+      });
+
+      it("keeps the security groups when only subnets are sent", async () => {
+        reset("subnets");
+        await run("eventbridge_add_target", { ...ECS, subnets: ["subnet-2"] }, existing("subnets"));
+
+        expect(addedArgs("subnets")[0][2]).toMatchObject({
+          ecs: { subnets: ["subnet-2"], securityGroups: ["sg-1"] },
+        });
+      });
+
+      it("keeps the message group ID of a FIFO queue", async () => {
+        const current = {
+          Id: "sqs-audit.fifo",
+          Arn: QUEUE_ARN,
+          SqsParameters: { MessageGroupId: "g" },
+        };
+        reset("group");
+        await run(
+          "eventbridge_add_target",
+          { rule: "a", kind: "sqs", target: QUEUE_ARN, retryAttempts: 1 },
+          add("group", { listTargets: async () => [current] }),
+        );
+
+        expect(addedArgs("group")[0][2]).toMatchObject({ id: current.Id, messageGroupId: "g" });
+      });
+    });
+
     const LAMBDA = { rule: "a", kind: "lambda", target: "fn" };
 
     it("sends a transformer, a dead-letter queue by name and retry attempts", async () => {
