@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useWatch } from "react-hook-form";
+import { useWatch, type Control, type FieldValues, type Path } from "react-hook-form";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Checkbox from "@cloudscape-design/components/checkbox";
@@ -53,6 +53,32 @@ const PROTOCOL_OPTIONS = Object.entries(PROTOCOLS).map(([value, label]) => ({
 const SCOPE_OPTIONS = Object.entries(FILTER_SCOPES).map(([id, text]) => ({ id, text }));
 
 const FILTER_POLICY_LABEL = 'Filter policy, e.g. {"type": ["order"]}';
+
+const filterField = <TValues extends FieldValues>(name: "filterScope" | "filterPolicy") =>
+  name as Path<TValues>;
+
+function FilterFields<TValues extends FieldValues>({
+  control,
+}: {
+  control: Control<TValues, unknown, FieldValues>;
+}) {
+  return (
+    <SpaceBetween size='m'>
+      <FormSegmentedControl
+        control={control}
+        name={filterField<TValues>("filterScope")}
+        label='Filter scope'
+        options={SCOPE_OPTIONS}
+      />
+      <FormValueEditor
+        control={control}
+        name={filterField<TValues>("filterPolicy")}
+        label={FILTER_POLICY_LABEL}
+        height={SHORT_EDITOR_HEIGHT_PX}
+      />
+    </SpaceBetween>
+  );
+}
 
 export function CreateSubscriptionModal({
   topic,
@@ -158,21 +184,8 @@ export function CreateSubscriptionModal({
           description='Send the body as is, without the SNS JSON envelope.'
         />
       )}
-      <ExpandableSection headerText='Filter policy (optional)'>
-        <SpaceBetween size='m'>
-          <FormSegmentedControl
-            control={form.control}
-            name='filterScope'
-            label='Filter scope'
-            options={SCOPE_OPTIONS}
-          />
-          <FormValueEditor
-            control={form.control}
-            name='filterPolicy'
-            label={FILTER_POLICY_LABEL}
-            height={SHORT_EDITOR_HEIGHT_PX}
-          />
-        </SpaceBetween>
+      <ExpandableSection headerText='Filter policy - optional'>
+        <FilterFields control={form.control} />
       </ExpandableSection>
     </FormModal>
   );
@@ -217,18 +230,7 @@ export function EditFilterModal({
       onDismiss={onDismiss}
     >
       <Box color='text-body-secondary'>Leave the policy empty to deliver every message.</Box>
-      <FormSegmentedControl
-        control={form.control}
-        name='filterScope'
-        label='Filter scope'
-        options={SCOPE_OPTIONS}
-      />
-      <FormValueEditor
-        control={form.control}
-        name='filterPolicy'
-        label={FILTER_POLICY_LABEL}
-        height={SHORT_EDITOR_HEIGHT_PX}
-      />
+      <FilterFields control={form.control} />
     </FormModal>
   );
 }

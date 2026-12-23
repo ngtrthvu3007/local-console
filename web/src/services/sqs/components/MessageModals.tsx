@@ -64,9 +64,10 @@ export function SendMessageModal({ queue, onDismiss }: QueueProps) {
   );
 
   // SQS silently drops duplicate FIFO messages within 5 minutes
-  const dedupDescription = queue.settings.contentBasedDedup
-    ? "Optional. Leave empty to use a hash of the body. Duplicates within 5 minutes are dropped silently."
-    : "Required. Messages with the same ID within 5 minutes are dropped silently.";
+  const optionalDedup = queue.settings.contentBasedDedup;
+  const dedupDescription = optionalDedup
+    ? "Leave empty to use a hash of the body. Duplicates within 5 minutes are dropped silently."
+    : "Messages with the same ID within 5 minutes are dropped silently.";
 
   return (
     <FormModal
@@ -97,7 +98,7 @@ export function SendMessageModal({ queue, onDismiss }: QueueProps) {
           <FormInput
             control={form.control}
             name='dedupId'
-            label='Deduplication ID'
+            label={optionalDedup ? "Deduplication ID - optional" : "Deduplication ID"}
             description={dedupDescription}
           />
         </SpaceBetween>

@@ -50,8 +50,8 @@ export function StartExecutionModal({
       <FormInput
         control={form.control}
         name='name'
-        label='Name'
-        description={`Optional, up to ${EXECUTION_NAME_MAX_LENGTH} characters. Leave empty for a generated ID.`}
+        label='Name - optional'
+        description={`Up to ${EXECUTION_NAME_MAX_LENGTH} characters. Leave empty for a generated ID.`}
       />
       <FormValueEditor
         control={form.control}

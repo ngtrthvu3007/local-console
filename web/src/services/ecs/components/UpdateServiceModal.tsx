@@ -11,6 +11,7 @@ import {
   toServiceUpdate,
   updateServiceSchema,
 } from "@localconsole/core/ecs";
+import { DEFINITION_NAMES } from "../constants.ts";
 import { useUpdateService } from "../hooks/useServices.ts";
 import { TaskDefinitionFields } from "./TaskDefinitionFields.tsx";
 
@@ -19,8 +20,6 @@ interface Props {
   service: Service;
   onDismiss: () => void;
 }
-
-const DEFINITION_NAMES = { family: "family", revision: "revision" } as const;
 
 export function UpdateServiceModal({ cluster, service, onDismiss }: Props) {
   const name = service.serviceName ?? "";
@@ -46,7 +45,7 @@ export function UpdateServiceModal({ cluster, service, onDismiss }: Props) {
   return (
     <FormModal
       header={`Update ${name}`}
-      actionText='Update'
+      actionText='Save'
       loading={update.isPending}
       onSubmit={submit}
       onDismiss={onDismiss}

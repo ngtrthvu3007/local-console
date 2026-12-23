@@ -1,6 +1,6 @@
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
-import Spinner from "@cloudscape-design/components/spinner";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
 import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useBucketHasObjects, useDeleteBucket, useEmptyBucket } from "../hooks/useBuckets.ts";
@@ -37,7 +37,13 @@ export function DeleteBucketModal({
     </Alert>
   );
   const emptyNotice = <Box>The bucket is empty. Deleting it can't be undone.</Box>;
-  const body = hasObjects.isLoading ? <Spinner /> : emptyFirst ? notEmptyWarning : emptyNotice;
+  const body = hasObjects.isLoading ? (
+    <StatusIndicator type='loading'>Checking for objects</StatusIndicator>
+  ) : emptyFirst ? (
+    notEmptyWarning
+  ) : (
+    emptyNotice
+  );
 
   return (
     <ConfirmModal

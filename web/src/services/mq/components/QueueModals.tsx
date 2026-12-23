@@ -5,7 +5,7 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import {
   DEFAULT_EXCHANGE,
   DEFAULT_EXCHANGE_NOTE,
@@ -204,7 +204,7 @@ export function PeekModal({
         label='Number of messages'
         constraintText={`${PEEK_COUNT.min}–${PEEK_COUNT.max}. ${PEEK_NOTE}`}
       />
-      {peek.isPending && <Spinner />}
+      {peek.isPending && <StatusIndicator type='loading'>Loading messages</StatusIndicator>}
       {peek.isError && <ErrorState error={peek.error} onRetry={() => run()} />}
       {peek.isSuccess && messages.length === 0 && <Alert type='info'>The queue is empty.</Alert>}
       {messages.length > 0 && (

@@ -111,7 +111,7 @@ test("edits a parameter; the name is locked", async ({ page }) => {
   await expect(page.getByRole("textbox", { name: "Name" })).toHaveCount(0);
   await expect(page.getByText(host).first()).toBeVisible();
   await page.getByRole("textbox", { name: "Value", exact: true }).fill("db.local");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(page.getByText("db.local", { exact: true })).toBeVisible();
   await expect(page.getByText(/^2 · /)).toBeVisible();

@@ -265,7 +265,7 @@ function MetadataForm({
     <FormModal
       size='large'
       header='Edit metadata'
-      actionText='Save changes'
+      actionText='Save'
       loading={editMetadata.isPending}
       onSubmit={submit}
       onDismiss={onDismiss}

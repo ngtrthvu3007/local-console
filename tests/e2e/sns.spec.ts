@@ -89,7 +89,7 @@ test("subscribe a queue with a filter policy", async ({ page }) => {
   await page.getByRole("option", { name: new RegExp(queue) }).click();
   // Raw: the queued body is the message itself; SNS's JSON envelope is longer than the peek table shows
   await dialog.getByRole("checkbox", { name: "Raw message delivery" }).check();
-  await dialog.getByRole("button", { name: "Filter policy (optional)" }).click();
+  await dialog.getByRole("button", { name: "Filter policy - optional" }).click();
   await typeInEditor(page, 0, '{"type": ["order"]}');
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(flash(page).getByText("Subscribed Amazon SQS")).toBeVisible();

@@ -99,7 +99,8 @@ export function CreateTable() {
           control={form.control}
           path='sortKey'
           label='Sort key'
-          description='Optional. Leave the name empty for a table with a partition key only.'
+          optional
+          description='Leave the name empty for a table with a partition key only.'
           placeholder='sk'
         />
       </SpaceBetween>
@@ -128,7 +129,7 @@ export function CreateTable() {
       ),
     },
     {
-      label: "Sort key (optional)",
+      label: "Sort key - optional",
       control: (_index: unknown, position: number) => (
         <KeyFields control={form.control} path={`indexes.${position}.sortKey`} />
       ),
@@ -157,9 +158,9 @@ export function CreateTable() {
         <Header
           variant='h2'
           counter={`(${indexes.fields.length})`}
-          description='Optional. Query items by other attributes. Every attribute is copied to the index.'
+          description='Query items by other attributes. Every attribute is copied to the index.'
         >
-          Global secondary indexes
+          Global secondary indexes - optional
         </Header>
       }
     >

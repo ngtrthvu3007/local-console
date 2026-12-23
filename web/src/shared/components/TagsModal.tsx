@@ -37,7 +37,7 @@ export function TagsModal({ header, tags, saving, tagLimit, onSave, onDismiss }:
       header={header}
       footer={
         <ModalFooter
-          actionText='Save changes'
+          actionText='Save'
           disabled={!valid}
           loading={saving}
           onAction={() => onSave(activeTags(draft))}

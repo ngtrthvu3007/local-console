@@ -1,55 +1,22 @@
-import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { useFunctionOptions } from "../../lambda/hooks/useTriggers.ts";
-import { SQS_BATCH_SIZE } from "@localconsole/core/lambda";
-import { MappingOptionsFields } from "../../lambda/components/MappingOptionsFields.tsx";
-import { ViewFunctionButton } from "../../lambda/components/StreamTriggers.tsx";
+import { QueueOptionFields } from "../../lambda/components/MappingOptionsFields.tsx";
+import { SourceTriggerModal } from "../../lambda/components/SourceTriggerModal.tsx";
 import { useAddQueueTrigger, useQueueTriggers } from "../hooks/useQueueTriggers.ts";
 import { type Queue, QUEUE_TRIGGER_DEFAULTS, queueTriggerSchema } from "@localconsole/core/sqs";
 
 export function AddTriggerModal({ queue, onDismiss }: { queue: Queue; onDismiss: () => void }) {
-  const addTrigger = useAddQueueTrigger(queue);
   const form = useZodForm(queueTriggerSchema, { ...QUEUE_TRIGGER_DEFAULTS, functionName: "" });
-  const functionOptions = useFunctionOptions(useQueueTriggers(queue).data);
-
-  const submit = form.handleSubmit((values) =>
-    addTrigger.mutate(
-      values,
-      notifyOutcome({
-        success: `${values.functionName} now runs when messages arrive in ${queue.name}`,
-        successAction: <ViewFunctionButton functionName={values.functionName} />,
-        errorHeader: "Couldn't add the trigger",
-        then: onDismiss,
-      }),
-    ),
-  );
 
   return (
-    <FormModal
-      header={`Add Lambda trigger to ${queue.name}`}
-      actionText='Add'
-      loading={addTrigger.isPending}
-      onSubmit={submit}
+    <SourceTriggerModal
+      form={form}
+      addTrigger={useAddQueueTrigger(queue)}
+      triggers={useQueueTriggers(queue).data}
+      sourceName={queue.name}
+      runsWhen={`messages arrive in ${queue.name}`}
       onDismiss={onDismiss}
     >
-      <FormSelect
-        control={form.control}
-        name='functionName'
-        label='Function'
-        placeholder='Choose a function'
-        empty='No functions'
-        options={functionOptions}
-      />
-      <FormInput
-        control={form.control}
-        name='batchSize'
-        label='Batch size'
-        constraintText={`${SQS_BATCH_SIZE.min}–${SQS_BATCH_SIZE.max} messages per invocation.`}
-      />
-      <MappingOptionsFields form={form} source='sqs' />
-      <FormCheckbox control={form.control} name='enabled' text='Enable trigger' />
-    </FormModal>
+      <QueueOptionFields form={form} />
+    </SourceTriggerModal>
   );
 }

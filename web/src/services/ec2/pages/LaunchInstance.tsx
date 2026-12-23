@@ -87,8 +87,8 @@ export function LaunchInstance() {
           <FormInput
             control={form.control}
             name='name'
-            label='Name'
-            constraintText='Optional. Saved as the Name tag.'
+            label='Name - optional'
+            constraintText='Saved as the Name tag.'
             placeholder='web-1'
           />
           {images.isError && (
@@ -118,8 +118,8 @@ export function LaunchInstance() {
           <FormValueEditor
             control={form.control}
             name='userData'
-            label='User data'
-            description='Optional. Floci runs it after installing SSH in the container, about a minute after start. To reach an RDS database, use its endpoint from the RDS page.'
+            label='User data - optional'
+            description='Floci runs it after installing SSH in the container, about a minute after start. To reach an RDS database, use its endpoint from the RDS page.'
             height={SHORT_EDITOR_HEIGHT_PX}
             language='text'
           />

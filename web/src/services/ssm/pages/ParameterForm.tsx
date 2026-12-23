@@ -65,7 +65,7 @@ function ParameterFormView({ initial, editing }: { initial: ParameterValues; edi
     <FormPage
       title={editing ? `Edit ${initial.name}` : "Create parameter"}
       cancelHref={editing ? ssmRoutes.parameter(initial.name) : ssmRoutes.parameters}
-      actionText={editing ? "Save changes" : "Create parameter"}
+      actionText={editing ? "Save" : "Create parameter"}
       loading={put.isPending}
       onSubmit={submit}
     >
@@ -85,12 +85,7 @@ function ParameterFormView({ initial, editing }: { initial: ParameterValues; edi
               autoFocus
             />
           )}
-          <FormInput
-            control={form.control}
-            name='description'
-            label='Description'
-            constraintText='Optional.'
-          />
+          <FormInput control={form.control} name='description' label='Description - optional' />
           <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
           <SpaceBetween size='xs'>
             <div className={secure && !shown ? MASKED_CLASS : undefined}>

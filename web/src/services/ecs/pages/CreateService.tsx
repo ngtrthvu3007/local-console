@@ -16,11 +16,9 @@ import {
   serviceSchema,
   ecsRoutes,
 } from "@localconsole/core/ecs";
+import { DEFINITION_NAMES, NETWORK_NAMES } from "../constants.ts";
 import { useCreateService } from "../hooks/useServices.ts";
 import { clusterCrumbs } from "../routes.ts";
-
-const NETWORK_NAMES = { subnets: "subnets", securityGroups: "securityGroups" } as const;
-const DEFINITION_NAMES = { family: "family", revision: "revision" } as const;
 
 export function CreateService() {
   const { cluster = "" } = useParams();

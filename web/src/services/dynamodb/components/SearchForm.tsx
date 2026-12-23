@@ -157,8 +157,11 @@ export function SearchForm({ table, initial, running, onRun, onReset }: Props) {
 
   const sortKeyField = keys.sortKey && (
     <FormField
-      label={<KeyLabel attribute={keys.sortKey} />}
-      description='Optional.'
+      label={
+        <>
+          <KeyLabel attribute={keys.sortKey} /> - optional
+        </>
+      }
       errorText={
         errors.sortKey?.operator?.message ??
         errors.sortKey?.value?.message ??

@@ -186,7 +186,7 @@ test("creates a service, scales it to zero and deletes it", async ({ page }) => 
   await page.getByRole("button", { name: "Update" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Desired tasks" }).fill("0");
-  await dialog.getByRole("button", { name: "Update" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
   await expect(flash(page)).toContainText(`Updated ${service}`);
   await expect(async () => {
     await page.getByRole("button", { name: "Refresh" }).last().click();
