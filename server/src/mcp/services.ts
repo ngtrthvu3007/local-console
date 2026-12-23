@@ -53,7 +53,7 @@ import type { Config } from "../config.ts";
 import { createRabbitConnector } from "../routes/rabbitmq/client.ts";
 import { createRedisConnector } from "../routes/redis/client.ts";
 
-/** Calls Floci directly (AWS_ENDPOINT_URL), not through the /aws proxy. Code.Location points at Floci's internal host, which the server can reach, so codeUrl keeps it as is. */
+// Calls Floci directly, not through the /aws proxy, so codeUrl can keep Code.Location on Floci's internal host
 export function createServices(config: Config) {
   const region = config.AWS_REGION;
   const options = { region, endpoint: config.AWS_ENDPOINT_URL };

@@ -9,10 +9,9 @@ const highlightOf = (
   return createHighlight(rules);
 };
 
-/**
- * For `.env` lines and single commands, with or without leading `NAME=value`; scripts use Cloudscape's shell highlighter.
- * Ace's shell rules leave command names and flags uncolored, and read `test` or `local-console` as keywords.
- */
+// For `.env` lines and single commands, with or without leading `NAME=value`; scripts use
+// Cloudscape's shell highlighter. Ace's shell rules leave command names and flags uncolored, and
+// read `test` or `local-console` as keywords
 export const commandHighlight = highlightOf({
   start: [
     { token: ["variable", "keyword.operator", "string"], regex: /([A-Za-z_]\w*)(=)(\S*)/ },

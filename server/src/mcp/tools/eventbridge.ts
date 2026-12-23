@@ -451,7 +451,7 @@ const FIELDS_OF_KIND = {
   securityGroups: ["ecs"],
 };
 
-/** PutTargets replaces the target with the same id, and two long names can give the same one. */
+// PutTargets replaces the target with the same id, and two long names can give the same one
 function freeTargetId(
   { id, arn }: { id: string; arn: string },
   targets: Awaited<ReturnType<Services["eventbridge"]["listTargets"]>>,
@@ -467,7 +467,7 @@ function freeTargetId(
   return free;
 }
 
-/** Floci saves a target with a task definition that isn't there, then runs nothing. */
+// Floci saves a target with a task definition that isn't there, then runs nothing
 async function checkTaskDefinition(
   { ecs }: Services,
   { taskFamily, taskRevision }: { taskFamily: string; taskRevision: string },

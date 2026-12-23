@@ -30,7 +30,7 @@ export const OLDER_FLOCI_IMAGE_TAG = "1.0";
 export const PREVIEW_MAX_HEIGHT = "70vh";
 export const PREVIEW_FRAME_STYLE = { maxHeight: PREVIEW_MAX_HEIGHT, overflow: "auto" } as const;
 
-/** Search box beside one other control: wide enough for the placeholder, stacked on phones. */
+// Search box beside one other control: wide enough for the placeholder, stacked on phones
 export const FILTER_GRID: GridProps.ElementDefinition[] = [
   { colspan: { default: 12, xs: 8 } },
   { colspan: { default: 12, xs: 4 } },
@@ -74,7 +74,7 @@ export const SERVICE_CATEGORY_COLORS = {
 
 export type ServiceCategory = keyof typeof SERVICE_CATEGORY_COLORS;
 
-/** Key order is the sidebar order. */
+// Key order is the sidebar order
 export const SERVICE_GROUPS = {
   compute: { label: "Compute" },
   storage: { label: "Storage & databases" },

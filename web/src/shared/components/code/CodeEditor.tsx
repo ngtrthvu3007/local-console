@@ -57,7 +57,7 @@ interface Props {
   autoFocus?: boolean;
 }
 
-/** The Modal moves focus to itself on open, so focus the editor after that */
+// The Modal moves focus to itself on open, so focus the editor after that
 function focusAfterModalOpens(editor: CodeEditorProps.Ref | null) {
   if (editor) setTimeout(() => editor.focus(), AUTO_FOCUS_DELAY_MS);
 }

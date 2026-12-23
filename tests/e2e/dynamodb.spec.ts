@@ -34,7 +34,6 @@ test("create an item from JSON and find it again", async ({ page }) => {
   // An empty table has an extra Create item button in its empty state
   await page.getByRole("button", { name: "Create item" }).first().click();
   const dialog = page.getByRole("dialog");
-  // The editor is Ace: type into its hidden textarea after clearing the sample
   const editor = dialog.locator(".ace_text-input");
   await editor.focus();
   await page.keyboard.press("ControlOrMeta+A");

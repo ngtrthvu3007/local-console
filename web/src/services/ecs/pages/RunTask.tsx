@@ -100,7 +100,8 @@ export function RunTask() {
 
   useBreadcrumbs([...ecsClusterCrumbs, { text: "Run task", href: ecsRoutes.runTask() }]);
 
-  // definition keeps the same reference while data is unchanged (TanStack Query structural sharing), so this resets only on a revision change
+  // TanStack Query keeps the same definition reference while data is unchanged, so this resets
+  // only on a revision change
   useEffect(() => {
     setValue(
       "overrides",

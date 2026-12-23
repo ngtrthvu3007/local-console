@@ -67,7 +67,7 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-/** The browser stops at 10,000 keys to stay quick. Here a key it missed would look deleted. */
+// The browser stops at 10,000 keys to stay quick. Here a key it missed would look deleted
 const SCAN_LIMIT = 1_000_000;
 const KEY_REMOVED_WARNING = "The change removed the key, so ttl was not set.";
 const UNSUPPORTED_CLUSTERS =
@@ -125,7 +125,7 @@ const BINARY_ITEMS_NOTE =
 const binaryNamesNote = (count: number) =>
   `${count} more ${count === 1 ? "key has" : "keys have"} a name that isn't text (Java serialization writes such names): use a Redis client for them.`;
 
-/** Text a binary element can't show is left out; binary: true says it was there. */
+// Text a binary element can't show is left out; binary: true says it was there
 function collectionItems(value: CollectionValue): (object | string)[] {
   switch (value.kind) {
     case "hash":
@@ -153,7 +153,7 @@ function itemsView(value: CollectionValue) {
   return { items, ...(hasBinary && { note: BINARY_ITEMS_NOTE }) };
 }
 
-/** An empty string is a real Redis value, so value is kept even when empty. */
+// An empty string is a real Redis value, so value is kept even when empty
 function keyValueView(value: KeyValue) {
   const base = withoutEmpty({ key: value.name, type: value.type, ttl: value.ttl });
   switch (value.kind) {

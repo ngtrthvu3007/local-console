@@ -36,7 +36,8 @@ export const getSchema = (appsync: AppSyncClient, apiId: string) =>
     return schema ? sdlOfIntrospection(textDecoder.decode(schema)) : null;
   }, null);
 
-/** Floci still lists the resolvers of a removed field or type when asked by type name, and deletes data sources they use. */
+// Floci still lists the resolvers of a removed field or type when asked by type name, and
+// deletes data sources they use
 async function orphanedResolvers(
   appsync: AppSyncClient,
   apiId: string,
@@ -52,8 +53,8 @@ async function orphanedResolvers(
   return resolvers.filter((resolver) => has(current, resolver) && !has(next, resolver));
 }
 
-// Schema save is async: poll the status until done. FAILED → errors collected from details
-/** No resolver check: for an API that has no schema yet, where reading the schema answers 404 and the browser logs it. */
+// No resolver check: for an API that has no schema yet, where reading the schema answers
+// 404 and the browser logs it
 export async function writeSchema(appsync: AppSyncClient, apiId: string, sdl: string) {
   await appsync.send(
     new StartSchemaCreationCommand({ apiId, definition: textEncoder.encode(sdl) }),

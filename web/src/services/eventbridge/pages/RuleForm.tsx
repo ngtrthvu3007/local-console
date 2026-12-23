@@ -80,7 +80,6 @@ function RuleFormView({ bus, existing }: FormProps) {
     ),
   );
 
-  // AWS rule: scheduled rules exist only on the default bus
   const typeItems = [
     {
       value: "pattern",

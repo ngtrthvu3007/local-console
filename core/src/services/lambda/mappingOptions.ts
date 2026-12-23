@@ -19,11 +19,13 @@ export type MappingSource = "sqs" | "dynamodb" | "kinesis";
 
 export interface MappingOptions {
   filterPatterns: { pattern: string }[];
-  reportBatchFailures: boolean; // SQS
-  retryAttempts: string; // stream
-  maxRecordAge: string; // stream
-  onFailureKind: OnFailureKind; // stream
-  onFailureArn: string; // stream
+  // SQS only
+  reportBatchFailures: boolean;
+  // The rest are for streams only
+  retryAttempts: string;
+  maxRecordAge: string;
+  onFailureKind: OnFailureKind;
+  onFailureArn: string;
 }
 
 export const DEFAULT_MAPPING_OPTIONS: MappingOptions = {

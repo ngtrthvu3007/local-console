@@ -18,7 +18,7 @@ import {
 const EXTENSION_SEPARATOR = ".";
 const ENCODED_DELIMITER = /%2F/g;
 
-/** Keeps "/" so the path stays readable. */
+// Keeps "/" so the path stays readable
 const encodeKey = (key: string) =>
   encodeURIComponent(key).replace(ENCODED_DELIMITER, PATH_DELIMITER);
 
@@ -56,7 +56,7 @@ export const toS3TagSet = (tags: readonly KeyValue[]): S3Tag[] =>
 export const fromS3TagSet = (tagSet: S3Tag[] = []): KeyValue[] =>
   tagSet.map((tag) => ({ key: tag.Key!, value: tag.Value! }));
 
-/** Entries to the metadata record S3 takes: drops empty keys and lowercases the others, because S3 stores metadata keys lowercase. */
+// S3 stores metadata keys lowercase
 export const toMetadataRecord = (entries: readonly KeyValue[]): Record<string, string> =>
   Object.fromEntries(
     entries.filter((entry) => entry.key).map((entry) => [entry.key.toLowerCase(), entry.value]),

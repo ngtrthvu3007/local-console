@@ -52,7 +52,7 @@ describe("selectTools", () => {
   });
 });
 
-/** JSON schema paths of the objects that would drop an unknown field without an error. */
+// JSON schema paths of the objects that would drop an unknown field without an error
 function looseObjects(node: unknown, path = ""): string[] {
   if (typeof node !== "object" || node === null) return [];
   const isLoose = "properties" in node && "type" in node && !("additionalProperties" in node);

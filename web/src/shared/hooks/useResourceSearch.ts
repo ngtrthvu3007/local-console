@@ -19,13 +19,11 @@ const RABBIT_SCOPE = "rabbit";
 
 type Listers = typeof import("../resourceListers.ts");
 
-/**
- * The listers import every service's SDK, so they load with import() on the first search, outside the main bundle.
- * The search box renders before the config loads, so it cannot use useLoadedConfig.
- * RabbitMQ queues are a separate query: an unreachable broker answers only after the server's request timeout and must not hold back the AWS results.
- * Its key holds the signed-in brokers, so signing in or out shows the change at once instead of after the cache expires.
- */
+// The listers import every service's SDK, so they load with import() on the first search. RabbitMQ
+// queues are a separate query: an unreachable broker answers only after a timeout and must not hold
+// back the rest. Its key holds the signed-in brokers, so signing in or out shows at once
 export function useResourceSearch(text: string) {
+  // The search box renders before the config loads, so it cannot use useLoadedConfig
   const config = useConfig().data;
   const chosenRegion = useChosenRegion();
   const region = chosenRegion ?? config?.region;

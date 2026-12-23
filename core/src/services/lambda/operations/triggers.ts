@@ -84,7 +84,7 @@ const listS3Triggers = async (s3: S3Service, functionArn: string) =>
     .filter(({ rule }) => targetsFunction(rule, functionArn))
     .map(({ bucket, rule }, index) => s3Row(bucket, rule, index));
 
-/** Such a URI resolves per stage, so whether its route calls the function is unknown. */
+// Such a URI resolves per stage, so whether its route calls the function is unknown
 const STAGE_VARIABLE_REFERENCE = "${stageVariables.";
 
 async function apiIntegrations(
@@ -125,7 +125,7 @@ async function apiIntegrations(
     });
 }
 
-/** An API missing from a partial listing may still exist: only a complete listing proves it is gone. */
+// An API missing from a partial listing may still exist: only a complete listing proves it is gone
 function routeKnowledge(listing: ApiListing | undefined, unknownApiIds: ReadonlySet<string>) {
   const isEveryFamilyListed = listing?.failures.length === 0;
 
@@ -178,7 +178,6 @@ async function listStepFunctionsTriggers(
   return rows.flat();
 }
 
-// Includes ARNs with a version / alias
 export async function listTriggers(
   { lambda, s3, sns, eventbridge, cognito, apigateway, secrets, stepfunctions }: TriggerServices,
   { name, arn }: FunctionRef,
@@ -197,7 +196,6 @@ export async function listTriggers(
   return rows.flat();
 }
 
-// Unlike AWS, Floci needs no AddPermission: S3, SQS and DynamoDB invoke the function without a policy
 async function streamArnOfTable(dynamodb: TriggerServices["dynamodb"], table: string) {
   const { LatestStreamArn, StreamSpecification } = await dynamodb.getTable(table);
   if (!LatestStreamArn || !StreamSpecification?.StreamEnabled)
@@ -205,6 +203,7 @@ async function streamArnOfTable(dynamodb: TriggerServices["dynamodb"], table: st
   return LatestStreamArn;
 }
 
+// Unlike AWS, Floci needs no AddPermission: S3, SQS and DynamoDB invoke the function without a policy
 export async function addTrigger(
   { lambda, s3, dynamodb }: Pick<TriggerServices, "lambda" | "s3" | "dynamodb">,
   { name, arn }: FunctionRef,

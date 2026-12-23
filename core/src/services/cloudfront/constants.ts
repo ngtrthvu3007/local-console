@@ -8,7 +8,7 @@ export const MANAGED_ALL_VIEWER_EXCEPT_HOST_HEADER_ID = "b689b0a8-53d0-40ab-baf2
 export const VIEWER_PROTOCOL_POLICY = "allow-all";
 export const DEFAULT_ROOT_OBJECT = "index.html";
 
-// SPA: S3 returns 403 / 404 for client routes; CloudFront serves the root object with 200 instead
+// S3 answers 403 or 404 for client-side routes
 export const SPA_ERROR_CODES = [403, 404];
 export const SPA_RESPONSE_CODE = "200";
 
@@ -42,7 +42,7 @@ export const CREATE_DISTRIBUTION_DEFAULTS = {
 export const SPA_TEXT = "Single-page app";
 export const SPA_DESCRIPTION =
   "Serve the default root object with 200 for 403 and 404, so client-side routes load.";
-/** Floci blocks private hosts unless allowed, and S3 website endpoints go out to real AWS. */
+// Floci blocks private hosts unless allowed, and S3 website endpoints go out to real AWS
 export const DOMAIN_DESCRIPTION =
   "An app on your machine: use host.docker.internal, and start Floci with FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS=host.docker.internal. For buckets in Floci, choose S3 bucket: a custom origin is fetched as is.";
 export const DISABLED_URL_NOTE = "The local URL answers 404 until you enable it again.";

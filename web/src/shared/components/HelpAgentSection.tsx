@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { DEFAULT_GROUPS, MCP_QUERY } from "@server/mcp/constants.ts";
 
-/** Reads `DEFAULT_GROUPS` so the panel says whether the agent already has these tools. */
+// Reads `DEFAULT_GROUPS` so the panel says whether the agent already has these tools
 export function HelpAgentSection({ serviceId, tools }: { serviceId: string; tools: string[] }) {
   const toolList = tools.map((tool, index) => (
     <Fragment key={tool}>

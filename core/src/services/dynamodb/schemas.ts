@@ -63,7 +63,6 @@ export const createTableSchema = z
     if (values.encryption === TABLE_ENCRYPTION.customer && !values.kmsKeyId)
       addIssue(["kmsKeyId"], "Choose a KMS key.");
 
-    // DynamoDB requires one type per attribute name across the table and every index
     const typeByName = new Map<string, KeyType>();
 
     const checkType = (key: z.infer<typeof keyField>, path: (string | number)[]) => {

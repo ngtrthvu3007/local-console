@@ -9,7 +9,8 @@ interface Props<TValues extends FieldValues> {
   names: { subnets: Path<TValues>; securityGroups: Path<TValues> };
 }
 
-// New form (both fields empty): preselect the default subnet / group once the lists load; an existing target keeps its values
+// A new form (both fields empty) preselects the default subnet / group once the lists load; an
+// existing target keeps its values
 export function NetworkFields<TValues extends FieldValues>({ control, names }: Props<TValues>) {
   const network = useNetworkOptions().data;
   const subnets = useController({ control, name: names.subnets }).field;

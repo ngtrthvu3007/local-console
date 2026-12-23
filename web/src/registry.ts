@@ -40,7 +40,7 @@ export interface ServiceDefinition {
   icon: Icon;
   category: ServiceCategory;
   group: ServiceGroup;
-  /** Keys of `/_floci/health` the service needs, used to warn when Floci turns one off. */
+  // Keys of `/_floci/health` the service needs, used to warn when Floci turns one off
   flociKeys: string[];
   navigation: ServiceLink[];
   routes: RouteObject[];

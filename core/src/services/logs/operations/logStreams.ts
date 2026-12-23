@@ -24,7 +24,8 @@ export async function listLogStreams(logs: CloudWatchLogsClient, group: string) 
 
 export interface StreamEventsPage {
   missing?: boolean;
-  events: OutputLogEvent[]; // oldest first, as the API returns them
+  // Oldest first, as the API returns them
+  events: OutputLogEvent[];
   backwardToken?: string;
 }
 

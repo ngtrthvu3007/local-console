@@ -156,7 +156,7 @@ describe("targets", () => {
     expect(targetId("lambda", "arn:aws:lambda:r:0:function:fn")).toBe("lambda-fn");
     expect(targetId("lambda", "arn:aws:lambda:r:0:function:fn:prod")).toBe("lambda-fn-prod");
     expect(targetId("sqs", `arn:aws:sqs:r:0:${"a".repeat(80)}`)).toHaveLength(64);
-    // Bus: the name after "event-bus/"; target ids can't contain "/"
+    // Target ids can't contain "/"
     expect(targetId("eventbus", "arn:aws:events:r:0:event-bus/orders")).toBe("eventbus-orders");
     expect(targetId("ecs", "arn:aws:ecs:r:0:cluster/app")).toBe("ecs-app");
     // Two ECS targets on one cluster (different task definitions) must not share an id

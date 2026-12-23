@@ -26,14 +26,14 @@ export const jsonOfToken = (token: string): string => Buffer.from(token, TOKEN_E
 
 export const nameOf = (what: string) => z.string().trim().min(1, `Enter a ${what}.`);
 
-/** Object or JSON text: core takes the same text the form would send. */
+// Object or JSON text: core takes the same text the form would send
 export const jsonInput = z
   .union([z.string(), z.record(z.string(), z.unknown())], "Send text or a JSON object.")
   .transform((value) => (typeof value === "string" ? value : JSON.stringify(value)));
 
 const [STRING_TYPE, NUMBER_TYPE] = ATTRIBUTE_DATA_TYPES;
 
-/** A list of { name, type?, value } or an object { name: value }, where a number becomes type Number. */
+// A list of { name, type?, value } or an object { name: value }, where a number becomes type Number
 export const messageAttributesInput = z
   .union([
     z.array(attributeSchema),
@@ -57,7 +57,7 @@ export const sentFields = <T extends object>(changes: T): Partial<T> =>
     Object.entries(changes).filter(([, value]) => value !== undefined),
   ) as Partial<T>;
 
-/** Read tools are grouped by method. list returns everything, so an identifier sent with it would be dropped. */
+// Read tools are grouped by method. list returns everything, so an identifier sent with it would be dropped
 export const requiredUnlessList =
   (key: string) =>
   (values: { method: string } & Record<string, unknown>, context: z.RefinementCtx) => {
@@ -83,7 +83,7 @@ export const rowsOf = (record: Record<string, string>) =>
 
 type SettingValue = string | boolean;
 
-/** Field → the values of the setting that use it. */
+// Field → the values of the setting that use it
 type FieldUses = Record<string, readonly SettingValue[]>;
 
 const isLeftOut = (value: unknown) => value === false || !isPresent(value);
@@ -101,20 +101,20 @@ function unusedField(setting: string, uses: FieldUses, values: object) {
   return field && { field, message: `Set ${setting} to ${allowed?.join(" or ")} to use ${field}.` };
 }
 
-/** A form hides the fields its choice doesn't use. Sent here, they would be dropped without an error. */
+// A form hides the fields its choice doesn't use. Sent here, they would be dropped without an error
 export const onlyWith =
   (setting: string, uses: FieldUses) => (values: object, context: z.RefinementCtx) => {
     const unused = unusedField(setting, uses, values);
     if (unused) context.addIssue({ code: "custom", path: [unused.field], message: unused.message });
   };
 
-/** onlyWith for a setting known only after reading the resource. */
+// onlyWith for a setting known only after reading the resource
 export function refuseUnused(setting: string, uses: FieldUses, values: object) {
   const unused = unusedField(setting, uses, values);
   if (unused) throw new Error(unused.message);
 }
 
-/** A standard queue or topic drops them, so the order the caller wanted would not hold. */
+// A standard queue or topic drops them, so the order the caller wanted would not hold
 export function refuseFifoFields({ groupId, dedupId }: { groupId?: string; dedupId?: string }) {
   const field = groupId ? "groupId" : dedupId && "dedupId";
   if (field) throw new Error(`${field} is for FIFO queues and topics only.`);
@@ -124,7 +124,7 @@ type InputNames = Record<string, string>;
 
 const FORM_CHOICE_PREFIX = "Choose ";
 
-/** A form says "Choose a function."; a caller has nothing to choose from, so the issue names the input to send. */
+// A form says "Choose a function."; a caller has nothing to choose from, so the issue names the input to send
 const renamedIssues = (issues: readonly z.core.$ZodIssue[], inputNames: InputNames) =>
   issues.map(({ path: [field, ...rest], message }) => {
     const input = field === undefined ? undefined : (inputNames[String(field)] ?? field);
@@ -139,7 +139,7 @@ const renamedIssues = (issues: readonly z.core.$ZodIssue[], inputNames: InputNam
     };
   });
 
-/** inputNames maps a form field to the tool's input, so an error names what the caller sent. */
+// inputNames maps a form field to the tool's input, so an error names what the caller sent
 export function parseForm<S extends z.ZodType>(
   schema: S,
   values: unknown,
@@ -150,12 +150,12 @@ export function parseForm<S extends z.ZodType>(
   return result.data;
 }
 
-/** A form starts with an empty name; a default the field itself refuses means the caller must send it. */
+// A form starts with an empty name; a default the field itself refuses means the caller must send it
 const withDefault = (field: z.ZodType, value: unknown) =>
   value !== undefined && field.safeParse(value).success ? field.prefault(value) : field;
 
-// Core form schema + UI form defaults (agents send only the fields to change) + identifiers the form lacks.
-// prefault applies defaults on the input side, so the form's transforms and refinements still run with the same messages
+// Agents send only the fields to change, plus identifiers the form lacks. prefault applies the form
+// defaults on the input side, so its transforms and refinements still run
 export function formInput<S extends z.ZodObject, E extends z.ZodRawShape>(
   schema: S,
   defaults: Partial<z.input<S>>,

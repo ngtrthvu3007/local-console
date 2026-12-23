@@ -19,7 +19,8 @@ async function shot(page: Page, testInfo: TestInfo, name: string, fullPage = fal
     ["phone", PHONE],
   ] as const) {
     await page.setViewportSize(viewport);
-    await page.waitForTimeout(300); // Cloudscape adjusts the layout to the viewport after a tick
+    // Cloudscape adjusts the layout to the viewport after a tick
+    await page.waitForTimeout(300);
     await page.screenshot({
       path: join(testInfo.project.testDir, "..", "results", "ux", `${label}-${name}.png`),
       fullPage,
@@ -62,13 +63,11 @@ test("S3 components", async ({ page }, testInfo) => {
   await expect(page.getByRole("link", { name: "anh-dai-dien.png" })).toBeVisible();
   await shot(page, testInfo, "s3-objects-table");
 
-  // Preview text
   await page.getByRole("link", { name: /ghi chú/ }).click();
   await page.getByRole("tab", { name: "Preview" }).click();
   await expect(page.getByText("xin chào")).toBeVisible();
   await shot(page, testInfo, "s3-object-preview");
 
-  // Modal pre-signed URL
   await page.getByRole("button", { name: /pre-signed URL/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await shot(page, testInfo, "s3-presign-modal");
@@ -133,7 +132,6 @@ test("DynamoDB components", async ({ page }, testInfo) => {
     .click();
   await shot(page, testInfo, "dynamodb-item-selected");
 
-  // Tab Settings
   await page.getByRole("tab", { name: "Settings" }).click();
   await shot(page, testInfo, "dynamodb-settings", true);
 

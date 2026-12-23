@@ -49,7 +49,7 @@ function fieldsOf(region: string, apiType: ApiType, values: AuthorizerValues) {
   };
 }
 
-/** Turns a method / route form value (NONE, AWS_IAM or an authorizer ID) into what the API takes; a removed authorizer fails before anything is written. */
+// A removed authorizer fails here, before anything is written
 export async function authorizationFor(clients: ApiGatewayClients, api: ApiRef, value: string) {
   const authorization = authorizationOf(value, await listAuthorizers(clients, api));
   if (!authorization) throw new Error(MISSING_AUTHORIZER);
@@ -145,7 +145,7 @@ export async function updateAuthorizer(
   );
 }
 
-/** Method (`GET /items`) or route keys per authorizer ID: Floci deletes an authorizer still in use, and those calls then fail with 500. */
+// Floci deletes an authorizer still in use, and those calls then fail with 500
 export async function authorizerUsers(clients: ApiGatewayClients, { version, apiId }: ApiRef) {
   const uses =
     version === API_VERSIONS.rest

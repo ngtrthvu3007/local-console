@@ -31,9 +31,11 @@ interface UploadBatch {
   bucket: string;
   prefix: string;
   items: UploadItem[];
-  kmsKeyId?: string; // set: SSE-KMS ("" = aws/s3); unset: bucket default
+  // Unset keeps the bucket default; "" means aws/s3
+  kmsKeyId?: string;
   running: boolean;
-  detached: boolean; // Upload page closed: drop when done (holding File objects is memory-heavy)
+  // Upload page closed: drop the batch when done, since holding File objects is memory-heavy
+  detached: boolean;
 }
 
 const FAILED_STATUSES: UploadStatus[] = ["error", "canceled"];

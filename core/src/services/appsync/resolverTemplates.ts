@@ -10,9 +10,10 @@ import {
 import type { FunctionForm, ResolverForm } from "./schemas.ts";
 
 export interface ResolverCode {
-  code?: string; // JS
-  request?: string; // VTL
-  response?: string; // VTL
+  // JS resolvers use code; VTL ones use request and response
+  code?: string;
+  request?: string;
+  response?: string;
 }
 
 const JS_RESPONSE = lines("export function response(ctx) {", "  return ctx.result;", "}");

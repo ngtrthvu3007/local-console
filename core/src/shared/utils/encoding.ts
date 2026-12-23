@@ -1,6 +1,6 @@
 const strictUtf8Decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
-/** Text only when the bytes are valid UTF-8, byte for byte: binary data gives undefined instead of turning into �, and a BOM is kept. */
+// Binary data gives undefined instead of turning into �, and a BOM is kept
 export function strictUtf8(bytes: Uint8Array): string | undefined {
   try {
     return strictUtf8Decoder.decode(bytes);

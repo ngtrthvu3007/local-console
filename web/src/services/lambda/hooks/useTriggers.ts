@@ -49,7 +49,7 @@ export function useStreamTriggers(streamArn?: string) {
   });
 }
 
-/** AWS rejects a second trigger for the same source and function; Floci accepts it, giving two consumers. */
+// AWS rejects a second trigger for the same source and function; Floci accepts it, giving two consumers
 export function useFunctionOptions(sourceTriggers: EventSourceMappingConfiguration[] = []) {
   const functions = useFunctions();
   const linked = new Set(sourceTriggers.map(functionNameOfMapping));

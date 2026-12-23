@@ -44,7 +44,8 @@ const SECRET_ITEMS = [
   },
 ];
 
-/** Existing values missing from the standard list (e.g. custom scopes) must still show so Edit doesn't remove them. */
+// Existing values missing from the standard list (e.g. custom scopes) must still show so
+// Edit doesn't remove them
 const optionsWith = (standard: readonly string[], current: string[]) =>
   textOptions([...new Set([...standard, ...current])]);
 

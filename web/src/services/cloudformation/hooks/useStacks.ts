@@ -89,7 +89,8 @@ export function useStackTemplate(name: string) {
   });
 }
 
-// Report the result here, not in the page: mutate() callbacks don't run once the user has left. On error the page shows it under the editor if still open (pageOpen), otherwise a flash
+// Report the result here, not in the page: mutate() callbacks don't run once the user has left. An
+// error shows under the editor if the page is still open (pageOpen), otherwise as a flash
 export function useDeployStack(editing: boolean, pageOpen: () => boolean) {
   const cloudformation = useCloudFormationService();
   const sqs = useSqsService();

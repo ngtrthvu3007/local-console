@@ -93,7 +93,7 @@ export const VIEW_ONLY_SOURCES: readonly TriggerRowSource[] = [
 export const KINESIS_ARN_PATTERN = /^arn:aws:kinesis:/;
 export const S3_TRIGGER_EVENTS = ["s3:ObjectCreated:*", "s3:ObjectRemoved:*"] as const;
 export const SQS_BATCH_SIZE = { min: 1, max: 10, default: 10 } as const;
-// One trigger per source (queue / stream) + function pair: AWS rejects a second one, Floci accepts it
+// AWS rejects a second trigger for the same source and function; Floci accepts it
 export const ALREADY_TRIGGERED = "Already has a trigger for this source";
 export const STREAM_OFF = "Stream is off";
 export const EDITABLE_SOURCES: readonly TriggerRowSource[] = ["sqs", "dynamodb", "kinesis"];
@@ -289,7 +289,6 @@ export const DEFAULT_EVENT_TEMPLATE: EventTemplateName = "Hello world";
 export const FILTER_PATTERN_LIMIT = 5;
 // -1 = retry forever
 export const STREAM_RETRY_ATTEMPTS = { min: -1, max: 10000, default: -1 } as const;
-// -1 = keep records forever; otherwise 60 seconds to 7 days
 export const STREAM_RECORD_AGE_SECONDS = { forever: -1, min: 60, max: 604800 } as const;
 export const REPORT_BATCH_FAILURES = "ReportBatchItemFailures";
 
@@ -306,7 +305,6 @@ export const DESTINATION_KINDS = {
 
 export type DestinationKind = keyof typeof DESTINATION_KINDS;
 
-// Streams only send failed records to a queue or topic
 export const ON_FAILURE_KIND_IDS = [
   "none",
   "sqs",

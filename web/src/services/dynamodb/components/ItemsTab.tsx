@@ -274,7 +274,7 @@ export function ItemsTab({ table }: Props) {
     pagination: { pageSize: preferences.pageSize },
   });
 
-  /** A loaded page can add few or no matching rows; the collection falls back to page 1 for a page it lacks. */
+  // A loaded page can add few or no matching rows; the collection falls back to page 1 for a page it lacks
   const loadNextPage: PaginationProps["onNextPageClick"] = async ({ detail }) => {
     if (detail.requestedPageAvailable) return;
     const { data } = await pages.fetchNextPage();

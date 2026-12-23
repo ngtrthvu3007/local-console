@@ -63,7 +63,6 @@ export function SendMessageModal({ queue, onDismiss }: QueueProps) {
     ),
   );
 
-  // SQS silently drops duplicate FIFO messages within 5 minutes
   const optionalDedup = queue.settings.contentBasedDedup;
   const dedupDescription = optionalDedup
     ? "Leave empty to use a hash of the body. Duplicates within 5 minutes are dropped silently."

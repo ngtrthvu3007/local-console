@@ -14,7 +14,6 @@ import {
 } from "@localconsole/core/shared";
 import { decodeJwt, isExpired, GROUPS_CLAIM, GROUPS_SEPARATOR } from "@localconsole/core/cognito";
 
-// JWT exp / iat are in seconds
 const dateOf = (seconds?: number) => formatDate(seconds && seconds * MILLISECONDS_PER_SECOND);
 
 function TokenClaims({ token }: { token: string }) {

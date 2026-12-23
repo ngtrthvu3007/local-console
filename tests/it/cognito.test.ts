@@ -40,7 +40,7 @@ const HOSTED_UI_PATHS = {
   authorize: "/cognito-idp/oauth2/authorize",
   token: "/cognito-idp/oauth2/token",
 } as const;
-// Same as the console's default client (clientFormOf): Test sign-in needs ALLOW_USER_PASSWORD_AUTH
+// Test sign-in needs ALLOW_USER_PASSWORD_AUTH
 const DEFAULT_CLIENT_AUTH_FLOWS = [
   "ALLOW_USER_PASSWORD_AUTH",
   "ALLOW_USER_SRP_AUTH",
@@ -87,7 +87,7 @@ async function createClient(poolId: string, generateSecret = false) {
   return UserPoolClient!;
 }
 
-// Same as the console: SECRET_HASH = Base64(HMAC-SHA256(secret, username + clientId)), using the exact USERNAME sent
+// SECRET_HASH must use the exact USERNAME sent
 const secretHashOf = (client: UserPoolClientType, username: string) =>
   client.ClientSecret
     ? {

@@ -41,7 +41,7 @@ const WHITESPACE = /\s+/;
 const UNQUOTED_TERM_WARNING =
   'Unquoted terms with - or spaces don\'t match as written: use "agt-boom".';
 
-/** A term like agt-boom is split by CloudWatch Logs, so it matches nothing as written. */
+// A term like agt-boom is split by CloudWatch Logs, so it matches nothing as written
 const filterWarning = (filterPattern: string) =>
   !STRUCTURED_PATTERN.test(filterPattern) &&
   filterPattern

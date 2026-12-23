@@ -8,10 +8,10 @@ import { jsonError } from "@localconsole/core/shared";
 
 type Highlight = CodeViewProps["highlight"];
 
-/** Another interpreter's shebang (Python) or cloud-init YAML; any other text is taken as shell. */
+// Another interpreter's shebang (Python) or cloud-init YAML; any other text is taken as shell
 const NOT_SHELL = /^#(?:cloud-config|!(?!.*\b(?:ba|z)?sh\b))/;
 
-/** Cloudscape ships no HCL or TOML highlighter, so these build one from Ace's rules. */
+// Cloudscape ships no HCL or TOML highlighter, so these build one from Ace's rules
 export const hclHighlight: Highlight = createHighlight(new TerraformHighlightRules());
 export const tomlHighlight: Highlight = createHighlight(new TomlHighlightRules());
 

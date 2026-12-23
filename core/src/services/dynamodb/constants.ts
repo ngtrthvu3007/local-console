@@ -33,7 +33,6 @@ export const ITEM_FORMAT_LABELS: Record<ItemFormat, string> = {
 };
 
 export const ATTRIBUTE_VALUE_TYPES = ["S", "N", "B", "BOOL", "NULL", "M", "L", "SS", "NS", "BS"];
-// JavaScript numbers may round beyond 15 significant digits
 export const MAX_EXACT_SIGNIFICANT_DIGITS = 15;
 export const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
 export const CELL_PREVIEW_MAX_LENGTH = 80;
@@ -72,7 +71,6 @@ export const FILTER_VALUE_TYPES = { S: "String", N: "Number", BOOL: "Boolean" } 
 export type FilterValueType = keyof typeof FILTER_VALUE_TYPES;
 export const BOOLEAN_TEXTS = ["true", "false"];
 
-// Stream
 export const STREAM_VIEW_TYPES = {
   NEW_AND_OLD_IMAGES: "New and old images",
   NEW_IMAGE: "New image",

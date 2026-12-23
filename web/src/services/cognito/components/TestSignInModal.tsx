@@ -86,7 +86,7 @@ export function TestSignInModal({ poolId, onDismiss }: Props) {
           setChallenge(null);
           setTokens(result);
         },
-        // An expired or invalid session keeps failing on retry: go back to the sign-in form (keeping client and username) for a new session
+        // An expired or invalid session keeps failing on retry: go back to the sign-in form for a new one
         onError: () => setChallenge(null),
       },
     );

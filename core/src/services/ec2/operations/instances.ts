@@ -37,9 +37,8 @@ export async function listInstances(ec2: EC2Client) {
   return reservations.flatMap((group) => group.Instances ?? []);
 }
 
-// null also once Floci removes the instance for good (~1 hour later).
-// Search the full list instead of DescribeInstances(InstanceIds): Floci returns 400 for an unknown id
-// and the browser logs console.error
+// null also once Floci removes the instance for good (~1 hour later). Searches the full list:
+// DescribeInstances with an unknown id returns 400, which the browser logs
 export const getInstance = async (ec2: EC2Client, id: string) =>
   (await listInstances(ec2)).find((instance) => instance.InstanceId === id) ?? null;
 

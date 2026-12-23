@@ -4,7 +4,7 @@ import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
 
 // …:execution:<state machine>:<name>, Express …:express:<state machine>:<id>:<id> → index 6
 const EXECUTION_ARN_MACHINE_INDEX = 6;
-/** `arn:aws:logs:<region>:<account>:log-group:<name>:*` */
+// `arn:aws:logs:<region>:<account>:log-group:<name>:*`
 const LOG_GROUP_ARN_NAME_INDEX = 6;
 const LOGGING_OFF = "OFF";
 

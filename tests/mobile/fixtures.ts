@@ -4,7 +4,8 @@ export { expect };
 
 export const TOUCH_TARGET_PX = 44;
 
-// A button can look smaller than 44px; ::after enlarges the touch area. Measure by hit-testing 4 points 21.5px from the center.
+// A button can look smaller than 44px, as ::after enlarges the touch area: hit-test 4
+// points 21.5px from the center
 export const hasTouchTarget = async (locator: Locator) => {
   return locator.evaluate((element, size) => {
     // elementFromPoint returns null outside the viewport: scroll the button to the middle before measuring

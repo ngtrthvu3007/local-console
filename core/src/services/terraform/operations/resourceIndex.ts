@@ -33,7 +33,8 @@ export function terraformIndex(states: readonly StateDetail[], region: string): 
   return index;
 }
 
-/** Skips the whole index above the state limit and drops unreadable states, so a label can never break or slow a page. */
+// Skips the whole index above the state limit and drops unreadable states, so a label can
+// never break or slow a page
 export async function loadIndex(s3: S3Client, region: string): Promise<TerraformIndex> {
   const rows = (await listStates(s3)).filter((row) => row.hasState);
   if (rows.length > TERRAFORM_INDEX_MAX_STATES) return new Map();

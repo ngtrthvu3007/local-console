@@ -39,7 +39,7 @@ const EXITED_EVENT = /^(.+)StateExited$/;
 
 const ITERATION_SETTLED_EVENTS = new Set(["MapIterationSucceeded", "MapIterationFailed"]);
 
-/** A branch or iteration failed: the state ends here, and its Catch (if any) takes over. */
+// A branch or iteration failed: the state ends here, and its Catch (if any) takes over
 const CONTAINER_FAILED_EVENT = /^(Parallel|Map)StateFailed$/;
 
 const TASK_SUCCESS_EVENTS = new Set([
@@ -76,13 +76,16 @@ interface Node {
   enteredAt?: Date;
   exited: boolean;
   settled: boolean;
-  hasFailed: boolean; // a Parallel / Map that a branch or iteration brought down
+  // A Parallel / Map that a branch or iteration brought down
+  hasFailed: boolean;
   failure?: Failure;
   branches: number;
-  order: number; // Map iteration index; Floci emits iterations out of order
+  // Map iteration index; Floci emits iterations out of order
+  order: number;
 }
 
-// parent: grouping row holding the event; current: current step; branchesOf / iterationsOf: event right before the first branch / iteration
+// parent: grouping row holding the event; branchesOf / iterationsOf: event right before the
+// first branch / iteration
 interface Context {
   parent?: Node;
   current?: Node;
@@ -123,7 +126,7 @@ function openState(context: Context, isWanted: (row: StepRow) => boolean): Node 
   return undefined;
 }
 
-/** A container's failure carries no error; Catch puts it in the output, whole or under its ResultPath. */
+// A container's failure carries no error; Catch puts it in the output, whole or under its ResultPath
 function caughtFailureOf(output = ""): Failure | undefined {
   try {
     const parsed: unknown = JSON.parse(output);
@@ -144,7 +147,7 @@ const isStopped = (node: Node): boolean =>
   node.parent !== undefined &&
   (node.parent.exited || node.parent.hasFailed || isStopped(node.parent));
 
-/** FailStateEntered has no error, so every open Fail state gets it; without one, the last open step does. */
+// FailStateEntered has no error, so every open Fail state gets it; without one, the last open step does
 function blame(states: readonly Node[], failure: Failure) {
   const open = states.filter((node) => !node.exited);
   const failing = open.filter((node) => node.row.type === FAIL_STATE_TYPE);
@@ -154,7 +157,7 @@ function blame(states: readonly Node[], failure: Failure) {
   if (last && !failing.length && !open.some((node) => node.failure)) last.failure = failure;
 }
 
-/** A step its container or the execution left behind: only the one that failed is "failed". */
+// A step its container or the execution left behind: only the one that failed is "failed"
 function openStatusOf(node: Node, executionStatus: string): StepStatus {
   const status = isStopped(node) ? "failed" : STEP_STATUS_OF_EXECUTION[executionStatus];
   return status === "failed" && !node.failure ? "aborted" : (status ?? "running");
@@ -330,7 +333,6 @@ export function buildSteps(events: readonly HistoryEvent[], executionStatus: str
   return nodes.filter((node) => !node.parent).map((node) => node.row);
 }
 
-// "420 ms", "1.2 s", "2m 5s"
 export function formatElapsed(milliseconds?: number): string {
   if (milliseconds === undefined) return NOT_AVAILABLE;
   if (milliseconds < MILLISECONDS_PER_SECOND) return `${milliseconds} ms`;

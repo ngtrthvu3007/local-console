@@ -84,7 +84,7 @@ const client = <T>(Client: new (config: AwsClientConfig) => T, region: string) =
 
 const sameIdAndName = (value?: string): Row => ({ id: value, name: value });
 
-/** Rows without a page in the console (no id, unknown type) are dropped. */
+// Rows without a page in the console (no id, unknown type) are dropped
 function found(serviceId: string, type: string, kind: string, rows: readonly Row[]) {
   return rows.flatMap(({ id, name }): FoundResource[] => {
     const href = id ? resourceHref(type, id) : undefined;
@@ -307,7 +307,7 @@ export const RESOURCE_LISTERS: ResourceLister[] = [
   ),
 ];
 
-/** Only brokers signed in from this tab: their password lives in sessionStorage, nowhere else. */
+// Only brokers signed in from this tab: their password lives in sessionStorage, nowhere else
 export function rabbitQueueListers(brokerKeys: readonly string[]): ResourceLister[] {
   return brokerKeys.map((key) => {
     const brokerId = key.slice(BROKER_AUTH_PREFIX.length);

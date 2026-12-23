@@ -55,7 +55,8 @@ export const deleteResolver = (
   { typeName, fieldName }: ResolverField,
 ) => appsync.send(new DeleteResolverCommand({ apiId, typeName, fieldName }));
 
-/** Floci saves a resolver on a field that doesn't exist. A schema readSchema can't parse is left for Floci to judge. */
+// Floci saves a resolver on a field that doesn't exist. A schema readSchema can't parse
+// is left for Floci to judge
 async function checkField(
   appsync: AppSyncClient,
   apiId: string,

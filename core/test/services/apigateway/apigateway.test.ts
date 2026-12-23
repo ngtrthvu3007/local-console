@@ -33,7 +33,8 @@ describe("apigateway helpers", () => {
       proxy: false,
       functionName: "get-item",
     });
-    expect(describeIntegration("AWS_PROXY", fn)).toMatchObject({ functionName: "get-item" }); // v2: plain ARN
+    // v2 integrations use a plain ARN
+    expect(describeIntegration("AWS_PROXY", fn)).toMatchObject({ functionName: "get-item" });
     expect(describeIntegration("AWS_PROXY", `${fn}:prod`)).toMatchObject({
       functionName: "get-item",
     });

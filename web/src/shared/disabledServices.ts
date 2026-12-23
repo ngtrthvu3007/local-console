@@ -1,6 +1,6 @@
 import { FLOCI_SERVICE_RUNNING } from "@localconsole/core/shared";
 
-/** A key Floci does not report is not counted as off. */
+// A key Floci does not report is not counted as off
 export const disabledServices = <TService extends { flociKeys: string[] }>(
   services: TService[],
   flociServices: Record<string, string>,

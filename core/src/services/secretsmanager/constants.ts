@@ -15,7 +15,6 @@ export const ROTATION_RATE_PATTERN = /^rate\((\d+) days?\)$/;
 
 export const RECOVERY_DAYS = { min: 7, max: 30, default: 7 } as const;
 
-// Floci returns immediately and runs the 4 steps in the background: Lambda errors never reach the console
 export const ROTATION_STARTED_MESSAGE =
   "Rotation started in the background. Refresh to see the new value; if it doesn't change, check the Lambda's logs.";
 

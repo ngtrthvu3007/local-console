@@ -74,7 +74,6 @@ test("adds a Kinesis trigger from Lambda › Triggers", async ({ page }) => {
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(flash(page)).toContainText("Added Kinesis trigger");
 
-  // Resource link sang trang stream
   await expect(page.getByRole("link", { name: fromLambda, exact: true })).toHaveAttribute(
     "href",
     `/kinesis/streams/${fromLambda}`,

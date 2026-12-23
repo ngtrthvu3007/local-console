@@ -54,7 +54,7 @@ export async function listTasks(ecs: ECSClient, cluster: string, filter: TaskFil
 export const getTask = async (ecs: ECSClient, cluster: string, taskId: string) =>
   (await describeTasks(ecs, cluster, [taskId]))[0] ?? null;
 
-/** A container with neither command nor environment gets no override, so it keeps the task definition's command. */
+// A container with neither command nor environment gets no override, so it keeps the task definition's command
 export const toRunTaskInput = (values: RunTaskValues): RunTaskCommandInput => ({
   cluster: values.cluster,
   taskDefinition: `${values.family}:${values.revision}`,

@@ -89,7 +89,7 @@ const codeShape = {
 
 type CodeValues = { runtime: string; code: string; request: string; response: string };
 
-/** Floci saves VTL without a response template, then every query through it fails. */
+// Floci saves VTL without a response template, then every query through it fails
 const checkCode = (values: CodeValues, context: z.RefinementCtx) => {
   const addIssue = issueAdder(context);
   if (values.runtime === RUNTIMES.js && !values.code.trim()) addIssue("code", "Enter the code.");

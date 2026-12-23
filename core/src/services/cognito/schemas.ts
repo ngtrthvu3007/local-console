@@ -199,7 +199,6 @@ export const clientSchema = z
     providers: z.array(z.string()),
   })
   .superRefine((form, context) => {
-    // Floci rejects URLs when OAuth is off; AWS rejects mixing client_credentials with code / implicit
     const addIssue = issueAdder(context);
     if (!form.oauthFlows.length && (form.callbackUrls.length || form.logoutUrls.length))
       addIssue("callbackUrls", CLIENT_FORM_ERRORS.urlsNeedFlow);
@@ -319,7 +318,8 @@ export type DomainForm = z.input<typeof domainSchema>;
 
 const OIDC_URL_FIELDS = ["issuer", "authorizeUrl", "tokenUrl", "attributesUrl", "jwksUri"] as const;
 
-// Flat object so switching tiles keeps typed values; Edit skips the name check since IaC-made providers may not match the pattern
+// Flat object so switching tiles keeps typed values. Edit skips the name check: names of IaC-made
+// providers may not match the pattern
 export const providerEditSchema = z
   .object({
     type: z.enum(PROVIDER_TYPES),

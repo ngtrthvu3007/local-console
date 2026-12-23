@@ -51,7 +51,6 @@ export const INTEGRATION_LABELS = {
   other: "Other",
 } as const;
 
-// fetch rejects a body on GET / HEAD
 export const BODYLESS_METHODS = ["GET", "HEAD"];
 export const NO_STAGE_HINT = "Create a stage to test this method.";
 export const AUTHORIZER_TEST_NOTE = "The authorizer runs: add the Authorization header it expects.";
@@ -111,7 +110,6 @@ export const IDENTITY_PREFIXES = {
 } as const;
 export const IDENTITY_LIST_SEPARATOR = ",";
 
-// Lambda StatementId: [A-Za-z0-9_-], at most 100 chars
 export const STATEMENT_ID_PREFIX = "apigateway";
 export const STATEMENT_ID_MAX_LENGTH = 100;
 export const GRANT_LABEL = "Grant API Gateway permission to invoke the function";
@@ -133,7 +131,6 @@ export const LAMBDA_INVOKE_METHOD = "POST";
 export const PAYLOAD_FORMAT_VERSIONS = { v1: "1.0", v2: "2.0" } as const;
 export const ROOT_RESOURCE_REASON = "The root resource can't be deleted.";
 export const DEFAULT_METHOD = "GET";
-// $connect is the only WebSocket route that accepts an authorizer (AWS rule)
 export const CONNECT_ROUTE = "$connect";
 export const DISCONNECT_ROUTE = "$disconnect";
 export const ONE_WAY_ROUTES: readonly string[] = [CONNECT_ROUTE, DISCONNECT_ROUTE];
@@ -165,7 +162,6 @@ export const ACCESS_TOKEN_NOTE: FlociNote = {
   text: "Floci also accepts access tokens; AWS accepts only ID tokens unless the method has OAuth scopes.",
   fixedIn: "2.7.0",
 };
-// Route key HTTP: "<METHOD> <path>"
 export const ROUTE_KEY_SEPARATOR = " ";
 export const CONTENT_TYPE_HEADER = "Content-Type";
 export const MISSING_AUTHORIZER = "This authorizer no longer exists. Choose another one.";

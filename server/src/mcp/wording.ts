@@ -42,5 +42,5 @@ const AGENT_TEXT = new Map([
   [STATE_NOT_FOUND_MESSAGE, "State not found: terraform_read_state method list shows the states."],
 ]);
 
-/** Core writes these sentences for the UI. Whoever reads a tool's answer has no tab, button or field to look at. */
+// Core writes these sentences for the UI. Whoever reads a tool's answer has no tab, button or field to look at
 export const agentText = (text: string) => AGENT_TEXT.get(text) ?? text;

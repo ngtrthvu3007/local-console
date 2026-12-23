@@ -14,7 +14,6 @@ const RETENTION_DAYS = [
 export const NEVER_EXPIRE = "never";
 const NEVER_EXPIRE_LABEL = "Never expire";
 
-// No retentionInDays means the group never expires
 export const retentionLabel = (days?: number) =>
   days === undefined ? NEVER_EXPIRE_LABEL : pluralize(days, "day");
 
@@ -23,7 +22,7 @@ export const RETENTION_OPTIONS: { value: string; label: string }[] = [
   ...RETENTION_DAYS.map((days) => ({ value: String(days), label: retentionLabel(days) })),
 ];
 
-// AWS naming rule; Floci accepts invalid names, so the form checks them
+// Floci accepts invalid names, so the form checks them
 export const NAME_MAX_LENGTH = 512;
 export const GROUP_NAME_PATTERN = /^[A-Za-z0-9._\-/#]+$/;
 export const GROUP_NAME_RULE = `Use 1–${NAME_MAX_LENGTH} letters, numbers or . _ - / #.`;
@@ -49,7 +48,6 @@ export const SUBSCRIPTION_FILTER_DEFAULTS = {
 
 export const TEXT = {
   filterPlaceholder: 'Filter pattern, e.g. ERROR or { $.level = "ERROR" }',
-  // The three filter pattern kinds Floci supports
   filterHelp:
     'Text: ERROR or ?WARN ?ERROR · JSON: { $.level = "ERROR" } · Space-delimited: [ip, method, status=5*]',
   testEvent: "Matching subscription filters deliver this event too.",

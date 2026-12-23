@@ -113,7 +113,7 @@ const itemFormat = z
 
 const writeTable = nameOf("table name").describe("Table name.");
 
-/** The request body is already parsed, so a number past JS precision arrives here rounded. */
+// The request body is already parsed, so a number past JS precision arrives here rounded
 function rejectLostDigits(raw: unknown, position?: number) {
   const listAttributes = new Map<unknown, string>();
   JSON.stringify(raw, function (this: unknown, key, value: unknown) {
@@ -175,7 +175,7 @@ const readTable = defineTool({
 
 // -- Read item --
 
-/** One format per page. A binary key concerns every item, so its reason comes before an item's own. */
+// One format per page. A binary key concerns every item, so its reason comes before an item's own
 function itemsOut(items: Item[], requested: ItemFormat, keys: IndexKeys) {
   const formatReason =
     dynamoJsonReason(undefined, keys) ?? items.map(needsDynamoJson).find(Boolean);
@@ -196,7 +196,7 @@ const parseStartKey = (nextToken: string) => {
   }
 };
 
-/** A token edited by hand must not reach Floci as ExclusiveStartKey. */
+// A token edited by hand must not reach Floci as ExclusiveStartKey
 function startKeyOf(nextToken: string, keySchemas: IndexKeys[]): Item {
   const startKey = parseStartKey(nextToken);
   const isValidKey = startKey && keySchemas.every((keys) => !keyError(startKey, keys));
@@ -204,7 +204,7 @@ function startKeyOf(nextToken: string, keySchemas: IndexKeys[]): Item {
   return startKey;
 }
 
-/** Floci can return the start key again as LastEvaluatedKey on the last page; paging on would loop. */
+// Floci can return the start key again as LastEvaluatedKey on the last page; paging on would loop
 const nextTokenOf = (tableKeys: IndexKeys, lastKey?: Item, startKey?: Item) => {
   if (!lastKey) return {};
   const isRepeatedStartKey = Boolean(startKey && !keyChanged(startKey, lastKey, tableKeys));

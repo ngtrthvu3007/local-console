@@ -11,7 +11,8 @@ import { consoleApi, consoleConfig, uniqueName, viaConsole, waitFor } from "./he
 
 // Real RabbitMQ broker started by Floci; the console calls its management API via /api/mq
 const USERNAME = "lcit";
-const PASSWORD = "lc-it-password-1"; // MQ requires a password of at least 12 characters
+// MQ requires a password of at least 12 characters
+const PASSWORD = "lc-it-password-1";
 const auth = {
   authorization: `Basic ${Buffer.from(`${USERNAME}:${PASSWORD}`).toString("base64")}`,
 };

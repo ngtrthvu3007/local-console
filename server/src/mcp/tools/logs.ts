@@ -271,7 +271,7 @@ const sendEvent = defineTool({
   },
 });
 
-/** Floci saves a filter on a destination that isn't there, then no event arrives. */
+// Floci saves a filter on a destination that isn't there, then no event arrives
 async function checkDestination({ services }: ToolContext, arn: string) {
   const kind = targetKindOfArn(arn);
   if (kind === "lambda") await functionNamed(services, arn);

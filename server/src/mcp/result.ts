@@ -30,14 +30,15 @@ const errorResult = (text: string): CallToolResult => ({
   isError: true,
 });
 
-// Text is JSON for clients that don't read structuredContent; the JSON round-trip turns Dates into the same strings on both sides
+// Text is JSON for clients that don't read structuredContent; the round-trip gives Dates the
+// same strings on both sides
 export function ok(data: object, consoleUrl?: string): CallToolResult {
   const text = JSON.stringify({ ...data, ...(consoleUrl && { consoleUrl }) });
 
   return { content: [{ type: "text", text }], structuredContent: JSON.parse(text) };
 }
 
-/** Same form as the SDK's own input errors, so every validation error reads alike. */
+// Same form as the SDK's own input errors, so every validation error reads alike
 const validationMessage = ({ issues }: z.ZodError) =>
   issues
     .map(({ path, message }) => (path.length ? `${path.join(".")}: ${message}` : message))
@@ -54,7 +55,6 @@ export function fail(error: unknown): CallToolResult {
 
 const TRAILING_PERIOD = /\.$/;
 
-/** Adds the way out to the error AWS names; the name stays in the text. Other errors pass through. */
 export function withHint(error: unknown, name: string, hint: string): never {
   if (!(error instanceof Error) || error.name !== name) throw error;
   throw new Error(`${errorMessage(error).replace(TRAILING_PERIOD, "")}. ${hint}`, {
@@ -86,7 +86,7 @@ export function bulkResult(
   return result.failures.length ? { ...body, isError: true } : body;
 }
 
-/** One wrong name must not stop the rest: resolve each, then act on found and report failures. */
+// One wrong name must not stop the rest: resolve each, then act on found and report failures
 export async function resolveEach<T>(
   refs: readonly string[],
   resolve: (ref: string) => Promise<T>,
@@ -115,7 +115,7 @@ export function truncateText(text: string, max = MCP_MAX_TEXT_CHARS) {
     : { text, truncated: false };
 }
 
-/** Data may be plain text (SQS and SNS input, an error page): only a JSON object or array becomes data. */
+// Data may be plain text (SQS and SNS input, an error page): only a JSON object or array becomes data
 export function jsonOrText(text?: string) {
   if (!text) return undefined;
 

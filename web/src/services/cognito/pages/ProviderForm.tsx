@@ -41,7 +41,8 @@ const TYPE_ITEMS = [
   { value: PROVIDER_TYPES.Google, label: "Google" },
 ];
 
-// Floci calls the token and userinfo URLs from inside its container; the authorize URL opens in the browser, so localhost works there
+// Floci calls the token and userinfo URLs from inside its container; only the authorize URL opens
+// in the browser, where localhost works
 const OIDC_URL_FIELDS = [
   { name: "issuer", label: "Issuer URL" },
   { name: "authorizeUrl", label: "Authorize URL" },

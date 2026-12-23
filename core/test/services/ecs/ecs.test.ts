@@ -60,7 +60,6 @@ describe("ARNs", () => {
     expect(taskDefinitionLabel(`${TD}/api`)).toBe("api");
   });
 
-  // An Inactive revision in use is kept; pick the newest only when unset or from another family
   it("keeps the chosen revision unless it doesn't belong to the family", () => {
     const rows = [
       { arn: `${TD}/api:3`, family: "api", revision: 3, status: "ACTIVE" as const },

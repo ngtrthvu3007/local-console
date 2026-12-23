@@ -108,7 +108,8 @@ export async function createKey(kms: KMSClient, { usage, spec, alias, descriptio
   if (!keyId) throw new Error("Floci didn't return a key ID.");
   if (!alias) return { keyId };
 
-  // The key already exists: if the alias fails, still open the key and report it separately so the user doesn't create another key
+  // The key exists by now: if the alias fails, still open the key and report the error, or a retry
+  // would create another key
   try {
     await kms.send(new CreateAliasCommand({ AliasName: alias, TargetKeyId: keyId }));
     return { keyId };

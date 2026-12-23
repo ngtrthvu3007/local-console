@@ -14,7 +14,6 @@ export interface StackWithResources {
 const SQS_QUEUE_TYPE = "AWS::SQS::Queue";
 const KEY_SEPARATOR = "|";
 
-// SQS physical ID is the queue URL; the queue page uses the name
 export const indexKey = (type: string, physicalId: string) =>
   [type, type === SQS_QUEUE_TYPE ? queueNameOfUrl(physicalId) : physicalId].join(KEY_SEPARATOR);
 

@@ -213,7 +213,6 @@ async function definitionOrThrow({ services }: ToolContext, family: string, revi
   return definition;
 }
 
-/** Like the forms: no revision means the latest Active one. */
 async function revisionOrLatest({ services }: ToolContext, family: string, revision?: number) {
   if (revision !== undefined) return String(revision);
 
@@ -222,7 +221,7 @@ async function revisionOrLatest({ services }: ToolContext, family: string, revis
   return latest;
 }
 
-/** Floci runs the task and drops an override for a container it doesn't know. */
+// Floci runs the task and drops an override for a container it doesn't know
 function refuseUnknownContainers(
   { family = "", revision = 0, containerDefinitions = [] }: TaskDefinition,
   overrides: readonly { container: string }[],

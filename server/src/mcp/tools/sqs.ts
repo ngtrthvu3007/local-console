@@ -60,7 +60,6 @@ const byQueue = z.strictObject({ queue: queueName });
 const queueUrl = ({ consoleUrl }: ToolContext, name: string, tab?: QueueTab) =>
   consoleUrl(sqsRoutes.queue(name, tab));
 
-// Long bodies are cut at MCP_MAX_TEXT_CHARS, with truncated so the agent knows to open the console for the rest
 const messageView = (message: Message, withReceiptHandle: boolean) => {
   const { text, truncated } = truncateText(message.Body ?? "");
   const sent = message.Attributes?.[MESSAGE_ATTRIBUTES.sent];
@@ -175,7 +174,7 @@ const createQueue = defineTool({
   },
 });
 
-/** Floci saves any text as the target, then failed messages go nowhere. */
+// Floci saves any text as the target, then failed messages go nowhere
 async function deadLetterArn({ services }: ToolContext, { fifo, name }: Queue, ref: string) {
   const target = await queueNamed(services, ref);
   if (target.name === name) throw new Error("A queue can't be its own dead-letter queue.");
@@ -325,7 +324,7 @@ const pollMessage = defineTool({
 
 const ignored = z.unknown().optional();
 
-/** Takes a message as sqs_poll_message returned it, so the caller doesn't have to strip the rest. */
+// Takes a message as sqs_poll_message returned it, so the caller doesn't have to strip the rest
 const polledMessage = z.strictObject({
   messageId: z.string(),
   receiptHandle: z.string(),

@@ -9,7 +9,7 @@ export type ResourceLister = {
   list: (region: string) => Promise<FoundResource[]>;
 };
 
-/** Matches the name only: the kind would bring every queue back for "queue". */
+// Matches the name only: the kind would bring every queue back for "queue"
 export function rankResources(resources: readonly FoundResource[], text: string): FoundResource[] {
   const query = text.trim().toLowerCase();
   const startsWith: FoundResource[] = [];
@@ -24,7 +24,7 @@ export function rankResources(resources: readonly FoundResource[], text: string)
   return [...startsWith, ...contains].slice(0, MAX_RESOURCE_RESULTS);
 }
 
-/** A lister that fails (service off, wrong broker password) drops out without hiding the others. */
+// A lister that fails (service off, wrong broker password) drops out without hiding the others
 export async function loadResources(
   listers: readonly ResourceLister[],
   region: string,

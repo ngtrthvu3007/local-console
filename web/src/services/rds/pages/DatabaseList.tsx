@@ -72,7 +72,7 @@ export function DatabaseList() {
       selection: { trackBy: ID_FIELD },
     });
 
-  // Use the latest copy of the selected row: selectedItems holds the old status and the menu would lock wrongly after Stop / Start
+  // selectedItems holds the old status, so the menu would lock wrongly after Stop / Start; read the fresh row
   const selectedId = collectionProps.selectedItems?.[0]?.DBInstanceIdentifier;
   const selected = databases.data?.find((database) => idOf(database) === selectedId);
   const databaseActions = useDatabaseActions(selected, () => actions.setSelectedItems([]));

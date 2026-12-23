@@ -70,7 +70,8 @@ export const deadLetterSchema = z
 interface SendTarget {
   fifo: boolean;
   contentBasedDedup: boolean;
-  maxMessageSize: number; // byte
+  // In bytes
+  maxMessageSize: number;
 }
 
 export const sendMessageSchema = ({ fifo, contentBasedDedup, maxMessageSize }: SendTarget) =>
@@ -91,7 +92,6 @@ export const sendMessageSchema = ({ fifo, contentBasedDedup, maxMessageSize }: S
         addIssue("body", `The body must be at most ${formatBytes(maxMessageSize)}.`);
 
       if (!fifo) return;
-      // Check before sending; SQS would return MissingParameter
       if (!values.groupId) addIssue("groupId", "Enter a message group ID.");
       if (!contentBasedDedup && !values.dedupId)
         addIssue("dedupId", "Enter a deduplication ID, or turn on content-based deduplication.");

@@ -35,7 +35,8 @@ export function useUpdateDistribution(id: string) {
 export function useDeleteDistribution() {
   const cloudfront = useCloudFrontService();
 
-  // Refresh only the list: refetching the deleted distribution's detail makes Floci return 404, and the browser logs console.error before the detail page navigates back
+  // Refresh only the list: refetching the deleted distribution returns 404, which the browser logs
+  // before the detail page navigates back
   return useInvalidatingMutation(cloudfront.deleteDistribution, distributionsQueryKey);
 }
 

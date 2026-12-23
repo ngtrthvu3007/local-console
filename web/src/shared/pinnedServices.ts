@@ -5,7 +5,7 @@ import { createStoredStore, parseStoredList } from "./storage.ts";
 export const DEFAULT_PINNED = ["s3", "lambda", "sqs", "dynamodb", "ses"];
 const STORAGE_KEY = "localconsole:pinned-services";
 
-/** A saved `[]` stays empty: only never saved or junk gives the defaults. */
+// A saved `[]` stays empty: only never saved or junk gives the defaults
 export const parsePinned = (raw: string | null, ids: readonly string[]) =>
   parseStoredList(
     raw,
@@ -16,7 +16,7 @@ export const parsePinned = (raw: string | null, ids: readonly string[]) =>
 export const togglePinned = (pinned: string[], id: string) =>
   pinned.includes(id) ? pinned.filter((other) => other !== id) : [...pinned, id];
 
-/** Kept pins stay in their order and new picks go last, whatever order the picker returns. */
+// Kept pins stay in their order and new picks go last, whatever order the picker returns
 export const keepPinOrder = (pinned: readonly string[], selected: readonly string[]) => [
   ...pinned.filter((id) => selected.includes(id)),
   ...selected.filter((id) => !pinned.includes(id)),

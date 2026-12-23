@@ -72,7 +72,6 @@ const LOWERCASE_NAME = /^[a-z][a-z0-9-]*$/;
 const DOUBLE_HYPHEN = "--";
 const HYPHEN = "-";
 
-// RDS identifier / ElastiCache cluster style names: lowercase, digits, "-"; no "--", no trailing "-"
 export const lowercaseName = (label: string, maxLength: number) =>
   nameText(
     label,
@@ -83,13 +82,11 @@ export const lowercaseName = (label: string, maxLength: number) =>
     .refine((name) => !name.includes(DOUBLE_HYPHEN), "Can't contain two hyphens in a row.")
     .refine((name) => !name.endsWith(HYPHEN), "Can't end with a hyphen.");
 
-// Duplicates an earlier row; the first occurrence doesn't count as a duplicate
 export const isDuplicateAt = <T>(values: readonly T[], index: number) =>
   values.indexOf(values[index]) !== index;
 
 const FIFO_BASE_NAME = /^[a-zA-Z0-9_-]+$/;
 
-// SQS queue / SNS topic names: FIFO requires the .fifo suffix, Standard must not have it
 export function fifoNameIssue(noun: string, name: string, fifo: boolean, maxLength: number) {
   if (!name) return `Enter a ${noun} name.`;
   if (name.length > maxLength) return `Must be at most ${maxLength} characters.`;

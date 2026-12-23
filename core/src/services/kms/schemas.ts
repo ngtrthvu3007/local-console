@@ -37,7 +37,7 @@ export const createKeySchema = (existing: readonly string[]) =>
       usage: z.enum([KEY_USAGES.encrypt, KEY_USAGES.sign, KEY_USAGES.mac]),
       // Union of the KeySpecs in constants (encryption RSA specs live in the sign list) to match the SDK KeySpec type
       spec: z.enum([...KEY_SPECS.symmetric, ...KEY_SPECS.sign, ...KEY_SPECS.hmac]),
-      // Floci accepts duplicate aliases, so block names another key already uses
+      // Floci accepts duplicate aliases, so the form blocks them
       alias: aliasName.refine(
         (name) => !name || !existing.includes(name),
         "This alias already exists.",
@@ -60,7 +60,6 @@ export const CREATE_KEY_DEFAULTS: CreateKeyForm = {
   description: "",
 };
 
-// Floci accepts duplicate alias names, so the form blocks them
 export const aliasSchema = (existing: readonly string[]) =>
   z.object({
     name: aliasName
@@ -96,8 +95,8 @@ export const kmsKeyArnSchema = z
   .trim()
   .refine((value) => value === "" || value.startsWith(KEY_ARN_PREFIX), "Enter a KMS key ARN.");
 
-// "" = the service's default key. KeySelect sends key ARNs; an alias is what resources created outside the console
-// may store (e.g. SSM parameter: alias/aws/ssm), and the CLI (put-parameter --key-id …) a plain key ID (UUID)
+// "" = the service's default key. KeySelect sends key ARNs, but resources made elsewhere may store
+// an alias (alias/aws/ssm) or a plain key ID (put-parameter --key-id …)
 export const kmsKeyIdSchema = z
   .string()
   .trim()

@@ -26,7 +26,6 @@ import { SqsHelp } from "../help.tsx";
 const MODALS = { send: "send", purge: "purge", delete: "delete", redrive: "redrive" } as const;
 type ModalId = (typeof MODALS)[keyof typeof MODALS];
 
-// "Standard · 12 available · 1 in flight · 0 delayed · DLQ: orders-dlq"
 const queueSummary = (queue: Queue) =>
   [
     queueTypeLabel(queue),

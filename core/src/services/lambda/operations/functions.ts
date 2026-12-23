@@ -155,7 +155,7 @@ export async function getCodePackage(url: string) {
   return unzipPackage(new Uint8Array(await response.arrayBuffer()));
 }
 
-// Lambda returns 404 for a function without a policy: treat it as empty
+// Lambda returns 404 for a function without a policy
 export const getPolicy = (lambda: LambdaClient, name: string) =>
   orEmptyWhenNotFound(
     async () => (await lambda.send(new GetPolicyCommand({ FunctionName: name }))).Policy ?? "",
@@ -185,7 +185,7 @@ export async function addPermission(lambda: LambdaClient, input: AddPermissionIn
   }
 }
 
-/** A statement already gone counts as removed. */
+// A statement already gone counts as removed
 export async function removePermissions(
   lambda: LambdaClient,
   functionName: string,

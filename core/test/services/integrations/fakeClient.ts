@@ -1,4 +1,4 @@
-/** Paginators require a real SDK instance, so borrow the prototype and stub send by command name. */
+// Paginators require a real SDK instance, so borrow the prototype and stub send by command name
 export const fakeClient = <T extends object>(
   Client: { prototype: T },
   responses: Record<string, (input: never) => object>,

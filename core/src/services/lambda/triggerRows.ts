@@ -43,13 +43,13 @@ export interface TriggerRow {
   rule?: NotificationRule;
   subscriptionArn?: string;
   mapping?: EventSourceMappingConfiguration;
-  /** Set only on a route-less API Gateway row: the policy statements that deleting it removes. */
+  // Set only on a route-less API Gateway row: the policy statements that deleting it removes
   statementIds?: string[];
   href?: string;
   warning?: string;
 }
 
-/** A route-less API Gateway row can be deleted: its permission is all that is left. */
+// A route-less API Gateway row can be deleted: its permission is all that is left
 export const isViewOnly = (row: TriggerRow) =>
   VIEW_ONLY_SOURCES.includes(row.source) && !row.statementIds?.length;
 
@@ -153,7 +153,7 @@ function apigatewayRow(source: ApiGatewaySource, apis: ApiRow[]): TriggerRow {
 const matchesOrAny = (pattern: string, value: string) =>
   pattern === ARN_WILDCARD || pattern === value;
 
-/** `*` matches anything, `/` included, as in IAM ArnLike. No RegExp: the pattern is policy data. */
+// `*` matches anything, `/` included, as in IAM ArnLike. No RegExp: the pattern is policy data
 function pathCovers(pattern: string, path: string) {
   if (!pattern) return true;
   const [prefix, ...middle] = pattern.split(ARN_WILDCARD);
@@ -176,17 +176,17 @@ const covers = (permission: ApiGatewaySource, integration: ApiGatewaySource) =>
   matchesOrAny(permission.method, integration.method) &&
   pathCovers(permission.path, integration.path);
 
-/** An ANY route serves every method, so a method permission on its path is still in use. */
+// An ANY route serves every method, so a method permission on its path is still in use
 const servedByAnyRoute = (permission: ApiGatewaySource, integration: ApiGatewaySource) =>
   (integration.method === ANY_METHOD || integration.method === ARN_WILDCARD) &&
   matchesOrAny(permission.apiId, integration.apiId) &&
   pathCovers(permission.path, integration.path);
 
-/** A grant on the whole API, a common IaC form for a Lambda authorizer that no route calls. */
+// A grant on the whole API, a common IaC form for a Lambda authorizer that no route calls
 const isApiWide = ({ method, path }: ApiGatewaySource) =>
   method === ARN_WILDCARD && (!path || path === `/${ARN_WILDCARD}`);
 
-/** Authorizer and Any API permissions never have a route, so they are not left over. */
+// Authorizer and Any API permissions never have a route, so they are not left over
 function uncoveredPermissionRow(
   permission: ApiGatewayPermission,
   apis: ApiRow[],
@@ -205,10 +205,8 @@ function uncoveredPermissionRow(
   };
 }
 
-/**
- * A deleted API leaves its policy behind with no row in apis: show the ID without a link.
- * A route-less row can be deleted, so a permission is marked only when its API's routes are known.
- */
+// A deleted API leaves its policy behind with no row in apis: show the ID without a link. A
+// route-less row can be deleted, so a permission is marked only when its API's routes are known
 export function apigatewayTriggerRows(
   permissions: ApiGatewayPermission[],
   integrations: ApiGatewaySource[],

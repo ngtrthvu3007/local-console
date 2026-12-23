@@ -23,7 +23,6 @@ export interface AsyncInvocationValues {
   onFailureArn: string;
 }
 
-// AWS defaults when the function has no config
 export const DEFAULT_ASYNC_INVOCATION: AsyncInvocationValues = {
   retryAttempts: String(ASYNC_RETRY_ATTEMPTS.default),
   maxEventAge: String(ASYNC_EVENT_AGE_SECONDS.default),
@@ -53,7 +52,7 @@ export const fromInvokeConfig = (config?: FunctionEventInvokeConfig): AsyncInvoc
         onFailureArn: config.DestinationConfig?.OnFailure?.Destination ?? "",
       };
 
-/** A destination the form can't show (an S3 bucket) reads as "none" with its ARN: keep it. */
+// A destination the form can't show (an S3 bucket) reads as "none" with its ARN: keep it
 const destinationOf = (kind: DestinationKind, arn: string) =>
   kind !== "none" || (arn && destinationKindOf(arn) === "none") ? { Destination: arn } : undefined;
 

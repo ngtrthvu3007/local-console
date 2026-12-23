@@ -128,7 +128,7 @@ async function keyDetails({ services }: ToolContext, id: string, row: KeyRow) {
   });
 }
 
-/** Same default as the Try it tab: Floci doesn't pick one, and an RSA key without one fails. */
+// Same default as the Try it tab: Floci doesn't pick one, and an RSA key without one fails
 function algorithmOf<T extends string>(
   available: readonly T[] = [],
   chosen: string | undefined,

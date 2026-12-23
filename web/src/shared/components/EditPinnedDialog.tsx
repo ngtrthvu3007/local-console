@@ -23,7 +23,7 @@ const SERVICE_OPTIONS = GROUPED_OPTIONS.flatMap((group) => group.options);
 const selectedIds = (options: readonly MultiselectProps.Option[]) =>
   options.flatMap((option) => (option.value ? [option.value] : []));
 
-/** Stays mounted after first open so Modal restores focus on close; the draft is re-seeded each time it opens. */
+// Stays mounted after first open so Modal restores focus on close; the draft is re-seeded each time it opens
 export default function EditPinnedModal({
   visible,
   onDismiss,

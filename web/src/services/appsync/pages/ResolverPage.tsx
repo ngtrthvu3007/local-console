@@ -150,7 +150,6 @@ function ResolverEditor({
                         customRowActions={({ item, itemIndex, ref }) => (
                           <ButtonDropdown
                             ref={ref}
-                            // Arrow-only buttons need an accessible name for screen readers
                             ariaLabel={`More actions for function ${functionOptions.find((option) => option.value === item)?.label ?? itemIndex + 1}`}
                             items={[
                               { id: MOVE.up, text: "Move up", disabled: itemIndex === 0 },

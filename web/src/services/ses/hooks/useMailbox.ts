@@ -33,7 +33,7 @@ export function useEmailContent(email?: Email) {
   });
 }
 
-// Not under mailboxQueryKey: Refresh, Auto refresh and deletes don't re-read the MIME. Keeps only subject + to, drops attachments
+// Not under mailboxQueryKey: Refresh, Auto refresh and deletes don't re-read the MIME
 export function useMimeFields(emails: Email[] | undefined): Email[] | undefined {
   const ses = useSesService();
   const results = useQueries({

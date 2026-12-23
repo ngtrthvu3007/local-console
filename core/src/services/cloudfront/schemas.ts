@@ -23,7 +23,6 @@ const settingsShape = {
     .string()
     .trim()
     .max(DESCRIPTION_MAX_LENGTH, `Use at most ${DESCRIPTION_MAX_LENGTH} characters.`),
-  // AWS rejects a root object starting with "/"; Floci accepts it
   defaultRootObject: z
     .string()
     .trim()

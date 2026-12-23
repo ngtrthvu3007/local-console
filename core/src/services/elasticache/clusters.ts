@@ -32,7 +32,7 @@ export { addressText, type Address };
 
 export const connectionString = (address: Address) => `${REDIS_URL_SCHEME}${addressText(address)}`;
 
-/** Containers in the console's docker compose reach the cache through Floci's host, on the same port. */
+// Containers in the console's docker compose reach the cache through Floci's host, on the same port
 export const composeConnectionString = (address: Address, flociInternalUrl: string) =>
   connectionString({ host: new URL(flociInternalUrl).hostname, port: address.port });
 

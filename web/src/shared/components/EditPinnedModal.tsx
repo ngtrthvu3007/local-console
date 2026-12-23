@@ -10,7 +10,7 @@ const EDIT_TEXT = "Edit";
 const MODAL_HEADER = "Edit pinned services";
 const NOTHING_PINNED_TEXT = "Nothing pinned";
 
-/** Sits in the `info` slot of the Pinned group, so the sidebar items stay free of modal state. */
+// Sits in the `info` slot of the Pinned group, so the sidebar items stay free of modal state
 export function EditPinnedButton() {
   const { pinned } = usePinnedServices();
   const [open, setOpen] = useState(false);

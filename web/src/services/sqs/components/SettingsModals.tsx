@@ -108,7 +108,6 @@ export function EditDeadLetterModal({ queue, onDismiss }: Props) {
     maxReceiveCount: String(current?.maxReceiveCount ?? MAX_RECEIVE_COUNT.default),
   });
   const enabled = useWatch({ control: form.control, name: "enabled" });
-  // SQS requires the DLQ to match the source type: FIFO can only pick FIFO queues
   const options = (queues.data ?? [])
     .filter((candidate) => candidate.fifo === queue.fifo && candidate.arn !== queue.arn)
     .map((candidate) => ({ value: candidate.arn, label: candidate.name }));

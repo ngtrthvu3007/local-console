@@ -20,7 +20,8 @@ const rowStyle = {
 
 interface Props<TValues extends FieldValues> {
   control: Control<TValues, unknown, FieldValues>;
-  path: string; // vd: "partitionKey", "indexes.0.sortKey"
+  // e.g. "partitionKey", "indexes.0.sortKey"
+  path: string;
   label?: string;
   optional?: boolean;
   description?: string;

@@ -205,7 +205,6 @@ test("a CloudFormation stack's ECS resources link to their pages", async ({ page
     return Stacks[0]?.StackStatus === "CREATE_COMPLETE" ? true : undefined;
   });
 
-  // Trang ECS → stack
   await page.goto(`/ecs/clusters/${stackCluster}`);
   await expect(page.getByRole("link", { name: stack })).toBeVisible();
   await page.goto(`/ecs/clusters/${stackCluster}/services/${stackService}`);
@@ -213,7 +212,6 @@ test("a CloudFormation stack's ECS resources link to their pages", async ({ page
   await page.goto(`/ecs/task-definitions/${stackFamily}/1`);
   await expect(page.getByRole("link", { name: stack })).toBeVisible();
 
-  // Stack → trang ECS
   await page.goto(`/cloudformation/stacks/${stack}?tab=resources`);
   // exact: the cluster name is also in the service ARN
   await expect(page.getByRole("link", { name: stackCluster, exact: true })).toHaveAttribute(

@@ -8,7 +8,8 @@ type InvokeStatus = "succeeded" | "failed" | "accepted";
 
 export interface InvokeResult {
   status: InvokeStatus;
-  durationMs: number; // measured by the caller: Floci doesn't return billed duration
+  // Measured by the caller: Floci doesn't return billed duration
+  durationMs: number;
   requestId?: string;
   response?: string;
   logs?: string;

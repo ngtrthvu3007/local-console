@@ -24,13 +24,13 @@ function refuseUsed(users: readonly string[] = []) {
   if (usedBy) throw new Error(usedBy);
 }
 
-/** Floci deletes a data source that is in use, then queries through it fail. */
+// Floci deletes a data source that is in use, then queries through it fail
 export async function deleteDataSource(appsync: AppSyncClient, apiId: string, name: string) {
   refuseUsed((await apiUsage(appsync, apiId)).dataSources.get(name));
   await appsync.send(new DeleteDataSourceCommand({ apiId, name }));
 }
 
-/** Floci deletes a function that a pipeline runs, then that pipeline fails. */
+// Floci deletes a function that a pipeline runs, then that pipeline fails
 export async function deleteFunction(appsync: AppSyncClient, apiId: string, functionId: string) {
   refuseUsed((await apiUsage(appsync, apiId)).functions.get(functionId));
   await appsync.send(new DeleteFunctionCommand({ apiId, functionId }));

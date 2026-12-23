@@ -80,7 +80,6 @@ const clusterArns = async () => (await ecs.send(new ListClustersCommand({}))).cl
 const hasCluster = async (name: string) =>
   (await clusterArns()).some((arn) => arn.endsWith(`/${name}`));
 
-// Smallest Fargate task definition Floci can run
 const fargateTaskDefinition = (family: string, container: Record<string, unknown> = {}) => ({
   family,
   requiresCompatibilities: ["FARGATE" as const],
@@ -157,7 +156,6 @@ describe("task definitions", () => {
     await ecs.send(new DeregisterTaskDefinitionCommand({ taskDefinition: first }));
     expect(await revisionArns("INACTIVE")).toEqual([first]);
 
-    // Floci keeps deleted revisions in DELETE_IN_PROGRESS
     await ecs.send(new DeleteTaskDefinitionsCommand({ taskDefinitions: [first] }));
     expect(await revisionArns("DELETE_IN_PROGRESS")).toEqual([first]);
   });
@@ -320,7 +318,6 @@ describe("tasks", () => {
     expect(task.stoppedReason).toBe("Stopped from Local Console");
   });
 
-  // Common errors show up in the task's stoppedReason
   it("fails to start when a secret is missing", async () => {
     const task = await waitForStatus(await run(badFamily), "STOPPED");
     expect(task.stopCode).toBe("TaskFailedToStart");
@@ -471,7 +468,6 @@ describe("EventBridge target", () => {
   });
 });
 
-// ECS schedule target as the Scheduler form creates it, and the Step Functions ecs:runTask step
 describe("Scheduler and Step Functions", () => {
   const family = uniqueName("ecs-sched");
   const schedule = uniqueName("ecs-sched");

@@ -34,7 +34,6 @@ const GENERAL_COLUMNS = 3;
 const PASSWORD_COLUMNS = 3;
 const EMAIL_COLUMNS = 2;
 
-// No policy means the value is unknown: show NOT_AVAILABLE rather than a made-up "No"
 const yesNo = (value?: boolean) => (value ? "Yes" : "No");
 
 export function DetailsTab({ pool }: { pool: UserPoolType }) {
@@ -44,6 +43,7 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
   const [editingEmail, setEditingEmail] = useState(false);
   const poolId = pool.Id ?? "";
   const issuer = usePoolIssuer(poolId);
+  // No policy means the values are unknown: show NOT_AVAILABLE rather than a made-up "No"
   const policy = pool.Policies?.PasswordPolicy;
 
   const generalItems: KeyValuePairsProps.Item[] = [

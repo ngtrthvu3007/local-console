@@ -44,7 +44,6 @@ export type ApiValues = z.output<typeof apiSchema>;
 
 const SEGMENT = "[A-Za-z0-9._-]+";
 const PATH_PART = new RegExp(`^(${SEGMENT}|\\{${SEGMENT}\\+?\\})$`);
-// AWS allows one path variable per segment ({id} or {proxy+})
 const PATH_VARIABLE = /^\{.+\}$/;
 
 export const resourceSchema = (siblings: readonly string[]) =>
@@ -206,7 +205,6 @@ export const authorizerSchema = (existingNames: readonly string[], apiType: ApiT
         addIssue("issuer", "Enter the issuer URL.");
       }
 
-      // AWS: only REQUEST authorizers can read the query string; TOKEN / Cognito / JWT read one header
       if (values.identityKind === "querystring" && values.type !== AUTHORIZER_TYPES.request) {
         addIssue("identityKind", "Only REQUEST authorizers read a query string.");
       }

@@ -31,7 +31,7 @@ interface Call {
   body?: unknown;
 }
 
-/** answer gives RabbitMQ's response to a call; undefined is a queue or exchange that doesn't exist. */
+// answer gives RabbitMQ's response to a call; undefined is a queue or exchange that doesn't exist
 function setup(answer: (call: Call) => unknown = () => null) {
   const sent: [string, unknown][] = [];
   const services = {

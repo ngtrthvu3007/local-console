@@ -9,7 +9,8 @@ interface Props<TVariables> {
   mutation: UseMutationResult<{ count: number; failures: string[] }, unknown, TVariables>;
   items: TVariables;
   lines: readonly ReactNode[];
-  noun: string; // "queue", "event bus"…
+  // e.g. "queue", "event bus"
+  noun: string;
   nouns?: string;
   header?: string;
   verb?: string;
@@ -17,7 +18,8 @@ interface Props<TVariables> {
   confirmText?: string | false;
   children?: ReactNode;
   onDismiss: () => void;
-  onDone: () => void; // called instead of onDismiss when at least one item succeeded
+  // Called instead of onDismiss when at least one item succeeded
+  onDone: () => void;
 }
 
 // When nothing succeeds, just close: a detail page shouldn't navigate away after a failed delete.

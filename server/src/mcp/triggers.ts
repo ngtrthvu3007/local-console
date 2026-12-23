@@ -33,7 +33,7 @@ const OPTIONS_OF_SOURCE: Record<TriggerSource, readonly string[]> = {
 const QUEUE_RETRY_HINT =
   " A queue retries a message maxReceiveCount times, then moves it to its dead-letter queue: set both with sqs_update_queue deadLetter.";
 
-/** The form hides the options another source uses; here they would be dropped without a word. */
+// The form hides the options another source uses; here they would be dropped without a word
 export function refuseUnusedOptions(source: TriggerSource, values: object) {
   const sent: Record<string, unknown> = { ...values };
   const unused = Object.entries(ADD_TRIGGER_DEFAULTS).find(
@@ -51,7 +51,7 @@ export function refuseUnusedOptions(source: TriggerSource, values: object) {
 
 type DestinationField = "onFailure" | "onSuccess";
 
-/** Core drops a destination sent without its kind, and Floci saves one that doesn't exist. */
+// Core drops a destination sent without its kind, and Floci saves one that doesn't exist
 export async function withDestination<T extends object>(
   services: Services,
   options: T,
@@ -68,12 +68,11 @@ export async function withDestination<T extends object>(
   return { ...options, [`${field}Kind`]: kind };
 }
 
-/** What a failing stream record can be sent to. */
 export const TRIGGER_DESTINATIONS = ["sqs", "sns"];
 
 export const mappingId = (uuid?: string) => `${MAPPING_PREFIX}${uuid}`;
 
-/** Queue and stream triggers return their mapping; S3 and SNS triggers have no id to return. */
+// Queue and stream triggers return their mapping; S3 and SNS triggers have no id to return
 export const addedTriggerId = (added: AddedTrigger) =>
   typeof added === "object" && added.UUID ? { id: mappingId(added.UUID) } : {};
 

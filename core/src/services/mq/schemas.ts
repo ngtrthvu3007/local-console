@@ -52,7 +52,7 @@ export const signInSchema = z.object({
   password: z.string().min(1, "Enter the password."),
 });
 
-/** RabbitMQ answers a reserved name with 401, which reads as a wrong password. */
+// RabbitMQ answers a reserved name with 401, which reads as a wrong password
 const queueName = z
   .string()
   .trim()

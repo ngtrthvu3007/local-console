@@ -113,7 +113,8 @@ export function Mailbox() {
   const [autoRefresh, setAutoRefresh] = useState(false);
   const mailbox = useMailbox(autoRefresh);
   const emails = useMimeFields(mailbox.data);
-  // Keep a copy of the emails to delete, not a flag: if Auto refresh runs or the mail closes while the modal is open, it still lists what the user saw
+  // A copy of the emails, not a flag: the modal still lists what the user saw if Auto refresh runs
+  // or the mail closes meanwhile
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const openEmail = emails?.find((email) => email.Id === opened.openId);
   const openContent = useEmailContent(openEmail);
@@ -152,7 +153,7 @@ export function Mailbox() {
   const panelHeader = (email: Email) =>
     email.RejectReason ? "Rejected email" : openContent.data?.subject || NO_SUBJECT;
 
-  /** SplitPanel's description renders inside <p>, so inline elements only (no KeyValuePairs, which uses div). */
+  // SplitPanel's description renders inside <p>, so inline elements only (no KeyValuePairs, which uses div)
   const panelDescription = (email: Email) => {
     const address = (value: string) => <span className='console-nowrap'>{value}</span>;
     const to = openContent.data?.to;

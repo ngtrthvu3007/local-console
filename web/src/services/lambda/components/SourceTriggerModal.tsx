@@ -22,7 +22,7 @@ interface Props<TInput extends FieldValues, TOutput extends { functionName: stri
   addTrigger: UseMutationResult<unknown, Error, TOutput>;
   triggers?: EventSourceMappingConfiguration[];
   sourceName: string;
-  /** Completes "<function> now runs when …", e.g. "items in orders change". */
+  // Completes "<function> now runs when …", e.g. "items in orders change"
   runsWhen: string;
   onDismiss: () => void;
   children: ReactNode;

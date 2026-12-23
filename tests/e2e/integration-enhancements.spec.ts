@@ -119,7 +119,8 @@ test("Lambda › Configuration: save and remove the asynchronous invocation sett
   await page.goto(`/lambda/functions/${fn}?tab=configuration`);
   const block = page.getByRole("heading", { name: "Asynchronous invocation" });
   await expect(block).toBeVisible();
-  await expect(page.getByText("6h 0m")).toBeVisible(); // AWS default when unset
+  // AWS default when unset
+  await expect(page.getByText("6h 0m")).toBeVisible();
 
   await page.getByRole("button", { name: "Edit" }).last().click();
   const dialog = page.getByRole("dialog", { name: /asynchronous invocation/i });

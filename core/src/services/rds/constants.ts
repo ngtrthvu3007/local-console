@@ -19,7 +19,6 @@ export const USERNAME_MAX_LENGTH = 16;
 export const USERNAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTHS: Record<Engine, number> = { postgres: 128, mysql: 41 };
-// Printable ASCII except / ' " @ and space
 export const PASSWORD_PATTERN = /^[!#-&(-.0-?A-~]+$/;
 export const PASSWORD_RULE = "Use printable ASCII characters except / ' \" @ and spaces.";
 export const DATABASE_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;

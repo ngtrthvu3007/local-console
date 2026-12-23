@@ -16,7 +16,7 @@ import { toDefinition, type DestinationInput } from "#services/ses/configuration
 export interface DestinationChange {
   set: string;
   name: string;
-  /** A definition keeps what a DestinationInput can't hold, like a CloudWatch target. */
+  // A definition keeps what a DestinationInput can't hold, like a CloudWatch target
   input: DestinationInput | EventDestinationDefinition;
 }
 

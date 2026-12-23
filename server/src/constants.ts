@@ -4,8 +4,10 @@ export const LOCAL_HOSTS = new Set<string>(LOCAL_HOSTNAMES);
 
 export const DEFAULTS = {
   port: 3701,
-  flociInternalUrl: "http://floci:4566", // from inside Docker
-  flociPublicUrl: "http://localhost:4566", // from the browser
+  // From inside Docker
+  flociInternalUrl: "http://floci:4566",
+  // From the browser
+  flociPublicUrl: "http://localhost:4566",
   region: "ap-southeast-1",
 } as const;
 

@@ -131,7 +131,6 @@ describe("cross-service flows", () => {
         SourceArn: `arn:aws:s3:::${bucket}`,
       }),
     );
-    // Same shape the web's toNotificationConfiguration builds
     await s3.send(
       new PutBucketNotificationConfigurationCommand({
         Bucket: bucket,
@@ -164,7 +163,6 @@ describe("cross-service flows", () => {
 
   it("SQS message → Lambda through an event source mapping", async () => {
     const queue = await createTestQueue(sqs, queueName);
-    // Same parameters the Triggers tab sends for an SQS source
     const mapping = await lambda.send(
       new CreateEventSourceMappingCommand({
         FunctionName: functionName,
