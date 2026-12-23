@@ -174,13 +174,13 @@ test("failed messages move to the DLQ and redrive back", async ({ page }) => {
   await page.goto(`/sqs/queues/${source}?tab=settings`);
 
   // 1-second visibility so a polled but undeleted message comes back right away
-  await page.getByRole("button", { name: "Edit" }).first().click();
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
   let dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Visibility timeout" }).fill("1");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("button", { name: "Edit" }).nth(1).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).nth(1).click();
   dialog = page.getByRole("dialog");
   await dialog.getByRole("checkbox", { name: "Turn on dead-letter queue" }).check();
   await dialog.getByRole("button", { name: /^Dead-letter queue/ }).click();

@@ -289,7 +289,7 @@ test("Lambda › Triggers: details, add and edit modals, other senders", async (
   await page.setViewportSize(VIEWPORTS.desktop);
 
   await row.getByRole("radio").click();
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   const edit = dialogOf(page, /Edit trigger/);
   await expect(edit).toBeVisible();
   await shot(page, testInfo, "lambda-edit-trigger-modal");

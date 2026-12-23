@@ -144,7 +144,7 @@ test("attaches JS resolvers that read and write the table", async ({ page }) => 
 
 test("queries with IAM through the console proxy", async ({ page }) => {
   await page.goto(`${apiPath}?tab=settings`);
-  await page.getByRole("button", { name: "Edit" }).nth(1).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).nth(1).click();
   const dialog = page.getByRole("dialog");
   await choose(page, dialog, /Additional authorization/, { name: "AWS IAM" });
   await dialog.getByRole("button", { name: "Save" }).click();

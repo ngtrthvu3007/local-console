@@ -244,14 +244,14 @@ test("SQS components", async ({ page }, testInfo) => {
 
   await page.getByRole("tab", { name: "Settings" }).click();
   await shot(page, testInfo, "sqs-settings-tab", true);
-  await page.getByRole("button", { name: "Edit" }).first().click();
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
   dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Visibility timeout" }).fill("99999");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog.getByText(/Enter a whole number from 0 to 43200/)).toBeVisible();
   await shot(page, testInfo, "sqs-edit-settings-validation");
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("button", { name: "Edit" }).nth(1).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).nth(1).click();
   dialog = page.getByRole("dialog");
   await dialog.getByRole("checkbox", { name: "Turn on dead-letter queue" }).check();
   await dialog.getByRole("button", { name: /^Dead-letter queue/ }).click();
