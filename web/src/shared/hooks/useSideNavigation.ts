@@ -1,7 +1,7 @@
 import { createElement, useMemo } from "react";
 import { useLocation } from "react-router";
 import type { SideNavigationProps } from "@cloudscape-design/components/side-navigation";
-import { servicePath, services, type ServiceDefinition } from "../../registry.ts";
+import { SERVICE_IDS, servicePath, services, type ServiceDefinition } from "../../registry.ts";
 import { EditPinnedButton } from "../components/EditPinnedModal.tsx";
 import { ServiceIcon } from "../components/ServiceIcon.tsx";
 import { HOME_PATH, SERVICE_GROUPS } from "../constants.ts";
@@ -91,8 +91,6 @@ const NAVIGABLE_PATHS = [
 ];
 
 const byLongestFirst = (left: string, right: string) => right.length - left.length;
-
-const SERVICE_IDS = services.map((service) => service.id);
 
 /**
  * Cloudscape resets every section to `defaultExpanded` when the items change identity. So the items

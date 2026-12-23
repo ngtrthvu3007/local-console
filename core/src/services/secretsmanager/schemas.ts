@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SCHEDULE_EXPRESSION_PATTERN } from "#shared/constants.ts";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
 import type { DescribeSecretResponse, RotationRulesType } from "@aws-sdk/client-secrets-manager";
 import {
@@ -11,7 +12,6 @@ import {
   DEFAULT_ROTATION_DAYS,
   ROTATION_DAYS,
   ROTATION_RATE_PATTERN,
-  SCHEDULE_EXPRESSION_PATTERN,
   SCHEDULE_TYPES,
   SECRET_NAME_MAX_LENGTH,
   SECRET_NAME_PATTERN,
@@ -72,8 +72,6 @@ export const CREATE_SECRET_DEFAULTS: CreateSecretForm = {
   description: "",
   kmsKeyId: "",
 };
-
-export const descriptionSchema = z.object({ description: z.string().trim() });
 
 export const plaintextSchema = z.object({ plaintext: z.string() });
 

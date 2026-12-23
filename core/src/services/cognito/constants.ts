@@ -103,7 +103,6 @@ export const mappingAttributeInvalidError = (name: string) =>
   `${name} can't be mapped: use an attribute of this pool other than sub and identities.`;
 export const CONTAINER_CALLED_URL_FIELDS: readonly string[] = ["tokenUrl", "attributesUrl"];
 export const attributeMissingError = (name: string) => `${name} isn't an attribute of this pool.`;
-export const E164_PATTERN = /^\+[1-9]\d{1,14}$/;
 export const SUB_ATTRIBUTE = "sub";
 export const IDENTITIES_ATTRIBUTE = "identities";
 export const LOCKED_ATTRIBUTES = [SUB_ATTRIBUTE, IDENTITIES_ATTRIBUTE] as const;

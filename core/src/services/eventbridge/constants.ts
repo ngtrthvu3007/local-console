@@ -18,7 +18,6 @@ export const RULE_TYPES = { pattern: "Event pattern", schedule: "Schedule" } as 
 export type RuleType = keyof typeof RULE_TYPES;
 export const DEFAULT_EVENT_PATTERN = `{\n  "source": ["${DEFAULT_EVENT_SOURCE}"]\n}`;
 export const DEFAULT_SAMPLE_EVENT = `{\n  "source": "${DEFAULT_EVENT_SOURCE}",\n  "detail-type": "OrderCreated",\n  "detail": {}\n}`;
-export const SCHEDULE_EXPRESSION_PATTERN = /^(rate|cron)\(.+\)$/;
 export const SCHEDULE_DESCRIPTION =
   "For new schedules, EventBridge Scheduler offers time zones and one-time runs.";
 export const SCHEDULE_PLACEHOLDER = "rate(5 minutes)";

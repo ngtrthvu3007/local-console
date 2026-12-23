@@ -1,5 +1,6 @@
 import type { Subscription as SnsSubscription } from "@aws-sdk/client-sns";
 import { z } from "zod";
+import { numberOf } from "#shared/utils/format.ts";
 import { lastArnPart } from "#shared/utils/arn.ts";
 import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
 import { ATTRIBUTE_TRUE } from "#services/sqs/constants.ts";
@@ -45,8 +46,6 @@ export interface Subscription {
 // Topics have no URL like queues: the ARN is built from region, Floci's account and name
 export const topicArn = (region: string, name: string) =>
   `arn:aws:sns:${region}:${FLOCI_ACCOUNT_ID}:${name}`;
-
-const numberOf = (value?: string) => Number(value ?? 0);
 
 export function toTopic(arn: string, attributes: Attributes): Topic {
   return {

@@ -5,5 +5,3 @@ import { forceUnlock, getState, listStates, readLock } from "./operations/states
 
 export const createTerraformService = (s3: S3Client) =>
   bindClient(s3, { listStates, getState, getLock: readLock, forceUnlock, loadIndex });
-
-export type TerraformService = ReturnType<typeof createTerraformService>;

@@ -46,10 +46,13 @@ export function useKeyPolicy(keyId: string) {
   });
 }
 
-export function useUpdateDescription() {
+export function useUpdateDescription(keyId: string) {
   const kms = useKmsService();
 
-  return useInvalidatingMutation(kms.updateDescription, [KMS_QUERY_ROOT]);
+  return useInvalidatingMutation(
+    (description: string) => kms.updateDescription({ keyId, description }),
+    [KMS_QUERY_ROOT],
+  );
 }
 
 export function useCreateKey() {

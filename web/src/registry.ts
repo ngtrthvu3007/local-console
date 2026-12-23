@@ -74,4 +74,6 @@ export const services: ServiceDefinition[] = [
   terraformService,
 ];
 
+export const SERVICE_IDS = services.map((service) => service.id);
+
 export const servicePath = (service: ServiceDefinition) => `/${service.id}`;

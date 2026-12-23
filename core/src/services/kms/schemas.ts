@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UUID_PATTERN } from "#shared/constants.ts";
 import { byteLength } from "#shared/utils/format.ts";
 import { enumOfKeys, issueAdder } from "#shared/validation/schemas.ts";
 import {
@@ -86,8 +87,6 @@ export const tryItInputSchema = z
 // Pasted ciphertext / signatures / MACs are base64 and longer than the plaintext, so the 4096 limit doesn't apply
 export const ciphertextSchema = z.string().trim().min(1, "Enter a value.");
 
-export const descriptionSchema = z.object({ description: z.string().trim() });
-
 // "Enter a key…" chosen but left empty: invalid, so the form shows an error instead of silently using the default key
 export const KEY_PENDING = "key-pending";
 
@@ -97,11 +96,8 @@ export const kmsKeyArnSchema = z
   .trim()
   .refine((value) => value === "" || value.startsWith(KEY_ARN_PREFIX), "Enter a KMS key ARN.");
 
-// Resources created via CLI (put-parameter --key-id …) may store a plain key ID (UUID)
-const KEY_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 // "" = the service's default key. KeySelect sends key ARNs; an alias is what resources created outside the console
-// may store (e.g. SSM parameter: alias/aws/ssm)
+// may store (e.g. SSM parameter: alias/aws/ssm), and the CLI (put-parameter --key-id …) a plain key ID (UUID)
 export const kmsKeyIdSchema = z
   .string()
   .trim()
@@ -110,6 +106,6 @@ export const kmsKeyIdSchema = z
       value === "" ||
       value.startsWith(KEY_ARN_PREFIX) ||
       value.startsWith(ALIAS_PREFIX) ||
-      KEY_ID_PATTERN.test(value),
+      UUID_PATTERN.test(value),
     "Enter a KMS key ID, ARN or alias.",
   );

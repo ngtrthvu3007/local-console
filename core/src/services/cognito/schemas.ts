@@ -1,5 +1,6 @@
 import { IdentityType } from "@aws-sdk/client-sesv2";
 import { z } from "zod";
+import { E164_PATTERN } from "#shared/constants.ts";
 import { isWholeNumberIn, issueAdder } from "#shared/validation/schemas.ts";
 import {
   DeliveryMediumType,
@@ -21,7 +22,6 @@ import {
   COGNITO_PROVIDER,
   DEFAULT_AUTH_FLOWS,
   DEFAULT_OAUTH_SCOPES,
-  E164_PATTERN,
   EMAIL_ATTRIBUTE,
   EMAIL_VERIFIED_ATTRIBUTE,
   PHONE_ATTRIBUTE,

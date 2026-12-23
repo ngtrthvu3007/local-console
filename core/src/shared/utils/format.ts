@@ -83,7 +83,10 @@ export function formatDuration(totalSeconds: number): string {
     .join(" ");
 }
 
-const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
+/** AWS returns numeric attributes as text and leaves out the ones that aren't set. */
+export const numberOf = (value?: string) => Number(value ?? 0);
+
+export const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
 export const usedByText = (users: readonly string[]) =>
   users.length ? `Used by ${listFormat.format(users)}.` : undefined;
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { E164_PATTERN } from "#shared/constants.ts";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
 import {
   enumOfKeys,
@@ -16,7 +17,6 @@ import {
   HTTP_PROTOCOLS,
   MAX_MESSAGE_ATTRIBUTES,
   PHONE_NUMBER_EXAMPLE,
-  PHONE_NUMBER_PATTERN,
   PROTOCOLS,
   SMS_TYPES,
   TOPIC_NAME_MAX_LENGTH,
@@ -166,7 +166,7 @@ export const publishSmsSchema = z.object({
   phoneNumber: z
     .string()
     .trim()
-    .regex(PHONE_NUMBER_PATTERN, `Enter a phone number like ${PHONE_NUMBER_EXAMPLE}.`)
+    .regex(E164_PATTERN, `Enter a phone number like ${PHONE_NUMBER_EXAMPLE}.`)
     .describe(`Phone number in E.164 format, e.g. ${PHONE_NUMBER_EXAMPLE}.`),
   message: z.string().trim().min(1, "Enter a message."),
   type: z.enum(SMS_TYPES),

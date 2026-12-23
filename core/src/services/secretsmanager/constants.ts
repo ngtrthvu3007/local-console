@@ -10,7 +10,6 @@ export type SecretType = keyof typeof SECRET_TYPES;
 export const ROTATION_DAYS = { min: 1, max: 1000 } as const;
 export const DEFAULT_ROTATION_DAYS = "30";
 export const SCHEDULE_TYPES = { days: "Days", expression: "Schedule expression" } as const;
-export const SCHEDULE_EXPRESSION_PATTERN = /^(rate|cron)\(.+\)$/;
 export const rotationRate = (days: number) => `rate(${days} days)`;
 export const ROTATION_RATE_PATTERN = /^rate\((\d+) days?\)$/;
 
