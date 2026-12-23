@@ -182,12 +182,14 @@ test("home shows how to connect an AI agent to the MCP server of this console", 
 
 test("shows a Terraform tab with a copyable snippet", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  // The open animation used to push the "Copied" popover off screen; the suite turns motion off
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const card = page.getByRole("main");
   await card.getByRole("tab", { name: "Terraform / OpenTofu" }).click();
   await expect(card.getByText('provider "aws"')).toBeVisible();
   await card.getByRole("button", { name: "Copy Terraform snippet" }).click();
-  await expect(page.getByText("Copied")).toBeVisible();
+  await expect(page.getByText("Copied")).toBeInViewport();
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   expect(await clipboard()).toContain('provider "aws"');
   await card
