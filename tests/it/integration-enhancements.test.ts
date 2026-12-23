@@ -42,7 +42,6 @@ export const handler = async (event) => {
 let lambda: LambdaClient;
 let logs: CloudWatchLogsClient;
 let sqs: SQSClient;
-let functionArn: string;
 const queueUrls: string[] = [];
 const queueArns: Record<string, string> = {};
 const mappingIds: string[] = [];
@@ -72,13 +71,11 @@ beforeAll(async () => {
   logs = new CloudWatchLogsClient(config);
   sqs = new SQSClient(config);
 
-  functionArn = (
-    await createTestFunction(lambda, {
-      name: functionName,
-      source: HANDLER_SOURCE,
-      timeout: FUNCTION_TIMEOUT_SECONDS,
-    })
-  ).arn;
+  await createTestFunction(lambda, {
+    name: functionName,
+    source: HANDLER_SOURCE,
+    timeout: FUNCTION_TIMEOUT_SECONDS,
+  });
   await Promise.all([resultQueueName, failureQueueName, sourceQueueName].map(makeQueue));
 });
 

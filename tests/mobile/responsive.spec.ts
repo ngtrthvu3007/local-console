@@ -42,7 +42,7 @@ for (const width of [320, 390, 430, 688, 768, 1440]) {
         const unnamed = (await page.locator("body").ariaSnapshot())
           .split("\n")
           .filter((line) =>
-            /^\s*- (button|link|checkbox|radio|textbox|combobox|searchbox|switch|tab)( \[[^\]\"]*\])*:?$/.test(
+            /^\s*- (button|link|checkbox|radio|textbox|combobox|searchbox|switch|tab)( \[[^\]"]*\])*:?$/.test(
               line,
             ),
           );

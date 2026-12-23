@@ -125,10 +125,16 @@ describe("terraform", () => {
 
   it("indexes managed resources by CloudFormation key, for the state's region only", async () => {
     const index = await terraform.loadIndex("ap-southeast-1");
-    const queue = index.get(indexKey("AWS::SQS::Queue", "http://localhost:4566/000000000000/lc-e2e-tf-q-default"));
+    const queue = index.get(
+      indexKey("AWS::SQS::Queue", "http://localhost:4566/000000000000/lc-e2e-tf-q-default"),
+    );
     expect(queue?.map((e) => e.stateKey)).toEqual(expect.arrayContaining([APP_KEY, WORKSPACE_KEY]));
     expect(queue?.[0].address).toMatch(/aws_sqs_queue\.this$/);
-    expect((await terraform.loadIndex(OTHER_REGION)).get(indexKey("AWS::SQS::Queue", "x/000000000000/lc-e2e-tf-q-default"))).toBeUndefined();
+    expect(
+      (await terraform.loadIndex(OTHER_REGION)).get(
+        indexKey("AWS::SQS::Queue", "x/000000000000/lc-e2e-tf-q-default"),
+      ),
+    ).toBeUndefined();
   });
 
   it("reads resources, data sources and outputs without secret values", async () => {

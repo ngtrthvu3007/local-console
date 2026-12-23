@@ -210,7 +210,7 @@ for (const { logicalId, heading } of pages) {
 test("the event bus links to its rules", async ({ page }) => {
   await page.goto(`/cloudformation/stacks/${stack}?tab=resources`);
   await page.getByRole("link", { name: physical.Bus, exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/eventbridge/rules\?.*bus=${names.bus}`));
+  await expect(page).toHaveURL(new RegExp(`/eventbridge/rules\\?.*bus=${names.bus}`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Rules/);
 });
 

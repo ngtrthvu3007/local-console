@@ -58,7 +58,9 @@ describe("recentPages", () => {
 
   it("parses junk and removed services", () => {
     expect(parseRecentPages("{bad", ["sqs"])).toEqual([]);
-    expect(parseRecentPages(JSON.stringify([page("/a"), { ...page("/b"), serviceId: "gone" }]), ["sqs"])).toEqual([page("/a")]);
+    expect(
+      parseRecentPages(JSON.stringify([page("/a"), { ...page("/b"), serviceId: "gone" }]), ["sqs"]),
+    ).toEqual([page("/a")]);
   });
 
   it("formats time ago", () => {
@@ -70,7 +72,10 @@ describe("recentPages", () => {
     const child = page("/q/orders");
     expect(paths(withoutParents([child, page("/q")]))).toEqual(["/q/orders"]);
     expect(paths(withoutParents([page("/q"), child]))).toEqual(["/q", "/q/orders"]);
-    expect(paths(withoutParents([page("/q/orders", "eu-west-1"), page("/q")]))).toEqual(["/q/orders", "/q"]);
+    expect(paths(withoutParents([page("/q/orders", "eu-west-1"), page("/q")]))).toEqual([
+      "/q/orders",
+      "/q",
+    ]);
     expect(paths(withoutParents(withoutPath([child, page("/q")], "/q/orders")))).toEqual(["/q"]);
   });
 

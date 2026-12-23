@@ -87,21 +87,17 @@ export function ServiceSearch() {
   ]);
   const recentOptions = (
     query ? recentMatches.filter((page) => !shownPaths.has(page.path)) : recentMatches
-  ).map(
-    (page): AutosuggestProps.Option => ({
-      value: page.path,
-      label: page.title,
-      description: page.context,
-    }),
-  );
+  ).map((page): AutosuggestProps.Option => ({
+    value: page.path,
+    label: page.title,
+    description: page.context,
+  }));
   const serviceOptions = rankServices(services, query, pinnedIds).map(toOption);
-  const pageOptions = pageMatches.map(
-    ({ service, link }): AutosuggestProps.Option => ({
-      value: link.href,
-      label: link.text,
-      description: service.fullName,
-    }),
-  );
+  const pageOptions = pageMatches.map(({ service, link }): AutosuggestProps.Option => ({
+    value: link.href,
+    label: link.text,
+    description: service.fullName,
+  }));
   const groups = (
     query
       ? [
