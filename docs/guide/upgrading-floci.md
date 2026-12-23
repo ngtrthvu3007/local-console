@@ -21,26 +21,39 @@ Pull the new image and keep Floci where it is. Set `FLOCI_VERSION` to your curre
 
 ```sh
 echo "FLOCI_VERSION=2.6.0" >> .env
-docker compose pull local-console
-docker compose up -d local-console
+docker compose pull console
+docker compose up -d console
 ```
 
 With `docker run`, pull `ghcr.io/ngtrthvu3007/local-console:latest` and start `local-console` again. Floci isn't touched.
 
 ## Back up your data first
 
-Your data lives in the `floci-data` volume. RDS, DocumentDB and Amazon MQ also keep data in volumes of their own; list them with `docker volume ls` (their names start with `floci-`). Stop the stack, then copy each volume to a file:
+Your data lives in the volume Floci mounts at `/app/data`. Docker Compose puts the project name in front of its name (`myapp_floci-data`), so copy it through the Floci container instead of by name. Stop the stack, then copy the data to a file:
 
 ```sh
 docker compose stop
-docker run --rm -v floci-data:/data -v "$PWD":/backup alpine tar czf /backup/floci-data.tgz -C /data .
+docker run --rm --volumes-from "$(docker compose ps -aq floci)" -v "$PWD":/backup alpine \
+  tar czf /backup/floci-data.tgz -C /app/data .
 ```
 
-Repeat with the other volume names. To restore, stop the stack and unpack the file into the volume:
+With `docker run`, write `--volumes-from floci` instead.
+
+To restore, stop the stack, empty the volume, then unpack the file:
 
 ```sh
-docker run --rm -v floci-data:/data -v "$PWD":/backup alpine tar xzf /backup/floci-data.tgz -C /data
+docker compose stop
+docker run --rm --volumes-from "$(docker compose ps -aq floci)" -v "$PWD":/backup alpine \
+  sh -c 'find /app/data -mindepth 1 -delete && tar xzf /backup/floci-data.tgz -C /app/data'
 ```
+
+RDS, DocumentDB and Amazon MQ also keep data in volumes Floci creates. List them with `docker volume ls` (their names start with `floci-`), and back up each one by name:
+
+```sh
+docker run --rm -v <volume>:/data -v "$PWD":/backup alpine tar czf /backup/<volume>.tgz -C /data .
+```
+
+To restore one, use the restore command above with `-v <volume>:/data` in place of `--volumes-from …`, and `/data` in place of `/app/data`.
 
 ## Change the Floci version
 
@@ -68,7 +81,7 @@ Then run the `floci` command from [Run with docker run](./getting-started#run-wi
 
 If Floci starts the console for you (the [web console setup](./getting-started#run-as-floci-s-web-console)), change the Floci image tag the same way. The console follows.
 
-Check the running version on Home, or at `http://localhost:3701/api/health`. Its **Change version** button shows the compose steps.
+Check the running version on Home, or at `http://localhost:4566/_floci/info`. The **Change version** button on Home shows the compose steps.
 
 ## Go back to an older version
 
