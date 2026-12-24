@@ -75,7 +75,8 @@ export function NotificationsSection({ bucket }: { bucket: string }) {
     );
 
   const eventBridgeOn = Boolean(notifications.data?.EventBridgeConfiguration);
-  const s3Rules = useS3EventRules(bucket, eventBridgeOn).data ?? [];
+  const s3EventRules = useS3EventRules(bucket, eventBridgeOn);
+  const s3Rules = s3EventRules.data ?? [];
   const [confirmingOff, setConfirmingOff] = useState(false);
   const toggleEventBridge = (enabled: boolean) =>
     saveNotifications.mutate(
@@ -120,7 +121,12 @@ export function NotificationsSection({ bucket }: { bucket: string }) {
         <SpaceBetween size='xs'>
           <Toggle
             checked={eventBridgeOn}
-            disabled={!notifications.data || saveNotifications.isPending}
+            // Until the rules load, turning off would skip the confirmation that lists them
+            disabled={
+              !notifications.data ||
+              saveNotifications.isPending ||
+              (eventBridgeOn && s3EventRules.isPending)
+            }
             onChange={({ detail }) =>
               !detail.checked && s3Rules.length
                 ? setConfirmingOff(true)
