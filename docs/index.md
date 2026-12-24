@@ -45,6 +45,18 @@ features:
     title: One container
     details: Runs as a Docker image next to Floci, or as Floci's own web console. No AWS account, no real credentials, nothing leaves your machine.
   - icon:
+      src: /icons/features/search.svg
+    title: Find it fast
+    details: Press / to jump to a service or one of your resources. Pin the services you use, and open the help panel on a service page for common tasks.
+    link: /guide/console
+    linkText: Using the console
+  - icon:
+      src: /icons/features/versions.svg
+    title: Your Floci version
+    details: Works with Floci 2.6.0 and newer, tested with 2.7.0. Notes on each page follow the version you run, so you upgrade Floci when you're ready.
+    link: /guide/upgrading-floci
+    linkText: Upgrading Floci
+  - icon:
       src: /icons/features/news.svg
     title: Announcements
     details: What's new in each release, and which Floci version to run.

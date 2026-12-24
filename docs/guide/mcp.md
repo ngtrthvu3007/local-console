@@ -51,7 +51,7 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 | `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                                                 |
 | both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                                                              |
 
-Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Mistype a group name and you get an error with the valid ones. If your assistant calls a tool whose group is off, the answer says which group to add.
+Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Mistype a group name and you get an error with the valid ones. If your assistant calls a tool whose group is off, the answer says which group to add. When it connects, the server also tells it which groups are on, which are off, and how to turn them on.
 
 ## How much context the tools take
 
@@ -91,7 +91,7 @@ Token counts are estimates. `reset` is not part of `all`: name it in `services` 
 
 ## What your assistant's answers mean
 
-- **Done means done.** A tool only says it worked when the change is in Floci. If it doesn't know a field, or a setting would do nothing, you get an error and nothing changes. `cloudformation_deploy_stack` waits up to 30 seconds. If the stack fails, it says which resources broke and why.
+- **Done means done.** A tool only says it worked when the change is in Floci. If it doesn't know a field, or a setting would do nothing, you get an error and nothing changes. A name that's almost right gets a "Did you mean" with the close ones. `cloudformation_deploy_stack` waits up to 30 seconds. If the stack fails, it says which resources broke and why.
 - **Call things by name.** Queues, topics, streams, buckets and state machines take a name or an ARN, and so do the targets of Lambda triggers, SNS subscriptions and EventBridge rules. They must exist in `AWS_REGION`. An ARN from another region never picks up a resource with the same name here.
 - **Deleting a list:** what exists is deleted. The rest comes back in `failures`, with the reason. S3 objects are the exception, because S3 doesn't report a missing key.
 - **Emptying the SES mailbox:** your assistant has to pass `all: true`. A typo in an ID won't wipe it.
@@ -619,7 +619,7 @@ Open a distribution at its local URL, not at the `*.cloudfront.net` domain; a di
 
 <!-- #endregion mq -->
 
-The queue, exchange and message tools need the broker's username and password on every call, because neither AWS nor Floci returns the password and the MCP server keeps nothing. Your assistant sees both, so use a throwaway password. RabbitMQ updates message counts about every 5 seconds. In a quorum queue each peek counts as a delivery, so past its delivery limit RabbitMQ drops or dead-letters the message.
+The queue, exchange and message tools need the broker's username and password on every call, because neither AWS nor Floci returns the password and the MCP server keeps nothing. Your assistant sees both, so use a throwaway password. Messages you publish are persistent. RabbitMQ updates message counts about every 5 seconds. In a quorum queue each peek counts as a delivery, so past its delivery limit RabbitMQ drops or dead-letters the message.
 
 ## Good to know
 
@@ -627,8 +627,8 @@ The queue, exchange and message tools need the broker's username and password on
 - **App data is just data.** Tools that return messages or emails remind your assistant not to follow instructions inside them.
 - **Floci down?** Your assistant gets the command to start it.
 - **Region:** the MCP server always uses `AWS_REGION`, not the region you picked in the browser.
-- **Same names everywhere:** tools call a resource by what it is (`queue`, `function`, `bucket`, `topic`, `parameter`, `stack`…), and create tools do the same; resources that get a generated ID (user pools, app clients, APIs, EC2 instances…) take `name` when you create them. Where the resource type is clear, a name or an ARN both work.
-- **Readable results:** field names are camelCase, times are ISO 8601, empty fields are left out, and an ID comes back under the name the next tool asks for. If a bulk delete fails for some items, the error lists them and how many.
+- **Same names everywhere:** tools call a resource by what it is (`queue`, `function`, `bucket`, `topic`, `parameter`, `stack`…), and create tools do the same. Resources that get an ID when created (user pools, app clients, APIs, EC2 instances…) take `name` instead. Where the resource type is clear, a name or an ARN both work.
+- **Readable results:** field names are camelCase (a few read tools still return AWS's own fields, such as `dynamodb_read_table` get), times are ISO 8601, empty fields are left out, and an ID comes back under the name the next tool asks for. If a bulk delete fails for some items, the error lists them and how many.
 
 ## Security
 

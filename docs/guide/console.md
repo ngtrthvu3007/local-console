@@ -29,7 +29,7 @@ Services you use every day go on top of the sidebar, under **Pinned**. S3, Lambd
 - **Pin a service:** click the star next to the page title. Click it again to unpin.
 - **Pin or unpin several at once:** click **Edit** next to **Pinned**.
 
-The other services sit in six groups, close to the ones in the AWS Console. Open the ones you use and close the rest: the console keeps them that way. You can also hide the whole sidebar to get more room.
+The other services sit in six groups, much like the AWS Console. Open the ones you use and close the rest: the console keeps them that way. You can also hide the whole sidebar to get more room.
 
 ## Region
 
@@ -57,8 +57,8 @@ The console works on phones and tablets too. The sidebar opens from the menu but
 
 ## Tables
 
-- **Search, sort and page** of a list are part of the page's URL. Copy the link and someone else opens the same table with the same search. Extra filters, such as the state of EC2 instances, and the region you're viewing are not.
-- **Page size and columns:** DynamoDB items, SQS messages and the SES mailbox have a **Preferences** button (gear) for the page size, and DynamoDB items for the columns too. Your choice is kept for that table.
+- **Search, sort and page** of most lists are part of the page's URL. Copy the link and someone else opens the same table. Extra filters, like the EC2 state, and the region aren't in the link.
+- **Page size and columns:** DynamoDB items, SQS messages and the SES mailbox have a **Preferences** button (gear). Pick how many rows to show, and for DynamoDB items, which columns. Your choice is kept for that table.
 
 ## Links between resources
 
@@ -68,7 +68,7 @@ The console links resources the same way AWS wires them, so you can follow a mes
 - 📚 **Stack links.** Resource pages say which CloudFormation stack made them.
 - 📜 **Logs everywhere.** Service pages that write logs link to CloudWatch Logs, and back.
 - 🏗️ **Terraform state.** The **Terraform** page lists the states in your S3 buckets, with links from their resources to their pages. See [Terraform & OpenTofu](./terraform).
-- 🧩 **Code samples.** Most resource pages have a **Connect** card with Node.js and Python code to copy (AWS SDK, or the database, Redis or RabbitMQ client), with the resource's name, URL or ARN already filled in.
+- 🧩 **Code samples.** Most resource pages have a **Connect** card with Node.js and Python code to copy, using the AWS SDK or the client the resource needs (database, Redis, RabbitMQ), with the resource's name, URL or ARN already filled in.
 
 ## What your browser remembers
 

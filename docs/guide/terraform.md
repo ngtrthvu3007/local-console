@@ -63,7 +63,7 @@ The **Terraform** page lists every state in your S3 buckets with its workspace, 
 
 ## SQS queues take about 25 seconds
 
-Each `aws_sqs_queue` takes about 25 seconds to create on Floci 2.6.0. Floci creates the queue right away, but the AWS provider waits before it reads the queue back. Nothing is stuck, so let it finish.
+Each `aws_sqs_queue` takes about 25 seconds to create on Floci (checked on 2.6.0 and 2.7.0). Floci creates the queue right away, but the AWS provider waits before it reads the queue back. Nothing is stuck, so let it finish.
 
 ## Clear a stuck lock
 

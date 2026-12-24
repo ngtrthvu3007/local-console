@@ -150,7 +150,7 @@ AWS_DEFAULT_REGION=ap-southeast-1        # read by Python (boto3)
 ```
 
 - **S3** clients should use path-style addressing (`forcePathStyle: true` in the JavaScript SDK). Without it, apps in other containers can't reach your buckets.
-- **Most resource pages** have a **Connect** card with Node.js and Python code to copy (AWS SDK, or the database, Redis or RabbitMQ client), with the resource's name, URL or ARN already filled in.
+- **Most resource pages** have a **Connect** card with Node.js and Python code to copy, using the AWS SDK or the client the resource needs (database, Redis, RabbitMQ), with the resource's name, URL or ARN already filled in.
 - **RDS**: from your machine (DBeaver, `psql`, your app), connect to `localhost:<port>`. From Lambda or apps in the same compose, use the endpoint Floci returns. The database page shows both.
 - **SNS → HTTP endpoint on your machine**: subscribe `http://host.docker.internal:<port>/...`, because inside Floci `localhost` means Floci itself. Then confirm the subscription with the `SubscribeURL` from the first message.
 

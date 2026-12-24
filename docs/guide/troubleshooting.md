@@ -26,7 +26,7 @@ The page comes back on its own as soon as Floci answers.
 
 ### "Can't reach the console server", or `403 Forbidden`
 
-The page says "Can't reach the console server"; an MCP client or `curl` gets `403 Forbidden`.
+In the browser, the page says "Can't reach the console server". An MCP client or `curl` gets `403 Forbidden`.
 
 **Why it happens:** the console only answers requests addressed to `localhost`, `127.0.0.1` or `[::1]`, and rejects calls made from other websites.
 
@@ -65,7 +65,7 @@ The namespace is also part of the names of the containers and volumes Floci star
 
 **Why it happens:** the console shows one region at a time (`AWS_REGION`, default `ap-southeast-1`), and your app uses another one, or your app isn't talking to Floci at all (next entry).
 
-**How to fix it:** most empty lists check the most used regions for the same resources and offers **Switch to &lt;region&gt;**. You can also pick a region from the region menu in the header. Only this browser remembers the choice, and **Reset to AWS_REGION** takes you back. To change the region for good, MCP server included, run the console in your app's region:
+**How to fix it:** most empty lists check the most used regions for the same resources and offer **Switch to &lt;region&gt;**. You can also pick a region from the region menu in the header. Only this browser remembers the choice, and **Reset to AWS_REGION** takes you back. To change the region for good, MCP server included, run the console in your app's region:
 
 ```bash
 AWS_REGION=us-east-1 docker compose up -d
@@ -130,7 +130,19 @@ CloudFront local URLs (`<id>.cloudfront.localhost.floci.io`) are wildcards and s
 - Delete the resources you no longer use. `docker ps --filter name=floci-` lists the containers Floci started, together with Floci itself.
 - Don't run two Floci instances on a small VM.
 
+### Home says "Not tested with Floci X yet"
+
+**Why it happens:** you run a Floci newer than 2.7.0, or a build without a version number such as `nightly`. This release is tested with 2.7.0.
+
+**How to fix it:** nothing, most things work. If something breaks, go back to 2.7.0 with `FLOCI_VERSION=2.7.0` (see [Upgrading Floci](./upgrading-floci)).
+
 ## Deploying and running code
+
+### Deploy refuses a template: "… already exists outside this stack"
+
+**Why it happens:** the template names a queue, topic, table or function you already have. Floci would add it to the stack, and delete it with its data if the stack fails or is deleted later. The console and `cloudformation_deploy_stack` refuse such a template.
+
+**How to fix it:** give the resource another name in the template, or delete the existing one first if you don't need it.
 
 ### CDK deploy fails with `ECONNREFUSED …:443`
 
