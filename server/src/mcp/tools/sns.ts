@@ -92,12 +92,13 @@ const subscriptionSummary = (subscription: Subscription) =>
     rawDelivery: subscription.rawDelivery,
     filterPolicy: subscription.filterPolicy,
     filterScope: subscription.filterScope,
+    deadLetterQueue: subscription.deadLetterArn,
   });
 
 const readTopic = defineTool({
   name: "sns_read_topic",
   description:
-    "Reads SNS topics. method list: topics with type and subscription count; get: one topic; subscriptions: protocol, endpoint, raw delivery and filter policy of a topic's subscriptions.",
+    "Reads SNS topics. method list: topics with type and subscription count; get: one topic; subscriptions: protocol, endpoint, raw delivery, filter policy and dead-letter queue of a topic's subscriptions.",
   inputSchema: z
     .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD, "subscriptions"]),

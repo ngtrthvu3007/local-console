@@ -11,6 +11,7 @@ const propertiesOf = (name: string) =>
   (z.toJSONSchema(tool(name).inputSchema, { io: "input" }) as any).properties;
 
 const SUBSCRIPTION_ARN = "arn:aws:sns:us-east-1:000000000000:events:id";
+const DLQ_ARN = "arn:aws:sqs:us-east-1:000000000000:events-dlq";
 
 describe("SNS tools", () => {
   it("has the 10 tools of the spec", () => {
@@ -262,6 +263,7 @@ describe("SNS names, ARNs and results", () => {
               pending: false,
               rawDelivery: true,
               filterScope: "MessageAttributes",
+              deadLetterArn: DLQ_ARN,
             },
           ],
         },
@@ -274,6 +276,7 @@ describe("SNS names, ARNs and results", () => {
         endpoint: "q",
         rawDelivery: true,
         filterScope: "MessageAttributes",
+        deadLetterQueue: DLQ_ARN,
       },
     ]);
 
