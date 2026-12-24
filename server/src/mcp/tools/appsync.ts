@@ -71,7 +71,7 @@ import {
   sentFields,
   withoutEmpty,
 } from "../input.ts";
-import { isArn, toArn } from "../references.ts";
+import { tableNameOf, toArn } from "../references.ts";
 import { jsonOrText, ok, page, tooLargeForMcp, truncateText } from "../result.ts";
 import {
   CREATES,
@@ -625,9 +625,6 @@ const deleteResolver = defineTool({
     return ok({ deleted: fieldLabel(field) }, apiUrl(context, id));
   },
 });
-
-const tableNameOf = (table: string) =>
-  isArn(table) ? table.slice(table.lastIndexOf("/") + 1) : table;
 
 const dataSourceFields = dataSourceSchema([]).shape;
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkKmsKey, tableNamed } from "../references.ts";
+import { checkKmsKey, tableNameOf, tableNamed } from "../references.ts";
 import {
   CREATE_TABLE_DEFAULTS,
   createTableSchema,
@@ -75,9 +75,11 @@ const lostDigitsError = (attribute: string, position?: number) =>
   );
 
 const itemsUrl = ({ consoleUrl }: ToolContext, table: string) =>
-  consoleUrl(dynamodbRoutes.table(table));
+  consoleUrl(dynamodbRoutes.table(tableNameOf(table)));
 const settingsUrl = ({ consoleUrl }: ToolContext, table: string) =>
-  consoleUrl(withTab(dynamodbRoutes.table(table), TABLE_TABS.settings, TABLE_TABS.items));
+  consoleUrl(
+    withTab(dynamodbRoutes.table(tableNameOf(table)), TABLE_TABS.settings, TABLE_TABS.items),
+  );
 
 type TableDescription = Awaited<ReturnType<ToolContext["services"]["dynamodb"]["getTable"]>>;
 
@@ -355,7 +357,7 @@ const putItem = defineTool({
   annotations: DESTROYS,
   handler: async ({ table, format, item }, context) => {
     const { dynamodb } = context.services;
-    const keys = keySchemaOf(await dynamodb.getTable(table));
+    const keys = keySchemaOf(await tableNamed(context.services, table));
     const parsed = keyedItem(item, format, keys);
     const created = !(await dynamodb.getItem(table, parsed, keys));
     await dynamodb.putItem(table, {
@@ -382,7 +384,7 @@ const deleteItem = defineTool({
   annotations: DESTROYS,
   handler: async ({ table, format, items }, context) => {
     const { dynamodb } = context.services;
-    const keys = keySchemaOf(await dynamodb.getTable(table));
+    const keys = keySchemaOf(await tableNamed(context.services, table));
     const keyItems = parseImportText(itemsText(items, format), format, keys);
     const existing = await Promise.all(keyItems.map((key) => dynamodb.getItem(table, key, keys)));
     const isFound = (_key: Item, index: number) => Boolean(existing[index]);
@@ -428,7 +430,7 @@ const importItem = defineTool({
     const text = itemsText(items, format);
     if (text.length > MCP_MAX_TEXT_CHARS) throw itemListTooLarge(url);
     const { dynamodb } = context.services;
-    const description = await dynamodb.getTable(table);
+    const description = await tableNamed(context.services, table);
     const keys = keySchemaOf(description);
     const parsed = checkedItems(text, format, keys, indexKeysOf(description));
     return bulkResult(await dynamodb.importItems(table, keys, parsed), url);
@@ -476,7 +478,7 @@ const updateTable = defineTool({
     const { dynamodb } = context.services;
     const url = settingsUrl(context, table);
 
-    const description = stream && (await dynamodb.getTable(table));
+    const description = stream && (await tableNamed(context.services, table));
     const current = description?.StreamSpecification;
     const change = stream && toStreamChange(stream, current);
     if (change && !change.enabled && stream.enabled === undefined) throw switchedOff("stream");
@@ -515,7 +517,7 @@ const clearTable = defineTool({
   annotations: DESTROYS,
   handler: async ({ table }, context) => {
     const { dynamodb } = context.services;
-    const keys = keySchemaOf(await dynamodb.getTable(table));
+    const keys = keySchemaOf(await tableNamed(context.services, table));
     return bulkResult(await dynamodb.deleteAllItems(table, keys), itemsUrl(context, table));
   },
 });
