@@ -84,8 +84,13 @@ describe("RabbitMQ through /api/mq", () => {
       headers: auth,
       body: { count: 5 },
     });
+    // Persistent, so the message survives the broker restart that comes with a Floci restart
     expect(peeked.body).toEqual([
-      expect.objectContaining({ payload: '{"orderId":1}', routingKey: queue }),
+      expect.objectContaining({
+        payload: '{"orderId":1}',
+        routingKey: queue,
+        properties: expect.objectContaining({ delivery_mode: 2 }),
+      }),
     ]);
 
     // Peek doesn't consume: purge still has messages to remove, then peek is empty

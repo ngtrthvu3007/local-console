@@ -29,6 +29,8 @@ const EXCHANGE_COLUMNS = "name,type,durable,internal";
 const PEEK_ACK_MODE = "ack_requeue_true";
 const PEEK_ENCODING = "auto";
 const PEEK_TRUNCATE_BYTES = 50_000;
+// Floci restarts brokers with itself (restart, version change): transient messages would be lost
+const PERSISTENT_DELIVERY_MODE = 2;
 
 interface RabbitError {
   reason?: string;
@@ -180,7 +182,7 @@ export const publish = (rabbit: Rabbit, exchange: string, input: PublishInput) =
   rabbit<PublishResult>(`${exchangePath(exchange)}/publish`, {
     method: "POST",
     body: {
-      properties: {},
+      properties: { delivery_mode: PERSISTENT_DELIVERY_MODE },
       routing_key: input.routingKey,
       payload: input.payload,
       payload_encoding: "string",

@@ -83,4 +83,4 @@ See the [MCP guide](../guide/mcp).
 - A Lambda resolver without code gets an empty event: Floci only passes arguments through an `Invoke` request.
 - The console can't run queries for APIs that only use OpenID Connect or Lambda authorization. It also can't edit the authorization when one of those is the default. Change it with your IaC instead.
 - Delete a type's resolvers before you remove the type from the schema; the console refuses to save otherwise. Resolvers left from a type removed outside the console can't be found again.
-- Saving the first schema starts a GraphQL helper container, and the first JS resolver run starts another. They publish ports on `0.0.0.0` and keep running after you delete every API. Stop them by hand when you're done.
+- Saving the first schema starts a GraphQL helper container, and the first JS resolver run starts another. They keep running after you delete every API. Floci 2.6.0 publishes their ports on all interfaces (`0.0.0.0`), so other machines on your network can reach them; Floci 2.7.0 keeps them on `127.0.0.1`. Stop them by hand when you're done.

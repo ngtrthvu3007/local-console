@@ -192,7 +192,22 @@ describe("EC2 tools", () => {
         { listImages: async () => [ARM, AL2023], launchInstance },
       );
       expect(result.structuredContent!.warning).toContain("arm64");
-      expect(launchInstance).toHaveBeenCalledWith(expect.objectContaining({ imageId: "ami-arm" }));
+      expect(launchInstance).toHaveBeenCalledWith(
+        expect.objectContaining({ imageId: "ami-arm", instanceType: "t4g.micro" }),
+      );
+    });
+
+    it("refuses an instance type of another architecture than the image", async () => {
+      const launchInstance = vi.fn();
+      const result = await launch(
+        { image: "ami-arm", instanceType: "t3.micro" },
+        { listImages: async () => [ARM, AL2023], launchInstance },
+      );
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toBe(
+        "Instance type t3.micro doesn't run the arm64 image ami-arm. Use t4g.micro, t4g.small, t4g.medium.",
+      );
+      expect(launchInstance).not.toHaveBeenCalled();
     });
 
     it("advertises userData as plain text and defaults it", () => {

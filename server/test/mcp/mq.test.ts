@@ -297,7 +297,11 @@ describe("mq_publish_message", () => {
         "rabbit",
         {
           path: "/exchanges/%2F/amq.default/publish",
-          body: { routing_key: "jobs", payload: '{"id":1}' },
+          body: {
+            properties: { delivery_mode: 2 },
+            routing_key: "jobs",
+            payload: '{"id":1}',
+          },
         },
       ],
       ["rabbit", { path: "/exchanges/%2F/amq.fanout/publish", body: { routing_key: "" } }],

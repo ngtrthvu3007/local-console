@@ -13,7 +13,7 @@ This page is about the whole console. Each service has its own list on its page,
 - There's no sign-in and no IAM, and Floci doesn't check permissions either.
 - The API (`/api`), the AWS proxy (`/aws`) and the MCP server (`/mcp`) only answer on `localhost`, `127.0.0.1` or `[::1]`. Other websites can't call them, or show the console in a frame. Keep the port on `127.0.0.1` and never open it to a network.
 - The console can't protect Floci's own port (`4566`).
-- Floci publishes some ports on all interfaces (`0.0.0.0`): the SSH port of EC2 instances, the RabbitMQ ports of Amazon MQ brokers and the ports of AppSync's helper containers. Other machines on your network can reach them.
+- Floci 2.6.0 publishes the SSH port of EC2 instances, the RabbitMQ ports of Amazon MQ brokers and the ports of AppSync's helper containers on all interfaces (`0.0.0.0`), so other machines on your network can reach them. Use Floci 2.7.0 to keep them on `127.0.0.1`: from 2.7.0 they follow Floci's own port `4566`, which the compose file binds to `127.0.0.1`.
 - If Floci doesn't have a service or an option, the console doesn't either.
 
 ## Across services

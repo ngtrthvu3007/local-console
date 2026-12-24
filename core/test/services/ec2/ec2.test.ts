@@ -5,7 +5,12 @@ import {
   NAME_MAX_LENGTH,
   USER_DATA_MAX_BYTES,
 } from "#services/ec2/constants.ts";
-import { amiWarning, defaultImage } from "#services/ec2/images.ts";
+import {
+  amiWarning,
+  defaultImage,
+  instanceTypeError,
+  instanceTypesFor,
+} from "#services/ec2/images.ts";
 import { ACTION_ALLOWED, instanceName } from "#services/ec2/instances.ts";
 import { launchInstanceSchema } from "#services/ec2/schemas.ts";
 import { base64ToUtf8, utf8ToBase64 } from "#shared/utils/encoding.ts";
@@ -44,6 +49,10 @@ describe("launchInstanceSchema", () => {
   it("accepts a minimal form", () => {
     expect(messages({})).toEqual([]);
     expect(messages({ name: "" })).toEqual([]);
+  });
+
+  it("accepts Graviton types", () => {
+    expect(messages({ instanceType: "t4g.micro" })).toEqual([]);
   });
 
   it("requires an AMI", () => {
@@ -113,6 +122,25 @@ describe("defaultImage", () => {
 
   it("is undefined without one", () => {
     expect(defaultImage([arm])).toBeUndefined();
+  });
+});
+
+describe("instance types by architecture", () => {
+  const x86: Image = { ImageId: "ami-x86", Architecture: DEFAULT_AMI_ARCHITECTURE };
+  const arm: Image = { ImageId: "ami-arm", Architecture: "arm64" };
+
+  it("offers Graviton types for arm64 and t3 for the rest", () => {
+    expect(instanceTypesFor(arm)).toEqual(["t4g.micro", "t4g.small", "t4g.medium"]);
+    expect(instanceTypesFor(x86)).toEqual(["t3.micro", "t3.small", "t3.medium"]);
+    expect(instanceTypesFor(undefined)).toEqual(["t3.micro", "t3.small", "t3.medium"]);
+  });
+
+  it("names the types that fit when the architecture differs", () => {
+    expect(instanceTypeError(arm, "t4g.small")).toBeUndefined();
+    expect(instanceTypeError(arm, "t3.micro")).toBe(
+      "Instance type t3.micro doesn't run the arm64 image ami-arm. Use t4g.micro, t4g.small, t4g.medium.",
+    );
+    expect(instanceTypeError(x86, "t4g.micro")).toContain("Use t3.micro, t3.small, t3.medium.");
   });
 });
 
