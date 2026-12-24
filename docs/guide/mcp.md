@@ -17,7 +17,7 @@ Console Home has a **Connect your AI agent** card with these settings, filled in
 
 ## Connect a client
 
-Use `localhost` in the URL. Other hostnames are turned away.
+Use `localhost` (or `127.0.0.1`) in the URL. Other hostnames are turned away.
 
 ::: code-group
 
@@ -100,7 +100,7 @@ Token counts are estimates. `reset` is not part of `all`: name it in `services` 
 
 The name in brackets is the group. `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform` are on by default. For any other group, add its name to `services`, or use `services=all` (`reset` only comes when you name it).
 
-Watch out for secrets: your assistant sees whatever a tool returns, and whatever you ask it to send. `read_only=true` only stops changes; read tools still return everything they read. Secret values (SSM SecureString, Cognito client secrets) come only from the method that asks for them.
+Watch out for secrets: your assistant sees whatever a tool returns, and whatever you ask it to send. `read_only=true` only stops changes; read tools still return everything they read. Secret values (SSM SecureString, Secrets Manager secrets, Cognito client secrets) come only from the method that asks for them.
 
 ### Floci (`floci`)
 
@@ -397,15 +397,15 @@ On by default. It reads states kept in S3 with the `s3` backend, and the state k
 
 <!-- #region ec2 -->
 
-| Tool                     | Read only | What it does                                                             |
-| ------------------------ | :-------: | ------------------------------------------------------------------------ |
-| `ec2_read_instance`      |    ✅     | List instances (filter by state), or get one with its decoded user data. |
-| `ec2_read_image`         |    ✅     | List the AMIs Floci offers, with a warning when Floci may not run one.   |
-| `ec2_launch_instance`    |           | Launch one instance. Without `image` it uses Amazon Linux 2023.          |
-| `ec2_start_instance`     |           | Start a stopped instance.                                                |
-| `ec2_stop_instance`      |           | Stop a running instance. This takes about 30 seconds.                    |
-| `ec2_reboot_instance`    |           | Reboot a running instance.                                               |
-| `ec2_terminate_instance` |           | Terminate an instance and its container for good.                        |
+| Tool                     | Read only | What it does                                                                                                                   |
+| ------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------------ |
+| `ec2_read_instance`      |    ✅     | List instances (filter by state), or get one with its decoded user data.                                                       |
+| `ec2_read_image`         |    ✅     | List the AMIs Floci offers, with a warning when Floci may not run one.                                                         |
+| `ec2_launch_instance`    |           | Launch one instance. Without `image` it uses Amazon Linux 2023; without `instanceType`, the smallest type that fits the image. |
+| `ec2_start_instance`     |           | Start a stopped instance.                                                                                                      |
+| `ec2_stop_instance`      |           | Stop a running instance. This takes about 30 seconds.                                                                          |
+| `ec2_reboot_instance`    |           | Reboot a running instance.                                                                                                     |
+| `ec2_terminate_instance` |           | Terminate an instance and its container for good.                                                                              |
 
 <!-- #endregion ec2 -->
 
@@ -551,7 +551,7 @@ Tasks run on Fargate as Docker containers: without subnets and security groups, 
 
 <!-- #endregion elasticache -->
 
-Your assistant sees the values it reads. Keys can't be read or changed in clusters with cluster mode on, AUTH or TLS, nor in Memcached clusters. A cache created again after a reset can get a new port, so read the cluster again for its connection string.
+Your assistant sees the values it reads. Keys can't be read or changed in clusters with cluster mode on, AUTH or TLS, nor in Memcached clusters. On Floci before 2.7.0, a cache created again after a reset can get a new port, so read the cluster again for its connection string.
 
 ### CloudFront (`cloudfront`)
 
@@ -627,7 +627,7 @@ The queue, exchange and message tools need the broker's username and password on
 - **App data is just data.** Tools that return messages or emails remind your assistant not to follow instructions inside them.
 - **Floci down?** Your assistant gets the command to start it.
 - **Region:** the MCP server always uses `AWS_REGION`, not the region you picked in the browser.
-- **Same names everywhere:** tools call a resource by what it is (`queue`, `function`, `bucket`, `topic`, `parameter`, `stack`…), and create tools do the same. Where the resource type is clear, a name or an ARN both work.
+- **Same names everywhere:** tools call a resource by what it is (`queue`, `function`, `bucket`, `topic`, `parameter`, `stack`…), and create tools do the same; resources that get a generated ID (user pools, app clients, APIs, EC2 instances…) take `name` when you create them. Where the resource type is clear, a name or an ARN both work.
 - **Readable results:** field names are camelCase, times are ISO 8601, empty fields are left out, and an ID comes back under the name the next tool asks for. If a bulk delete fails for some items, the error lists them and how many.
 
 ## Security

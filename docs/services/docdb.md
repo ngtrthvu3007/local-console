@@ -47,7 +47,7 @@ Create MongoDB-compatible clusters that Floci runs as real MongoDB containers. Y
 
 <!--@include: ../guide/mcp.md#docdb-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `docdb` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

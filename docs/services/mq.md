@@ -24,7 +24,7 @@ Create RabbitMQ brokers in Floci, then manage queues, publish test messages and 
 - **Sign in** with the broker user you created; the credentials are kept in this browser tab only, and **Sign out** clears them.
 - List queues with type, durability and message count; filter by name; **Auto refresh** every 5 seconds (RabbitMQ itself updates message counts about every 5 seconds).
 - **Create queue** (durable or transient).
-- **Publish message** to any exchange with a routing key and payload; the console tells you if the message wasn't routed to any queue.
+- **Publish message** to any exchange with a routing key and payload, as a persistent message; the console tells you if the message wasn't routed to any queue.
 - **Peek messages** (1–50): see payload (JSON formatted), routing key, exchange and properties; messages stay in the queue.
 - **Purge** a queue (type `delete` to confirm) and delete queues.
 
@@ -53,7 +53,7 @@ Create RabbitMQ brokers in Floci, then manage queues, publish test messages and 
 
 <!--@include: ../guide/mcp.md#mq-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `mq` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

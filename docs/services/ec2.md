@@ -21,7 +21,7 @@ Launch instances that Floci runs as Docker containers, give them user data, and 
 
 ### Instance page
 
-- **Details** tab: instance ID, state, type, AMI, launch time; an explanation when an instance ended up Terminated on its own.
+- **Details** tab: instance ID, state, type, AMI, launch time, private IP, security groups; an explanation when an instance ended up Terminated on its own.
 - **User data** tab: the script the instance was launched with.
 - **Stack: X** link to CloudFormation when the instance was created by a stack.
 
@@ -41,7 +41,7 @@ Launch instances that Floci runs as Docker containers, give them user data, and 
 
 <!--@include: ../guide/mcp.md#ec2-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `ec2` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

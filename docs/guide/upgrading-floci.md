@@ -10,10 +10,11 @@ This release supports Floci **2.6.0** and newer and is tested with **2.7.0**. Th
 
 No. If things work, stay where you are. Each Local Console release supports a range of Floci versions:
 
-| Local Console | Floci supported    | Tested with |
-| ------------- | ------------------ | ----------- |
-| 1.3           | 2.6.0 and newer    | 2.7.0       |
-| 1.0 to 1.2    | 2.6.0 (1.0: 2.4.0) | 2.6.0       |
+| Local Console | Floci supported | Tested with |
+| ------------- | --------------- | ----------- |
+| 1.3           | 2.6.0 and newer | 2.7.0       |
+| 1.1 to 1.2    | 2.6.0 and newer | 2.6.0       |
+| 1.0           | 2.4.0           | 2.4.0       |
 
 ## Upgrade only the console
 
@@ -30,7 +31,7 @@ docker compose pull console
 docker compose up -d console
 ```
 
-With `docker run`, pull `ghcr.io/ngtrthvu3007/local-console:latest` and start `local-console` again. Floci isn't touched.
+With `docker run`, pull `ghcr.io/ngtrthvu3007/local-console:latest`, remove the old container with `docker rm -f local-console`, then run the `local-console` command from [Run with docker run](./getting-started#run-with-docker-run) again. Floci isn't touched.
 
 ## Back up your data first
 

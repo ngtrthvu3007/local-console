@@ -70,6 +70,7 @@ services:
       FLOCI_SERVICES_UI_ENABLED: "false"
       FLOCI_STORAGE_MODE: hybrid # keep data across restarts
       FLOCI_HOSTNAME: localhost.floci.io
+      FLOCI_TLS_ENABLED: ${FLOCI_TLS_ENABLED:-false}
       FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:

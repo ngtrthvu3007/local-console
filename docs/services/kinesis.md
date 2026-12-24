@@ -35,7 +35,7 @@ Create data streams, put test records and read them shard by shard. Handy to tes
 ### Lambda triggers
 
 - List the functions that read the stream, with batch size, starting position and state.
-- **Add trigger**: function, starting position, batch size, enabled or not.
+- **Add trigger**: function, starting position, batch size, filter patterns, retry attempts, maximum record age, on-failure queue or topic, enabled or not.
 - Triggers pointing at deleted functions are flagged, with **Remove broken triggers**.
 
 ## Typical workflow
@@ -56,7 +56,7 @@ Create data streams, put test records and read them shard by shard. Handy to tes
 
 <!--@include: ../guide/mcp.md#kinesis-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `kinesis` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

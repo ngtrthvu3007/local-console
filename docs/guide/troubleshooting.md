@@ -8,7 +8,7 @@ Something not working? Find the symptom below: each entry says why it happens an
 
 ## Console and Floci
 
-### Every page says "Floci isn't running"
+### Pages say "Floci isn't running"
 
 **Why it happens:** the console can't reach Floci at `AWS_ENDPOINT_URL`. Either Floci is stopped or still starting, or the URL doesn't point at Floci from inside the console container.
 
@@ -24,7 +24,9 @@ curl http://localhost:3701/api/health   # shows the endpoint it tries and the er
 
 The page comes back on its own as soon as Floci answers.
 
-### The console answers `403 Forbidden`
+### "Can't reach the console server", or `403 Forbidden`
+
+The page says "Can't reach the console server"; an MCP client or `curl` gets `403 Forbidden`.
 
 **Why it happens:** the console only answers requests addressed to `localhost`, `127.0.0.1` or `[::1]`, and rejects calls made from other websites.
 
@@ -63,7 +65,7 @@ The namespace is also part of the names of the containers and volumes Floci star
 
 **Why it happens:** the console shows one region at a time (`AWS_REGION`, default `ap-southeast-1`), and your app uses another one, or your app isn't talking to Floci at all (next entry).
 
-**How to fix it:** an empty list checks the most used regions for the same resources and offers **Switch to &lt;region&gt;**. You can also pick a region from the region menu in the header. Only this browser remembers the choice, and **Reset to AWS_REGION** takes you back. To change the region for good, MCP server included, run the console in your app's region:
+**How to fix it:** most empty lists check the most used regions for the same resources and offers **Switch to &lt;region&gt;**. You can also pick a region from the region menu in the header. Only this browser remembers the choice, and **Reset to AWS_REGION** takes you back. To change the region for good, MCP server included, run the console in your app's region:
 
 ```bash
 AWS_REGION=us-east-1 docker compose up -d

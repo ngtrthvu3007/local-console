@@ -57,7 +57,7 @@ Store the credentials and settings your app reads at run time. You can also try 
 
 <!--@include: ../guide/mcp.md#secretsmanager-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `secretsmanager` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

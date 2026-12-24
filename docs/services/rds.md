@@ -59,7 +59,7 @@ Run real PostgreSQL and MySQL databases in Floci. You can connect to them from y
 
 <!--@include: ../guide/mcp.md#rds-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `rds` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

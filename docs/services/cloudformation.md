@@ -63,7 +63,7 @@ Most other services also show a **Stack: X** link on their resource pages.
 
 <!--@include: ../guide/mcp.md#cloudformation-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `cloudformation` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

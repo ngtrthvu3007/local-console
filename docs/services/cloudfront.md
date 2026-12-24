@@ -57,7 +57,7 @@ Put a distribution in front of an S3 bucket or your local API and open it at a l
 
 <!--@include: ../guide/mcp.md#cloudfront-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `cloudfront` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

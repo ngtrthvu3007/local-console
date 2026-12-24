@@ -27,7 +27,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 
 ### Rule page
 
-- **Targets** tab: **Add target** (Lambda function, SQS queue, SNS topic, event bus, Step Functions state machine or ECS task), **Edit** and **Remove** targets. Targets link to their resource page; the table shows each target's input and dead-letter queue.
+- **Targets** tab: **Add target** (Lambda function, SQS queue, SNS topic, event bus, Step Functions state machine or ECS task), **Edit** (type and resource stay; add a new target to change them) and **Remove** targets. Targets link to their resource page; the table shows each target's input and dead-letter queue.
 - **Input**: send the matched event, an **Input transformer** that picks values from the event (input paths) and fills them into a template, a **Constant** JSON, or one part of the event by **Input path** (for example `$.detail`).
 - **Dead-letter queue** (a standard SQS queue) and **Retry attempts** (0 to 185): events a target still can't take after the retries go to the queue.
 - FIFO queue targets ask for a message group ID; ECS task targets ask for a task definition, revision, subnets and security groups.
@@ -79,7 +79,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 
 <!--@include: ../guide/mcp.md#eventbridge-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `eventbridge` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
