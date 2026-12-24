@@ -79,7 +79,7 @@ export interface EcsTarget {
 
 // Same shape for the EventBridge and Scheduler SDKs: "awsvpcConfiguration" is lowercase, "Subnets" capitalized.
 // Without network config Floci only logs an error to its own log
-export const ecsParameters = (target: EcsTarget) => ({
+const ecsParameters = (target: EcsTarget) => ({
   TaskDefinitionArn: target.taskDefinitionArn,
   LaunchType: LAUNCH_TYPE,
   TaskCount: 1,
@@ -90,6 +90,25 @@ export const ecsParameters = (target: EcsTarget) => ({
     },
   },
 });
+
+// The form only edits task definition + network; TaskCount, PlatformVersion, launch type, AssignPublicIp…
+// of an existing (IaC-made) target are kept
+export function mergeEcsParameters<
+  T extends { NetworkConfiguration?: { awsvpcConfiguration?: object } },
+>(ecs: EcsTarget, existing?: T) {
+  const fromForm = ecsParameters(ecs);
+  return {
+    ...fromForm,
+    ...existing,
+    TaskDefinitionArn: fromForm.TaskDefinitionArn,
+    NetworkConfiguration: {
+      awsvpcConfiguration: {
+        ...existing?.NetworkConfiguration?.awsvpcConfiguration,
+        ...fromForm.NetworkConfiguration.awsvpcConfiguration,
+      },
+    },
+  };
+}
 
 export const ecsTargetOf = (
   values: { taskFamily: string; taskRevision: string; subnets: string[]; securityGroups: string[] },

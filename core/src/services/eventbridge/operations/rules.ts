@@ -24,7 +24,7 @@ import {
 import { toRule, type Rule } from "#services/eventbridge/rules.ts";
 import {
   busNameOfArn,
-  ecsParameters,
+  mergeEcsParameters,
   targetKindOfArn,
   type EcsTarget,
 } from "#services/eventbridge/targets.ts";
@@ -192,8 +192,8 @@ export async function addTarget(
           Arn: arn,
           SqsParameters: messageGroupId ? { MessageGroupId: messageGroupId } : undefined,
           // AWS requires a role for ECS targets; Floci doesn't check, so use the placeholder role like schedules
-          RoleArn: ecs ? DEFAULT_ROLE_ARN : existing?.RoleArn,
-          EcsParameters: ecs ? { ...existing?.EcsParameters, ...ecsParameters(ecs) } : undefined,
+          RoleArn: existing?.RoleArn ?? (ecs ? DEFAULT_ROLE_ARN : undefined),
+          EcsParameters: ecs ? mergeEcsParameters(ecs, existing?.EcsParameters) : undefined,
           DeadLetterConfig: deadLetterArn ? { Arn: deadLetterArn } : undefined,
           RetryPolicy:
             retryAttempts === undefined
