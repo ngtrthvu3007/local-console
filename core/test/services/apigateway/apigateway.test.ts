@@ -33,7 +33,8 @@ describe("apigateway helpers", () => {
       proxy: false,
       functionName: "get-item",
     });
-    expect(describeIntegration("AWS_PROXY", fn)).toMatchObject({ functionName: "get-item" }); // v2: plain ARN
+    // v2 integrations use a plain ARN
+    expect(describeIntegration("AWS_PROXY", fn)).toMatchObject({ functionName: "get-item" });
     expect(describeIntegration("AWS_PROXY", `${fn}:prod`)).toMatchObject({
       functionName: "get-item",
     });
@@ -141,9 +142,9 @@ describe("apigateway helpers", () => {
       ],
     });
     expect(apiGatewaySourcesOf(policy)).toEqual([
-      { apiId: "a1", stage: "*", method: "GET", path: "/items/*" },
-      { apiId: "*", stage: "*", method: "*", path: "" },
-      { apiId: "k9", stage: "*", method: "*", path: "" },
+      { apiId: "a1", stage: "*", method: "GET", path: "/items/*", statementIds: [] },
+      { apiId: "*", stage: "*", method: "*", path: "", statementIds: [] },
+      { apiId: "k9", stage: "*", method: "*", path: "", statementIds: [] },
     ]);
     expect(apiGatewaySourcesOf("{}")).toEqual([]);
     expect(apiGatewaySourcesOf("not json")).toEqual([]);
@@ -170,8 +171,8 @@ describe("apigateway helpers", () => {
       ],
     });
     expect(apiGatewaySourcesOf(policy)).toEqual([
-      { apiId: "a1", stage: "*", method: "*", path: "" },
-      { apiId: "a2", stage: "dev", method: "GET", path: "/x" },
+      { apiId: "a1", stage: "*", method: "*", path: "", statementIds: [] },
+      { apiId: "a2", stage: "dev", method: "GET", path: "/x", statementIds: [] },
     ]);
   });
   it("treats a permission without a source ARN as any API", () => {
@@ -181,7 +182,7 @@ describe("apigateway helpers", () => {
       ],
     });
     expect(apiGatewaySourcesOf(policy)).toEqual([
-      { apiId: "*", stage: "*", method: "*", path: "" },
+      { apiId: "*", stage: "*", method: "*", path: "", statementIds: [] },
     ]);
   });
   it("reads the permission of a Lambda authorizer", () => {
@@ -194,7 +195,7 @@ describe("apigateway helpers", () => {
       },
     });
     expect(apiGatewaySourcesOf(policy)).toEqual([
-      { apiId: "a1", stage: "authorizers", method: "au7", path: "" },
+      { apiId: "a1", stage: "authorizers", method: "au7", path: "", statementIds: [] },
     ]);
   });
   it("keeps the type of other integrations", () => {

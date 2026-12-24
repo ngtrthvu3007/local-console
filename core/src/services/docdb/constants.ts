@@ -11,7 +11,7 @@ export const DEFAULT_INSTANCE_CLASS = INSTANCE_CLASSES[0];
 export const CLASS_OPTIONS = INSTANCE_CLASSES.map((value) => ({ value, label: value }));
 export const INSTANCE_COUNT = { min: 1, max: 16, default: 1 } as const;
 
-// AWS rule; Floci accepts invalid values, so the form validates
+// Floci accepts invalid values, so the form validates
 export const IDENTIFIER_MAX_LENGTH = 63;
 export const IDENTIFIER_PATTERN = /^[a-z](?!.*--)[a-z0-9-]*(?<!-)$/;
 const identifierRule = (max: number) =>
@@ -25,7 +25,7 @@ export const USERNAME_MAX_LENGTH = 63;
 export const USERNAME_PATTERN = /^[A-Za-z][A-Za-z0-9]*$/;
 export const USERNAME_RULE = "Use 1–63 letters or numbers, starting with a letter.";
 export const PASSWORD_LENGTH = { min: 8, max: 100 } as const;
-// Printable ASCII except / " @ (unlike RDS, DocumentDB allows ' and spaces)
+// Unlike RDS, DocumentDB allows ' and spaces
 export const PASSWORD_PATTERN = /^[ !#-.0-?A-~]+$/;
 export const PASSWORD_RULE = 'Use 8–100 printable ASCII characters except /, " and @.';
 

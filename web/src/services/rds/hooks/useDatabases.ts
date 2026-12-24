@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { DATABASE_ACTIONS, isTransitional, type DatabaseActionInput } from "@localconsole/core/rds";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { DB_REFRESH_INTERVAL_MS } from "../constants.ts";
 import { useRdsService } from "./useRdsService.ts";
 

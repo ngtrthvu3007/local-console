@@ -2,18 +2,16 @@ import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { CodeSnippet } from "@shared/components/code";
+import { Table, type TableProps } from "@shared/components/table";
 import { downloadBlob } from "@shared/download.ts";
 import { formatBytes } from "@localconsole/core/shared";
-import { HTML_PREVIEW_HEIGHT } from "../constants.ts";
+import { PREVIEW_FRAME_STYLE } from "@shared/constants.ts";
 import { useEmailContent } from "../hooks/useMailbox.ts";
 import { rawText, type Email, type HeaderLine } from "@localconsole/core/ses";
 import { HtmlPreview } from "./HtmlPreview.tsx";
-
-const previewFrameStyle = { maxHeight: HTML_PREVIEW_HEIGHT, overflow: "auto" } as const;
 
 const headerColumns: TableProps.ColumnDefinition<HeaderLine>[] = [
   { id: "name", header: "Name", isRowHeader: true, cell: (line) => line.name },
@@ -25,7 +23,7 @@ export function EmailPanel({ email }: { email: Email }) {
 
   if (email.RejectReason) return <Alert type='error'>{email.RejectReason}</Alert>;
   // readEmail never rejects (falls back to fields on bad MIME), so only the loading state remains
-  if (!content.data) return <Spinner />;
+  if (!content.data) return <StatusIndicator type='loading'>Loading email</StatusIndicator>;
 
   const { html, text, headers, attachments } = content.data;
   const tabs: TabsProps.Tab[] = [];
@@ -41,7 +39,7 @@ export function EmailPanel({ email }: { email: Email }) {
       id: "text",
       label: "Text",
       content: (
-        <div style={previewFrameStyle}>
+        <div style={PREVIEW_FRAME_STYLE}>
           <CodeSnippet code={text} wrap />
         </div>
       ),
@@ -59,7 +57,7 @@ export function EmailPanel({ email }: { email: Email }) {
       id: "raw",
       label: "Raw",
       content: (
-        <div style={previewFrameStyle}>
+        <div style={PREVIEW_FRAME_STYLE}>
           <CodeSnippet code={rawText(email.RawData)} />
         </div>
       ),

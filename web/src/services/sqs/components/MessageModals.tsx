@@ -7,22 +7,21 @@ import Header from "@cloudscape-design/components/header";
 import Modal from "@cloudscape-design/components/modal";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import type { Message } from "@aws-sdk/client-sqs";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { ModalFooter } from "@shared/components/ModalFooter.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, ErrorState } from "@shared/components/TableStates.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
+import { FormInput, FormModal, FormValueEditor } from "@shared/components/form";
+import { CONFIRM_DELETE, ConfirmModal, ModalFooter } from "@shared/components/modal";
+import {
+  EmptyState,
+  ErrorState,
+  Figure,
+  FigureHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { notifyBulkOutcome, notifyOutcome, useRunOnMount, useZodForm } from "@shared/hooks";
 import { formatDuration, lastArnPart, pluralize } from "@localconsole/core/shared";
-import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useRunOnMount } from "@shared/hooks/useRunOnMount.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   bodyPreview,
-  messageIdPreview,
   receiveCountOf,
   sendMessageSchema,
   unwrapSnsEnvelope,
@@ -63,10 +62,10 @@ export function SendMessageModal({ queue, onDismiss }: QueueProps) {
     ),
   );
 
-  // SQS silently drops duplicate FIFO messages within 5 minutes
-  const dedupDescription = queue.settings.contentBasedDedup
-    ? "Optional. Leave empty to use a hash of the body. Duplicates within 5 minutes are dropped silently."
-    : "Required. Messages with the same ID within 5 minutes are dropped silently.";
+  const optionalDedup = queue.settings.contentBasedDedup;
+  const dedupDescription = optionalDedup
+    ? "Leave empty to use a hash of the body. Duplicates within 5 minutes are dropped silently."
+    : "Messages with the same ID within 5 minutes are dropped silently.";
 
   return (
     <FormModal
@@ -83,6 +82,7 @@ export function SendMessageModal({ queue, onDismiss }: QueueProps) {
         name='body'
         label='Body'
         height={SHORT_EDITOR_HEIGHT_PX}
+        autoFocus
       />
       {queue.fifo && (
         <SpaceBetween size='m'>
@@ -96,7 +96,8 @@ export function SendMessageModal({ queue, onDismiss }: QueueProps) {
           <FormInput
             control={form.control}
             name='dedupId'
-            label='Deduplication ID'
+            label={optionalDedup ? "Deduplication ID - optional" : "Deduplication ID"}
+            placeholder='order-42-1'
             description={dedupDescription}
           />
         </SpaceBetween>
@@ -123,7 +124,7 @@ export function BodyPreview({ message }: { message: Message }) {
 }
 
 const pollColumns: TableProps.ColumnDefinition<Message>[] = [
-  { id: "id", header: "Message ID", isRowHeader: true, cell: messageIdPreview },
+  { id: "id", header: "Message ID", isRowHeader: true, cell: (message) => message.MessageId },
   {
     id: "received",
     header: <FigureHeader>Received</FigureHeader>,

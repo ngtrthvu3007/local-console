@@ -4,28 +4,31 @@ import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs from "@cloudscape-design/components/tabs";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  copyable,
+  DetailPairs,
+  pageState,
+  refreshAction,
+  StackLink,
+  StatusBadge,
+} from "@shared/components";
+import { CodeSnippet } from "@shared/components/code";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import {
   DETAIL_SEPARATOR,
   LIST_SEPARATOR,
   NOT_AVAILABLE,
   prettyJson,
 } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { taskDefinitionLabel, STATUS, REVISION_TABS, ecsRoutes } from "@localconsole/core/ecs";
 import { REVISION_STATUS_STYLES } from "../constants.ts";
+import { EcsHelp } from "../help.tsx";
 import { ContainersTab } from "../components/ContainersTab.tsx";
 import { RevisionActionModal } from "../components/RevisionActionModal.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { useTaskDefinition } from "../hooks/useTaskDefinitions.ts";
 import { revisionCrumbs } from "../routes.ts";
 
@@ -42,6 +45,7 @@ export function TaskDefinitionDetail() {
   const [deregistering, setDeregistering] = useState(false);
 
   useBreadcrumbs(revisionCrumbs(family, revision));
+  useHelpPanel(EcsHelp);
 
   const state = pageState(details, {
     ready: Boolean(definition),
@@ -95,12 +99,14 @@ export function TaskDefinitionDetail() {
       <ContentLayout header={header}>
         <SpaceBetween size='l'>
           <Container header={<Header variant='h2'>Overview</Header>}>
-            <KeyValuePairs
+            <DetailPairs
               columns={DETAILS_COLUMNS}
-              items={[
+              wideItems={[
                 { label: "ARN", value: copyable(arn) },
                 { label: "Task role", value: definition.taskRoleArn ?? NOT_AVAILABLE },
                 { label: "Execution role", value: definition.executionRoleArn ?? NOT_AVAILABLE },
+              ]}
+              items={[
                 { label: "Network mode", value: definition.networkMode ?? NOT_AVAILABLE },
                 { label: "CPU", value: definition.cpu ?? NOT_AVAILABLE },
                 { label: "Memory (MiB)", value: definition.memory ?? NOT_AVAILABLE },

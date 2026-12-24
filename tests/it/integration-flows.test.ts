@@ -76,7 +76,6 @@ let events: EventBridgeClient;
 let dynamodb: DynamoDBClient;
 let topicArn = "";
 let sinkArn = "";
-let sourceArn = "";
 let region = "";
 const queueUrls: Record<string, string> = {};
 const queueArns: Record<string, string> = {};
@@ -143,7 +142,7 @@ beforeAll(async () => {
       Endpoint: queueArns[queueNames.topic],
     }),
   );
-  sourceArn = await createFunction(sourceFunction, FAILING_SOURCE);
+  await createFunction(sourceFunction, FAILING_SOURCE);
   sinkArn = await createFunction(sinkFunction, SINK_SOURCE);
 
   await events.send(

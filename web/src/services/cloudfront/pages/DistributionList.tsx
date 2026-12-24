@@ -1,20 +1,28 @@
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { DistributionSummary } from "@aws-sdk/client-cloudfront";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, EnabledStatus, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { containsText, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
 import { useDistributionActions } from "../components/DistributionActions.tsx";
+import { CloudFrontHelp } from "../help.tsx";
 import { LocalUrlLink } from "../components/LocalUrlLink.tsx";
 import { useDistributions } from "../hooks/useDistributions.ts";
 import { cloudfrontRoutes } from "@localconsole/core/cloudfront";
@@ -32,6 +40,7 @@ const matchesText = (summary: DistributionSummary, text: string) =>
 
 export function DistributionList() {
   useBreadcrumbs(cloudfrontBaseCrumbs);
+  useHelpPanel(CloudFrontHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const distributions = useDistributions();
@@ -137,9 +146,9 @@ export function DistributionList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={distributions.data ? `(${distributions.data.length})` : undefined}
+    <ListHeader
+      title='Distributions'
+      count={distributions.data?.length}
       description='Floci serves each distribution at a local URL, without caching.'
       actions={
         <ActionBar
@@ -149,9 +158,7 @@ export function DistributionList() {
           onMenuItemClick={distributionActions.onMenuItemClick}
         />
       }
-    >
-      Distributions
-    </Header>
+    />
   );
 
   return (

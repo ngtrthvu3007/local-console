@@ -121,13 +121,13 @@ async function expectStoppedTask(
 
 test("adds an ECS task target to a rule, and a matching event runs the task", async ({ page }) => {
   await page.goto(`/eventbridge/rules/default/${rule}`);
-  await page.getByRole("button", { name: "Add target" }).click();
-  const dialog = page.getByRole("dialog");
-  await choose(page, dialog, /^Type/, { name: "ECS task" });
-  await choose(page, dialog, /^ECS task/, { name: cluster });
-  await choose(page, dialog, /^Task definition/, { name: family });
-  await expect(dialog.getByText(subnet)).toBeVisible();
-  await dialog.getByRole("button", { name: "Add target" }).click();
+  await page.getByRole("link", { name: "Add target" }).click();
+  const form = page.locator("form");
+  await choose(page, form, /^Type/, { name: "ECS task" });
+  await choose(page, form, /^ECS task/, { name: cluster });
+  await choose(page, form, /^Task definition/, { name: family });
+  await expect(form.getByText(subnet)).toBeVisible();
+  await form.getByRole("button", { name: "Add target" }).click();
 
   const row = page.getByRole("row", { name: /ECS task/ });
   await expect(row.getByRole("link", { name: cluster })).toHaveAttribute(
@@ -205,7 +205,6 @@ test("a CloudFormation stack's ECS resources link to their pages", async ({ page
     return Stacks[0]?.StackStatus === "CREATE_COMPLETE" ? true : undefined;
   });
 
-  // Trang ECS → stack
   await page.goto(`/ecs/clusters/${stackCluster}`);
   await expect(page.getByRole("link", { name: stack })).toBeVisible();
   await page.goto(`/ecs/clusters/${stackCluster}/services/${stackService}`);
@@ -213,7 +212,6 @@ test("a CloudFormation stack's ECS resources link to their pages", async ({ page
   await page.goto(`/ecs/task-definitions/${stackFamily}/1`);
   await expect(page.getByRole("link", { name: stack })).toBeVisible();
 
-  // Stack → trang ECS
   await page.goto(`/cloudformation/stacks/${stack}?tab=resources`);
   // exact: the cluster name is also in the service ARN
   await expect(page.getByRole("link", { name: stackCluster, exact: true })).toHaveAttribute(

@@ -7,7 +7,6 @@ import {
   ciphertextSchema,
   CREATE_KEY_DEFAULTS,
   createKeySchema,
-  descriptionSchema,
   KEY_ACTIONS,
   KEY_MANAGERS,
   KEY_SPECS,
@@ -27,7 +26,7 @@ import {
   USAGE_OF_TYPE,
   type KeyRow,
 } from "@localconsole/core/kms";
-import { enumOfKeys, runEach } from "@localconsole/core/shared";
+import { descriptionSchema, enumOfKeys, runEach } from "@localconsole/core/shared";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   onlyWith,
@@ -36,8 +35,10 @@ import {
   required,
   requiredUnlessList,
   withoutEmpty,
+  nameOf,
+  rowsOf,
 } from "../input.ts";
-import { bulkResult, ok, page } from "../result.ts";
+import { bulkResult, ok, page, withHint } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -72,7 +73,7 @@ const PROOF_OF_METHOD: Partial<Record<string, "signature" | "mac">> = {
   [CRYPTO_METHODS.verifyMac]: "mac",
 };
 
-const keyRef = z.string().trim().min(1, "Enter a key.").describe("Key ID, ARN or alias.");
+const keyRef = nameOf("key").describe("Key ID, ARN or alias.");
 const aliasRef = z
   .string()
   .trim()
@@ -110,7 +111,9 @@ async function keyDetails({ services }: ToolContext, id: string, row: KeyRow) {
   const { meta } = row;
   const [policy, publicKey] = await Promise.all([
     services.kms.getKeyPolicy(id),
-    hasPublicKey(meta) ? services.kms.getPublicKey(id) : undefined,
+    hasPublicKey(meta) && meta.KeyState === KEY_STATES.enabled
+      ? services.kms.getPublicKey(id)
+      : undefined,
   ]);
 
   return withoutEmpty({
@@ -125,7 +128,7 @@ async function keyDetails({ services }: ToolContext, id: string, row: KeyRow) {
   });
 }
 
-/** Same default as the Try it tab: Floci doesn't pick one, and an RSA key without one fails. */
+// Same default as the Try it tab: Floci doesn't pick one, and an RSA key without one fails
 function algorithmOf<T extends string>(
   available: readonly T[] = [],
   chosen: string | undefined,
@@ -158,8 +161,8 @@ interface CryptoValues {
   mac?: string;
 }
 
-const contextRows = (context: Record<string, string> = {}) =>
-  Object.entries(context).map(([key, value]) => ({ key, value }));
+const INVALID_CIPHERTEXT_ERROR = "InvalidCiphertextException";
+const INVALID_CIPHERTEXT_HINT = "Check the key and that context matches the one used to encrypt.";
 
 function runCrypto(
   { services }: ToolContext,
@@ -177,7 +180,7 @@ function runCrypto(
   const encryption = () => ({
     keyId,
     input: input(),
-    context: contextRows(values.context),
+    context: rowsOf(values.context ?? {}),
     algorithm: encryptionAlgorithmOf(meta, values.algorithm),
   });
 
@@ -185,9 +188,12 @@ function runCrypto(
     case CRYPTO_METHODS.encrypt:
       return kms.encrypt(encryption()).then((ciphertext) => ({ ciphertext }));
     case CRYPTO_METHODS.decrypt:
-      return kms.decrypt(encryption()).then((plaintext) => ({ plaintext }));
+      return kms
+        .decrypt(encryption())
+        .then((plaintext) => ({ plaintext }))
+        .catch((error) => withHint(error, INVALID_CIPHERTEXT_ERROR, INVALID_CIPHERTEXT_HINT));
     case CRYPTO_METHODS.generateDataKey:
-      return kms.generateDataKey(keyId, contextRows(values.context));
+      return kms.generateDataKey(keyId, rowsOf(values.context ?? {}));
     case CRYPTO_METHODS.sign:
       return kms
         .sign({ keyId, input: input(), algorithm: signingAlgorithm() })

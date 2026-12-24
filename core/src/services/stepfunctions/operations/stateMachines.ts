@@ -7,6 +7,7 @@ import {
 import { isNotFoundError } from "#shared/aws/errors.ts";
 import { collectPages } from "#shared/aws/pagination.ts";
 import {
+  logGroupOfLogging,
   stateMachineArn,
   type StateMachine,
   type StateMachineDetails,
@@ -42,5 +43,6 @@ export async function getStateMachine(
     type: machine.type ?? "STANDARD",
     createdAt: machine.creationDate,
     definition: machine.definition ?? "",
+    logGroup: logGroupOfLogging(machine.loggingConfiguration),
   };
 }

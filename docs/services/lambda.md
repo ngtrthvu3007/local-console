@@ -48,7 +48,7 @@ Write, deploy and test functions on Floci without a build pipeline. Edit Node.js
 - View ephemeral storage, role and architecture.
 - Edit environment variables and choose the KMS key that encrypts them.
 - **Connect** card with Node.js and Python code that invokes the function.
-- Asynchronous invocation: retry attempts, maximum event age, **On success** and **On failure** destinations (SQS queue, SNS topic, Lambda function or event bus), or remove the settings.
+- Asynchronous invocation: retry attempts, maximum event age, **On success** and **On failure** destinations (SQS queue, SNS topic, Lambda function or event bus), or remove the settings. The function's dead-letter queue shows here with a link; set it with your IaC or the AWS CLI.
 
 ### Triggers
 
@@ -57,6 +57,7 @@ Write, deploy and test functions on Floci without a build pipeline. Edit Node.js
 - Add a DynamoDB stream or Kinesis trigger: starting position, batch size, filter patterns, retry attempts, maximum record age, on-failure SQS queue or SNS topic.
 - Edit, enable, disable and delete queue and stream triggers; delete S3 triggers and SNS subscriptions.
 - See SNS subscriptions, EventBridge rules and schedules, Cognito user pool triggers, Secrets Manager rotations, API Gateway routes and methods whose integration calls the function (with a warning when no permission lets API Gateway invoke it) and Step Functions state machines whose Task calls it, each linked to its page.
+- Permissions left after their route or API is deleted show as "No route (permission only)" and can be deleted.
 - **Other senders**: other functions whose asynchronous destinations point at this one.
 
 ## Typical workflow
@@ -106,8 +107,8 @@ See the [MCP guide](../guide/mcp).
 ## Limitations
 
 - Floci downloads the runtime image on the first invoke (Node.js is about 140 MB), so the first test is slow and fails if you're offline.
-- Floci before 2.6.0 created an `awslambda-<region>-tasks` bucket with the first function. If you kept data from that version, the bucket still shows in the S3 bucket list.
+- Floci before 2.6.0 created an `awslambda-<region>-tasks` bucket with the first function. If you kept data from that version, the bucket still shows in the S3 bucket list. Nothing uses it, so you can empty and delete it.
 - Floci keeps a deleted function's queue and stream triggers, and they run again if you create a function with the same name. The delete dialog removes them by default, and queue, table and stream pages offer **Remove broken triggers**.
 - Floci accepts a second trigger for the same queue or stream and function, but the console blocks it.
-- Floci stores the environment encryption key but ignores its state, so a disabled key keeps working.
-- The **Triggers** tab checks every bucket, API, state machine and function each time you open it, so it gets slow once you have hundreds of them.
+- Disabling the environment encryption key doesn't stop the function: Floci keeps the key but ignores its state.
+- The **Triggers** tab checks every bucket, API, state machine and function each time you open it. With hundreds of them, expect a wait.

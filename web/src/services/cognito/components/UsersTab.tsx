@@ -3,21 +3,32 @@ import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { UserPoolType, UserType } from "@aws-sdk/client-cognito-identity-provider";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
+import Grid from "@cloudscape-design/components/grid";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  BreakableText,
+  EnabledStatus,
+  refreshAction,
+  StatusBadge,
+} from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  noMatchState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { useFollow, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { FILTER_GRID, TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import {
   ANY_STATUS,
   EMAIL_ATTRIBUTE,
@@ -25,7 +36,6 @@ import {
   attributeValue,
   matchesUser,
   signsInWithEmail,
-  truncateMiddle,
   type UserAction,
   cognitoRoutes,
 } from "@localconsole/core/cognito";
@@ -89,7 +99,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
 
     return user.Username ? (
       <Link href={cognitoRoutes.user(poolId, user.Username)} onFollow={follow}>
-        <span title={username}>{truncateMiddle(username)}</span>
+        <BreakableText text={username} />
       </Link>
     ) : (
       username
@@ -181,7 +191,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
           </Header>
         }
         filter={
-          <SpaceBetween size='xs' direction={compact ? "vertical" : "horizontal"}>
+          <Grid gridDefinition={FILTER_GRID}>
             <ListFilter
               {...filterProps}
               label='Find by username or email'
@@ -193,7 +203,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
               selectedOption={STATUS_OPTIONS.find((option) => option.value === status) ?? null}
               onChange={({ detail }) => setStatus(detail.selectedOption.value ?? ANY_STATUS)}
             />
-          </SpaceBetween>
+          </Grid>
         }
         pagination={<Pagination {...paginationProps} />}
       />

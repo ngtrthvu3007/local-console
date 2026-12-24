@@ -3,16 +3,20 @@ import { useNavigate, useParams } from "react-router";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { pageState } from "@shared/components/PageState.tsx";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
+import { ActionBar, type BarAction, EnabledStatus, pageState, StackLink } from "@shared/components";
+import {
+  notifyOutcome,
+  useBreadcrumbs,
+  useHelpPanel,
+  useIsCompact,
+  useTabParam,
+} from "@shared/hooks";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { StackLink } from "@shared/StackLink.tsx";
+import { rulePhysicalId } from "@localconsole/core/cloudformation";
+import { BusLink } from "../components/BusLink.tsx";
 import { DeleteRulesModal } from "../components/DeleteRulesModal.tsx";
+import { EventBridgeHelp } from "../help.tsx";
 import { RuleDetailsTab } from "../components/RuleDetailsTab.tsx";
 import { TargetsTab } from "../components/TargetsTab.tsx";
 import {
@@ -53,13 +57,13 @@ function RuleView({ rule }: { rule: Rule }) {
   ];
 
   const barActions: BarAction[] = [
-    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "state",
       text: rule.enabled ? "Disable" : "Enable",
       loading: setEnabled.isPending,
       onClick: toggleState,
     },
+    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "edit",
       text: "Edit",
@@ -73,12 +77,16 @@ function RuleView({ rule }: { rule: Rule }) {
       variant='h1'
       description={
         <>
-          {[
-            RULE_TYPES[ruleType(rule)],
-            rule.enabled ? "Enabled" : "Disabled",
-            `bus ${rule.bus}`,
-          ].join(DETAIL_SEPARATOR)}
-          <StackLink separated type='AWS::Events::Rule' physicalId={rule.name} />
+          <EnabledStatus enabled={rule.enabled} />
+          {DETAIL_SEPARATOR}
+          {RULE_TYPES[ruleType(rule)]}
+          {DETAIL_SEPARATOR}
+          bus <BusLink name={rule.bus} />
+          <StackLink
+            separated
+            type='AWS::Events::Rule'
+            physicalId={rulePhysicalId(rule.bus, rule.name)}
+          />
         </>
       }
       actions={
@@ -115,6 +123,7 @@ export function RuleDetail() {
   const details = useRule(bus, ruleName);
 
   useBreadcrumbs(ruleCrumbs(bus, ruleName));
+  useHelpPanel(EventBridgeHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

@@ -20,9 +20,9 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 
 ### Schema
 
-- Edit the schema in a GraphQL editor and **Save schema**; Floci's validation errors are shown above the editor.
-- Resolvers table: every Query, Mutation and Subscription field, plus the fields of other types that have a resolver. Each row shows the data source (or pipeline) and runtime; filter by type.
-- **Attach resolver** to a field, **Edit** or **Delete** an existing one; resolvers on a field you removed from a type are flagged. Remove the whole type and its resolvers no longer show, so delete them first.
+- Edit the schema in a GraphQL editor and **Save**; Floci's validation errors are shown above the editor.
+- Resolvers table: every field of every object type (Query, Mutation and Subscription first). Each row shows the data source (or pipeline) and runtime; filter by type.
+- **Attach resolver** to a field, **Edit** or **Delete** an existing one. Resolvers whose field was removed outside the console are flagged.
 - Unsaved schema or resolver changes ask before you leave the page.
 
 ### Resolvers
@@ -50,14 +50,14 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 ### Settings
 
 - Details: name (editable), API ID, ARN, GraphQL endpoint for your machine and for containers in the same compose.
-- **Edit** authorization: default type, additional types, user pool (link to Cognito).
+- **Edit** authorization: default type, additional types, user pool (link to Cognito). A Lambda authorizer shows with a link to its function.
 - API keys: create (description, expiry in days), copy, delete; expired keys are marked.
 - **Connect** card with Node.js and Python samples that call the endpoint. With an API key they're ready to run. For Cognito, add your ID token; for IAM, sign the request.
 
 ## Typical workflow
 
 1. On **APIs**, choose **Create API**, enter a name and keep **API key** authorization.
-2. On the **Schema** tab, edit the sample schema and choose **Save schema**.
+2. On the **Schema** tab, edit the sample schema and choose **Save**.
 3. On the **Data sources** tab, choose **Create data source** and pick a DynamoDB table or a Lambda function.
 4. Back on **Schema**, select a field in the Resolvers table and choose **Attach resolver**. Pick the data source, adjust the code and choose **Save**.
 5. On the **Queries** tab, write a query and choose **Run**. When it works, copy the endpoint and key from **Settings** into your app.
@@ -73,13 +73,14 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 
 <!--@include: ../guide/mcp.md#appsync-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `appsync` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
 - Floci has no subscriptions (WebSocket), resolver testing, caching, merged APIs or event APIs.
 - The console creates None, DynamoDB and Lambda data sources only. HTTP data sources created by other tools still work. In a VTL response template, Floci 2.6.0 gives you `$ctx.result.body` of a JSON response as a parsed map, not the raw string.
-- Floci checks resolver and function code only when a query runs, not when you save. After saving, run a query in **Queries** to catch errors early.
-- Floci passes arguments to Lambda only through an `Invoke` request, so a Lambda resolver without code gets an empty event.
+- Floci checks resolver and function code only when a query runs, not when you save. After you save, run a query in **Queries** to catch errors early.
+- A Lambda resolver without code gets an empty event: Floci only passes arguments through an `Invoke` request.
 - The console can't run queries for APIs that only use OpenID Connect or Lambda authorization. It also can't edit the authorization when one of those is the default. Change it with your IaC instead.
-- Saving the first schema starts a GraphQL helper container, and the first JS resolver run starts another. They publish ports on `0.0.0.0` and keep running even after you delete every API, so stop them by hand when you're done.
+- Delete the resolvers of a field or type before you remove it from the schema; the console refuses to save otherwise. Resolvers left from a type removed outside the console can't be found again.
+- Saving the first schema starts a GraphQL helper container, and the first JS resolver run starts another. They keep running after you delete every API. Floci 2.6.0 publishes their ports on all interfaces (`0.0.0.0`), so other machines on your network can reach them; Floci 2.7.0 keeps them on `127.0.0.1`. Stop them by hand when you're done.

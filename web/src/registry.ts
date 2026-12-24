@@ -1,6 +1,6 @@
 import type { RouteObject } from "react-router";
 import type { Icon } from "@tabler/icons-react";
-import type { ServiceCategory } from "@shared/constants.ts";
+import type { ServiceCategory, ServiceGroup } from "@shared/constants.ts";
 import { appsyncService } from "./services/appsync/index.tsx";
 import { cloudformationService } from "./services/cloudformation/index.tsx";
 import { cloudfrontService } from "./services/cloudfront/index.tsx";
@@ -39,6 +39,9 @@ export interface ServiceDefinition {
   description: string;
   icon: Icon;
   category: ServiceCategory;
+  group: ServiceGroup;
+  // Keys of `/_floci/health` the service needs, used to warn when Floci turns one off
+  flociKeys: string[];
   navigation: ServiceLink[];
   routes: RouteObject[];
 }
@@ -70,5 +73,7 @@ export const services: ServiceDefinition[] = [
   ssmService,
   terraformService,
 ];
+
+export const SERVICE_IDS = services.map((service) => service.id);
 
 export const servicePath = (service: ServiceDefinition) => `/${service.id}`;

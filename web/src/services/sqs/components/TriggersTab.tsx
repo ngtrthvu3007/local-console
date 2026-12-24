@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { EmptyState } from "@shared/components/TableStates.tsx";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { EmptyState } from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import {
   FunctionTriggersTable,
   TRIGGER_COLUMNS,
@@ -26,7 +26,7 @@ export function TriggersTab({ queue }: { queue: Queue }) {
         empty={
           <EmptyState title='No Lambda triggers' description='No function reads this queue yet.' />
         }
-        addAction={{ primary: true, onClick: () => setAdding(true) }}
+        onAdd={() => setAdding(true)}
       />
       {adding && <AddTriggerModal queue={queue} onDismiss={() => setAdding(false)} />}
     </div>

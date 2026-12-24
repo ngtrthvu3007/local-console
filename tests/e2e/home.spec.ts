@@ -1,42 +1,9 @@
-import { expect, test } from "./fixtures.ts";
+import { DeleteParameterCommand, PutParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
+import { BASE_FLOCI_VERSION, TESTED_FLOCI_VERSION } from "@localconsole/core/shared";
+import { consoleConfig, viaConsole } from "../it/helpers.ts";
+import { expect, test, uniqueName } from "./fixtures.ts";
 
-const SERVICES = ["S3", "Lambda", "DynamoDB", "ElastiCache", "Amazon MQ", "SES", "Cognito"];
-
-test("home shows Floci status and every service", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: /Floci .* Running/ })).toBeVisible();
-  const navigation = page.getByRole("navigation", { name: "Side navigation" });
-  for (const service of SERVICES) {
-    await expect(navigation.getByRole("link", { name: service, exact: true })).toBeVisible();
-  }
-});
-
-test("shows the console version", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByText("Console version")).toBeVisible();
-  await expect(page.getByText("dev", { exact: true })).toBeVisible();
-});
-
-test("side navigation opens each service", async ({ page }) => {
-  await page.goto("/");
-  const navigation = page.getByRole("navigation", { name: "Side navigation" });
-  const pages = [
-    ["S3", /\/s3\/buckets$/, "Buckets"],
-    ["Lambda", /\/lambda\/functions$/, "Functions"],
-    ["DynamoDB", /\/dynamodb\/tables$/, "Tables"],
-    ["ElastiCache", /\/elasticache\/clusters$/, "Clusters"],
-    ["Amazon MQ", /\/mq\/brokers$/, "Brokers"],
-    ["SES", /\/ses\/mailbox$/, "Mailbox"],
-    ["Cognito", /\/cognito\/user-pools$/, "User pools"],
-  ] as const;
-  for (const [link, url, heading] of pages) {
-    await navigation.getByRole("link", { name: link, exact: true }).click();
-    await expect(page).toHaveURL(url);
-    await expect(
-      page.getByRole("heading", { level: 1, name: new RegExp(`^${heading}`) }),
-    ).toBeVisible();
-  }
-});
+const CONTINUE_LIST = "Continue where you left off";
 
 test("the side navigation stays closed after a reload", async ({ page }) => {
   await page.goto("/");
@@ -56,29 +23,12 @@ test("the side navigation stays closed after a reload", async ({ page }) => {
   await expect(navigationLink).toBeVisible();
 });
 
-test("home lists recently visited services, newest first", async ({ page }) => {
-  await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await expect(page.getByText("No recently visited services")).toBeVisible();
-  const navigation = page.getByRole("navigation", { name: "Side navigation" });
-  await navigation.getByRole("link", { name: "SQS", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
-  await navigation.getByRole("link", { name: "S3", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Buckets/ })).toBeVisible();
-  await page.goto("/");
-  const links = page.getByRole("main").getByRole("link", { name: /^Amazon (S3|SQS)$/ });
-  await expect(links).toHaveText(["Amazon S3", "Amazon SQS"]);
-  await links.last().click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
-});
-
 test("search opens a service by name, '/' focuses it", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Console Home" })).toBeVisible();
   await expect(page).toHaveTitle("Local Console");
   await page.keyboard.press("/");
-  const search = page.getByRole("combobox", { name: "Search services" });
+  const search = page.getByRole("combobox", { name: "Search services and resources" });
   await expect(search).toBeFocused();
   await search.fill("queue service");
   await page.keyboard.press("Enter");
@@ -193,6 +143,43 @@ test.describe(() => {
   });
 });
 
+test.describe(() => {
+  test.use({ danglingProbes: true });
+
+  test("continue goes back to a page named in the query, and forgets it once deleted", async ({
+    page,
+  }) => {
+    const ssm = new SSMClient(viaConsole((await consoleConfig()).region));
+    const name = `/${uniqueName("continue")}/db-host`;
+    await ssm.send(new PutParameterCommand({ Name: name, Value: "x", Type: "String" }));
+    const recent = page.getByRole("list", { name: CONTINUE_LIST });
+    const row = recent.getByRole("link", { name, exact: true });
+
+    try {
+      await page.goto(`/ssm/parameters/detail?${new URLSearchParams({ name })}`);
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      await page.getByRole("tab", { name: "History" }).click();
+      await page.goto("/");
+      await expect(row).toHaveCount(1);
+
+      await row.click();
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+    } finally {
+      await ssm.send(new DeleteParameterCommand({ Name: name }));
+    }
+
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: /not found/i })).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Console Home" })).toBeVisible();
+    await expect(row).toHaveCount(0);
+  });
+});
+
 test("reset asks to type 'reset', then calls Floci's reset", async ({ page }) => {
   // Fake the reset: tests must never wipe real Floci data
   const resets: string[] = [];
@@ -200,7 +187,11 @@ test("reset asks to type 'reset', then calls Floci's reset", async ({ page }) =>
     resets.push(route.request().method());
     return route.fulfill({ json: { status: "OK" } });
   });
+  await page.goto("/sqs/queues");
+  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
   await page.goto("/");
+  const recent = page.getByRole("list", { name: CONTINUE_LIST });
+  await expect(recent.getByRole("link", { name: "Queues", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Reset data" }).click();
   const dialog = page.getByRole("dialog", { name: "Reset all Floci data?" });
   await expect(dialog.getByText("docker compose restart floci")).toBeVisible();
@@ -211,10 +202,40 @@ test("reset asks to type 'reset', then calls Floci's reset", async ({ page }) =>
   await expect(page.getByText("Reset Floci: all data deleted")).toBeVisible();
   await expect(dialog).toBeHidden();
   expect(resets).toEqual(["POST"]);
+  await expect(recent).toHaveCount(0);
 
   await page.getByRole("button", { name: "Reset data" }).click();
   await expect(dialog.getByRole("textbox")).toHaveValue("");
   await expect(confirm).toBeDisabled();
+});
+
+test("the reset dialog warns about RDS and cache containers only before Floci 2.7.0", async ({
+  page,
+}) => {
+  const databaseNote = page.getByText(/^Floci keeps database containers running after a reset/);
+  const openDialog = async () => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Reset data" }).click();
+    await expect(page.getByRole("dialog", { name: "Reset all Floci data?" })).toBeVisible();
+  };
+
+  const flociVersion = (version: string) =>
+    page.route("**/aws/_floci/info", (route) =>
+      route.fulfill({ json: { version, edition: "community" } }),
+    );
+
+  await flociVersion(BASE_FLOCI_VERSION);
+  await openDialog();
+  await expect(databaseNote).toBeVisible();
+  await expect(page.getByText(/^Floci keeps cache containers running after a reset/)).toBeVisible();
+
+  await page.unroute("**/aws/_floci/info");
+  await flociVersion(TESTED_FLOCI_VERSION);
+  await openDialog();
+  await expect(
+    page.getByText(/DocumentDB clusters and Amazon MQ brokers keep running/),
+  ).toBeVisible();
+  await expect(databaseNote).toHaveCount(0);
 });
 
 test("home shows how to connect an AI agent to the MCP server of this console", async ({
@@ -237,59 +258,21 @@ test("home shows how to connect an AI agent to the MCP server of this console", 
 
 test("shows a Terraform tab with a copyable snippet", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  // The open animation used to push the "Copied" popover off screen; the suite turns motion off
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const card = page.getByRole("main");
   await card.getByRole("tab", { name: "Terraform / OpenTofu" }).click();
   await expect(card.getByText('provider "aws"')).toBeVisible();
   await card.getByRole("button", { name: "Copy Terraform snippet" }).click();
-  await expect(page.getByText("Copied")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("terraform apply");
-});
-
-test("shows help only on pages that have it", async ({ page }) => {
-  const DOCS_URL = "https://ngtrthvu3007.github.io/local-console";
-  const helpPages = [
-    ["/", "Console Home", "guide/getting-started"],
-    ["/s3/buckets", "Amazon S3", "services/s3"],
-    ["/lambda/functions", "AWS Lambda", "services/lambda"],
-    ["/sqs/queues", "Amazon SQS", "services/sqs"],
-    ["/ses/mailbox", "Amazon SES", "services/ses"],
-    ["/dynamodb/tables", "Amazon DynamoDB", "services/dynamodb"],
-  ] as const;
-
-  for (const [path, title, docsPath] of helpPages) {
-    await page.goto(path);
-    await page.getByRole("button", { name: "Open help panel" }).click();
-    const help = page.getByRole("complementary", { name: "Help panel" });
-    await expect(help.getByRole("heading", { level: 2, name: title })).toBeVisible();
-    await expect(help.getByRole("link", { name: /^Learn more/ })).toHaveAttribute(
-      "href",
-      `${DOCS_URL}/${docsPath}`,
-    );
-  }
-
-  await page
-    .getByRole("navigation", { name: "Side navigation" })
-    .getByRole("link", { name: "SQS", exact: true })
+  await expect(page.getByText("Copied")).toBeInViewport();
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  expect(await clipboard()).toContain('provider "aws"');
+  await card
+    .getByRole("tabpanel", { name: "Terraform / OpenTofu" })
+    .getByRole("button", { name: "Copy command" })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeHidden();
-
-  await page.getByRole("button", { name: "Open help panel" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Side navigation" })
-    .getByRole("link", { name: "KMS", exact: true })
-    .click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: /^Customer managed keys/ }),
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Open help panel" })).toHaveCount(0);
-
-  await page.goBack();
-  await expect(page.getByRole("heading", { level: 1, name: /^Queues/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Open help panel" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Amazon SQS" })).toBeHidden();
+  await expect.poll(clipboard).toContain("terraform apply");
 });
 
 test("warns when Floci is older than the console supports", async ({ page }) => {

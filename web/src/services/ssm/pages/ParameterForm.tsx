@@ -7,12 +7,9 @@ import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormTextarea, FormTiles } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { pageState } from "@shared/components";
+import { FormInput, FormPage, FormTextarea, FormTiles } from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import {
@@ -65,7 +62,7 @@ function ParameterFormView({ initial, editing }: { initial: ParameterValues; edi
     <FormPage
       title={editing ? `Edit ${initial.name}` : "Create parameter"}
       cancelHref={editing ? ssmRoutes.parameter(initial.name) : ssmRoutes.parameters}
-      actionText={editing ? "Save changes" : "Create parameter"}
+      actionText={editing ? "Save" : "Create parameter"}
       loading={put.isPending}
       onSubmit={submit}
     >
@@ -85,12 +82,7 @@ function ParameterFormView({ initial, editing }: { initial: ParameterValues; edi
               autoFocus
             />
           )}
-          <FormInput
-            control={form.control}
-            name='description'
-            label='Description'
-            constraintText='Optional.'
-          />
+          <FormInput control={form.control} name='description' label='Description - optional' />
           <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
           <SpaceBetween size='xs'>
             <div className={secure && !shown ? MASKED_CLASS : undefined}>

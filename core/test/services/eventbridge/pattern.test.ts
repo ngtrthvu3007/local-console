@@ -27,17 +27,26 @@ describe("patternError", () => {
 });
 
 describe("usedPatternLimits", () => {
-  it("flags anything-but with wildcard, at any depth", () => {
-    expect(
-      usedPatternLimits('{"detail": {"a": {"b": [{"anything-but": {"wildcard": "x*"}}]}}}'),
-    ).toEqual([PATTERN_LIMITS.anythingButWildcard]);
+  const ANYTHING_BUT_WILDCARD = '{"detail": {"a": {"b": [{"anything-but": {"wildcard": "x*"}}]}}}';
+
+  it("flags anything-but with wildcard, at any depth, on a Floci without the fix", () => {
+    expect(usedPatternLimits(ANYTHING_BUT_WILDCARD, "2.6.0")).toEqual([
+      PATTERN_LIMITS.anythingButWildcard.text,
+    ]);
+  });
+
+  it("leaves the limit out once Floci fixed it", () => {
+    expect(usedPatternLimits(ANYTHING_BUT_WILDCARD, "2.7.0")).toEqual([]);
+    expect(usedPatternLimits(ANYTHING_BUT_WILDCARD, undefined)).toEqual([]);
   });
 
   it("ignores patterns Floci matches and text that isn't JSON", () => {
-    expect(usedPatternLimits('{"detail": {"n": [{"numeric": [">", 0]}]}}')).toEqual([]);
-    expect(usedPatternLimits('{"detail": {"s": [{"wildcard": "a*"}]}}')).toEqual([]);
-    expect(usedPatternLimits('{"detail": {"s": [{"anything-but": {"prefix": "a"}}]}}')).toEqual([]);
-    expect(usedPatternLimits("{not json")).toEqual([]);
+    expect(usedPatternLimits('{"detail": {"n": [{"numeric": [">", 0]}]}}', "2.6.0")).toEqual([]);
+    expect(usedPatternLimits('{"detail": {"s": [{"wildcard": "a*"}]}}', "2.6.0")).toEqual([]);
+    expect(
+      usedPatternLimits('{"detail": {"s": [{"anything-but": {"prefix": "a"}}]}}', "2.6.0"),
+    ).toEqual([]);
+    expect(usedPatternLimits("{not json", "2.6.0")).toEqual([]);
   });
 });
 
@@ -147,7 +156,7 @@ describe("targets", () => {
     expect(targetId("lambda", "arn:aws:lambda:r:0:function:fn")).toBe("lambda-fn");
     expect(targetId("lambda", "arn:aws:lambda:r:0:function:fn:prod")).toBe("lambda-fn-prod");
     expect(targetId("sqs", `arn:aws:sqs:r:0:${"a".repeat(80)}`)).toHaveLength(64);
-    // Bus: the name after "event-bus/"; target ids can't contain "/"
+    // Target ids can't contain "/"
     expect(targetId("eventbus", "arn:aws:events:r:0:event-bus/orders")).toBe("eventbus-orders");
     expect(targetId("ecs", "arn:aws:ecs:r:0:cluster/app")).toBe("ecs-app");
     // Two ECS targets on one cluster (different task definitions) must not share an id

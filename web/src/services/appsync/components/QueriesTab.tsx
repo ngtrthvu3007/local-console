@@ -13,12 +13,11 @@ import Input from "@cloudscape-design/components/input";
 import Link from "@cloudscape-design/components/link";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { CodeSnippet, jsonHighlightIfValid, LazyCodeEditor } from "@shared/components/code";
+import { useFollow, useIsCompact, useLoadedConfig } from "@shared/hooks";
 import { proxyEndpoint } from "@shared/aws.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
+import { COMPACT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 import { DETAIL_SEPARATOR, errorMessage, reformatJson } from "@localconsole/core/shared";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { useClients } from "../../cognito/hooks/useClients.ts";
 import { useSignIn } from "../../cognito/hooks/useTestSignIn.ts";
 import { cognitoRoutes } from "@localconsole/core/cognito";
@@ -45,7 +44,6 @@ import {
 import { useApiKeys } from "../hooks/useApiKeys.ts";
 
 const QUERY_EDITOR_HEIGHT_PX = 240;
-const VARIABLES_EDITOR_HEIGHT_PX = 120;
 
 interface QueryResponse {
   status: number;
@@ -65,6 +63,7 @@ function CognitoSignIn({
   const follow = useFollow();
   const clients = useClients(poolId);
   const signIn = useSignIn();
+  const { ref, compact } = useIsCompact();
   const [clientId, setClientId] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -99,51 +98,57 @@ function CognitoSignIn({
     );
 
   return (
-    <SpaceBetween size='s'>
-      <ColumnLayout columns={3} minColumnWidth={160}>
-        <FormField label='App client'>
-          <Select
-            selectedOption={
-              client
-                ? { value: client.ClientId, label: client.ClientName ?? client.ClientId }
-                : null
-            }
-            options={(clients.data ?? []).map((item) => ({
-              value: item.ClientId,
-              label: item.ClientName ?? item.ClientId,
-            }))}
-            placeholder='Choose an app client'
-            statusType={clients.isLoading ? "loading" : "finished"}
-            onChange={({ detail }) => setClientId(detail.selectedOption.value ?? "")}
-          />
-        </FormField>
-        <FormField label='Username'>
-          <Input value={username} onChange={({ detail }) => setUsername(detail.value)} />
-        </FormField>
-        <FormField label='Password'>
-          <Input
-            type='password'
-            value={password}
-            onChange={({ detail }) => setPassword(detail.value)}
-          />
-        </FormField>
-      </ColumnLayout>
-      <Button
-        disabled={!client || !username || !password}
-        loading={signIn.isPending}
-        onClick={submit}
-      >
-        Sign in
-      </Button>
-      {error && (
-        <Alert type='error'>
-          {error}{" "}
-          <Link href={cognitoRoutes.pool(poolId)} onFollow={follow}>
-            Open the user pool
-          </Link>
-        </Alert>
-      )}
-    </SpaceBetween>
+    <div ref={ref}>
+      <SpaceBetween size='s'>
+        <SpaceBetween
+          direction={compact ? "vertical" : "horizontal"}
+          size='s'
+          alignItems={compact ? undefined : "end"}
+        >
+          <FormField label='App client'>
+            <Select
+              selectedOption={
+                client
+                  ? { value: client.ClientId, label: client.ClientName ?? client.ClientId }
+                  : null
+              }
+              options={(clients.data ?? []).map((item) => ({
+                value: item.ClientId,
+                label: item.ClientName ?? item.ClientId,
+              }))}
+              placeholder='Choose an app client'
+              statusType={clients.isLoading ? "loading" : "finished"}
+              onChange={({ detail }) => setClientId(detail.selectedOption.value ?? "")}
+            />
+          </FormField>
+          <FormField label='Username'>
+            <Input value={username} onChange={({ detail }) => setUsername(detail.value)} />
+          </FormField>
+          <FormField label='Password'>
+            <Input
+              type='password'
+              value={password}
+              onChange={({ detail }) => setPassword(detail.value)}
+            />
+          </FormField>
+          <Button
+            disabled={!client || !username || !password}
+            loading={signIn.isPending}
+            onClick={submit}
+          >
+            Sign in
+          </Button>
+        </SpaceBetween>
+        {error && (
+          <Alert type='error'>
+            {error}{" "}
+            <Link href={cognitoRoutes.pool(poolId)} onFollow={follow}>
+              Open the user pool
+            </Link>
+          </Alert>
+        )}
+      </SpaceBetween>
+    </div>
   );
 }
 
@@ -330,7 +335,7 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
                   value={variables}
                   onChange={setVariables}
                   language='json'
-                  height={VARIABLES_EDITOR_HEIGHT_PX}
+                  height={COMPACT_EDITOR_HEIGHT_PX}
                 />
               </FormField>
             </ExpandableSection>
@@ -349,7 +354,7 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
             </Header>
           }
         >
-          <CodeSnippet code={response.body} wrap />
+          <CodeSnippet code={response.body} highlight={jsonHighlightIfValid(response.body)} wrap />
         </Container>
       )}
     </SpaceBetween>

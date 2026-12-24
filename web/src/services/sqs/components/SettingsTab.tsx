@@ -7,8 +7,9 @@ import KeyValuePairs, {
   type KeyValuePairsProps,
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CodeSamples } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import { CodeSamples } from "@shared/components/code";
+import { useIsCompact, useLoadedConfig } from "@shared/hooks";
 import {
   formatBytes,
   formatDate,
@@ -17,8 +18,6 @@ import {
   DETAIL_SEPARATOR,
 } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { EventSources } from "../../eventbridge/components/EventSources.tsx";
 import { OtherSenders } from "../../integrations/components/OtherSenders.tsx";
 import { TopicSubscriptions } from "../../sns/components/TopicSubscriptions.tsx";
@@ -49,8 +48,6 @@ export function SettingsTab({ queue }: { queue: Queue }) {
     { label: "Type", value: queueTypeLabel(queue) },
     { label: "Created", value: formatDate(queue.created) },
     { label: "Last modified", value: formatDate(queue.modified) },
-    { label: "URL", value: copyable(queue.url) },
-    { label: "ARN", value: copyable(queue.arn) },
     {
       label: "Encryption",
       value: queue.encryption.kmsKeyId ? (
@@ -110,7 +107,14 @@ export function SettingsTab({ queue }: { queue: Queue }) {
     <div ref={ref}>
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>Details</Header>}>
-          <KeyValuePairs columns={compact ? 1 : DETAILS_COLUMNS} items={detailItems} />
+          <DetailPairs
+            columns={compact ? 1 : DETAILS_COLUMNS}
+            wideItems={[
+              { label: "URL", value: copyable(queue.url) },
+              { label: "ARN", value: copyable(queue.arn) },
+            ]}
+            items={detailItems}
+          />
         </Container>
         <Container
           header={

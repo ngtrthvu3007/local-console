@@ -47,7 +47,7 @@ const rule = uniqueName("rule");
 const schedule = uniqueName("sched");
 const aliasRule = uniqueName("alias-rule");
 const pagedQueue = uniqueName("paged");
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 25;
 const PAGED_RULES = PAGE_SIZE + 1;
 const pagedRules = Array.from({ length: PAGED_RULES }, (_, i) => `${uniqueName("p")}-${i}`);
 const ALIAS = "prod";
@@ -248,7 +248,8 @@ test("the EventBridge block of a queue paginates when many rules send to it", as
   });
   await expect(block).toBeVisible();
   const container = page.locator("[class*='awsui_container_']").filter({ has: block });
-  await expect(container.getByRole("row")).toHaveCount(PAGE_SIZE + 1); // + header row
+  // Plus the header row
+  await expect(container.getByRole("row")).toHaveCount(PAGE_SIZE + 1);
   await container.getByRole("button", { name: "Next page" }).click();
   await expect(container.getByRole("row")).toHaveCount(2);
 });

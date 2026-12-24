@@ -1,11 +1,11 @@
 ---
 title: "AWS Step Functions"
-description: "Local AWS Step Functions console for Floci. Run the state machines you deployed to Floci with CDK or the AWS CLI. You can follow each execution step by step and stop a run that's stuck."
+description: "Local AWS Step Functions console for Floci. Run the state machines you deployed to Floci with CDK or the AWS CLI. Follow each run step by step, and stop one that's stuck."
 ---
 
 # ![](/icons/services/stepfunctions.svg) AWS Step Functions
 
-Run the state machines you deployed to Floci with CDK or the AWS CLI. You can follow each execution step by step and stop a run that's stuck.
+Run the state machines you deployed to Floci with CDK or the AWS CLI. Follow each run step by step, and stop one that's stuck.
 
 ![Input, output and steps of a Step Functions execution](/images/stepfunctions.png)
 
@@ -16,6 +16,7 @@ Run the state machines you deployed to Floci with CDK or the AWS CLI. You can fo
 - List state machines with type (Standard or Express) and creation date; find by name.
 - Read-only **Definition** tab with the workflow JSON.
 - **Connect** card with Node.js and Python code that starts an execution and reads its status.
+- Link to the log group set in the logging configuration.
 - Copy the ARN; **Stack: X** link when CloudFormation created the state machine.
 
 ### Executions
@@ -54,12 +55,12 @@ Run the state machines you deployed to Floci with CDK or the AWS CLI. You can fo
 
 <!--@include: ../guide/mcp.md#stepfunctions-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `stepfunctions` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
 - Floci cuts `Wait` and `Retry` at 30 seconds.
-- A Distributed Map emits no iteration events, so it shows up as a single row.
-- On Floci 2.6.0, only some `aws-sdk:*` tasks run: any DynamoDB action, `s3:putObject`, `sqs:sendMessage`, `sns:publish` and a few others. Most others, such as `s3:getObject`, `s3:listObjectsV2`, `lambda:invoke`, `secretsmanager:getSecretValue` or `ssm:getParameter`, fail with `States.TaskFailed: Unsupported resource`. To get around it, have the task call a Lambda function that uses the SDK instead.
-- Deleting a state machine leaves its executions in Floci. If you create one with the same name again, you'll see the old executions in its list, and reusing an old execution name fails with `ExecutionAlreadyExists`.
+- A Distributed Map shows up as a single row: Floci sends no events for its iterations.
+- On Floci 2.6.0, only some `aws-sdk:*` tasks run: any DynamoDB action, `s3:putObject`, `sqs:sendMessage`, `sns:publish` and a few others. Most others, such as `s3:getObject`, `s3:listObjectsV2`, `lambda:invoke`, `secretsmanager:getSecretValue` or `ssm:getParameter`, fail with `States.TaskFailed: Unsupported resource`. To get around it, call a Lambda function that uses the SDK instead.
+- Deleting a state machine leaves its executions in Floci. Create one with the same name and the old executions show up in its list. Reusing an old execution name fails with `ExecutionAlreadyExists`.
 - Step Functions doesn't write any logs in Floci.

@@ -39,21 +39,18 @@ export const SUBSCRIPTION_ATTRIBUTES = {
   filterPolicy: "FilterPolicy",
   filterScope: "FilterPolicyScope",
   pending: "PendingConfirmation",
+  redrivePolicy: "RedrivePolicy",
 } as const;
 
-// Publish message attributes: String and Number only (SNS allows up to 10)
 export const ATTRIBUTE_DATA_TYPES = ["String", "Number"] as const;
 export type AttributeDataType = (typeof ATTRIBUTE_DATA_TYPES)[number];
 export const MAX_MESSAGE_ATTRIBUTES = 10;
 
-// Floci's SMS inbox is shared across regions
 export const SMS_REFRESH_INTERVAL_MS = 5 * MILLISECONDS_PER_SECOND;
 export const SMS_TYPE_ATTRIBUTE = "AWS.SNS.SMS.SMSType";
 export const SMS_TYPES = ["Transactional", "Promotional"] as const;
 export type SmsType = (typeof SMS_TYPES)[number];
 export const DEFAULT_SMS_TYPE: SmsType = "Transactional";
-// E.164: +, first digit not 0, up to 15 digits
-export const PHONE_NUMBER_PATTERN = /^\+[1-9]\d{1,14}$/;
 export const PHONE_NUMBER_EXAMPLE = "+84900000111";
 export const SMS_NUMBER_NOTE =
   "Floci doesn't send real SMS. Use an E.164 number such as +15555550100.";

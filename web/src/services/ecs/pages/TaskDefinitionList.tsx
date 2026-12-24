@@ -1,20 +1,29 @@
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
+import Grid from "@cloudscape-design/components/grid";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SegmentedControl from "@cloudscape-design/components/segmented-control";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
+import { FILTER_GRID } from "@shared/constants.ts";
 import { STATUS, type FamilyStatus, ecsRoutes } from "@localconsole/core/ecs";
 import { REVISION_STATUS_STYLES } from "../constants.ts";
+import { EcsHelp } from "../help.tsx";
 import { useFamilies } from "../hooks/useTaskDefinitions.ts";
 import { ecsTaskDefinitionCrumbs } from "../routes.ts";
 
@@ -29,6 +38,7 @@ const STATUS_OPTIONS: { id: FamilyStatus; text: string }[] = [
 
 export function TaskDefinitionList() {
   useBreadcrumbs(ecsTaskDefinitionCrumbs);
+  useHelpPanel(EcsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const [status, setStatus] = useState<FamilyStatus>(STATUS.active);
@@ -92,17 +102,15 @@ export function TaskDefinitionList() {
         loadingText='Loading task definitions'
         columnDefinitions={columns}
         header={
-          <Header
-            variant='awsui-h1-sticky'
-            counter={families.data ? `(${families.data.length})` : undefined}
+          <ListHeader
+            title='Task definitions'
+            count={families.data?.length}
             description='Each family keeps its revisions; tasks and services run one revision.'
             actions={<ActionBar compact={compact} actions={barActions} />}
-          >
-            Task definitions
-          </Header>
+          />
         }
         filter={
-          <ResponsiveActions>
+          <Grid gridDefinition={FILTER_GRID}>
             <ListFilter
               {...filterProps}
               label='Find task definitions by family'
@@ -116,7 +124,7 @@ export function TaskDefinitionList() {
                 setStatus(detail.selectedId === STATUS.inactive ? STATUS.inactive : STATUS.active)
               }
             />
-          </ResponsiveActions>
+          </Grid>
         }
         pagination={<Pagination {...paginationProps} />}
       />

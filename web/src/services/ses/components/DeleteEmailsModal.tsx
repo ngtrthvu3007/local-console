@@ -1,7 +1,7 @@
 import Box from "@cloudscape-design/components/box";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
+import { useLoadedConfig } from "@shared/hooks";
 import { pluralize } from "@localconsole/core/shared";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useDeleteEmails } from "../hooks/useMailbox.ts";
 import { NO_SUBJECT, type Email } from "@localconsole/core/ses";
 

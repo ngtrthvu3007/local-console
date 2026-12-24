@@ -1,22 +1,19 @@
 ---
-description: "Local Console has a page for 24 services, grouped the same way as in the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you."
+description: "Local Console has a page for 24 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you."
 ---
 
 # Services
 
-Local Console has a page for 24 services, grouped the same way as in the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you.
+Local Console has a page for 24 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you.
 
 ![Console Home](/images/home.png)
 
 ## Across the console
 
-- 🔗 **Wired like AWS.** S3 notifications → Lambda / SQS / SNS, queue and stream triggers for Lambda, SNS fan-out. Queues, topics and functions list what sends to them. References to deleted resources show as "(not found)" instead of failing silently.
-- 📚 **Stack links.** Resource pages say which CloudFormation stack made them.
-- 📜 **Logs everywhere.** Service pages that write logs link to CloudWatch Logs, and back.
-- 🏗️ **Terraform state.** The **Terraform** page lists the states in your S3 buckets, with links from their resources to these pages. See [Terraform & OpenTofu](../guide/terraform).
-- 🧩 **Code samples.** Resource pages have a **Connect** card with Node.js (AWS SDK v3) and Python (boto3) code to copy, with the resource's name, URL or ARN already filled in.
-- 🔍 **Search** services from the top bar (press `/`).
-- 🌗 **Light and dark mode** (follows your system); works on phones and tablets.
+- 🔗 **Wired like AWS.** S3 notifications, Lambda triggers and SNS fan-out link from one resource to the next, with stacks, logs and Terraform state.
+- 🔍 **Search** services and your resources by name from the top bar (press `/`).
+
+More in [Using the console](../guide/console).
 
 ## Compute
 

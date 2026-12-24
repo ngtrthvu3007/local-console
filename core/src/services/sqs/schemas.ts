@@ -7,6 +7,8 @@ import {
   issueAdder,
   wholeNumberIn,
 } from "#shared/validation/schemas.ts";
+import { attributeIssues, attributeSchema } from "#services/sns/schemas.ts";
+import { MAX_MESSAGE_ATTRIBUTES } from "#services/sns/constants.ts";
 import { SQS_BATCH_SIZE } from "#services/lambda/constants.ts";
 import { mappingOptionsIssues, mappingOptionsShape } from "#services/lambda/schemas.ts";
 import { DEFAULT_MAPPING_OPTIONS } from "#services/lambda/mappingOptions.ts";
@@ -68,7 +70,8 @@ export const deadLetterSchema = z
 interface SendTarget {
   fifo: boolean;
   contentBasedDedup: boolean;
-  maxMessageSize: number; // byte
+  // In bytes
+  maxMessageSize: number;
 }
 
 export const sendMessageSchema = ({ fifo, contentBasedDedup, maxMessageSize }: SendTarget) =>
@@ -77,16 +80,18 @@ export const sendMessageSchema = ({ fifo, contentBasedDedup, maxMessageSize }: S
       body: z.string(),
       groupId: z.string().trim(),
       dedupId: z.string().trim(),
+      delaySeconds: wholeNumberIn(SETTING_LIMITS.delay, "seconds").optional(),
+      attributes: z.array(attributeSchema).max(MAX_MESSAGE_ATTRIBUTES).optional(),
     })
     .superRefine((values, context) => {
       const addIssue = issueAdder(context);
+      attributeIssues(values.attributes ?? [], addIssue);
 
       if (!values.body) addIssue("body", "Enter a message body.");
       else if (byteLength(values.body) > maxMessageSize)
         addIssue("body", `The body must be at most ${formatBytes(maxMessageSize)}.`);
 
       if (!fifo) return;
-      // Check before sending; SQS would return MissingParameter
       if (!values.groupId) addIssue("groupId", "Enter a message group ID.");
       if (!contentBasedDedup && !values.dedupId)
         addIssue("dedupId", "Enter a deduplication ID, or turn on content-based deduplication.");

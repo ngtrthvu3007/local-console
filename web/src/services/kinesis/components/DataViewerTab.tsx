@@ -1,21 +1,18 @@
 import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
 import Button from "@cloudscape-design/components/button";
-import ColumnLayout from "@cloudscape-design/components/column-layout";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
+import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
+import { CodeSnippet } from "@shared/components/code";
+import { FormInput, FormSelect } from "@shared/components/form";
+import { EmptyState, Table, type TableProps, TwoLineCell } from "@shared/components/table";
+import { useIsCompact, useSplitPanel, useZodForm } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate, truncate, reformatJson } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_ITERATOR_TYPE,
   defaultShardId,
@@ -46,7 +43,11 @@ function RecordDetails({ record }: { record: KinesisRecord }) {
   const data = recordText(record.Data);
   return (
     <SpaceBetween size='l'>
-      <CodeSnippet code={data.kind === "json" ? reformatJson(data.text) : data.text} wrap />
+      <CodeSnippet
+        code={data.kind === "json" ? reformatJson(data.text) : data.text}
+        highlight={data.kind === "json" ? jsonHighlight : undefined}
+        wrap
+      />
       <KeyValuePairs
         items={[
           { label: "Partition key", value: record.PartitionKey ?? NOT_AVAILABLE },
@@ -149,31 +150,33 @@ export function DataViewerTab({ stream }: { stream: string }) {
       <SpaceBetween size='l'>
         <form onSubmit={submit}>
           <Container>
-            <SpaceBetween size='m'>
-              <ColumnLayout columns={compact ? 1 : 3}>
-                <FormSelect
+            <SpaceBetween
+              direction={compact ? "vertical" : "horizontal"}
+              size='s'
+              alignItems={compact ? undefined : "end"}
+            >
+              <FormSelect
+                control={form.control}
+                name='shardId'
+                label='Shard'
+                options={shardOptions}
+                placeholder='Choose a shard'
+              />
+              <FormSelect
+                control={form.control}
+                name='position'
+                label='Starting position'
+                options={POSITION_OPTIONS}
+              />
+              {position === "AT_TIMESTAMP" && (
+                <FormInput
                   control={form.control}
-                  name='shardId'
-                  label='Shard'
-                  options={shardOptions}
-                  placeholder='Choose a shard'
+                  name='timestamp'
+                  label='Timestamp'
+                  placeholder='2026-11-25 09:00:00'
                 />
-                <FormSelect
-                  control={form.control}
-                  name='position'
-                  label='Starting position'
-                  options={POSITION_OPTIONS}
-                />
-                {position === "AT_TIMESTAMP" && (
-                  <FormInput
-                    control={form.control}
-                    name='timestamp'
-                    label='Timestamp'
-                    placeholder='2026-11-25 09:00:00'
-                  />
-                )}
-              </ColumnLayout>
-              <Button variant='primary' formAction='submit' loading={records.loading}>
+              )}
+              <Button formAction='submit' loading={records.loading}>
                 Get records
               </Button>
             </SpaceBetween>

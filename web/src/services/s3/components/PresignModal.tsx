@@ -4,12 +4,10 @@ import { useWatch } from "react-hook-form";
 import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
 import type { SegmentedControlProps } from "@cloudscape-design/components/segmented-control";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { FormSegmentedControl, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { CodeSnippet, commandHighlight } from "@shared/components/code";
+import { FormModal, FormSegmentedControl, FormSelect } from "@shared/components/form";
+import { notifyError, useZodForm } from "@shared/hooks";
 import { MILLISECONDS_PER_SECOND, formatDate } from "@localconsole/core/shared";
-import { notifyError } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_PRESIGN_EXPIRY,
   PRESIGN_EXPIRY_OPTIONS,
@@ -89,12 +87,16 @@ export function PresignModal({ bucket, objectKey, onDismiss }: Props) {
           label='URL'
           description={`Valid until ${formatDate(signed.expiresAt)}. ${PRESIGN_SIGNATURE_NOTE}`}
         >
-          <CodeSnippet code={signed.url} />
+          <CodeSnippet code={signed.url} wrap />
         </FormField>
       )}
       {signed && method === "PUT" && (
         <FormField label='Upload with curl'>
-          <CodeSnippet code={curlUploadCommand(fileNameOf(objectKey), signed.url)} />
+          <CodeSnippet
+            code={curlUploadCommand(fileNameOf(objectKey), signed.url)}
+            highlight={commandHighlight}
+            wrap
+          />
         </FormField>
       )}
     </FormModal>

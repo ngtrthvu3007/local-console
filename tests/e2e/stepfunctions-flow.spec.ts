@@ -128,11 +128,11 @@ test("an event on the rule runs the state machine, and each step links to the se
   page,
 }) => {
   await page.goto(`/eventbridge/rules/default/${names.rule}`);
-  await page.getByRole("button", { name: "Add target" }).first().click();
-  const dialog = page.getByRole("dialog");
-  await choose(page, dialog, /Type/, { name: "Step Functions" });
-  await choose(page, dialog, /Choose a resource|Step Functions/, { name: names.machine });
-  await dialog.getByRole("button", { name: "Add target" }).click();
+  await page.getByRole("link", { name: "Add target" }).click();
+  const form = page.locator("form");
+  await choose(page, form, /Type/, { name: "Step Functions" });
+  await choose(page, form, /Choose a resource|Step Functions/, { name: names.machine });
+  await form.getByRole("button", { name: "Add target" }).click();
   await expect(flash(page)).toContainText("Added target");
 
   await events.send(
@@ -168,7 +168,6 @@ test("an event on the rule runs the state machine, and each step links to the se
   await expect(page.getByRole("heading", { level: 1, name: names.queue })).toBeVisible();
   await expect(page.getByText(ORDER_ID).first()).toBeVisible();
 
-  // 7. Link Lambda → trang function
   await page.goto(executionUrl);
   await page.getByRole("link", { name: names.fn }).click();
   await expect(page.getByRole("heading", { level: 1, name: names.fn })).toBeVisible();

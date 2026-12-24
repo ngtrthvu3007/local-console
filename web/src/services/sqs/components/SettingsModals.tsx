@@ -1,11 +1,9 @@
 import { useWatch } from "react-hook-form";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormCheckbox, FormInput, FormModal, FormSelect } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { SECONDS_PER_MINUTE, formatDuration } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   MAX_RECEIVE_COUNT,
   SETTING_LIMITS,
@@ -61,36 +59,31 @@ export function EditSettingsModal({ queue, onDismiss }: Props) {
           control={form.control}
           name='visibilityTimeout'
           label='Visibility timeout'
-          description='How long a received message stays hidden from other consumers.'
-          constraintText={secondsRange(SETTING_LIMITS.visibilityTimeout)}
+          constraintText={`How long a received message stays hidden from other consumers. ${secondsRange(SETTING_LIMITS.visibilityTimeout)}`}
         />
         <FormInput
           control={form.control}
           name='delay'
           label='Delivery delay'
-          description='How long new messages wait before consumers can receive them.'
-          constraintText={secondsRange(SETTING_LIMITS.delay)}
+          constraintText={`How long new messages wait before consumers can receive them. ${secondsRange(SETTING_LIMITS.delay)}`}
         />
         <FormInput
           control={form.control}
           name='retention'
           label='Message retention'
-          description='How long a message stays in the queue if no one deletes it.'
-          constraintText={secondsRange(SETTING_LIMITS.retention)}
+          constraintText={`How long a message stays in the queue if no one deletes it. ${secondsRange(SETTING_LIMITS.retention)}`}
         />
         <FormInput
           control={form.control}
           name='maxMessageSizeKiB'
           label='Maximum message size'
-          description='Largest message body the queue accepts.'
-          constraintText={`${SETTING_LIMITS.maxMessageSizeKiB.min}–${SETTING_LIMITS.maxMessageSizeKiB.max} KiB.`}
+          constraintText={`Largest message body the queue accepts. ${SETTING_LIMITS.maxMessageSizeKiB.min}–${SETTING_LIMITS.maxMessageSizeKiB.max} KiB.`}
         />
         <FormInput
           control={form.control}
           name='receiveWait'
           label='Receive message wait time'
-          description='Long polling: how long a receive call waits for a message.'
-          constraintText={secondsRange(SETTING_LIMITS.receiveWait)}
+          constraintText={`Long polling: how long a receive call waits for a message. ${secondsRange(SETTING_LIMITS.receiveWait)}`}
         />
       </ColumnLayout>
       {queue.fifo && (
@@ -115,7 +108,6 @@ export function EditDeadLetterModal({ queue, onDismiss }: Props) {
     maxReceiveCount: String(current?.maxReceiveCount ?? MAX_RECEIVE_COUNT.default),
   });
   const enabled = useWatch({ control: form.control, name: "enabled" });
-  // SQS requires the DLQ to match the source type: FIFO can only pick FIFO queues
   const options = (queues.data ?? [])
     .filter((candidate) => candidate.fifo === queue.fifo && candidate.arn !== queue.arn)
     .map((candidate) => ({ value: candidate.arn, label: candidate.name }));

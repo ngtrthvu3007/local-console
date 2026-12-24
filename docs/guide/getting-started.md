@@ -17,7 +17,7 @@ The console keeps no data of its own. What you see is what your app sees.
 ## Requirements
 
 - [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
-- Floci **2.6.0** or newer (tested with 2.6.0).
+- Floci **2.6.0** or newer (tested with 2.7.0). To pick a version, see [Upgrading Floci](./upgrading-floci).
 
 The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. Just trying it out? Use `latest`. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.2`) so everyone runs the same console.
 
@@ -28,7 +28,7 @@ Save this as `docker-compose.yml`:
 ```yaml
 services:
   floci:
-    image: floci/floci:2.6.0
+    image: floci/floci:${FLOCI_VERSION:-2.7.0}
     ports:
       - "127.0.0.1:4566:4566"
       - "127.0.0.1:6379-6399:6379-6399" # ElastiCache (Redis) for apps on your machine
@@ -88,7 +88,7 @@ docker run -d --name floci --network local-aws --network-alias localhost.floci.i
   -e FLOCI_HOSTNAME=localhost.floci.io -e FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED=false \
   --add-host host.docker.internal:host-gateway \
   -v /var/run/docker.sock:/var/run/docker.sock -v floci-data:/app/data \
-  floci/floci:2.6.0
+  floci/floci:2.7.0
 
 docker run -d --name local-console --network local-aws \
   -p 127.0.0.1:3701:3701 \
@@ -111,12 +111,15 @@ Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on por
 
 Open **<http://localhost:3701>**. On Console Home you'll find:
 
-- **Floci** status and version, and **Reset data** to wipe everything.
+- **Floci** status and version under the title, with **Change version** and **Reset data** to wipe everything.
+- **Get started**: three steps on your first visit.
 - **Connect your app**: the environment variables to paste, for apps on your machine and inside Docker.
 - **Connect your AI agent**: the [MCP](./mcp) settings for common clients.
-- Your recently visited services. Press `/` anywhere to search for a service.
+- **Continue where you left off**: the pages you opened last.
 
-Floci not running yet? Every page shows the command to start it, then loads by itself once Floci is up.
+Press `/` anywhere to find a service or one of your resources by name. More on search, pinned services and the rest in [Using the console](./console).
+
+Floci not running yet? Every page but Home shows the command to start it, then loads by itself once Floci is up. Home says Floci isn't responding.
 
 ::: warning Open it through localhost
 The API (`/api`), the AWS proxy (`/aws`) and the MCP server (`/mcp`) only answer on `localhost`, `127.0.0.1` or `[::1]`. Open the console any other way and you get a `403`.
@@ -147,7 +150,7 @@ AWS_DEFAULT_REGION=ap-southeast-1        # read by Python (boto3)
 ```
 
 - **S3** clients should use path-style addressing (`forcePathStyle: true` in the JavaScript SDK). Without it, apps in other containers can't reach your buckets.
-- **Resource pages** have a **Connect** card with Node.js (AWS SDK v3) and Python (boto3) code to copy, with the resource's name, URL or ARN already filled in.
+- **Most resource pages** have a **Connect** card with Node.js and Python code to copy, using the AWS SDK or the client the resource needs (database, Redis, RabbitMQ), with the resource's name, URL or ARN already filled in.
 - **RDS**: from your machine (DBeaver, `psql`, your app), connect to `localhost:<port>`. From Lambda or apps in the same compose, use the endpoint Floci returns. The database page shows both.
 - **SNS → HTTP endpoint on your machine**: subscribe `http://host.docker.internal:<port>/...`, because inside Floci `localhost` means Floci itself. Then confirm the subscription with the `SubscribeURL` from the first message.
 
@@ -173,10 +176,11 @@ Some services need an extra image, and Floci pulls it the first time you use the
 | RDS database of an engine | PostgreSQL or MySQL      |
 | DocumentDB cluster        | MongoDB                  |
 | ECS task                  | the task's image         |
+| EC2 instance of an AMI    | the AMI's image          |
 
 ## Data, reset and updates
 
 - Your data survives restarts, thanks to `FLOCI_STORAGE_MODE: hybrid`.
-- **Reset data** on Console Home wipes every service in every region. Redis, RabbitMQ and database containers keep running, so run `docker compose restart floci` afterwards (the reset dialog shows the command). Used ECR, for example through `cdk bootstrap`? Its `floci-aws-ecr-registry` container is still there after the restart. Remove it with `docker rm -f floci-aws-ecr-registry`.
+- **Reset data** on Console Home wipes every service in every region. DocumentDB and Amazon MQ containers keep running, so run `docker compose restart floci` afterwards (the reset dialog shows the command). On Floci before 2.7.0, Redis and RDS containers keep running too. Used ECR, for example through `cdk bootstrap`? Its `floci-aws-ecr-registry` container is still there after the restart. Remove it with `docker rm -f floci-aws-ecr-registry`.
 - To start from scratch, run `docker compose down -v`.
-- To update the console, run `docker compose pull console && docker compose up -d console`. You can see which version you're on in Console Home or `/api/health`.
+- To update the console, run `docker compose pull console`, then `docker compose up -d console`. You can see which version you're on in Console Home or `/api/health`.

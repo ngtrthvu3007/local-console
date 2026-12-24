@@ -63,7 +63,7 @@ Most other services also show a **Stack: X** link on their resource pages.
 
 <!--@include: ../guide/mcp.md#cloudformation-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `cloudformation` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
@@ -71,6 +71,6 @@ See the [MCP guide](../guide/mcp).
 - A `Ref` to an undeclared parameter becomes a literal string. `OnFailure` and `DisableRollback` are ignored: a failed create always rolls back.
 - CDK Node.js custom resources (`autoDeleteObjects`, `BucketDeployment`, `AwsCustomResource`, `logRetention`) fail with `ECONNREFUSED …:443`. To fix it, run Floci with `FLOCI_TLS_ENABLED=true` (see [Configuration](../guide/configuration#floci-settings)).
 - If you delete a stack's resource by hand, the stack stays `CREATE_COMPLETE`. Recreate the resource with the same name before you delete the stack, or `DeleteStack` can end in `DELETE_FAILED`.
-- If a queue, topic, table or Lambda function with the name in your template already exists outside the stack, Floci takes it over instead of failing. It then deletes it, with its data, when the stack fails or is deleted. AWS refuses the stack, so use a new name in the template. The MCP tool refuses a template that spells out such a name, but misses names built with `Ref` or `Fn::Sub`. The console page doesn't check yet.
+- Say your template names a queue, topic, table or Lambda function that already exists outside the stack. AWS refuses the stack, but Floci takes the resource over and deletes it, with its data, when the stack fails or is deleted. Use a new name in the template. The console and the MCP tool refuse a template that names such a resource, also through `Ref`, `Fn::Join` or `Fn::Sub`; names they can't work out (`Fn::GetAtt`, `Fn::ImportValue`) still get through.
 - If a bucket in the stack still has objects, `DeleteStack` ends in `DELETE_FAILED`.
-- A **Stack: X** link can take up to 30 seconds to appear after a stack is created, so give it a moment.
+- A **Stack: X** link can take up to 30 seconds to show up after a stack is created.

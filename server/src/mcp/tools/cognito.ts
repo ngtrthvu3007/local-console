@@ -32,6 +32,7 @@ import {
   NO_INVITATION_NOTE,
   POOL_TABS,
   PROVIDER_TYPES,
+  RESET_CODE_NOTE,
   GROUPS_CLAIM,
   SET_PASSWORD_DEFAULTS,
   SIGN_IN_FORM_ERRORS,
@@ -81,8 +82,13 @@ import {
   type UserAction,
 } from "@localconsole/core/cognito";
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
-import { errorMessage, FLOCI_ACCOUNT_ID, undefinedWhenMissing } from "@localconsole/core/shared";
-import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
+import {
+  errorMessage,
+  FLOCI_ACCOUNT_ID,
+  staticFlociNoteText,
+  undefinedWhenMissing,
+} from "@localconsole/core/shared";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, SECRET_METHOD } from "../constants.ts";
 import {
   epochSecondsToIso,
   formInput,
@@ -94,6 +100,7 @@ import {
   requiredUnlessList,
   sentFields,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import { toArn } from "../references.ts";
 import { actOnFound, bulkResult, ok, page } from "../result.ts";
@@ -118,21 +125,16 @@ const NEW_PASSWORD_WITHOUT_SESSION_ERROR = "Send the session from the first call
 
 const ISSUER_DESCRIPTION = `${ISSUER_NOTE.beforeHost}${ISSUER_NOTE.host}${ISSUER_NOTE.beforeClaim}${ISSUER_NOTE.claim}${ISSUER_NOTE.afterClaim}`;
 
-const userPool = z
-  .string()
-  .trim()
-  .min(1, "Enter a user pool.")
-  .describe("User pool ID, for example us-east-1_abc123.");
+const userPool = nameOf("user pool").describe("User pool ID, for example us-east-1_abc123.");
 const method = z.enum([LIST_METHOD, GET_METHOD]);
+const secretMethod = z.enum([LIST_METHOD, GET_METHOD, SECRET_METHOD]);
 
 const poolUrl = ({ consoleUrl }: ToolContext, poolId: string, tab?: PoolTab) =>
   consoleUrl(cognitoRoutes.pool(poolId, tab));
 
-const username = z
-  .string()
-  .trim()
-  .min(1, "Enter a username.")
-  .describe("Username. Pools that sign in with email also accept the email.");
+const username = nameOf("username").describe(
+  "Username. Pools that sign in with email also accept the email.",
+);
 
 const attributesObject = (attributes: AttributeType[] = []) =>
   Object.fromEntries(
@@ -356,10 +358,10 @@ const readGroup = defineTool({
 const readClient = defineTool({
   name: "cognito_read_client",
   description:
-    "Reads app clients of a user pool. method list: clients, and whether each has a secret; get: one client with its secret, sign-in flows, URLs, OAuth flows, scopes and identity providers.",
+    "Reads app clients of a user pool. method list: clients, and whether each has a secret; get: one client with hasSecret, sign-in flows, URLs, OAuth flows, scopes and identity providers; secret: the client secret, the only method that returns it.",
   inputSchema: z
     .strictObject({
-      method,
+      method: secretMethod,
       userPool,
       client: z.string().trim().optional().describe("Client ID. Required unless method is list."),
       ...pageShape,
@@ -381,10 +383,15 @@ const readClient = defineTool({
     const id = required(client, "client");
     const found = await cognito.getClient(userPool, id);
 
+    if (method === SECRET_METHOD)
+      return ok(
+        withoutEmpty({ client: id, secret: found.ClientSecret }),
+        context.consoleUrl(cognitoRoutes.client(userPool, id)),
+      );
+
     return ok(
       withoutEmpty({
         ...clientView(found),
-        secret: found.ClientSecret,
         authFlows: found.ExplicitAuthFlows,
         callbackUrls: found.CallbackURLs,
         logoutUrls: found.LogoutURLs,
@@ -402,10 +409,10 @@ const readClient = defineTool({
 const readIdentityProvider = defineTool({
   name: "cognito_read_identity_provider",
   description:
-    "Reads identity providers (Google, OIDC) of a user pool. method list: providers; get: one provider with the client ID and secret the IdP gave Cognito (not an app client of the pool), URLs, scopes and attribute mapping (pool attribute to IdP claim). Google also gets the redirect URI to register at Google.",
+    "Reads identity providers (Google, OIDC) of a user pool. method list: providers; get: one provider with the client ID the IdP gave Cognito (not an app client of the pool), hasClientSecret, URLs, scopes and attribute mapping (pool attribute to IdP claim). Google also gets the redirect URI to register at Google. secret: the client secret the IdP gave Cognito, the only method that returns it.",
   inputSchema: z
     .strictObject({
-      method,
+      method: secretMethod,
       userPool,
       identityProvider: z.string().trim().optional().describe("Required unless method is list."),
       ...pageShape,
@@ -429,11 +436,17 @@ const readIdentityProvider = defineTool({
     const form = providerFormOf(provider);
     const isGoogle = form.type === PROVIDER_TYPES.Google;
 
+    if (method === SECRET_METHOD)
+      return ok(
+        withoutEmpty({ identityProvider: name, clientSecret: form.clientSecret }),
+        context.consoleUrl(cognitoRoutes.editProvider(userPool, name)),
+      );
+
     return ok(
       withoutEmpty({
         ...providerView(provider),
         clientId: form.clientId,
-        clientSecret: form.clientSecret,
+        hasClientSecret: Boolean(form.clientSecret),
         scopes: form.scopes,
         issuer: form.issuer,
         authorizeUrl: form.authorizeUrl,
@@ -738,7 +751,7 @@ const singleUserAction = ({
 const resetUserPassword = singleUserAction({
   name: "cognito_reset_user_password",
   action: "resetPassword",
-  description: `Resets a user's password: the old one stops working. ${ACTION_COPY.resetPassword.description} MCP has no forgot-password step: set a new password with cognito_update_user password.`,
+  description: `Resets a user's password: the old one stops working. ${ACTION_COPY.resetPassword.description} ${staticFlociNoteText(RESET_CODE_NOTE)} MCP has no forgot-password step: set a new password with cognito_update_user password.`,
 });
 
 const signOutUser = singleUserAction({
@@ -887,7 +900,7 @@ const clientFormFrom = (
     ...(logoutUrls && { logoutUrls: urlRows(logoutUrls) }),
   });
 
-/** Floci saves a client with a provider the pool doesn't have, and drops scopes while OAuth is off. */
+// Floci saves a client with a provider the pool doesn't have, and drops scopes while OAuth is off
 async function checkClient(
   { cognito }: Services,
   poolId: string,
@@ -931,7 +944,7 @@ const updateClient = defineTool({
   description: `Changes an app client; fields you leave out keep their value. A list you send replaces the whole set ([] clears it). Removing ${USER_PASSWORD_AUTH_FLOW} from authFlows makes sign_in_user fail. The client secret setting: ${CLIENT_SECRET_LOCKED_NOTE}`,
   inputSchema: z.strictObject({
     userPool,
-    client: z.string().trim().min(1, "Enter a client.").describe("App client ID."),
+    client: nameOf("client").describe("App client ID."),
     name: clientName.optional(),
     generateSecret: clientSchema.shape.generateSecret.optional(),
     ...clientFields,
@@ -969,7 +982,7 @@ const deleteClient = defineTool({
 const mappingRows = (mapping: Record<string, string>) =>
   Object.entries(mapping).map(([poolAttribute, idpClaim]) => ({ poolAttribute, idpClaim }));
 
-/** Google gives these itself: a value sent for them would be dropped. */
+// Google gives these itself: a value sent for them would be dropped
 const FIELDS_OF_PROVIDER = {
   issuer: [PROVIDER_TYPES.OIDC],
   authorizeUrl: [PROVIDER_TYPES.OIDC],

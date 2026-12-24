@@ -3,10 +3,11 @@ import {
   GetObjectCommand,
   ListBucketsCommand,
   ListObjectsV2Command,
+  paginateListObjectsV2,
   type S3Client,
-  type _Object,
 } from "@aws-sdk/client-s3";
 import { undefinedWhenMissing } from "#shared/aws/errors.ts";
+import { collectPages } from "#shared/aws/pagination.ts";
 import { MILLISECONDS_PER_SECOND, SECONDS_PER_MINUTE } from "#shared/constants.ts";
 import {
   DEFAULT_WORKSPACE,
@@ -62,7 +63,7 @@ export const readLock = async (
   return text === undefined ? undefined : parseLock(text);
 };
 
-/** One broken lock must not hide its state, or the other states of the bucket. */
+// One broken lock must not hide its state, or the other states of the bucket
 const lockFieldsOf = (text: string | undefined): Pick<StateDetail, "lock" | "lockError"> => {
   try {
     return { lock: text === undefined ? undefined : parseLock(text) };
@@ -71,23 +72,11 @@ const lockFieldsOf = (text: string | undefined): Pick<StateDetail, "lock" | "loc
   }
 };
 
-async function listObjects(s3: S3Client, bucket: string): Promise<_Object[]> {
-  const objects: _Object[] = [];
-  let continuationToken: string | undefined;
-
-  do {
-    const page = await s3.send(
-      new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: continuationToken }),
-    );
-    objects.push(...(page.Contents ?? []));
-    continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
-  } while (continuationToken);
-
-  return objects;
-}
-
 async function listBucketStates(s3: S3Client, bucket: string): Promise<StateListRow[]> {
-  const objects = await listObjects(s3, bucket);
+  const objects = await collectPages(
+    paginateListObjectsV2({ client: s3 }, { Bucket: bucket }),
+    (page) => page.Contents,
+  );
   const states = objects.filter((object) => object.Key?.endsWith(STATE_KEY_SUFFIX));
   const lockedKeys = new Set(
     objects
@@ -115,7 +104,8 @@ async function listBucketStates(s3: S3Client, bucket: string): Promise<StateList
   );
 }
 
-/** A bucket can vanish between ListBuckets and ListObjectsV2 on a shared Floci; one bad bucket must not hide the others. */
+// A bucket can vanish between ListBuckets and ListObjectsV2 on a shared Floci; one bad bucket
+// must not hide the others
 const listBucketStatesOrSkip = async (s3: S3Client, bucket: string) => {
   try {
     return await listBucketStates(s3, bucket);
@@ -133,12 +123,8 @@ export async function listStates(s3: S3Client): Promise<StateListRow[]> {
   return rows.flat().sort(sortRows);
 }
 
-/**
- * Lists first, then reads only the listed keys, so a missing state or lock never sends a 404 GetObject.
- *
- * shortcut: reads only the first list page, so the lock is missed if 1,000 keys that start with the state key
- * sort before it. Fine for one local developer; upgrade by paging with ContinuationToken.
- */
+// shortcut: reads only the first list page, so the lock is missed if 1,000 keys that start with the
+// state key sort before it. Fine for one local developer; upgrade by paging with ContinuationToken
 export async function getState(s3: S3Client, bucket: string, key: string): Promise<StateDetail> {
   const listed = await undefinedWhenMissing(() =>
     s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: key })),
@@ -161,10 +147,8 @@ export async function getState(s3: S3Client, bucket: string, key: string): Promi
   };
 }
 
-/**
- * shortcut: the lock can change between the read and the delete, S3 has no conditional delete, so
- * a lock taken in that gap is deleted too. Fine for one local developer; upgrade with If-Match on a versioned bucket.
- */
+// shortcut: S3 has no conditional delete, so a lock taken between the read and the delete is
+// deleted too. Fine for one local developer; upgrade with If-Match on a versioned bucket
 export async function forceUnlock(
   s3: S3Client,
   bucket: string,

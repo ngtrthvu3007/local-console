@@ -1,5 +1,3 @@
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useRef, useState, type DragEvent, type RefObject } from "react";
 import { useWatch } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -14,12 +12,11 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator, {
   type StatusIndicatorProps,
 } from "@cloudscape-design/components/status-indicator";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
+import { ResponsiveActions } from "@shared/components";
+import { FormRadioGroup } from "@shared/components/form";
+import { EmptyState, selectionLabels, Table, type TableProps } from "@shared/components/table";
+import { useBreadcrumbs, useZodForm } from "@shared/hooks";
 import { NOT_AVAILABLE, formatBytes } from "@localconsole/core/shared";
-import { FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import {
@@ -77,7 +74,7 @@ interface HiddenInputProps {
   onPick: (files: FileList | null) => void;
 }
 
-/** Resets the value after each pick so the same file can be picked again. */
+// Resets the value after each pick so the same file can be picked again
 function HiddenInput({ inputRef, folder, onPick }: HiddenInputProps) {
   const folderProps = folder ? { webkitdirectory: "" } : {};
   return (
@@ -120,7 +117,7 @@ export function UploadPage() {
   const allUploaded = items.length > 0 && items.every((item) => item.status === "done");
   const backToBucket = () => navigate(s3Routes.bucket(bucket, { prefix }));
 
-  /** FileDropzone doesn't return dropped folder contents, so they are read here. */
+  // FileDropzone doesn't return dropped folder contents, so they are read here
   const handleDrop = async (event: DragEvent) => {
     event.preventDefault();
     event.stopPropagation();

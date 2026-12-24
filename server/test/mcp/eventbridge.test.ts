@@ -17,6 +17,7 @@ const { tool, namesWith, messagesOf, run } = toolKit(EVENTBRIDGE_TOOLS);
 const REGION = "us-east-1";
 const BUS_ARN = "arn:aws:events:us-east-1:000000000000:event-bus/orders";
 const QUEUE_ARN = "arn:aws:sqs:us-east-1:000000000000:audit.fifo";
+const STANDARD_QUEUE_ARN = "arn:aws:sqs:us-east-1:000000000000:dlq";
 const TASK_ARN = "arn:aws:ecs:us-east-1:000000000000:task-definition/worker:3";
 const AUDIT_RULE = {
   name: "audit",
@@ -74,7 +75,7 @@ const fakeEventBridge = (overrides: object = {}) => ({
     {
       Id: "ecs-dev-worker",
       Arn: "arn:aws:ecs:us-east-1:000000000000:cluster/dev",
-      Input: "plain text",
+      Input: '"plain text"',
       EcsParameters: {
         TaskDefinitionArn: TASK_ARN,
         NetworkConfiguration: {
@@ -82,7 +83,13 @@ const fakeEventBridge = (overrides: object = {}) => ({
         },
       },
     },
-    { Id: "bare", Arn: "arn:aws:lambda:us-east-1:000000000000:function:fn" },
+    {
+      Id: "bare",
+      Arn: "arn:aws:lambda:us-east-1:000000000000:function:fn",
+      InputTransformer: { InputPathsMap: { id: "$.id" }, InputTemplate: '{"order": <id>}' },
+      DeadLetterConfig: { Arn: STANDARD_QUEUE_ARN },
+      RetryPolicy: { MaximumRetryAttempts: 0 },
+    },
   ],
   listSchedules: async (group?: string) => {
     record("listSchedules", group);
@@ -108,8 +115,9 @@ const fakeEventBridge = (overrides: object = {}) => ({
   ...overrides,
 });
 
-const services = (overrides: object = {}) => ({
+const services = (overrides: object = {}, flociVersion = "2.6.0") => ({
   region: REGION,
+  floci: { getInfo: async () => ({ version: flociVersion, services: {} }) },
   eventbridge: fakeEventBridge(overrides),
   sqs: {
     listQueues: async () => [
@@ -224,10 +232,18 @@ describe("EventBridge tools", () => {
           id: "ecs-dev-worker",
           kind: "ecs",
           arn: "arn:aws:ecs:us-east-1:000000000000:cluster/dev",
-          input: "plain text",
+          input: '"plain text"',
           ecs: { taskDefinition: "worker:3", subnets: ["subnet-1"], securityGroups: ["sg-1"] },
         },
-        { id: "bare", kind: "lambda", arn: "arn:aws:lambda:us-east-1:000000000000:function:fn" },
+        {
+          id: "bare",
+          kind: "lambda",
+          arn: "arn:aws:lambda:us-east-1:000000000000:function:fn",
+          inputPathsMap: { id: "$.id" },
+          inputTemplate: '{"order": <id>}',
+          deadLetterQueue: STANDARD_QUEUE_ARN,
+          retryAttempts: 0,
+        },
       ],
       consoleUrl: "/eventbridge/rules/orders/audit",
     });
@@ -315,6 +331,31 @@ describe("EventBridge tools", () => {
     });
     expect(result.structuredContent?.matched).toBe(true);
     expect(result.structuredContent?.limits).toHaveLength(1);
+  });
+
+  it("leaves the pattern limits out when the running Floci fixed them", async () => {
+    const pattern = { source: [{ "anything-but": { wildcard: "a*" } }] };
+    const result = await run(
+      "eventbridge_test_pattern",
+      { pattern, event: { source: "app" } },
+      services({}, "2.7.0"),
+    );
+
+    expect(result.structuredContent).toEqual({ matched: true });
+  });
+
+  it("still tests the pattern when the Floci version can't be read", async () => {
+    const pattern = { source: [{ "anything-but": { wildcard: "a*" } }] };
+    const result = await run(
+      "eventbridge_test_pattern",
+      { pattern, event: { source: "app" } },
+      {
+        ...services(),
+        floci: { getInfo: async () => Promise.reject(new Error("Floci didn't answer")) },
+      },
+    );
+
+    expect(result.structuredContent).toEqual({ matched: true });
   });
 
   it("takes a pattern as text and leaves limits out when none applies", async () => {
@@ -612,6 +653,7 @@ describe("EventBridge write tools", () => {
   });
 
   describe("add_target", () => {
+    const addedArgs = (name: string) => z.array(z.array(z.unknown())).parse(sent(name));
     const add = (name: string, overrides: object = {}) =>
       services({
         addTarget: async (...args: unknown[]) => {
@@ -639,7 +681,11 @@ describe("EventBridge write tools", () => {
             id: "sqs-q",
             messageGroupId: undefined,
             ecs: undefined,
+            inputTransformer: undefined,
+            deadLetterArn: undefined,
+            retryAttempts: 185,
           },
+          undefined,
         ],
       ]);
       expect(result.structuredContent).toMatchObject({
@@ -660,7 +706,7 @@ describe("EventBridge write tools", () => {
         { rule: "a", kind: "sqs", target: QUEUE_ARN, messageGroupId: "g1" },
         add("fifo"),
       );
-      expect(sent("fifo")[0]).toMatchObject([
+      expect(addedArgs("fifo")[0].slice(0, 3)).toMatchObject([
         "default",
         "a",
         { arn: QUEUE_ARN, messageGroupId: "g1" },
@@ -726,7 +772,7 @@ describe("EventBridge write tools", () => {
         add("bus"),
       );
 
-      expect(sent("bus")[0]).toMatchObject([
+      expect(addedArgs("bus")[0].slice(0, 3)).toMatchObject([
         "default",
         "a",
         { arn: BUS_ARN, id: "eventbus-orders" },
@@ -747,7 +793,7 @@ describe("EventBridge write tools", () => {
         add("ecs"),
       );
 
-      expect(sent("ecs")[0]).toMatchObject([
+      expect(addedArgs("ecs")[0].slice(0, 3)).toMatchObject([
         "default",
         "a",
         {
@@ -776,11 +822,145 @@ describe("EventBridge write tools", () => {
         add("own"),
       );
 
-      expect(sent("own")[0]).toMatchObject([
+      expect(addedArgs("own")[0].slice(0, 3)).toMatchObject([
         "default",
         "a",
         { ecs: { subnets: ["subnet-own"], securityGroups: [] } },
       ]);
+    });
+
+    describe("added again", () => {
+      const ECS = {
+        rule: "a",
+        kind: "ecs",
+        target: "arn:aws:ecs:us-east-1:000000000000:cluster/dev",
+        taskFamily: "worker",
+        taskRevision: "3",
+      };
+      const existing = (name: string) => add(name, { listTargets: fakeEventBridge().listTargets });
+
+      it("keeps the ECS network when it isn't sent", async () => {
+        reset("network");
+        await run("eventbridge_add_target", { ...ECS, retryAttempts: 1 }, existing("network"));
+
+        expect(addedArgs("network")[0][2]).toMatchObject({
+          ecs: { subnets: ["subnet-1"], securityGroups: ["sg-1"] },
+          retryAttempts: 1,
+        });
+      });
+
+      it("keeps a constant input, and drops it for the matched event", async () => {
+        reset("constant");
+        await run("eventbridge_add_target", ECS, existing("constant"));
+        await run("eventbridge_add_target", { ...ECS, inputTemplate: "" }, existing("constant"));
+
+        const [kept, matched] = addedArgs("constant");
+        expect(kept[2]).toMatchObject({ input: '"plain text"' });
+        expect(matched[2]).toMatchObject({ input: undefined, inputTransformer: undefined });
+      });
+
+      it("keeps the security groups when only subnets are sent", async () => {
+        reset("subnets");
+        await run("eventbridge_add_target", { ...ECS, subnets: ["subnet-2"] }, existing("subnets"));
+
+        expect(addedArgs("subnets")[0][2]).toMatchObject({
+          ecs: { subnets: ["subnet-2"], securityGroups: ["sg-1"] },
+        });
+      });
+
+      it("keeps the message group ID of a FIFO queue", async () => {
+        const current = {
+          Id: "sqs-audit.fifo",
+          Arn: QUEUE_ARN,
+          SqsParameters: { MessageGroupId: "g" },
+        };
+        reset("group");
+        await run(
+          "eventbridge_add_target",
+          { rule: "a", kind: "sqs", target: QUEUE_ARN, retryAttempts: 1 },
+          add("group", { listTargets: async () => [current] }),
+        );
+
+        expect(addedArgs("group")[0][2]).toMatchObject({ id: current.Id, messageGroupId: "g" });
+      });
+    });
+
+    const LAMBDA = { rule: "a", kind: "lambda", target: "fn" };
+
+    it("sends a transformer, a dead-letter queue by name and retry attempts", async () => {
+      reset("delivery");
+      await run(
+        "eventbridge_add_target",
+        {
+          ...LAMBDA,
+          inputPathsMap: { id: "$.id" },
+          inputTemplate: '{"order": <id>}',
+          deadLetterQueue: "dlq",
+          retryAttempts: 0,
+        },
+        add("delivery"),
+      );
+
+      expect(addedArgs("delivery")[0][2]).toMatchObject({
+        inputTransformer: { InputPathsMap: { id: "$.id" }, InputTemplate: '{"order": <id>}' },
+        deadLetterArn: STANDARD_QUEUE_ARN,
+        retryAttempts: 0,
+      });
+    });
+
+    it("keeps what isn't sent when the same resource is added again, and clears it with empty text", async () => {
+      const current = {
+        Id: "lambda-fn",
+        Arn: "arn:aws:lambda:us-east-1:000000000000:function:fn",
+        InputTransformer: { InputPathsMap: { id: "$.id" }, InputTemplate: "<id>" },
+        DeadLetterConfig: { Arn: STANDARD_QUEUE_ARN },
+        RetryPolicy: { MaximumRetryAttempts: 2 },
+      };
+      const again = add("again", { listTargets: async () => [current] });
+      reset("again");
+      await run("eventbridge_add_target", LAMBDA, again);
+      await run(
+        "eventbridge_add_target",
+        { ...LAMBDA, inputTemplate: "", deadLetterQueue: "" },
+        again,
+      );
+
+      const [kept, cleared] = addedArgs("again");
+      expect(kept.slice(2)).toEqual([
+        expect.objectContaining({
+          id: "lambda-fn",
+          inputTransformer: { InputPathsMap: { id: "$.id" }, InputTemplate: "<id>" },
+          deadLetterArn: STANDARD_QUEUE_ARN,
+          retryAttempts: 2,
+        }),
+        current,
+      ]);
+      expect(cleared[2]).toMatchObject({
+        inputTransformer: undefined,
+        deadLetterArn: undefined,
+        retryAttempts: 2,
+      });
+    });
+
+    it("refuses paths without a template and a FIFO dead-letter queue", async () => {
+      reset("refusedDelivery");
+      await failsWith(
+        run(
+          "eventbridge_add_target",
+          { ...LAMBDA, inputPathsMap: { id: "$.id" } },
+          add("refusedDelivery"),
+        ),
+        "Send inputTemplate with inputPathsMap.",
+      );
+      await failsWith(
+        run(
+          "eventbridge_add_target",
+          { ...LAMBDA, deadLetterQueue: QUEUE_ARN },
+          add("refusedDelivery"),
+        ),
+        "deadLetterQueue: A dead-letter queue must be a standard queue, not FIFO.",
+      );
+      expect(sent("refusedDelivery")).toEqual([]);
     });
   });
 
@@ -869,6 +1049,8 @@ describe("EventBridge schedule tools", () => {
     expect(field("cron")).toContain(CRON_DESCRIPTION);
     expect(field("input")).toContain(INPUT_DESCRIPTION);
     expect(field("flexMode")).toContain(FLEXIBLE_DESCRIPTION);
+    expect(field("deleteAfter")).toContain("Default true");
+    expect(description).toContain("deleteAfter");
   });
 
   describe("put_schedule", () => {
@@ -917,6 +1099,17 @@ describe("EventBridge schedule tools", () => {
         ActionAfterCompletion: "DELETE",
       });
       expect(cron.ScheduleExpression).toBe("cron(0 9 ? * MON-FRI *)");
+    });
+
+    it("reports that a one-time schedule deletes itself when deleteAfter is not sent", async () => {
+      reset("atDefault");
+      const result = await run(
+        "eventbridge_put_schedule",
+        { ...create, atTime: "2030-01-31T09:00:00" },
+        saving("atDefault", missing),
+      );
+
+      expect(result.structuredContent).toMatchObject({ schedule: "nightly", deleteAfter: true });
     });
 
     it("sends a flexible window with minutes as a number or text", async () => {

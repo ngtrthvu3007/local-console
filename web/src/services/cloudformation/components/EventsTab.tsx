@@ -7,13 +7,17 @@ import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Toggle from "@cloudscape-design/components/toggle";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { useFollow, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDateMs } from "@localconsole/core/shared";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import {
   isFailed,
   needsTls,
@@ -23,8 +27,6 @@ import {
 } from "@localconsole/core/cloudformation";
 import { useStackEvents } from "../hooks/useStacks.ts";
 import { StackStatus } from "./StackStatus.tsx";
-
-const PAGE_SIZE = 100;
 
 export function EventsTab({ stack, running }: { stack: string; running: boolean }) {
   const follow = useFollow();
@@ -42,7 +44,7 @@ export function EventsTab({ stack, running }: { stack: string; running: boolean 
         empty: emptyOrError(events, <EmptyState title='No events' />),
         noMatch: <EmptyState title='No matches' />,
       },
-      pagination: { pageSize: PAGE_SIZE },
+      pagination: { pageSize: TABLE_PAGE_SIZE },
     });
 
   const logicalId = (event: StackEvent) => {
@@ -101,7 +103,11 @@ export function EventsTab({ stack, running }: { stack: string; running: boolean 
         wrapLines
         header={header}
         filter={
-          <SpaceBetween size='s' direction={compact ? "vertical" : "horizontal"}>
+          <SpaceBetween
+            size='s'
+            direction={compact ? "vertical" : "horizontal"}
+            alignItems={compact ? undefined : "center"}
+          >
             <ListFilter {...filterProps} label='Find events' count={filteredItemsCount} />
             <Toggle
               checked={failuresOnly}

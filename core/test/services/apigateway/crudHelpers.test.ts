@@ -58,7 +58,7 @@ describe("executeApiSourceArn", () => {
       path: "/items/{id}",
     });
     expect(apiGatewaySourcesOf(policyWith(arn))).toEqual([
-      { apiId: "a1", stage: "*", method: "GET", path: "/items/{id}" },
+      { apiId: "a1", stage: "*", method: "GET", path: "/items/{id}", statementIds: [] },
     ]);
   });
 });

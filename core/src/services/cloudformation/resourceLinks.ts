@@ -5,7 +5,9 @@ import { ARN_SEPARATOR, lastArnPart } from "#shared/utils/arn.ts";
 import { API_TABS, appsyncRoutes } from "#services/appsync/paths.ts";
 import { cloudfrontRoutes } from "#services/cloudfront/paths.ts";
 import { cognitoRoutes } from "#services/cognito/paths.ts";
+import { DEFAULT_BUS_NAME } from "#services/eventbridge/constants.ts";
 import { eventbridgeRoutes } from "#services/eventbridge/paths.ts";
+import { docdbRoutes } from "#services/docdb/paths.ts";
 import { dynamodbRoutes } from "#services/dynamodb/paths.ts";
 import { ec2Routes } from "#services/ec2/paths.ts";
 import { serviceRefOf, taskDefinitionRefOf } from "#services/ecs/arns.ts";
@@ -16,6 +18,7 @@ import { kmsRoutes } from "#services/kms/paths.ts";
 import { functionNameOfArn } from "#services/lambda/helpers.ts";
 import { lambdaRoutes } from "#services/lambda/paths.ts";
 import { logsRoutes } from "#services/logs/paths.ts";
+import { mqRoutes } from "#services/mq/paths.ts";
 import { rdsRoutes } from "#services/rds/paths.ts";
 import { s3Routes } from "#services/s3/paths.ts";
 import { secretsRoutes } from "#services/secretsmanager/paths.ts";
@@ -32,7 +35,6 @@ const STACK_ARN_NAME_INDEX = 1;
 // AppSync ARNs: "…:apis/<apiId>/types/<type>/resolvers/<field>", "…/datasources/<name>", "…/functions/<id>"
 const APPSYNC_ARN_SEPARATOR = "/";
 const appsyncArnParts = (arn: string) => lastArnPart(arn).split(APPSYNC_ARN_SEPARATOR);
-// AWS::AppSync::GraphQLSchema physical ID is "<apiId>GraphQLSchema"
 const GRAPHQL_SCHEMA_SUFFIX = "GraphQLSchema";
 
 function appsyncDataSourceHref(arn: string) {
@@ -53,8 +55,7 @@ function appsyncFunctionHref(arn: string) {
 }
 
 // A subscription ARN is the topic ARN + ":<uuid>"
-const topicNameOfSubscriptionArn = (arn: string) =>
-  arn.split(ARN_SEPARATOR).slice(-2, -1)[0] ?? arn;
+const topicNameOfSubscriptionArn = (arn: string) => arn.split(ARN_SEPARATOR).at(-2) ?? arn;
 export const stackNameOfArn = (arn: string) =>
   lastArnPart(arn).split(STACK_ARN_SEPARATOR)[STACK_ARN_NAME_INDEX] ?? arn;
 
@@ -67,6 +68,16 @@ export function childStackOf(
   return child === stack ? undefined : child;
 }
 
+// A rule's physical ID is its name on the default bus, or "<bus>|<name>" on another bus
+const RULE_ID_SEPARATOR = "|";
+export const rulePhysicalId = (bus: string, name: string) =>
+  bus === DEFAULT_BUS_NAME ? name : `${bus}${RULE_ID_SEPARATOR}${name}`;
+function ruleHref(id: string) {
+  const [bus, rule] = id.includes(RULE_ID_SEPARATOR)
+    ? id.split(RULE_ID_SEPARATOR)
+    : [DEFAULT_BUS_NAME, id];
+  return bus && rule ? eventbridgeRoutes.rule(bus, rule) : undefined;
+}
 const LINK_BUILDERS: Record<string, (physicalId: string) => string | undefined> = {
   "AWS::S3::Bucket": (id) => s3Routes.bucket(id),
   "AWS::CloudFront::Distribution": (id) => cloudfrontRoutes.distribution(id),
@@ -106,6 +117,9 @@ const LINK_BUILDERS: Record<string, (physicalId: string) => string | undefined> 
   "AWS::Kinesis::Stream": (name) => kinesisRoutes.stream(name),
   "AWS::KMS::Alias": (name) => kmsRoutes.key(name),
   "AWS::Events::EventBus": (id) => eventbridgeRoutes.rules(id),
+  "AWS::Events::Rule": ruleHref,
+  "AWS::DocDB::DBCluster": (id) => docdbRoutes.cluster(id),
+  "AWS::AmazonMQ::Broker": (id) => mqRoutes.broker(id),
   [CFN_API_TYPES.v1]: (id) => apigatewayRoutes.api(API_VERSIONS.rest, id),
   [CFN_API_TYPES.v2]: (id) => apigatewayRoutes.api(API_VERSIONS.v2, id),
   "AWS::StepFunctions::StateMachine": (id) => stepfunctionsRoutes.stateMachine(lastArnPart(id)),

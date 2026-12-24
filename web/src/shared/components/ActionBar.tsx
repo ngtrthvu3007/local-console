@@ -3,6 +3,7 @@ import ButtonDropdown, {
   type ButtonDropdownProps,
 } from "@cloudscape-design/components/button-dropdown";
 import type { IconProps } from "@cloudscape-design/components/icon";
+import { copyToClipboard } from "../clipboard.ts";
 import { ResponsiveActions } from "./ResponsiveActions.tsx";
 import { useFollow } from "../hooks/useFollow.ts";
 
@@ -17,8 +18,10 @@ export interface BarAction {
   iconName?: IconProps.Name;
   iconOnly?: boolean;
   primary?: boolean;
-  quiet?: boolean; // primary slot, normal style: for pages that already have another primary button
-  pinned?: boolean; // stays its own button on narrow layouts unless a split button can absorb it
+  // Primary slot, normal style: for pages that already have another primary button
+  quiet?: boolean;
+  // Stays its own button on narrow layouts unless a split button can absorb it
+  pinned?: boolean;
 }
 
 interface Props {
@@ -44,6 +47,14 @@ export const refreshAction = (query: RefetchableQuery): BarAction => ({
   pinned: true,
   loading: query.isFetching,
   onClick: () => query.refetch(),
+});
+
+export const copyAction = (text: string, value: string | undefined, noun: string): BarAction => ({
+  id: "copy",
+  text,
+  iconName: "copy",
+  disabled: !value,
+  onClick: () => value && copyToClipboard(value, noun),
 });
 
 const toMenuItem = (action: BarAction): ButtonDropdownProps.Item => ({

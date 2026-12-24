@@ -1,6 +1,6 @@
 import Alert from "@cloudscape-design/components/alert";
 import type { IdentityInfo } from "@aws-sdk/client-sesv2";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { useDeleteIdentities } from "../hooks/useIdentities.ts";
 
 interface Props {
@@ -23,7 +23,7 @@ export function DeleteIdentitiesModal({ identities, onDismiss, onDone }: Props) 
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      <Alert type='warning'>Your app can't send from these addresses after you delete them.</Alert>
+      <Alert type='warning'>Your app can't send from a deleted address.</Alert>
     </BulkActionModal>
   );
 }

@@ -20,11 +20,10 @@ import {
 } from "@aws-sdk/client-sqs";
 import { strToU8, zipSync } from "fflate";
 
-// Console under test; change the port with LOCAL_CONSOLE_URL
 export const CONSOLE_URL = process.env.LOCAL_CONSOLE_URL ?? "http://localhost:3701";
 export const AWS_PROXY_URL = `${CONSOLE_URL}/aws`;
 
-// Floci accepts any credentials, like the console's AWS_TEST_CREDENTIALS
+// Floci accepts any credentials
 export const TEST_CREDENTIALS = { accessKeyId: "test", secretAccessKey: "test" };
 export const ACCOUNT_ID = "000000000000";
 
@@ -202,7 +201,7 @@ export const handler = async ({ SecretId, ClientRequestToken, Step }) => {
 
 const USER_PASSWORD = "Passw0rd!Passw0rd!";
 
-/** Signs in a new user of the pool; deleting the pool removes the user and the app client. */
+// Signs in a new user of the pool; deleting the pool removes the user and the app client
 export async function idTokenOfNewUser(cognito: CognitoIdentityProviderClient, poolId: string) {
   const { UserPoolClient } = await cognito.send(
     new CreateUserPoolClientCommand({
@@ -227,7 +226,8 @@ export async function idTokenOfNewUser(cognito: CognitoIdentityProviderClient, p
   return AuthenticationResult!.IdToken!;
 }
 
-/** Goes through every state type the execution page draws: n > 1 sends a message and succeeds, otherwise it fails. */
+// Goes through every state type the execution page draws: n > 1 sends a message and
+// succeeds, otherwise it fails
 export const branchingFlow = (QueueUrl?: string) => ({
   StartAt: "Check",
   States: {

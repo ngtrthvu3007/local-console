@@ -8,15 +8,15 @@ import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import Input from "@cloudscape-design/components/input";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { FormInput, FormSelect, FormTiles } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { copyable, pageState } from "@shared/components";
+import { FormInput, FormPage, FormSelect, FormTiles } from "@shared/components/form";
+import {
+  notifyOutcome,
+  useBreadcrumbs,
+  useFollow,
+  useLoadedConfig,
+  useZodForm,
+} from "@shared/hooks";
 import { HOST_FROM_CONTAINER } from "@localconsole/core/sns";
 import {
   googleRedirectUri,
@@ -41,7 +41,8 @@ const TYPE_ITEMS = [
   { value: PROVIDER_TYPES.Google, label: "Google" },
 ];
 
-// Floci calls the token and userinfo URLs from inside its container; the authorize URL opens in the browser, so localhost works there
+// Floci calls the token and userinfo URLs from inside its container; only the authorize URL opens
+// in the browser, where localhost works
 const OIDC_URL_FIELDS = [
   { name: "issuer", label: "Issuer URL" },
   { name: "authorizeUrl", label: "Authorize URL" },
@@ -174,7 +175,7 @@ function ProviderFormView({
     <FormPage
       title={editing ? "Edit identity provider" : "Create identity provider"}
       cancelHref={backHref}
-      actionText={editing ? "Save identity provider" : "Create identity provider"}
+      actionText={editing ? "Save" : "Create identity provider"}
       loading={create.isPending || update.isPending}
       onSubmit={submit}
     >
@@ -194,7 +195,13 @@ function ProviderFormView({
                     <Input value={initial.name} disabled />
                   </FormField>
                 ) : (
-                  <FormInput control={form.control} name='name' label='Name' autoFocus />
+                  <FormInput
+                    control={form.control}
+                    name='name'
+                    label='Name'
+                    placeholder='corp-sso'
+                    autoFocus
+                  />
                 )}
               </SpaceBetween>
             )}

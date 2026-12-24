@@ -1,24 +1,33 @@
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { GraphqlApi } from "@aws-sdk/client-appsync";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { AppSyncClient, ListGraphqlApisCommand } from "@aws-sdk/client-appsync";
+import { ActionBar, type BarAction, copyable, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+  useLoadedConfig,
+} from "@shared/hooks";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { authLabel, localEndpoint, appsyncRoutes } from "@localconsole/core/appsync";
 import { useApiActions } from "../components/ApiActions.tsx";
+import { AppSyncHelp } from "../help.tsx";
 import { useApis } from "../hooks/useApis.ts";
 import { appsyncBaseCrumbs } from "../routes.ts";
 
@@ -38,6 +47,7 @@ const apisElsewhere: OtherRegions = {
 
 export function ApiList() {
   useBreadcrumbs(appsyncBaseCrumbs);
+  useHelpPanel(AppSyncHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { flociPublicUrl } = useLoadedConfig();
@@ -121,9 +131,9 @@ export function ApiList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={apis.data ? `(${apis.data.length})` : undefined}
+    <ListHeader
+      title='APIs'
+      count={apis.data?.length}
       description='GraphQL APIs in Floci. Run queries against them on the API page.'
       actions={
         <ActionBar
@@ -133,9 +143,7 @@ export function ApiList() {
           onMenuItemClick={apiActions.onMenuItemClick}
         />
       }
-    >
-      APIs
-    </Header>
+    />
   );
 
   return (

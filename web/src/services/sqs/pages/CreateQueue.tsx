@@ -7,15 +7,12 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
   FormCheckbox,
   FormInput,
+  FormPage,
   FormRadioGroup,
   FormTiles,
-} from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
+} from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useFollow, useZodForm } from "@shared/hooks";
 import { NAME_TAKEN_ERROR } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   CREATE_QUEUE_DEFAULTS,
   QUEUE_ENCRYPTION,
@@ -92,53 +89,55 @@ export function CreateQueue() {
       loading={createQueue.isPending || form.formState.isSubmitting}
       onSubmit={submit}
     >
-      <Container
-        header={
-          <Header variant='h2' description='Default SQS settings. Change them later in Settings.'>
-            Details
-          </Header>
-        }
-      >
-        <SpaceBetween size='l'>
-          <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
-          <FormInput
-            control={form.control}
-            name='name'
-            label='Name'
-            constraintText={NAME_CONSTRAINT}
-            placeholder={type === "fifo" ? `orders${FIFO_SUFFIX}` : "orders"}
-            description={
-              nameTaken && (
-                <Link href={sqsRoutes.queue(form.getValues("name"))} onFollow={follow}>
-                  Open the existing queue
-                </Link>
-              )
-            }
-            autoFocus
-          />
-          {type === "fifo" && (
-            <FormCheckbox
+      <SpaceBetween size='l'>
+        <Container
+          header={
+            <Header variant='h2' description='Default SQS settings. Change them later in Settings.'>
+              Details
+            </Header>
+          }
+        >
+          <SpaceBetween size='l'>
+            <FormTiles control={form.control} name='type' label='Type' items={TYPE_ITEMS} />
+            <FormInput
               control={form.control}
-              name='contentBasedDedup'
-              text='Content-based deduplication'
-              description='Use a hash of the body as the deduplication ID, so senders can leave it out.'
+              name='name'
+              label='Name'
+              constraintText={NAME_CONSTRAINT}
+              placeholder={type === "fifo" ? `orders${FIFO_SUFFIX}` : "orders"}
+              description={
+                nameTaken && (
+                  <Link href={sqsRoutes.queue(form.getValues("name"))} onFollow={follow}>
+                    Open the existing queue
+                  </Link>
+                )
+              }
+              autoFocus
             />
-          )}
-        </SpaceBetween>
-      </Container>
-      <Container header={<Header variant='h2'>Encryption</Header>}>
-        <SpaceBetween size='l'>
-          <FormRadioGroup control={form.control} name='encryption' items={ENCRYPTION_ITEMS} />
-          {encryption === QUEUE_ENCRYPTION.sseKms && (
-            <FormKeySelect
-              control={form.control}
-              name='kmsKeyId'
-              label='Encryption key'
-              defaultLabel={defaultKeyLabel(SQS_KEY_SERVICE)}
-            />
-          )}
-        </SpaceBetween>
-      </Container>
+            {type === "fifo" && (
+              <FormCheckbox
+                control={form.control}
+                name='contentBasedDedup'
+                text='Content-based deduplication'
+                description='Use a hash of the body as the deduplication ID, so senders can leave it out.'
+              />
+            )}
+          </SpaceBetween>
+        </Container>
+        <Container header={<Header variant='h2'>Encryption</Header>}>
+          <SpaceBetween size='l'>
+            <FormRadioGroup control={form.control} name='encryption' items={ENCRYPTION_ITEMS} />
+            {encryption === QUEUE_ENCRYPTION.sseKms && (
+              <FormKeySelect
+                control={form.control}
+                name='kmsKeyId'
+                label='Encryption key'
+                defaultLabel={defaultKeyLabel(SQS_KEY_SERVICE)}
+              />
+            )}
+          </SpaceBetween>
+        </Container>
+      </SpaceBetween>
     </FormPage>
   );
 }

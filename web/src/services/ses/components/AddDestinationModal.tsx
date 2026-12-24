@@ -4,14 +4,12 @@ import Link from "@cloudscape-design/components/link";
 import {
   FormCheckbox,
   FormInput,
+  FormModal,
   FormMultiselect,
   FormSelect,
   FormTiles,
-} from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+} from "@shared/components/form";
+import { notifyOutcome, useFollow, useZodForm } from "@shared/hooks";
 import { useBuses } from "../../eventbridge/hooks/useBuses.ts";
 import { DEFAULT_BUS_NAME, eventbridgeRoutes } from "@localconsole/core/eventbridge";
 import { useTopics } from "../../sns/hooks/useTopics.ts";
@@ -25,7 +23,7 @@ import {
 import { useAddDestination } from "../hooks/useConfigurationSets.ts";
 
 const EVENT_TYPES_DESCRIPTION =
-  "Delivery delay events are not emitted locally, and Reject only for mail with the EICAR test string. Floci sends Delivery and Bounce events only for SES simulator addresses such as success@simulator.amazonses.com.";
+  "Floci sends Delivery and Bounce only for SES simulator addresses such as success@simulator.amazonses.com, Reject only for mail with the EICAR test string, and never Delivery delay.";
 const EVENT_TYPE_OPTIONS = Object.entries(EVENT_TYPE_LABELS).map(([value, label]) => ({
   value,
   label,
@@ -92,7 +90,13 @@ export function AddDestinationModal({ set, onDismiss }: Props) {
       onSubmit={submit}
       onDismiss={onDismiss}
     >
-      <FormInput control={form.control} name='name' label='Destination name' autoFocus />
+      <FormInput
+        control={form.control}
+        name='name'
+        label='Destination name'
+        placeholder='bounces-to-sns'
+        autoFocus
+      />
       <FormMultiselect
         control={form.control}
         name='eventTypes'

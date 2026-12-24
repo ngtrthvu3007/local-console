@@ -9,7 +9,7 @@ export const BUCKET_TABS = {
 } as const;
 export type BucketTab = (typeof BUCKET_TABS)[keyof typeof BUCKET_TABS];
 
-export const SEARCH_PARAMS = { prefix: "prefix", key: "key" } as const;
+export const SEARCH_PARAMS = { prefix: "prefix", key: "key", name: "name" } as const;
 
 export const S3_ROUTE_PATTERNS = {
   buckets: "buckets",
@@ -25,6 +25,8 @@ const bucketPath = (pattern: string, bucket: string) => fillPath(fullPath(patter
 export const s3Routes = {
   buckets: fullPath(S3_ROUTE_PATTERNS.buckets),
   createBucket: fullPath(S3_ROUTE_PATTERNS.createBucket),
+  createBucketNamed: (name: string) =>
+    withQuery(fullPath(S3_ROUTE_PATTERNS.createBucket), { [SEARCH_PARAMS.name]: name }),
   bucket: (bucket: string, options: { tab?: BucketTab; prefix?: string } = {}) =>
     withQuery(bucketPath(S3_ROUTE_PATTERNS.bucket, bucket), {
       [TAB_PARAM]: options.tab,

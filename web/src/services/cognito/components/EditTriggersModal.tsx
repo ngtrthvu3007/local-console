@@ -1,11 +1,10 @@
 import type { UserPoolType } from "@aws-sdk/client-cognito-identity-provider";
 import Alert from "@cloudscape-design/components/alert";
 import type { SelectProps } from "@cloudscape-design/components/select";
-import { FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormModal, FormSelect } from "@shared/components/form";
+import { notifySuccess, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
-import { notifySuccess } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { NOT_FOUND_SUFFIX } from "@shared/constants.ts";
 import { functionNameOfArn } from "@localconsole/core/lambda";
 import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import { useUpdateUserPool } from "../hooks/usePools.ts";
@@ -19,7 +18,6 @@ import {
 } from "@localconsole/core/cognito";
 
 const NONE_OPTION: SelectProps.Option = { value: "", label: "None" };
-const MISSING_SUFFIX = " (not found)";
 
 interface Props {
   pool: UserPoolType;
@@ -44,7 +42,7 @@ export function EditTriggersModal({ pool, poolId, onDismiss }: Props) {
 
     return {
       value: arn,
-      label: `${functionNameOfArn(arn)}${isMissing ? MISSING_SUFFIX : ""}`,
+      label: `${functionNameOfArn(arn)}${isMissing ? NOT_FOUND_SUFFIX : ""}`,
       description: isListed ? undefined : arn,
     };
   };

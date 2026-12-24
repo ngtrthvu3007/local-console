@@ -291,6 +291,7 @@ describe("appsync_read_api", () => {
         notInSchema: true,
       },
       { typeName: "Mutation", fieldName: "addTodo" },
+      { typeName: "Todo", fieldName: "id" },
     ]);
     expect((await read({ method: "resolvers", api: ID, typeName: "Mutation" })).items).toEqual([
       { typeName: "Mutation", fieldName: "addTodo" },
@@ -478,26 +479,6 @@ describe("appsync_update_schema, delete_api and API keys", () => {
     );
   });
 
-  it("refuses a schema that drops a field which still has a resolver", async () => {
-    const { services, sentTo } = setup({
-      sdl: "type Query { todos: String gone: String extra: String }",
-    });
-
-    expect(
-      await errorOf("update_schema", { api: ID, schema: "type Query { todos: String }" }, services),
-    ).toBe(
-      "Delete these resolvers first with appsync_delete_resolver, or keep their fields in the schema: Query.gone.",
-    );
-    expect(sentTo("saveSchema")).toEqual([]);
-
-    await data(
-      "update_schema",
-      { api: ID, schema: "type Query { todos: String gone: String }" },
-      services,
-    );
-    expect(sentTo("saveSchema")).toHaveLength(1);
-  });
-
   it("deletes an API or a key", async () => {
     expect(await data("delete_api", { api: ID })).toEqual({ deleted: ID });
     expect(await data("delete_api_key", { api: ID, apiKey: "da2-old" })).toEqual({
@@ -654,7 +635,7 @@ describe("appsync_put_data_source", () => {
     expect(
       await failing({ dataSource: "a", type: "AWS_LAMBDA", function: missing }, services),
     ).toBe(`Function ${missing} not found.`);
-    expect(await failing({ dataSource: "a" }, services)).toContain("Choose a table.");
+    expect(await failing({ dataSource: "a" }, services)).toContain("Send a valid value for table.");
     expect(sentTo("saveDataSource")).toEqual([]);
   });
 

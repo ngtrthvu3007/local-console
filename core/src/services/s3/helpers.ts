@@ -2,11 +2,10 @@ import type { Bucket, Tag as S3Tag } from "@aws-sdk/client-s3";
 import type { CreateBucketInput } from "./operations/buckets.ts";
 import type { CreateBucketValues } from "./schemas.ts";
 import type { KeyValue } from "#shared/types/keyValue.ts";
-import { NOT_AVAILABLE } from "#shared/constants.ts";
+import { JSON_CONTENT_TYPE, NOT_AVAILABLE } from "#shared/constants.ts";
 import {
   IMAGE_CONTENT_TYPE_PREFIX,
   IMAGE_PREVIEW_MAX_BYTES,
-  JSON_CONTENT_TYPE,
   JSON_FILE_EXTENSION,
   PATH_DELIMITER,
   TEXT_CONTENT_TYPE_PATTERN,
@@ -19,7 +18,7 @@ import {
 const EXTENSION_SEPARATOR = ".";
 const ENCODED_DELIMITER = /%2F/g;
 
-/** Keeps "/" so the path stays readable. */
+// Keeps "/" so the path stays readable
 const encodeKey = (key: string) =>
   encodeURIComponent(key).replace(ENCODED_DELIMITER, PATH_DELIMITER);
 
@@ -57,7 +56,7 @@ export const toS3TagSet = (tags: readonly KeyValue[]): S3Tag[] =>
 export const fromS3TagSet = (tagSet: S3Tag[] = []): KeyValue[] =>
   tagSet.map((tag) => ({ key: tag.Key!, value: tag.Value! }));
 
-/** Entries to the metadata record S3 takes: drops empty keys and lowercases the others, because S3 stores metadata keys lowercase. */
+// S3 stores metadata keys lowercase
 export const toMetadataRecord = (entries: readonly KeyValue[]): Record<string, string> =>
   Object.fromEntries(
     entries.filter((entry) => entry.key).map((entry) => [entry.key.toLowerCase(), entry.value]),

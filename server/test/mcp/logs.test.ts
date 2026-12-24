@@ -170,6 +170,26 @@ describe("logs_read_event", () => {
     { timestamp: 2, logStreamName: STREAM, message: "ERROR boom" },
   ];
 
+  const quoteHint = (term: string) =>
+    `Unquoted terms with - or spaces don't match as written: use ${term}.`;
+
+  it.each([
+    ["order-42", quoteHint('"order-42"')],
+    ["ERROR order-42", quoteHint('"order-42"')],
+    ["ERROR -order-42", quoteHint('-"order-42"')],
+    ['"order-42"', undefined],
+    ["ERROR ?WARN -debug", undefined],
+    ['{ $.level = "x-y" }', undefined],
+  ])("warns about the unquoted term in %s", async (filterPattern, warning) => {
+    const result = await run(
+      "logs_read_event",
+      { group: GROUP, filterPattern },
+      { listLogEvents: async () => events },
+    );
+
+    expect(result.structuredContent?.warning).toBe(warning);
+  });
+
   it("keeps only error lines of a group with errorsOnly, and cuts long messages", async () => {
     const long = `ERROR ${"x".repeat(MCP_MAX_TEXT_CHARS)}`;
     const result = await run(

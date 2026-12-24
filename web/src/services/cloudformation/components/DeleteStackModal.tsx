@@ -1,5 +1,5 @@
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome } from "@shared/hooks";
 import { useDeleteStack } from "../hooks/useStacks.ts";
 
 interface Props {
@@ -31,8 +31,8 @@ export function DeleteStackModal({ stack, onDismiss, onDone }: Props) {
       onConfirm={submit}
       onDismiss={onDismiss}
     >
-      Floci deletes every resource the stack created, except those with DeletionPolicy Retain. A
-      bucket that still has objects fails to delete.
+      Deletes every resource of the stack, except those with DeletionPolicy Retain. Buckets with
+      objects fail to delete.
     </ConfirmModal>
   );
 }

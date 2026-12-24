@@ -4,14 +4,11 @@ import type { UserPoolType } from "@aws-sdk/client-cognito-identity-provider";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import Tabs from "@cloudscape-design/components/tabs";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { ActionBar } from "@shared/components/ActionBar.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { StackLink } from "@shared/StackLink.tsx";
+import { ActionBar, pageState, StackLink } from "@shared/components";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeletePoolsModal } from "../components/DeletePoolsModal.tsx";
+import { CognitoHelp } from "../help.tsx";
 import { ClientsTab } from "../components/ClientsTab.tsx";
 import { GroupsTab } from "../components/GroupsTab.tsx";
 import { ProvidersTab } from "../components/ProvidersTab.tsx";
@@ -80,13 +77,12 @@ function PoolView({ pool, poolId }: { pool: UserPoolType; poolId: string }) {
               <ActionBar
                 compact={compact}
                 actions={[
-                  { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                   {
                     id: "test-sign-in",
                     text: "Test sign-in",
-                    primary: true,
                     onClick: () => setTestingSignIn(true),
                   },
+                  { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                 ]}
               />
             }
@@ -124,6 +120,7 @@ export function PoolDetail() {
   const details = useUserPool(poolId);
 
   useBreadcrumbs(poolCrumbs(poolId, details.data?.Name ?? poolId));
+  useHelpPanel(CognitoHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

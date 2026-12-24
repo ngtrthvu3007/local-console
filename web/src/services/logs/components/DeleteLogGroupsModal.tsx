@@ -1,4 +1,4 @@
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { useDeleteLogGroups } from "../hooks/useLogGroups.ts";
 
 interface Props {
@@ -17,7 +17,7 @@ export function DeleteLogGroupsModal({ names, onDismiss, onDone }: Props) {
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      Log streams, events and subscription filters of these groups are deleted too.
+      Each group's log streams, events and subscription filters are deleted too.
     </BulkActionModal>
   );
 }

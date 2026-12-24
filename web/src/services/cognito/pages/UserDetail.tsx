@@ -13,20 +13,29 @@ import KeyValuePairs, {
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Toggle from "@cloudscape-design/components/toggle";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  copyable,
+  EnabledStatus,
+  pageState,
+  StatusBadge,
+} from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import { emptyOrError, Table, type TableProps } from "@shared/components/table";
+import {
+  notifyBulkOutcome,
+  notifyOutcome,
+  useBreadcrumbs,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { emptyOrError } from "@shared/components/TableStates.tsx";
-import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { textOptions } from "@shared/selectOptions.ts";
 import { AddMembersModal } from "../components/AddMembersModal.tsx";
+import { CognitoHelp } from "../help.tsx";
 import { AttributeModal } from "../components/AttributeModal.tsx";
 import { SetPasswordModal } from "../components/SetPasswordModal.tsx";
 import { UserActionModal } from "../components/UserActionModal.tsx";
@@ -51,7 +60,6 @@ import { useDeleteUserAttribute, useUpdateUserAttributes, useUser } from "../hoo
 import { mailboxHref, poolCrumbs, smsHref } from "../routes.ts";
 
 type ModalId = "setPassword" | "add" | "edit" | "deleteAttribute";
-const IDENTITY_SEPARATOR = " · ";
 const GENERAL_COLUMNS = 3;
 
 interface AttributeRow {
@@ -69,7 +77,7 @@ function identityLines(value: string): string[] {
     const identities = identitiesSchema.safeParse(JSON.parse(value)).data;
 
     if (identities)
-      return identities.map((item) => [item.providerName, item.userId].join(IDENTITY_SEPARATOR));
+      return identities.map((item) => [item.providerName, item.userId].join(DETAIL_SEPARATOR));
   } catch {
     // Invalid JSON: fall through and return the raw string
   }
@@ -99,8 +107,10 @@ function UserView({ user, poolId }: { user: AdminGetUserCommandOutput; poolId: s
   const [addingToGroup, setAddingToGroup] = useState(false);
   const memberOf = new Set((userGroups.data ?? []).map((group) => group.GroupName));
 
-  const joinable = (allGroups.data ?? []).flatMap((group) =>
-    group.GroupName && !memberOf.has(group.GroupName) ? [{ value: group.GroupName }] : [],
+  const joinable = textOptions(
+    (allGroups.data ?? []).flatMap((group) =>
+      group.GroupName && !memberOf.has(group.GroupName) ? [group.GroupName] : [],
+    ),
   );
 
   const removeFromGroup = (group: string) =>
@@ -447,6 +457,7 @@ export function UserDetail() {
   const user = useUser(poolId, username);
   const pool = useUserPool(poolId);
 
+  useHelpPanel(CognitoHelp);
   useBreadcrumbs([
     ...poolCrumbs(poolId, pool.data?.Name ?? poolId),
     { text: username, href: cognitoRoutes.user(poolId, username) },

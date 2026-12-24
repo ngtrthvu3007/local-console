@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { SFNClient } from "@aws-sdk/client-sfn";
+import { useLoadedConfig } from "@shared/hooks";
 import { createStepFunctionsService } from "@localconsole/core/stepfunctions";
 import { useAwsClient } from "@shared/aws.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 
 export function useStepFunctionsService() {
   const sfn = useAwsClient(SFNClient);

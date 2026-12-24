@@ -40,7 +40,7 @@ const availableIn = async (url: string) =>
     ).Attributes!.ApproximateNumberOfMessages,
   );
 
-// Same as web/src/services/sqs/peek.ts: Floci only reads the region from the header and doesn't check the signature
+// Floci only reads the region from the header and doesn't check the signature
 async function peek(url: string, withRegion = true): Promise<Message[]> {
   const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const headers: Record<string, string> = withRegion

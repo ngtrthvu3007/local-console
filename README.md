@@ -3,7 +3,7 @@
 **The AWS Console for your local AWS.** A web UI and MCP server for [Floci](https://github.com/floci-io/floci), the open-source local AWS cloud emulator. See and change what your app does against it: the emails it sent, the messages in a queue, the items in a table, the logs of the function that just ran.
 
 [![Image](https://img.shields.io/badge/ghcr.io-local--console-2496ed?logo=docker&logoColor=white)](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console)
-[![Floci 2.6.0](https://img.shields.io/badge/Floci-2.6.0-ff9900)](https://github.com/floci-io/floci)
+[![Floci 2.7.0](https://img.shields.io/badge/Floci-2.7.0-ff9900)](https://github.com/floci-io/floci)
 [![Cloudscape](https://img.shields.io/badge/UI-Cloudscape-0972d3)](https://cloudscape.design)
 [![Docs](https://img.shields.io/badge/docs-online-3c8772)](https://ngtrthvu3007.github.io/local-console/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -30,7 +30,7 @@ Floci emulates AWS on your machine, but on its own you only have the AWS CLI to 
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | <img src="docs/public/icons/services/s3.svg" width="20" height="20" alt="">             | [S3](https://ngtrthvu3007.github.io/local-console/services/s3)                          | Buckets, folders, objects: upload, preview, versions, pre-signed URLs, CORS, policy, notifications   |
 | <img src="docs/public/icons/services/lambda.svg" width="20" height="20" alt="">         | [Lambda](https://ngtrthvu3007.github.io/local-console/services/lambda)                  | Create functions, edit code in the browser, test events, logs, triggers, async destinations          |
-| <img src="docs/public/icons/services/apigateway.svg" width="20" height="20" alt="">     | [API Gateway](https://ngtrthvu3007.github.io/local-console/services/apigateway)         | REST, HTTP and WebSocket APIs: routes, Lambda / HTTP integrations, authorizers, stages, test calls   |
+| <img src="docs/public/icons/services/apigateway.svg" width="20" height="20" alt="">     | [API Gateway](https://ngtrthvu3007.github.io/local-console/services/apigateway)         | REST, HTTP and WebSocket APIs: routes, integrations, authorizers, stages, test REST and HTTP calls   |
 | <img src="docs/public/icons/services/ec2.svg" width="20" height="20" alt="">            | [EC2](https://ngtrthvu3007.github.io/local-console/services/ec2)                        | Instances as real containers: launch with user data, stop / start / reboot / terminate               |
 | <img src="docs/public/icons/services/ecs.svg" width="20" height="20" alt="">            | [ECS](https://ngtrthvu3007.github.io/local-console/services/ecs)                        | Clusters, task definitions, services, Fargate tasks as real containers with exit codes and logs      |
 | <img src="docs/public/icons/services/dynamodb.svg" width="20" height="20" alt="">       | [DynamoDB](https://ngtrthvu3007.github.io/local-console/services/dynamodb)              | Tables and indexes, scan and query, edit items as JSON, import / export, TTL, streams                |
@@ -40,7 +40,7 @@ Floci emulates AWS on your machine, but on its own you only have the AWS CLI to 
 | <img src="docs/public/icons/services/sqs.svg" width="20" height="20" alt="">            | [SQS](https://ngtrthvu3007.github.io/local-console/services/sqs)                        | Standard and FIFO queues, peek without consuming, send and poll, dead-letter queues and redrive      |
 | <img src="docs/public/icons/services/sns.svg" width="20" height="20" alt="">            | [SNS](https://ngtrthvu3007.github.io/local-console/services/sns)                        | Topics, SQS / Lambda / HTTP subscriptions with filter policies, publish, SMS inbox                   |
 | <img src="docs/public/icons/services/kinesis.svg" width="20" height="20" alt="">        | [Kinesis](https://ngtrthvu3007.github.io/local-console/services/kinesis)                | Streams, read records by shard, put test records, Lambda triggers                                    |
-| <img src="docs/public/icons/services/eventbridge.svg" width="20" height="20" alt="">    | [EventBridge](https://ngtrthvu3007.github.io/local-console/services/eventbridge)        | Buses, send events, rules with a pattern tester, Scheduler (one-time, rate, cron)                    |
+| <img src="docs/public/icons/services/eventbridge.svg" width="20" height="20" alt="">    | [EventBridge](https://ngtrthvu3007.github.io/local-console/services/eventbridge)        | Buses, events, rules with a pattern tester, input transformers and dead-letter queues, Scheduler     |
 | <img src="docs/public/icons/services/appsync.svg" width="20" height="20" alt="">        | [AppSync](https://ngtrthvu3007.github.io/local-console/services/appsync)                | GraphQL APIs: schema, DynamoDB / Lambda data sources, JS or VTL resolvers, run queries               |
 | <img src="docs/public/icons/services/stepfunctions.svg" width="20" height="20" alt="">  | [Step Functions](https://ngtrthvu3007.github.io/local-console/services/stepfunctions)   | State machines, start executions, follow every step, see why a step failed                           |
 | <img src="docs/public/icons/services/cloudformation.svg" width="20" height="20" alt=""> | [CloudFormation](https://ngtrthvu3007.github.io/local-console/services/cloudformation)  | Stacks from CDK or SAM: events, resources, outputs, resources Floci stubbed                          |
@@ -53,7 +53,7 @@ Floci emulates AWS on your machine, but on its own you only have the AWS CLI to 
 | <img src="docs/public/icons/services/kms.svg" width="20" height="20" alt="">            | [KMS](https://ngtrthvu3007.github.io/local-console/services/kms)                        | Keys and aliases, try encrypt / decrypt, sign / verify, HMAC                                         |
 | <img src="docs/public/icons/services/ssm.svg" width="20" height="20" alt="">            | [SSM Parameter Store](https://ngtrthvu3007.github.io/local-console/services/ssm)        | String, StringList and SecureString parameters, version history                                      |
 
-Across the console: 🔗 resources link to each other like on AWS · 🔍 search services with `/` · 🔌 copy-paste settings and Node.js / Python code to connect your app · 🏗️ see your Terraform / OpenTofu states and unlock a stuck one · 🧹 wipe all data from Console Home · 🌗 light and dark mode.
+Across the console: 🔗 resources link to each other like on AWS · 🔍 search services and resources with `/` · 📌 pin the services you use · ❓ a help panel with common tasks on every service page · 🔌 copy-paste settings and Node.js / Python code to connect your app · 🏗️ see your Terraform / OpenTofu states, unlock a stuck one, and spot resources Terraform manages · 🧹 wipe all data from Console Home · 🌗 light and dark mode.
 
 Full tour: **[Services](https://ngtrthvu3007.github.io/local-console/services/)**.
 
@@ -64,12 +64,13 @@ Requires [Docker](https://docs.docker.com/get-started/get-docker/). Save as `doc
 ```yaml
 services:
   floci:
-    image: floci/floci:2.6.0
+    image: floci/floci:${FLOCI_VERSION:-2.7.0}
     ports: ["127.0.0.1:4566:4566", "127.0.0.1:6379-6399:6379-6399", "127.0.0.1:7001-7099:7001-7099"]
     environment:
       FLOCI_SERVICES_UI_ENABLED: "false"
       FLOCI_STORAGE_MODE: hybrid # keep data across restarts
       FLOCI_HOSTNAME: localhost.floci.io
+      FLOCI_TLS_ENABLED: ${FLOCI_TLS_ENABLED:-false}
       FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
@@ -142,8 +143,8 @@ There's no sign-in, so keep the port on `127.0.0.1`. The console only answers on
 
 Where we're heading, not a promise:
 
-- 🛠️ **Next:** stay on the Floci version you trust, a faster Home and sidebar, help panels for every service, search across resources.
-- 🔬 **Researching:** local Bedrock calls answered by the AI agent already on your machine, sending a test email from SES, more ECS options.
+- 🛠️ **Next:** local Bedrock calls answered by a model on your machine, with a small Knowledge Base for RAG, and sending a test email from SES.
+- 🔬 **Researching:** more Bedrock APIs (streaming, tool use), more ECS options.
 - ⏳ **Waiting for emulators:** support for [AWS Emulator](https://docs.aws.amazon.com/emulator/) once it matures, and features that need Floci to emulate more.
 
 Full list and how to suggest ideas: **[ROADMAP.md](ROADMAP.md)**.

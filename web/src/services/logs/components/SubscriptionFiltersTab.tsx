@@ -2,16 +2,18 @@ import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { SubscriptionFilter } from "@aws-sdk/client-cloudwatch-logs";
 import Header from "@cloudscape-design/components/header";
-import Link from "@cloudscape-design/components/link";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import { kinesisRoutes } from "@localconsole/core/kinesis";
-import { lambdaRoutes } from "@localconsole/core/lambda";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { BulkActionModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
+import { StreamLink } from "../../kinesis/components/StreamLink.tsx";
+import { FunctionNameLink } from "../../lambda/components/FunctionLink.tsx";
 import {
   useDeleteSubscriptionFilters,
   useSubscriptionFilters,
@@ -21,12 +23,10 @@ import { CreateSubscriptionFilterModal } from "./CreateSubscriptionFilterModal.t
 
 const ID_FIELD = "filterName";
 const DESTINATION_LABELS = { lambda: "Lambda", kinesis: "Kinesis" } as const;
-const DESTINATION_HREFS = { lambda: lambdaRoutes.function, kinesis: kinesisRoutes.stream };
 
 const nameOf = (filter: SubscriptionFilter) => filter.filterName ?? "";
 
 export function SubscriptionFiltersTab({ group }: { group: string }) {
-  const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const filters = useSubscriptionFilters(group);
   const deleteFilters = useDeleteSubscriptionFilters(group);
@@ -42,9 +42,11 @@ export function SubscriptionFiltersTab({ group }: { group: string }) {
     return (
       <>
         {DESTINATION_LABELS[destination.kind]} ›{" "}
-        <Link href={DESTINATION_HREFS[destination.kind](destination.name)} onFollow={follow}>
-          {destination.name}
-        </Link>
+        {destination.kind === "lambda" ? (
+          <FunctionNameLink name={destination.name} />
+        ) : (
+          <StreamLink name={destination.name} />
+        )}
       </>
     );
   };
@@ -63,7 +65,7 @@ export function SubscriptionFiltersTab({ group }: { group: string }) {
       disabled: !selected.length,
       onClick: () => setModal("delete"),
     },
-    { id: "create", text: "Create", primary: true, onClick: () => setModal("create") },
+    { id: "create", text: "Create", primary: true, quiet: true, onClick: () => setModal("create") },
   ];
 
   return (

@@ -1,3 +1,4 @@
+import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
 import { z } from "zod";
 import {
   ADD_TRIGGER_DEFAULTS,
@@ -24,8 +25,11 @@ import {
   LAMBDA_SERVICE_ID,
   lambdaRoutes,
   logGroupOf,
+  isViewOnly,
   MAPPING_PREFIX,
+  mappingRow,
   mappingOptionsShape,
+  NO_ROUTE,
   mappingSourceOf,
   NOT_EDITABLE_MESSAGE,
   textFilesOf,
@@ -33,10 +37,11 @@ import {
   toEnvironmentChanges,
   toGeneralChanges,
   triggerSchema,
+  type TriggerRow,
   zipPackage,
 } from "@localconsole/core/lambda";
 import { DEFAULT_LOG_RANGE } from "@localconsole/core/logs";
-import { enumOfKeys, jsonText } from "@localconsole/core/shared";
+import { enumOfKeys, jsonText, UUID_PATTERN } from "@localconsole/core/shared";
 import { inBucketQueue } from "../bucketQueue.ts";
 import {
   APP_DATA_WARNING,
@@ -45,7 +50,7 @@ import {
   LIST_METHOD,
   MCP_MAX_TEXT_CHARS,
 } from "../constants.ts";
-import { eventRows, logFilterFields } from "../logEvents.ts";
+import { eventPage, logFilterFields } from "../logEvents.ts";
 import {
   jsonInput,
   onlyWith,
@@ -56,9 +61,12 @@ import {
   requiredUnlessList,
   rowsOf,
   sentFields,
+  withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import {
   checkKmsKey,
+  functionNameOf,
   functionNamed,
   streamNamed,
   toArn,
@@ -92,18 +100,15 @@ import {
 import { agentText } from "../wording.ts";
 
 const S3_PREFIX = "s3:";
-const SNS_PREFIX = "sns:";
 const ID_SEPARATOR = ":";
-const DELETABLE_PREFIXES = [MAPPING_PREFIX, S3_PREFIX, SNS_PREFIX];
-const NOT_DELETABLE_MESSAGE =
-  "Only queue, stream, S3 and SNS triggers can be deleted here; the others are set on their source.";
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const NOT_DELETABLE_MESSAGE =
+  "Only queue, stream, S3 and SNS triggers and API Gateway permissions without a route can be deleted here; the others are set on their source.";
 const templateName = enumOfKeys(eventTemplates(""));
 
 export const TRIGGER_NOT_FOUND = (id: string) =>
   `Trigger ${id} not found; read the triggers again.`;
 
-const functionName = z.string().trim().min(1, "Enter a function name.");
+const functionName = nameOf("function name");
 
 const withMappingPrefix = (id: string) => (UUID_PATTERN.test(id) ? mappingId(id) : id);
 const triggerId = z.string().trim().transform(withMappingPrefix);
@@ -114,8 +119,68 @@ const environmentObject = z
   .pipe(createFunctionSchema.shape.environment)
   .describe('Environment variables as an object, e.g. {"STAGE":"local"}.');
 
-const functionUrl = ({ consoleUrl }: ToolContext, name: string, tab?: FunctionTab) =>
-  consoleUrl(lambdaRoutes.function(name, tab));
+const functionUrl = ({ consoleUrl }: ToolContext, ref: string, tab?: FunctionTab) =>
+  consoleUrl(lambdaRoutes.function(functionNameOf(ref), tab));
+
+const listedFunctionView = ({
+  FunctionName,
+  Runtime,
+  MemorySize,
+  Timeout,
+  LastModified,
+  State,
+}: FunctionConfiguration) =>
+  withoutEmpty({
+    function: FunctionName,
+    runtime: Runtime,
+    memory: MemorySize,
+    timeout: Timeout,
+    lastModified: LastModified,
+    state: State,
+  });
+
+const LAST_UPDATE_SUCCESSFUL = "Successful";
+
+const functionView = (configuration: FunctionConfiguration) => {
+  const variables = configuration.Environment?.Variables ?? {};
+  const lastUpdateFailed =
+    configuration.LastUpdateStatus !== undefined &&
+    configuration.LastUpdateStatus !== LAST_UPDATE_SUCCESSFUL;
+  return withoutEmpty({
+    ...listedFunctionView(configuration),
+    arn: configuration.FunctionArn,
+    description: configuration.Description,
+    kmsKeyArn: configuration.KMSKeyArn,
+    packageType: configuration.PackageType,
+    stateReason: configuration.StateReason,
+    ...(lastUpdateFailed && {
+      lastUpdateStatus: configuration.LastUpdateStatus,
+      lastUpdateStatusReason: configuration.LastUpdateStatusReason,
+    }),
+    handler: configuration.Handler,
+    role: configuration.Role,
+    codeSize: configuration.CodeSize,
+    architectures: configuration.Architectures,
+    environment: Object.keys(variables).length ? variables : undefined,
+    logGroup: logGroupOf(configuration),
+  });
+};
+
+// State can also be Enabling, Updating or Creating, which are all still active
+const MAPPING_DISABLED = /^Disabl/;
+
+const triggerRowView = (context: ToolContext, row: TriggerRow, name: string) => ({
+  id: row.id,
+  source: row.source,
+  resource: row.resource,
+  ...(row.mapping && {
+    enabled: !MAPPING_DISABLED.test(row.mapping.State ?? ""),
+    batchSize: row.mapping.BatchSize,
+  }),
+  details: row.details,
+  ...(row.warning && { warning: row.warning }),
+  consoleUrl: context.consoleUrl(row.href ?? lambdaRoutes.function(name, FUNCTION_TABS.triggers)),
+});
 
 async function configurationOf(context: ToolContext, name: string) {
   const { Configuration, Code } = await functionNamed(context.services, name);
@@ -169,7 +234,7 @@ const readFunction = defineTool({
     const { lambda, lambdaTriggers, logs } = context.services;
     if (method === LIST_METHOD)
       return ok(
-        page(await lambda.listFunctions(), limit, nextToken),
+        page((await lambda.listFunctions()).map(listedFunctionView), limit, nextToken),
         context.consoleUrl(lambdaRoutes.functions),
       );
 
@@ -198,13 +263,20 @@ const readFunction = defineTool({
     const { configuration } = await configurationOf(context, fn);
     if (method === GET_METHOD)
       return ok(
-        { configuration, asyncInvocation: await lambda.getAsyncInvocation(fn) },
+        {
+          configuration: functionView(configuration),
+          asyncInvocation: await lambda.getAsyncInvocation(fn),
+        },
         functionUrl(context, fn, FUNCTION_TABS.configuration),
       );
 
     if (method === "triggers")
       return ok(
-        { triggers: await lambdaTriggers.listTriggers(functionRefOf(configuration)) },
+        {
+          triggers: (await lambdaTriggers.listTriggers(functionRefOf(configuration))).map((row) =>
+            triggerRowView(context, row, functionNameOf(fn)),
+          ),
+        },
         functionUrl(context, fn, FUNCTION_TABS.triggers),
       );
 
@@ -214,7 +286,7 @@ const readFunction = defineTool({
       filterPattern,
     });
     return ok(
-      page(eventRows(events, errorsOnly), limit, nextToken),
+      eventPage(events, { errorsOnly, filterPattern, limit, nextToken }),
       functionUrl(context, fn, FUNCTION_TABS.monitor),
     );
   },
@@ -247,7 +319,7 @@ const createFunction = defineTool({
 
 const ASYNC_DESTINATIONS = Object.keys(DESTINATION_KINDS).filter((kind) => kind !== "none");
 
-/** "none" drops the current destination, also one the console can't show (an S3 bucket). */
+// "none" drops the current destination, also one the console can't show (an S3 bucket)
 const withoutDropped = <S extends { onSuccessKind?: string; onFailureKind?: string }>(sent: S) => ({
   ...sent,
   ...(sent.onSuccessKind === "none" && { onSuccessArn: "" }),
@@ -330,7 +402,7 @@ const updateFunction = defineTool({
 
     return ok(
       {
-        configuration: (await configurationOf(context, name)).configuration,
+        configuration: functionView((await configurationOf(context, name)).configuration),
         asyncInvocation: await lambda.getAsyncInvocation(name),
       },
       functionUrl(context, name, FUNCTION_TABS.configuration),
@@ -536,24 +608,17 @@ const updateTrigger = defineTool({
     if (enabled !== undefined) await lambda.setMappingEnabled({ uuid, enabled });
 
     return ok(
-      await mappingOf(context, name, id),
-      functionUrl(context, name, FUNCTION_TABS.triggers),
+      triggerRowView(context, mappingRow(await mappingOf(context, name, id)), functionNameOf(name)),
     );
   },
 });
 
 const deleteTrigger = defineTool({
   name: "lambda_delete_trigger",
-  description:
-    "Deletes a queue or stream trigger (mapping:<UUID>), an S3 event notification (s3:…) or an SNS subscription (sns:…). id: lambda_read_function method triggers, must belong to function; a bare UUID means mapping:<UUID>. An id from sqs_read_queue also works after its function was deleted: send that function's old name.",
+  description: `Deletes a queue or stream trigger (mapping:<UUID>), an S3 event notification (s3:…), an SNS subscription (sns:…) or an API Gateway permission whose route is gone (apigateway:…, warning ${NO_ROUTE}). id: lambda_read_function method triggers, must belong to function; a bare UUID means mapping:<UUID>. An id from sqs_read_queue also works after its function was deleted: send that function's old name.`,
   inputSchema: z.strictObject({
     function: functionName,
-    id: triggerId
-      .refine(
-        (id) => DELETABLE_PREFIXES.some((prefix) => id.startsWith(prefix)),
-        NOT_DELETABLE_MESSAGE,
-      )
-      .describe("From lambda_read_function method triggers."),
+    id: triggerId.describe("From lambda_read_function method triggers."),
   }),
   annotations: DESTROYS,
   handler: async ({ function: name, id }, context) => {
@@ -570,7 +635,8 @@ const deleteTrigger = defineTool({
       const rows = await lambdaTriggers.listTriggers(functionRefOf(configuration));
       const row = rows.find((candidate) => candidate.id === id);
       if (!row) throw new Error(TRIGGER_NOT_FOUND(id));
-      await lambdaTriggers.deleteTrigger(row);
+      if (isViewOnly(row)) throw new Error(NOT_DELETABLE_MESSAGE);
+      await lambdaTriggers.deleteTrigger(row, name);
     };
     if (id.startsWith(S3_PREFIX)) await inBucketQueue(id.split(ID_SEPARATOR)[1], remove);
     else await remove();

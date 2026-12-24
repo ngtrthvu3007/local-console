@@ -31,7 +31,6 @@ export type AddableEventType = keyof typeof EVENT_TYPE_LABELS;
 export const DESTINATION_KIND_LABELS = { sns: "SNS topic", eventbus: "Event bus" } as const;
 export type DestinationKind = keyof typeof DESTINATION_KIND_LABELS;
 
-// SES simulator addresses: send here to get the matching event
 export const SIMULATOR_HINTS = [
   { address: "success@simulator.amazonses.com", event: "Delivery" },
   { address: "bounce@simulator.amazonses.com", event: "Bounce" },

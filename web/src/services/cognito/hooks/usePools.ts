@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import type { UserPoolType } from "@aws-sdk/client-cognito-identity-provider";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { poolIssuer, type PoolChange } from "@localconsole/core/cognito";
 import { proxyEndpoint } from "@shared/aws.ts";
 import { LAMBDA_QUERY_ROOT } from "../../lambda/hooks/useFunctions.ts";

@@ -76,23 +76,28 @@ describe("createUserSchema", () => {
   };
 
   it("requires the right fields by pool type and invitation", () => {
+    // Missing username
     expect(
       createUserSchema(false).safeParse({ ...base, temporaryPassword: "Passw0rd!" }).success,
-    ).toBe(false); // missing username
+    ).toBe(false);
 
+    // Missing email
     expect(
       createUserSchema(true).safeParse({ ...base, temporaryPassword: "Passw0rd!" }).success,
-    ).toBe(false); // missing email
+    ).toBe(false);
 
+    // No invite, no password
     expect(createUserSchema(true).safeParse({ ...base, email: "an@example.com" }).success).toBe(
       false,
-    ); // no invite, no password
+    );
 
+    // SMS without a phone
     expect(
       createUserSchema(true).safeParse({ ...base, email: "an@example.com", inviteSms: true })
         .success,
-    ).toBe(false); // SMS without a phone
+    ).toBe(false);
 
+    // Phone not in E.164 format
     expect(
       createUserSchema(true).safeParse({
         ...base,
@@ -100,7 +105,7 @@ describe("createUserSchema", () => {
         phone: "0901",
         inviteEmail: true,
       }).success,
-    ).toBe(false); // phone sai E.164
+    ).toBe(false);
 
     expect(
       createUserSchema(true).safeParse({ ...base, email: "an@example.com", inviteEmail: true })

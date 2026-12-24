@@ -9,17 +9,25 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import Box from "@cloudscape-design/components/box";
 import Toggle from "@cloudscape-design/components/toggle";
 import type { Message } from "@aws-sdk/client-sqs";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import {
+  ActionBar,
+  AutoRefreshToggle,
+  type BarAction,
+  refreshAction,
+  ResponsiveActions,
+} from "@shared/components";
+import { CodeSnippet, jsonHighlightIfValid } from "@shared/components/code";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { useIsCompact, useOpenParam, useSplitPanel, useTablePreferences } from "@shared/hooks";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { useTablePreferences } from "@shared/hooks/useTablePreferences.ts";
 import { lastArnPart, reformatJson } from "@localconsole/core/shared";
 import { TopicLink } from "../../sns/components/TopicLink.tsx";
 import { usePeek } from "../hooks/useMessages.ts";
@@ -64,7 +72,7 @@ function MessageDetails({ message }: { message: Message }) {
           </Toggle>
         </SpaceBetween>
       )}
-      <CodeSnippet code={code} wrap />
+      <CodeSnippet code={code} highlight={jsonHighlightIfValid(code)} wrap />
       {messageAttributes.length > 0 && (
         <SpaceBetween size='s'>
           <Header variant='h3'>Message attributes</Header>
@@ -108,7 +116,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
       : null,
   );
 
-  const idLink = (message: Message) => (
+  const idLink = (message: Message, text: string) => (
     <Link
       href={opened.href(message.MessageId!)}
       onFollow={(event) => {
@@ -117,11 +125,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
       }}
     >
       {/* Cloudscape Table has no "open row" style */}
-      {message.MessageId === opened.openId ? (
-        <strong>{messageIdPreview(message)}</strong>
-      ) : (
-        messageIdPreview(message)
-      )}
+      {message.MessageId === opened.openId ? <strong>{text}</strong> : text}
     </Link>
   );
   const receivedColumn: TableProps.ColumnDefinition<Message> = {
@@ -130,7 +134,12 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
     cell: (message) => <Figure>{receiveCountOf(message)}</Figure>,
   };
   const wideColumns: TableProps.ColumnDefinition<Message>[] = [
-    { id: "id", header: "Message ID", isRowHeader: true, cell: idLink },
+    {
+      id: "id",
+      header: "Message ID",
+      isRowHeader: true,
+      cell: (message) => idLink(message, message.MessageId!),
+    },
     { id: "sent", header: "Sent", cell: sentText },
     receivedColumn,
     { id: "body", header: "Body", cell: (message) => <BodyPreview message={message} /> },
@@ -142,7 +151,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
       isRowHeader: true,
       cell: (message) => (
         <TwoLineCell
-          primary={idLink(message)}
+          primary={idLink(message, messageIdPreview(message))}
           secondary={[sentText(message), bodyPreview(message)]}
         />
       ),
@@ -162,12 +171,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
       description={`${messageCountsText(queue)}. Peek doesn't change the queue. Use Poll to act as a consumer.`}
       actions={
         <ResponsiveActions>
-          <Toggle
-            checked={autoRefresh}
-            onChange={({ detail }) => onAutoRefreshChange(detail.checked)}
-          >
-            Auto refresh
-          </Toggle>
+          <AutoRefreshToggle checked={autoRefresh} onChange={onAutoRefreshChange} />
           <ActionBar compact={compact} actions={barActions} />
         </ResponsiveActions>
       }

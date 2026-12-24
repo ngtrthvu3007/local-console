@@ -4,7 +4,7 @@ import {
   type UseCollectionOptions,
   type UseCollectionResult,
 } from "@cloudscape-design/collection-hooks";
-import { noMatchState } from "../components/TableStates.tsx";
+import { noMatchState } from "../components/table/TableStates.tsx";
 import { TABLE_PAGE_SIZE } from "../constants.ts";
 
 const COLLECTION_PARAMS = { filter: "q", sort: "sort", descending: "desc", page: "page" };

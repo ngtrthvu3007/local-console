@@ -12,7 +12,7 @@ import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Toggle from "@cloudscape-design/components/toggle";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { useZodForm } from "@shared/hooks";
 import {
   FILTER_OPERATORS,
   FILTER_VALUE_TYPES,
@@ -157,8 +157,11 @@ export function SearchForm({ table, initial, running, onRun, onReset }: Props) {
 
   const sortKeyField = keys.sortKey && (
     <FormField
-      label={<KeyLabel attribute={keys.sortKey} />}
-      description='Optional.'
+      label={
+        <>
+          <KeyLabel attribute={keys.sortKey} /> - optional
+        </>
+      }
       errorText={
         errors.sortKey?.operator?.message ??
         errors.sortKey?.value?.message ??
@@ -191,6 +194,7 @@ export function SearchForm({ table, initial, running, onRun, onReset }: Props) {
               <Input
                 value={field.value}
                 ariaLabel={`${keys.sortKey!.name} value`}
+                placeholder='Enter sort key value'
                 onChange={({ detail }) => field.onChange(detail.value)}
               />
             )}

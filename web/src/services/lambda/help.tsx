@@ -1,5 +1,6 @@
 import HelpPanel from "@cloudscape-design/components/help-panel";
 import Link from "@cloudscape-design/components/link";
+import { HelpAgentSection } from "@shared/components";
 import { LAMBDA_SERVICE_ID } from "@localconsole/core/lambda";
 import { SERVICE_DOCS_URL } from "@shared/constants.ts";
 
@@ -13,38 +14,27 @@ export function LambdaHelp() {
         </Link>
       }
     >
-      <p>
-        Write, deploy and test functions without a build pipeline. You edit Node.js or Python code
-        right on the page and run it on Floci.
-      </p>
+      <p>Write, deploy and test functions without a build pipeline.</p>
       <h3>Common tasks</h3>
       <ul>
         <li>
-          Create a function, edit the handler on the <b>Code</b> tab and choose <b>Deploy</b>.
+          Edit the handler on <b>Code</b> and choose <b>Deploy</b>.
         </li>
         <li>
-          On the <b>Test</b> tab, pick a template or write an event, then read the response and
-          logs.
+          On <b>Test</b>, pick an event, then read the response and logs.
         </li>
         <li>
-          Use <b>Add trigger</b> on the <b>Triggers</b> tab to connect a bucket, queue, table or
-          stream.
-        </li>
-        <li>
-          Check later runs on the <b>Monitor</b> tab.
+          <b>Add trigger</b> on <b>Triggers</b> to connect a bucket, queue, table or stream.
         </li>
       </ul>
+      <HelpAgentSection
+        serviceId={LAMBDA_SERVICE_ID}
+        tools={["lambda_deploy_code", "lambda_invoke_function"]}
+      />
       <h3>Differs from AWS</h3>
       <ul>
-        <li>
-          The first invoke downloads the runtime image (Node.js is about 140 MB). It's slow, and it
-          fails offline.
-        </li>
-        <li>
-          Floci keeps a deleted function's queue and stream triggers. They run again if you create a
-          function with the same name. The delete dialog removes them for you.
-        </li>
-        <li>A disabled KMS key on environment variables keeps working.</li>
+        <li>The first invoke downloads the runtime image: slow, and it fails offline.</li>
+        <li>A deleted function's triggers stay, and run again on a new function with its name.</li>
       </ul>
     </HelpPanel>
   );

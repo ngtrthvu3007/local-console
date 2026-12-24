@@ -17,7 +17,7 @@ Console Home has a **Connect your AI agent** card with these settings, filled in
 
 ## Connect a client
 
-Use `localhost` in the URL. Other hostnames are turned away.
+Use `localhost` (or `127.0.0.1`) in the URL. Other hostnames are turned away.
 
 ::: code-group
 
@@ -51,11 +51,47 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 | `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                                                 |
 | both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                                                              |
 
-Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Mistype a group name and you get an error with the valid ones. If your assistant calls a tool whose group is off, the answer says which group to add.
+Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Mistype a group name and you get an error with the valid ones. If your assistant calls a tool whose group is off, the answer says which group to add. When it connects, the server also tells it which groups are on, which are off, and how to turn them on.
+
+## How much context the tools take
+
+Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 65 tools, about 15K tokens. `services=all` is 239 tools, about 55K. Turn on only the groups you need, for example `?services=sqs,lambda`.
+
+| Group            | Tools |       About |
+| ---------------- | ----: | ----------: |
+| `floci`          |     1 | 0.1K tokens |
+| `s3`             |    19 | 4.7K tokens |
+| `lambda`         |     9 | 2.8K tokens |
+| `sqs`            |    11 | 2.2K tokens |
+| `ses`            |    13 | 2.0K tokens |
+| `sns`            |    10 | 2.0K tokens |
+| `dynamodb`       |    10 | 2.9K tokens |
+| `ssm`            |     3 | 0.7K tokens |
+| `logs`           |     8 | 1.5K tokens |
+| `stepfunctions`  |     4 | 1.0K tokens |
+| `docdb`          |     3 | 0.7K tokens |
+| `rds`            |     4 | 1.1K tokens |
+| `kinesis`        |     6 | 1.5K tokens |
+| `kms`            |     7 | 1.5K tokens |
+| `cloudformation` |     3 | 0.8K tokens |
+| `secretsmanager` |     5 | 1.3K tokens |
+| `terraform`      |     2 | 0.5K tokens |
+| `ec2`            |     7 | 1.1K tokens |
+| `eventbridge`    |    17 | 3.6K tokens |
+| `apigateway`     |    17 | 4.4K tokens |
+| `cognito`        |    23 | 6.0K tokens |
+| `ecs`            |    14 | 3.1K tokens |
+| `elasticache`    |     8 | 2.3K tokens |
+| `cloudfront`     |     9 | 2.0K tokens |
+| `appsync`        |    15 | 3.7K tokens |
+| `mq`             |    11 | 2.2K tokens |
+| `reset`          |     1 | 0.1K tokens |
+
+Token counts are estimates. `reset` is not part of `all`: name it in `services` when you want it.
 
 ## What your assistant's answers mean
 
-- **Done means done.** A tool only says it worked when the change is in Floci. If it doesn't know a field, or a setting would do nothing, you get an error and nothing changes. `cloudformation_deploy_stack` waits up to 30 seconds. If the stack fails, it says which resources broke and why.
+- **Done means done.** A tool only says it worked when the change is in Floci. If it doesn't know a field, or a setting would do nothing, you get an error and nothing changes. A name that's almost right gets a "Did you mean" with the close ones. `cloudformation_deploy_stack` waits up to 30 seconds. If the stack fails, it says which resources broke and why.
 - **Call things by name.** Queues, topics, streams, buckets and state machines take a name or an ARN, and so do the targets of Lambda triggers, SNS subscriptions and EventBridge rules. They must exist in `AWS_REGION`. An ARN from another region never picks up a resource with the same name here.
 - **Deleting a list:** what exists is deleted. The rest comes back in `failures`, with the reason. S3 objects are the exception, because S3 doesn't report a missing key.
 - **Emptying the SES mailbox:** your assistant has to pass `all: true`. A typo in an ID won't wipe it.
@@ -64,7 +100,7 @@ Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `s
 
 The name in brackets is the group. `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform` are on by default. For any other group, add its name to `services`, or use `services=all` (`reset` only comes when you name it).
 
-Watch out for secrets: your assistant sees whatever a tool returns, and whatever you ask it to send.
+Watch out for secrets: your assistant sees whatever a tool returns, and whatever you ask it to send. `read_only=true` only stops changes; read tools still return everything they read. Secret values (SSM SecureString, Secrets Manager secrets, Cognito client secrets) come only from the method that asks for them.
 
 ### Floci (`floci`)
 
@@ -90,7 +126,7 @@ Watch out for secrets: your assistant sees whatever a tool returns, and whatever
 | `s3_restore_version`        |           | Make an old version the latest again.                                                                                          |
 | `s3_create_bucket`          |           | Create a bucket with versioning, default encryption and tags.                                                                  |
 | `s3_empty_bucket`           |           | Delete every object, version and delete marker in a bucket.                                                                    |
-| `s3_delete_bucket`          |           | Delete a bucket, emptying it first if you ask.                                                                                 |
+| `s3_delete_bucket`          |           | Delete a bucket. A bucket with objects needs `emptyFirst: true`.                                                               |
 | `s3_update_bucket`          |           | Change versioning, CORS, tags, the bucket policy or EventBridge notifications.                                                 |
 | `s3_create_notification`    |           | Send bucket events to a Lambda function, an SQS queue or an SNS topic.                                                         |
 | `s3_delete_notification`    |           | Delete a notification rule.                                                                                                    |
@@ -106,17 +142,17 @@ Watch out for secrets: your assistant sees whatever a tool returns, and whatever
 
 <!-- #region lambda -->
 
-| Tool                     | Read only | What it does                                                                          |
-| ------------------------ | :-------: | ------------------------------------------------------------------------------------- |
-| `lambda_read_function`   |    ✅     | List functions, get one's configuration, read its code files, triggers or logs.       |
-| `lambda_create_function` |           | Create a Node.js or Python function with Hello world code.                            |
-| `lambda_update_function` |           | Change memory, timeout, runtime, handler, environment variables and async invocation. |
-| `lambda_deploy_code`     |           | Change text files of the package and deploy, like the Code tab.                       |
-| `lambda_invoke_function` |           | Invoke with a JSON event or a sample event, sync or async.                            |
-| `lambda_add_trigger`     |           | Run the function on S3 events, an SQS queue, a DynamoDB stream or a Kinesis stream.   |
-| `lambda_update_trigger`  |           | Change a queue or stream trigger, or turn it on or off.                               |
-| `lambda_delete_trigger`  |           | Delete a trigger: queue or stream, S3 notification or SNS subscription.               |
-| `lambda_delete_function` |           | Delete functions with their log groups and queue / stream triggers.                   |
+| Tool                     | Read only | What it does                                                                                                             |
+| ------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------ |
+| `lambda_read_function`   |    ✅     | List functions, get one's configuration, read its code files, triggers (with the `id` to change or delete them) or logs. |
+| `lambda_create_function` |           | Create a Node.js or Python function with Hello world code.                                                               |
+| `lambda_update_function` |           | Change memory, timeout, runtime, handler, environment variables and async invocation.                                    |
+| `lambda_deploy_code`     |           | Change text files of the package and deploy, like the Code tab.                                                          |
+| `lambda_invoke_function` |           | Invoke with a JSON event or a sample event, sync or async.                                                               |
+| `lambda_add_trigger`     |           | Run the function on S3 events, an SQS queue, a DynamoDB stream or a Kinesis stream.                                      |
+| `lambda_update_trigger`  |           | Change a queue or stream trigger, or turn it on or off. Take its `id` from `lambda_read_function`.                       |
+| `lambda_delete_trigger`  |           | Delete a trigger: queue or stream, S3 notification, SNS subscription or an API Gateway permission whose route is gone.   |
+| `lambda_delete_function` |           | Delete functions with their log groups and queue / stream triggers.                                                      |
 
 <!-- #endregion lambda -->
 
@@ -126,19 +162,19 @@ The first run downloads the runtime image (Node.js is about 140 MB), so it can t
 
 <!-- #region sqs -->
 
-| Tool                 | Read only | What it does                                                                                   |
-| -------------------- | :-------: | ---------------------------------------------------------------------------------------------- |
-| `sqs_read_queue`     |    ✅     | List queues with message counts and settings, get one, its DLQ sources or its Lambda triggers. |
-| `sqs_peek_message`   |    ✅     | List the messages in a queue, in-flight ones included, without receiving them.                 |
-| `sqs_create_queue`   |           | Create a standard or FIFO queue.                                                               |
-| `sqs_update_queue`   |           | Change a queue's settings and dead-letter queue.                                               |
-| `sqs_delete_queue`   |           | Delete queues and their messages.                                                              |
-| `sqs_send_message`   |           | Send a message (group and deduplication IDs for FIFO).                                         |
-| `sqs_poll_message`   |           | Receive up to 10 messages as a consumer would.                                                 |
-| `sqs_delete_message` |           | Delete received messages.                                                                      |
-| `sqs_purge_queue`    |           | Delete every message in a queue.                                                               |
-| `sqs_start_redrive`  |           | Move a dead-letter queue's messages back to their source queues.                               |
-| `sqs_add_trigger`    |           | Run a Lambda function when messages arrive in a queue.                                         |
+| Tool                 | Read only | What it does                                                                                                             |
+| -------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------------ |
+| `sqs_read_queue`     |    ✅     | List queues with message counts and settings, get one, its DLQ sources, its Lambda triggers or the progress of redrives. |
+| `sqs_peek_message`   |    ✅     | List the messages in a queue, in-flight ones included, without receiving them.                                           |
+| `sqs_create_queue`   |           | Create a standard or FIFO queue. If the name is taken, the queue is left as it is and `existed` is true.                 |
+| `sqs_update_queue`   |           | Change a queue's settings and dead-letter queue.                                                                         |
+| `sqs_delete_queue`   |           | Delete queues and their messages.                                                                                        |
+| `sqs_send_message`   |           | Send a message, with `attributes` or a `delay` (standard queues); group and deduplication IDs for FIFO.                  |
+| `sqs_poll_message`   |           | Receive up to 10 messages as a consumer would.                                                                           |
+| `sqs_delete_message` |           | Delete received messages.                                                                                                |
+| `sqs_purge_queue`    |           | Delete every message in a queue.                                                                                         |
+| `sqs_start_redrive`  |           | Move a dead-letter queue's messages back to their source queues. Follow it in `sqs_read_queue` with method `redrive`.    |
+| `sqs_add_trigger`    |           | Run a Lambda function when messages arrive in a queue.                                                                   |
 
 <!-- #endregion sqs -->
 
@@ -168,18 +204,18 @@ The first run downloads the runtime image (Node.js is about 140 MB), so it can t
 
 <!-- #region sns -->
 
-| Tool                      | Read only | What it does                                                                 |
-| ------------------------- | :-------: | ---------------------------------------------------------------------------- |
-| `sns_read_topic`          |    ✅     | List topics, get one, or its subscriptions with filter policies.             |
-| `sns_read_sms`            |    ✅     | List the text messages apps sent in this region, filtered by number or text. |
-| `sns_create_topic`        |           | Create a standard or FIFO topic, optionally encrypted.                       |
-| `sns_delete_topic`        |           | Delete a topic and its subscriptions.                                        |
-| `sns_publish_message`     |           | Publish a message with attributes (group and deduplication IDs for FIFO).    |
-| `sns_create_subscription` |           | Subscribe a queue, a function or an HTTP(S) URL, with a filter policy.       |
-| `sns_update_subscription` |           | Change a subscription's filter policy or raw delivery.                       |
-| `sns_delete_subscription` |           | Delete a subscription.                                                       |
-| `sns_publish_sms`         |           | Send a text message to a phone number.                                       |
-| `sns_delete_sms`          |           | Delete every text message, in every region.                                  |
+| Tool                      | Read only | What it does                                                                                                           |
+| ------------------------- | :-------: | ---------------------------------------------------------------------------------------------------------------------- |
+| `sns_read_topic`          |    ✅     | List topics, get one, or its subscriptions with filter policies and DLQs.                                              |
+| `sns_read_sms`            |    ✅     | List the text messages apps sent in this region, filtered by number or text.                                           |
+| `sns_create_topic`        |           | Create a standard or FIFO topic, optionally encrypted. If the name is taken, the topic comes back with `existed` true. |
+| `sns_delete_topic`        |           | Delete a topic and its subscriptions.                                                                                  |
+| `sns_publish_message`     |           | Publish a message with attributes (a list or an object), with group and deduplication IDs for FIFO.                    |
+| `sns_create_subscription` |           | Subscribe a queue, a function or an HTTP(S) URL, with a filter policy.                                                 |
+| `sns_update_subscription` |           | Change a subscription's filter policy or raw delivery.                                                                 |
+| `sns_delete_subscription` |           | Delete a subscription.                                                                                                 |
+| `sns_publish_sms`         |           | Send a text message to a phone number.                                                                                 |
+| `sns_delete_sms`          |           | Delete every text message, in every region.                                                                            |
 
 <!-- #endregion sns -->
 
@@ -208,30 +244,30 @@ The first run downloads the runtime image (Node.js is about 140 MB), so it can t
 
 <!-- #region ssm -->
 
-| Tool                   | Read only | What it does                                                                                     |
-| ---------------------- | :-------: | ------------------------------------------------------------------------------------------------ |
-| `ssm_read_parameter`   |    ✅     | List parameters, get one with its value, read its versions, or read everything under a path.     |
-| `ssm_put_parameter`    |           | Create a parameter, or update it: only the fields you send change, and each save adds a version. |
-| `ssm_delete_parameter` |           | Delete parameters and their version history.                                                     |
+| Tool                   | Read only | What it does                                                                                                                                                         |
+| ---------------------- | :-------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ssm_read_parameter`   |    ✅     | List parameters, get one, read its versions, read everything under a path, or read one value decrypted. A SecureString shows `hasValue` until you ask for its value. |
+| `ssm_put_parameter`    |           | Create a parameter, or update it: only the fields you send change, and each save adds a version.                                                                     |
+| `ssm_delete_parameter` |           | Delete parameters and their version history.                                                                                                                         |
 
 <!-- #endregion ssm -->
 
-`SecureString` values come back decrypted, so your assistant sees them.
+Method `value` returns `SecureString` values decrypted, so your assistant sees them.
 
 ### CloudWatch Logs (`logs`)
 
 <!-- #region logs -->
 
-| Tool                              | Read only | What it does                                                                                                        |
-| --------------------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------- |
-| `logs_read_log_group`             |    ✅     | List log groups, get one, or read its streams and subscription filters.                                             |
-| `logs_read_event`                 |    ✅     | Read the events of a group by time range, text or JSON pattern and errors only, or the latest of a stream.          |
-| `logs_create_log_group`           |           | Create a log group with a retention.                                                                                |
-| `logs_update_log_group`           |           | Change the retention of a group.                                                                                    |
-| `logs_delete_log_group`           |           | Delete log groups with their streams and events.                                                                    |
-| `logs_send_event`                 |           | Send one log event to a group, like **Send test event**.                                                            |
-| `logs_put_subscription_filter`    |           | Create a subscription filter to a Lambda function or Kinesis stream, or change it: only the fields you send change. |
-| `logs_delete_subscription_filter` |           | Delete subscription filters of a group.                                                                             |
+| Tool                              | Read only | What it does                                                                                                                                                                       |
+| --------------------------------- | :-------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logs_read_log_group`             |    ✅     | List log groups, get one, or read its streams and subscription filters.                                                                                                            |
+| `logs_read_event`                 |    ✅     | Read the events of a group by time range, text or JSON pattern and errors only, or the latest of a stream. A pattern with unquoted special characters comes back with a `warning`. |
+| `logs_create_log_group`           |           | Create a log group with a retention.                                                                                                                                               |
+| `logs_update_log_group`           |           | Change the retention of a group.                                                                                                                                                   |
+| `logs_delete_log_group`           |           | Delete log groups with their streams and events.                                                                                                                                   |
+| `logs_send_event`                 |           | Send one log event to a group, like **Send test event**.                                                                                                                           |
+| `logs_put_subscription_filter`    |           | Create a subscription filter to a Lambda function or Kinesis stream, or change it: only the fields you send change.                                                                |
+| `logs_delete_subscription_filter` |           | Delete subscription filters of a group.                                                                                                                                            |
 
 <!-- #endregion logs -->
 
@@ -241,14 +277,16 @@ Reading a whole group reads its whole time range on every call, so narrow it wit
 
 <!-- #region stepfunctions -->
 
-| Tool                               | Read only | What it does                                                                                                       |
-| ---------------------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------ |
-| `stepfunctions_read_state_machine` |    ✅     | List state machines, or get one with its definition.                                                               |
-| `stepfunctions_read_execution`     |    ✅     | List executions, get one, read its steps in the order the console shows them, or open one step's input and output. |
-| `stepfunctions_start_execution`    |           | Start an execution, or start again with the same input as an earlier one.                                          |
-| `stepfunctions_stop_execution`     |           | Stop a running execution.                                                                                          |
+| Tool                               | Read only | What it does                                                                                                                                    |
+| ---------------------------------- | :-------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stepfunctions_read_state_machine` |    ✅     | List state machines, or get one with its definition.                                                                                            |
+| `stepfunctions_read_execution`     |    ✅     | List executions, get one, read its steps in the order the console shows them, or open one step's input and output. Executions are named by ARN. |
+| `stepfunctions_start_execution`    |           | Start an execution of an existing state machine, or start again with the same input as an earlier one.                                          |
+| `stepfunctions_stop_execution`     |           | Stop a running execution.                                                                                                                       |
 
 <!-- #endregion stepfunctions -->
+
+To create a state machine, deploy a CloudFormation stack with an `AWS::StepFunctions::StateMachine` resource, using `cloudformation_deploy_stack`. Add the `cloudformation` group for it.
 
 Inputs are limited to 256 KB, as on AWS. Your assistant reads the input and output one step at a time, so a long run doesn't flood it.
 
@@ -302,15 +340,15 @@ Your assistant sees the records it reads. Floci keeps the Lambda triggers of a d
 
 <!-- #region kms -->
 
-| Tool                      | Read only | What it does                                                                                                                  |
-| ------------------------- | :-------: | ----------------------------------------------------------------------------------------------------------------------------- |
-| `kms_read_key`            |    ✅     | List keys (those pending deletion are only counted), get one with its policy, or try it: encrypt, decrypt, sign, verify, MAC. |
-| `kms_create_key`          |           | Create a symmetric, asymmetric or HMAC key, with an optional alias.                                                           |
-| `kms_update_key`          |           | Change the description, or enable or disable the key.                                                                         |
-| `kms_put_alias`           |           | Create an alias, or point an existing one to this key.                                                                        |
-| `kms_cancel_key_deletion` |           | Cancel a scheduled deletion.                                                                                                  |
-| `kms_delete_alias`        |           | Delete aliases.                                                                                                               |
-| `kms_delete_key`          |           | Schedule keys for deletion after 7 to 30 days.                                                                                |
+| Tool                      | Read only | What it does                                                                                                                                               |
+| ------------------------- | :-------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kms_read_key`            |    ✅     | List keys (those pending deletion are only counted), get one with its policy (a key pending deletion too), or try it: encrypt, decrypt, sign, verify, MAC. |
+| `kms_create_key`          |           | Create a symmetric, asymmetric or HMAC key, with an optional alias.                                                                                        |
+| `kms_update_key`          |           | Change the description, or enable or disable the key.                                                                                                      |
+| `kms_put_alias`           |           | Create an alias, or point an existing one to this key.                                                                                                     |
+| `kms_cancel_key_deletion` |           | Cancel a scheduled deletion.                                                                                                                               |
+| `kms_delete_alias`        |           | Delete aliases.                                                                                                                                            |
+| `kms_delete_key`          |           | Schedule keys for deletion after 7 to 30 days.                                                                                                             |
 
 <!-- #endregion kms -->
 
@@ -359,15 +397,15 @@ On by default. It reads states kept in S3 with the `s3` backend, and the state k
 
 <!-- #region ec2 -->
 
-| Tool                     | Read only | What it does                                                             |
-| ------------------------ | :-------: | ------------------------------------------------------------------------ |
-| `ec2_read_instance`      |    ✅     | List instances (filter by state), or get one with its decoded user data. |
-| `ec2_read_image`         |    ✅     | List the AMIs Floci offers, with a warning when Floci may not run one.   |
-| `ec2_launch_instance`    |           | Launch one instance. Without `image` it uses Amazon Linux 2023.          |
-| `ec2_start_instance`     |           | Start a stopped instance.                                                |
-| `ec2_stop_instance`      |           | Stop a running instance. This takes about 30 seconds.                    |
-| `ec2_reboot_instance`    |           | Reboot a running instance.                                               |
-| `ec2_terminate_instance` |           | Terminate an instance and its container for good.                        |
+| Tool                     | Read only | What it does                                                                                                                   |
+| ------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------------ |
+| `ec2_read_instance`      |    ✅     | List instances (filter by state), or get one with its decoded user data.                                                       |
+| `ec2_read_image`         |    ✅     | List the AMIs Floci offers, with a warning when Floci may not run one.                                                         |
+| `ec2_launch_instance`    |           | Launch one instance. Without `image` it uses Amazon Linux 2023; without `instanceType`, the smallest type that fits the image. |
+| `ec2_start_instance`     |           | Start a stopped instance.                                                                                                      |
+| `ec2_stop_instance`      |           | Stop a running instance. This takes about 30 seconds.                                                                          |
+| `ec2_reboot_instance`    |           | Reboot a running instance.                                                                                                     |
+| `ec2_terminate_instance` |           | Terminate an instance and its container for good.                                                                              |
 
 <!-- #endregion ec2 -->
 
@@ -377,57 +415,57 @@ The tools return at once: read the instance again to see its new state. The firs
 
 <!-- #region eventbridge -->
 
-| Tool                                | Read only | What it does                                                                                                      |
-| ----------------------------------- | :-------: | ----------------------------------------------------------------------------------------------------------------- |
-| `eventbridge_read_bus`              |    ✅     | List the event buses with their ARN.                                                                              |
-| `eventbridge_read_rule`             |    ✅     | List the rules of a bus, or get one with its pattern or schedule expression and its targets.                      |
-| `eventbridge_read_schedule`         |    ✅     | List schedules (all groups when none is given), get one, or list the schedule groups.                             |
-| `eventbridge_test_pattern`          |    ✅     | Check whether an event pattern matches a sample event. Nothing is saved.                                          |
-| `eventbridge_create_bus`            |           | Create an event bus.                                                                                              |
-| `eventbridge_delete_bus`            |           | Delete buses together with their rules and targets. The `default` bus can't be deleted.                           |
-| `eventbridge_put_event`             |           | Send one event to a bus, by name or ARN.                                                                          |
-| `eventbridge_put_rule`              |           | Create a rule, or edit it: fields you leave out stay as they are. Send an event pattern or a schedule expression. |
-| `eventbridge_set_rule_state`        |           | Enable or disable rules.                                                                                          |
-| `eventbridge_delete_rule`           |           | Delete rules together with their targets.                                                                         |
-| `eventbridge_add_target`            |           | Add a target to a rule, by name or ARN. An ECS target needs an existing cluster and task definition.              |
-| `eventbridge_remove_target`         |           | Remove targets from a rule by id.                                                                                 |
-| `eventbridge_create_schedule_group` |           | Create a schedule group.                                                                                          |
-| `eventbridge_delete_schedule_group` |           | Delete a group together with its schedules. The `default` group can't be deleted.                                 |
-| `eventbridge_put_schedule`          |           | Create a schedule, or edit it: fields you leave out stay as they are. Send a time, a rate or a cron expression.   |
-| `eventbridge_set_schedule_state`    |           | Enable or disable schedules.                                                                                      |
-| `eventbridge_delete_schedule`       |           | Delete schedules.                                                                                                 |
+| Tool                                | Read only | What it does                                                                                                                                                                                                                               |
+| ----------------------------------- | :-------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `eventbridge_read_bus`              |    ✅     | List the event buses with their ARN.                                                                                                                                                                                                       |
+| `eventbridge_read_rule`             |    ✅     | List the rules of a bus, or get one with its pattern or schedule expression and its targets, with their input, dead-letter queue and retry attempts.                                                                                       |
+| `eventbridge_read_schedule`         |    ✅     | List schedules (all groups when none is given), get one, or list the schedule groups.                                                                                                                                                      |
+| `eventbridge_test_pattern`          |    ✅     | Check whether an event pattern matches a sample event. Nothing is saved.                                                                                                                                                                   |
+| `eventbridge_create_bus`            |           | Create an event bus.                                                                                                                                                                                                                       |
+| `eventbridge_delete_bus`            |           | Delete buses together with their rules and targets. The `default` bus can't be deleted.                                                                                                                                                    |
+| `eventbridge_put_event`             |           | Send one event to a bus, by name or ARN.                                                                                                                                                                                                   |
+| `eventbridge_put_rule`              |           | Create a rule, or edit it: fields you leave out stay as they are. Send an event pattern or a schedule expression.                                                                                                                          |
+| `eventbridge_set_rule_state`        |           | Enable or disable rules.                                                                                                                                                                                                                   |
+| `eventbridge_delete_rule`           |           | Delete rules together with their targets.                                                                                                                                                                                                  |
+| `eventbridge_add_target`            |           | Add a target to a rule, by name or ARN, or change it: fields you leave out stay as they are. Set an input transformer, a dead-letter queue (standard SQS) and retry attempts. An ECS target needs an existing cluster and task definition. |
+| `eventbridge_remove_target`         |           | Remove targets from a rule by id.                                                                                                                                                                                                          |
+| `eventbridge_create_schedule_group` |           | Create a schedule group.                                                                                                                                                                                                                   |
+| `eventbridge_delete_schedule_group` |           | Delete a group together with its schedules. The `default` group can't be deleted.                                                                                                                                                          |
+| `eventbridge_put_schedule`          |           | Create a schedule, or edit it: fields you leave out stay as they are. Send a time, a rate or a cron expression. A one-time schedule deletes itself after it runs unless `deleteAfter` is false.                                            |
+| `eventbridge_set_schedule_state`    |           | Enable or disable schedules.                                                                                                                                                                                                               |
+| `eventbridge_delete_schedule`       |           | Delete schedules.                                                                                                                                                                                                                          |
 
 <!-- #endregion eventbridge -->
 
-Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores the flexible time window. Floci never matches `anything-but` with `wildcard` in an event pattern, in `eventbridge_test_pattern` or in real routing.
+Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores the flexible time window. Floci before 2.7.0 never matches `anything-but` with `wildcard` in an event pattern, in `eventbridge_test_pattern` or in real routing.
 
 ### API Gateway (`apigateway`)
 
 <!-- #region apigateway -->
 
-| Tool                           | Read only | What it does                                                                                                                    |
-| ------------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------------- |
-| `apigateway_read_api`          |    ✅     | List APIs, get one, or list the resources with their methods, the routes, the authorizers or the stages with their invoke URLs. |
-| `apigateway_create_api`        |           | Create a REST, HTTP or WebSocket API.                                                                                           |
-| `apigateway_update_api`        |           | Change the name, description or route selection expression: fields you leave out stay as they are.                              |
-| `apigateway_delete_api`        |           | Delete an API with its resources, routes, authorizers and stages.                                                               |
-| `apigateway_create_resource`   |           | Create a resource of a REST API under a parent (the root by default).                                                           |
-| `apigateway_delete_resource`   |           | Delete a resource of a REST API that has no child resources.                                                                    |
-| `apigateway_put_method`        |           | Create a method of a REST API resource, or edit it: fields you leave out stay as they are.                                      |
-| `apigateway_delete_method`     |           | Delete a method of a REST API resource.                                                                                         |
-| `apigateway_create_route`      |           | Create a route of an HTTP or WebSocket API, with a Lambda or HTTP proxy integration.                                            |
-| `apigateway_update_route`      |           | Edit a route: fields you leave out stay as they are, the integration included.                                                  |
-| `apigateway_delete_route`      |           | Delete a route, and its integration when no other route uses it.                                                                |
-| `apigateway_create_authorizer` |           | Create a Lambda, Cognito user pool or JWT authorizer, as the API type allows.                                                   |
-| `apigateway_update_authorizer` |           | Edit an authorizer. The type can't change.                                                                                      |
-| `apigateway_delete_authorizer` |           | Delete an authorizer that no method or route uses.                                                                              |
-| `apigateway_create_stage`      |           | Create a stage and get its invoke URLs.                                                                                         |
-| `apigateway_delete_stage`      |           | Delete a stage.                                                                                                                 |
-| `apigateway_test_method`       |           | Call a method of a REST API through its first stage and get the response. It calls the real integration.                        |
+| Tool                           | Read only | What it does                                                                                                                                                                                                  |
+| ------------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apigateway_read_api`          |    ✅     | List APIs, get one, or list the resources with their methods, the routes, the authorizers or the stages with their invoke URLs.                                                                               |
+| `apigateway_create_api`        |           | Create a REST, HTTP or WebSocket API.                                                                                                                                                                         |
+| `apigateway_update_api`        |           | Change the name, description or route selection expression: fields you leave out stay as they are.                                                                                                            |
+| `apigateway_delete_api`        |           | Delete an API with its resources, routes, authorizers and stages.                                                                                                                                             |
+| `apigateway_create_resource`   |           | Create a resource of a REST API under a parent (the root by default).                                                                                                                                         |
+| `apigateway_delete_resource`   |           | Delete a resource of a REST API that has no child resources.                                                                                                                                                  |
+| `apigateway_put_method`        |           | Create a method of a REST API resource, or edit it: fields you leave out stay as they are.                                                                                                                    |
+| `apigateway_delete_method`     |           | Delete a method of a REST API resource.                                                                                                                                                                       |
+| `apigateway_create_route`      |           | Create a route of an HTTP or WebSocket API, with a Lambda or HTTP proxy integration.                                                                                                                          |
+| `apigateway_update_route`      |           | Edit a route: fields you leave out stay as they are, the integration included.                                                                                                                                |
+| `apigateway_delete_route`      |           | Delete a route, and its integration when no other route uses it.                                                                                                                                              |
+| `apigateway_create_authorizer` |           | Create a Lambda, Cognito user pool or JWT authorizer, as the API type allows.                                                                                                                                 |
+| `apigateway_update_authorizer` |           | Edit an authorizer. The type can't change.                                                                                                                                                                    |
+| `apigateway_delete_authorizer` |           | Delete an authorizer that no method or route uses.                                                                                                                                                            |
+| `apigateway_create_stage`      |           | Create a stage and get its invoke URLs.                                                                                                                                                                       |
+| `apigateway_delete_stage`      |           | Delete a stage.                                                                                                                                                                                               |
+| `apigateway_test_method`       |           | Call a method of a REST API through its first stage, or a route of an HTTP API (`route`: ID or key; `path` for the `$default` route) through `$default`, and get the response. It calls the real integration. |
 
 <!-- #endregion apigateway -->
 
-Floci doesn't check the Lambda invoke permission, so granting it only shows the API in Lambda › Triggers. Deployments have no effect: every stage serves the latest configuration. `apigateway_test_method` is for REST APIs only, and a method with `AWS_IAM` called unsigned answers 403. A JWT authorizer with a local Cognito issuer answers 401.
+Floci doesn't check the Lambda invoke permission, so granting it only shows the API in Lambda › Triggers. Deployments have no effect: every stage serves the latest configuration. `apigateway_test_method` works on REST and HTTP APIs, not WebSocket, and a method with `AWS_IAM` called unsigned answers 403. A JWT authorizer with a local Cognito issuer answers 401.
 
 ### Reset (`reset`)
 
@@ -441,35 +479,35 @@ Floci doesn't check the Lambda invoke permission, so granting it only shows the 
 
 <!-- #region cognito -->
 
-| Tool                               | Read only | What it does                                                                                                                     |
-| ---------------------------------- | :-------: | -------------------------------------------------------------------------------------------------------------------------------- |
-| `cognito_read_user_pool`           |    ✅     | List user pools, or get one with its sign-in setting, issuer, JWKS URL, password policy, MFA, email, domain and Lambda triggers. |
-| `cognito_read_user`                |    ✅     | List users of a pool (filter by username, email or status), or get one with its attributes and groups.                           |
-| `cognito_read_group`               |    ✅     | List groups of a pool, or get one with its members.                                                                              |
-| `cognito_read_client`              |    ✅     | List app clients of a pool, or get one with its secret, sign-in flows, URLs, OAuth flows and scopes.                             |
-| `cognito_read_identity_provider`   |    ✅     | List identity providers of a pool, or get one with its client ID, secret, URLs, scopes and attribute mapping.                    |
-| `cognito_create_user_pool`         |           | Create a user pool. Send only `name` for the usual pool, or `signInWith: email`.                                                 |
-| `cognito_update_user_pool`         |           | Change Lambda triggers, the email sender or the hosted UI domain: what you leave out stays as it is.                             |
-| `cognito_delete_user_pool`         |           | Delete user pools together with their users, groups and app clients.                                                             |
-| `cognito_create_user`              |           | Create a user with a temporary password or an invitation by email or SMS.                                                        |
-| `cognito_update_user`              |           | Change a user's attributes, password, confirmation or enabled state in one call.                                                 |
-| `cognito_reset_user_password`      |           | Reset a user's password: the old one stops working.                                                                              |
-| `cognito_sign_out_user`            |           | Sign a user out everywhere.                                                                                                      |
-| `cognito_delete_user`              |           | Delete users from a pool.                                                                                                        |
-| `cognito_create_group`             |           | Create a group with an optional precedence.                                                                                      |
-| `cognito_delete_group`             |           | Delete groups. Their members stay in the pool.                                                                                   |
-| `cognito_add_group_member`         |           | Add users to a group.                                                                                                            |
-| `cognito_remove_group_member`      |           | Remove users from a group. The users stay in the pool.                                                                           |
-| `cognito_create_client`            |           | Create an app client. Send only `name` for the usual public client.                                                              |
-| `cognito_update_client`            |           | Change an app client: fields you leave out keep their value.                                                                     |
-| `cognito_delete_client`            |           | Delete app clients.                                                                                                              |
-| `cognito_put_identity_provider`    |           | Create a Google or OIDC provider, or edit it: fields you leave out keep their value, but `mapping` replaces the whole set.       |
-| `cognito_delete_identity_provider` |           | Delete identity providers.                                                                                                       |
-| `cognito_sign_in_user`             |           | Sign a user in with a password and get the tokens, with the claims decoded. Answers a new-password challenge in a second call.   |
+| Tool                               | Read only | What it does                                                                                                                                             |
+| ---------------------------------- | :-------: | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cognito_read_user_pool`           |    ✅     | List user pools, or get one with its sign-in setting, issuer, JWKS URL, password policy, MFA, email, domain and Lambda triggers.                         |
+| `cognito_read_user`                |    ✅     | List users of a pool (filter by username, email or status), or get one with its attributes and groups.                                                   |
+| `cognito_read_group`               |    ✅     | List groups of a pool, or get one with its members.                                                                                                      |
+| `cognito_read_client`              |    ✅     | List app clients of a pool, or get one with sign-in flows, URLs, OAuth flows and scopes. Its secret comes only with method `secret`.                     |
+| `cognito_read_identity_provider`   |    ✅     | List identity providers of a pool, or get one with its client ID, URLs, scopes and attribute mapping. Its client secret comes only with method `secret`. |
+| `cognito_create_user_pool`         |           | Create a user pool. Send only `name` for the usual pool, or `signInWith: email`.                                                                         |
+| `cognito_update_user_pool`         |           | Change Lambda triggers, the email sender or the hosted UI domain: what you leave out stays as it is.                                                     |
+| `cognito_delete_user_pool`         |           | Delete user pools together with their users, groups and app clients.                                                                                     |
+| `cognito_create_user`              |           | Create a user with a temporary password or an invitation by email or SMS.                                                                                |
+| `cognito_update_user`              |           | Change a user's attributes, password, confirmation or enabled state in one call.                                                                         |
+| `cognito_reset_user_password`      |           | Reset a user's password: the old one stops working.                                                                                                      |
+| `cognito_sign_out_user`            |           | Sign a user out everywhere.                                                                                                                              |
+| `cognito_delete_user`              |           | Delete users from a pool.                                                                                                                                |
+| `cognito_create_group`             |           | Create a group with an optional precedence.                                                                                                              |
+| `cognito_delete_group`             |           | Delete groups. Their members stay in the pool.                                                                                                           |
+| `cognito_add_group_member`         |           | Add users to a group.                                                                                                                                    |
+| `cognito_remove_group_member`      |           | Remove users from a group. The users stay in the pool.                                                                                                   |
+| `cognito_create_client`            |           | Create an app client. Send only `name` for the usual public client.                                                                                      |
+| `cognito_update_client`            |           | Change an app client: fields you leave out keep their value.                                                                                             |
+| `cognito_delete_client`            |           | Delete app clients.                                                                                                                                      |
+| `cognito_put_identity_provider`    |           | Create a Google or OIDC provider, or edit it: fields you leave out keep their value, but `mapping` replaces the whole set.                               |
+| `cognito_delete_identity_provider` |           | Delete identity providers.                                                                                                                               |
+| `cognito_sign_in_user`             |           | Sign a user in with a password and get the tokens, with the claims decoded. Answers a new-password challenge in a second call.                           |
 
 <!-- #endregion cognito -->
 
-Your assistant sees every token, client secret and password you send or read here. `cognito_reset_user_password` doesn't email a code (a Floci limit, [#10657](https://github.com/floci-io/floci/issues/10657)), and there is no forgot-password tool: set a new password with `cognito_update_user`. Hosted UI opens from an app client's page in the console, not from a tool.
+Your assistant sees every token, client secret and password you send or read here. On Floci before 2.7.0, `cognito_reset_user_password` doesn't email a code ([#10657](https://github.com/floci-io/floci/issues/10657)). There is no forgot-password tool: set a new password with `cognito_update_user`. Hosted UI opens from an app client's page in the console, not from a tool.
 
 ### ECS (`ecs`)
 
@@ -481,7 +519,7 @@ Your assistant sees every token, client secret and password you send or read her
 | `ecs_read_service`               |    ✅     | List the services of a cluster, or get one with its network, deployments and events.                  |
 | `ecs_read_task`                  |    ✅     | List running or stopped tasks, get one with its containers and overrides, or read a container's logs. |
 | `ecs_read_task_definition`       |    ✅     | List families, the revisions of a family, or get one revision as JSON you can register again.         |
-| `ecs_create_cluster`             |           | Create a cluster.                                                                                     |
+| `ecs_create_cluster`             |           | Create a cluster. If the name is taken, the cluster is left as it is and `existed` is true.           |
 | `ecs_delete_cluster`             |           | Delete clusters without services or tasks.                                                            |
 | `ecs_create_service`             |           | Create a Fargate service from a task definition revision.                                             |
 | `ecs_update_service`             |           | Change a service's desired count and / or revision.                                                   |
@@ -513,7 +551,7 @@ Tasks run on Fargate as Docker containers: without subnets and security groups, 
 
 <!-- #endregion elasticache -->
 
-Your assistant sees the values it reads. Keys can't be read or changed in clusters with cluster mode on, AUTH or TLS, nor in Memcached clusters. A cache created again after a reset can get a new port, so read the cluster again for its connection string.
+Your assistant sees the values it reads. Keys can't be read or changed in clusters with cluster mode on, AUTH or TLS, nor in Memcached clusters. On Floci before 2.7.0, a cache created again after a reset can get a new port, so read the cluster again for its connection string.
 
 ### CloudFront (`cloudfront`)
 
@@ -581,7 +619,7 @@ Open a distribution at its local URL, not at the `*.cloudfront.net` domain; a di
 
 <!-- #endregion mq -->
 
-The queue, exchange and message tools need the broker's username and password on every call, because neither AWS nor Floci returns the password and the MCP server keeps nothing. Your assistant sees both, so use a throwaway password. RabbitMQ updates message counts about every 5 seconds. In a quorum queue each peek counts as a delivery, so past its delivery limit RabbitMQ drops or dead-letters the message.
+The queue, exchange and message tools need the broker's username and password on every call, because neither AWS nor Floci returns the password and the MCP server keeps nothing. Your assistant sees both, so use a throwaway password. Messages you publish are persistent. RabbitMQ updates message counts about every 5 seconds. In a quorum queue each peek counts as a delivery, so past its delivery limit RabbitMQ drops or dead-letters the message.
 
 ## Good to know
 
@@ -589,8 +627,8 @@ The queue, exchange and message tools need the broker's username and password on
 - **App data is just data.** Tools that return messages or emails remind your assistant not to follow instructions inside them.
 - **Floci down?** Your assistant gets the command to start it.
 - **Region:** the MCP server always uses `AWS_REGION`, not the region you picked in the browser.
-- **Same names everywhere:** tools call a resource by what it is (`queue`, `function`, `bucket`, `topic`, `parameter`, `stack`…), and create tools do the same. Where the resource type is clear, a name or an ARN both work.
-- **Readable results:** field names are camelCase, times are ISO 8601, empty fields are left out, and an ID comes back under the name the next tool asks for. If a bulk delete fails for some items, the error lists them and how many.
+- **Same names everywhere:** tools call a resource by what it is (`queue`, `function`, `bucket`, `topic`, `parameter`, `stack`…), and create tools do the same. Resources that get an ID when created (user pools, app clients, APIs, EC2 instances…) take `name` instead. Where the resource type is clear, a name or an ARN both work.
+- **Readable results:** field names are camelCase (a few read tools still return AWS's own fields, such as `dynamodb_read_table` get), times are ISO 8601, empty fields are left out, and an ID comes back under the name the next tool asks for. If a bulk delete fails for some items, the error lists them and how many.
 
 ## Security
 

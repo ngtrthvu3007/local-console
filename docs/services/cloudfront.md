@@ -1,11 +1,11 @@
 ---
 title: "Amazon CloudFront"
-description: "Local Amazon CloudFront console for Floci. Put a distribution in front of an S3 bucket or your local API and open it at a local URL. Handy when you want to test a static site, a single-page app or path-based routing before you deploy."
+description: "Local Amazon CloudFront console for Floci. Put a distribution in front of an S3 bucket or your local API and open it at a local URL. Handy to test a static site, a single-page app or path-based routing before you deploy."
 ---
 
 # ![](/icons/services/cloudfront.svg) Amazon CloudFront
 
-Put a distribution in front of an S3 bucket or your local API and open it at a local URL. Handy when you want to test a static site, a single-page app or path-based routing before you deploy.
+Put a distribution in front of an S3 bucket or your local API and open it at a local URL. Handy to test a static site, a single-page app or path-based routing before you deploy.
 
 ![Behaviors of a CloudFront distribution](/images/cloudfront.png)
 
@@ -57,7 +57,7 @@ Put a distribution in front of an S3 bucket or your local API and open it at a l
 
 <!--@include: ../guide/mcp.md#cloudfront-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `cloudfront` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

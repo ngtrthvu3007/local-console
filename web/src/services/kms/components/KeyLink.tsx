@@ -1,4 +1,4 @@
-import { ReferenceLink } from "@shared/components/MissingReference.tsx";
+import { ReferenceLink } from "@shared/components";
 import { useKeyExists } from "../hooks/useKeys.ts";
 import { keyLabel, kmsRoutes } from "@localconsole/core/kms";
 

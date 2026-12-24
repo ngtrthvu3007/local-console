@@ -188,7 +188,7 @@ const policyStatement = z.looseObject({
   Effect: z.enum(POLICY_EFFECTS, { error: 'Each statement needs "Effect": "Allow" or "Deny".' }),
 });
 
-/** Minimal check: Floci accepts any policy, but real AWS rejects one without these parts. */
+// Minimal check: Floci accepts any policy, but real AWS rejects one without these parts
 export const bucketPolicySchema = z.looseObject({
   Version: z.string({ error: 'Add "Version": "2012-10-17".' }),
   Statement: z.preprocess(
@@ -207,7 +207,7 @@ const requiredList = (key: string) =>
     .array(z.string(), { error: `Each rule needs "${key}": [...].` })
     .min(1, `"${key}" can't be empty.`);
 
-/** Strict: the SDK drops unknown keys and writes a string as letters, so both are refused. */
+// Strict: the SDK drops unknown keys and writes a string as letters, so both are refused
 export const corsRulesSchema = z
   .array(
     z.strictObject({

@@ -14,8 +14,6 @@ import TopNavigation, {
 import { REGIONS } from "@server/constants.ts";
 import {
   APP_NAME,
-  FLASHBAR_STACK_THRESHOLD,
-  PHONE_FLASHBAR_STACK_THRESHOLD,
   HOME_PATH,
   LOADING_PLACEHOLDER,
   LOGO_PATH,
@@ -51,12 +49,13 @@ import { useNotifications } from "./hooks/useNotify.ts";
 import { useChosenRegion, useSwitchRegion } from "./hooks/useRegion.ts";
 import { useSideNavigation } from "./hooks/useSideNavigation.ts";
 import { useSplitPanelContent } from "./hooks/useSplitPanel.ts";
-import { useRecordRecentService } from "./recentServices.ts";
+import { useRecordRecentPage } from "./recentPages.ts";
 import { readStorage, writeStorage } from "./storage.ts";
 import "./Layout.css";
 
 const TOP_NAVIGATION_ID = "top-nav";
-const TOP_NAVIGATION_LAYER = 1002; // above Cloudscape's AppLayout
+// Above Cloudscape's AppLayout
+const TOP_NAVIGATION_LAYER = 1002;
 
 const topNavigationStyle = {
   position: "sticky",
@@ -79,6 +78,7 @@ const COLOR_MODE_TITLE = "Appearance";
 const REGION_TITLE = "Region";
 const REGION_HELP_ID = "region-help";
 const REGION_RESET_ID = "region-reset";
+const REGION_SWITCH_BACK_TEXT = "Switch to";
 const REGION_LIST_ID = "region-list";
 const SIDEBAR_STORAGE_KEY = "localconsole:sidebar-open";
 const SIDEBAR_OPEN_VALUE = String(true);
@@ -107,7 +107,7 @@ const defaultPanelSize = () =>
 export function Layout({ children }: { children?: ReactNode }) {
   const follow = useFollow();
   const navigation = useSideNavigation();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const mainContent = useRef<HTMLDivElement>(null);
 
   const [navigationOpen, setNavigationOpen] = useState(initialNavigationOpen);
@@ -126,13 +126,14 @@ export function Layout({ children }: { children?: ReactNode }) {
     return () => narrow.removeEventListener("change", closeWhenNarrow);
   }, []);
 
-  useRecordRecentService(pathname);
   const floci = useFlociStatus();
   useRefetchFailedWhenFlociReturns(floci.state);
   const [colorPreference, setColorPreference] = useColorPreference();
   const configQuery = useConfig();
   const config = configQuery.data;
   const breadcrumbs = useBreadcrumbItems();
+  const chosenRegion = useChosenRegion();
+  useRecordRecentPage(pathname, search, breadcrumbs, chosenRegion ?? config?.region);
 
   useEffect(() => {
     document.title = pageTitle(breadcrumbs);
@@ -151,7 +152,6 @@ export function Layout({ children }: { children?: ReactNode }) {
   });
 
   const down = floci.state === "down";
-  const chosenRegion = useChosenRegion();
   const serverRegion = config ? config.region : LOADING_PLACEHOLDER;
   const switchRegion = useSwitchRegion(serverRegion);
   const region = config ? (chosenRegion ?? config.region) : LOADING_PLACEHOLDER;
@@ -222,6 +222,7 @@ export function Layout({ children }: { children?: ReactNode }) {
     <SideNavigation
       items={navigation.items}
       activeHref={navigation.activeHref}
+      onChange={navigation.onChange}
       onFollow={(event) => {
         follow(event);
         if (window.innerWidth <= PHONE_MAX_WIDTH_PX) setNavigationOpen(false);
@@ -236,14 +237,7 @@ export function Layout({ children }: { children?: ReactNode }) {
     />
   );
 
-  const stackThreshold =
-    window.innerWidth <= PHONE_MAX_WIDTH_PX
-      ? PHONE_FLASHBAR_STACK_THRESHOLD
-      : FLASHBAR_STACK_THRESHOLD;
-
-  const notifications = messages.length > 0 && (
-    <Flashbar items={messages} stackItems={messages.length > stackThreshold} />
-  );
+  const notifications = messages.length > 0 && <Flashbar items={messages} stackItems />;
 
   const splitPanel = panel && (
     <SplitPanel header={panel.header} headerDescription={panel.description}>
@@ -298,7 +292,15 @@ export function Layout({ children }: { children?: ReactNode }) {
         {region !== serverRegion && (
           <div className='console-region-banner'>
             <Box variant='small' color='inherit'>
-              Browsing {region}. Your app and the MCP server use {serverRegion}.
+              Browsing {region}. Your app and the MCP server use {serverRegion}.{" "}
+              <Link
+                variant='primary'
+                color='inverted'
+                fontSize='inherit'
+                onFollow={() => switchRegion(null)}
+              >
+                {REGION_SWITCH_BACK_TEXT} {serverRegion}
+              </Link>
             </Box>
           </div>
         )}
@@ -313,7 +315,10 @@ export function Layout({ children }: { children?: ReactNode }) {
         navigation={sideNavigation}
         navigationOpen={navigationOpen}
         onNavigationChange={({ detail }) => {
-          writeStorage(SIDEBAR_STORAGE_KEY, String(detail.open));
+          // Cloudscape also reports its own close on narrow screens, which must not stick on desktop
+          if (window.innerWidth > SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX) {
+            writeStorage(SIDEBAR_STORAGE_KEY, String(detail.open));
+          }
           setNavigationOpen(detail.open);
         }}
         breadcrumbs={breadcrumbGroup}

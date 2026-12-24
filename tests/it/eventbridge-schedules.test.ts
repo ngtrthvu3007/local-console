@@ -25,6 +25,7 @@ const group = uniqueName("group");
 const rateName = uniqueName("rate");
 const atName = uniqueName("at");
 const queueName = uniqueName("sched-queue");
+const deadLetterName = uniqueName("sched-dlq");
 const ROLE_ARN = `arn:aws:iam::${ACCOUNT_ID}:role/lc-it-role`;
 const PAYLOAD = "lc-it-ping";
 
@@ -32,8 +33,9 @@ let scheduler: SchedulerClient;
 let sqs: SQSClient;
 let queueUrl: string;
 let queueArn: string;
+let deadLetterUrl: string;
+let deadLetterArn: string;
 
-// Same as the console's toUpdateInput: request = GetSchedule + the changes
 const toUpdate = (current: GetScheduleCommandOutput, changes: object) => ({
   Name: current.Name,
   GroupName: current.GroupName,
@@ -52,12 +54,14 @@ beforeAll(async () => {
   scheduler = new SchedulerClient(viaConsole(region));
   sqs = new SQSClient(viaConsole(region));
   ({ url: queueUrl, arn: queueArn } = await createTestQueue(sqs, queueName));
+  ({ url: deadLetterUrl, arn: deadLetterArn } = await createTestQueue(sqs, deadLetterName));
   await scheduler.send(new CreateScheduleGroupCommand({ Name: group }));
 });
 
 afterAll(async () => {
   await scheduler.send(new DeleteScheduleGroupCommand({ Name: group })).catch(() => {});
-  await sqs.send(new DeleteQueueCommand({ QueueUrl: queueUrl })).catch(() => {});
+  for (const QueueUrl of [queueUrl, deadLetterUrl])
+    await sqs.send(new DeleteQueueCommand({ QueueUrl })).catch(() => {});
 });
 
 const groupNames = async () =>
@@ -91,6 +95,7 @@ describe("rate schedule to a queue", () => {
           RoleArn: ROLE_ARN,
           Input: PAYLOAD,
           RetryPolicy: { MaximumRetryAttempts: 3 },
+          DeadLetterConfig: { Arn: deadLetterArn },
         },
       }),
     );
@@ -114,7 +119,7 @@ describe("rate schedule to a queue", () => {
     expect(row).not.toHaveProperty("ScheduleExpression");
   });
 
-  it("disables and enables it through GetSchedule + UpdateSchedule, keeping the role and retry policy", async () => {
+  it("disables and enables it through GetSchedule + UpdateSchedule, keeping the role, retry policy and dead-letter queue", async () => {
     const current = await scheduler.send(
       new GetScheduleCommand({ Name: rateName, GroupName: group }),
     );
@@ -126,6 +131,7 @@ describe("rate schedule to a queue", () => {
     expect(disabled.State).toBe("DISABLED");
     expect(disabled.Target?.RoleArn).toBe(ROLE_ARN);
     expect(disabled.Target?.RetryPolicy?.MaximumRetryAttempts).toBe(3);
+    expect(disabled.Target?.DeadLetterConfig?.Arn).toBe(deadLetterArn);
     expect(disabled.Description).toBe("first");
 
     await scheduler.send(new UpdateScheduleCommand(toUpdate(disabled, { State: "ENABLED" })));

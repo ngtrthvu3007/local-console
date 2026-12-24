@@ -26,17 +26,14 @@ interface TablePreferences {
   contentDisplay: readonly ColumnDisplay[];
 }
 
-export function parseTablePreferences(
-  raw: string | null,
-  defaultPageSize = TABLE_PAGE_SIZE,
-): TablePreferences {
-  const defaults = { pageSize: defaultPageSize, contentDisplay: [] };
+export function parseTablePreferences(raw: string | null): TablePreferences {
+  const defaults = { pageSize: TABLE_PAGE_SIZE, contentDisplay: [] };
   const schema = z
     .object({
       pageSize: z
         .number()
         .refine((size) => TABLE_PAGE_SIZE_OPTIONS.includes(size))
-        .catch(defaultPageSize),
+        .catch(TABLE_PAGE_SIZE),
       contentDisplay: z.array(z.object({ id: z.string(), visible: z.boolean() })).catch([]),
     })
     .catch(defaults);
@@ -55,11 +52,9 @@ const columnDisplayOf = (saved: readonly ColumnDisplay[], ids: readonly string[]
   return [...known, ...added.map((id) => ({ id, visible: true }))];
 };
 
-export function useTablePreferences(key: string, defaultPageSize = TABLE_PAGE_SIZE) {
+export function useTablePreferences(key: string) {
   const storageKey = `${STORAGE_PREFIX}${key}`;
-  const [saved, setSaved] = useState(() =>
-    parseTablePreferences(readStorage(storageKey), defaultPageSize),
-  );
+  const [saved, setSaved] = useState(() => parseTablePreferences(readStorage(storageKey)));
 
   const columnDisplay = (ids: readonly string[]) => columnDisplayOf(saved.contentDisplay, ids);
 

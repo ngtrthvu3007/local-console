@@ -25,7 +25,7 @@ Create tables in Floci, browse and edit their items, and turn on TTL and streams
 - **Scan** or **Query** the table or any GSI / LSI from the **Scan or query items** form.
 - Query by partition key value, with an optional sort key condition (`=`, `<`, `<=`, `>`, `>=`, Begins with, Between) and **Sort descending**.
 - Filters on any attribute: `=`, `≠`, `<`, `<=`, `>`, `>=`, Begins with, Contains, Between, Exists, Not exists; String, Number or Boolean values.
-- Results load 50 at a time with **Load 50 more** (pick another page size, and the columns to show, in the table preferences); a summary line shows what ran and how many items came back.
+- Results load one page of 25 at a time as you go to the next page (pick another page size, and the columns to show, in the table preferences); **Find in loaded items** searches every attribute of the items loaded so far; a summary line shows what ran and how many items came back.
 - Columns follow the attributes of the items on screen, keys first.
 - **Create item**, **Edit**, **Duplicate** (copy with a new key) and **Delete** items in a JSON editor.
 - Switch the editor between plain JSON and DynamoDB JSON; items with sets, binary values or very large numbers open in DynamoDB JSON.
@@ -70,6 +70,6 @@ See the [MCP guide](../guide/mcp).
 ## Limitations
 
 - Floci deletes expired TTL items every 60 seconds. Until then, you can still read them.
-- Changing the stream's record data turns the stream off and on again, so its ARN changes. Any Lambda triggers on the old stream have to be added again, and the console warns you about this.
+- Changing the stream's record data turns the stream off and on again, so its ARN changes. Add its Lambda triggers again; the console warns you.
 - The console only adds indexes when you create the table. To add one later, use `UpdateTable` from the CLI or IaC.
-- Floci stores the table's KMS key but ignores its state, so a disabled key keeps working.
+- Disabling a table's KMS key doesn't stop the table: Floci keeps the key but ignores its state.

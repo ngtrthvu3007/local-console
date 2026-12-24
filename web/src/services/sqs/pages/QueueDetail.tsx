@@ -3,14 +3,11 @@ import { useNavigate, useParams } from "react-router";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import { ActionBar, type BarAction, pageState, StackLink } from "@shared/components";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { DETAIL_SEPARATOR, lastArnPart } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteQueuesModal } from "../components/DeleteQueuesModal.tsx";
+import { QueueLink } from "../components/QueueLink.tsx";
 import { MessagesTab } from "../components/MessagesTab.tsx";
 import { PurgeModal, RedriveModal, SendMessageModal } from "../components/MessageModals.tsx";
 import { SettingsTab } from "../components/SettingsTab.tsx";
@@ -25,19 +22,10 @@ import {
 } from "@localconsole/core/sqs";
 import { useDeadLetterSources, useQueue } from "../hooks/useQueues.ts";
 import { queueCrumbs } from "../routes.ts";
+import { SqsHelp } from "../help.tsx";
 
 const MODALS = { send: "send", purge: "purge", delete: "delete", redrive: "redrive" } as const;
 type ModalId = (typeof MODALS)[keyof typeof MODALS];
-
-// "Standard · 12 available · 1 in flight · 0 delayed · DLQ: orders-dlq"
-const queueSummary = (queue: Queue) =>
-  [
-    queueTypeLabel(queue),
-    messageCountsText(queue),
-    queue.redrivePolicy && `DLQ: ${lastArnPart(queue.redrivePolicy.deadLetterTargetArn)}`,
-  ]
-    .filter(Boolean)
-    .join(DETAIL_SEPARATOR);
 
 function QueueView({
   queue,
@@ -86,7 +74,15 @@ function QueueView({
       variant='h1'
       description={
         <>
-          {queueSummary(queue)}
+          {queueTypeLabel(queue)}
+          {DETAIL_SEPARATOR}
+          {messageCountsText(queue)}
+          {queue.redrivePolicy && (
+            <>
+              {DETAIL_SEPARATOR}DLQ:{" "}
+              <QueueLink name={lastArnPart(queue.redrivePolicy.deadLetterTargetArn)} />
+            </>
+          )}
           <StackLink separated type='AWS::SQS::Queue' physicalId={queue.url} />
         </>
       }
@@ -124,6 +120,7 @@ export function QueueDetail() {
   const details = useQueue(queueName, autoRefresh);
 
   useBreadcrumbs(queueCrumbs(queueName));
+  useHelpPanel(SqsHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

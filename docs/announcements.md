@@ -6,6 +6,33 @@ description: "Project news: releases, notable changes, deprecations and changes 
 
 Project news: releases, notable changes, deprecations and changes to the supported Floci version. Newest first.
 
+## v1.3.0 — Floci 2.7.0, a faster Home and help on every page
+
+Stay on the Floci version you trust, find anything with `/`, and get help on every page. Edits that would lose data are refused. Your setup stays the same.
+
+### In the console
+
+- **Floci 2.6.0 and newer**, tested with 2.7.0, which the compose file now uses. Staying on 2.6.0? Put `FLOCI_VERSION=2.6.0` in `.env` before you copy the new compose file. See [Upgrading Floci](./guide/upgrading-floci).
+- **Home:** **Get started** for your first visit, and the pages you opened last.
+- **Sidebar and search:** pin the services you use. Press `/` to find a service or one of your resources by name.
+- **Help panel:** click (i) on a service page for common tasks, its MCP tools, and what Floci does differently.
+- **Safer edits:** CloudFormation won't take over a resource you already have, AppSync won't drop a field that has a resolver, and ElastiCache locks binary values.
+- **API Gateway:** test HTTP API routes from the **Routes** tab.
+- **EventBridge:** targets get an input transformer, a dead-letter queue and retries, on their own page.
+- **EC2:** launch arm64 AMIs with Graviton `t4g` types.
+- **Terraform:** resource pages say when Terraform manages them.
+- **Docs:** a new [Using the console](./guide/console) page, and new screenshots and demo video.
+
+### For your assistant
+
+Still 239 tools with `?services=all`, 65 by default. See [MCP server](./guide/mcp).
+
+- On connect, the server says which groups are on and how to turn others on. Near-miss names get a "Did you mean".
+- Secret values come only when asked: SSM `SecureString` and Cognito client secrets return `hasValue` / `hasSecret`, read with method `value` / `secret`.
+- New: `delay` and `attributes` for SQS messages, HTTP API routes in `apigateway_test_method`, input transformer, dead-letter queue and retries in `eventbridge_add_target`.
+- Changed: `lambda_read_function` returns camelCase. `sqs_create_queue` and `sns_create_topic` return the existing one with `existed: true`.
+- **Supported Floci version:** 2.6.0 and newer (tested with 2.7.0).
+
 ## v1.2.0 — MCP for every service
 
 Your coding assistant can now work with every service in the console, not only SQS and SES. You also get pages for your Terraform and OpenTofu states, and the version history of SSM parameters. Your setup stays the same.
@@ -22,7 +49,7 @@ Your coding assistant can now work with every service in the console, not only S
 
 ### For your assistant
 
-There are 240 tools now, one group per service. `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform` are on by default; add the others with `?services=`. See [MCP server](./guide/mcp).
+There are 239 tools with `?services=all`, plus `floci_reset_data` with `?services=reset`. Each service is a group. `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform` are on by default; add the others with `?services=`. See [MCP server](./guide/mcp).
 
 - **Done means done:** a tool no longer says it worked when something you asked for didn't happen. You get an error for a field it doesn't know, a field your other settings don't use, or a dead-letter queue, target or KMS key that doesn't exist. Deploying a stack waits for the result and says what broke. The SQS and SES tools from earlier releases work this way too.
 - **Your data is safer:**

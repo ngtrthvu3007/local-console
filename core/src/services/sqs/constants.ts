@@ -19,13 +19,11 @@ export const SETTING_LIMITS = {
 } as const;
 export const MAX_RECEIVE_COUNT = { min: 1, max: 1000, default: 3 } as const;
 
-// Consumer-style poll: up to 10 messages (ReceiveMessage limit), 5 second long polling
 export const POLL_MAX_MESSAGES = 10;
 export const POLL_WAIT_SECONDS = 5;
 
 export const AUTO_REFRESH_INTERVAL_MS = 5 * MILLISECONDS_PER_SECOND;
 
-// Floci-only endpoint, not on AWS: view messages without consuming them
 export const PEEK_QUEUE_URL_PARAM = "QueueUrl";
 export const SIGNING_SERVICE = "sqs";
 

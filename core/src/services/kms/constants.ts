@@ -42,7 +42,7 @@ export const KEY_SPECS = {
 } as const;
 export type KeySpecValue = (typeof KEY_SPECS)[keyof typeof KEY_SPECS][number];
 
-// AWS allows a 7–30 day deletion wait (default 30); Floci also accepts 6 and 31, so the form enforces it
+// Floci also accepts 6 and 31, so the form enforces the AWS range
 export const PENDING_WINDOW_DAYS = { min: 7, max: 30, default: 30 } as const;
 
 export const ALIAS_PREFIX = "alias/";
@@ -52,7 +52,6 @@ export const CRYPTO_INPUT_MAX_BYTES = 4096;
 // Floci reports a missing key with this error and HTTP 400, not 404
 export const KMS_NOT_FOUND_ERROR = "NotFoundException";
 
-/** Floci ignores key state in other services: warn before disabling or deleting a key. */
 export const OTHER_SERVICES_NOTE =
   "Secrets, parameters, buckets, queues and other resources keep working with this key on Floci.";
 export const CANCEL_DELETION_NOTE = "Floci enables the key again; AWS leaves it disabled.";

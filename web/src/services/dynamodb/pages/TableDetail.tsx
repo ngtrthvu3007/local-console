@@ -1,21 +1,17 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import Button from "@cloudscape-design/components/button";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import { ActionBar, type BarAction, copyAction, pageState, StackLink } from "@shared/components";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { pluralize, DETAIL_SEPARATOR } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
 import { DeleteTablesModal } from "../components/DeleteTablesModal.tsx";
+import { DynamoDbHelp } from "../help.tsx";
 import { ItemsTab } from "../components/ItemsTab.tsx";
 import { SettingsTab } from "../components/SettingsTab.tsx";
 import { keyText } from "../components/KeyLabel.tsx";
-import { StackLink } from "@shared/StackLink.tsx";
 import { useTable } from "../hooks/useTables.ts";
 import { keySchemaOf, TABLE_TABS, dynamodbRoutes } from "@localconsole/core/dynamodb";
 import { tableCrumbs } from "../routes.ts";
@@ -40,6 +36,8 @@ export function TableDetail() {
   const [deleting, setDeleting] = useState(false);
 
   useBreadcrumbs(tableCrumbs(tableName));
+  useHelpPanel(DynamoDbHelp);
+  const { ref, compact } = useIsCompact();
 
   const state = pageState(details, {
     ready: Boolean(details.data),
@@ -59,12 +57,10 @@ export function TableDetail() {
     { id: TABLE_TABS.settings, label: "Settings", content: <SettingsTab table={table} /> },
   ];
 
-  const headerActions = (
-    <SpaceBetween direction='horizontal' size='xs'>
-      <CopyButton label='Copy ARN' text={table.TableArn} />
-      <Button onClick={() => setDeleting(true)}>Delete</Button>
-    </SpaceBetween>
-  );
+  const barActions: BarAction[] = [
+    copyAction("Copy ARN", table.TableArn, "ARN"),
+    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
+  ];
 
   const header = (
     <Header
@@ -75,22 +71,24 @@ export function TableDetail() {
           <StackLink separated type='AWS::DynamoDB::Table' physicalId={tableName} />
         </>
       }
-      actions={headerActions}
+      actions={<ActionBar compact={compact} actions={barActions} />}
     >
       {tableName}
     </Header>
   );
 
   return (
-    <ContentLayout header={header}>
-      <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
-      {deleting && (
-        <DeleteTablesModal
-          tables={[table]}
-          onDismiss={() => setDeleting(false)}
-          onDone={() => navigate(dynamodbRoutes.tables)}
-        />
-      )}
-    </ContentLayout>
+    <div ref={ref}>
+      <ContentLayout header={header}>
+        <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
+        {deleting && (
+          <DeleteTablesModal
+            tables={[table]}
+            onDismiss={() => setDeleting(false)}
+            onDone={() => navigate(dynamodbRoutes.tables)}
+          />
+        )}
+      </ContentLayout>
+    </div>
   );
 }

@@ -4,19 +4,23 @@ import type { Service } from "@aws-sdk/client-ecs";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, refreshAction, StatusBadge } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { useFollow, useIsCompact } from "@shared/hooks";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { SERVICE_STATUS_STYLES } from "../constants.ts";
 import { useServices } from "../hooks/useServices.ts";
 import { ecsRoutes } from "@localconsole/core/ecs";
 import { DeleteServicesModal } from "./DeleteServicesModal.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { TaskDefinitionLink } from "./TaskDefinitionLink.tsx";
 import { UpdateServiceModal } from "./UpdateServiceModal.tsx";
 
@@ -111,14 +115,14 @@ export function ServicesTab({ cluster, enabled }: Props) {
 
   const barActions: BarAction[] = [
     refreshAction(services),
-    { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setModal("delete") },
     {
       id: "update",
       text: "Update",
       disabled: selected.length !== 1,
       onClick: () => setModal("update"),
     },
-    { id: "create", text: "Create", primary: true, href: createHref },
+    { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setModal("delete") },
+    { id: "create", text: "Create", primary: true, quiet: true, href: createHref },
   ];
 
   return (

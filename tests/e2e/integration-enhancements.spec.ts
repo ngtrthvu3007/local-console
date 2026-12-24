@@ -97,7 +97,7 @@ test("Lambda › Triggers: Details shows the filter, Edit adds a pattern and a p
   await expect(row).toContainText("Filter");
   await row.getByRole("radio").click();
 
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /Edit trigger/ });
   await dialog.getByLabel("Batch size").fill(BATCH_SIZE);
   await dialog.getByRole("button", { name: "Add pattern" }).click();
@@ -119,7 +119,8 @@ test("Lambda › Configuration: save and remove the asynchronous invocation sett
   await page.goto(`/lambda/functions/${fn}?tab=configuration`);
   const block = page.getByRole("heading", { name: "Asynchronous invocation" });
   await expect(block).toBeVisible();
-  await expect(page.getByText("6h 0m")).toBeVisible(); // AWS default when unset
+  // AWS default when unset
+  await expect(page.getByText("6h 0m")).toBeVisible();
 
   await page.getByRole("button", { name: "Edit" }).last().click();
   const dialog = page.getByRole("dialog", { name: /asynchronous invocation/i });

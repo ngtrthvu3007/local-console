@@ -1,4 +1,4 @@
-import { ALL_GROUPS, DEFAULT_GROUPS, RESET_GROUP } from "./constants.ts";
+import { ALL_GROUPS, DEFAULT_GROUPS, FLOCI_GROUP, MCP_QUERY, RESET_GROUP } from "./constants.ts";
 import type { McpTool, ToolGroup } from "./tool.ts";
 import { APIGATEWAY_TOOLS } from "./tools/apigateway.ts";
 import { APPSYNC_TOOLS } from "./tools/appsync.ts";
@@ -27,7 +27,7 @@ import { STEPFUNCTIONS_TOOLS } from "./tools/stepfunctions.ts";
 import { SQS_TOOLS } from "./tools/sqs.ts";
 import { TERRAFORM_TOOLS } from "./tools/terraform.ts";
 
-/** Adding a service = one file in tools/ + one line here + a client in createServices. */
+// Adding a service = one file in tools/ + one line here + a client in createServices
 const TOOL_GROUPS: ToolGroup[] = [
   FLOCI_TOOLS,
   RESET_TOOLS,
@@ -58,10 +58,12 @@ const TOOL_GROUPS: ToolGroup[] = [
   MQ_TOOLS,
 ];
 
+export const TOOL_GROUP_IDS = TOOL_GROUPS.map((group) => group.id);
+
 export class McpQueryError extends Error {}
 
 export interface ToolFilter {
-  /** Absent = DEFAULT_GROUPS. */
+  // Absent = DEFAULT_GROUPS
   services?: string[];
   readOnly: boolean;
 }
@@ -72,7 +74,8 @@ function isSelected(id: string, services?: string[]) {
   return services.includes(ALL_GROUPS) && id !== RESET_GROUP;
 }
 
-/** Fails on an unknown id instead of ignoring it: a typo like "sqs,sse" would hide the SES tools with no explanation. */
+// Fails on an unknown id instead of ignoring it: a typo like "sqs,sse" would hide the SES
+// tools with no explanation
 export function unavailableToolMessage(name: string, { services, readOnly }: ToolFilter) {
   const group = TOOL_GROUPS.find((candidate) => candidate.tools.some((tool) => tool.name === name));
   if (!group) return undefined;
@@ -85,14 +88,37 @@ export function unavailableToolMessage(name: string, { services, readOnly }: Too
 }
 
 export function selectTools({ services, readOnly }: ToolFilter) {
-  const ids = TOOL_GROUPS.map((group) => group.id);
-  const unknown = (services ?? []).filter((id) => id !== ALL_GROUPS && !ids.includes(id));
+  const unknown = (services ?? []).filter(
+    (id) => id !== ALL_GROUPS && !TOOL_GROUP_IDS.includes(id),
+  );
   if (unknown.length)
     throw new McpQueryError(
-      `Unknown service group: ${unknown.join(", ")}. Valid groups: ${[...ids, ALL_GROUPS].join(", ")}.`,
+      `Unknown service group: ${unknown.join(", ")}. Valid groups: ${[...TOOL_GROUP_IDS, ALL_GROUPS].join(", ")}.`,
     );
 
   return TOOL_GROUPS.filter((group) => isSelected(group.id, services))
     .flatMap((group) => group.tools)
     .filter((tool: McpTool) => !readOnly || tool.annotations.readOnlyHint);
+}
+
+const INSTRUCTIONS_GROUPS_ON = "Tool groups on:";
+const INSTRUCTIONS_GROUPS_OFF = "Tool groups off:";
+const INSTRUCTIONS_NO_GROUPS = "none";
+const INSTRUCTIONS_TURN_ON = `Turn a group on with ?${MCP_QUERY.services}=<group>,<group> in the MCP URL, or ?${MCP_QUERY.services}=${ALL_GROUPS} for every group except ${RESET_GROUP}.`;
+const INSTRUCTIONS_READ_ONLY = "Read-only: writes are off, reads of secret values are not.";
+const INSTRUCTIONS_STATUS = "Call floci_read_status first when something doesn't work.";
+const INSTRUCTIONS_STATUS_WITHOUT_FLOCI = `When something doesn't work, turn the ${FLOCI_GROUP} group on and call floci_read_status.`;
+
+// Sent at initialize so an agent knows which groups exist before it calls tools/list
+export function mcpInstructions({ services, readOnly }: ToolFilter) {
+  const groups = TOOL_GROUP_IDS.filter((id) => isSelected(id, services));
+  const off = TOOL_GROUP_IDS.filter((id) => !groups.includes(id));
+  return [
+    `${INSTRUCTIONS_GROUPS_ON} ${groups.length ? groups.join(", ") : INSTRUCTIONS_NO_GROUPS}.`,
+    ...(off.length
+      ? [`${INSTRUCTIONS_GROUPS_OFF} ${off.join(", ")}. ${INSTRUCTIONS_TURN_ON}`]
+      : []),
+    ...(readOnly ? [INSTRUCTIONS_READ_ONLY] : []),
+    groups.includes(FLOCI_GROUP) ? INSTRUCTIONS_STATUS : INSTRUCTIONS_STATUS_WITHOUT_FLOCI,
+  ].join(" ");
 }

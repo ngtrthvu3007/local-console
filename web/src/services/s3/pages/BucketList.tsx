@@ -1,22 +1,33 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { Bucket } from "@aws-sdk/client-s3";
-import { copyToClipboard } from "@shared/clipboard.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  copyAction,
+  refreshAction,
+  RegionName,
+} from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+  useLoadedConfig,
+} from "@shared/hooks";
 import { formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteBucketModal, EmptyBucketModal } from "../components/BucketModals.tsx";
 import { useBuckets } from "../hooks/useBuckets.ts";
 import { s3Routes } from "@localconsole/core/s3";
@@ -36,7 +47,7 @@ export function BucketList() {
   const [openModal, setOpenModal] = useState<"delete" | "empty" | null>(null);
 
   const createButton = (
-    <Button variant='primary' href={s3Routes.createBucket} onFollow={follow}>
+    <Button href={s3Routes.createBucket} onFollow={follow}>
       Create bucket
     </Button>
   );
@@ -45,7 +56,11 @@ export function BucketList() {
     buckets,
     <EmptyState
       title='No buckets'
-      description={`You don't have any buckets in ${region}.`}
+      description={
+        <>
+          You don't have any buckets in <RegionName region={region} />.
+        </>
+      }
       action={createButton}
     />,
   );
@@ -87,13 +102,7 @@ export function BucketList() {
 
   const barActions: BarAction[] = [
     refreshAction(buckets),
-    {
-      id: "copy-name",
-      text: "Copy name",
-      iconName: "copy",
-      disabled: !selectedBucket,
-      onClick: () => selectedBucket && copyToClipboard(selectedBucket, "bucket name"),
-    },
+    copyAction("Copy name", selectedBucket, "bucket name"),
     { id: "empty", text: "Empty", disabled: !selectedBucket, onClick: () => setOpenModal("empty") },
     {
       id: "delete",
@@ -104,17 +113,14 @@ export function BucketList() {
     { id: "create", text: "Create bucket", primary: true, href: s3Routes.createBucket },
   ];
 
-  const headerActions = <ActionBar compact={compact} actions={barActions} />;
-
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={buckets.data ? `(${buckets.data.length})` : undefined}
-      description={`Buckets are containers for data stored in S3. Region: ${region}.`}
-      actions={headerActions}
-    >
-      Buckets
-    </Header>
+    <ListHeader
+      title='Buckets'
+      count={buckets.data?.length}
+      description='Buckets are containers for data stored in S3.'
+      showRegion
+      actions={<ActionBar compact={compact} actions={barActions} />}
+    />
   );
 
   const filter = (

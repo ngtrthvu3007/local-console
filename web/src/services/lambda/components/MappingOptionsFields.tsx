@@ -10,19 +10,21 @@ import Button from "@cloudscape-design/components/button";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import FormField from "@cloudscape-design/components/form-field";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormCheckbox, FormInput } from "@shared/components/form/FormFields.tsx";
+import { FormCheckbox, FormInput, FormSelect, FormValueEditor } from "@shared/components/form";
+import { COMPACT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 import { DestinationFields } from "./DestinationFields.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 import {
   FILTER_PATTERN_LIMIT,
+  SQS_BATCH_SIZE,
   ON_FAILURE_KIND_IDS,
+  STARTING_POSITION_OPTIONS,
+  STREAM_BATCH_SIZE,
   STREAM_RECORD_AGE_SECONDS,
   STREAM_RETRY_ATTEMPTS,
   type MappingOptions,
   type MappingSource,
 } from "@localconsole/core/lambda";
 
-const PATTERN_EDITOR_HEIGHT_PX = 120;
 // Patterns match each source's root key (AWS rule): SQS body, DynamoDB Stream dynamodb
 // (typed values S / N…), Kinesis decoded data
 const FILTER_EXAMPLES: Record<MappingSource, string> = {
@@ -45,7 +47,12 @@ interface Props<TValues extends FieldValues> {
 
 // Cast to Path<TValues> once here instead of at every call site
 const field = <TValues extends FieldValues>(
-  name: keyof MappingOptions | `filterPatterns.${number}.pattern`,
+  name:
+    | keyof MappingOptions
+    | `filterPatterns.${number}.pattern`
+    | "startingPosition"
+    | "batchSize"
+    | "enabled",
 ) => name as Path<TValues>;
 
 export function MappingOptionsFields<TValues extends FieldValues>({
@@ -67,7 +74,7 @@ export function MappingOptionsFields<TValues extends FieldValues>({
                 control={control}
                 name={field<TValues>(`filterPatterns.${index}.pattern`)}
                 label={`Pattern ${index + 1}`}
-                height={PATTERN_EDITOR_HEIGHT_PX}
+                height={COMPACT_EDITOR_HEIGHT_PX}
               />
               <Button formAction='none' onClick={() => patterns.remove(index)}>
                 Remove pattern {index + 1}
@@ -121,6 +128,48 @@ export function MappingOptionsFields<TValues extends FieldValues>({
           />
         </SpaceBetween>
       )}
+    </SpaceBetween>
+  );
+}
+
+export function StreamOptionFields<TValues extends FieldValues>({ form, source }: Props<TValues>) {
+  const { control } = form;
+  return (
+    <SpaceBetween size='m'>
+      <ColumnLayout columns={2}>
+        <FormSelect
+          control={control}
+          name={field<TValues>("startingPosition")}
+          label='Starting position'
+          options={STARTING_POSITION_OPTIONS}
+        />
+        <FormInput
+          control={control}
+          name={field<TValues>("batchSize")}
+          label='Batch size'
+          constraintText={`${STREAM_BATCH_SIZE.min}–${STREAM_BATCH_SIZE.max} records per invocation.`}
+        />
+      </ColumnLayout>
+      <MappingOptionsFields form={form} source={source} />
+      <FormCheckbox control={control} name={field<TValues>("enabled")} text='Enable trigger' />
+    </SpaceBetween>
+  );
+}
+
+export function QueueOptionFields<TValues extends FieldValues>({
+  form,
+}: Pick<Props<TValues>, "form">) {
+  const { control } = form;
+  return (
+    <SpaceBetween size='m'>
+      <FormInput
+        control={control}
+        name={field<TValues>("batchSize")}
+        label='Batch size'
+        constraintText={`${SQS_BATCH_SIZE.min}–${SQS_BATCH_SIZE.max} messages per invocation.`}
+      />
+      <MappingOptionsFields form={form} source='sqs' />
+      <FormCheckbox control={control} name={field<TValues>("enabled")} text='Enable trigger' />
     </SpaceBetween>
   );
 }

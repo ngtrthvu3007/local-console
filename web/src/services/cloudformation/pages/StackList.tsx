@@ -1,24 +1,33 @@
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { Stack } from "@aws-sdk/client-cloudformation";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { CloudFormationClient } from "@aws-sdk/client-cloudformation";
+import { ActionBar, type BarAction, refreshAction, RegionName } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+  useLoadedConfig,
+} from "@shared/hooks";
 import { createCloudFormationService } from "@localconsole/core/cloudformation";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteStackModal } from "../components/DeleteStackModal.tsx";
+import { CloudFormationHelp } from "../help.tsx";
 import { StackStatus } from "../components/StackStatus.tsx";
 import { useStacks } from "../hooks/useStacks.ts";
 import { cloudformationRoutes } from "@localconsole/core/cloudformation";
@@ -37,6 +46,7 @@ const stacksElsewhere: OtherRegions = {
 
 export function StackList() {
   useBreadcrumbs(stacksCrumbs);
+  useHelpPanel(CloudFormationHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();
@@ -51,7 +61,12 @@ export function StackList() {
           <EmptyState
             title='No stacks'
             otherRegions={stacksElsewhere}
-            description={`You don't have any stacks in ${region}. Deploy one with CDK or the AWS CLI, or create one here.`}
+            description={
+              <>
+                You don't have any stacks in <RegionName region={region} />. Deploy one with CDK or
+                the AWS CLI, or create one here.
+              </>
+            }
             action={
               <Button href={cloudformationRoutes.createStack} onFollow={follow}>
                 Create stack
@@ -104,14 +119,12 @@ export function StackList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={stacks.data ? `(${stacks.data.length})` : undefined}
+    <ListHeader
+      title='Stacks'
+      count={stacks.data?.length}
       description='Stacks that CDK or the AWS CLI deployed to Floci: events, resources and outputs.'
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Stacks
-    </Header>
+    />
   );
 
   return (

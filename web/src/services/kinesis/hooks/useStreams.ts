@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { NewStream, StreamRow } from "@localconsole/core/kinesis";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useKinesisService } from "./useKinesisService.ts";
 
 export type { StreamRow };

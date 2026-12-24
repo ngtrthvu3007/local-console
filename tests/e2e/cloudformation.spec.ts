@@ -66,7 +66,7 @@ test("events: newest first, failures only filters them out", async ({ page }) =>
   await page.goto(`/cloudformation/stacks/${stack}`);
   const events = page.getByRole("table").first();
   await expect(events.getByRole("row").nth(1)).toContainText("CREATE_COMPLETE");
-  await page.getByText("Failures only").click();
+  await page.getByRole("switch", { name: "Failures only" }).click();
   await expect(page.getByText("No events")).toBeVisible();
 });
 
@@ -78,7 +78,7 @@ test("resources: stub badge, no link; queue links to the SQS page", async ({ pag
 
   await page.getByRole("link", { name: queue }).click();
   await expect(page).toHaveURL(new RegExp(`/sqs/queues/${queue}`));
-  // Wait for the lazy queue page to load: until then the stack page's breadcrumb, also named after the stack, is still on screen
+  // Wait for the lazy queue page to load: the stack page's breadcrumb also shows the stack name
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(queue);
   await page.getByRole("link", { name: stack }).click();
   await expect(page).toHaveURL(new RegExp(`/cloudformation/stacks/${stack}`));

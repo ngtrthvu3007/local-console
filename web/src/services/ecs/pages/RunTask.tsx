@@ -5,13 +5,9 @@ import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { FormInput, FormPage, FormSelect, KeyValueEditor } from "@shared/components/form";
+import { notifyBulkOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import { pluralize } from "@localconsole/core/shared";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   taskDefinitionRefOf,
   taskIdOf,
@@ -28,13 +24,11 @@ import {
 } from "@localconsole/core/ecs";
 import { NetworkFields } from "../components/NetworkFields.tsx";
 import { TaskDefinitionFields } from "../components/TaskDefinitionFields.tsx";
+import { DEFINITION_NAMES, NETWORK_NAMES } from "../constants.ts";
 import { useClusters } from "../hooks/useClusters.ts";
 import { useTaskDefinition } from "../hooks/useTaskDefinitions.ts";
 import { useRunTask } from "../hooks/useTasks.ts";
 import { ecsClusterCrumbs } from "../routes.ts";
-
-const NETWORK_NAMES = { subnets: "subnets", securityGroups: "securityGroups" } as const;
-const DEFINITION_NAMES = { family: "family", revision: "revision" } as const;
 
 function ContainerOverrides({
   control,
@@ -106,7 +100,8 @@ export function RunTask() {
 
   useBreadcrumbs([...ecsClusterCrumbs, { text: "Run task", href: ecsRoutes.runTask() }]);
 
-  // definition keeps the same reference while data is unchanged (TanStack Query structural sharing), so this resets only on a revision change
+  // TanStack Query keeps the same definition reference while data is unchanged, so this resets
+  // only on a revision change
   useEffect(() => {
     setValue(
       "overrides",

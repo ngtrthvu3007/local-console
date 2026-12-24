@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Spinner from "@cloudscape-design/components/spinner";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { ErrorState } from "@shared/components/TableStates.tsx";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
+import { CodeSnippet } from "@shared/components/code";
+import { ErrorState } from "@shared/components/table";
+import { PREVIEW_FRAME_STYLE, PREVIEW_MAX_HEIGHT } from "@shared/constants.ts";
 import { formatBytes, reformatJson } from "@localconsole/core/shared";
 import {
   DOWNLOAD_URL_LIFETIME_SECONDS,
@@ -16,8 +18,6 @@ import { useTextContent } from "../hooks/useObject.ts";
 import { useS3Service } from "../hooks/useS3Service.ts";
 import { downloadObject } from "../downloadObject.ts";
 
-const PREVIEW_MAX_HEIGHT = "70vh";
-const previewFrameStyle = { maxHeight: PREVIEW_MAX_HEIGHT, overflow: "auto" } as const;
 const imageStyle = { maxWidth: "100%", maxHeight: PREVIEW_MAX_HEIGHT } as const;
 
 interface Props {
@@ -68,15 +68,16 @@ export function ObjectPreview({ bucket, objectKey, contentType, size }: Props) {
     const image = imageUrl ? (
       <img src={imageUrl} alt={objectKey} style={imageStyle} />
     ) : (
-      <Spinner />
+      <StatusIndicator type='loading'>Loading preview</StatusIndicator>
     );
     return <Container>{image}</Container>;
   }
 
   const textBody = text.data !== undefined && (
-    <div style={previewFrameStyle}>
+    <div style={PREVIEW_FRAME_STYLE}>
       <CodeSnippet
         code={kind === "json" ? reformatJson(text.data) : text.data}
+        highlight={kind === "json" ? jsonHighlight : undefined}
         wrap={kind === "text"}
       />
     </div>
@@ -84,7 +85,7 @@ export function ObjectPreview({ bucket, objectKey, contentType, size }: Props) {
 
   return (
     <Container>
-      {text.isLoading && <Spinner />}
+      {text.isLoading && <StatusIndicator type='loading'>Loading preview</StatusIndicator>}
       {text.isError && <ErrorState error={text.error} onRetry={() => text.refetch()} />}
       {textBody}
     </Container>

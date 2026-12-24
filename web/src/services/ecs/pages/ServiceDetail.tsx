@@ -5,25 +5,29 @@ import type { Deployment, ServiceEvent } from "@aws-sdk/client-ecs";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs from "@cloudscape-design/components/tabs";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  copyable,
+  DetailPairs,
+  pageState,
+  refreshAction,
+  StackLink,
+  StatusBadge,
+} from "@shared/components";
+import { Table, type TableProps } from "@shared/components/table";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import {
   DETAIL_SEPARATOR,
   LIST_SEPARATOR,
   NOT_AVAILABLE,
   formatDate,
 } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { StackLink } from "@shared/StackLink.tsx";
+import { clusterPageState } from "../clusterPageState.ts";
 import { DeleteServicesModal } from "../components/DeleteServicesModal.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
+import { EcsHelp } from "../help.tsx";
 import { TaskDefinitionLink } from "../components/TaskDefinitionLink.tsx";
 import { TasksTable } from "../components/TasksTable.tsx";
 import { UpdateServiceModal } from "../components/UpdateServiceModal.tsx";
@@ -74,18 +78,13 @@ export function ServiceDetail() {
   const queryClient = useQueryClient();
   const fetchingCluster = useIsFetching({ queryKey: clusterKey(clusterName) });
 
+  useHelpPanel(EcsHelp);
   useBreadcrumbs([
     ...clusterCrumbs(clusterName),
     { text: name, href: ecsRoutes.service(clusterName, name) },
   ]);
 
-  const clusterState = pageState(cluster, {
-    ready: Boolean(cluster.data),
-    notFound: cluster.data === null,
-    title: `Cluster ${clusterName} not found`,
-    backHref: ecsRoutes.clusters,
-    backText: "View clusters",
-  });
+  const clusterState = clusterPageState(cluster, clusterName);
   if (clusterState) return clusterState;
 
   const state = pageState(details, {
@@ -156,10 +155,10 @@ export function ServiceDetail() {
               content: (
                 <SpaceBetween size='l'>
                   <Container header={<Header variant='h2'>Configuration</Header>}>
-                    <KeyValuePairs
+                    <DetailPairs
                       columns={DETAILS_COLUMNS}
+                      wideItems={[{ label: "ARN", value: copyable(service.serviceArn) }]}
                       items={[
-                        { label: "ARN", value: copyable(service.serviceArn) },
                         {
                           label: "Task definition",
                           value: <TaskDefinitionLink arn={service.taskDefinition} />,

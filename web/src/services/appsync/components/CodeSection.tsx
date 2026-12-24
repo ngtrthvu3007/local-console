@@ -3,7 +3,7 @@ import type { Control, FieldValues, Path } from "react-hook-form";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
+import { FormValueEditor } from "@shared/components/form";
 import {
   CODE_CHECK_NOTE,
   RUNTIME_LABELS,

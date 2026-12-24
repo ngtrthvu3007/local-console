@@ -1,20 +1,27 @@
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { ActionBar, type BarAction, copyable, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { type Bus, DEFAULT_BUS_NAME, eventbridgeRoutes } from "@localconsole/core/eventbridge";
 import { CreateBusModal } from "../components/CreateBusModal.tsx";
+import { EventBridgeHelp } from "../help.tsx";
 import { DeleteBusesModal } from "../components/DeleteBusesModal.tsx";
 import { SendEventsModal } from "../components/SendEventsModal.tsx";
 import { useBuses } from "../hooks/useBuses.ts";
@@ -26,9 +33,9 @@ type Modal = "create" | "delete" | "send" | null;
 
 export function BusList() {
   useBreadcrumbs(busesCrumbs);
+  useHelpPanel(EventBridgeHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const buses = useBuses();
   const [modal, setModal] = useState<Modal>(null);
 
@@ -73,25 +80,24 @@ export function BusList() {
 
   const barActions: BarAction[] = [
     refreshAction(buses),
+    { id: "send", text: "Send events", onClick: () => setModal("send") },
     {
       id: "delete",
       text: "Delete",
       disabled: !selected.length,
       onClick: () => setModal("delete"),
     },
-    { id: "send", text: "Send events", onClick: () => setModal("send") },
     { id: "create", text: "Create event bus", primary: true, onClick: () => setModal("create") },
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={buses.data ? `(${buses.data.length})` : undefined}
-      description={`Buses receive events and route them to rules. Region: ${region}.`}
+    <ListHeader
+      title='Event buses'
+      count={buses.data?.length}
+      description='Buses receive events and route them to rules.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Event buses
-    </Header>
+    />
   );
 
   return (

@@ -5,15 +5,13 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
-  FormToggle,
   FormInput,
+  FormPage,
   FormRadioGroup,
   FormTiles,
-} from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+  FormToggle,
+} from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import {
   RDS_KEY_SERVICE,
   CREDENTIAL_TYPES,
@@ -118,6 +116,7 @@ export function CreateDatabase() {
               control={form.control}
               name='username'
               label='Master username'
+              placeholder='admin'
               constraintText={USERNAME_CONSTRAINT}
             />
             <FormRadioGroup
@@ -155,8 +154,8 @@ export function CreateDatabase() {
             <FormInput
               control={form.control}
               name='databaseName'
-              label='Initial database name'
-              constraintText='Optional. Letters, numbers and underscores. Start with a letter.'
+              label='Initial database name - optional'
+              constraintText='Letters, numbers and underscores. Start with a letter.'
               placeholder='appdb'
             />
           </SpaceBetween>

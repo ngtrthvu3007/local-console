@@ -4,23 +4,26 @@ import Button from "@cloudscape-design/components/button";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs, {
-  type KeyValuePairsProps,
-} from "@cloudscape-design/components/key-value-pairs";
+import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type {
   GlobalSecondaryIndexDescription,
   LocalSecondaryIndexDescription,
   TableDescription,
 } from "@aws-sdk/client-dynamodb";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import {
+  emptyOrError,
+  EmptyState,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { StreamTriggersTable } from "../../lambda/components/StreamTriggers.tsx";
 import { useStreamTriggers } from "../../lambda/hooks/useTriggers.ts";
 import {
@@ -38,7 +41,7 @@ import { KeyLink } from "../../kms/components/KeyLink.tsx";
 import { KeyLabel, keyText } from "./KeyLabel.tsx";
 import { StreamModal, TimeToLiveModal } from "./SettingsModals.tsx";
 
-const GENERAL_COLUMNS = 4;
+const GENERAL_COLUMNS = 3;
 type ModalId = "ttl" | "stream";
 
 interface IndexRow {
@@ -73,10 +76,6 @@ export function SettingsTab({ table }: { table: TableDescription }) {
     { label: "Sort key", value: <KeyLabel attribute={keys.sortKey} /> },
     { label: "Items", value: (table.ItemCount ?? 0).toLocaleString() },
     { label: "Created", value: formatDate(table.CreationDateTime) },
-    {
-      label: "ARN",
-      value: copyable(table.TableArn),
-    },
     { label: "Encryption", value: <TableEncryptionValue table={table} /> },
   ];
 
@@ -174,7 +173,11 @@ export function SettingsTab({ table }: { table: TableDescription }) {
     <div ref={ref}>
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>General information</Header>}>
-          <KeyValuePairs columns={GENERAL_COLUMNS} items={generalItems} />
+          <DetailPairs
+            columns={GENERAL_COLUMNS}
+            wideItems={[{ label: "ARN", value: copyable(table.TableArn) }]}
+            items={generalItems}
+          />
         </Container>
         <ConnectCard sample={tableSample(tableName, keyAttributesOf(keys))} />
 

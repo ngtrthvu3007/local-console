@@ -3,13 +3,14 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormCheckbox, FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormCheckbox, FormInput, FormPage, FormSelect } from "@shared/components/form";
+import {
+  notifyOutcome,
+  useBreadcrumbs,
+  useFollow,
+  useLoadedConfig,
+  useZodForm,
+} from "@shared/hooks";
 import { bucketOptions, s3Routes } from "@localconsole/core/s3";
 import { useBuckets } from "../../s3/hooks/useBuckets.ts";
 import {

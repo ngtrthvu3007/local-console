@@ -11,6 +11,8 @@ export const sqsService: ServiceDefinition = {
   description: "Queues: peek and send messages, poll as a consumer, DLQ redrive, Lambda triggers",
   icon: IconStack2,
   category: "integration",
+  group: "messaging",
+  flociKeys: ["sqs"],
   navigation: [{ text: "Queues", href: sqsRoutes.queues }],
   routes: [
     { index: true, element: <Navigate to={sqsRoutes.queues} replace /> },

@@ -14,7 +14,9 @@ import {
 
 export type ApiGatewaySource = { apiId: string; stage: string; method: string; path: string };
 
-// The policy can be user-written and malformed, so don't trust its shape
+export type ApiGatewayPermission = ApiGatewaySource & { statementIds: string[] };
+
+// The policy can be user-written and malformed
 function statementsOf(policy: string): unknown[] {
   let parsed: unknown;
   try {
@@ -58,8 +60,10 @@ function sourceOfArn(arn: string): ApiGatewaySource {
   return { apiId, stage, method, path };
 }
 
-export function apiGatewaySourcesOf(policy: string): ApiGatewaySource[] {
-  const found = new Map<string, ApiGatewaySource>();
+// Statements differing only by stage (CDK adds a test-invoke-stage copy) merge into one entry that
+// keeps every Sid, so removing the entry removes all of them
+export function apiGatewaySourcesOf(policy: string): ApiGatewayPermission[] {
+  const found = new Map<string, ApiGatewayPermission>();
   for (const statement of statementsOf(policy)) {
     if (!isRecord(statement) || !isRecord(statement.Principal)) continue;
     const { Service } = statement.Principal;
@@ -68,9 +72,10 @@ export function apiGatewaySourcesOf(policy: string): ApiGatewaySource[] {
     const arn = sourceArnOf(statement);
     if (arn !== undefined && !arn.startsWith(EXECUTE_API_ARN_PREFIX)) continue;
     const source = arn === undefined ? ANY_API_SOURCE : sourceOfArn(arn);
-    // Stage is left out of the key to merge the test-invoke-stage copy CDK adds
     const key = `${source.apiId}|${source.method}|${source.path}`;
-    if (!found.has(key)) found.set(key, source);
+    const permission = found.get(key) ?? { ...source, statementIds: [] };
+    if (typeof statement.Sid === "string") permission.statementIds.push(statement.Sid);
+    found.set(key, permission);
   }
   return [...found.values()];
 }
@@ -122,11 +127,9 @@ export function permissionStatementId(apiId: string, target: PermissionTarget) {
   return `${readable}-${hash}`;
 }
 
-/**
- * Keeping the same function on edit skips the grant: a duplicate statement makes Lambda return 409,
- * which the browser logs as console.error. `sameTarget = false` means the SourceArn changed
- * (new route key), so grant again even for the same function.
- */
+// Keeping the same function on edit skips the grant: a duplicate statement makes Lambda
+// return 409, which the browser logs. `sameTarget = false` means the SourceArn changed (new
+// route key), so grant again
 export const grantIfChanged = <T extends { grant: boolean; functionArn: string }>(
   values: T,
   currentArn = "",

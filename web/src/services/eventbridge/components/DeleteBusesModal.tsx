@@ -1,6 +1,5 @@
 import Alert from "@cloudscape-design/components/alert";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { ReferencedWarning } from "@shared/components/ReferencedWarning.tsx";
+import { BulkActionModal, ReferencedWarning } from "@shared/components/modal";
 import { pluralize } from "@localconsole/core/shared";
 import { useReferencedNames } from "../../s3/hooks/useReferencedNames.ts";
 import type { Bus } from "@localconsole/core/eventbridge";
@@ -40,7 +39,7 @@ export function DeleteBusesModal({ buses, onDismiss, onDone }: Props) {
       onDismiss={onDismiss}
       onDone={onDone}
     >
-      <Alert type='warning'>Rules on these buses and their targets are deleted too.</Alert>
+      <Alert type='warning'>Each bus's rules and their targets are deleted too.</Alert>
       <ReferencedWarning names={referenced} />
     </BulkActionModal>
   );

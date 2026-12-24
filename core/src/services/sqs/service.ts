@@ -4,6 +4,7 @@ import type { LambdaService } from "#services/lambda/service.ts";
 import { bindClient } from "#shared/utils/bindClient.ts";
 import {
   deleteMessages,
+  listMoveTasks,
   pollMessages,
   purgeQueue,
   sendMessage,
@@ -26,7 +27,8 @@ import type { Queue } from "./queues.ts";
 interface SqsDeps {
   lambda: LambdaService;
   flociUrl: string;
-  region: string; // Floci finds the queue by the region in the peek endpoint's header
+  // Floci finds the queue by the region in the peek endpoint's header
+  region: string;
 }
 
 export type AddQueueTriggerInput = Omit<QueueTriggerInput, "queueArn">;
@@ -46,6 +48,7 @@ export const createSqsService = (sqs: SQSClient, deps: SqsDeps) => ({
     sendMessage,
     purgeQueue,
     startRedrive,
+    listMoveTasks,
   }),
   peekMessages: (queue: Queue) => peekMessages(deps.flociUrl, queue.url, deps.region),
   listTriggers: (queue: Queue) => deps.lambda.listMappings({ sourceArn: queue.arn }),

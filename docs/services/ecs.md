@@ -40,7 +40,7 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 
 - List families, filtered by Active or Inactive status; find by family.
 - **Create new task definition** from JSON (the input of `RegisterTaskDefinition`), starting from a template that runs on Floci as is (Fargate, a small public image, logs to CloudWatch Logs).
-- Revisions page, newest first: **Create new revision** (prefilled from the newest one), **Deregister**, **Delete**.
+- Revisions page, newest first: **Create new revision** (prefilled from the newest one), **Deregister**, then **Delete** (only inactive revisions can be deleted).
 - Revision page: overview (roles, network mode, CPU, memory), **Containers** tab (image, port mappings, command, environment variables, secrets, log settings) and **JSON** tab; **Run task** from the revision.
 - Container secrets link to the Secrets Manager secret or Parameter Store parameter they read.
 
@@ -64,11 +64,11 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 
 <!--@include: ../guide/mcp.md#ecs-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `ecs` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
-- Tasks are real Docker containers, so an image is pulled the first time a task uses it. If the pull fails, the task stops with `TaskFailedToStart`, and you'll find the reason on the task page.
+- Tasks are real Docker containers, so an image is pulled the first time a task uses it. If the pull fails, the task stops with `TaskFailedToStart`, and the task page says why.
 - When Floci restarts, it forgets running standalone tasks and every stopped task. Clusters, task definitions and services stay, and services start new tasks.
 - Deleting a service stops its running tasks. You can't delete a cluster while it still has services or tasks.
 - On update, Floci starts new tasks before it stops the old ones, so the running count takes a few seconds to settle.

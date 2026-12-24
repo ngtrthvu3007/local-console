@@ -1,24 +1,24 @@
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs, {
-  type KeyValuePairsProps,
-} from "@cloudscape-design/components/key-value-pairs";
+import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { LeaveModal } from "@shared/components/LeaveModal.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import { copyable, DetailPairs, pageState, ResponsiveActions, StackLink } from "@shared/components";
+import { LeaveModal } from "@shared/components/modal";
+import {
+  skipLeaveGuard,
+  useBreadcrumbs,
+  useHelpPanel,
+  useLeaveGuard,
+  useTabParam,
+} from "@shared/hooks";
 import { formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { CodeTab } from "../components/CodeTab.tsx";
+import { LambdaHelp } from "../help.tsx";
 import { ConfigurationTab } from "../components/ConfigurationTab.tsx";
 import { DeleteFunctionsModal } from "../components/FunctionModals.tsx";
 import { MonitorTab } from "../components/MonitorTab.tsx";
@@ -43,6 +43,7 @@ export function FunctionDetail() {
   const leaveBlocker = useLeaveGuard(hasUndeployedChanges);
 
   useBreadcrumbs(functionCrumbs(name));
+  useHelpPanel(LambdaHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data?.Configuration),
@@ -146,10 +147,7 @@ export function FunctionDetail() {
     <ContentLayout header={header}>
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>Function overview</Header>}>
-          <SpaceBetween size='l'>
-            <KeyValuePairs items={[arnItem]} />
-            <KeyValuePairs columns={OVERVIEW_COLUMNS} items={overviewItems} />
-          </SpaceBetween>
+          <DetailPairs columns={OVERVIEW_COLUMNS} wideItems={[arnItem]} items={overviewItems} />
         </Container>
         <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
       </SpaceBetween>

@@ -1,8 +1,11 @@
 import type { Subscription as SnsSubscription } from "@aws-sdk/client-sns";
+import { z } from "zod";
+import { numberOf } from "#shared/utils/format.ts";
 import { lastArnPart } from "#shared/utils/arn.ts";
 import { FLOCI_ACCOUNT_ID } from "#shared/constants.ts";
 import { ATTRIBUTE_TRUE } from "#services/sqs/constants.ts";
 import {
+  type AttributeDataType,
   DEFAULT_FILTER_SCOPE,
   FIFO_QUEUE_NEEDS_FIFO_TOPIC,
   FIFO_SUFFIX,
@@ -37,13 +40,12 @@ export interface Subscription {
   rawDelivery: boolean;
   filterPolicy?: string;
   filterScope: FilterScope;
+  deadLetterArn?: string;
 }
 
 // Topics have no URL like queues: the ARN is built from region, Floci's account and name
 export const topicArn = (region: string, name: string) =>
   `arn:aws:sns:${region}:${FLOCI_ACCOUNT_ID}:${name}`;
-
-const numberOf = (value?: string) => Number(value ?? 0);
 
 export function toTopic(arn: string, attributes: Attributes): Topic {
   return {
@@ -55,6 +57,17 @@ export function toTopic(arn: string, attributes: Attributes): Topic {
       numberOf(attributes.SubscriptionsConfirmed) + numberOf(attributes.SubscriptionsPending),
     kmsKeyId: attributes.KmsMasterKeyId,
   };
+}
+
+const redrivePolicySchema = z.object({ deadLetterTargetArn: z.string().min(1) });
+
+function deadLetterArnOf(text?: string): string | undefined {
+  if (!text) return undefined;
+  try {
+    return redrivePolicySchema.safeParse(JSON.parse(text)).data?.deadLetterTargetArn;
+  } catch {
+    return undefined;
+  }
 }
 
 export function toSubscription(listed: SnsSubscription, attributes: Attributes): Subscription {
@@ -69,6 +82,7 @@ export function toSubscription(listed: SnsSubscription, attributes: Attributes):
     filterScope:
       (attributes[SUBSCRIPTION_ATTRIBUTES.filterScope] as FilterScope | undefined) ??
       DEFAULT_FILTER_SCOPE,
+    deadLetterArn: deadLetterArnOf(attributes[SUBSCRIPTION_ATTRIBUTES.redrivePolicy]),
   };
 }
 
@@ -112,3 +126,16 @@ export function subscriptionChanges(
     }),
   };
 }
+
+export interface MessageAttribute {
+  name: string;
+  type: AttributeDataType;
+  value: string;
+}
+
+export const messageAttributesOf = (attributes: readonly MessageAttribute[] = []) =>
+  attributes.length
+    ? Object.fromEntries(
+        attributes.map(({ name, type, value }) => [name, { DataType: type, StringValue: value }]),
+      )
+    : undefined;

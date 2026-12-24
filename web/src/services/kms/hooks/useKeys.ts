@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { KeyActionInput, KeyManager, KeyRow, NewKey } from "@localconsole/core/kms";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useKmsService } from "./useKmsService.ts";
 
 export type { KeyRow };
@@ -46,10 +46,13 @@ export function useKeyPolicy(keyId: string) {
   });
 }
 
-export function useUpdateDescription() {
+export function useUpdateDescription(keyId: string) {
   const kms = useKmsService();
 
-  return useInvalidatingMutation(kms.updateDescription, [KMS_QUERY_ROOT]);
+  return useInvalidatingMutation(
+    (description: string) => kms.updateDescription({ keyId, description }),
+    [KMS_QUERY_ROOT],
+  );
 }
 
 export function useCreateKey() {

@@ -2,11 +2,8 @@ import { useNavigate, useParams } from "react-router";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormPage } from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import { NetworkFields } from "../components/NetworkFields.tsx";
 import { TaskDefinitionFields } from "../components/TaskDefinitionFields.tsx";
 import {
@@ -16,11 +13,9 @@ import {
   serviceSchema,
   ecsRoutes,
 } from "@localconsole/core/ecs";
+import { DEFINITION_NAMES, NETWORK_NAMES } from "../constants.ts";
 import { useCreateService } from "../hooks/useServices.ts";
 import { clusterCrumbs } from "../routes.ts";
-
-const NETWORK_NAMES = { subnets: "subnets", securityGroups: "securityGroups" } as const;
-const DEFINITION_NAMES = { family: "family", revision: "revision" } as const;
 
 export function CreateService() {
   const { cluster = "" } = useParams();

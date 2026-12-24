@@ -13,7 +13,7 @@ Create keys and aliases in Floci and try encryption, signing and MACs on them. Y
 
 ### Keys
 
-- **Customer managed keys**: list with alias, key ID, status, key type and key usage; find by alias or ID.
+- **Customer managed keys**: list with alias, key ID, status, key type and key usage; find by alias or ID, filter by status.
 - **AWS managed keys**: the default keys of AWS services in Floci, read only.
 - **Create key**: symmetric (encrypt and decrypt), asymmetric (sign and verify, or encrypt and decrypt) or HMAC, with a key spec (RSA, ECC or HMAC sizes), an optional alias and description.
 - **Enable**, **Disable**, **Schedule deletion** with a waiting period of 7–30 days, and **Cancel deletion**, from the list or the key page.
@@ -61,12 +61,12 @@ Create keys and aliases in Floci and try encryption, signing and MACs on them. Y
 
 <!--@include: ../guide/mcp.md#kms-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `kms` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
-- Other services store the key ID but don't check the key state after you pick it. A disabled or pending-deletion key keeps working for existing secrets, parameters, buckets, queues, topics, tables, functions and databases; only creating a secret or database with it fails. The disable and delete dialogs remind you of this.
+- Other services store the key ID but don't check the key state after you pick it. A disabled or pending-deletion key keeps working for existing secrets, parameters, buckets, queues, topics, tables, functions and databases. Only creating a secret or database with it fails. The disable and delete dialogs remind you of this.
 - Floci doesn't enforce key policies, so the **Key policy** tab is read only.
-- **Cancel deletion** leaves the key Enabled in Floci, while AWS leaves it Disabled.
+- **Cancel deletion** leaves the key Enabled in Floci. AWS leaves it Disabled.
 - Floci 2.6.0 reports `Enabled: true` for a key pending deletion, so check `KeyState` instead.
 - Floci accepts a deletion window of 6 or 31 days, but the console blocks it.

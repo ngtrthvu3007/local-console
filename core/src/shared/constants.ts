@@ -8,7 +8,7 @@ export const FLOCI_ACCOUNT_ID = "000000000000";
 // Public DNS resolving every subdomain to 127.0.0.1; Node / Python on Windows can't resolve *.localhost
 export const FLOCI_HOSTNAME = "localhost.floci.io";
 export const FLOCI_SERVICE_RUNNING = "running";
-// The UI's "Floci isn't running" page and MCP errors show the same command
+export const JSON_CONTENT_TYPE = "application/json";
 export const FLOCI_START_COMMAND = "docker compose up -d floci";
 
 export const MILLISECONDS_PER_SECOND = 1000;
@@ -21,6 +21,10 @@ export const MEBIBYTE = 1024 * KIBIBYTE;
 
 export const FIFO_SUFFIX = ".fifo";
 
+export const E164_PATTERN = /^\+[1-9]\d{1,14}$/;
+export const SCHEDULE_EXPRESSION_PATTERN = /^(rate|cron)\(.+\)$/;
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"] as const;
 
 export const NOT_AVAILABLE = "—";
@@ -28,7 +32,8 @@ export const NOT_AVAILABLE = "—";
 export const DETAIL_SEPARATOR = " · ";
 export const LIST_SEPARATOR = ", ";
 
-export const FRAME_PROTECTION_HEADERS = {
+export const SECURITY_HEADERS = {
   "Content-Security-Policy": "frame-ancestors 'none'",
   "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
 } as const;

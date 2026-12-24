@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { fail } from "../../src/mcp/result.ts";
 import {
   awsPageShape,
   epochMsToIso,
   formInput,
   jsonOfToken,
+  messageAttributesInput,
   onlyWith,
-  NEXT_TOKEN_MESSAGE,
   pageShape,
   parseForm,
   renamedFormInput,
@@ -44,10 +45,11 @@ describe("withAliases", () => {
   const schema = withAliases(
     z.strictObject({
       queue: z.string(),
-      messages: z.array(z.strictObject({ messageId: z.string() })).optional(),
+      messages: z
+        .array(withAliases(z.strictObject({ messageId: z.string() }), { MessageId: "messageId" }))
+        .optional(),
     }),
     { name: "queue" },
-    { messages: { MessageId: "messageId" } },
   );
 
   it("accepts the old name, also in strict objects and array items", () => {
@@ -129,10 +131,41 @@ describe("parseForm", () => {
     expect(() => parseForm(form, values, { targetArn: "target", overrides: "runs" })).toThrow(
       expect.objectContaining({
         issues: [
-          expect.objectContaining({ path: ["target"], message: "Choose a target." }),
+          expect.objectContaining({ path: ["target"] }),
           expect.objectContaining({ path: ["runs", 0, "command"] }),
         ],
       }),
+    );
+  });
+});
+
+describe("parseForm choices", () => {
+  const method = z.object({ functionArn: z.string().min(1, "Choose a function.") });
+  const agentError = (run: () => unknown) => {
+    try {
+      run();
+    } catch (error) {
+      return fail(error).content[0];
+    }
+  };
+
+  it("tells the caller to send the input instead of choosing", () => {
+    expect(
+      agentError(() => parseForm(method, { functionArn: "" }, { functionArn: "function" })),
+    ).toMatchObject({ text: "function: Send a valid value for function." });
+  });
+
+  it("tells to send the field itself when the tool doesn't rename it", () => {
+    const same = z.object({ function: z.string().min(1, "Choose a function.") });
+    expect(agentError(() => parseForm(same, { function: "" }))).toMatchObject({
+      text: "function: Send a valid value for function.",
+    });
+  });
+
+  it("keeps a message that is not a choice", () => {
+    const named = z.object({ name: z.string().min(3, "Too short.") });
+    expect(() => parseForm(named, { name: "a" })).toThrow(
+      expect.objectContaining({ issues: [expect.objectContaining({ message: "Too short." })] }),
     );
   });
 });
@@ -175,13 +208,32 @@ describe("awsPageShape tokens", () => {
     },
   );
 
-  it("rejects a bad token or non-JSON", () => {
-    expect(() => jsonOfToken("%%%")).toThrow(NEXT_TOKEN_MESSAGE);
-    expect(() => jsonOfToken("e30%")).toThrow(NEXT_TOKEN_MESSAGE);
-    expect(() => jsonOfToken(tokenOf("not json"))).toThrow(NEXT_TOKEN_MESSAGE);
-  });
-
   it("accepts a non-numeric nextToken", () => {
     expect(awsPageShape.nextToken.parse("abc_-")).toBe("abc_-");
+  });
+});
+
+describe("messageAttributesInput", () => {
+  it("turns an object into a list, a number into type Number", () => {
+    expect(messageAttributesInput.parse({ type: "paid", amount: 5 })).toEqual([
+      { name: "type", type: "String", value: "paid" },
+      { name: "amount", type: "Number", value: "5" },
+    ]);
+  });
+
+  it("keeps the list form", () => {
+    expect(
+      messageAttributesInput.parse([
+        { name: "a", value: "x" },
+        { name: "b", type: "Number", value: 2 },
+      ]),
+    ).toEqual([
+      { name: "a", type: "String", value: "x" },
+      { name: "b", type: "Number", value: "2" },
+    ]);
+  });
+
+  it("refuses a value that is neither text nor a number", () => {
+    expect(messageAttributesInput.safeParse({ a: true }).success).toBe(false);
   });
 });

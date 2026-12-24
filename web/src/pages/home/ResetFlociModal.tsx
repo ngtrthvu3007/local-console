@@ -2,12 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { TerminalBlock } from "@shared/components/TerminalBlock.tsx";
+import { CodeSnippet, commandHighlight } from "@shared/components/code";
+import { ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome, useFlociService, useFlociStatus } from "@shared/hooks";
 import { RESET_PORT_NOTE } from "@localconsole/core/elasticache";
-import { FLOCI_RESTART_COMMAND } from "@shared/constants.ts";
-import { useFlociService } from "@shared/hooks/useFlociService.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { RESET_DATABASE_NOTE } from "@localconsole/core/rds";
+import { isFlociNoteShown } from "@localconsole/core/shared";
+import { COPY_COMMAND_LABEL, FLOCI_RESTART_COMMAND } from "@shared/constants.ts";
+import { clearRecentPages } from "@shared/recentPages.ts";
 
 const CONFIRM_RESET = "reset";
 
@@ -18,7 +20,10 @@ function useResetFloci() {
 
   return useMutation({
     mutationFn: floci.resetData,
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      clearRecentPages();
+      return queryClient.invalidateQueries();
+    },
   });
 }
 
@@ -30,6 +35,7 @@ export function ResetFlociModal({
   onDismiss: () => void;
 }) {
   const reset = useResetFloci();
+  const { version } = useFlociStatus();
 
   const confirm = () =>
     reset.mutate(
@@ -53,16 +59,26 @@ export function ResetFlociModal({
     >
       <SpaceBetween size='m'>
         <Box>
-          Deletes everything in every region: buckets, functions, tables, databases, queues, topics,
-          caches, brokers, the SES mailbox and text messages. This can&apos;t be undone.
+          Deletes everything in every region, from buckets and databases to the SES mailbox and text
+          messages. This can&apos;t be undone.
         </Box>
         <Alert type='info'>
           <SpaceBetween size='xs'>
             <Box>
-              Containers of deleted databases, caches and brokers keep running until Floci restarts,
-              and creating a database fails until then. {RESET_PORT_NOTE} To stop them:
+              Containers of deleted DocumentDB clusters and Amazon MQ brokers keep running until you
+              restart Floci:
             </Box>
-            <TerminalBlock code={FLOCI_RESTART_COMMAND} prompt />
+            <CodeSnippet
+              code={FLOCI_RESTART_COMMAND}
+              highlight={commandHighlight}
+              copyLabel={COPY_COMMAND_LABEL}
+              wrap
+            />
+            {[RESET_DATABASE_NOTE, RESET_PORT_NOTE]
+              .filter((note) => isFlociNoteShown(note, version))
+              .map((note) => (
+                <Box key={note.text}>{note.text}</Box>
+              ))}
           </SpaceBetween>
         </Alert>
       </SpaceBetween>

@@ -11,7 +11,8 @@ import { consoleApi, consoleConfig, uniqueName, viaConsole, waitFor } from "./he
 
 // Real RabbitMQ broker started by Floci; the console calls its management API via /api/mq
 const USERNAME = "lcit";
-const PASSWORD = "lc-it-password-1"; // MQ requires a password of at least 12 characters
+// MQ requires a password of at least 12 characters
+const PASSWORD = "lc-it-password-1";
 const auth = {
   authorization: `Basic ${Buffer.from(`${USERNAME}:${PASSWORD}`).toString("base64")}`,
 };
@@ -83,8 +84,13 @@ describe("RabbitMQ through /api/mq", () => {
       headers: auth,
       body: { count: 5 },
     });
+    // Persistent, so the message survives the broker restart that comes with a Floci restart
     expect(peeked.body).toEqual([
-      expect.objectContaining({ payload: '{"orderId":1}', routingKey: queue }),
+      expect.objectContaining({
+        payload: '{"orderId":1}',
+        routingKey: queue,
+        properties: expect.objectContaining({ delivery_mode: 2 }),
+      }),
     ]);
 
     // Peek doesn't consume: purge still has messages to remove, then peek is empty

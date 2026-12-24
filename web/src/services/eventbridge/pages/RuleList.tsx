@@ -1,27 +1,38 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import FormField from "@cloudscape-design/components/form-field";
-import Header from "@cloudscape-design/components/header";
+import Grid from "@cloudscape-design/components/grid";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, EnabledStatus, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  notifyBulkOutcome,
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { pluralize } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { FILTER_GRID } from "@shared/constants.ts";
 import { BusSenders } from "../components/BusSenders.tsx";
-import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
+import { EventBridgeHelp } from "../help.tsx";
 import { DeleteRulesModal } from "../components/DeleteRulesModal.tsx";
+import { enableDisableActions } from "../components/enableDisableActions.ts";
 import {
   DEFAULT_BUS_NAME,
   RULE_TYPES,
@@ -38,6 +49,7 @@ const NAME_FIELD = "name";
 
 export function RuleList() {
   useBreadcrumbs(rulesCrumbs);
+  useHelpPanel(EventBridgeHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -53,7 +65,7 @@ export function RuleList() {
   const busArn = buses.data?.find((item) => item.name === bus)?.arn ?? "";
 
   const createButton = (
-    <Button variant='primary' href={eventbridgeRoutes.createRule(createBus)} onFollow={follow}>
+    <Button href={eventbridgeRoutes.createRule(createBus)} onFollow={follow}>
       Create rule
     </Button>
   );
@@ -66,7 +78,7 @@ export function RuleList() {
           unknownBus ? (
             <EmptyState
               title={`Event bus ${bus} not found`}
-              description='It may have been deleted, or the name is wrong.'
+              description="It may have been deleted, the name is wrong, or it's in another region."
               action={
                 <Button href={eventbridgeRoutes.buses} onFollow={follow}>
                   View event buses
@@ -148,20 +160,7 @@ export function RuleList() {
 
   const barActions: BarAction[] = [
     refreshAction(rules),
-    {
-      id: "enable",
-      text: "Enable",
-      disabled: !selected.length,
-      loading: setEnabled.isPending,
-      onClick: () => setState(true),
-    },
-    {
-      id: "disable",
-      text: "Disable",
-      disabled: !selected.length,
-      loading: setEnabled.isPending,
-      onClick: () => setState(false),
-    },
+    ...enableDisableActions(selected.length, setEnabled.isPending, setState),
     { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setDeleting(true) },
     {
       id: "create",
@@ -174,29 +173,24 @@ export function RuleList() {
   const busOptions = (buses.data ?? [{ name: bus }]).map(({ name }) => ({ value: name }));
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={rules.data ? `(${rules.data.length})` : undefined}
+    <ListHeader
+      title='Rules'
+      count={rules.data?.length}
       description='Rules match events on a bus and send them to targets.'
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Rules
-    </Header>
+    />
   );
 
   const filter = (
-    <SpaceBetween size='s'>
-      <FormField label='Event bus'>
-        <Select
-          selectedOption={
-            busOptions.find((option) => option.value === bus) ?? { value: bus, label: bus }
-          }
-          options={busOptions}
-          onChange={({ detail }) => changeBus(detail.selectedOption.value ?? DEFAULT_BUS_NAME)}
-        />
-      </FormField>
+    <Grid gridDefinition={FILTER_GRID}>
       <ListFilter {...filterProps} label='Find rules by name' count={filteredItemsCount} />
-    </SpaceBetween>
+      <Select
+        ariaLabel='Event bus'
+        selectedOption={{ value: bus, label: `Event bus: ${bus}` }}
+        options={busOptions}
+        onChange={({ detail }) => changeBus(detail.selectedOption.value ?? DEFAULT_BUS_NAME)}
+      />
+    </Grid>
   );
 
   return (

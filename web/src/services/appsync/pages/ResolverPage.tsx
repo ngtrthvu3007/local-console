@@ -9,20 +9,20 @@ import Header from "@cloudscape-design/components/header";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { Controller } from "react-hook-form";
-import { LeaveModal } from "@shared/components/LeaveModal.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { FormRadioGroup, FormSelect, FormTiles } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { pageState } from "@shared/components";
+import { FormPage, FormRadioGroup, FormTiles } from "@shared/components/form";
+import { LeaveModal } from "@shared/components/modal";
 import {
-  dataSourceOptions,
+  notifyOutcome,
+  skipLeaveGuard,
+  useBreadcrumbs,
+  useHelpPanel,
+  useLeaveGuard,
+  useZodForm,
+} from "@shared/hooks";
+import {
   formOfResolver,
   moveAt,
-  DATA_SOURCE_TYPES,
-  LAMBDA_INVOKE_NOTE,
   RESOLVER_KINDS,
   codeTemplate,
   newResolverForm,
@@ -36,7 +36,10 @@ import {
   RUNTIME_ITEMS,
   useCodeTemplate,
 } from "../components/CodeSection.tsx";
+import { DataSourceField } from "../components/DataSourceField.tsx";
+import { useApi } from "../hooks/useApis.ts";
 import { useDataSources } from "../hooks/useDataSources.ts";
+import { AppSyncHelp } from "../help.tsx";
 import { useApiFunctions } from "../hooks/useFunctions.ts";
 import { useResolvers, useSaveResolver } from "../hooks/useResolvers.ts";
 import { apiCrumbs } from "../routes.ts";
@@ -75,7 +78,6 @@ function ResolverEditor({
     control: form.control,
     name: ["kind", "runtime", "dataSourceName"],
   });
-  const dataSourceType = dataSources.find((dataSource) => dataSource.name === dataSourceName)?.type;
 
   useCodeTemplate(
     codeTemplate(dataSources, { kind, runtime, dataSourceName }),
@@ -126,15 +128,10 @@ function ResolverEditor({
                 items={RUNTIME_ITEMS}
               />
               {kind === RESOLVER_KINDS.unit ? (
-                <FormSelect
+                <DataSourceField
                   control={form.control}
                   name='dataSourceName'
-                  label='Data source'
-                  placeholder='Choose a data source'
-                  description={
-                    dataSourceType === DATA_SOURCE_TYPES.lambda ? LAMBDA_INVOKE_NOTE : undefined
-                  }
-                  options={dataSourceOptions(dataSources)}
+                  dataSources={dataSources}
                 />
               ) : (
                 <Controller
@@ -154,7 +151,6 @@ function ResolverEditor({
                         customRowActions={({ item, itemIndex, ref }) => (
                           <ButtonDropdown
                             ref={ref}
-                            // Arrow-only buttons need an accessible name for screen readers
                             ariaLabel={`More actions for function ${functionOptions.find((option) => option.value === item)?.label ?? itemIndex + 1}`}
                             items={[
                               { id: MOVE.up, text: "Move up", disabled: itemIndex === 0 },
@@ -223,9 +219,11 @@ export function ResolverPage() {
   const resolvers = useResolvers(apiId, [typeName]);
   const dataSources = useDataSources(apiId);
   const functions = useApiFunctions(apiId);
+  const api = useApi(apiId);
 
+  useHelpPanel(AppSyncHelp);
   useBreadcrumbs([
-    ...apiCrumbs(apiId),
+    ...apiCrumbs(apiId, api.data?.name),
     { text: `${typeName}.${fieldName}`, href: appsyncRoutes.resolver(apiId, typeName, fieldName) },
   ]);
 

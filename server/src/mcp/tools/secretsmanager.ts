@@ -1,10 +1,15 @@
 import type { DescribeSecretResponse } from "@aws-sdk/client-secrets-manager";
 import { z } from "zod";
-import { containsText, enumOfKeys, runEach, wholeNumberIn } from "@localconsole/core/shared";
+import {
+  containsText,
+  descriptionSchema,
+  enumOfKeys,
+  runEach,
+  wholeNumberIn,
+} from "@localconsole/core/shared";
 import {
   CREATE_SECRET_DEFAULTS,
   createSecretSchema,
-  descriptionSchema,
   keyValueOf,
   keyValueSchema,
   plaintextSchema,
@@ -20,13 +25,7 @@ import {
   secretValueOf,
   textOfKeyValue,
 } from "@localconsole/core/secretsmanager";
-import {
-  APP_DATA_WARNING,
-  ARN_PREFIX,
-  GET_METHOD,
-  LIST_METHOD,
-  MCP_MAX_TEXT_CHARS,
-} from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import {
   onlyWith,
   pageShape,
@@ -35,8 +34,9 @@ import {
   requiredUnlessList,
   sentFields,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
-import { checkKmsKey, toArn } from "../references.ts";
+import { checkKmsKey, isArn, toArn } from "../references.ts";
 import { bulkResult, ok, page, tooLargeForMcp } from "../result.ts";
 import {
   CREATES,
@@ -58,18 +58,10 @@ const VALUE_METHOD = "value";
 const VALUE_LABEL = "Secret value";
 const DAYS_PATTERN = /^\d+$/;
 
-const secretName = z
-  .string()
-  .trim()
-  .min(1, "Enter a secret name.")
-  .describe("Secret name or ARN, like app/dev/db.");
+const secretName = nameOf("secret name").describe("Secret name or ARN, like app/dev/db.");
 
 const secretUrl = ({ consoleUrl }: ToolContext, secret: string) =>
-  consoleUrl(
-    secret.startsWith(ARN_PREFIX)
-      ? secretsRoutes.secretOfArn(secret)
-      : secretsRoutes.secret(secret),
-  );
+  consoleUrl(isArn(secret) ? secretsRoutes.secretOfArn(secret) : secretsRoutes.secret(secret));
 
 const rotationOf = (secret: DescribeSecretResponse) => {
   const { scheduleType, days, expression } = rotationFormValues(secret);

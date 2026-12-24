@@ -2,12 +2,16 @@ import { useState } from "react";
 import Header from "@cloudscape-design/components/header";
 import Popover from "@cloudscape-design/components/popover";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, truncate, lastArnPart } from "@localconsole/core/shared";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { FunctionLink } from "../../lambda/components/FunctionLink.tsx";
 import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import {
@@ -54,7 +58,9 @@ function StatusCell({ subscription }: { subscription: Subscription }) {
 
   return (
     <Popover content={PENDING_HELP} triggerType='custom' dismissButton={false}>
-      <StatusIndicator type='pending'>Pending confirmation</StatusIndicator>
+      <StatusIndicator type='pending' wrapText={false}>
+        Pending confirmation
+      </StatusIndicator>
     </Popover>
   );
 }
@@ -93,7 +99,25 @@ const filterColumn: TableProps.ColumnDefinition<Subscription> = {
   cell: (subscription) => summarizeFilterPolicy(subscription.filterPolicy),
 };
 
-const WIDE_COLUMNS = [protocolColumn, endpointColumn, statusColumn, rawColumn, filterColumn];
+const deadLetterColumn: TableProps.ColumnDefinition<Subscription> = {
+  id: "deadLetter",
+  header: "Dead-letter queue",
+  cell: (subscription) =>
+    subscription.deadLetterArn ? (
+      <QueueLink name={lastArnPart(subscription.deadLetterArn)} />
+    ) : (
+      NOT_AVAILABLE
+    ),
+};
+
+const WIDE_COLUMNS = [
+  protocolColumn,
+  endpointColumn,
+  statusColumn,
+  rawColumn,
+  filterColumn,
+  deadLetterColumn,
+];
 // Narrow layout still needs Protocol: a queue and a function can share a name
 const COMPACT_COLUMNS = [endpointColumn, protocolColumn, statusColumn];
 
@@ -119,6 +143,7 @@ export function SubscriptionsTab({ topic }: { topic: Topic }) {
       id: "create",
       text: "Create subscription",
       primary: true,
+      quiet: true,
       onClick: () => setModal(MODALS.create),
     },
   ];

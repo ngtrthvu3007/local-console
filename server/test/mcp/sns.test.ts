@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
 import { APP_DATA_WARNING, DEFAULT_GROUPS } from "../../src/mcp/constants.ts";
@@ -11,6 +11,7 @@ const propertiesOf = (name: string) =>
   (z.toJSONSchema(tool(name).inputSchema, { io: "input" }) as any).properties;
 
 const SUBSCRIPTION_ARN = "arn:aws:sns:us-east-1:000000000000:events:id";
+const DLQ_ARN = "arn:aws:sqs:us-east-1:000000000000:events-dlq";
 
 describe("SNS tools", () => {
   it("has the 10 tools of the spec", () => {
@@ -72,6 +73,18 @@ describe("SNS tools", () => {
       attributes: [{ name: "count", type: "Number", value: 5 }],
     }) as { attributes: { value: string }[] };
     expect(parsed.attributes[0].value).toBe("5");
+  });
+
+  it("takes message attributes as an object too", () => {
+    const parsed = tool("sns_publish_message").inputSchema.parse({
+      topic: "events",
+      message: "hi",
+      attributes: { type: "paid", amount: 5 },
+    }) as { attributes: unknown[] };
+    expect(parsed.attributes).toEqual([
+      { name: "type", type: "String", value: "paid" },
+      { name: "amount", type: "Number", value: "5" },
+    ]);
   });
 
   it("explains the SMS tools", () => {
@@ -191,6 +204,24 @@ describe("SNS names, ARNs and results", () => {
     expect(created).toHaveLength(1);
   });
 
+  it("returns an existing topic with existed instead of failing", async () => {
+    const createTopic = vi.fn();
+    const services = (exists: boolean) => ({
+      sns: { topicExists: async () => exists, createTopic, getTopic: async () => topic },
+    });
+
+    const created = await run("sns_create_topic", { topic: "events" }, services(false));
+    expect(created.structuredContent).toMatchObject({ name: "events" });
+    expect(created.structuredContent).not.toHaveProperty("existed");
+    expect(createTopic).toHaveBeenCalledTimes(1);
+
+    const again = await run("sns_create_topic", { topic: "events" }, services(true));
+    expect(again.isError).toBeFalsy();
+    expect(again.structuredContent).toMatchObject({ name: "events", existed: true });
+    expect(createTopic).toHaveBeenCalledTimes(1);
+    expect(tool("sns_create_topic").description).toContain("existed");
+  });
+
   it("refuses groupId on a standard topic", async () => {
     const result = await run(
       "sns_publish_message",
@@ -232,6 +263,7 @@ describe("SNS names, ARNs and results", () => {
               pending: false,
               rawDelivery: true,
               filterScope: "MessageAttributes",
+              deadLetterArn: DLQ_ARN,
             },
           ],
         },
@@ -244,6 +276,7 @@ describe("SNS names, ARNs and results", () => {
         endpoint: "q",
         rawDelivery: true,
         filterScope: "MessageAttributes",
+        deadLetterQueue: DLQ_ARN,
       },
     ]);
 

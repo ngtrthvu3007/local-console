@@ -1,10 +1,10 @@
 import Box from "@cloudscape-design/components/box";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import type { TableProps } from "@cloudscape-design/components/table";
 import type { LifecycleRule } from "@aws-sdk/client-s3";
-import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
+import { EnabledStatus } from "@shared/components";
+import type { TableProps } from "@shared/components/table";
+import { notifyOutcome } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import {
   LIFECYCLE_STATUS,
   describeLifecycleActions,

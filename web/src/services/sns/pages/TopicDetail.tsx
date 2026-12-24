@@ -3,15 +3,12 @@ import { useNavigate, useParams } from "react-router";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import { ActionBar, type BarAction, pageState, StackLink } from "@shared/components";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteTopicsModal } from "../components/DeleteTopicsModal.tsx";
+import { SnsHelp } from "../help.tsx";
 import { DetailsTab } from "../components/DetailsTab.tsx";
 import { PublishModal } from "../components/PublishModal.tsx";
 import { SubscriptionsTab } from "../components/SubscriptionsTab.tsx";
@@ -100,6 +97,7 @@ export function TopicDetail() {
   const details = useTopic(topicName);
 
   useBreadcrumbs(topicCrumbs(topicName));
+  useHelpPanel(SnsHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

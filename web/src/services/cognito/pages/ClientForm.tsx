@@ -8,12 +8,10 @@ import Header from "@cloudscape-design/components/header";
 import Input from "@cloudscape-design/components/input";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tiles from "@cloudscape-design/components/tiles";
-import { FormInput, FormMultiselect } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { pageState } from "@shared/components";
+import { FormInput, FormMultiselect, FormPage } from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
+import { textOptions } from "@shared/selectOptions.ts";
 import {
   AUTH_FLOWS,
   CLIENT_SECRET_MODES,
@@ -46,9 +44,10 @@ const SECRET_ITEMS = [
   },
 ];
 
-// Existing values missing from the standard list (e.g. custom scopes) must still show so Edit doesn't remove them
+// Existing values missing from the standard list (e.g. custom scopes) must still show so
+// Edit doesn't remove them
 const optionsWith = (standard: readonly string[], current: string[]) =>
-  [...new Set([...standard, ...current])].map((value) => ({ value }));
+  textOptions([...new Set([...standard, ...current])]);
 
 const EMPTY_URL = { value: "" };
 
@@ -162,14 +161,20 @@ function ClientFormView({
     <FormPage
       title={editing ? "Edit app client" : "Create app client"}
       cancelHref={backHref}
-      actionText={editing ? "Save app client" : "Create app client"}
+      actionText={editing ? "Save" : "Create app client"}
       loading={pending}
       onSubmit={submit}
     >
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>General</Header>}>
           <SpaceBetween size='l'>
-            <FormInput control={form.control} name='name' label='Name' autoFocus />
+            <FormInput
+              control={form.control}
+              name='name'
+              label='Name'
+              placeholder='web-app'
+              autoFocus
+            />
             <Controller
               control={form.control}
               name='generateSecret'

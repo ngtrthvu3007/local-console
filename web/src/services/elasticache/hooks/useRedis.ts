@@ -5,6 +5,7 @@ import {
   useQueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
+import { regionHeader } from "@shared/hooks";
 import { fetchJson, withQuery } from "@localconsole/core/shared";
 import { ROUTES } from "@server/constants.ts";
 import {
@@ -18,7 +19,6 @@ import {
   type ServerInfo,
   type TtlInput,
 } from "@server/routes/redis/contract.ts";
-import { regionHeader } from "@shared/hooks/useRegion.ts";
 
 const redisQueryKey = (cluster: string) => ["elasticache", "redis", cluster];
 const keyValuesQueryKey = (cluster: string) => [...redisQueryKey(cluster), "key"];

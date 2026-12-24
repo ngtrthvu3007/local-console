@@ -1,23 +1,32 @@
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { DBInstance } from "@aws-sdk/client-rds";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { RDSClient } from "@aws-sdk/client-rds";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { createRdsService } from "@localconsole/core/rds";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useDatabaseActions } from "../components/DatabaseActions.tsx";
+import { RdsHelp } from "../help.tsx";
 import { DatabaseStatus } from "../components/DatabaseStatus.tsx";
 import { engineText, rdsRoutes } from "@localconsole/core/rds";
 import { useDatabases } from "../hooks/useDatabases.ts";
@@ -34,13 +43,13 @@ const databasesElsewhere: OtherRegions = {
 
 export function DatabaseList() {
   useBreadcrumbs(rdsBaseCrumbs);
+  useHelpPanel(RdsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const databases = useDatabases();
 
   const createButton = (
-    <Button variant='primary' href={rdsRoutes.createDatabase} onFollow={follow}>
+    <Button href={rdsRoutes.createDatabase} onFollow={follow}>
       Create database
     </Button>
   );
@@ -63,7 +72,7 @@ export function DatabaseList() {
       selection: { trackBy: ID_FIELD },
     });
 
-  // Use the latest copy of the selected row: selectedItems holds the old status and the menu would lock wrongly after Stop / Start
+  // selectedItems holds the old status, so the menu would lock wrongly after Stop / Start; read the fresh row
   const selectedId = collectionProps.selectedItems?.[0]?.DBInstanceIdentifier;
   const selected = databases.data?.find((database) => idOf(database) === selectedId);
   const databaseActions = useDatabaseActions(selected, () => actions.setSelectedItems([]));
@@ -113,10 +122,11 @@ export function DatabaseList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={databases.data ? `(${databases.data.length})` : undefined}
-      description={`PostgreSQL and MySQL databases running in Floci. Region: ${region}.`}
+    <ListHeader
+      title='Databases'
+      count={databases.data?.length}
+      description='PostgreSQL and MySQL databases running in Floci.'
+      showRegion
       actions={
         <ActionBar
           compact={compact}
@@ -125,9 +135,7 @@ export function DatabaseList() {
           onMenuItemClick={databaseActions.onMenuItemClick}
         />
       }
-    >
-      Databases
-    </Header>
+    />
   );
 
   return (

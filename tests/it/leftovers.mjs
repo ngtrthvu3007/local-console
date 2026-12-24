@@ -1,8 +1,5 @@
-/**
- * Lists lc-it-* / lc-e2e-* resources left in Floci after test runs.
- *   node it/leftovers.mjs            list
- *   node it/leftovers.mjs --delete   delete (only resources with a test prefix)
- */
+// Lists resources with a test prefix (lc-it-*, lc-e2e-*) left in Floci after test runs; --delete removes them.
+// Usage: node it/leftovers.mjs [--delete]
 import {
   DeleteSecretCommand,
   paginateListSecrets,
@@ -30,10 +27,8 @@ const floci = createServices(loadConfig({ AWS_ENDPOINT_URL: flociPublicUrl, AWS_
 const secretsManager = new SecretsManagerClient(viaConsole(region));
 const sfn = new SFNClient(viaConsole(region));
 
-/**
- * Deleted in this order: a stack's resources must go with the stack, and KMS keys are recognized by their alias.
- * `name` gives the test name of an item; items without one are never touched.
- */
+// Deleted in this order: a stack's resources must go with the stack, and KMS keys are recognized by
+// their alias. `name` gives the test name of an item; items without one are never touched
 const KINDS = {
   stacks: {
     list: floci.cloudformation.listStacks,
@@ -45,7 +40,7 @@ const KINDS = {
     name: (api) => api.name,
     removeOne: (api) => floci.appsync.deleteApi(api.apiId),
   },
-  /** Distributions have no name: recognize them by an S3 origin that is a test bucket. */
+  // Distributions have no name: recognize them by an S3 origin that is a test bucket
   distributions: {
     list: floci.cloudfront.listDistributions,
     name: ({ Origins }) =>
@@ -115,7 +110,8 @@ const KINDS = {
     name: (machine) => machine.name,
     removeOne: ({ arn }) => sfn.send(new DeleteStateMachineCommand({ stateMachineArn: arn })),
   },
-  /** Secrets pending deletion keep their name (recreating it fails), so include them and skip the recovery window. */
+  // Secrets pending deletion keep their name (recreating it fails), so include them and
+  // skip the recovery window
   secrets: {
     list: async () =>
       (
@@ -135,7 +131,7 @@ const KINDS = {
     remove: (parameters) =>
       floci.ssm.deleteParameters(parameters.map((parameter) => parameter.Name)),
   },
-  /** The Docker volume of a deleted database stays (Floci hybrid mode): docker volume rm. */
+  // The Docker volume of a deleted database stays (Floci hybrid mode): docker volume rm
   databases: {
     list: floci.rds.listDatabases,
     name: (database) => database.DBInstanceIdentifier,
@@ -152,13 +148,13 @@ const KINDS = {
     name: (api) => api.name,
     removeOne: ({ version, id }) => floci.apigateway.deleteApi({ version, apiId: id }),
   },
-  /** Log groups have the test name in the middle. Amazon MQ groups only carry the broker ID, so they stay. */
+  // Log groups have the test name in the middle. Amazon MQ groups only carry the broker ID, so they stay
   logGroups: {
     list: () => floci.logs.listLogGroups(""),
     name: (group) => testNameIn(group.logGroupName),
     remove: (groups) => floci.logs.deleteLogGroups(groups.map((group) => group.logGroupName)),
   },
-  /** Floci keeps terminated instances. */
+  // Floci keeps terminated instances
   instances: {
     list: async () =>
       (await floci.ec2.listInstances()).filter((instance) => stateOf(instance) !== "terminated"),
@@ -189,7 +185,7 @@ const KINDS = {
     name: (stream) => stream.name,
     remove: (streams) => floci.kinesis.deleteStreams(streams.map((stream) => stream.name)),
   },
-  /** A cluster with services or tasks can't be deleted. */
+  // A cluster with services or tasks can't be deleted
   ecsClusters: {
     list: floci.ecs.listClusters,
     name: (cluster) => cluster.name,
@@ -213,7 +209,7 @@ const KINDS = {
       return floci.ecs.deleteClusters(names);
     },
   },
-  /** Floci never finishes deleting a revision: it stays in DELETE_IN_PROGRESS. */
+  // Floci never finishes deleting a revision: it stays in DELETE_IN_PROGRESS
   taskDefinitions: {
     list: async () => {
       const families = await Promise.all(["ACTIVE", "INACTIVE"].map(floci.ecs.listFamilies));
@@ -258,7 +254,7 @@ const KINDS = {
     remove: (templates) =>
       floci.ses.deleteTemplates(templates.map((template) => template.TemplateName)),
   },
-  /** Mail has no name: Cognito sends from the default From address, so check the recipients too. */
+  // Mail has no name: Cognito sends from the default From address, so check the recipients too
   emails: {
     list: mailbox,
     name: ({ Source, Destination }) => [Source, ...(Destination?.ToAddresses ?? [])].find(isMine),
@@ -280,7 +276,7 @@ for (const [kind, { list, name, remove, removeOne }] of Object.entries(KINDS)) {
   failures.push(...result.failures.map((failure) => `${kind}: ${failure}`));
 }
 
-/** Only listed: Floci can't delete single text messages, its DELETE wipes the inbox of every region. */
+// Only listed: Floci can't delete single text messages, its DELETE wipes the inbox of every region
 const texts = (await floci.sns.listSms()).filter((sms) =>
   sms.PhoneNumber?.startsWith(SMS_TEST_PHONE_PREFIX),
 );

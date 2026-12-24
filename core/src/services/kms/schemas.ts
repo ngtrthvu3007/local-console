@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UUID_PATTERN } from "#shared/constants.ts";
 import { byteLength } from "#shared/utils/format.ts";
 import { enumOfKeys, issueAdder } from "#shared/validation/schemas.ts";
 import {
@@ -36,7 +37,7 @@ export const createKeySchema = (existing: readonly string[]) =>
       usage: z.enum([KEY_USAGES.encrypt, KEY_USAGES.sign, KEY_USAGES.mac]),
       // Union of the KeySpecs in constants (encryption RSA specs live in the sign list) to match the SDK KeySpec type
       spec: z.enum([...KEY_SPECS.symmetric, ...KEY_SPECS.sign, ...KEY_SPECS.hmac]),
-      // Floci accepts duplicate aliases, so block names another key already uses
+      // Floci accepts duplicate aliases, so the form blocks them
       alias: aliasName.refine(
         (name) => !name || !existing.includes(name),
         "This alias already exists.",
@@ -59,7 +60,6 @@ export const CREATE_KEY_DEFAULTS: CreateKeyForm = {
   description: "",
 };
 
-// Floci accepts duplicate alias names, so the form blocks them
 export const aliasSchema = (existing: readonly string[]) =>
   z.object({
     name: aliasName
@@ -86,8 +86,6 @@ export const tryItInputSchema = z
 // Pasted ciphertext / signatures / MACs are base64 and longer than the plaintext, so the 4096 limit doesn't apply
 export const ciphertextSchema = z.string().trim().min(1, "Enter a value.");
 
-export const descriptionSchema = z.object({ description: z.string().trim() });
-
 // "Enter a key…" chosen but left empty: invalid, so the form shows an error instead of silently using the default key
 export const KEY_PENDING = "key-pending";
 
@@ -97,11 +95,8 @@ export const kmsKeyArnSchema = z
   .trim()
   .refine((value) => value === "" || value.startsWith(KEY_ARN_PREFIX), "Enter a KMS key ARN.");
 
-// Resources created via CLI (put-parameter --key-id …) may store a plain key ID (UUID)
-const KEY_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// "" = the service's default key. KeySelect sends key ARNs; an alias is what resources created outside the console
-// may store (e.g. SSM parameter: alias/aws/ssm)
+// "" = the service's default key. KeySelect sends key ARNs, but resources made elsewhere may store
+// an alias (alias/aws/ssm) or a plain key ID (put-parameter --key-id …)
 export const kmsKeyIdSchema = z
   .string()
   .trim()
@@ -110,6 +105,6 @@ export const kmsKeyIdSchema = z
       value === "" ||
       value.startsWith(KEY_ARN_PREFIX) ||
       value.startsWith(ALIAS_PREFIX) ||
-      KEY_ID_PATTERN.test(value),
+      UUID_PATTERN.test(value),
     "Enter a KMS key ID, ARN or alias.",
   );

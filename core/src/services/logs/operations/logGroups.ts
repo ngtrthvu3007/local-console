@@ -25,7 +25,7 @@ export async function createLogGroup(
   { name, days }: { name: string; days?: number },
 ) {
   await logs.send(new CreateLogGroupCommand({ logGroupName: name }));
-  // The group is created: if retention fails, still return it (so its page opens) with the error instead of throwing
+  // The group exists by now: if retention fails, return it with the error so its page still opens
   const retentionError =
     days === undefined
       ? undefined

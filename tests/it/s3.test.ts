@@ -24,7 +24,7 @@ let otherRegionS3: S3Client;
 
 beforeAll(async () => {
   const config = await consoleConfig();
-  // Same as the web's useS3: go through the proxy, but sign URLs for Floci's public address
+  // Go through the proxy, but sign URLs for Floci's public address
   const shared = {
     forcePathStyle: true,
     followRegionRedirects: true,

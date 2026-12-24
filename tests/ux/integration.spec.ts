@@ -52,7 +52,8 @@ const VIEWPORTS = {
   tablet: { width: 768, height: 1024 },
   phone: { width: 390, height: 844 },
 } as const;
-const SETTLE_MS = 300; // Cloudscape adjusts the layout to the viewport after a tick
+// Cloudscape adjusts the layout to the viewport after a tick
+const SETTLE_MS = 300;
 
 async function shot(page: Page, testInfo: TestInfo, name: string, fullPage = false) {
   for (const [label, viewport] of Object.entries(VIEWPORTS)) {
@@ -289,7 +290,7 @@ test("Lambda › Triggers: details, add and edit modals, other senders", async (
   await page.setViewportSize(VIEWPORTS.desktop);
 
   await row.getByRole("radio").click();
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   const edit = dialogOf(page, /Edit trigger/);
   await expect(edit).toBeVisible();
   await shot(page, testInfo, "lambda-edit-trigger-modal");
@@ -373,13 +374,13 @@ test("EventBridge: event senders, add target, send events", async ({ page }, tes
   await shot(page, testInfo, "eventbridge-rules-senders", true);
 
   await page.goto(`/eventbridge/rules/${bus}/${rule}`);
-  await page.getByRole("button", { name: "Add target" }).first().click();
-  const target = dialogOf(page, "Add target");
+  await page.getByRole("link", { name: "Add target" }).click();
+  const target = page.locator("form");
   await choose(page, target, /Type/, { name: "Event bus", exact: true });
   await shot(page, testInfo, "eventbridge-add-target-bus");
   await target.getByRole("button", { name: "Add target" }).click();
   await shot(page, testInfo, "eventbridge-add-target-validation");
-  await target.getByRole("button", { name: "Cancel" }).click();
+  await target.getByRole("link", { name: "Cancel" }).click();
 
   await page.goto("/eventbridge/buses");
   await page.getByRole("button", { name: "Send events" }).click();

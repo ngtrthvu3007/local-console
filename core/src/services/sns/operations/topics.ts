@@ -13,13 +13,13 @@ import { lastArnPart } from "#shared/utils/arn.ts";
 import { runEach } from "#shared/utils/bulk.ts";
 import { awsManagedAlias } from "#services/kms/keys.ts";
 import { ATTRIBUTE_TRUE } from "#services/sqs/constants.ts";
+import { SNS_KEY_SERVICE, topicExistsMessage, type TopicType } from "#services/sns/constants.ts";
 import {
-  SNS_KEY_SERVICE,
-  topicExistsMessage,
-  type AttributeDataType,
-  type TopicType,
-} from "#services/sns/constants.ts";
-import { toTopic, type Topic } from "#services/sns/topics.ts";
+  messageAttributesOf,
+  toTopic,
+  type MessageAttribute,
+  type Topic,
+} from "#services/sns/topics.ts";
 
 export interface CreateTopicInput {
   name: string;
@@ -32,7 +32,7 @@ export interface CreateTopicInput {
 export interface PublishInput {
   subject: string;
   body: string;
-  attributes: { name: string; type: AttributeDataType; value: string }[];
+  attributes: MessageAttribute[];
   groupId: string;
   dedupId: string;
 }
@@ -92,14 +92,7 @@ export const publish = (
       TopicArn: topic.arn,
       Subject: subject || undefined,
       Message: body,
-      MessageAttributes: attributes.length
-        ? Object.fromEntries(
-            attributes.map(({ name, type, value }) => [
-              name,
-              { DataType: type, StringValue: value },
-            ]),
-          )
-        : undefined,
+      MessageAttributes: messageAttributesOf(attributes),
       MessageGroupId: topic.fifo ? groupId : undefined,
       MessageDeduplicationId: topic.fifo && dedupId ? dedupId : undefined,
     }),

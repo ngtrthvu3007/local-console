@@ -1,30 +1,41 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { ParameterMetadata } from "@aws-sdk/client-ssm";
 import Button from "@cloudscape-design/components/button";
 import Checkbox from "@cloudscape-design/components/checkbox";
 import FormField from "@cloudscape-design/components/form-field";
-import Header from "@cloudscape-design/components/header";
+import Grid, { type GridProps } from "@cloudscape-design/components/grid";
 import Input from "@cloudscape-design/components/input";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { SSMClient } from "@aws-sdk/client-ssm";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { createSsmService } from "@localconsole/core/ssm";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteParametersModal } from "../components/DeleteParametersModal.tsx";
+import { SsmHelp } from "../help.tsx";
 import { ParameterValue } from "../components/ParameterValue.tsx";
 import { useParameters, useParametersByPath } from "../hooks/useParameters.ts";
 import {
@@ -36,7 +47,11 @@ import {
 import { ssmBaseCrumbs } from "../routes.ts";
 
 const NAME_FIELD = "Name";
-const PATH_PLACEHOLDER = "/app/dev/";
+const PATH_PLACEHOLDER = "Path, e.g. /app/dev/";
+const PATH_FILTER_GRID: GridProps.ElementDefinition[] = [
+  { colspan: { default: 12, xs: 6 } },
+  { colspan: { default: 12, xs: 6 } },
+];
 
 type ParameterRow = ParameterMetadata & { Value?: string };
 
@@ -53,9 +68,9 @@ const parametersElsewhere: OtherRegions = {
 
 export function ParameterList() {
   useBreadcrumbs(ssmBaseCrumbs);
+  useHelpPanel(SsmHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const [searchParams, setSearchParams] = useSearchParams();
   const path = searchParams.get(SEARCH_PARAMS.path) ?? "";
   const recursive = searchParams.get(SEARCH_PARAMS.recursive) === RECURSIVE_VALUE;
@@ -85,7 +100,7 @@ export function ParameterList() {
   };
 
   const createButton = (
-    <Button variant='primary' href={ssmRoutes.createParameter} onFollow={follow}>
+    <Button href={ssmRoutes.createParameter} onFollow={follow}>
       Create parameter
     </Button>
   );
@@ -98,11 +113,7 @@ export function ParameterList() {
           <EmptyState
             title='No parameters'
             otherRegions={pathMode ? undefined : parametersElsewhere}
-            description={
-              pathMode
-                ? `No parameters under ${path}.`
-                : `You don't have any parameters in ${region}.`
-            }
+            description={pathMode ? `No parameters under ${path}.` : undefined}
             action={createButton}
           />,
         ),
@@ -161,14 +172,13 @@ export function ParameterList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={parameters.data ? `(${parameters.data.length})` : undefined}
-      description={`Configuration values your apps read at run time. Region: ${region}.`}
+    <ListHeader
+      title='Parameters'
+      count={parameters.data?.length}
+      description='Configuration values your apps read at run time.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Parameters
-    </Header>
+    />
   );
 
   return (
@@ -186,30 +196,36 @@ export function ParameterList() {
         wrapLines={compact}
         header={header}
         filter={
-          <SpaceBetween direction={compact ? "vertical" : "horizontal"} size='s' alignItems='end'>
-            <FormField label='Path' errorText={pathError}>
-              <Input
-                type='search'
-                value={pathDraft}
-                placeholder={PATH_PLACEHOLDER}
-                onChange={({ detail }) => changePath(detail.value)}
-              />
-            </FormField>
-            <Checkbox
-              checked={recursive}
-              disabled={!pathMode}
-              onChange={({ detail }) =>
-                writeParam(SEARCH_PARAMS.recursive, detail.checked ? RECURSIVE_VALUE : undefined)
-              }
-            >
-              Include subpaths
-            </Checkbox>
+          <Grid gridDefinition={PATH_FILTER_GRID}>
             <ListFilter
               {...filterProps}
               label='Find parameters by name or path'
               count={filteredItemsCount}
             />
-          </SpaceBetween>
+            <FormField errorText={pathError}>
+              <SpaceBetween direction='horizontal' size='s' alignItems='center'>
+                <Input
+                  type='search'
+                  ariaLabel='Path'
+                  value={pathDraft}
+                  placeholder={PATH_PLACEHOLDER}
+                  onChange={({ detail }) => changePath(detail.value)}
+                />
+                <Checkbox
+                  checked={recursive}
+                  disabled={!pathMode}
+                  onChange={({ detail }) =>
+                    writeParam(
+                      SEARCH_PARAMS.recursive,
+                      detail.checked ? RECURSIVE_VALUE : undefined,
+                    )
+                  }
+                >
+                  Include subpaths
+                </Checkbox>
+              </SpaceBetween>
+            </FormField>
+          </Grid>
         }
         pagination={<Pagination {...paginationProps} />}
       />

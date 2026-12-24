@@ -1,20 +1,26 @@
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import type { EmailTemplateMetadata } from "@aws-sdk/client-sesv2";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useHelpPanel,
+  useIsCompact,
+  useOpenParam,
+  useSplitPanel,
+} from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteTemplatesModal } from "../components/DeleteTemplatesModal.tsx";
 import { TemplatePanel } from "../components/TemplatePanel.tsx";
 import { useTemplate, useTemplates } from "../hooks/useTemplates.ts";
@@ -28,7 +34,6 @@ const crumbs = [...sesBaseCrumbs, { text: "Templates", href: sesRoutes.templates
 export function Templates() {
   useBreadcrumbs(crumbs);
   useHelpPanel(SesHelp);
-  const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
   const templates = useTemplates();
   // Keep the templates themselves, not a flag, so the modal doesn't get stuck when the panel closes
@@ -47,9 +52,9 @@ export function Templates() {
     />,
   );
 
-  const { items, collectionProps, paginationProps, actions } =
+  const { items, collectionProps, filterProps, filteredItemsCount, paginationProps, actions } =
     useCollectionParams<EmailTemplateMetadata>(templates.data ?? [], {
-      filtering: { empty: emptyState },
+      filtering: { empty: emptyState, fields: [NAME_FIELD] },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
       selection: { trackBy: NAME_FIELD },
     });
@@ -111,14 +116,13 @@ export function Templates() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={templates.data ? `(${templates.data.length})` : undefined}
-      description={`Templates your app sends emails with. Region: ${region}.`}
+    <ListHeader
+      title='Templates'
+      count={templates.data?.length}
+      description='Templates your app sends emails with.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Templates
-    </Header>
+    />
   );
 
   return (
@@ -138,6 +142,7 @@ export function Templates() {
         columnDefinitions={[nameColumn, createdColumn]}
         wrapLines={compact}
         header={header}
+        filter={<ListFilter {...filterProps} label='Find templates' count={filteredItemsCount} />}
         pagination={<Pagination {...paginationProps} />}
       />
       {deleting && (

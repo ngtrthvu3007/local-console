@@ -1,7 +1,7 @@
 import Alert from "@cloudscape-design/components/alert";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome } from "@shared/hooks";
 import { pluralize } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { useDeleteGroup, useSchedules } from "../hooks/useSchedules.ts";
 
 interface Props {

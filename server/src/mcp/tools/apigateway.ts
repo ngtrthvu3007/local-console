@@ -4,6 +4,7 @@ import { isCognitoMissing } from "@localconsole/core/cognito";
 import {
   ACCESS_TOKEN_NOTE,
   ANY_METHOD,
+  DEFAULT_KEY,
   API_FORM_DEFAULTS,
   API_TYPES,
   apiSchema,
@@ -43,6 +44,8 @@ import {
   routeFormOf,
   routeSchema,
   runMethodTest,
+  routeRequestOf,
+  runRouteTest,
   SELECTION_EXPRESSION_REPLIES,
   STAGE_NAME_HINT,
   STAGES_DESCRIPTION,
@@ -58,9 +61,9 @@ import {
   type RouteRow,
   type StageRow,
 } from "@localconsole/core/apigateway";
-import { errorMessage, existsUnlessMissing } from "@localconsole/core/shared";
+import { errorMessage, existsUnlessMissing, staticFlociNoteText } from "@localconsole/core/shared";
 import { FUNCTION_TABS, lambdaRoutes } from "@localconsole/core/lambda";
-import { APP_DATA_WARNING, ARN_PREFIX, GET_METHOD, LIST_METHOD } from "../constants.ts";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   nameOf,
   onlyWith,
@@ -72,7 +75,7 @@ import {
   sentFields,
   withoutEmpty,
 } from "../input.ts";
-import { toArn } from "../references.ts";
+import { isArn, toArn } from "../references.ts";
 import { ok, page, truncateText } from "../result.ts";
 import type { Services } from "../services.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, UPDATES, type ToolGroup } from "../tool.ts";
@@ -106,7 +109,8 @@ const v2Only = (what: string, type: ApiType) => {
   if (type === API_TYPES.rest) throw new Error(`${what} is for HTTP and WebSocket APIs only.`);
 };
 
-/** Agents send only the API ID: version (v1 or v2) and type come from the list, so they never need to know either. */
+// Agents send only the API ID: version (v1 or v2) and type come from the list, so they
+// never need to know either
 async function apiOf({ apigateway }: Pick<Services, "apigateway">, api: string) {
   const { rows } = await apigateway.listApis();
   const found = rows.find((row) => row.id === api);
@@ -115,7 +119,7 @@ async function apiOf({ apigateway }: Pick<Services, "apigateway">, api: string) 
   return { ref: { version: found.version, apiId: found.id }, type: found.type };
 }
 
-/** The field names the integration: "point this route at my function" must not need integration too. */
+// The field names the integration: "point this route at my function" must not need integration too
 const integrationOf = ({ function: target, url }: { function?: string; url?: string }) => {
   if (target && url) throw new Error("Send function or url, not both.");
   if (target) return { integration: "lambda" as const };
@@ -124,7 +128,8 @@ const integrationOf = ({ function: target, url }: { function?: string; url?: str
 
 const TARGET_OF_INTEGRATION = { function: ["lambda"], url: ["http"] };
 
-/** An integration the console can't edit (IaC) is kept: asking to change its target would otherwise be dropped without a word. */
+// An integration the console can't edit (IaC) is kept: asking to change its target would otherwise
+// be dropped without a word
 const refuseRetarget = (
   integration: string,
   {
@@ -681,10 +686,9 @@ const authorizerFields = {
 
 type AuthorizerChanges = Partial<z.infer<z.ZodObject<typeof authorizerFields>>>;
 
-const poolIdOf = (pool: string) =>
-  pool.startsWith(ARN_PREFIX) ? cognitoPoolIdOfProviderArn(pool) : pool;
+const poolIdOf = (pool: string) => (isArn(pool) ? cognitoPoolIdOfProviderArn(pool) : pool);
 
-/** Floci saves an authorizer on a pool that doesn't exist, then refuses every call. */
+// Floci saves an authorizer on a pool that doesn't exist, then refuses every call
 async function existingPoolId({ cognito }: Services, userPool: string) {
   const id = poolIdOf(userPool);
   if (!(await existsUnlessMissing(() => cognito.getUserPool(id), isCognitoMissing)))
@@ -733,7 +737,7 @@ async function authorizerValues(
 
 const createAuthorizer = defineTool({
   name: "apigateway_create_authorizer",
-  description: `Creates an authorizer. By API type, ${authorizerTypesText}. Then set authorization on a method or route to its ID. COGNITO_USER_POOLS: ${ACCESS_TOKEN_NOTE} JWT: ${LOCAL_ISSUER_POPOVER}`,
+  description: `Creates an authorizer. By API type, ${authorizerTypesText}. Then set authorization on a method or route to its ID. COGNITO_USER_POOLS: ${staticFlociNoteText(ACCESS_TOKEN_NOTE)} JWT: ${LOCAL_ISSUER_POPOVER}`,
   inputSchema: z.strictObject({ api, ...authorizerFields, name: nameOf("name") }),
   annotations: CREATES,
   handler: async ({ api: id, ...changes }, { services, consoleUrl }) => {
@@ -841,17 +845,54 @@ const deleteStage = defineTool({
 
 const stringMap = z.record(z.string(), z.string());
 
+const ROUTE_AUTHORIZER_TEST_NOTE =
+  "A route with an authorizer answers 401 unless headers carry Authorization.";
+const TEST_WEBSOCKET = "apigateway_test_method works on REST and HTTP APIs, not WebSocket APIs.";
+const TEST_ROUTE_ON_REST = "route is for HTTP APIs: for a REST API send resource and httpMethod.";
+const TEST_METHOD_ON_HTTP =
+  "resource and httpMethod are for REST APIs: for an HTTP API send route.";
+const TEST_NEEDS_ROUTE = "Send route (route ID or key, like GET /orders/{id}) for an HTTP API.";
+const TEST_NEEDS_METHOD = "Send resource and httpMethod for a REST API.";
+const TEST_PATH_ONLY_DEFAULT =
+  "path is for the $default route of an HTTP API: send pathParams for the {name} parts of a path.";
+const requestMethodUnused = (declared: string) =>
+  `requestMethod is for an ANY method or route, or $default: this one always sends ${declared}.`;
+
+// Only an ANY method or route sends requestMethod; only $default sends path
+function refuseUnusedTestInputs(declared: string, path?: string, requestMethod?: string) {
+  if (path !== undefined) throw new Error(TEST_PATH_ONLY_DEFAULT);
+  if (requestMethod !== undefined && declared !== ANY_METHOD)
+    throw new Error(requestMethodUnused(declared));
+}
+
+const TEST_ROUTE_NOT_FOUND_HINT = "Get route IDs and keys from apigateway_read_api method routes.";
+
+const refuseMissingPathParams = (template: string, pathParams?: Record<string, string>) => {
+  const missing = pathParamsOf(template).filter(({ name }) => !pathParams?.[name]);
+  if (missing.length)
+    throw new Error(`Send pathParams for: ${missing.map(({ name }) => name).join(", ")}.`);
+};
+
 const testMethod = defineTool({
   name: "apigateway_test_method",
-  description: `Calls a method of a REST API through its first stage and returns the response. A 4xx or 5xx response is a result, not an error. It calls the real integration, so the function behind it may write data. ${AUTHORIZER_TEST_NOTE} ${IAM_NOTE} ${APP_DATA_WARNING}`,
+  description: `Calls a method of a REST API through its first stage, or a route of an HTTP API through $default, and returns the response. A 4xx or 5xx response is a result, not an error. It calls the real integration, so the function behind it may write data. ${AUTHORIZER_TEST_NOTE} ${ROUTE_AUTHORIZER_TEST_NOTE} ${IAM_NOTE} ${APP_DATA_WARNING}`,
   inputSchema: z.strictObject({
     api,
-    resource,
-    httpMethod: httpMethod.describe("A method declared on the resource."),
+    resource: resource.optional(),
+    httpMethod: httpMethod.describe("A method declared on the resource.").optional(),
+    route: z
+      .string()
+      .trim()
+      .min(1)
+      .optional()
+      .describe("Route ID or route key, like GET /orders/{id} or $default. HTTP APIs only."),
     requestMethod: z
       .enum(METHOD_ORDER.filter((method) => method !== ANY_METHOD))
       .optional()
-      .describe("The method to send when httpMethod is ANY. Default GET."),
+      .describe(
+        "The method to send when httpMethod or the route is ANY, or the route is $default. Default GET.",
+      ),
+    path: z.string().optional().describe("Path to call for a $default route, like /orders/42."),
     pathParams: stringMap.optional().describe("Values for the {name} parts of the path."),
     query: z.string().optional().describe("Query string, for example a=1&b=2."),
     headers: stringMap.optional(),
@@ -859,31 +900,54 @@ const testMethod = defineTool({
   }),
   annotations: CREATES,
   handler: async (
-    { api: id, resource: resourceId, httpMethod: method, headers, ...request },
+    {
+      api: id,
+      resource: resourceId,
+      httpMethod: method,
+      route: routeRef,
+      path,
+      headers,
+      ...request
+    },
     { services, consoleUrl },
   ) => {
     const { ref, type } = await apiOf(services, id);
-    restOnly("apigateway_test_method", type);
-    const found = await services.apigateway.getResource(id, resourceId);
-    const declared = found.resourceMethods?.[method];
-    const path = found.path ?? "";
-    if (!declared) throw new Error(methodNotOnMessage(method, path));
-    const missing = pathParamsOf(path).filter(({ name }) => !request.pathParams?.[name]);
-    if (missing.length)
-      throw new Error(`Send pathParams for: ${missing.map(({ name }) => name).join(", ")}.`);
+    if (type === API_TYPES.websocket) throw new Error(TEST_WEBSOCKET);
+    const sent = { ...request, headers: headers && Object.entries(headers) };
 
-    const result = await runMethodTest(
-      {
-        base: services.flociUrl,
-        apiId: id,
-        stages: await services.apigateway.listStages(ref),
-        resourcePath: path,
-        method: declared,
-        headers: headers && Object.entries(headers),
-        ...request,
-      },
-      fetch,
-    );
+    let result;
+    if (type === API_TYPES.rest) {
+      if (routeRef !== undefined) throw new Error(TEST_ROUTE_ON_REST);
+      if (resourceId === undefined || method === undefined) throw new Error(TEST_NEEDS_METHOD);
+      const found = await services.apigateway.getResource(id, resourceId);
+      const declared = found.resourceMethods?.[method];
+      const resourcePath = found.path ?? "";
+      if (!declared) throw new Error(methodNotOnMessage(method, resourcePath));
+      refuseUnusedTestInputs(method, path, request.requestMethod);
+      refuseMissingPathParams(resourcePath, request.pathParams);
+      result = await runMethodTest(
+        {
+          ...sent,
+          base: services.flociUrl,
+          apiId: id,
+          stages: await services.apigateway.listStages(ref),
+          resourcePath,
+          method: declared,
+        },
+        fetch,
+      );
+    } else {
+      if (resourceId !== undefined || method !== undefined) throw new Error(TEST_METHOD_ON_HTTP);
+      if (routeRef === undefined) throw new Error(TEST_NEEDS_ROUTE);
+      const routes = await services.apigateway.listRoutes(id);
+      const route =
+        routes.find((row) => row.id === routeRef) ?? routes.find((row) => row.key === routeRef);
+      if (!route) throw new Error(`${routeNotFound(routeRef)} ${TEST_ROUTE_NOT_FOUND_HINT}`);
+      if (route.key !== DEFAULT_KEY)
+        refuseUnusedTestInputs(routeRequestOf(route.key).declared, path, request.requestMethod);
+      refuseMissingPathParams(route.key, request.pathParams);
+      result = await runRouteTest(services.flociUrl, id, route, { ...sent, path }, fetch);
+    }
     const body = truncateText(result.body);
     const { functionName: lambdaName, ...rest } = result;
 

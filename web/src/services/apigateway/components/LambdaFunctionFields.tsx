@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useWatch, type Control, type FieldValues, type Path } from "react-hook-form";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormCheckbox, FormSelect } from "@shared/components/form/FormFields.tsx";
+import { FormCheckbox, FormSelect } from "@shared/components/form";
 import { GRANT_DESCRIPTION, GRANT_LABEL } from "@localconsole/core/apigateway";
 import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 

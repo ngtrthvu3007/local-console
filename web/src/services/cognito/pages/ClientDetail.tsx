@@ -10,17 +10,18 @@ import KeyValuePairs, {
 } from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ActionBar } from "@shared/components/ActionBar.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import { ActionBar, CopyButton, pageState } from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import {
+  notifyBulkOutcome,
+  useBreadcrumbs,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
 import {
   hostedUiBlocker,
   isCognitoMissing,
@@ -28,6 +29,7 @@ import {
   cognitoRoutes,
 } from "@localconsole/core/cognito";
 import { CLIENT_GENERAL_COLUMNS } from "../constants.ts";
+import { CognitoHelp } from "../help.tsx";
 import { clientSample } from "../codeSamples.ts";
 import { OpenHostedUiModal } from "../components/OpenHostedUiModal.tsx";
 import { useClient, useDeleteClients } from "../hooks/useClients.ts";
@@ -92,12 +94,7 @@ function ClientView({
   const generalItems: KeyValuePairsProps.Item[] = [
     {
       label: "Client ID",
-      value: (
-        <SpaceBetween size='xs' direction='horizontal' alignItems='center'>
-          <code style={WRAP_STYLE}>{clientId}</code>
-          <CopyButton text={clientId} variant='icon' label='Copy client ID' />
-        </SpaceBetween>
-      ),
+      value: <CopyButton variant='inline' text={clientId} label='Copy client ID' />,
     },
     { label: "Client secret", value: secretValue },
     { label: "Auth flows", value: listValue(client.ExplicitAuthFlows) },
@@ -130,7 +127,6 @@ function ClientView({
               <ActionBar
                 compact={compact}
                 actions={[
-                  { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                   {
                     id: "open-hosted-ui",
                     text: "Open hosted UI",
@@ -138,6 +134,7 @@ function ClientView({
                     disabledReason: hostedUiReason,
                     onClick: () => setOpeningHostedUi(true),
                   },
+                  { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                   {
                     id: "edit",
                     text: "Edit",
@@ -196,6 +193,7 @@ export function ClientDetail() {
   const client = useClient(poolId, clientId);
   const pool = useUserPool(poolId);
 
+  useHelpPanel(CognitoHelp);
   useBreadcrumbs([
     ...poolCrumbs(poolId, pool.data?.Name ?? poolId),
     { text: client.data?.ClientName ?? clientId, href: cognitoRoutes.client(poolId, clientId) },

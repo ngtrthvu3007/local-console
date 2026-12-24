@@ -8,13 +8,14 @@ type Message = FlashbarProps.MessageDefinition & { id: string };
 
 const FAILURE_PREVIEW_COUNT = 5;
 
+// Newest first: a stacked Flashbar shows the first item on top and hides the rest behind it
 const store = createStore<Message[]>([]);
 let nextMessageId = 0;
 
 function notify(message: Omit<Message, "id" | "dismissible" | "onDismiss">) {
   const id = String(nextMessageId++);
   const remove = () => store.set(store.get().filter((existing) => existing.id !== id));
-  store.set([...store.get(), { ...message, id, dismissible: true, onDismiss: remove }]);
+  store.set([{ ...message, id, dismissible: true, onDismiss: remove }, ...store.get()]);
   if (message.type === "success") setTimeout(remove, SUCCESS_MESSAGE_LIFETIME_MS);
 }
 
@@ -30,7 +31,7 @@ export function setLiveMessage(id: string, message: Omit<Message, "id"> | null) 
   store.set(
     exists
       ? messages.map((existing) => (existing.id === id ? live : existing))
-      : [...messages, live],
+      : [live, ...messages],
   );
 }
 
@@ -49,24 +50,23 @@ export function notifyBulkResult(doneMessage: string, failures: string[]) {
   });
 }
 
-const dismissErrors = (header: string) =>
-  store.set(
-    store.get().filter((message) => !(message.type === "error" && message.header === header)),
-  );
+const dismissErrors = () => store.set(store.get().filter((message) => message.type !== "error"));
 
 export function notifyOutcome<TResult>(options: {
   success: string | ((result: TResult) => string);
-  successAction?: ReactNode;
+  successAction?: ReactNode | ((result: TResult) => ReactNode);
   errorHeader: string;
   then?: (result: TResult) => void;
 }) {
   return {
     onSuccess: (result: TResult) => {
-      dismissErrors(options.errorHeader);
+      dismissErrors();
 
       notifySuccess(
         typeof options.success === "function" ? options.success(result) : options.success,
-        options.successAction,
+        typeof options.successAction === "function"
+          ? options.successAction(result)
+          : options.successAction,
       );
 
       options.then?.(result);
@@ -82,7 +82,7 @@ export function notifyBulkOutcome<TResult extends { failures: string[] }>(option
 }) {
   return {
     onSuccess: (result: TResult) => {
-      dismissErrors(options.errorHeader);
+      dismissErrors();
       notifyBulkResult(options.success(result), result.failures);
       options.then?.(result);
     },

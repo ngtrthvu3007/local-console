@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import type { HistoryEvent } from "@aws-sdk/client-sfn";
 import { DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { STEPFUNCTIONS_TOOLS } from "../../src/mcp/tools/stepfunctions.ts";
@@ -287,7 +288,7 @@ describe("stepfunctions_read_execution", () => {
       { method: "steps", execution: EXECUTION_ARN },
       nestedService,
     );
-    const inner = (steps.structuredContent?.items as { id: string; name: string }[]).find(
+    const inner = (steps.structuredContent!.items as { id: string; name: string }[]).find(
       (item) => item.name === "In",
     )!;
     const opened = await run(
@@ -412,5 +413,40 @@ describe("stepfunctions_stop_execution", () => {
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toBe("Execution run-1 isn't running (ABORTED).");
     expect(stops).toEqual([]);
+  });
+});
+
+describe("an execution sent by name", () => {
+  const MISSING = Object.assign(new Error("Execution Does Not Exist"), {
+    name: "ExecutionDoesNotExist",
+  });
+  const HINT =
+    "Send the execution ARN (field execution of stepfunctions_start_execution, or stepfunctions_read_execution method list).";
+  const sfn = { getExecution: async () => Promise.reject(MISSING) };
+
+  it("says an ARN is needed", async () => {
+    for (const [name, input] of [
+      ["stepfunctions_read_execution", { method: "get", execution: "run-1" }],
+      ["stepfunctions_start_execution", { fromExecution: "run-1" }],
+      ["stepfunctions_stop_execution", { execution: "run-1" }],
+    ] as const)
+      expect((await run(name, input, sfn)).content[0].text).toBe(
+        `ExecutionDoesNotExist: Execution Does Not Exist. ${HINT}`,
+      );
+  });
+
+  it("keeps the error of a missing ARN", async () => {
+    const result = await run(
+      "stepfunctions_read_execution",
+      { method: "get", execution: EXECUTION_ARN },
+      sfn,
+    );
+    expect(result.content[0].text).toContain("Execution Does Not Exist");
+    expect(result.content[0].text).not.toContain("Send the execution ARN");
+  });
+
+  it("describes execution as an ARN", () => {
+    const schema = tool("stepfunctions_read_execution").inputSchema;
+    expect(JSON.stringify(z.toJSONSchema(schema, { io: "input" }))).toContain("Execution ARN");
   });
 });

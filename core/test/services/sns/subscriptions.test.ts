@@ -32,6 +32,7 @@ const REGION = "us-east-1";
 const FIFO_QUEUE_ARN = `arn:aws:sqs:${REGION}:000000000000:orders.fifo`;
 const QUEUE_ARN = `arn:aws:sqs:${REGION}:000000000000:orders`;
 const POLICY = '{"type":["order"]}';
+const DEAD_LETTER_ARN = `arn:aws:sqs:${REGION}:000000000000:orders-dlq`;
 
 const topicOf = (name: string, fifo = false): Topic => ({
   name,
@@ -165,6 +166,7 @@ describe("getSubscription", () => {
           Endpoint: "arn:aws:lambda:us-east-1:000000000000:function:f",
           RawMessageDelivery: "false",
           FilterPolicy: POLICY,
+          RedrivePolicy: JSON.stringify({ deadLetterTargetArn: DEAD_LETTER_ARN }),
         },
       },
     });
@@ -176,8 +178,18 @@ describe("getSubscription", () => {
       endpoint: "arn:aws:lambda:us-east-1:000000000000:function:f",
       filterPolicy: POLICY,
       filterScope: "MessageAttributes",
+      deadLetterArn: DEAD_LETTER_ARN,
     });
     expect(send.mock.calls[0][0]).toBeInstanceOf(GetSubscriptionAttributesCommand);
+  });
+
+  it("leaves out a dead-letter queue it can't read", async () => {
+    const { client } = fakeClient({
+      GetSubscriptionAttributesCommand: { Attributes: { RedrivePolicy: "{broken" } },
+    });
+
+    const arn = `${topicArn(REGION, "events")}:id`;
+    expect((await getSubscription(client, arn)).deadLetterArn).toBeUndefined();
   });
 });
 

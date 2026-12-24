@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { ParameterInput } from "@localconsole/core/ssm";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSsmService } from "./useSsmService.ts";
 
 const SSM_QUERY_ROOT = "ssm";

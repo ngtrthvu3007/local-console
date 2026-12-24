@@ -25,7 +25,7 @@ export interface CreateBucketInput {
   name: string;
   versioning: boolean;
   tags: KeyValue[];
-  kmsKeyId?: string; // set (even "" = aws/s3) to enable SSE-KMS default encryption
+  kmsKeyId?: string;
 }
 
 export interface DeleteBucketInput {

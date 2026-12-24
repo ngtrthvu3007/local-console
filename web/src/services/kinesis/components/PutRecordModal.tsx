@@ -1,9 +1,6 @@
 import type { StreamDescriptionSummary } from "@aws-sdk/client-kinesis";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormValueEditor } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { maxRecordBytes, putRecordSchema } from "@localconsole/core/kinesis";
 import { usePutRecord } from "../hooks/useStreams.ts";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";

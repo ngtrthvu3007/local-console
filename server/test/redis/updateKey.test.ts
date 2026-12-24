@@ -95,3 +95,25 @@ describe("updateKey", () => {
     expect(written).toEqual([expected]);
   });
 });
+
+describe("updateKey with binary elements", () => {
+  const BINARY = "\uFFFD\uFFFD";
+
+  it.each<KeyUpdate>([
+    { operation: "setField", field: "f", value: BINARY },
+    { operation: "setField", field: BINARY, value: "x" },
+    { operation: "setIndex", index: 0, value: BINARY },
+    { operation: "deleteMembers", members: ["a", BINARY] },
+    { operation: "setScore", member: BINARY, score: 1 },
+    { operation: "deleteFields", fields: [BINARY] },
+    { operation: "deleteScoredMembers", members: [BINARY] },
+  ])("refuses before writing: %j", async (update) => {
+    const { redis, written } = fakeRedis("any");
+
+    await expect(updateKey(redis, "cart", update)).rejects.toMatchObject({
+      status: 400,
+      code: "BinaryValue",
+    });
+    expect(written).toEqual([]);
+  });
+});

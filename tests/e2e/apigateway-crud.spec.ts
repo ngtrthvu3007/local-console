@@ -564,8 +564,8 @@ test.describe("authorizers", () => {
       await edit.getByRole("button", { name: "Save" }).click();
       await expect(edit).toBeHidden();
       const row = page.getByRole("row").filter({ hasText: "pool-auth" });
-      await expect(row.getByRole("link", { name: second.Id })).toBeVisible();
-      await expect(row.getByRole("link", { name: first.Id })).toBeHidden();
+      await expect(row.getByRole("link", { name: second.Name })).toBeVisible();
+      await expect(row.getByRole("link", { name: first.Name })).toBeHidden();
     } finally {
       for (const pool of pools)
         await cognito.send(new DeleteUserPoolCommand({ UserPoolId: pool.Id })).catch(() => {});

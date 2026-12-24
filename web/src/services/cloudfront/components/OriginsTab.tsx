@@ -2,13 +2,11 @@ import { useState } from "react";
 import type { Distribution, Origin } from "@aws-sdk/client-cloudfront";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
 import Header from "@cloudscape-design/components/header";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import Table from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import { EmptyState, selectionLabels, Table } from "@shared/components/table";
+import { notifyOutcome } from "@shared/hooks";
 import { NOT_AVAILABLE, usedByText } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { BucketLink } from "../../s3/components/BucketLink.tsx";
 import {
   ORIGIN_TYPES,

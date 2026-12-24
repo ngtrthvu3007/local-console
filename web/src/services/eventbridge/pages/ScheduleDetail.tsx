@@ -7,26 +7,32 @@ import KeyValuePairs, {
   type KeyValuePairsProps,
 } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { pageState } from "@shared/components/PageState.tsx";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
 import { copyToClipboard } from "@shared/clipboard.ts";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
+import {
+  ActionBar,
+  type BarAction,
+  copyable,
+  DetailPairs,
+  EnabledStatus,
+  pageState,
+  StackLink,
+} from "@shared/components";
+import { CodeSnippet, ConnectCard } from "@shared/components/code";
+import { notifyOutcome, useBreadcrumbs, useHelpPanel, useIsCompact } from "@shared/hooks";
 import {
   DETAIL_SEPARATOR,
   NOT_AVAILABLE,
   reformatJson,
   isNotFoundError,
+  lastArnPart,
 } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { scheduleSample } from "../codeSamples.ts";
+import { EventBridgeHelp } from "../help.tsx";
 import { DeleteSchedulesModal } from "../components/DeleteSchedulesModal.tsx";
 import { TargetResource } from "../components/TargetResource.tsx";
+import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import {
   AFTER_COMPLETION,
   FLEXIBLE_MODES,
@@ -42,6 +48,7 @@ import { useSchedule, useSetSchedulesEnabled } from "../hooks/useSchedules.ts";
 import { scheduleCrumbs } from "../routes.ts";
 
 const DETAILS_COLUMNS = 3;
+const TARGET_COLUMNS = 2;
 
 function flexibleWindow(schedule: Schedule): string {
   const window = schedule.FlexibleTimeWindow;
@@ -72,13 +79,13 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
     );
 
   const barActions: BarAction[] = [
-    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "state",
       text: enabled ? "Disable" : "Enable",
       loading: setEnabled.isPending,
       onClick: toggleState,
     },
+    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "edit",
       text: "Edit",
@@ -92,11 +99,12 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
       variant='h1'
       description={
         <>
+          <EnabledStatus enabled={enabled} />
+          {DETAIL_SEPARATOR}
           {[
             kind === "at" ? "One-time" : "Recurring",
             schedule.ScheduleExpression,
             schedule.ScheduleExpressionTimezone,
-            enabled ? "Enabled" : "Disabled",
           ]
             .filter(Boolean)
             .join(DETAIL_SEPARATOR)}
@@ -131,10 +139,6 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
         ]
       : []),
     { label: "Description", value: schedule.Description ?? NOT_AVAILABLE },
-    {
-      label: "ARN",
-      value: copyable(schedule.Arn),
-    },
   ];
   const targetItems: KeyValuePairsProps.Item[] = [
     { label: "Type", value: TARGET_KINDS[targetKindOfArn(target?.Arn ?? "")] },
@@ -147,8 +151,21 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
         />
       ),
     },
+    ...(target?.DeadLetterConfig?.Arn
+      ? [
+          {
+            label: "Dead-letter queue",
+            value: <QueueLink name={lastArnPart(target.DeadLetterConfig.Arn)} />,
+          },
+        ]
+      : []),
     ...(target?.Input
-      ? [{ label: "Input", value: <CodeSnippet code={reformatJson(target.Input)} /> }]
+      ? [
+          {
+            label: "Input",
+            value: <CodeSnippet code={reformatJson(target.Input)} highlight={jsonHighlight} />,
+          },
+        ]
       : []),
   ];
 
@@ -158,10 +175,14 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
         <div ref={detailsRef}>
           <SpaceBetween size='l'>
             <Container header={<Header variant='h2'>Schedule</Header>}>
-              <KeyValuePairs columns={phone ? 1 : DETAILS_COLUMNS} items={scheduleItems} />
+              <DetailPairs
+                columns={phone ? 1 : DETAILS_COLUMNS}
+                wideItems={[{ label: "ARN", value: copyable(schedule.Arn) }]}
+                items={scheduleItems}
+              />
             </Container>
             <Container header={<Header variant='h2'>Target</Header>}>
-              <KeyValuePairs columns={phone ? 1 : DETAILS_COLUMNS} items={targetItems} />
+              <KeyValuePairs columns={phone ? 1 : TARGET_COLUMNS} items={targetItems} />
             </Container>
             <ConnectCard sample={scheduleSample(schedule)} />
           </SpaceBetween>
@@ -183,6 +204,7 @@ export function ScheduleDetail() {
   const details = useSchedule(group, name);
 
   useBreadcrumbs(scheduleCrumbs(group, name));
+  useHelpPanel(EventBridgeHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

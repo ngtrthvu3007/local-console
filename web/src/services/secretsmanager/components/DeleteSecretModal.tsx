@@ -1,8 +1,8 @@
 import { useState } from "react";
 import FormField from "@cloudscape-design/components/form-field";
 import Select from "@cloudscape-design/components/select";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome } from "@shared/hooks";
 import { RECOVERY_DAYS } from "@localconsole/core/secretsmanager";
 import { useDeleteSecret } from "../hooks/useSecrets.ts";
 

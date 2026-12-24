@@ -1,3 +1,4 @@
+import type { FlociNote } from "#shared/floci/version.ts";
 import { formatBytes } from "#shared/utils/format.ts";
 
 export const ENGINE_LABELS: Record<string, string> = {
@@ -25,10 +26,13 @@ export const clusterNotFoundMessage = (cluster: string) => `Cluster ${cluster} n
 export const CREATE_CLUSTER_NOTE = "One node, cluster mode off, no password.";
 export const DELETE_CLUSTERS_WARNING =
   "Every key in these clusters is deleted. This can't be undone.";
-export const RESET_PORT_NOTE =
-  "A cache created again after a reset can get a new port; give your Redis client a timeout.";
+export const RESET_PORT_NOTE: FlociNote = {
+  text: "Floci keeps cache containers running after a reset: a cache created again can get a new port, so give your Redis client a timeout.",
+  fixedIn: "2.7.0",
+};
 
 export const binaryValueNote = (bytes: number) =>
   `Binary or large value (${formatBytes(bytes)}) can't be edited here.`;
+export const BINARY_ELEMENT_NOTE = "Binary value";
 export const unsupportedKeyTitle = (type: string) => `Viewing ${type} keys isn't supported`;
 export const UNSUPPORTED_KEY_NOTE = "You can still set its TTL or delete it.";

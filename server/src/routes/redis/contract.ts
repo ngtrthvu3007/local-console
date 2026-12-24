@@ -17,52 +17,71 @@ export const REDIS_ERROR_CODES = {
   memberNotFound: "MemberNotFound",
   alreadyExists: "AlreadyExists",
   wrongType: "WrongType",
+  binaryValue: "BinaryValue",
   redisError: "RedisError",
   redisUnavailable: "RedisUnavailable",
 } as const;
 
-/** Bytes that aren't UTF-8 read as U+FFFD: the text looks right, but writing it back destroys the value. */
+// Bytes that aren't UTF-8 read as U+FFFD: the text looks right, but writing it back destroys the value
 export const isBinaryText = (text: string) => text.includes("\uFFFD");
 
 export interface KeySummary {
   name: string;
-  type: string; // type Redis reports; may be one the console doesn't support yet (e.g. stream)
-  ttl: number | null; // seconds; null = no expiry
+  // The type Redis reports; may be one the console doesn't support yet (e.g. stream)
+  type: string;
+  // Seconds; null = no expiry
+  ttl: number | null;
 }
 
 export interface KeyPage {
   keys: KeySummary[];
-  cursor: string | null; // null = whole DB scanned
-  binaryNames?: number; // keys left out because their name isn't text
+  // null = whole DB scanned
+  cursor: string | null;
+  // Keys left out because their name isn't text
+  binaryNames?: number;
 }
 
 interface HashEntry {
   field: string;
   value: string;
+  binaryField?: true;
+  binaryValue?: true;
 }
 
 interface ListElement {
   index: number;
   value: string;
+  binary?: true;
+}
+
+interface SetMember {
+  member: string;
+  binary?: true;
 }
 
 interface ScoredMember {
   member: string;
-  score: string; // Redis's original string (may be "inf")
+  // Redis's original string (may be "inf")
+  score: string;
+  binary?: true;
 }
 
-// One page of a key's value. Collections have a cursor for Load more; null = done
+// One page of a key's value. Collections have a cursor for Load more (null = done); a string's
+// value is null when it is binary or too large
 export type KeyValue =
-  | (KeySummary & { kind: "string"; length: number; value: string | null }) // null: binary or too large
+  | (KeySummary & { kind: "string"; length: number; value: string | null })
   | (KeySummary & { kind: "hash"; length: number; items: HashEntry[]; cursor: string | null })
   | (KeySummary & { kind: "list"; length: number; items: ListElement[]; cursor: string | null })
-  | (KeySummary & { kind: "set"; length: number; items: string[]; cursor: string | null })
+  | (KeySummary & { kind: "set"; length: number; items: SetMember[]; cursor: string | null })
   | (KeySummary & { kind: "zset"; length: number; items: ScoredMember[]; cursor: string | null })
   | (KeySummary & { kind: "unsupported" });
 
+export type CollectionValue = Exclude<KeyValue, { kind: "string" | "unsupported" }>;
+
 export const nameSchema = z.string().min(1);
-const textSchema = z.string(); // Redis values may be empty
-/** Redis returns a score as text, so take it back as text too. */
+// Redis values may be empty
+const textSchema = z.string();
+// Redis returns a score as text, so take it back as text too
 const scoreSchema = z
   .union([z.number(), z.string().trim().min(1).transform(Number)])
   .pipe(z.number().finite());
@@ -87,9 +106,12 @@ export const createKeyInputSchema = z
   .object({
     name: nameSchema,
     type: z.enum(REDIS_KEY_TYPES),
-    value: textSchema, // string: the value; list/set/zset: first element; hash: value of the first field
-    field: nameSchema.optional(), // hash
-    score: scoreSchema.optional(), // sorted set
+    // string: the value; list/set/zset: first element; hash: value of the first field
+    value: textSchema,
+    // Hash only
+    field: nameSchema.optional(),
+    // Sorted set only
+    score: scoreSchema.optional(),
     ttl: ttlSecondsSchema.nullable(),
   })
   .refine((input) => input.type !== "hash" || input.field !== undefined, {
@@ -128,11 +150,13 @@ export const keyUpdateSchema = z.discriminatedUnion("operation", [
 
 export type KeyUpdate = z.infer<typeof keyUpdateSchema>;
 
-export const ttlInputSchema = z.object({ seconds: ttlSecondsSchema.nullable() }); // null = remove expiry
+// null = remove expiry
+export const ttlInputSchema = z.object({ seconds: ttlSecondsSchema.nullable() });
 export type TtlInput = z.infer<typeof ttlInputSchema>;
 
 export interface ServerInfo {
-  engine: string; // "valkey" or "redis"
+  // "valkey" or "redis"
+  engine: string;
   version: string;
   memoryUsedBytes: number;
   clients: number;

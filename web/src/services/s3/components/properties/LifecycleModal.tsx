@@ -1,8 +1,7 @@
 import Box from "@cloudscape-design/components/box";
 import type { RadioGroupProps } from "@cloudscape-design/components/radio-group";
-import { FormCheckbox, FormInput, FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormCheckbox, FormInput, FormModal, FormRadioGroup } from "@shared/components/form";
+import { useZodForm } from "@shared/hooks";
 import {
   LIFECYCLE_DEFAULTS,
   LIFECYCLE_STATUS,
@@ -51,8 +50,8 @@ export function LifecycleModal({ existingIds, saving, onSave, onDismiss }: Props
       <FormInput
         control={form.control}
         name='prefix'
-        label='Prefix'
-        description='Optional. Leave empty to apply the rule to the whole bucket.'
+        label='Prefix - optional'
+        description='Leave empty to apply the rule to the whole bucket.'
         placeholder='tmp/'
       />
       <FormRadioGroup control={form.control} name='status' label='Status' items={STATUS_ITEMS} />

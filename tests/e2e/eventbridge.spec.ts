@@ -45,7 +45,7 @@ test("send an event to the new bus; default bus can't be selected for delete", a
 
   await dialog.getByLabel("Detail type").fill("OrderCreated");
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(flash(page).getByText(/^Sent event /)).toBeVisible();
+  await expect(dialog.getByText(/^Sent event /)).toBeVisible();
 });
 
 test("delete the bus", async ({ page }) => {

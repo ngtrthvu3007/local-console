@@ -1,27 +1,35 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { DynamoDBClient, ListTablesCommand } from "@aws-sdk/client-dynamodb";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteTablesModal } from "../components/DeleteTablesModal.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { KeyLabel, keyText } from "../components/KeyLabel.tsx";
 import {
   TABLE_STATUS_ACTIVE,
@@ -81,24 +89,18 @@ export function TableList() {
   useHelpPanel(DynamoDbHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const tables = useTables();
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={dynamodbRoutes.createTable} onFollow={follow}>
+    <Button href={dynamodbRoutes.createTable} onFollow={follow}>
       Create table
     </Button>
   );
 
   const emptyState = emptyOrError(
     tables,
-    <EmptyState
-      title='No tables'
-      otherRegions={tablesElsewhere}
-      description={`You don't have any tables in ${region}.`}
-      action={createButton}
-    />,
+    <EmptyState title='No tables' otherRegions={tablesElsewhere} action={createButton} />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
@@ -168,14 +170,13 @@ export function TableList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={tables.data ? `(${tables.data.length})` : undefined}
-      description={`Tables hold your items. Region: ${region}.`}
+    <ListHeader
+      title='Tables'
+      count={tables.data?.length}
+      description='Tables hold your items.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Tables
-    </Header>
+    />
   );
 
   const filter = (

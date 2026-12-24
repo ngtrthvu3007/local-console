@@ -20,14 +20,19 @@ const rowStyle = {
 
 interface Props<TValues extends FieldValues> {
   control: Control<TValues, unknown, FieldValues>;
-  path: string; // vd: "partitionKey", "indexes.0.sortKey"
+  // e.g. "partitionKey", "indexes.0.sortKey"
+  path: string;
   label?: string;
+  // Without a label (the index editor shows it as a column header), screen readers still need one
+  ariaLabel?: string;
+  optional?: boolean;
   description?: string;
   placeholder?: string;
 }
 
 export function KeyFields<TValues extends FieldValues>(props: Props<TValues>) {
-  const { control, path, label, description, placeholder } = props;
+  const { control, path, label, ariaLabel, optional, description, placeholder } = props;
+  const fieldName = label ?? ariaLabel;
   const namePath = `${path}.name` as Path<TValues>;
   const typePath = `${path}.type` as Path<TValues>;
   return (
@@ -40,7 +45,7 @@ export function KeyFields<TValues extends FieldValues>(props: Props<TValues>) {
           name={typePath}
           render={({ field: typeField, fieldState: typeState }) => (
             <FormField
-              label={label}
+              label={label && optional ? `${label} - optional` : label}
               description={description}
               errorText={nameState.error?.message ?? typeState.error?.message}
             >
@@ -49,12 +54,12 @@ export function KeyFields<TValues extends FieldValues>(props: Props<TValues>) {
                   value={nameField.value ?? ""}
                   placeholder={placeholder}
                   invalid={Boolean(nameState.error)}
-                  ariaLabel={label ? `${label} name` : "Key name"}
+                  ariaLabel={`${fieldName} name`}
                   onChange={({ detail }) => nameField.onChange(detail.value)}
                 />
                 <Select
                   options={KEY_TYPE_OPTIONS}
-                  ariaLabel={label ? `${label} type` : "Key type"}
+                  ariaLabel={`${fieldName} type`}
                   invalid={Boolean(typeState.error)}
                   selectedOption={
                     KEY_TYPE_OPTIONS.find((option) => option.value === typeField.value) ?? null

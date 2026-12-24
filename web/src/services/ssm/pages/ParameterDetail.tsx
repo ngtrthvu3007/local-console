@@ -4,19 +4,22 @@ import type { Parameter } from "@aws-sdk/client-ssm";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  copyable,
+  DetailPairs,
+  pageState,
+  refreshAction,
+  StackLink,
+} from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { parameterSample } from "../codeSamples.ts";
+import { SsmHelp } from "../help.tsx";
 import { KeyLink } from "../../kms/components/KeyLink.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import {
@@ -71,8 +74,9 @@ function ParameterView({ name, parameter, description, keyId, query }: ViewProps
       content: (
         <SpaceBetween size='l'>
           <Container header={<Header variant='h2'>Parameter details</Header>}>
-            <KeyValuePairs
+            <DetailPairs
               columns={2}
+              wideItems={[{ label: "ARN", value: copyable(arn) }]}
               items={[
                 { label: "Type", value: parameter.Type },
                 {
@@ -86,7 +90,6 @@ function ParameterView({ name, parameter, description, keyId, query }: ViewProps
                   value: <ParameterValue type={parameter.Type} value={parameter.Value ?? ""} />,
                 },
                 { label: "Description", value: description || NOT_AVAILABLE },
-                { label: "ARN", value: copyable(arn) },
                 ...(parameter.Type === SECURE_STRING
                   ? [
                       {
@@ -128,6 +131,7 @@ export function ParameterDetail() {
   const details = useParameter(name);
 
   useBreadcrumbs(parameterCrumbs(name));
+  useHelpPanel(SsmHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

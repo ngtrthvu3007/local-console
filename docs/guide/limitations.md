@@ -1,10 +1,10 @@
 ---
-description: "Local Console shows what Floci does, so most limits here come from Floci. We checked everything on this page against Floci 2.6.0; other versions may differ. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix."
+description: "Local Console shows what Floci does, so most limits here come from Floci. We checked this page against Floci 2.6.0. Notes that changed in 2.7.0 say before 2.7.0; anything else is not checked on 2.7.0 yet. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix."
 ---
 
 # Known limitations
 
-Local Console shows what Floci does, so most limits here come from Floci. We checked everything on this page against **Floci 2.6.0**; other versions may differ. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix.
+Local Console shows what Floci does, so most limits here come from Floci. We checked this page against **Floci 2.6.0**. Notes that changed in 2.7.0 say "before 2.7.0"; anything else is not checked on 2.7.0 yet. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix.
 
 This page is about the whole console. Each service has its own list on its page, and the [table below](#by-service) shows the one to know first. Got an error? Go to [Troubleshooting](./troubleshooting).
 
@@ -13,7 +13,7 @@ This page is about the whole console. Each service has its own list on its page,
 - There's no sign-in and no IAM, and Floci doesn't check permissions either.
 - The API (`/api`), the AWS proxy (`/aws`) and the MCP server (`/mcp`) only answer on `localhost`, `127.0.0.1` or `[::1]`. Other websites can't call them, or show the console in a frame. Keep the port on `127.0.0.1` and never open it to a network.
 - The console can't protect Floci's own port (`4566`).
-- Floci publishes some ports on all interfaces (`0.0.0.0`): the SSH port of EC2 instances, the RabbitMQ ports of Amazon MQ brokers and the ports of AppSync's helper containers. Other machines on your network can reach them.
+- Floci 2.6.0 publishes the SSH port of EC2 instances, the RabbitMQ ports of Amazon MQ brokers and the ports of AppSync's helper containers on all interfaces (`0.0.0.0`), so other machines on your network can reach them. Use Floci 2.7.0 to keep them on `127.0.0.1`: from 2.7.0 they follow Floci's own port `4566`, which the compose file binds to `127.0.0.1`.
 - If Floci doesn't have a service or an option, the console doesn't either.
 
 ## Across services
@@ -22,15 +22,15 @@ This page is about the whole console. Each service has its own list on its page,
 - **Floci accepts some settings AWS rejects** (overlapping S3 notification filters, duplicate triggers, standard topic → FIFO queue…). The console blocks them, but the CLI and IaC tools don't, so you can still end up with some.
 - **Disabling a KMS key doesn't stop the resources that use it.** Floci remembers which key they use, but they keep working.
 - **Finding what sends to a queue, topic or function takes a full search.** The console checks every bucket and function (and more, depending on the page) each time you open that tab. Got hundreds of them? Expect a wait.
-- **Recently visited services** and the color mode are kept in your browser, so a private window starts empty.
-- **Reset data** forgets your ElastiCache, Amazon MQ and RDS containers but leaves them running. Run `docker compose restart floci` afterwards. Until you do, a new RDS database ends up Failed because port `7001` is taken, and a cache you create again can get a new port (6380…). Give your Redis client a timeout so it doesn't hang on the old one.
+- **Recent pages, pinned services** and the appearance are kept in your browser, so a private window starts empty. See [what your browser remembers](./console#what-your-browser-remembers).
+- **Reset data** forgets your DocumentDB and Amazon MQ containers but leaves them running. Run `docker compose restart floci` afterwards. On Floci before 2.7.0 it also leaves ElastiCache and RDS containers running: until you restart, a new RDS database ends up Failed because port `7001` is taken, and a cache you create again can get a new port (6380…). Give your Redis client a timeout so it doesn't hang on the old one.
 
 ## CloudFormation and CDK
 
 - **A `CREATE_COMPLETE` stack may not deploy on AWS.** When Floci doesn't support a resource type (for example `AWS::AmazonMQ::Broker`, `AWS::Glue::*`), it skips it and says the stack succeeded. Look for **Stubbed by Floci** on the stack page.
 - **CDK Node custom resources** (`autoDeleteObjects`, `BucketDeployment`, `AwsCustomResource`, `logRetention`) fail with `ECONNREFUSED …:443` unless Floci runs with TLS. Start it with `FLOCI_TLS_ENABLED=true docker compose up -d`; URLs Floci returns then use `https://` with a self-signed certificate.
 - Deleting a stack's resource by hand, or leaving objects in one of its buckets, can make `DeleteStack` end in `DELETE_FAILED`. See [Troubleshooting](./troubleshooting#a-stack-ends-in-delete-failed).
-- **A template can take over what you already have.** Say your template names a queue, topic, table or Lambda function that exists. Floci adds it to the stack. If the stack then fails, or you delete it, your resource goes too, with its data. Use names that are free.
+- **A template can take over what you already have.** Say your template names a queue, topic, table or Lambda function that exists. Floci adds it to the stack. If the stack then fails, or you delete it, your resource goes too, with its data. Use names that are free. The console and the MCP tool refuse such a template, except names they can't work out, such as `Fn::GetAtt` or `Fn::ImportValue`.
 - The **Stack: X** link on a resource page can take up to 30 seconds to show up after a deploy, or longer if you have hundreds of stacks.
 
 More on the [CloudFormation page](../services/cloudformation#limitations).
@@ -52,7 +52,7 @@ More on the [CloudFormation page](../services/cloudformation#limitations).
 | [SQS](../services/sqs#limitations)                             | Deleting a dead-letter queue drops the source queue's failed messages for good.                                                    |
 | [SNS](../services/sns#limitations)                             | Email and SMS subscriptions never deliver. Publish straight to a phone number, or send email with SES.                             |
 | [Kinesis](../services/kinesis#limitations)                     | Floci keeps a deleted stream's Lambda triggers.                                                                                    |
-| [EventBridge](../services/eventbridge#limitations)             | `anything-but` with `wildcard` never matches, and schedules don't deliver to Kinesis.                                              |
+| [EventBridge](../services/eventbridge#limitations)             | `anything-but` with `wildcard` never matches before Floci 2.7.0, and schedules don't deliver to Kinesis.                           |
 | [AppSync](../services/appsync#limitations)                     | No subscriptions, resolver testing or caching. Its helper containers keep running after you delete every API.                      |
 | [Step Functions](../services/stepfunctions#limitations)        | `Wait` and `Retry` are cut at 30 seconds, and only some `aws-sdk:*` integrations run.                                              |
 | [Amazon MQ](../services/mq#limitations)                        | **Reboot** reports success without restarting the broker.                                                                          |

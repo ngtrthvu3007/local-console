@@ -195,11 +195,11 @@ test("the state machine can be the target of an EventBridge rule", async ({ page
     new PutRuleCommand({ Name: rule, EventPattern: JSON.stringify({ source: ["lc.e2e.sfn"] }) }),
   );
   await page.goto(`/eventbridge/rules/default/${rule}`);
-  await page.getByRole("button", { name: "Add target" }).first().click();
-  const dialog = page.getByRole("dialog");
-  await choose(page, dialog, /Type/, { name: "Step Functions" });
-  await choose(page, dialog, /Choose a resource|Step Functions/, { name: flow });
-  await dialog.getByRole("button", { name: "Add target" }).click();
+  await page.getByRole("link", { name: "Add target" }).click();
+  const form = page.locator("form");
+  await choose(page, form, /Type/, { name: "Step Functions" });
+  await choose(page, form, /Choose a resource|Step Functions/, { name: flow });
+  await form.getByRole("button", { name: "Add target" }).click();
   await expect(flash(page)).toContainText("Added target");
 
   await page.getByRole("link", { name: flow }).click();

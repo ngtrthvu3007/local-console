@@ -21,7 +21,6 @@ export const SAMPLE_TEXT = "Hello from my app";
 
 const MESSAGE_GROUP = "default";
 
-// FIFO requires MessageGroupId; without content-based deduplication every send also needs MessageDeduplicationId
 export function fifoFields(fifo: boolean, contentBasedDedup: boolean) {
   const dedup = fifo && !contentBasedDedup;
   const group = literal(MESSAGE_GROUP);

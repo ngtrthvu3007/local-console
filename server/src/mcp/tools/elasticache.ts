@@ -19,7 +19,13 @@ import {
   unsupportedKeyTitle,
   type Cluster,
 } from "@localconsole/core/elasticache";
-import { errorMessage, runEach, withQuery, withTab } from "@localconsole/core/shared";
+import {
+  errorMessage,
+  runEach,
+  staticFlociNoteText,
+  withQuery,
+  withTab,
+} from "@localconsole/core/shared";
 import { HttpError } from "../../middleware/error.ts";
 import {
   createKey,
@@ -33,12 +39,12 @@ import {
   ALL_KEYS_PATTERN,
   createKeyInputSchema,
   deleteKeysSchema,
-  isBinaryText,
   keysQuerySchema,
   keyUpdateSchema,
   REDIS_ERROR_CODES,
   START_CURSOR,
   ttlInputSchema,
+  type CollectionValue,
   type KeyValue,
 } from "../../routes/redis/contract.ts";
 import {
@@ -67,7 +73,7 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-/** The browser stops at 10,000 keys to stay quick. Here a key it missed would look deleted. */
+// The browser stops at 10,000 keys to stay quick. Here a key it missed would look deleted
 const SCAN_LIMIT = 1_000_000;
 const KEY_REMOVED_WARNING = "The change removed the key, so ttl was not set.";
 const UNSUPPORTED_CLUSTERS =
@@ -125,21 +131,35 @@ const BINARY_ITEMS_NOTE =
 const binaryNamesNote = (count: number) =>
   `${count} more ${count === 1 ? "key has" : "keys have"} a name that isn't text (Java serialization writes such names): use a Redis client for them.`;
 
-function itemsView(items: readonly (object | string)[]) {
-  const views = items.map((item) => {
-    if (typeof item === "string") return isBinaryText(item) ? { binary: true } : item;
-
-    const textParts = Object.entries(item).filter(([, part]) => !isBinaryText(String(part)));
-    return textParts.length === Object.keys(item).length
-      ? item
-      : { ...Object.fromEntries(textParts), binary: true };
-  });
-  const hasBinary = items.some((item, position) => item !== views[position]);
-
-  return { items: views, ...(hasBinary && { note: BINARY_ITEMS_NOTE }) };
+// Text a binary element can't show is left out; binary: true says it was there
+function collectionItems(value: CollectionValue): (object | string)[] {
+  switch (value.kind) {
+    case "hash":
+      return value.items.map(({ field, value: text, binaryField, binaryValue }) =>
+        binaryField || binaryValue
+          ? { ...(!binaryField && { field }), ...(!binaryValue && { value: text }), binary: true }
+          : { field, value: text },
+      );
+    case "list":
+      return value.items.map(({ index, value: text, binary }) =>
+        binary ? { index, binary } : { index, value: text },
+      );
+    case "set":
+      return value.items.map(({ member, binary }) => (binary ? { binary } : member));
+    case "zset":
+      return value.items.map(({ member, score, binary }) =>
+        binary ? { score, binary } : { member, score },
+      );
+  }
 }
 
-/** An empty string is a real Redis value, so value is kept even when empty. */
+function itemsView(value: CollectionValue) {
+  const items = collectionItems(value);
+  const hasBinary = items.some((item) => typeof item === "object" && "binary" in item);
+  return { items, ...(hasBinary && { note: BINARY_ITEMS_NOTE }) };
+}
+
+// An empty string is a real Redis value, so value is kept even when empty
 function keyValueView(value: KeyValue) {
   const base = withoutEmpty({ key: value.name, type: value.type, ttl: value.ttl });
   switch (value.kind) {
@@ -157,7 +177,7 @@ function keyValueView(value: KeyValue) {
       return {
         ...base,
         length: value.length,
-        ...itemsView(value.items),
+        ...itemsView(value),
         ...(value.cursor && { nextToken: value.cursor }),
       };
   }
@@ -248,7 +268,7 @@ const readKeyTool = defineTool({
 
 const createCluster = defineTool({
   name: "elasticache_create_cluster",
-  description: `Creates a cluster. ${CREATE_CLUSTER_NOTE} It starts creating: read it with elasticache_read_cluster method get until serverInfo shows, which also gives its connection string. The first cluster downloads the Valkey image, so it takes longer. ${RESET_PORT_NOTE}`,
+  description: `Creates a cluster. ${CREATE_CLUSTER_NOTE} It starts creating: read it with elasticache_read_cluster method get until serverInfo shows, which also gives its connection string. The first cluster downloads the Valkey image, so it takes longer. ${staticFlociNoteText(RESET_PORT_NOTE)}`,
   inputSchema: renamedFormInput(
     createClusterSchema,
     { engine: DEFAULT_ENGINE },

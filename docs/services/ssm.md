@@ -46,10 +46,10 @@ Create, edit and read the configuration values your apps load at run time. Your 
 
 <!--@include: ../guide/mcp.md#ssm-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `ssm` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
 - A `SecureString` written by Floci before 2.5.0, or with a disabled or pending-deletion key, stays in plain text, so reading it without `WithDecryption` still returns the value. To fix it, write the parameter again with an enabled key.
-- Floci stores the KMS key of a `SecureString` but ignores its state, so a disabled key keeps working.
+- Disabling the KMS key of a `SecureString` doesn't stop it: Floci keeps the key but ignores its state.
 - Floci keeps a description only on the versions saved with one. The console sends it on every save, but a version your app or the CLI writes without a description shows none in **History**.

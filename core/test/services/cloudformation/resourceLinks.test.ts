@@ -4,18 +4,25 @@ import { API_VERSIONS, apigatewayRoutes } from "#services/apigateway/paths.ts";
 import { API_TABS, appsyncRoutes } from "#services/appsync/paths.ts";
 import { NESTED_STACK_TYPE } from "#services/cloudformation/constants.ts";
 import { cloudformationRoutes } from "#services/cloudformation/paths.ts";
-import { resourceHref, stackNameOfArn } from "#services/cloudformation/resourceLinks.ts";
+import {
+  resourceHref,
+  rulePhysicalId,
+  stackNameOfArn,
+} from "#services/cloudformation/resourceLinks.ts";
 import { cloudfrontRoutes } from "#services/cloudfront/paths.ts";
 import { cognitoRoutes } from "#services/cognito/paths.ts";
+import { docdbRoutes } from "#services/docdb/paths.ts";
 import { dynamodbRoutes } from "#services/dynamodb/paths.ts";
 import { ec2Routes } from "#services/ec2/paths.ts";
 import { ecsRoutes } from "#services/ecs/paths.ts";
 import { elasticacheRoutes } from "#services/elasticache/paths.ts";
+import { DEFAULT_BUS_NAME } from "#services/eventbridge/constants.ts";
 import { eventbridgeRoutes } from "#services/eventbridge/paths.ts";
 import { kinesisRoutes } from "#services/kinesis/paths.ts";
 import { kmsRoutes } from "#services/kms/paths.ts";
 import { lambdaRoutes } from "#services/lambda/paths.ts";
 import { logsRoutes } from "#services/logs/paths.ts";
+import { mqRoutes } from "#services/mq/paths.ts";
 import { rdsRoutes } from "#services/rds/paths.ts";
 import { s3Routes } from "#services/s3/paths.ts";
 import { secretsRoutes } from "#services/secretsmanager/paths.ts";
@@ -72,6 +79,10 @@ describe("resourceHref", () => {
     ["AWS::DynamoDB::Table", "orders", dynamodbRoutes.table("orders")],
     ["AWS::SQS::Queue", "http://localhost:4566/000000000000/orders", sqsRoutes.queue("orders")],
     ["AWS::EC2::Instance", "i-0abc", ec2Routes.instance("i-0abc")],
+    ["AWS::Events::Rule", "orders", eventbridgeRoutes.rule(DEFAULT_BUS_NAME, "orders")],
+    ["AWS::Events::Rule", "app-bus|orders", eventbridgeRoutes.rule("app-bus", "orders")],
+    ["AWS::DocDB::DBCluster", "docs", docdbRoutes.cluster("docs")],
+    ["AWS::AmazonMQ::Broker", "b-1234", mqRoutes.broker("b-1234")],
     ["AWS::ECS::Cluster", "app", ecsRoutes.cluster("app")],
     ["AWS::ECS::Service", "arn:aws:ecs:r:0:service/app/api", ecsRoutes.service("app", "api")],
     [
@@ -123,5 +134,13 @@ describe("resourceHref", () => {
     ["AWS::IAM::Role", "role"],
   ])("leaves %s %j without a link", (type, physicalId) => {
     expect(resourceHref(type, physicalId)).toBeUndefined();
+  });
+
+  it("gives a rule the physical ID CloudFormation gives it, on any bus", () => {
+    expect(rulePhysicalId(DEFAULT_BUS_NAME, "orders")).toBe("orders");
+    expect(rulePhysicalId("shop", "orders")).toBe("shop|orders");
+    expect(resourceHref("AWS::Events::Rule", rulePhysicalId("shop", "orders"))).toBe(
+      eventbridgeRoutes.rule("shop", "orders"),
+    );
   });
 });

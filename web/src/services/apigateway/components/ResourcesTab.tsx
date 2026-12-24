@@ -7,8 +7,8 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import TreeView from "@cloudscape-design/components/tree-view";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { emptyOrError, EmptyState } from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import { useResources } from "../hooks/useApiDetail.ts";
 import {
   ALL_METHODS_REASON,
@@ -111,6 +111,7 @@ export function ResourcesTab({ apiId }: { apiId: string }) {
         Create resource
       </Button>
       <Button
+        variant='primary'
         disabled={!freeMethods.length}
         disabledReason={freeMethods.length ? undefined : ALL_METHODS_REASON}
         onClick={() => setDialog("createMethod")}
@@ -138,7 +139,7 @@ export function ResourcesTab({ apiId }: { apiId: string }) {
   return (
     <div ref={ref}>
       <ColumnLayout columns={compact ? 1 : 2}>
-        <Container header={<Header actions={treeActions}>Resources</Header>}>
+        <Container fitHeight header={<Header actions={treeActions}>Resources</Header>}>
           <TreeView
             items={items}
             getItemId={(item) => item.id}
@@ -170,6 +171,7 @@ export function ResourcesTab({ apiId }: { apiId: string }) {
           />
         </Container>
         <Container
+          fitHeight
           header={
             <Header variant='h2' actions={detailActions}>
               {selection ? `${selection.m.httpMethod} ${selection.path}` : resource.path}

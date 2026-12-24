@@ -2,14 +2,11 @@ import { useState } from "react";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { DBInstance } from "@aws-sdk/client-rds";
 import Header from "@cloudscape-design/components/header";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, StatusBadge } from "@shared/components";
+import { BulkActionModal } from "@shared/components/modal";
+import { EmptyState, selectionLabels, Table, type TableProps } from "@shared/components/table";
+import { useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { CLUSTER_STATUS_STYLES } from "../constants.ts";
 import { useDeleteInstances } from "../hooks/useInstances.ts";
 
@@ -51,7 +48,7 @@ export function InstancesTab({ instances, onAdd }: Props) {
 
   const barActions: BarAction[] = [
     { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setDeleting(true) },
-    { id: "add", text: "Add instance", primary: true, onClick: onAdd },
+    { id: "add", text: "Add instance", primary: true, quiet: true, onClick: onAdd },
   ];
 
   return (

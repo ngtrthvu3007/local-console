@@ -34,7 +34,6 @@ async function createQueue(page: Page, name: string, fifo = false) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-// The editor is Ace: type into its hidden textarea
 async function sendMessage(page: Page, queue: string, body: string) {
   await page.goto(`/sqs/queues/${queue}`);
   await page.getByRole("button", { name: "Send message" }).click();
@@ -170,17 +169,18 @@ test("S3 sends object events to a chosen queue; FIFO queues are locked", async (
 
 test("failed messages move to the DLQ and redrive back", async ({ page }) => {
   await createQueue(page, dlq);
-  const source = s3Queue; // already holds S3's message, reused as the source queue
+  // Already holds S3's message, so it doubles as the source queue
+  const source = s3Queue;
   await page.goto(`/sqs/queues/${source}?tab=settings`);
 
   // 1-second visibility so a polled but undeleted message comes back right away
-  await page.getByRole("button", { name: "Edit" }).first().click();
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
   let dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Visibility timeout" }).fill("1");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("button", { name: "Edit" }).nth(1).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).nth(1).click();
   dialog = page.getByRole("dialog");
   await dialog.getByRole("checkbox", { name: "Turn on dead-letter queue" }).check();
   await dialog.getByRole("button", { name: /^Dead-letter queue/ }).click();

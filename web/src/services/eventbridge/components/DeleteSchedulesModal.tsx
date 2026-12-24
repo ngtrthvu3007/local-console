@@ -1,4 +1,4 @@
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { useDeleteSchedules } from "../hooks/useSchedules.ts";
 import type { ScheduleRow } from "@localconsole/core/eventbridge";
 

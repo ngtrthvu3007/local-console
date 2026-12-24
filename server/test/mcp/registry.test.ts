@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { DEFAULT_GROUPS, FLOCI_SERVICE_OF_GROUP } from "../../src/mcp/constants.ts";
-import { McpQueryError, selectTools, unavailableToolMessage } from "../../src/mcp/registry.ts";
+import {
+  McpQueryError,
+  mcpInstructions,
+  selectTools,
+  TOOL_GROUP_IDS,
+  unavailableToolMessage,
+} from "../../src/mcp/registry.ts";
 
 const namesOf = (options: Parameters<typeof selectTools>[0]) =>
   selectTools(options).map((tool) => tool.name);
@@ -46,7 +52,7 @@ describe("selectTools", () => {
   });
 });
 
-/** JSON schema paths of the objects that would drop an unknown field without an error. */
+// JSON schema paths of the objects that would drop an unknown field without an error
 function looseObjects(node: unknown, path = ""): string[] {
   if (typeof node !== "object" || node === null) return [];
   const isLoose = "properties" in node && "type" in node && !("additionalProperties" in node);
@@ -122,5 +128,42 @@ describe("terraform group", () => {
     expect(namesOf({ readOnly: false })).toContain("terraform_force_unlock");
     expect(namesOf({ readOnly: true })).not.toContain("terraform_force_unlock");
     expect(FLOCI_SERVICE_OF_GROUP.terraform).toBe("s3");
+  });
+});
+
+describe("mcpInstructions", () => {
+  it("names the groups on, the groups off and how to turn them on", () => {
+    const text = mcpInstructions({ services: ["sqs"], readOnly: false });
+    expect(text).toContain("sqs");
+    expect(text).toContain("?services=");
+    expect(text).toContain("turn the floci group on and call floci_read_status");
+    expect(text).not.toContain("Call floci_read_status first");
+    expect(text).not.toContain("Read-only");
+  });
+
+  it("tells the agent to call floci_read_status first when floci is on", () => {
+    expect(mcpInstructions({ readOnly: false })).toContain(
+      "Call floci_read_status first when something doesn't work.",
+    );
+  });
+
+  it("stays under 600 characters with every group off but floci, and read-only", () => {
+    const text = mcpInstructions({ services: ["sqs"], readOnly: true });
+    expect(text.length).toBeLessThan(600);
+  });
+
+  it("says writes are off with readOnly", () => {
+    expect(mcpInstructions({ services: ["sqs"], readOnly: true })).toContain(
+      "Read-only: writes are off, reads of secret values are not.",
+    );
+  });
+
+  it("only mentions reset as off when every other group is on", () => {
+    const text = mcpInstructions({
+      services: TOOL_GROUP_IDS.filter((id) => id !== "reset"),
+      readOnly: false,
+    });
+    expect(text).toContain("reset");
+    expect(text).toContain("every group except reset");
   });
 });

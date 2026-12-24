@@ -6,14 +6,12 @@ import FormField from "@cloudscape-design/components/form-field";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
   FormInput,
+  FormModal,
   FormRadioGroup,
   FormSelect,
   FormTiles,
-} from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+} from "@shared/components/form";
+import { notifyOutcome, useLoadedConfig, useZodForm } from "@shared/hooks";
 import { bucketOptions } from "@localconsole/core/s3";
 import { useBuckets } from "../../s3/hooks/useBuckets.ts";
 import {
@@ -111,7 +109,7 @@ export function OriginModal({ distributionId, config, origin, onDismiss }: Props
             options={bucketOptions(buckets.data)}
           />
         ) : (
-          <>
+          <SpaceBetween size='m'>
             <FormInput
               control={form.control}
               name='domain'
@@ -131,7 +129,7 @@ export function OriginModal({ distributionId, config, origin, onDismiss }: Props
               }}
             />
             <FormInput control={form.control} name='port' label='Port' />
-          </>
+          </SpaceBetween>
         )}
         <FormInput
           control={form.control}
@@ -145,7 +143,7 @@ export function OriginModal({ distributionId, config, origin, onDismiss }: Props
             <Box>{origin?.Id}</Box>
           </FormField>
         ) : (
-          <FormInput control={form.control} name='id' label='Origin ID' />
+          <FormInput control={form.control} name='id' label='Origin ID' placeholder='api-origin' />
         )}
       </SpaceBetween>
     </FormModal>

@@ -1,6 +1,5 @@
 import Alert from "@cloudscape-design/components/alert";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { ReferencedWarning } from "@shared/components/ReferencedWarning.tsx";
+import { BulkActionModal, ReferencedWarning } from "@shared/components/modal";
 import { LIST_SEPARATOR } from "@localconsole/core/shared";
 import { useReferencedNames } from "../../s3/hooks/useReferencedNames.ts";
 import { useQueueLinks } from "../hooks/useQueueTriggers.ts";
@@ -42,7 +41,7 @@ export function DeleteQueuesModal({ queues, onDismiss, onDone }: Props) {
         </Alert>
       )}
       <ReferencedWarning names={referenced} />
-      <Alert type='warning'>Every message in these queues is deleted. This can't be undone.</Alert>
+      <Alert type='warning'>Each queue's messages are deleted with it. This can't be undone.</Alert>
     </BulkActionModal>
   );
 }

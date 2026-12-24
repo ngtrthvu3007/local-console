@@ -25,6 +25,7 @@ import {
   waitFor,
   receiveMessages,
 } from "./helpers.ts";
+import { listSubscriptions } from "../../core/src/services/sns/operations/subscriptions.ts";
 
 const topicName = uniqueName("topic");
 const fifoTopicName = `${uniqueName("fifo")}.fifo`;
@@ -41,7 +42,7 @@ let filteredUrl: string;
 let rawUrl: string;
 let filteredSubscription: string;
 
-// Same as web/src/services/sns/topics.ts: topics have no URL, the ARN is built from Floci's region + account
+// Topics have no URL, so the ARN is built from Floci's region + account
 const arnFor = (name: string) => `arn:aws:sns:${region}:${ACCOUNT_ID}:${name}`;
 
 const queueArnOf = async (url: string) =>
@@ -184,6 +185,28 @@ describe("SNS through the console proxy", () => {
       new GetSubscriptionAttributesCommand({ SubscriptionArn }),
     );
     expect(Attributes?.PendingConfirmation).toBe("true");
+  });
+
+  it("shows the dead-letter queue of a subscription, and an undelivered message lands there", async () => {
+    const goneUrl = await createQueue(uniqueName("gone"));
+    const deadLetterUrl = await createQueue(uniqueName("sub-dlq"));
+    const deadLetterArn = await queueArnOf(deadLetterUrl);
+    const { SubscriptionArn } = await sns.send(
+      new SubscribeCommand({
+        TopicArn: topicArn,
+        Protocol: "sqs",
+        Endpoint: await queueArnOf(goneUrl),
+        ReturnSubscriptionArn: true,
+        Attributes: { RedrivePolicy: JSON.stringify({ deadLetterTargetArn: deadLetterArn }) },
+      }),
+    );
+    const listed = await listSubscriptions(sns, topicArn);
+    expect(listed.find((item) => item.arn === SubscriptionArn)?.deadLetterArn).toBe(deadLetterArn);
+
+    await sqs.send(new DeleteQueueCommand({ QueueUrl: goneUrl }));
+    await publishOrder("undelivered");
+    const [message] = await receive(deadLetterUrl, 1);
+    expect(message.Body).toContain("body-undelivered");
   });
 
   it("rejects a FIFO publish without a group ID, and drops a duplicate", async () => {

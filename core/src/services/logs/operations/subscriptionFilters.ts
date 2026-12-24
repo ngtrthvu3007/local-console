@@ -22,20 +22,27 @@ export async function listSubscriptionFilters(logs: CloudWatchLogsClient, group:
   return subscriptionFilters;
 }
 
-// No AddPermission and no roleArn: Floci doesn't check them (same as EventBridge, Cognito)
-export const putSubscriptionFilter = (
+// Put overwrites the filter, so what the form lacks (distribution, role, system fields) comes from
+// the current one. No AddPermission: Floci doesn't check it
+export async function putSubscriptionFilter(
   logs: CloudWatchLogsClient,
   group: string,
   { name, filterPattern, destinationArn }: NewSubscriptionFilter,
-) =>
-  logs.send(
+) {
+  const existing = (await listSubscriptionFilters(logs, group)).find(
+    (filter) => filter.filterName === name,
+  );
+
+  return logs.send(
     new PutSubscriptionFilterCommand({
+      ...existing,
       logGroupName: group,
       filterName: name,
       filterPattern,
       destinationArn,
     }),
   );
+}
 
 export const deleteSubscriptionFilters = (
   logs: CloudWatchLogsClient,

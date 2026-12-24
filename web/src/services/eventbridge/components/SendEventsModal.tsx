@@ -1,9 +1,8 @@
+import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { CopyButton } from "@shared/components";
+import { FormInput, FormModal, FormSelect, FormValueEditor } from "@shared/components/form";
+import { notifyError, useZodForm } from "@shared/hooks";
 import {
   DEFAULT_EVENT_SOURCE,
   DELIVERY_HINT,
@@ -19,13 +18,7 @@ export function SendEventsModal({ onDismiss }: { onDismiss: () => void }) {
   const form = useZodForm(sendEventsSchema, SEND_EVENT_DEFAULTS);
 
   const submit = form.handleSubmit((values) =>
-    putEvent.mutate(
-      values,
-      notifyOutcome({
-        success: (eventId) => `Sent event ${eventId}`,
-        errorHeader: "Couldn't send the event",
-      }),
-    ),
+    putEvent.mutate(values, { onError: (error) => notifyError(error, "Couldn't send the event") }),
   );
 
   // Floci returns an Event ID for a missing bus and drops the event, so only real buses are offered
@@ -41,6 +34,12 @@ export function SendEventsModal({ onDismiss }: { onDismiss: () => void }) {
       onDismiss={onDismiss}
     >
       <Box color='text-body-secondary'>{DELIVERY_HINT}</Box>
+      {/* The modal stays open for the next event and covers page flashes, so the ID shows here */}
+      {putEvent.data && (
+        <Alert type='success' action={<CopyButton text={putEvent.data} label='Copy event ID' />}>
+          Sent event {putEvent.data}
+        </Alert>
+      )}
       <FormSelect control={form.control} name='bus' label='Event bus' options={busOptions} />
       <FormInput
         control={form.control}

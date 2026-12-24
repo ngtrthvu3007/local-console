@@ -1,10 +1,6 @@
-/*
- Cloudscape opens the sidebar in 115ms, linear, which looks jerky: use a longer, decelerating ease.
- Cloudscape already disables animation under prefers-reduced-motion, so only timing changes here.
-
- Cloudscape class names carry a version hash, so match by prefix.
- Its selectors use :not(#\9) + 3 classes; 3 attributes + "body" here win on specificity.
-*/
+/* Cloudscape opens the sidebar in 115ms, linear, which looks jerky; it already handles reduced
+   motion. Match by prefix, since its class names carry a version hash. 3 attributes + "body"
+   beat the specificity of its :not(#\9) + 3 classes */
 :root {
   --sidebar-motion-duration: 240ms;
   --sidebar-motion-easing: cubic-bezier(0.2, 0, 0, 1);
@@ -17,12 +13,18 @@
   --page-crumbs-gap: 12px;
   --page-header-gap: 24px;
   --page-tools-gap: 16px;
-  --service-icon-size: 24px; /* glyph inside: SERVICE_GLYPH_SIZE_PX */
+  --code-padding: 16px;
+  /* Glyph inside: SERVICE_GLYPH_SIZE_PX */
+  --service-icon-size: 24px;
+  /* The header's info slot sits the pin button on the h1 baseline, about 3px under the title's middle */
+  --pin-button-lift: 3px;
   /* Width of the longest label ("System", 115px) so shorter labels don't shift the buttons next to it */
   --color-mode-button-width: 116px;
   /* Cloudscape color-text-link-default */
   --focus-ring-color: #006ce0;
   --nav-group-title-color: #656871;
+  /* Cloudscape space-xs: side padding of sidebar items */
+  --nav-item-inset: 8px;
   /* Cloudscape only animates arrows, popovers and modals; expand/collapse, tabs, pages and table
      rows would otherwise appear instantly */
   --motion-duration: 200ms;
@@ -30,10 +32,18 @@
   --motion-row-stagger: 25ms;
   /* Loading indicators show only after this delay so fast loads don't flash */
   --loading-delay: 150ms;
-  --brand-color: #ff9900; /* logo tile color (mark.svg) */
+  /* Logo tile color (mark.svg) */
+  --brand-color: #ff9900;
   --terminal-background: #0f141a;
   --terminal-text: #f9f9fa;
-  --terminal-prompt: var(--brand-color);
+  /* Ten regions; the rest scroll, so Reset and the help link stay in view */
+  --region-list-height: 302px;
+  --console-scrollbar-thumb: #8c8c94;
+  --console-scrollbar-thumb-dark: #6f7480;
+  --console-scrollbar-track: transparent;
+  /* Ace theme backgrounds: dawn, and cloud_editor_dark in the dark block */
+  --editor-background: #f9f9f9;
+  --editor-copy-padding: 4px;
 }
 
 /* Default buttons look bulky next to inputs: input-like radius and border, still 32px tall to line up.
@@ -47,9 +57,26 @@ body:not(#\9) {
 }
 
 /* Cloudscape dark mode (awsui-dark-mode on body); color = its dark text-body-secondary */
+/* :root:has() so the html element (page scrollbar) also gets the dark thumb */
+:root:has(body.awsui-dark-mode),
+body.awsui-dark-mode {
+  --console-scrollbar-thumb: var(--console-scrollbar-thumb-dark);
+}
 body.awsui-dark-mode {
   --nav-group-title-color: #b4b4bb;
   --focus-ring-color: #42b4ff;
+  --editor-background: #282c34;
+}
+
+/* Thin scrollbars everywhere; Ace editor keeps its own custom scrollbar */
+*:not([class*="ace_"]) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--console-scrollbar-thumb) var(--console-scrollbar-track);
+}
+
+.console-pin-button {
+  position: relative;
+  top: calc(-1 * var(--pin-button-lift));
 }
 
 .console-skip-link {
@@ -65,6 +92,10 @@ body.awsui-dark-mode {
 }
 .console-focus-target:focus {
   outline: none;
+}
+
+.awsui-context-top-navigation [class*="awsui_items-list-container_"] {
+  max-block-size: var(--region-list-height);
 }
 
 .console-region-banner {
@@ -107,34 +138,16 @@ body.awsui-dark-mode {
   block-size: 48px;
 }
 
-.console-command {
+.console-editor {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 8px 8px 8px 16px;
-  border-radius: 8px;
-  background: var(--terminal-background);
-  color: var(--terminal-text);
 }
-.console-command code {
+.console-editor__body {
   flex: 1;
-  align-self: center;
   min-inline-size: 0;
-  /* Wrap at spaces first, break inside a word (long URL) only when it overflows.
-     Horizontal scroll would hide the end of the command on phones; copy still copies verbatim */
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: Monaco, Menlo, Consolas, "Courier Prime", Courier, "Courier New", monospace;
-  font-size: 14px;
 }
-.console-command__prompt {
-  margin-inline-end: 8px;
-  color: var(--terminal-prompt);
-  user-select: none;
-}
-/* Cloudscape's icon copy button is blue by default, which disappears on the dark background */
-body .console-command [class*="awsui_button_"]:not(#\9) {
-  color: var(--terminal-text);
+.console-editor__copy {
+  padding: var(--editor-copy-padding);
+  background: var(--editor-background);
 }
 
 .console-unavailable__notes {
@@ -182,7 +195,8 @@ body .console-command [class*="awsui_button_"]:not(#\9) {
   }
   .local-console [role="group"][class*="awsui_content-expanded_"] {
     opacity: 1;
-    translate: 0 0;
+    /* Not 0 0: any translate value becomes the origin of fixed popovers inside */
+    translate: none;
   }
   @starting-style {
     .local-console [role="group"][class*="awsui_content-expanded_"] {
@@ -251,7 +265,7 @@ body .local-console form [class*="awsui_root_"] > [class*="awsui_header_"]:has(h
 body .local-console [class*="awsui_header-controls_"][class*="awsui_variant-full-page_"]:not(#\9) {
   padding-block-end: var(--page-tools-gap);
 }
-body .local-console [class*="awsui_tools_"]:not(#\9) {
+body .local-console [class*="awsui_header-controls_"] > [class*="awsui_tools_"]:not(#\9) {
   padding-block-start: var(--page-tools-gap);
 }
 
@@ -267,10 +281,8 @@ body
   animation-timing-function: var(--sidebar-motion-easing);
 }
 
-/*
- Reserve scrollbar space on desktop only, so the layout doesn't jump when content grows.
- Phones use overlay scrollbars; a fixed gutter would leave an empty strip on the right.
-*/
+/* Reserve scrollbar space on desktop only, so the layout doesn't jump when content grows. Phones
+   use overlay scrollbars; a fixed gutter would leave an empty strip on the right */
 html {
   scrollbar-gutter: auto;
 }
@@ -293,7 +305,6 @@ html {
   overflow-wrap: anywhere;
 }
 
-/* Mobile uses the same Cloudscape components, with room for fingers and long identifiers. */
 .local-console :is(h1, h2, h3),
 .local-console [class*="awsui_description_"],
 [role="dialog"] :is(h2, label) {
@@ -305,6 +316,22 @@ body .local-console nav[aria-label="Side navigation"] [class*="awsui_header-navi
   justify-content: space-between;
   /* Cloudscape gives group headers a 1px left border, shifting icon + name 1px off plain links */
   border-inline-start-width: 0;
+}
+/* Service groups inside a section: Cloudscape keeps the -20px indent meant for a start arrow, but the arrow is at the end */
+body
+  .local-console
+  nav[aria-label="Side navigation"]
+  [class*="awsui_list-variant-section_"]
+  > li
+  > [class*="awsui_expandable-link-group_"]:not(#\9) {
+  margin-inline-start: 0;
+}
+/* Sections end 8px short of the Pinned section-group, so their arrows sat 8px left of Pinned ones */
+body
+  .local-console
+  nav[aria-label="Side navigation"]
+  [class*="awsui_list-variant-section_"]:not(#\9) {
+  margin-inline-end: calc(-1 * var(--nav-item-inset));
 }
 /* Center the arrow on the text: Cloudscape uses flex-start with 4px padding */
 body
@@ -331,19 +358,20 @@ body
     min-height: var(--phone-button-size);
     min-width: var(--phone-button-size);
   }
-  /* Buttons stay visually compact but keep a 44px touch target: a transparent ::after centered on
-     the button. Centered rather than a negative inset, since inset is measured from the padding box
-     and loses the border. ::after because Cloudscape uses ::before for the focus ring.
-     Table resource links on mobile get the same target instead of taller rows; :not(#\9) matches
-     Cloudscape's link specificity. */
+  /* Buttons stay compact but get a 44px touch target from a transparent ::after (::before is
+     Cloudscape's focus ring), centered because inset would lose the border. Mobile table links
+     get it too instead of taller rows; :not(#\9) matches Cloudscape's link specificity */
   body :is(.local-console, [role="dialog"]) [class*="awsui_button_"]:not(#\9),
+  body .console-link-list a:not(#\9),
   body .console-table[data-mobile] tbody a:not(#\9) {
     position: relative;
   }
+  body .console-link-list a:not(#\9),
   body .console-table[data-mobile] tbody a:not(#\9) {
     display: inline-block;
   }
   body :is(.local-console, [role="dialog"]) [class*="awsui_button_"]:not(#\9)::after,
+  body .console-link-list a:not(#\9)::after,
   body .console-table[data-mobile] tbody a:not(#\9)::after {
     content: "";
     position: absolute;
@@ -383,21 +411,6 @@ body
   :is(.local-console, [role="dialog"]) [class*="awsui_button-trigger_"]:not(#\9) {
     min-block-size: 44px;
   }
-  /* Selects next to a button in one row (Schedule group + Create group) match the button height (32px),
-     with the ::after 44px touch target. Selects in forms stay 44px. */
-  .console-inline-select [class*="awsui_button-trigger_"]:not(#\9) {
-    min-block-size: var(--phone-button-size);
-    position: relative;
-  }
-  .console-inline-select [class*="awsui_button-trigger_"]:not(#\9)::after {
-    content: "";
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-start: 50%;
-    inline-size: max(100%, var(--touch-target));
-    block-size: max(100%, var(--touch-target));
-    transform: translate(-50%, -50%);
-  }
   /* Wrapped phone headers: Cloudscape's 4px / 8px gaps (title → buttons → search) look cramped. */
   body .local-console [class*="awsui_main_"]:has(> [class*="awsui_actions_"]):not(#\9) {
     row-gap: var(--phone-space);
@@ -428,12 +441,14 @@ body
   }
 }
 
-/* Sidebar category names (Compute, Database…): small uppercase secondary label instead of an 18px
-   heading competing with service names. Color = Cloudscape text-body-secondary (its variable is version-hashed) */
+/* Sidebar category names: a small label, so a 16-18px heading doesn't compete with service
+   names. Color = Cloudscape text-body-secondary (its variable is version-hashed). No bottom
+   padding: the header-wrapper's 24px made a 29px gap above the first link */
 body
   .local-console
   nav[aria-label="Side navigation"]
-  h3[class*="awsui_section-group-title_"]:not(#\9) {
+  :is(h3[class*="awsui_section-group-title_"], [class*="awsui_header-wrapper_"]):not(#\9) {
+  padding-block-end: 0;
   font-size: 12px;
   line-height: 16px;
   letter-spacing: 0.04em;
@@ -463,12 +478,6 @@ body [class*="awsui_icon_"]:has(> .console-service-icon):not(#\9) {
 body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
   align-items: center;
 }
-.console-service {
-  display: grid;
-  grid-template-columns: var(--service-icon-size) minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-}
 
 @media (max-width: 688px) {
   /* In tables, Cloudscape's selection label already covers the cell; forcing 44px pushes the radio out of the row. */
@@ -486,16 +495,19 @@ body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
   body .local-console nav[aria-label="Side navigation"] a:not(#\9) {
     min-block-size: 44px;
   }
-  body .local-console .console-service a:not(#\9) {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--touch-target);
-  }
 }
 
 /* Fixed width so switching System / Light / Dark doesn't shift the other top bar buttons.
    The icon-only version (narrow screens) keeps its small size. */
-body button[aria-label^="Appearance"]:not([class*="awsui_button-no-text_"]):not(#\9) {
+body button[aria-label^="Appearance"]:has(> [class*="awsui_text_"]):not(#\9) {
   min-inline-size: var(--color-mode-button-width);
   text-align: center;
+}
+
+/* Code blocks: Cloudscape's code view has a fixed 8px padding and no prop for it */
+body [class*="awsui_code-table_"]:not(#\9) {
+  padding-block: var(--code-padding);
+}
+body [class*="awsui_code-line_"]:not(#\9) {
+  padding-inline: var(--code-padding);
 }

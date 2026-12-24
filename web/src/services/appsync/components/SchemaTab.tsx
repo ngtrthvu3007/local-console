@@ -4,14 +4,15 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Spinner from "@cloudscape-design/components/spinner";
-import { ErrorState } from "@shared/components/TableStates.tsx";
-import { LazyCodeEditor } from "@shared/components/LazyCodeEditor.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import StatusIndicator from "@cloudscape-design/components/status-indicator";
+import { LazyCodeEditor } from "@shared/components/code";
+import { ErrorState } from "@shared/components/table";
+import { notifyOutcome } from "@shared/hooks";
 import {
   resolverRows,
   SCHEMA_SAVE_NOTE,
   STARTER_SCHEMA,
+  ORPHANED_RESOLVERS_PREFIX,
   SCHEMA_TIMEOUT,
 } from "@localconsole/core/appsync";
 import { useResolvers } from "../hooks/useResolvers.ts";
@@ -60,7 +61,7 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
           loading={save.isPending}
           onClick={submit}
         >
-          Save schema
+          Save
         </Button>
       }
     >
@@ -76,7 +77,10 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
             <Alert
               type='error'
               header={
-                save.error.message === SCHEMA_TIMEOUT ? undefined : "Floci didn't accept the schema"
+                save.error.message === SCHEMA_TIMEOUT ||
+                save.error.message.startsWith(ORPHANED_RESOLVERS_PREFIX)
+                  ? undefined
+                  : "Floci didn't accept the schema"
               }
             >
               {save.error.message.split("\n").map((line) => (
@@ -84,7 +88,7 @@ export function SchemaTab({ apiId, compact, draft, onDraftChange }: Props) {
               ))}
             </Alert>
           )}
-          {schema.isLoading && <Spinner />}
+          {schema.isLoading && <StatusIndicator type='loading'>Loading schema</StatusIndicator>}
           {/* Read failed (not "no schema yet"): don't show the sample, saving it would overwrite the real schema */}
           {schema.isError && (
             <ErrorState error={schema.error} onRetry={() => void schema.refetch()} />

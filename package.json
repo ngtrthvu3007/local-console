@@ -16,15 +16,16 @@
     "dev:web": "npm run dev -w web",
     "build": "npm run build -w web -w server",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "lint": "npm run lint --workspaces --if-present",
+    "lint": "oxlint --deny-warnings core server web tests",
     "test": "npm test --workspaces --if-present",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.2",
     "vitepress": "^1.6.4"
   }
 }

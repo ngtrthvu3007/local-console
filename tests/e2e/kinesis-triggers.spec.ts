@@ -74,7 +74,6 @@ test("adds a Kinesis trigger from Lambda › Triggers", async ({ page }) => {
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(flash(page)).toContainText("Added Kinesis trigger");
 
-  // Resource link sang trang stream
   await expect(page.getByRole("link", { name: fromLambda, exact: true })).toHaveAttribute(
     "href",
     `/kinesis/streams/${fromLambda}`,
@@ -89,7 +88,7 @@ test("edits the batch size of the Kinesis trigger", async ({ page }) => {
     .getByRole("row", { name: new RegExp(fromLambda) })
     .getByRole("radio")
     .click();
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Batch size" }).fill(String(EDITED_BATCH_SIZE));
   await dialog.getByRole("button", { name: "Save" }).click();

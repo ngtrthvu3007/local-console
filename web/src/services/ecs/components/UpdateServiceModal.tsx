@@ -1,9 +1,7 @@
 import type { Service } from "@aws-sdk/client-ecs";
 import Box from "@cloudscape-design/components/box";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import {
   ROLLING_UPDATE_NOTE,
   ZERO_DESIRED_NOTE,
@@ -11,6 +9,7 @@ import {
   toServiceUpdate,
   updateServiceSchema,
 } from "@localconsole/core/ecs";
+import { DEFINITION_NAMES } from "../constants.ts";
 import { useUpdateService } from "../hooks/useServices.ts";
 import { TaskDefinitionFields } from "./TaskDefinitionFields.tsx";
 
@@ -19,8 +18,6 @@ interface Props {
   service: Service;
   onDismiss: () => void;
 }
-
-const DEFINITION_NAMES = { family: "family", revision: "revision" } as const;
 
 export function UpdateServiceModal({ cluster, service, onDismiss }: Props) {
   const name = service.serviceName ?? "";
@@ -46,7 +43,7 @@ export function UpdateServiceModal({ cluster, service, onDismiss }: Props) {
   return (
     <FormModal
       header={`Update ${name}`}
-      actionText='Update'
+      actionText='Save'
       loading={update.isPending}
       onSubmit={submit}
       onDismiss={onDismiss}

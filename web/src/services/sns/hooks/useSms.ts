@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { SMS_REFRESH_INTERVAL_MS, type PublishSmsInput } from "@localconsole/core/sns";
 import { SNS_QUERY_ROOT } from "./useTopics.ts";
 import { useSnsService } from "./useSnsService.ts";
 
 const smsQueryKey = [SNS_QUERY_ROOT, "sms"];
 
-export function useSmsInbox(autoRefresh = false) {
+export function useSmsInbox(autoRefresh: boolean) {
   const sns = useSnsService();
 
   return useQuery({

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RunTaskCommandInput } from "@aws-sdk/client-ecs";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { STATUS, type TaskFilter } from "@localconsole/core/ecs";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { clusterKey, useEcsService } from "./useEcsService.ts";
 
 // Poll while tasks are running: their status changes within seconds (pull image, run, stop)

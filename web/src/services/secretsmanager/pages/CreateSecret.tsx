@@ -3,13 +3,14 @@ import { useNavigate } from "react-router";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormTiles } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
+import {
+  FormInput,
+  FormPage,
+  FormTiles,
+  FormValueEditor,
+  KeyValueEditor,
+} from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import {
@@ -109,12 +110,7 @@ export function CreateSecret() {
               constraintText={NAME_CONSTRAINT}
               placeholder='app/dev/db'
             />
-            <FormInput
-              control={form.control}
-              name='description'
-              label='Description'
-              constraintText='Optional.'
-            />
+            <FormInput control={form.control} name='description' label='Description - optional' />
           </SpaceBetween>
         </Container>
         <Container header={<Header variant='h2'>Encryption</Header>}>

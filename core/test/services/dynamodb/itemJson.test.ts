@@ -6,6 +6,7 @@ import {
   exportText,
   hasLostDigits,
   isNestedValue,
+  itemMatches,
   itemId,
   keyChanged,
   keyError,
@@ -310,6 +311,22 @@ describe("isNestedValue", () => {
     expect(isNestedValue({ SS: ["a"] })).toBe(true);
     expect(isNestedValue({ S: "a" })).toBe(false);
     expect(isNestedValue(undefined)).toBe(false);
+  });
+});
+
+describe("itemMatches", () => {
+  const item: Item = {
+    pk: { S: `${"x".repeat(500)}-Tail` },
+    total: { N: "42.50" },
+    address: { M: { city: { S: "Osaka" } } },
+  };
+
+  it.each(["-tail", "42.5", "osaka"])("finds %s in any attribute, ignoring case", (text) => {
+    expect(itemMatches(item, text)).toBe(true);
+  });
+
+  it("does not match an attribute name at the top level", () => {
+    expect(itemMatches(item, "total")).toBe(false);
   });
 });
 

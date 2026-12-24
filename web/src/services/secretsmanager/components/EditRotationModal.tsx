@@ -1,15 +1,8 @@
 import { useWatch } from "react-hook-form";
 import type { DescribeSecretResponse } from "@aws-sdk/client-secrets-manager";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import {
-  FormInput,
-  FormSelect,
-  FormTiles,
-  FormToggle,
-} from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormSelect, FormTiles, FormToggle } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import {
   ROTATION_DAYS,

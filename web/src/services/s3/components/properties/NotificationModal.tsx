@@ -1,17 +1,14 @@
 import { useWatch } from "react-hook-form";
-import ColumnLayout from "@cloudscape-design/components/column-layout";
 import type { RadioGroupProps } from "@cloudscape-design/components/radio-group";
 import {
   FormAutosuggest,
   FormInput,
-  FormMultiselect,
+  FormModal,
   FormRadioGroup,
   FormSelect,
-} from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+} from "@shared/components/form";
+import { useLoadedConfig, useZodForm } from "@shared/hooks";
 import { FLOCI_ACCOUNT_ID } from "@localconsole/core/shared";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useFunctions } from "../../../lambda/hooks/useFunctions.ts";
 import { useTopics } from "../../../sns/hooks/useTopics.ts";
 import { useQueues } from "../../../sqs/hooks/useQueues.ts";
@@ -25,8 +22,7 @@ import {
   withRuleId,
 } from "@localconsole/core/s3";
 import type { NotificationRule } from "@localconsole/core/s3";
-
-const EVENT_OPTIONS = NOTIFICATION_EVENT_TYPES.map((event) => ({ value: event }));
+import { EventFilterFields } from "../EventFilterFields.tsx";
 
 const DESTINATION_ITEMS: RadioGroupProps.RadioButtonDefinition[] = Object.entries(
   NOTIFICATION_DESTINATIONS,
@@ -93,30 +89,10 @@ export function NotificationModal({
       <FormInput
         control={form.control}
         name='id'
-        label='Name'
-        description='Optional.'
+        label='Name - optional'
         placeholder='on-image-upload'
       />
-      <FormMultiselect
-        control={form.control}
-        name='events'
-        label='Event types'
-        options={EVENT_OPTIONS}
-      />
-      <ColumnLayout columns={2}>
-        <FormInput
-          control={form.control}
-          name='prefix'
-          label='Prefix'
-          description='Optional, e.g. uploads/'
-        />
-        <FormInput
-          control={form.control}
-          name='suffix'
-          label='Suffix'
-          description='Optional, e.g. .png'
-        />
-      </ColumnLayout>
+      <EventFilterFields control={form.control} eventTypes={NOTIFICATION_EVENT_TYPES} />
       <FormRadioGroup
         control={form.control}
         name='destination'

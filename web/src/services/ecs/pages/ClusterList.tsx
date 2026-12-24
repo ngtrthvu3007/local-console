@@ -1,23 +1,33 @@
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ECSClient, ListClustersCommand } from "@aws-sdk/client-ecs";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { CreateClusterModal } from "../components/CreateClusterModal.tsx";
+import { EcsHelp } from "../help.tsx";
 import { DeleteClustersModal } from "../components/DeleteClustersModal.tsx";
 import { type ClusterRow, ecsRoutes } from "@localconsole/core/ecs";
 import { useClusters } from "../hooks/useClusters.ts";
@@ -35,9 +45,9 @@ const clustersElsewhere: OtherRegions = {
 
 export function ClusterList() {
   useBreadcrumbs(ecsClusterCrumbs);
+  useHelpPanel(EcsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const clusters = useClusters();
   const [modal, setModal] = useState<"create" | "delete">();
 
@@ -48,12 +58,7 @@ export function ClusterList() {
       filtering: {
         empty: emptyOrError(
           clusters,
-          <EmptyState
-            title='No clusters'
-            otherRegions={clustersElsewhere}
-            description={`You don't have any clusters in ${region}.`}
-            action={createButton}
-          />,
+          <EmptyState title='No clusters' otherRegions={clustersElsewhere} action={createButton} />,
         ),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
@@ -117,14 +122,13 @@ export function ClusterList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={clusters.data ? `(${clusters.data.length})` : undefined}
-      description={`Clusters group the services and tasks Floci runs as Docker containers. Region: ${region}.`}
+    <ListHeader
+      title='Clusters'
+      count={clusters.data?.length}
+      description='Clusters group the services and tasks Floci runs as Docker containers.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Clusters
-    </Header>
+    />
   );
 
   return (

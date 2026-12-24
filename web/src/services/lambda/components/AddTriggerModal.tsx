@@ -1,23 +1,15 @@
 import type { ReactNode } from "react";
 import { useWatch } from "react-hook-form";
-import ColumnLayout from "@cloudscape-design/components/column-layout";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import {
-  FormCheckbox,
-  FormInput,
-  FormMultiselect,
-  FormRadioGroup,
-  FormSelect,
-} from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormModal, FormRadioGroup, FormSelect } from "@shared/components/form";
+import { useFollow, useZodForm } from "@shared/hooks";
 import { useTables } from "../../dynamodb/hooks/useTables.ts";
 import { dynamodbRoutes } from "@localconsole/core/dynamodb";
 import { useStreams } from "../../kinesis/hooks/useStreams.ts";
 import { kinesisRoutes } from "@localconsole/core/kinesis";
 import { bucketOptions } from "@localconsole/core/s3";
+import { EventFilterFields } from "../../s3/components/EventFilterFields.tsx";
 import { useBuckets } from "../../s3/hooks/useBuckets.ts";
 import { useQueues } from "../../sqs/hooks/useQueues.ts";
 import { sqsRoutes } from "@localconsole/core/sqs";
@@ -26,19 +18,15 @@ import {
   ALREADY_TRIGGERED,
   DEFAULT_BATCH_SIZES,
   S3_TRIGGER_EVENTS,
-  SQS_BATCH_SIZE,
-  STARTING_POSITION_OPTIONS,
-  STREAM_BATCH_SIZE,
   STREAM_OFF,
   TRIGGER_SOURCES,
   type TriggerSource,
   triggerSchema,
   type AddTriggerInput,
 } from "@localconsole/core/lambda";
-import { MappingOptionsFields } from "./MappingOptionsFields.tsx";
+import { QueueOptionFields, StreamOptionFields } from "./MappingOptionsFields.tsx";
 
 const SOURCE_ITEMS = Object.entries(TRIGGER_SOURCES).map(([value, label]) => ({ value, label }));
-const EVENT_OPTIONS = S3_TRIGGER_EVENTS.map((event) => ({ value: event }));
 
 interface Props {
   linkedSourceArns: readonly string[];
@@ -96,26 +84,7 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
         empty='No buckets'
         options={bucketOptions(buckets.data)}
       />
-      <FormMultiselect
-        control={form.control}
-        name='events'
-        label='Event types'
-        options={EVENT_OPTIONS}
-      />
-      <ColumnLayout columns={2}>
-        <FormInput
-          control={form.control}
-          name='prefix'
-          label='Prefix'
-          description='Optional, e.g. uploads/'
-        />
-        <FormInput
-          control={form.control}
-          name='suffix'
-          label='Suffix'
-          description='Optional, e.g. .png'
-        />
-      </ColumnLayout>
+      <EventFilterFields control={form.control} eventTypes={S3_TRIGGER_EVENTS} />
     </SpaceBetween>
   );
 
@@ -134,14 +103,7 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
         empty='No queues'
         options={queueOptions}
       />
-      <FormInput
-        control={form.control}
-        name='batchSize'
-        label='Batch size'
-        constraintText={`${SQS_BATCH_SIZE.min}–${SQS_BATCH_SIZE.max} messages per invocation.`}
-      />
-      <MappingOptionsFields form={form} source='sqs' />
-      <FormCheckbox control={form.control} name='enabled' text='Enable trigger' />
+      <QueueOptionFields form={form} />
     </SpaceBetween>
   );
 
@@ -154,27 +116,6 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
     </>
   );
 
-  const streamOptionFields = (
-    <SpaceBetween size='m'>
-      <ColumnLayout columns={2}>
-        <FormSelect
-          control={form.control}
-          name='startingPosition'
-          label='Starting position'
-          options={STARTING_POSITION_OPTIONS}
-        />
-        <FormInput
-          control={form.control}
-          name='batchSize'
-          label='Batch size'
-          constraintText={`${STREAM_BATCH_SIZE.min}–${STREAM_BATCH_SIZE.max} records per invocation.`}
-        />
-      </ColumnLayout>
-      <MappingOptionsFields form={form} source={source === "kinesis" ? "kinesis" : "dynamodb"} />
-      <FormCheckbox control={form.control} name='enabled' text='Enable trigger' />
-    </SpaceBetween>
-  );
-
   const dynamodbFields = (
     <SpaceBetween size='m'>
       <FormSelect
@@ -184,7 +125,7 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
         description={streamHint}
         options={tableOptions}
       />
-      {streamOptionFields}
+      <StreamOptionFields form={form} source='dynamodb' />
     </SpaceBetween>
   );
 
@@ -203,7 +144,7 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
         empty='No data streams'
         options={kinesisOptions}
       />
-      {streamOptionFields}
+      <StreamOptionFields form={form} source='kinesis' />
     </SpaceBetween>
   );
 

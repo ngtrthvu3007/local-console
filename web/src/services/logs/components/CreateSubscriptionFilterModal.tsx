@@ -1,8 +1,6 @@
 import { useWatch } from "react-hook-form";
-import { FormInput, FormRadioGroup, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormRadioGroup, FormSelect } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { useStreams } from "../../kinesis/hooks/useStreams.ts";
 import { useFunctions } from "../../lambda/hooks/useFunctions.ts";
 import {

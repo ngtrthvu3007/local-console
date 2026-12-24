@@ -26,6 +26,7 @@ import {
   functionInput,
   isValidKey,
   localEndpoint,
+  lambdaAuthorizerOf,
   managedPoolOf,
   operationsOf,
   parseVariables,
@@ -46,6 +47,7 @@ import {
   API_KEY_DAYS,
   AUTH_LABELS,
   AUTH_TYPES,
+  LAMBDA_AUTH_TYPE,
   AUTHORIZATION_LOCKED,
   COGNITO_DEFAULT_ACTION,
   DATA_SOURCE_LOCKED,
@@ -201,7 +203,7 @@ describe("schemaErrors", () => {
 });
 
 describe("resolverRows", () => {
-  it("lists every root field, only resolved fields of other types, then resolvers gone from the schema", () => {
+  it("lists every field of every object type, root types first, then resolvers gone from the schema", () => {
     const getTodo = { typeName: "Query", fieldName: "getTodo", dataSourceName: "todos" };
     const owner = { typeName: "Todo", fieldName: "owner", dataSourceName: "users" };
     const gone = { typeName: "Query", fieldName: "gone" };
@@ -218,8 +220,16 @@ describe("resolverRows", () => {
       { typeName: "Query", fieldName: "getTodo", resolver: getTodo, notInSchema: false },
       { typeName: "Query", fieldName: "listTodos", resolver: undefined, notInSchema: false },
       { typeName: "Query", fieldName: "gone", resolver: gone, notInSchema: true },
+      { typeName: "Todo", fieldName: "id", resolver: undefined, notInSchema: false },
       { typeName: "Todo", fieldName: "owner", resolver: owner, notInSchema: false },
       { typeName: "Todo", fieldName: "", resolver: unnamed, notInSchema: true },
+      { typeName: "Comment", fieldName: "id", resolver: undefined, notInSchema: false },
+    ]);
+  });
+
+  it("lists the fields of a type without resolvers", () => {
+    expect(resolverRows([{ name: "Foo", fields: ["x"] }], [])).toEqual([
+      { typeName: "Foo", fieldName: "x", resolver: undefined, notInSchema: false },
     ]);
   });
 
@@ -473,6 +483,29 @@ describe("managedPoolOf", () => {
       managedPoolOf({
         additionalAuthenticationProviders: [{ authenticationType: AUTH_TYPES.cognito }],
       }),
+    ).toBeUndefined();
+  });
+});
+
+describe("lambdaAuthorizerOf", () => {
+  const lambda = (authorizerUri: string) => ({
+    authenticationType: LAMBDA_AUTH_TYPE,
+    lambdaAuthorizerConfig: { authorizerUri },
+  });
+
+  it("reads the default or the first extra Lambda provider", () => {
+    expect(lambdaAuthorizerOf(lambda("fn-1"))).toBe("fn-1");
+    expect(
+      lambdaAuthorizerOf({
+        authenticationType: AUTH_TYPES.apiKey,
+        additionalAuthenticationProviders: [cognito("p1"), lambda("fn-2")],
+      }),
+    ).toBe("fn-2");
+  });
+
+  it("ignores a config left behind by a default that is no longer Lambda", () => {
+    expect(
+      lambdaAuthorizerOf({ ...lambda("old"), authenticationType: AUTH_TYPES.apiKey }),
     ).toBeUndefined();
   });
 });

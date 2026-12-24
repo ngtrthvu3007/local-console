@@ -1,6 +1,6 @@
 import { useMemo } from "react";
+import { useLoadedConfig } from "@shared/hooks";
 import { createLambdaTriggersService } from "@localconsole/core/lambda";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { useApiGatewayService } from "../../apigateway/hooks/useApiGatewayService.ts";
 import { useCognitoService } from "../../cognito/hooks/useCognitoService.ts";
 import { useEventBridgeService } from "../../eventbridge/hooks/useEventBridgeService.ts";

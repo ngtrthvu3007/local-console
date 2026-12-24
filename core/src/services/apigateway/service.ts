@@ -42,12 +42,12 @@ import { createStage, deleteStage } from "./operations/stages.ts";
 import type { ApiValues, AuthorizerValues, MethodValues, RouteValues } from "./schemas.ts";
 
 interface ApiGatewayDeps {
-  v2: ApiGatewayV2Client; // HTTP / WebSocket API
+  v2: ApiGatewayV2Client;
   lambda: Pick<LambdaService, "addPermission">;
   region: string;
 }
 
-// v1: REST API
+// v1: REST APIs; v2: HTTP and WebSocket APIs
 export function createApiGatewayService(
   v1: APIGatewayClient,
   { v2, lambda, region }: ApiGatewayDeps,
@@ -133,7 +133,7 @@ export function createApiGatewayService(
       const routeId = await createRoute(clients, apiId, apiType, values);
       return { routeId, failures: await grantRoute(apiId, values) };
     },
-    /** The route's SourceArn contains the route key, so a key change needs a new grant. */
+    // The route's SourceArn contains the route key, so a key change needs a new grant
     updateRoute: async (
       apiId: string,
       apiType: ApiType,

@@ -1,7 +1,5 @@
-import { FormInput, FormTextarea } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormTextarea } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import {
   STREAM_NAME_RULE,
   TEST_EVENT_DEFAULTS,
@@ -37,6 +35,7 @@ export function SendTestEventModal({ group, onDismiss }: { group: string; onDism
         control={form.control}
         name='stream'
         label='Log stream'
+        placeholder='local-test'
         description='Created if it does not exist.'
         constraintText={STREAM_NAME_RULE}
       />

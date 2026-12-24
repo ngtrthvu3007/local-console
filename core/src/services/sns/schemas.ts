@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { E164_PATTERN } from "#shared/constants.ts";
 import { kmsKeyIdSchema } from "#services/kms/schemas.ts";
 import {
   enumOfKeys,
   fifoNameIssue,
+  type AddIssue,
   isDuplicateAt,
   issueAdder,
   numericText,
@@ -15,7 +17,6 @@ import {
   HTTP_PROTOCOLS,
   MAX_MESSAGE_ATTRIBUTES,
   PHONE_NUMBER_EXAMPLE,
-  PHONE_NUMBER_PATTERN,
   PROTOCOLS,
   SMS_TYPES,
   TOPIC_NAME_MAX_LENGTH,
@@ -103,11 +104,28 @@ function isUrlOf(protocol: string, text: string) {
   }
 }
 
-const attributeSchema = z.strictObject({
+export const attributeSchema = z.strictObject({
   name: z.string().trim(),
   type: z.enum(ATTRIBUTE_DATA_TYPES).default(ATTRIBUTE_DATA_TYPES[0]),
   value: numericText().describe("Text, or a number for type Number."),
 });
+
+export function attributeIssues(
+  attributes: z.output<typeof attributeSchema>[],
+  addIssue: AddIssue,
+) {
+  const names = attributes.map((attribute) => attribute.name);
+
+  attributes.forEach((attribute, index) => {
+    if (!attribute.name) addIssue(["attributes", index, "name"], "Enter a name.");
+    else if (isDuplicateAt(names, index))
+      addIssue(["attributes", index, "name"], "Names must be unique.");
+
+    if (!attribute.value) addIssue(["attributes", index, "value"], "Enter a value.");
+    else if (attribute.type === "Number" && !Number.isFinite(Number(attribute.value)))
+      addIssue(["attributes", index, "value"], "Enter a number.");
+  });
+}
 
 interface PublishTarget {
   fifo: boolean;
@@ -126,20 +144,9 @@ export const publishSchema = ({ fifo, contentBasedDedup }: PublishTarget) =>
     .superRefine((values, context) => {
       const addIssue = issueAdder(context);
       if (!values.body.trim()) addIssue("body", "Enter a message body.");
-      const names = values.attributes.map((attribute) => attribute.name);
-
-      values.attributes.forEach((attribute, index) => {
-        if (!attribute.name) addIssue(["attributes", index, "name"], "Enter a name.");
-        else if (isDuplicateAt(names, index))
-          addIssue(["attributes", index, "name"], "Names must be unique.");
-
-        if (!attribute.value) addIssue(["attributes", index, "value"], "Enter a value.");
-        else if (attribute.type === "Number" && !Number.isFinite(Number(attribute.value)))
-          addIssue(["attributes", index, "value"], "Enter a number.");
-      });
+      attributeIssues(values.attributes, addIssue);
 
       if (!fifo) return;
-      // Check before sending; SNS would return InvalidParameter
       if (!values.groupId) addIssue("groupId", "Enter a message group ID.");
       if (!contentBasedDedup && !values.dedupId)
         addIssue("dedupId", "Enter a deduplication ID, or turn on content-based deduplication.");
@@ -158,7 +165,7 @@ export const publishSmsSchema = z.object({
   phoneNumber: z
     .string()
     .trim()
-    .regex(PHONE_NUMBER_PATTERN, `Enter a phone number like ${PHONE_NUMBER_EXAMPLE}.`)
+    .regex(E164_PATTERN, `Enter a phone number like ${PHONE_NUMBER_EXAMPLE}.`)
     .describe(`Phone number in E.164 format, e.g. ${PHONE_NUMBER_EXAMPLE}.`),
   message: z.string().trim().min(1, "Enter a message."),
   type: z.enum(SMS_TYPES),

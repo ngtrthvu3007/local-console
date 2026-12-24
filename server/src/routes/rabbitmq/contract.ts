@@ -26,13 +26,16 @@ export const MESSAGE_COUNT_NOTE = "RabbitMQ updates message counts about every 5
 
 export interface Queue {
   name: string;
-  type: string; // classic, quorum, stream
+  // classic, quorum, stream
+  type: string;
   durable: boolean;
-  messages: number | null; // null: new queue, RabbitMQ has no stats yet (they lag about 5 seconds)
+  // null for a new queue: RabbitMQ has no stats yet (they lag about 5 seconds)
+  messages: number | null;
 }
 
 export interface Exchange {
-  name: string; // "" is the default exchange
+  // "" is the default exchange
+  name: string;
   type: string;
   durable: boolean;
 }
@@ -50,13 +53,14 @@ export const peekInputSchema = z.object({
 });
 
 export interface PublishResult {
-  routed: boolean; // false = not routed to any queue
+  routed: boolean;
 }
 
 export interface PeekedMessage {
   payload: string;
   truncated: boolean;
-  payloadEncoding: string; // "string" or "base64" (binary payload)
+  // "string" or "base64" (binary payload)
+  payloadEncoding: string;
   routingKey: string;
   exchange: string;
   redelivered: boolean;

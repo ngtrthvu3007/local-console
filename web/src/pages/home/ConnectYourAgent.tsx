@@ -1,15 +1,18 @@
-import Container from "@cloudscape-design/components/container";
-import Header from "@cloudscape-design/components/header";
+import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
+import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
+import { tomlHighlight } from "@shared/components/code";
+import { COPY_COMMAND_LABEL } from "@shared/constants.ts";
 import { ROUTES } from "@server/constants.ts";
 import { MCP_SERVER_NAME } from "@server/mcp/constants.ts";
 import { TabCodeBlock } from "./ConnectYourApp.tsx";
+import { useHomeSection } from "./homeSections.ts";
 
-const COPY_COMMAND_LABEL = "Copy command";
 const COPY_CONFIG_LABEL = "Copy configuration";
 const JSON_INDENT = 2;
 
 export function ConnectYourAgent() {
+  const section = useHomeSection("connect-agent");
   // Page origin, so the copied URL follows whatever port the console runs on
   const url = `${window.location.origin}${ROUTES.mcp}`;
 
@@ -31,6 +34,7 @@ export function ConnectYourAgent() {
       content: (
         <TabCodeBlock
           code={`[mcp_servers.${MCP_SERVER_NAME}]\nurl = "${url}"`}
+          highlight={tomlHighlight}
           copyLabel={COPY_CONFIG_LABEL}
           note='Add to ~/.codex/config.toml.'
         />
@@ -46,6 +50,7 @@ export function ConnectYourAgent() {
             undefined,
             JSON_INDENT,
           )}
+          highlight={jsonHighlight}
           copyLabel={COPY_CONFIG_LABEL}
           note='Cursor: ~/.cursor/mcp.json. Copilot, Cline, Continue…: add an HTTP MCP server with this URL.'
         />
@@ -53,18 +58,14 @@ export function ConnectYourAgent() {
     },
   ];
 
-  const header = (
-    <Header
-      variant='h2'
-      description='Let your AI agent create, read and delete resources here. Add ?services=all to the URL for every service, ?services=sqs for fewer tools, or ?read_only=true to only read. Upload and download files in the console.'
-    >
-      Connect your AI agent
-    </Header>
-  );
-
   return (
-    <Container fitHeight header={header}>
+    <ExpandableSection
+      variant='container'
+      headerText='Connect your AI agent'
+      headerDescription='Let your AI agent create, read and delete resources here. Add ?services=sqs,lambda to the URL to choose the services you need. ?services=all adds every service but takes a lot of context. Add ?read_only=true to only read. Upload and download files in the console.'
+      {...section}
+    >
       <Tabs disableContentPaddings tabs={tabs} />
-    </Container>
+    </ExpandableSection>
   );
 }

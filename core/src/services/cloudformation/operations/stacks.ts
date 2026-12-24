@@ -124,7 +124,7 @@ export function deployStack(
     : cloudformation.send(new CreateStackCommand(input));
 }
 
-/** Create and Update return at once: a broken template only shows when the stack settles. */
+// Create and Update return at once: a broken template only shows when the stack settles
 export async function waitForStack(cloudformation: CloudFormationClient, name: string) {
   for (let poll = 1; ; poll++) {
     const stack = await getStack(cloudformation, name);

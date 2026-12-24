@@ -71,7 +71,7 @@ export async function searchItems(
 const requestItem = (request: WriteRequest): Item =>
   request.PutRequest?.Item ?? request.DeleteRequest?.Key ?? {};
 
-// Retry UnprocessedItems a few times. On a mid-way error only what is still pending counts as failed
+// On a mid-way error only what is still pending counts as failed
 async function writeUntilProcessed(
   dynamodb: DynamoDBClient,
   table: string,

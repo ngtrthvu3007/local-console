@@ -17,7 +17,7 @@ interface OsStyle {
 
 const GENERIC_OS: OsStyle = { icon: IconTerminal2, color: "#6B7280" };
 
-// First matching rule wins. Tabler has logos only for the first 5 OSes; Rocky / SUSE / Alpine use a generic icon in a distinct color
+// First matching rule wins. Tabler has logos only for the first 5 OSes, so the others get a generic icon
 const OS_STYLES: { pattern: RegExp; style: OsStyle }[] = [
   { pattern: /amzn|al2023|amazon/i, style: { icon: IconBrandAmazon, color: "#FF9900" } },
   { pattern: /ubuntu/i, style: { icon: IconBrandUbuntu, color: "#E95420" } },

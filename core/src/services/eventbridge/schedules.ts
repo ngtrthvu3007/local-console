@@ -19,8 +19,8 @@ import { buildExpression, parseExpression } from "./scheduleExpression.ts";
 import type { ScheduleForm, scheduleSchema } from "./schemas.ts";
 import {
   ADDABLE_TARGET_KINDS,
-  ecsParameters,
   ecsTargetOf,
+  mergeEcsParameters,
   targetKindOfArn,
   type AddableTargetKind,
   type EcsTarget,
@@ -70,23 +70,6 @@ export function toUpdateInput(
 export function editableTargetKind(target?: Target): AddableTargetKind | undefined {
   const kind = targetKindOfArn(target?.Arn ?? "");
   return ADDABLE_TARGET_KINDS.find((allowed) => allowed === kind);
-}
-
-// The form only edits task definition + network; TaskCount, PlatformVersion, launch type, AssignPublicIp…
-// of an existing (IaC-made) target are kept
-function mergeEcsParameters(ecs: EcsTarget, existing?: Target["EcsParameters"]) {
-  const fromForm = ecsParameters(ecs);
-  return {
-    ...fromForm,
-    ...existing,
-    TaskDefinitionArn: fromForm.TaskDefinitionArn,
-    NetworkConfiguration: {
-      awsvpcConfiguration: {
-        ...existing?.NetworkConfiguration?.awsvpcConfiguration,
-        ...fromForm.NetworkConfiguration.awsvpcConfiguration,
-      },
-    },
-  };
 }
 
 // Unknown parameters of the existing target (retry, DLQ, real RoleArn) are kept on edit
@@ -154,7 +137,8 @@ export function scheduleFormValues(
   };
 }
 
-/** A task definition without a revision means the latest one, which the form can't show: keep the ARN unless it changed. */
+// A task definition without a revision means the latest one, which the form can't show: keep
+// the ARN unless it changed
 function ecsChange(
   values: z.output<ReturnType<typeof scheduleSchema>>,
   region: string,
@@ -168,7 +152,7 @@ function ecsChange(
   return isSame ? { ...target, taskDefinitionArn: currentArn } : target;
 }
 
-/** Edit merges with GetSchedule so StartDate, EndDate and KmsKeyArn survive the overwrite. */
+// Edit merges with GetSchedule so StartDate, EndDate and KmsKeyArn survive the overwrite
 export function toSaveScheduleInput(
   values: z.output<ReturnType<typeof scheduleSchema>>,
   existing: Schedule | undefined,

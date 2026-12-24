@@ -1679,3 +1679,43 @@ describe("DynamoDB checks before Floci", () => {
     ]);
   });
 });
+
+describe("a missing table", () => {
+  it.each([
+    ["dynamodb_read_table", { method: "get", table: "orders-t" }],
+    ["dynamodb_put_item", { table: "orders-t", item: { userId: "u1" } }],
+    ["dynamodb_clear_table", { table: "orders-t" }],
+  ])("%s suggests the close names", async (name, input) => {
+    const result = await run(name, input, {
+      getTable: async () => {
+        throw Object.assign(new Error("Requested resource not found"), {
+          name: "ResourceNotFoundException",
+          $metadata: { httpStatusCode: 400 },
+        });
+      },
+      listTables: async () => [{ TableName: "orders" }, { TableName: "billing" }],
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe("Table orders-t not found. Did you mean: orders?");
+  });
+});
+
+describe("a table sent as an ARN", () => {
+  it("links to the table by name", async () => {
+    const result = await run(
+      "dynamodb_put_item",
+      { table: `arn:aws:dynamodb:us-east-1:000000000000:table/${TABLE}`, item: { userId: "u1" } },
+      {
+        getTable: async () => TABLE_DESCRIPTION,
+        getItem: async () => undefined,
+        putItem: async () => undefined,
+      },
+    );
+
+    expect(result.structuredContent).toEqual({
+      created: true,
+      consoleUrl: dynamodbRoutes.table(TABLE),
+    });
+  });
+});

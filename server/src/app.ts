@@ -3,7 +3,7 @@ import express from "express";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import { ElastiCacheClient } from "@aws-sdk/client-elasticache";
 import { MqClient } from "@aws-sdk/client-mq";
-import { awsClient, FRAME_PROTECTION_HEADERS } from "@localconsole/core/shared";
+import { awsClient, SECURITY_HEADERS } from "@localconsole/core/shared";
 import type { Config } from "./config.ts";
 import { HTTP_NOT_FOUND, NOT_FOUND_ERROR_CODE, ROUTES, SPA_INDEX_FILE } from "./constants.ts";
 import { mcpRouter } from "./mcp/index.ts";
@@ -22,7 +22,7 @@ export function createApp(config: Config) {
   app.disable("x-powered-by");
 
   app.use((_request, response, next) => {
-    response.set(FRAME_PROTECTION_HEADERS);
+    response.set(SECURITY_HEADERS);
     next();
   });
 

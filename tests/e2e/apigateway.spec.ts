@@ -38,6 +38,7 @@ import {
   DeleteApiCommand,
 } from "@aws-sdk/client-apigatewayv2";
 import { CFN_API_TYPES } from "../../core/src/services/apigateway/constants.ts";
+import { NO_ROUTE } from "../../core/src/services/lambda/triggerRows.ts";
 import {
   consoleConfig,
   createTestFunction,
@@ -265,6 +266,7 @@ test.describe("routes and authorizers tabs", () => {
   const routesWs = uniqueName("routes-ws");
   const routesRest = uniqueName("auth-rest");
   let poolId: string;
+  let poolName: string;
   let poolArn: string;
   let cognito: CognitoIdentityProviderClient;
   let lambda: LambdaClient;
@@ -282,6 +284,7 @@ test.describe("routes and authorizers tabs", () => {
     const pool = (await cognito.send(new CreateUserPoolCommand({ PoolName: uniqueName("pool") })))
       .UserPool!;
     poolId = pool.Id!;
+    poolName = pool.Name!;
     poolArn = pool.Arn!;
     await createTestFunction(lambda, {
       ...APIGW_FUNCTION,
@@ -398,7 +401,7 @@ test.describe("routes and authorizers tabs", () => {
     await expect(page.getByRole("heading", { name: "Authorizers (2)" })).toBeVisible();
     await expect(rowOf("cognito-auth")).toContainText("Cognito user pools");
     await expect(rowOf("token-auth")).toContainText("Lambda (TOKEN)");
-    await expect(rowOf("cognito-auth").getByRole("link", { name: poolId })).toHaveAttribute(
+    await expect(rowOf("cognito-auth").getByRole("link", { name: poolName })).toHaveAttribute(
       "href",
       new RegExp(`/cognito/user-pools/${poolId}`),
     );
@@ -584,7 +587,8 @@ test.describe("Lambda triggers", () => {
       "href",
       `/apigateway/v2/${httpTriggerId}`,
     );
-    await expect(restRow.getByRole("radio")).toBeDisabled();
+    await expect(restRow).toContainText(NO_ROUTE);
+    await expect(restRow.getByRole("radio")).toBeEnabled();
     await expect(httpRow.getByRole("radio")).toBeDisabled();
   });
 
@@ -629,7 +633,6 @@ test.describe("CloudFormation", () => {
         }),
       }),
     );
-    // Wait until nothing is *_IN_PROGRESS before reading the physical id
     await waitFor(`stack ${stack} to settle`, async () => {
       const { Stacks } = await cloudformation.send(new DescribeStacksCommand({ StackName: stack }));
       return Stacks?.[0]?.StackStatus?.endsWith("_IN_PROGRESS") ? undefined : Stacks?.[0];
@@ -870,14 +873,18 @@ test.describe("testing a REST method", () => {
     expect(sent).toEqual([]);
   });
 
-  test("shows errors verbatim", async ({ page }) => {
-    await openTest(page, goneId, "GET /gone");
-    await runTest(page);
+  test.describe("a deleted function", () => {
+    test.use({ danglingProbes: true });
 
-    await expect(page.getByText("Status 404")).toBeVisible({ timeout: FIRST_INVOKE_TIMEOUT_MS });
-    await expect(responseBody(page)).toContainText(
-      `Function not found: arn:aws:lambda:${region}:000000000000:function:${goneFn}`,
-    );
+    test("shows errors verbatim", async ({ page }) => {
+      await openTest(page, goneId, "GET /gone");
+      await runTest(page);
+
+      await expect(page.getByText("Status 404")).toBeVisible({ timeout: FIRST_INVOKE_TIMEOUT_MS });
+      await expect(responseBody(page)).toContainText(
+        `Function not found: arn:aws:lambda:${region}:000000000000:function:${goneFn}`,
+      );
+    });
   });
 
   test("an API without a stage cannot be tested", async ({ page }) => {

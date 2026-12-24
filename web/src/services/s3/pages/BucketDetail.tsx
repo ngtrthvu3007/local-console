@@ -1,12 +1,12 @@
-import { useParams, useSearchParams } from "react-router";
+import { useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { CopyButton } from "@shared/components/CopyButton.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { StackLink } from "@shared/StackLink.tsx";
+import { ActionBar, type BarAction, copyAction, pageState, StackLink } from "@shared/components";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
+import { DeleteBucketModal, EmptyBucketModal } from "../components/BucketModals.tsx";
+import { S3Help } from "../help.tsx";
 import { ObjectsTab } from "../components/ObjectsTab.tsx";
 import { PermissionsTab } from "../components/PermissionsTab.tsx";
 import { PropertiesTab } from "../components/PropertiesTab.tsx";
@@ -15,7 +15,14 @@ import { useBucketExists } from "../hooks/useBuckets.ts";
 import { BUCKET_TABS, SEARCH_PARAMS, s3Routes } from "@localconsole/core/s3";
 import { bucketCrumbs } from "../routes.ts";
 
+const MODALS = { empty: "empty", delete: "delete" } as const;
+type ModalId = (typeof MODALS)[keyof typeof MODALS];
+
 export function BucketDetail() {
+  const navigate = useNavigate();
+  const { ref, compact } = useIsCompact();
+  const [modal, setModal] = useState<ModalId | null>(null);
+  const closeModal = () => setModal(null);
   const { bucket = "" } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useTabParam(BUCKET_TABS, BUCKET_TABS.objects);
@@ -23,6 +30,7 @@ export function BucketDetail() {
   const exists = useBucketExists(bucket);
 
   useBreadcrumbs(bucketCrumbs(bucket, prefix));
+  useHelpPanel(S3Help);
 
   const openFolder = (nextPrefix: string) =>
     setSearchParams(nextPrefix ? { [SEARCH_PARAMS.prefix]: nextPrefix } : {});
@@ -51,6 +59,12 @@ export function BucketDetail() {
     },
   ];
 
+  const barActions: BarAction[] = [
+    copyAction("Copy S3 URI", uri, "S3 URI"),
+    { id: MODALS.empty, text: "Empty", onClick: () => setModal(MODALS.empty) },
+    { id: MODALS.delete, text: "Delete", onClick: () => setModal(MODALS.delete) },
+  ];
+
   const header = (
     <Header
       variant='h1'
@@ -60,15 +74,24 @@ export function BucketDetail() {
           <StackLink separated type='AWS::S3::Bucket' physicalId={bucket} />
         </>
       }
-      actions={<CopyButton label='Copy S3 URI' text={uri} />}
+      actions={<ActionBar compact={compact} actions={barActions} />}
     >
       {bucket}
     </Header>
   );
 
   return (
-    <ContentLayout header={header}>
-      <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
-    </ContentLayout>
+    <div ref={ref}>
+      <ContentLayout header={header}>
+        <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
+      </ContentLayout>
+      <EmptyBucketModal bucket={bucket} visible={modal === MODALS.empty} onDismiss={closeModal} />
+      <DeleteBucketModal
+        bucket={bucket}
+        visible={modal === MODALS.delete}
+        onDismiss={closeModal}
+        onDone={() => navigate(s3Routes.buckets)}
+      />
+    </div>
   );
 }

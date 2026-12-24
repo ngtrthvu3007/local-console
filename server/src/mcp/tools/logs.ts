@@ -18,7 +18,7 @@ import {
 } from "@localconsole/core/logs";
 import { errorMessage } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_PAGE_SIZE } from "../constants.ts";
-import { eventRow, eventRows, logFilterFields } from "../logEvents.ts";
+import { eventPage, eventRow, logFilterFields } from "../logEvents.ts";
 import {
   awsPageShape,
   epochMsToIso,
@@ -30,6 +30,7 @@ import {
   required,
   requiredUnlessList,
   sentFields,
+  nameOf,
 } from "../input.ts";
 import { functionNamed, streamNamed } from "../references.ts";
 import { bulkResult, ok, page } from "../result.ts";
@@ -49,7 +50,7 @@ const DESTINATION_NEEDED =
 const STREAM_FORBIDS_FILTERS =
   "Send rangeId, filterPattern and errorsOnly without stream: a stream page has none of them.";
 
-const groupName = z.string().trim().min(1, "Enter a log group name.");
+const groupName = nameOf("log group name");
 const filterSchema = subscriptionFilterSchema.omit({ destinationType: true });
 const filterFields = filterSchema.shape;
 const RETENTION_VALUES = RETENTION_OPTIONS.map(({ value }) => value).join(", ");
@@ -181,7 +182,7 @@ const readEvent = defineTool({
       });
 
       return ok(
-        page(eventRows(events, errorsOnly), limit, nextToken),
+        eventPage(events, { errorsOnly, filterPattern, limit, nextToken }),
         context.consoleUrl(logsRoutes.group(group)),
       );
     }
@@ -270,7 +271,7 @@ const sendEvent = defineTool({
   },
 });
 
-/** Floci saves a filter on a destination that isn't there, then no event arrives. */
+// Floci saves a filter on a destination that isn't there, then no event arrives
 async function checkDestination({ services }: ToolContext, arn: string) {
   const kind = targetKindOfArn(arn);
   if (kind === "lambda") await functionNamed(services, arn);

@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { EventDestination } from "@aws-sdk/client-sesv2";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { DestinationChange, SesService } from "@localconsole/core/ses";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSesService } from "./useSesService.ts";
 
 const SETS_ROOT = "ses-configuration-sets";

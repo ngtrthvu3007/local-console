@@ -2,15 +2,15 @@ import type { ContainerDefinition } from "@aws-sdk/client-ecs";
 import Box from "@cloudscape-design/components/box";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import { useFollow } from "@shared/hooks";
 import { LIST_SEPARATOR, NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useFollow } from "@shared/hooks/useFollow.ts";
 import { secretRefOf, AWSLOGS_OPTIONS } from "@localconsole/core/ecs";
 import { secretsRoutes } from "@localconsole/core/secretsmanager";
 import { ssmRoutes } from "@localconsole/core/ssm";
+import { LogGroupLink } from "../../logs/components/LogGroupLink.tsx";
 
 const DETAILS_COLUMNS = 3;
 
@@ -27,6 +27,23 @@ function SecretSource({ valueFrom }: { valueFrom: string }) {
   );
 }
 
+function LogsValue({ driver, options }: { driver: string; options: Record<string, string> }) {
+  const group = options[AWSLOGS_OPTIONS.group];
+  const prefix = options[AWSLOGS_OPTIONS.streamPrefix];
+  return (
+    <>
+      {driver}
+      {group && (
+        <>
+          {LIST_SEPARATOR}
+          <LogGroupLink name={group} />
+        </>
+      )}
+      {prefix && LIST_SEPARATOR + prefix}
+    </>
+  );
+}
+
 function ContainerDetails({ container }: { container: ContainerDefinition }) {
   const { logDriver, options = {} } = container.logConfiguration ?? {};
   const secrets = container.secrets ?? [];
@@ -36,12 +53,10 @@ function ContainerDetails({ container }: { container: ContainerDefinition }) {
 
   return (
     <Container header={<Header variant='h2'>{container.name}</Header>}>
-      <KeyValuePairs
+      <DetailPairs
         columns={DETAILS_COLUMNS}
-        items={[
+        wideItems={[
           { label: "Image", value: copyable(container.image) },
-          { label: "Essential", value: container.essential === false ? "No" : "Yes" },
-          { label: "Port mappings", value: ports.join(LIST_SEPARATOR) || NOT_AVAILABLE },
           {
             label: "Command",
             value: container.command?.length ? (
@@ -50,6 +65,10 @@ function ContainerDetails({ container }: { container: ContainerDefinition }) {
               NOT_AVAILABLE
             ),
           },
+        ]}
+        items={[
+          { label: "Essential", value: container.essential === false ? "No" : "Yes" },
+          { label: "Port mappings", value: ports.join(LIST_SEPARATOR) || NOT_AVAILABLE },
           {
             label: "Environment variables",
             value: container.environment?.length ? (
@@ -78,11 +97,7 @@ function ContainerDetails({ container }: { container: ContainerDefinition }) {
           },
           {
             label: "Logs",
-            value: logDriver
-              ? [logDriver, options[AWSLOGS_OPTIONS.group], options[AWSLOGS_OPTIONS.streamPrefix]]
-                  .filter(Boolean)
-                  .join(LIST_SEPARATOR)
-              : NOT_AVAILABLE,
+            value: logDriver ? <LogsValue driver={logDriver} options={options} /> : NOT_AVAILABLE,
           },
         ]}
       />

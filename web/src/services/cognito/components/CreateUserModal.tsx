@@ -1,12 +1,9 @@
 import { useMemo } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Button from "@cloudscape-design/components/button";
-import { FormCheckbox, FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormCheckbox, FormInput, FormModal } from "@shared/components/form";
+import { notifySuccess, useFollow, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
-import { notifySuccess } from "@shared/hooks/useNotify.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { useCreateUser } from "../hooks/useUsers.ts";
 import { mailboxHref } from "../routes.ts";
 import {
@@ -56,9 +53,21 @@ export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
     >
       {createUser.isError && <Alert type='error'>{errorMessage(createUser.error)}</Alert>}
       {!signInWithEmail && (
-        <FormInput control={form.control} name='username' label='Username' autoFocus />
+        <FormInput
+          control={form.control}
+          name='username'
+          label='Username'
+          placeholder='jane'
+          autoFocus
+        />
       )}
-      <FormInput control={form.control} name='email' label='Email' autoFocus={signInWithEmail} />
+      <FormInput
+        control={form.control}
+        name='email'
+        label='Email'
+        placeholder='jane@example.com'
+        autoFocus={signInWithEmail}
+      />
       <FormCheckbox control={form.control} name='emailVerified' text='Mark email as verified' />
       <FormInput
         control={form.control}

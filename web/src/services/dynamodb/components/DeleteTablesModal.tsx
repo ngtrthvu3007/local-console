@@ -1,6 +1,6 @@
 import Alert from "@cloudscape-design/components/alert";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { useDeleteTables } from "../hooks/useTables.ts";
 
 interface Props {
@@ -27,7 +27,7 @@ export function DeleteTablesModal({ tables, onDismiss, onDone }: Props) {
       {withStream && (
         <Alert type='warning'>Lambda triggers on a deleted table's stream stop running.</Alert>
       )}
-      <Alert type='warning'>Every item in these tables is deleted. This can't be undone.</Alert>
+      <Alert type='warning'>Each table's items are deleted with it. This can't be undone.</Alert>
     </BulkActionModal>
   );
 }

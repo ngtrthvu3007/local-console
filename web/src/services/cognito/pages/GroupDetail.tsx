@@ -2,31 +2,45 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { useCollection } from "@cloudscape-design/collection-hooks";
 import type { GroupType, UserType } from "@aws-sdk/client-cognito-identity-provider";
-import Button from "@cloudscape-design/components/button";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EnabledStatus, StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { EmptyState, emptyOrError, noMatchState } from "@shared/components/TableStates.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  BreakableText,
+  EnabledStatus,
+  pageState,
+  refreshAction,
+  StatusBadge,
+} from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  noMatchState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import {
+  notifyBulkOutcome,
+  useBreadcrumbs,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { containsText, NOT_AVAILABLE, pluralize } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { AddMembersModal } from "../components/AddMembersModal.tsx";
+import { CognitoHelp } from "../help.tsx";
 import {
   EMAIL_ATTRIBUTE,
   attributeValue,
-  truncateMiddle,
   isCognitoMissing,
   POOL_TABS,
   cognitoRoutes,
@@ -89,7 +103,7 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
       cell: (user) =>
         user.Username ? (
           <Link href={cognitoRoutes.user(poolId, user.Username)} onFollow={follow}>
-            <span title={user.Username}>{truncateMiddle(user.Username)}</span>
+            <BreakableText text={user.Username} />
           </Link>
         ) : (
           NOT_AVAILABLE
@@ -106,6 +120,23 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
       cell: (user) => <StatusBadge status={user.UserStatus} styles={USER_STATUSES} />,
     },
     { id: "enabled", header: "Enabled", cell: (user) => <EnabledStatus enabled={user.Enabled} /> },
+  ];
+
+  const barActions: BarAction[] = [
+    refreshAction(members),
+    {
+      id: "remove",
+      text: "Remove",
+      disabled: !selected.length,
+      onClick: () => setRemoving(true),
+    },
+    {
+      id: "add",
+      text: "Add users",
+      primary: true,
+      disabled: !allUsers.data || !members.data,
+      onClick: () => setAdding(true),
+    },
   ];
 
   const remove = () =>
@@ -151,20 +182,7 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
                 variant='h2'
                 description={GROUP_MEMBERS_DESCRIPTION}
                 counter={members.data ? `(${members.data.length})` : undefined}
-                actions={
-                  <SpaceBetween size='xs' direction='horizontal'>
-                    <Button disabled={!selected.length} onClick={() => setRemoving(true)}>
-                      Remove
-                    </Button>
-                    <Button
-                      variant='primary'
-                      disabled={!allUsers.data || !members.data}
-                      onClick={() => setAdding(true)}
-                    >
-                      Add users
-                    </Button>
-                  </SpaceBetween>
-                }
+                actions={<ActionBar compact={compact} actions={barActions} />}
               >
                 Users
               </Header>
@@ -211,6 +229,7 @@ export function GroupDetail() {
   const group = useGroup(poolId, groupName);
   const pool = useUserPool(poolId);
 
+  useHelpPanel(CognitoHelp);
   useBreadcrumbs([
     ...poolCrumbs(poolId, pool.data?.Name ?? poolId),
     { text: groupName, href: cognitoRoutes.group(poolId, groupName) },

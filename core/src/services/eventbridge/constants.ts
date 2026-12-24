@@ -18,12 +18,22 @@ export const RULE_TYPES = { pattern: "Event pattern", schedule: "Schedule" } as 
 export type RuleType = keyof typeof RULE_TYPES;
 export const DEFAULT_EVENT_PATTERN = `{\n  "source": ["${DEFAULT_EVENT_SOURCE}"]\n}`;
 export const DEFAULT_SAMPLE_EVENT = `{\n  "source": "${DEFAULT_EVENT_SOURCE}",\n  "detail-type": "OrderCreated",\n  "detail": {}\n}`;
-export const SCHEDULE_EXPRESSION_PATTERN = /^(rate|cron)\(.+\)$/;
 export const SCHEDULE_DESCRIPTION =
   "For new schedules, EventBridge Scheduler offers time zones and one-time runs.";
 export const SCHEDULE_PLACEHOLDER = "rate(5 minutes)";
 
 export const RULE_STATES = { enabled: "ENABLED", disabled: "DISABLED" } as const;
+
+export const INPUT_MODES = {
+  matched: "Matched event",
+  transformer: "Input transformer",
+  constant: "Constant",
+  path: "Input path",
+} as const;
+export const TARGET_INPUT_LABELS = { ...INPUT_MODES, transformer: "Transformer" } as const;
+export const RETRY_ATTEMPTS = { min: 0, max: 185 };
+export const NO_DEAD_LETTER_QUEUE = "";
+export const FIFO_DEAD_LETTER_MESSAGE = "A dead-letter queue must be a standard queue, not FIFO.";
 
 export const DEFAULT_SCHEDULE_GROUP = "default";
 export const SCHEDULE_KINDS = {

@@ -4,10 +4,11 @@ import Spinner from "@cloudscape-design/components/spinner";
 import { isNotFoundError } from "@localconsole/core/shared";
 import { LOGO_PATH } from "../constants.ts";
 import { NotFound } from "./NotFound.tsx";
-import { ErrorState, type FailableQuery } from "./TableStates.tsx";
+import { ErrorState, type FailableQuery } from "./table/TableStates.tsx";
 
 const LOADING_LABEL = "Loading";
-const DEFAULT_NOT_FOUND_DESCRIPTION = "It may have been deleted, or the name is wrong.";
+const DEFAULT_NOT_FOUND_DESCRIPTION =
+  "It may have been deleted, the name is wrong, or it's in another region.";
 
 // Shows after a short delay (CSS) so fast loads don't flash
 export function PageSpinner({ logo = false }: { logo?: boolean }) {

@@ -1,23 +1,29 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { FunctionConfiguration } from "@aws-sdk/client-lambda";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { LambdaClient, ListFunctionsCommand } from "@aws-sdk/client-lambda";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { formatBytes, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useHelpPanel } from "@shared/hooks/useHelpPanel.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteFunctionsModal } from "../components/FunctionModals.tsx";
 import { MEGABYTE_UNIT, logGroupOf, lambdaRoutes } from "@localconsole/core/lambda";
 import { useFunctions } from "../hooks/useFunctions.ts";
@@ -39,24 +45,18 @@ export function FunctionList() {
   useHelpPanel(LambdaHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const functions = useFunctions();
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={lambdaRoutes.createFunction} onFollow={follow}>
+    <Button href={lambdaRoutes.createFunction} onFollow={follow}>
       Create function
     </Button>
   );
 
   const emptyState = emptyOrError(
     functions,
-    <EmptyState
-      title='No functions'
-      otherRegions={functionsElsewhere}
-      description={`You don't have any functions in ${region}.`}
-      action={createButton}
-    />,
+    <EmptyState title='No functions' otherRegions={functionsElsewhere} action={createButton} />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
@@ -122,14 +122,13 @@ export function FunctionList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={functions.data ? `(${functions.data.length})` : undefined}
-      description={`Functions run your code when they are invoked or triggered. Region: ${region}.`}
+    <ListHeader
+      title='Functions'
+      count={functions.data?.length}
+      description='Functions run your code when they are invoked or triggered.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Functions
-    </Header>
+    />
   );
 
   const filter = (

@@ -1,3 +1,5 @@
+import type { FlociNote } from "#shared/floci/version.ts";
+
 // PostgreSQL / MySQL RDS instances only; Aurora is out of scope
 export const ENGINE_LABELS = { postgres: "PostgreSQL", mysql: "MySQL" } as const;
 export type Engine = keyof typeof ENGINE_LABELS;
@@ -19,7 +21,6 @@ export const USERNAME_MAX_LENGTH = 16;
 export const USERNAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTHS: Record<Engine, number> = { postgres: 128, mysql: 41 };
-// Printable ASCII except / ' " @ and space
 export const PASSWORD_PATTERN = /^[!#-&(-.0-?A-~]+$/;
 export const PASSWORD_RULE = "Use printable ASCII characters except / ' \" @ and spaces.";
 export const DATABASE_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -49,3 +50,8 @@ export const RDS_LOG_GROUP_PREFIX = "/aws/rds/instance/";
 export const errorLogGroup = (id: string) => `${RDS_LOG_GROUP_PREFIX}${id}/error`;
 
 export const RDS_KEY_SERVICE = "rds";
+
+export const RESET_DATABASE_NOTE: FlociNote = {
+  text: "Floci keeps database containers running after a reset: a new database fails until you restart Floci.",
+  fixedIn: "2.7.0",
+};

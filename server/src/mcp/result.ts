@@ -3,6 +3,7 @@ import { z } from "zod";
 import { errorMessage, FLOCI_START_COMMAND, runEach } from "@localconsole/core/shared";
 import { HEALTH_TIMEOUT_MS } from "../constants.ts";
 import { MCP_MAX_TEXT_CHARS, MCP_PAGE_SIZE } from "./constants.ts";
+import { agentIssueMessage, fieldOf } from "./input.ts";
 import { agentText } from "./wording.ts";
 
 export const FLOCI_DOWN_MESSAGE = `Floci isn't running. Start it from the folder with the console's docker-compose.yml: ${FLOCI_START_COMMAND}`;
@@ -25,32 +26,45 @@ const isUnreachable = (error?: NetworkError): boolean =>
     isUnreachable(error?.cause) ||
     (error?.errors ?? []).some(isUnreachable));
 
-const textResult = (text: string, isError = false): CallToolResult => ({
+const errorResult = (text: string): CallToolResult => ({
   content: [{ type: "text", text }],
-  ...(isError && { isError }),
+  isError: true,
 });
 
-// Text is JSON for clients that don't read structuredContent; the JSON round-trip turns Dates into the same strings on both sides
+// Text is JSON for clients that don't read structuredContent; the round-trip gives Dates the
+// same strings on both sides
 export function ok(data: object, consoleUrl?: string): CallToolResult {
   const text = JSON.stringify({ ...data, ...(consoleUrl && { consoleUrl }) });
 
   return { content: [{ type: "text", text }], structuredContent: JSON.parse(text) };
 }
 
-/** Same form as the SDK's own input errors, so every validation error reads alike. */
+// Same form as the SDK's own input errors, so every validation error reads alike
 const validationMessage = ({ issues }: z.ZodError) =>
   issues
-    .map(({ path, message }) => (path.length ? `${path.join(".")}: ${message}` : message))
+    .map(({ path, message }) => {
+      const field = fieldOf(path);
+      const text = agentIssueMessage(field, message);
+      return field ? `${field}: ${text}` : text;
+    })
     .join(", ");
 
 export function fail(error: unknown): CallToolResult {
-  if (error instanceof z.ZodError) return textResult(validationMessage(error), true);
-  if ((error as Error)?.name === TIMEOUT_ERROR) return textResult(FLOCI_TIMEOUT_MESSAGE, true);
+  if (error instanceof z.ZodError) return errorResult(validationMessage(error));
+  if ((error as Error)?.name === TIMEOUT_ERROR) return errorResult(FLOCI_TIMEOUT_MESSAGE);
 
-  return textResult(
+  return errorResult(
     isUnreachable(error as NetworkError) ? FLOCI_DOWN_MESSAGE : agentText(errorMessage(error)),
-    true,
   );
+}
+
+const TRAILING_PERIOD = /\.$/;
+
+export function withHint(error: unknown, name: string, hint: string): never {
+  if (!(error instanceof Error) || error.name !== name) throw error;
+  throw new Error(`${errorMessage(error).replace(TRAILING_PERIOD, "")}. ${hint}`, {
+    cause: error,
+  });
 }
 
 interface BulkOutcome {
@@ -77,7 +91,7 @@ export function bulkResult(
   return result.failures.length ? { ...body, isError: true } : body;
 }
 
-/** One wrong name must not stop the rest: resolve each, then act on found and report failures. */
+// One wrong name must not stop the rest: resolve each, then act on found and report failures
 export async function resolveEach<T>(
   refs: readonly string[],
   resolve: (ref: string) => Promise<T>,
@@ -106,7 +120,7 @@ export function truncateText(text: string, max = MCP_MAX_TEXT_CHARS) {
     : { text, truncated: false };
 }
 
-/** Data may be plain text (SQS and SNS input, an error page): only a JSON object or array becomes data. */
+// Data may be plain text (SQS and SNS input, an error page): only a JSON object or array becomes data
 export function jsonOrText(text?: string) {
   if (!text) return undefined;
 

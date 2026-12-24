@@ -1,6 +1,6 @@
 import Box from "@cloudscape-design/components/box";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome } from "@shared/hooks";
 import type { ApiRow } from "@localconsole/core/apigateway";
 import { useDeleteApi } from "../hooks/useApis.ts";
 

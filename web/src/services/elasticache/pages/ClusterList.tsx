@@ -1,25 +1,34 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { ElastiCacheClient } from "@aws-sdk/client-elasticache";
+import { ActionBar, type BarAction, copyable, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { DETAIL_SEPARATOR, pluralize } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { ClusterStatus } from "../components/ClusterStatus.tsx";
+import { ElastiCacheHelp } from "../help.tsx";
 import { DeleteClustersModal } from "../components/DeleteClustersModal.tsx";
 import {
   createElastiCacheService,
@@ -63,26 +72,21 @@ const clustersElsewhere: OtherRegions = {
 
 export function ClusterList() {
   useBreadcrumbs(elasticacheBaseCrumbs);
+  useHelpPanel(ElastiCacheHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const clusters = useClusters();
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={elasticacheRoutes.createCluster} onFollow={follow}>
+    <Button href={elasticacheRoutes.createCluster} onFollow={follow}>
       Create cluster
     </Button>
   );
 
   const emptyState = emptyOrError(
     clusters,
-    <EmptyState
-      title='No clusters'
-      otherRegions={clustersElsewhere}
-      description={`You don't have any clusters in ${region}.`}
-      action={createButton}
-    />,
+    <EmptyState title='No clusters' otherRegions={clustersElsewhere} action={createButton} />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
@@ -149,14 +153,13 @@ export function ClusterList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={clusters.data ? `(${clusters.data.length})` : undefined}
-      description={`Data in clusters is cleared when Floci restarts. Region: ${region}.`}
+    <ListHeader
+      title='Clusters'
+      count={clusters.data?.length}
+      description='Data in clusters is cleared when Floci restarts.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Clusters
-    </Header>
+    />
   );
 
   const filter = (

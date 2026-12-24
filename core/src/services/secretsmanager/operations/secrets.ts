@@ -27,7 +27,7 @@ export interface RotationInput {
   scheduleExpression: string;
 }
 
-// Secrets pending deletion aren't listed (AWS default)
+// Secrets pending deletion aren't listed
 export const listSecrets = (secrets: SecretsManagerClient) =>
   collectPages(paginateListSecrets({ client: secrets }, {}), (page) => page.SecretList);
 

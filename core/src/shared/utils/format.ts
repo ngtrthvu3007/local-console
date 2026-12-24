@@ -52,7 +52,6 @@ const ELLIPSIS = "…";
 export const truncate = (text: string, length: number) =>
   text.length > length ? `${text.slice(0, length)}${ELLIPSIS}` : text;
 
-// Counts UTF-8 bytes, as AWS limits do, not characters
 const textEncoder = new TextEncoder();
 export const byteLength = (text: string) => textEncoder.encode(text).length;
 
@@ -83,8 +82,18 @@ export function formatDuration(totalSeconds: number): string {
     .join(" ");
 }
 
-const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
+// AWS returns numeric attributes as text and leaves out the ones that aren't set
+export const numberOf = (value?: string) => Number(value ?? 0);
+
+export const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
 export const usedByText = (users: readonly string[]) =>
   users.length ? `Used by ${listFormat.format(users)}.` : undefined;
 
 export const lines = (...parts: string[]) => parts.join("\n");
+
+export interface Address {
+  host: string;
+  port: number;
+}
+
+export const addressText = (address: Address) => `${address.host}:${address.port}`;

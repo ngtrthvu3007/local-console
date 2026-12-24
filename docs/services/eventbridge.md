@@ -15,7 +15,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 
 - List event buses with their ARN; find by name. A bus name opens its rules.
 - **Create event bus** and delete buses (the `default` bus can't be deleted). The delete dialog shows how many rules each bus has and warns when schedules or other resources still point at it.
-- **Send events**: pick a bus, enter a source, detail type and JSON detail; the dialog stays open so you can send again.
+- **Send events**: pick a bus, enter a source, detail type and JSON detail; the dialog stays open so you can send again, and shows the event ID with a copy button.
 
 ### Rules
 
@@ -27,7 +27,9 @@ Send events through buses, route them with rules, and run targets on a schedule 
 
 ### Rule page
 
-- **Targets** tab: **Add target** (Lambda function, SQS queue, SNS topic, event bus, Step Functions state machine or ECS task) and **Remove** targets. Targets link to their resource page.
+- **Targets** tab: **Add target** (Lambda function, SQS queue, SNS topic, event bus, Step Functions state machine or ECS task), **Edit** (you can't change a target's type or resource: add a new target instead) and **Remove** targets. Targets link to their resource page; the table shows each target's input and dead-letter queue.
+- **Input**: send the matched event, an **Input transformer** that picks values from the event (input paths) and fills them into a template, a **Constant** JSON, or one part of the event by **Input path** (for example `$.detail`).
+- **Dead-letter queue** (a standard SQS queue) and **Retry attempts** (0 to 185): events a target still can't take after the retries go to the queue.
 - FIFO queue targets ask for a message group ID; ECS task targets ask for a task definition, revision, subnets and security groups.
 - **Details** tab: type, state, event bus, description, ARN, schedule expression or event pattern.
 - **Connect** card with Node.js and Python code that sends a sample event (source `my.app`, detail type `OrderCreated`) to the rule's bus. Change it to match your pattern.
@@ -36,7 +38,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 ### Schedules (EventBridge Scheduler)
 
 - List schedules of all groups or one group, with group, target and state; find by name.
-- **Create group** and **Delete group** (deleting a group deletes its schedules; the `default` group can't be deleted).
+- **Create group** and **Delete group** in the **Actions** menu (deleting a group deletes its schedules; the `default` group can't be deleted).
 - **Create schedule** and **Edit**: one-time (date and time) or recurring cron, both with a time zone, or recurring rate (minutes, hours or days).
 - One-time schedules can **Delete after completion**.
 - Flexible time window: off, or flexible with a window in minutes.
@@ -46,7 +48,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 ### Schedule page
 
 - Schedule: expression, time zone, flexible time window, state, group, delete after completion, description and ARN.
-- Target: type, resource link and input.
+- Target: type, resource link, dead-letter queue and input.
 - **Connect** card with Node.js and Python code that creates a schedule with the same timing, target and input. FIFO, event bus and ECS targets need a few more settings, which you add yourself.
 - **Copy ARN**; **Stack: X** link when the schedule was created by CloudFormation.
 
@@ -61,7 +63,7 @@ Send events through buses, route them with rules, and run targets on a schedule 
 2. Enter a name and keep **Event pattern**. Write a pattern such as `{"source": ["my.app"]}`, check it under **Test pattern**, then choose **Create rule**.
 3. On the **Targets** tab, choose **Add target** and pick a Lambda function or SQS queue.
 4. Open **Event buses**, choose **Send events**, keep source `my.app`, enter a detail type such as `OrderCreated` and send.
-5. EventBridge doesn't report which target an event reached, so check delivery by polling the target queue or opening the function's Monitor tab.
+5. EventBridge doesn't tell you which target got the event. Poll the queue, or open the function's **Monitor** tab.
 
 ## Works with
 
@@ -77,13 +79,14 @@ Send events through buses, route them with rules, and run targets on a schedule 
 
 <!--@include: ../guide/mcp.md#eventbridge-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `eventbridge` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
-- Floci never matches `anything-but` with `wildcard` in event patterns, neither in **Test pattern** nor in real routing. The rule form tells you when your pattern uses it.
+- Floci before 2.7.0 never matches `anything-but` with `wildcard` in event patterns, neither in **Test pattern** nor in real routing. The rule form tells you when your pattern uses it.
 - Rules deliver to Kinesis streams, but the console doesn't offer Kinesis targets. Add them with the CLI or IaC instead. Schedules with a Kinesis target never deliver, and the console marks them "(Floci doesn't deliver to Kinesis)". Floci accepts CloudWatch Logs targets but never delivers to them.
-- If you send an event to a bus that doesn't exist, Floci returns an event ID and then drops the event. That's why **Send events** only lists existing buses.
-- A one-time schedule whose time has already passed runs right away in Floci, while AWS rejects it.
+- Send an event to a bus that doesn't exist and Floci drops it, though it still returns an event ID. That's why **Send events** only lists existing buses.
+- A one-time schedule set in the past runs right away. AWS rejects it.
 - Floci ignores the flexible time window and fires at the scheduled time.
 - An ECS target with a bad network configuration reports success, but the task doesn't start. That's why the target forms always ask for subnets.
+- On AWS, the dead-letter queue needs a policy that lets EventBridge send to it. Floci doesn't check, so it works here without one.

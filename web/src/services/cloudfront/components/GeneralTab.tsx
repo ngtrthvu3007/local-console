@@ -6,12 +6,11 @@ import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CodeSamples } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import Table, { TwoLineCell } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import { CodeSamples } from "@shared/components/code";
+import { EmptyState, Table, TwoLineCell } from "@shared/components/table";
+import { useLoadedConfig } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 import { distributionSample } from "../codeSamples.ts";
 import { LOCAL_URL_NOTE, errorResponsesOf, isSpa, localUrl } from "@localconsole/core/cloudfront";
 import { SettingsModal } from "./SettingsModal.tsx";
@@ -38,11 +37,11 @@ export function GeneralTab({
   return (
     <SpaceBetween size='l'>
       <Container header={<Header variant='h2'>Details</Header>}>
-        <KeyValuePairs
+        <DetailPairs
           columns={compact ? 1 : DETAILS_COLUMNS}
+          wideItems={[{ label: "ARN", value: copyable(arn) }]}
           items={[
             { label: "Distribution ID", value: copyable(id) },
-            { label: "ARN", value: copyable(arn) },
             {
               label: "Domain name",
               value: (

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { regionHeader, useInvalidatingMutation } from "@shared/hooks";
 import { fetchJson, runEach } from "@localconsole/core/shared";
 import {
   RABBIT_ERROR_CODES,
@@ -11,13 +12,11 @@ import {
   type Queue,
 } from "@server/routes/rabbitmq/contract.ts";
 import { QUEUE_REFRESH_INTERVAL_MS } from "@localconsole/core/mq";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
-import { regionHeader } from "@shared/hooks/useRegion.ts";
 import { ROUTES } from "@server/constants.ts";
 
 const rabbitQueryKey = (broker: string) => ["mq", "rabbit", broker];
 
-const rabbitUrl = (broker: string, path: string) =>
+export const rabbitUrl = (broker: string, path: string) =>
   `${ROUTES.rabbitmq}/${encodeURIComponent(broker)}/${path}`;
 
 const segment = encodeURIComponent;

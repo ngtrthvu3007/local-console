@@ -87,13 +87,13 @@ test("EventBridge: a rule for the bucket's events with the queue as its target",
   await page.getByRole("button", { name: "Create rule" }).last().click();
   await expect(page).toHaveURL(new RegExp(`/eventbridge/rules/default/${rule}$`));
 
-  await page.getByRole("button", { name: "Add target" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Add target" });
-  await dialog.getByRole("button", { name: /Type/ }).click();
+  await page.getByRole("link", { name: "Add target" }).click();
+  const form = page.locator("form");
+  await form.getByRole("button", { name: /Type/ }).click();
   await page.getByRole("option", { name: "SQS", exact: true }).click();
-  await dialog.getByRole("button", { name: /^SQS/ }).last().click();
+  await form.getByRole("button", { name: /^SQS/ }).last().click();
   await page.getByRole("option", { name: queue }).click();
-  await dialog.getByRole("button", { name: "Add target" }).click();
+  await form.getByRole("button", { name: "Add target" }).click();
   await expect(flash(page).getByText("Added target")).toBeVisible();
 });
 

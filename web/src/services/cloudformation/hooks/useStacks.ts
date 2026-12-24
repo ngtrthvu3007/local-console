@@ -1,12 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { notifyError, notifyInfo, notifySuccess, useLoadedConfig } from "@shared/hooks";
 import {
   isNoUpdatesError,
   isRunning,
   STACK_POLL_INTERVAL_MS,
   type StackTemplateInput,
   NO_CHANGES_NOTICE,
+  readOwnResources,
+  refuseTakeover,
 } from "@localconsole/core/cloudformation";
-import { notifyError, notifyInfo, notifySuccess } from "@shared/hooks/useNotify.ts";
+import { useDynamoDbService } from "../../dynamodb/hooks/useDynamoDbService.ts";
+import { useLambdaService } from "../../lambda/hooks/useLambdaService.ts";
+import { useSnsService } from "../../sns/hooks/useSnsService.ts";
+import { useSqsService } from "../../sqs/hooks/useSqsService.ts";
 import { useCloudFormationService } from "./useCloudFormationService.ts";
 import { CLOUDFORMATION_QUERY_ROOT, resourceIndexQueryKey } from "./useResourceIndex.ts";
 
@@ -83,13 +89,30 @@ export function useStackTemplate(name: string) {
   });
 }
 
-// Report the result here, not in the page: mutate() callbacks don't run once the user has left. On error the page shows it under the editor if still open (pageOpen), otherwise a flash
+// Report the result here, not in the page: mutate() callbacks don't run once the user has left. An
+// error shows under the editor if the page is still open (pageOpen), otherwise as a flash
 export function useDeployStack(editing: boolean, pageOpen: () => boolean) {
   const cloudformation = useCloudFormationService();
+  const sqs = useSqsService();
+  const sns = useSnsService();
+  const lambda = useLambdaService();
+  const dynamodb = useDynamoDbService();
+  const { region } = useLoadedConfig();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: StackTemplateInput) => cloudformation.deployStack(input, editing),
+    mutationFn: async (input: StackTemplateInput) => {
+      const ownResources = editing
+        ? await readOwnResources(input.name, () => cloudformation.listResources(input.name))
+        : [];
+      await refuseTakeover(
+        { sqs, sns, lambda, dynamodb },
+        input.template,
+        { stackName: input.name, region },
+        ownResources,
+      );
+      return cloudformation.deployStack(input, editing);
+    },
     onSuccess: (_, { name }) => {
       notifySuccess(`Deployed stack ${name}`);
 

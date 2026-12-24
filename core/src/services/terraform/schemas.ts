@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { addressOf } from "./address.ts";
-import { NOT_A_LOCK_MESSAGE, NOT_A_STATE_MESSAGE } from "./constants.ts";
+import { LOCK_OPERATION_PREFIX, NOT_A_LOCK_MESSAGE, NOT_A_STATE_MESSAGE } from "./constants.ts";
 import { resourceLink } from "./links.ts";
 
 export type StateLock = {
@@ -47,7 +47,7 @@ export type StateDetail = {
   lockError?: string;
 };
 
-/** An odd value in one attribute must not make the whole state unreadable. */
+// An odd value in one attribute must not make the whole state unreadable
 const optionalText = z.string().optional().catch(undefined);
 
 const instanceSchema = z.object({
@@ -112,7 +112,8 @@ const readJson = (text: string, notJsonMessage: string): unknown => {
   }
 };
 
-/** Copies only names, ids and regions out of the file, so no other attribute value and no output value can leave this function. */
+// Copies only names, ids and regions out of the file, so no other attribute value and no output
+// value can leave this function
 export const parseState = (text: string): ParsedState => {
   const json = readJson(text, NOT_A_STATE_MESSAGE);
 
@@ -133,13 +134,22 @@ export const parseState = (text: string): ParsedState => {
   };
 };
 
+// A value that is not the prefix plus a name is kept, so another tool's lock still says what it wrote
+export const lockOperationName = (operation: string): string => {
+  const name = operation.startsWith(LOCK_OPERATION_PREFIX)
+    ? operation.slice(LOCK_OPERATION_PREFIX.length)
+    : "";
+
+  return name ? name.toLowerCase() : operation;
+};
+
 export const parseLock = (text: string): StateLock => {
   const lock = lockSchema.safeParse(readJson(text, NOT_A_LOCK_MESSAGE));
   if (!lock.success) throw new Error(NOT_A_LOCK_MESSAGE);
 
   return {
     id: lock.data.ID,
-    operation: lock.data.Operation,
+    operation: lockOperationName(lock.data.Operation),
     who: lock.data.Who,
     version: lock.data.Version,
     created: lock.data.Created,

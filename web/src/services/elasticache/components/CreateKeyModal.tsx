@@ -1,11 +1,8 @@
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormSelect, FormValueEditor } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import { KEY_TYPE_OPTIONS } from "../constants.ts";
 import { useCreateKey } from "../hooks/useRedis.ts";
 import { createKeySchema, type CreateKeyForm } from "../redisSchemas.ts";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
 
 interface Props {
   cluster: string;
@@ -68,7 +65,7 @@ export function CreateKeyModal({ cluster, onDismiss, onCreated }: Props) {
         <FormInput control={form.control} name='field' label='Field' placeholder='name' />
       )}
       {usesMember ? (
-        <FormInput control={form.control} name='value' label='Member' />
+        <FormInput control={form.control} name='value' label='Member' placeholder='user:42' />
       ) : (
         <FormValueEditor
           // Remount on type change so JSON / text mode is re-detected from the value
@@ -85,8 +82,8 @@ export function CreateKeyModal({ cluster, onDismiss, onCreated }: Props) {
       <FormInput
         control={form.control}
         name='ttl'
-        label='TTL (seconds)'
-        constraintText='Optional. Leave empty for no expiry.'
+        label='TTL (seconds) - optional'
+        constraintText='Leave empty for no expiry.'
         placeholder='3600'
       />
     </FormModal>

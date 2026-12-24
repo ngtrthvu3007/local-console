@@ -3,15 +3,12 @@ import { useSearchParams } from "react-router";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
-import Toggle from "@cloudscape-design/components/toggle";
-import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import Table from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFullWidth } from "@shared/hooks/useFullWidth.ts";
-import { logEventColumns } from "@shared/logs/columns.tsx";
+import { AutoRefreshToggle, pageState, ResponsiveActions } from "@shared/components";
+import { emptyOrError, EmptyState, Table } from "@shared/components/table";
+import { useBreadcrumbs, useFullWidth, useHelpPanel } from "@shared/hooks";
+import { logEventColumns } from "@shared/logs";
 import { useLogGroup } from "../hooks/useLogGroups.ts";
+import { LogsHelp } from "../help.tsx";
 import { useStreamEvents } from "../hooks/useLogStreams.ts";
 import { SEARCH_PARAMS, logsRoutes } from "@localconsole/core/logs";
 import { groupCrumbs } from "../routes.ts";
@@ -27,6 +24,7 @@ export function LogStream() {
   const events = useStreamEvents(group, stream, groupExists, autoRefresh);
 
   useBreadcrumbs([...groupCrumbs(group), { text: stream, href: logsRoutes.stream(group, stream) }]);
+  useHelpPanel(LogsHelp);
   useFullWidth();
 
   // If the group check fails (Floci down, proxy error) the stream query never runs: show the group's error.
@@ -61,12 +59,7 @@ export function LogStream() {
           description={`${group} › ${stream}`}
           actions={
             <ResponsiveActions>
-              <Toggle
-                checked={autoRefresh}
-                onChange={({ detail }) => setAutoRefresh(detail.checked)}
-              >
-                Auto refresh
-              </Toggle>
+              <AutoRefreshToggle checked={autoRefresh} onChange={setAutoRefresh} />
               {/* No spinner on the 5-second auto-refresh */}
               <Button
                 iconName='refresh'

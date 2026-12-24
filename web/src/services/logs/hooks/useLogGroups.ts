@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type Query } from "@tanstack/react-query";
-import { LOGS_KEYS, LOGS_QUERY_ROOT } from "@shared/logs/constants.ts";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
-import { useLogsService } from "@shared/logs/useLogsService.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
+import { LOGS_KEYS, LOGS_QUERY_ROOT, useLogsService } from "@shared/logs";
 
 export function useLogGroups(prefix: string) {
   const logs = useLogsService();

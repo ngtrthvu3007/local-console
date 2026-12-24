@@ -4,11 +4,8 @@ import AttributeEditor from "@cloudscape-design/components/attribute-editor";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormRadioGroup, FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormPage, FormRadioGroup } from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import { KeyFields } from "../components/KeyFields.tsx";
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
@@ -99,7 +96,8 @@ export function CreateTable() {
           control={form.control}
           path='sortKey'
           label='Sort key'
-          description='Optional. Leave the name empty for a table with a partition key only.'
+          optional
+          description='Leave the name empty for a table with a partition key only.'
           placeholder='sk'
         />
       </SpaceBetween>
@@ -123,14 +121,19 @@ export function CreateTable() {
         <KeyFields
           control={form.control}
           path={`indexes.${position}.partitionKey`}
+          ariaLabel='Index partition key'
           placeholder='status'
         />
       ),
     },
     {
-      label: "Sort key (optional)",
+      label: "Sort key - optional",
       control: (_index: unknown, position: number) => (
-        <KeyFields control={form.control} path={`indexes.${position}.sortKey`} />
+        <KeyFields
+          control={form.control}
+          path={`indexes.${position}.sortKey`}
+          ariaLabel='Index sort key'
+        />
       ),
     },
   ];
@@ -157,9 +160,9 @@ export function CreateTable() {
         <Header
           variant='h2'
           counter={`(${indexes.fields.length})`}
-          description='Optional. Query items by other attributes. Every attribute is copied to the index.'
+          description='Query items by other attributes. Every attribute is copied to the index.'
         >
-          Global secondary indexes
+          Global secondary indexes - optional
         </Header>
       }
     >

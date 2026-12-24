@@ -22,7 +22,7 @@ Create topics, wire them to queues, functions and HTTP endpoints, and publish te
 
 ### Subscriptions
 
-- **Subscriptions** tab: protocol, endpoint (linked to the queue or function), status, raw delivery and filter policy.
+- **Subscriptions** tab: protocol, endpoint (linked to the queue or function), status, raw delivery, filter policy and dead-letter queue.
 - **Create subscription** to an SQS queue, a Lambda function or an HTTP(S) URL.
 - Raw message delivery for SQS and HTTP(S).
 - Filter policy on message attributes or message body; **Edit filter policy** and **Edit raw delivery** on an existing subscription.
@@ -52,7 +52,7 @@ Create topics, wire them to queues, functions and HTTP endpoints, and publish te
 ## Works with
 
 - [Amazon SQS](./sqs): queues subscribe to topics; the queue page lists its subscriptions.
-- [AWS Lambda](./lambda): functions subscribe to topics; topics can be async and on-failure destinations. A function that fails is called again up to 2 times, about 1 and 2 minutes apart (checked on Floci 2.6.0); the function's **Monitor** tab says so.
+- [AWS Lambda](./lambda): functions subscribe to topics; topics can be async and on-failure destinations. If the function fails, Floci calls it again up to 2 times, about 1 and 2 minutes later (checked on Floci 2.6.0). The function's **Monitor** tab says so.
 - [Amazon S3](./s3): event notifications can publish to a Standard topic.
 - [Amazon SES](./ses): configuration sets send mail events to a topic.
 - [Amazon EventBridge](./eventbridge): rules and schedules can target a topic.
@@ -69,10 +69,10 @@ Not on by default: add `sns` to `services`, or use `services=all`. See the [MCP 
 
 ## Limitations
 
-- Floci never delivers email and SMS subscriptions (they stay pending), so the console offers only SQS, Lambda and HTTP(S) subscriptions.
-- SMS published to a topic isn't captured. Publishing straight to a phone number is.
+- Floci never delivers to email and SMS subscriptions (they stay pending), so the console only offers SQS, Lambda and HTTP(S).
+- A text message published to a topic doesn't reach the inbox. One sent straight to a phone number does.
 - The SMS inbox is shared by every region, and Floci can only clear it all at once. **Delete all** deletes every text message in every region.
 - Floci calls HTTP(S) endpoints from its container, where `localhost` is Floci itself. To reach an app on your machine, use `host.docker.internal`.
-- Floci accepts standard topic → FIFO queue and FIFO topic → Lambda or HTTP(S) subscriptions, which AWS rejects, so the console blocks them.
-- Floci stores the KMS key of a topic but ignores its state, so a disabled key keeps working.
-- **Other senders** checks every bucket, function and SES configuration set each time you open the **Details** tab, so it gets slow once you have hundreds of them.
+- AWS rejects a standard topic → FIFO queue and a FIFO topic → Lambda or HTTP(S). Floci accepts them, so the console blocks them.
+- Disabling a topic's KMS key doesn't stop the topic: Floci keeps the key but ignores its state.
+- **Other senders** checks every bucket, function and SES configuration set each time you open the **Details** tab. With hundreds of them, expect a wait.

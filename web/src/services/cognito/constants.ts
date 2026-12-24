@@ -1,5 +1,5 @@
+import type { StatusStyles } from "@shared/components";
 import { USER_STATUSES as CORE_USER_STATUSES } from "@localconsole/core/cognito";
-import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
 
 const STATUS_TYPES: Record<string, StatusStyles[string]["type"]> = {
   UNCONFIRMED: "pending",

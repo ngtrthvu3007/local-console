@@ -1,19 +1,33 @@
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Box from "@cloudscape-design/components/box";
-import Header from "@cloudscape-design/components/header";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Toggle from "@cloudscape-design/components/toggle";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import {
+  ActionBar,
+  AutoRefreshToggle,
+  type BarAction,
+  refreshAction,
+  RegionName,
+} from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useHelpPanel,
+  useIsCompact,
+  useLoadedConfig,
+} from "@shared/hooks";
 import { DETAIL_SEPARATOR, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { ClearSmsModal } from "../components/ClearSmsModal.tsx";
+import { SnsHelp } from "../help.tsx";
 import { PublishSmsModal } from "../components/PublishSmsModal.tsx";
 import { useSmsInbox } from "../hooks/useSms.ts";
 import {
@@ -48,6 +62,7 @@ function MessageText({ sms }: { sms: Sms }) {
 
 export function SmsInbox() {
   useBreadcrumbs(smsCrumbs);
+  useHelpPanel(SnsHelp);
   const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
   const [autoRefresh, setAutoRefresh] = useState(false);
@@ -122,21 +137,22 @@ export function SmsInbox() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={inbox.data ? `(${messages.length})` : undefined}
-      description={`SMS your app sent through SNS in ${region}. Nothing is delivered. SMS sent to topic subscriptions isn't captured by Floci.`}
+    <ListHeader
+      title='Text messages'
+      count={inbox.data && messages.length}
+      description={
+        <>
+          SMS your app sent through SNS in <RegionName region={region} />. Nothing is delivered. SMS
+          sent to topic subscriptions isn't captured by Floci.
+        </>
+      }
       actions={
         <SpaceBetween direction='horizontal' size='l' alignItems='center'>
-          <Toggle checked={autoRefresh} onChange={({ detail }) => setAutoRefresh(detail.checked)}>
-            Auto refresh
-          </Toggle>
+          <AutoRefreshToggle checked={autoRefresh} onChange={setAutoRefresh} />
           <ActionBar compact={compact} actions={barActions} />
         </SpaceBetween>
       }
-    >
-      Text messages
-    </Header>
+    />
   );
 
   return (

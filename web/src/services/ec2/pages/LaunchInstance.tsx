@@ -6,18 +6,14 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
+import { FormInput, FormPage, FormSelect, FormValueEditor } from "@shared/components/form";
+import { notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   DEFAULT_INSTANCE_TYPE,
-  INSTANCE_TYPES,
   amiWarning,
   defaultImage,
+  instanceTypesFor,
   launchInstanceSchema,
   type LaunchInstanceForm,
 } from "@localconsole/core/ec2";
@@ -27,8 +23,6 @@ import { useLaunchInstance } from "../hooks/useInstances.ts";
 import { ec2Routes } from "@localconsole/core/ec2";
 import { ec2BaseCrumbs } from "../routes.ts";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
-
-const INSTANCE_TYPE_OPTIONS = INSTANCE_TYPES.map((type) => ({ value: type }));
 
 const INITIAL_VALUES: LaunchInstanceForm = {
   name: "",
@@ -44,8 +38,13 @@ export function LaunchInstance() {
   const launch = useLaunchInstance();
   const form = useZodForm(launchInstanceSchema, INITIAL_VALUES);
 
-  const imageId = useWatch({ control: form.control, name: "imageId" });
-  const warning = amiWarning(images.data?.find((image) => image.ImageId === imageId));
+  const [imageId, instanceType] = useWatch({
+    control: form.control,
+    name: ["imageId", "instanceType"],
+  });
+  const image = images.data?.find((candidate) => candidate.ImageId === imageId);
+  const warning = amiWarning(image);
+  const instanceTypes = instanceTypesFor(image);
 
   const imageOptions = (images.data ?? []).map((image) => ({
     value: image.ImageId ?? "",
@@ -55,9 +54,13 @@ export function LaunchInstance() {
   }));
   const { getValues, setValue } = form;
   useEffect(() => {
-    const image = defaultImage(images.data ?? []);
-    if (image?.ImageId && !getValues("imageId")) setValue("imageId", image.ImageId);
+    const initial = defaultImage(images.data ?? []);
+    if (initial?.ImageId && !getValues("imageId")) setValue("imageId", initial.ImageId);
   }, [images.data, getValues, setValue]);
+
+  useEffect(() => {
+    if (!instanceTypes.includes(instanceType)) setValue("instanceType", instanceTypes[0]);
+  }, [instanceTypes, instanceType, setValue]);
 
   const submit = form.handleSubmit((values) =>
     launch
@@ -87,8 +90,8 @@ export function LaunchInstance() {
           <FormInput
             control={form.control}
             name='name'
-            label='Name'
-            constraintText='Optional. Saved as the Name tag.'
+            label='Name - optional'
+            constraintText='Saved as the Name tag.'
             placeholder='web-1'
           />
           {images.isError && (
@@ -113,13 +116,13 @@ export function LaunchInstance() {
             name='instanceType'
             label='Instance type'
             description="Floci limits the container's CPU and memory to this type."
-            options={INSTANCE_TYPE_OPTIONS}
+            options={instanceTypes.map((type) => ({ value: type }))}
           />
           <FormValueEditor
             control={form.control}
             name='userData'
-            label='User data'
-            description='Optional. Floci runs it after installing SSH in the container, about a minute after start. To reach an RDS database, use its endpoint from the RDS page.'
+            label='User data - optional'
+            description='Floci runs it after installing SSH in the container, about a minute after start. To reach an RDS database, use its endpoint from the RDS page.'
             height={SHORT_EDITOR_HEIGHT_PX}
             language='text'
           />

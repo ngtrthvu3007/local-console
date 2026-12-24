@@ -1,25 +1,33 @@
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { SecretListEntry } from "@aws-sdk/client-secrets-manager";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
+import { ActionBar, type BarAction, EnabledStatus, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { createSecretsService } from "@localconsole/core/secretsmanager";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteSecretModal } from "../components/DeleteSecretModal.tsx";
+import { SecretsManagerHelp } from "../help.tsx";
 import { useSecrets } from "../hooks/useSecrets.ts";
 import { secretsRoutes } from "@localconsole/core/secretsmanager";
 import { secretsBaseCrumbs } from "../routes.ts";
@@ -38,14 +46,14 @@ const secretsElsewhere: OtherRegions = {
 
 export function SecretList() {
   useBreadcrumbs(secretsBaseCrumbs);
+  useHelpPanel(SecretsManagerHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const secrets = useSecrets();
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={secretsRoutes.createSecret} onFollow={follow}>
+    <Button href={secretsRoutes.createSecret} onFollow={follow}>
       Store a new secret
     </Button>
   );
@@ -55,12 +63,7 @@ export function SecretList() {
       filtering: {
         empty: emptyOrError(
           secrets,
-          <EmptyState
-            title='No secrets'
-            otherRegions={secretsElsewhere}
-            description={`You don't have any secrets in ${region}.`}
-            action={createButton}
-          />,
+          <EmptyState title='No secrets' otherRegions={secretsElsewhere} action={createButton} />,
         ),
         fields: [NAME_FIELD],
       },
@@ -77,7 +80,7 @@ export function SecretList() {
   );
 
   const rotation = (secret: SecretListEntry) =>
-    secret.RotationEnabled ? <StatusIndicator>Enabled</StatusIndicator> : NOT_AVAILABLE;
+    secret.RotationEnabled ? <EnabledStatus enabled /> : NOT_AVAILABLE;
 
   const nameColumn: TableProps.ColumnDefinition<SecretListEntry> = {
     id: "name",
@@ -114,14 +117,13 @@ export function SecretList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={secrets.data ? `(${secrets.data.length})` : undefined}
-      description={`Credentials and settings your apps read at run time. Region: ${region}.`}
+    <ListHeader
+      title='Secrets'
+      count={secrets.data?.length}
+      description='Credentials and settings your apps read at run time.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Secrets
-    </Header>
+    />
   );
 
   return (

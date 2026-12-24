@@ -7,11 +7,12 @@ import {
 } from "@aws-sdk/client-elasticache";
 import { Redis } from "ioredis";
 import {
+  BINARY_ELEMENT_NOTE,
   clusterNotFoundMessage,
   MEMCACHED_ENGINE,
   type Address,
 } from "@localconsole/core/elasticache";
-import { chunks, MEBIBYTE, undefinedWhenMissing } from "@localconsole/core/shared";
+import { chunks, MEBIBYTE, strictUtf8, undefinedWhenMissing } from "@localconsole/core/shared";
 import {
   HTTP_BAD_GATEWAY,
   HTTP_BAD_REQUEST,
@@ -32,7 +33,6 @@ import {
   type ServerInfo,
 } from "./contract.ts";
 
-// Fail after 5 seconds instead of hanging when Redis is unreachable
 const CONNECT_TIMEOUT_MS = 5000;
 const COMMAND_TIMEOUT_MS = 5000;
 const READY_STATUS = "ready";
@@ -47,9 +47,9 @@ const UNSUPPORTED_REASONS = {
   memcached: "Memcached clusters aren't supported.",
 };
 
-// ~50 keys per page; scan at most 10,000 keys per request so rarely matching patterns don't hang
 const KEYS_PAGE_SIZE = 50;
 const SCAN_BATCH_SIZE = 1000;
+// The cap keeps patterns that rarely match from hanging the request
 const SCAN_LIMIT_PER_REQUEST = 10_000;
 const SCAN_DONE = "0";
 const COLLECTION_PAGE_SIZE = 100;
@@ -74,29 +74,37 @@ const nextCursor = (cursor: string) => (cursor === SCAN_DONE ? null : cursor);
 
 const PAIR_SIZE = 2;
 
-const utf8Decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 // Saving back a string decoded from binary data would corrupt it, so binary returns null
-function utf8OrNull(buffer: Buffer | null): string | null {
-  if (!buffer) return null;
-  try {
-    return utf8Decoder.decode(buffer);
-  } catch {
-    return null;
-  }
-}
+const utf8OrNull = (buffer: Buffer | null) => (buffer && strictUtf8(buffer)) ?? null;
 
 const keyNotFound = (name: string) =>
   new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.keyNotFound, `Key ${name} not found.`);
 const itemNotFound = (item: string, rest = "") =>
   new HttpError(HTTP_NOT_FOUND, REDIS_ERROR_CODES.memberNotFound, `${item} not found.${rest}`);
 
-/** Redis deletes what it finds and stays silent about the rest. */
+// Redis deletes what it finds and stays silent about the rest
 function reportMissing(what: string, names: readonly unknown[], found: readonly unknown[]) {
   const missing = names.filter((_name, index) => !found[index]);
   if (!missing.length) return;
 
   const rest = missing.length < names.length ? " The others are deleted." : "";
   throw itemNotFound(`${what} ${missing.join(", ")}`, rest);
+}
+
+const BINARY_REFUSAL = `${BINARY_ELEMENT_NOTE}: it isn't text, so the console can't write it without corrupting it. Use a Redis client.`;
+
+const binaryFlag = (text: string) => (isBinaryText(text) ? { binary: true as const } : {});
+
+// Strings are read as real text, so only the collection operations can hit a decoded binary element
+function refuseBinary(update: KeyUpdate) {
+  if (update.operation === "setString") return;
+  if (
+    Object.values(update)
+      .flat()
+      .some((part) => typeof part === "string" && isBinaryText(part))
+  ) {
+    throw new HttpError(HTTP_BAD_REQUEST, REDIS_ERROR_CODES.binaryValue, BINARY_REFUSAL);
+  }
 }
 
 const alreadyExists = (message: string) =>
@@ -280,7 +288,12 @@ export async function readKey(
         redis.hlen(name),
         redis.hscan(name, cursor, "COUNT", count),
       ]);
-      const items = chunks(flat, PAIR_SIZE).map(([field, value]) => ({ field, value }));
+      const items = chunks(flat, PAIR_SIZE).map(([field, value]) => ({
+        field,
+        value,
+        ...(isBinaryText(field) && { binaryField: true as const }),
+        ...(isBinaryText(value) && { binaryValue: true as const }),
+      }));
       return { ...base, kind: "hash", length, items, cursor: nextCursor(next) };
     }
     case "list": {
@@ -288,14 +301,19 @@ export async function readKey(
         redis.llen(name),
         redis.lrange(name, offset, lastOnPage),
       ]);
-      const items = values.map((value, position) => ({ index: offset + position, value }));
+      const items = values.map((value, position) => ({
+        index: offset + position,
+        value,
+        ...binaryFlag(value),
+      }));
       return { ...base, kind: "list", length, items, cursor: nextOffset(length) };
     }
     case "set": {
-      const [length, [next, items]] = await Promise.all([
+      const [length, [next, members]] = await Promise.all([
         redis.scard(name),
         redis.sscan(name, cursor, "COUNT", count),
       ]);
+      const items = members.map((member) => ({ member, ...binaryFlag(member) }));
       return { ...base, kind: "set", length, items, cursor: nextCursor(next) };
     }
     case "zset": {
@@ -303,7 +321,11 @@ export async function readKey(
         redis.zcard(name),
         redis.zrange(name, String(offset), String(lastOnPage), "WITHSCORES"),
       ]);
-      const items = chunks(flat, PAIR_SIZE).map(([member, score]) => ({ member, score }));
+      const items = chunks(flat, PAIR_SIZE).map(([member, score]) => ({
+        member,
+        score,
+        ...binaryFlag(member),
+      }));
       return { ...base, kind: "zset", length, items, cursor: nextOffset(length) };
     }
     default:
@@ -337,7 +359,7 @@ export async function createKey(redis: Redis, input: CreateKeyInput) {
 
 const isThere = (value: string | null) => value !== null;
 
-/** SET replaces a key of any type, and KEEPTTL keeps the expiry the app set. */
+// SET replaces a key of any type, and KEEPTTL keeps the expiry the app set
 async function setString(redis: Redis, name: string, value: string) {
   const type = await redis.type(name);
   if (type !== "string")
@@ -350,6 +372,7 @@ async function setString(redis: Redis, name: string, value: string) {
 }
 
 export async function updateKey(redis: Redis, name: string, update: KeyUpdate) {
+  refuseBinary(update);
   if (!(await redis.exists(name))) throw keyNotFound(name);
   switch (update.operation) {
     case "setString":

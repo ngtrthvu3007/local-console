@@ -206,7 +206,7 @@ describe("Kinesis tools", () => {
     });
 
     const result = await run("kinesis_read_record", { stream: "clicks" }, { kinesis });
-    const [record] = result.structuredContent?.records;
+    const [record] = result.structuredContent!.records;
 
     expect(record.data).toHaveLength(MCP_MAX_TEXT_CHARS);
     expect(record.truncated).toBe(true);

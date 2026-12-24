@@ -1,6 +1,7 @@
 import type { QueueAttributeName } from "@aws-sdk/client-sqs";
 import { z } from "zod";
 import { DETAIL_SEPARATOR, KIBIBYTE, MILLISECONDS_PER_SECOND } from "#shared/constants.ts";
+import { numberOf } from "#shared/utils/format.ts";
 import { ATTRIBUTE_TRUE, QUEUE_TYPES } from "./constants.ts";
 
 const URL_PATH_SEPARATOR = "/";
@@ -8,11 +9,12 @@ const URL_PATH_SEPARATOR = "/";
 type QueueAttributes = Partial<Record<QueueAttributeName, string>>;
 
 export interface QueueSettings {
-  visibilityTimeout: number; // seconds
-  delay: number; // seconds
-  retention: number; // seconds
-  maxMessageSize: number; // byte
-  receiveWait: number; // seconds
+  // Times are in seconds, maxMessageSize in bytes
+  visibilityTimeout: number;
+  delay: number;
+  retention: number;
+  maxMessageSize: number;
+  receiveWait: number;
   contentBasedDedup: boolean;
 }
 
@@ -33,12 +35,9 @@ export interface Queue {
 
 export const queueNameOfUrl = (url: string) => url.split(URL_PATH_SEPARATOR).pop() ?? url;
 
-// Queue URL for another host (e.g. floci:4566 for apps in compose), keeping the path
 export const queueUrlAt = (base: string, queueUrl: string) =>
   `${base}${new URL(queueUrl).pathname}`;
 
-const numberOf = (value?: string) => Number(value ?? 0);
-// SQS timestamps are in seconds
 const dateOf = (seconds?: string) =>
   seconds ? new Date(Number(seconds) * MILLISECONDS_PER_SECOND) : undefined;
 
@@ -99,7 +98,7 @@ export function settingsToAttributes(settings: QueueSettings, fifo: boolean): Qu
   };
 }
 
-// Disable DLQ = send an empty string
+// An empty string removes the DLQ
 export const redrivePolicyAttribute = (policy?: RedrivePolicy) =>
   policy ? JSON.stringify(policy) : "";
 

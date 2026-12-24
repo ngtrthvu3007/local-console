@@ -37,7 +37,7 @@ let region: string;
 let events: EventBridgeClient;
 let kinesis: KinesisClient;
 
-// Same as the console's wrapSampleEvent: TestEventPattern requires every envelope field
+// TestEventPattern requires every envelope field
 const envelope = (event: object) =>
   JSON.stringify({
     id: "e1",
@@ -157,7 +157,6 @@ describe("rule on the default bus", () => {
 });
 
 describe("rule on a custom bus", () => {
-  // AWS rule: scheduled rules only exist on the default bus; the console blocks it in the form
   it("DescribeRule needs the bus name", async () => {
     await events.send(
       new PutRuleCommand({

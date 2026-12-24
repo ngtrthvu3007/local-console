@@ -4,18 +4,20 @@ import { useCollection } from "@cloudscape-design/collection-hooks";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import {
+  ActionBar,
+  type BarAction,
+  pageState,
+  refreshAction,
+  StatusBadge,
+} from "@shared/components";
+import { selectionLabels, Table, type TableProps } from "@shared/components/table";
+import { useBreadcrumbs, useFollow, useHelpPanel, useIsCompact } from "@shared/hooks";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { taskDefinitionLabel, STATUS, type RevisionRow, ecsRoutes } from "@localconsole/core/ecs";
 import { REVISION_STATUS_STYLES } from "../constants.ts";
+import { EcsHelp } from "../help.tsx";
 import { RevisionActionModal } from "../components/RevisionActionModal.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
 import { useRevisions } from "../hooks/useTaskDefinitions.ts";
 import { familyCrumbs } from "../routes.ts";
 
@@ -29,6 +31,7 @@ export function TaskDefinitionRevisions() {
   const [action, setAction] = useState<"deregister" | "delete">();
 
   useBreadcrumbs(familyCrumbs(family));
+  useHelpPanel(EcsHelp);
 
   const { items, collectionProps, paginationProps, actions } = useCollection<RevisionRow>(
     revisions.data ?? [],
@@ -75,16 +78,16 @@ export function TaskDefinitionRevisions() {
   const barActions: BarAction[] = [
     refreshAction(revisions),
     {
-      id: "delete",
-      text: "Delete",
-      disabled: !allSelected(STATUS.inactive),
-      onClick: () => setAction("delete"),
-    },
-    {
       id: "deregister",
       text: "Deregister",
       disabled: !allSelected(STATUS.active),
       onClick: () => setAction("deregister"),
+    },
+    {
+      id: "delete",
+      text: "Delete",
+      disabled: !allSelected(STATUS.inactive),
+      onClick: () => setAction("delete"),
     },
     {
       id: "create",

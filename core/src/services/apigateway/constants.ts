@@ -1,3 +1,5 @@
+import type { FlociNote } from "#shared/floci/version.ts";
+
 export const USER_REQUEST_SEGMENT = "_user_request_";
 export const EXECUTE_API_SEGMENT = "execute-api";
 export const CONNECTIONS_SEGMENT = "@connections";
@@ -49,11 +51,9 @@ export const INTEGRATION_LABELS = {
   other: "Other",
 } as const;
 
-// fetch rejects a body on GET / HEAD
 export const BODYLESS_METHODS = ["GET", "HEAD"];
 export const NO_STAGE_HINT = "Create a stage to test this method.";
-export const AUTHORIZER_TEST_NOTE =
-  "The method's authorizer runs: add the Authorization header it expects.";
+export const AUTHORIZER_TEST_NOTE = "The authorizer runs: add the Authorization header it expects.";
 export const LAMBDA_LOGS_LABEL = "Lambda logs: ";
 export const MONITOR_SUFFIX = " › Monitor";
 export const EMPTY_BODY_TEXT = "No body.";
@@ -110,7 +110,6 @@ export const IDENTITY_PREFIXES = {
 } as const;
 export const IDENTITY_LIST_SEPARATOR = ",";
 
-// Lambda StatementId: [A-Za-z0-9_-], at most 100 chars
 export const STATEMENT_ID_PREFIX = "apigateway";
 export const STATEMENT_ID_MAX_LENGTH = 100;
 export const GRANT_LABEL = "Grant API Gateway permission to invoke the function";
@@ -132,7 +131,6 @@ export const LAMBDA_INVOKE_METHOD = "POST";
 export const PAYLOAD_FORMAT_VERSIONS = { v1: "1.0", v2: "2.0" } as const;
 export const ROOT_RESOURCE_REASON = "The root resource can't be deleted.";
 export const DEFAULT_METHOD = "GET";
-// $connect is the only WebSocket route that accepts an authorizer (AWS rule)
 export const CONNECT_ROUTE = "$connect";
 export const DISCONNECT_ROUTE = "$disconnect";
 export const ONE_WAY_ROUTES: readonly string[] = [CONNECT_ROUTE, DISCONNECT_ROUTE];
@@ -160,9 +158,11 @@ export const PATH_PART_HINT =
 export const HTTP_PROXY_URL_HINT = "HTTP proxy. Use {name} for path variables of this resource.";
 export const STAGE_NAME_HINT = "Letters, numbers, hyphens (-) and underscores (_).";
 export const ROOT_PATH = "/";
-export const ACCESS_TOKEN_NOTE =
-  "Floci 2.6.0 also accepts access tokens; AWS accepts only ID tokens unless the method has OAuth scopes.";
-// Route key HTTP: "<METHOD> <path>"
+export const ACCESS_TOKEN_NOTE: FlociNote = {
+  text: "Floci also accepts access tokens; AWS accepts only ID tokens unless the method has OAuth scopes.",
+  fixedIn: "2.7.0",
+};
 export const ROUTE_KEY_SEPARATOR = " ";
+export const CONTENT_TYPE_HEADER = "Content-Type";
 export const MISSING_AUTHORIZER = "This authorizer no longer exists. Choose another one.";
 export const ALL_METHODS_REASON = "This resource already has every method.";

@@ -1,20 +1,22 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import Link from "@cloudscape-design/components/link";
-import { dynamodbRoutes } from "@localconsole/core/dynamodb";
+import { ActionBar, type BarAction, refreshAction, StatusBadge } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { notifyOutcome, useFollow, useIsCompact } from "@shared/hooks";
+import { BucketLink } from "../../s3/components/BucketLink.tsx";
+import { TableLink } from "../../dynamodb/components/TableLink.tsx";
 import { s3Routes } from "@localconsole/core/s3";
 import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { TopicLink } from "../../sns/components/TopicLink.tsx";
@@ -24,7 +26,7 @@ import {
   EVENT_SOURCE_STATES,
   SOURCE_LABELS,
   TRIGGER_SOURCES,
-  VIEW_ONLY_SOURCES,
+  isViewOnly,
   type TriggerRowSource,
   type TriggerFormOutput,
   type TriggerRow,
@@ -37,15 +39,14 @@ import {
   useTriggers,
 } from "../hooks/useTriggers.ts";
 import { OtherSenders } from "../../integrations/components/OtherSenders.tsx";
+import { selectedTrigger } from "../triggerSelection.ts";
+import { TRIGGER_STATE_STYLES } from "../constants.ts";
 import { AddTriggerModal } from "./AddTriggerModal.tsx";
 import { EditTriggerModal } from "./EditTriggerModal.tsx";
 
-function StateCell({ row }: { row: TriggerRow }) {
-  const state = row.mapping?.State;
-  if (!state) return <>{NOT_AVAILABLE}</>;
-  const enabled = state === EVENT_SOURCE_STATES.enabled;
-  return <StatusIndicator type={enabled ? "success" : "stopped"}>{state}</StatusIndicator>;
-}
+const stateBadge = (row: TriggerRow) => (
+  <StatusBadge status={row.mapping?.State} styles={TRIGGER_STATE_STYLES} />
+);
 
 const sourceColumn: TableProps.ColumnDefinition<TriggerRow> = {
   id: "source",
@@ -67,22 +68,18 @@ const RESOURCE_NOUNS: Record<TriggerRowSource, string> = {
   stepfunctions: "state machine",
 };
 
-const RESOURCE_HREFS: Partial<Record<TriggerRowSource, (name: string) => string>> = {
-  s3: (bucket) => s3Routes.bucket(bucket),
-  dynamodb: (table) => dynamodbRoutes.table(table),
-};
-
 function ResourceCell({ row }: { row: TriggerRow }) {
   const follow = useFollow();
 
+  if (row.source === "s3") return <BucketLink name={row.resource} />;
+  if (row.source === "dynamodb") return <TableLink name={row.resource} />;
   if (row.source === "sqs") return <QueueLink name={row.resource} />;
   if (row.source === "sns") return <TopicLink name={row.resource} />;
   if (row.source === "kinesis") return <StreamLink name={row.resource} />;
-  const href = row.href ?? RESOURCE_HREFS[row.source]?.(row.resource);
-  if (!href) return <>{row.resource}</>;
+  if (!row.href) return <>{row.resource}</>;
 
   return (
-    <Link href={href} onFollow={follow}>
+    <Link href={row.href} onFollow={follow}>
       {row.resource}
     </Link>
   );
@@ -112,7 +109,7 @@ const detailsColumn: TableProps.ColumnDefinition<TriggerRow> = {
 const stateColumn: TableProps.ColumnDefinition<TriggerRow> = {
   id: "state",
   header: "State",
-  cell: (row) => <StateCell row={row} />,
+  cell: stateBadge,
 };
 
 // S3, SNS and EventBridge senders already have rows in the table above
@@ -146,7 +143,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
   const [selected, setSelected] = useState<TriggerRow[]>([]);
   const [openModal, setOpenModal] = useState<"add" | "edit" | "delete" | null>(null);
   const rows = triggers.data ?? [];
-  const single = selected[0];
+  const single = selectedTrigger(rows, selected[0]);
   const mapping = single?.mapping;
   const closeModal = () => setOpenModal(null);
 
@@ -167,6 +164,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     );
 
   const remove = () =>
+    single &&
     deleteTrigger.mutate(
       single,
       notifyOutcome({
@@ -239,7 +237,7 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     triggers,
     <EmptyState
       title='No triggers'
-      description='Add an S3, SQS or DynamoDB trigger to run this function. SNS subscriptions and EventBridge rules are added from their own pages. API Gateway routes and Step Functions states that call the function show here too.'
+      description='Add an S3, SQS, DynamoDB or Kinesis trigger to run this function. SNS subscriptions and EventBridge rules are added from their own pages. API Gateway routes and Step Functions states that call the function show here too.'
     />,
   );
 
@@ -251,6 +249,11 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     ) : single?.source === "sns" ? (
       <Box>
         This removes the subscription of topic <b>{single.resource}</b> to this function.
+      </Box>
+    ) : single?.source === "apigateway" ? (
+      <Box>
+        This removes the permission that lets API <b>{single.resource}</b> call this function (
+        {single.details}). Its route is already gone.
       </Box>
     ) : (
       <Box>
@@ -271,11 +274,11 @@ export function TriggersTab({ functionName, functionArn }: Props) {
           )}
           trackBy='id'
           items={rows}
-          selectedItems={selected}
+          selectedItems={single ? [single] : []}
           onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
           loading={triggers.isLoading}
           loadingText='Loading triggers'
-          isItemDisabled={(row) => VIEW_ONLY_SOURCES.includes(row.source)}
+          isItemDisabled={isViewOnly}
           columnDefinitions={COLUMNS}
           wrapLines
           empty={empty}

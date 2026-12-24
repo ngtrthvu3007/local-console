@@ -1,11 +1,11 @@
 import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import {
   MAILBOX_REFRESH_INTERVAL_MS,
   needsMimeFields,
   withMimeFields,
   type Email,
 } from "@localconsole/core/ses";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useSesService } from "./useSesService.ts";
 
 const mailboxQueryKey = ["ses", "mailbox"];
@@ -33,7 +33,7 @@ export function useEmailContent(email?: Email) {
   });
 }
 
-// Not under mailboxQueryKey: Refresh, Auto refresh and deletes don't re-read the MIME. Keeps only subject + to, drops attachments
+// Not under mailboxQueryKey: Refresh, Auto refresh and deletes don't re-read the MIME
 export function useMimeFields(emails: Email[] | undefined): Email[] | undefined {
   const ses = useSesService();
   const results = useQueries({

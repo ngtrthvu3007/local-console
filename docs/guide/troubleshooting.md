@@ -8,7 +8,7 @@ Something not working? Find the symptom below: each entry says why it happens an
 
 ## Console and Floci
 
-### Every page says "Floci isn't running"
+### Pages say "Floci isn't running"
 
 **Why it happens:** the console can't reach Floci at `AWS_ENDPOINT_URL`. Either Floci is stopped or still starting, or the URL doesn't point at Floci from inside the console container.
 
@@ -24,7 +24,9 @@ curl http://localhost:3701/api/health   # shows the endpoint it tries and the er
 
 The page comes back on its own as soon as Floci answers.
 
-### The console answers `403 Forbidden`
+### "Can't reach the console server", or `403 Forbidden`
+
+In the browser, the page says "Can't reach the console server". An MCP client or `curl` gets `403 Forbidden`.
 
 **Why it happens:** the console only answers requests addressed to `localhost`, `127.0.0.1` or `[::1]`, and rejects calls made from other websites.
 
@@ -47,7 +49,7 @@ If you move Floci's host port, also set `FLOCI_PUBLIC_URL: http://localhost:4567
 
 ### EC2 instances disappear when another Floci starts
 
-**Why it happens:** when Floci starts, it removes the containers it thinks an earlier run of its own left behind: EC2 instances it has no record of, and old Lambda and ECS task containers. It knows its containers by its resource namespace and its port inside the container (`4566`), not by the host port. Two Floci instances on the same Docker host without a namespace, such as the console's Floci and your app project's own, look like the same owner, so one removes the other's containers.
+**Why it happens:** when Floci starts, it removes the containers it thinks an earlier run of its own left behind: EC2 instances it has no record of, and old Lambda and ECS task containers. It knows its containers by its resource namespace and its port inside the container (`4566`), not by the host port. Say you run two Floci on the same Docker host without a namespace, like the console's and your app project's own. They look like the same owner, so one removes the other's containers.
 
 **How to fix it:** set `FLOCI_DOCKER_RESOURCE_NAMESPACE` on one of them, or a different one on each:
 
@@ -57,13 +59,13 @@ floci:
     FLOCI_DOCKER_RESOURCE_NAMESPACE: console
 ```
 
-The namespace is also part of the names of the containers and volumes Floci starts, so set it on a Floci that holds no data you want to keep: after the change, container-backed resources such as RDS databases and ElastiCache clusters come back without their data.
+The namespace is also part of the names of the containers and volumes Floci starts. Set it on a Floci that holds no data you want to keep: after the change, RDS databases, ElastiCache clusters and other container-backed resources come back without their data.
 
 ### Lists are empty, but my app created resources
 
 **Why it happens:** the console shows one region at a time (`AWS_REGION`, default `ap-southeast-1`), and your app uses another one, or your app isn't talking to Floci at all (next entry).
 
-**How to fix it:** an empty list checks the most used regions for the same resources and offers **Switch to &lt;region&gt;**. You can also pick a region from the region menu in the header. Only this browser remembers the choice, and **Reset to AWS_REGION** takes you back. To change the region for good, MCP server included, run the console in your app's region:
+**How to fix it:** most empty lists check the most used regions for the same resources and offer **Switch to &lt;region&gt;**. You can also pick a region from the region menu in the header. Only this browser remembers the choice, and **Reset to AWS_REGION** takes you back. To change the region for good, MCP server included, run the console in your app's region:
 
 ```bash
 AWS_REGION=us-east-1 docker compose up -d
@@ -128,7 +130,19 @@ CloudFront local URLs (`<id>.cloudfront.localhost.floci.io`) are wildcards and s
 - Delete the resources you no longer use. `docker ps --filter name=floci-` lists the containers Floci started, together with Floci itself.
 - Don't run two Floci instances on a small VM.
 
+### Home says "Not tested with Floci X yet"
+
+**Why it happens:** you run a Floci newer than 2.7.0, or a build without a version number such as `nightly`. This release is tested with 2.7.0.
+
+**How to fix it:** nothing, most things work. If something breaks, go back to 2.7.0 with `FLOCI_VERSION=2.7.0` (see [Upgrading Floci](./upgrading-floci)).
+
 ## Deploying and running code
+
+### Deploy refuses a template: "… already exists outside this stack"
+
+**Why it happens:** the template names a queue, topic, table or function you already have. Floci would add it to the stack, and delete it with its data if the stack fails or is deleted later. The console and `cloudformation_deploy_stack` refuse such a template.
+
+**How to fix it:** give the resource another name in the template, or delete the existing one first if you don't need it.
 
 ### CDK deploy fails with `ECONNREFUSED …:443`
 
@@ -162,7 +176,7 @@ docker compose up -d --force-recreate floci
 
 **Why it happens:** the endpoint Floci returns (also in `GetAtt Endpoint.Address`, SSM parameters and `rds!` secrets) is an address inside the Docker network.
 
-**How to fix it:** from your machine connect to `localhost:<port>` (the database page shows it, and the **Connect** card's `DB_HOST` / `DB_PORT`). If your app reads the host from a secret or parameter, override it locally. Don't set `FLOCI_SERVICES_RDS_ENDPOINT_HOST=localhost` on Floci, because Lambda then can't reach the database.
+**How to fix it:** from your machine connect to `localhost:<port>` (the database page shows it, and the **Connect** card's `DB_HOST` / `DB_PORT`). If your app reads the host from a secret or parameter, override it locally. Don't set `FLOCI_SERVICES_RDS_ENDPOINT_HOST=localhost` on Floci: Lambda then can't reach the database.
 
 ### EC2 instances show Running but don't respond after a restart
 
@@ -186,7 +200,7 @@ docker compose up -d --force-recreate floci
 
 ### How do I reset all data?
 
-- **Reset data** on Console Home wipes every service in every region, including the SES mailbox and SMS inbox. Then run `docker compose restart floci` to remove leftover Redis, RabbitMQ and database containers. Until you do, a new RDS database ends **Failed** because port `7001` is still taken, and a cache you create again can get a new port (6380…), so give your Redis client a timeout.
+- **Reset data** on Console Home wipes every service in every region, including the SES mailbox and SMS inbox. Then run `docker compose restart floci` to remove leftover DocumentDB and RabbitMQ containers. On Floci before 2.7.0, Redis and RDS containers are left too: until you restart, a new RDS database ends **Failed** because port `7001` is still taken, and a cache you create again can get a new port (6380…), so give your Redis client a timeout.
 - To remove everything, Floci's stored data included, run `docker compose down -v`.
 
 ## MCP

@@ -1,18 +1,18 @@
 import { useState } from "react";
-import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
-import Link from "@cloudscape-design/components/link";
 import Popover from "@cloudscape-design/components/popover";
-import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
-import { cognitoRoutes } from "@localconsole/core/cognito";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { notifyOutcome, useIsCompact, useLoadedConfig } from "@shared/hooks";
+import { UserPoolLink } from "../../cognito/components/UserPoolLink.tsx";
 import { usedByText } from "@localconsole/core/shared";
 import {
   AUTHORIZER_TYPES,
@@ -41,13 +41,13 @@ interface Props {
 export function AuthorizersTab({ version, apiId, apiType }: Props) {
   const authorizers = useAuthorizers(version, apiId);
   const deleteAuthorizer = useDeleteAuthorizer(version, apiId);
-  const follow = useFollow();
   const [selected, setSelected] = useState<AuthorizerRow[]>([]);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   // selectedItems keeps the stale row after a refetch (e.g. a rename); read the fresh one
   const current = authorizers.data?.find((row) => row.id === selected[0]?.id);
   const users = useAuthorizerUsers(version, apiId);
   const deleteReason = current && usedByText(users.data?.[current.id] ?? []);
+  const { ref, compact } = useIsCompact();
   const close = () => setDialog(null);
   const { flociPublicUrl, flociInternalUrl } = useLoadedConfig();
 
@@ -55,17 +55,7 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
     if (a.type === AUTHORIZER_TYPES.cognito) {
       return a.providerArns?.map((arn) => {
         const poolId = cognitoPoolIdOfProviderArn(arn);
-        return (
-          <div key={arn}>
-            {poolId ? (
-              <Link href={cognitoRoutes.pool(poolId)} onFollow={follow}>
-                {poolId}
-              </Link>
-            ) : (
-              arn
-            )}
-          </div>
-        );
+        return <div key={arn}>{poolId ? <UserPoolLink poolId={poolId} /> : arn}</div>;
       });
     }
     if (a.type === AUTHORIZER_TYPES.jwt && a.issuer) {
@@ -89,6 +79,19 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
     { id: "target", header: "Target", cell: target },
   ];
 
+  const barActions: BarAction[] = [
+    refreshAction(authorizers),
+    { id: "edit", text: "Edit", disabled: !current, onClick: () => setDialog("edit") },
+    {
+      id: "delete",
+      text: "Delete",
+      disabled: !current || Boolean(deleteReason),
+      disabledReason: deleteReason,
+      onClick: () => setDialog("delete"),
+    },
+    { id: "create", text: "Create authorizer", primary: true, onClick: () => setDialog("create") },
+  ];
+
   const confirmDelete = (authorizer: AuthorizerRow) =>
     deleteAuthorizer.mutate(
       authorizer.id,
@@ -103,7 +106,7 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
     );
 
   return (
-    <>
+    <div ref={ref}>
       <Table
         variant='container'
         trackBy='id'
@@ -119,21 +122,7 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
         header={
           <Header
             counter={authorizers.data ? `(${authorizers.data.length})` : undefined}
-            actions={
-              <SpaceBetween size='xs' direction='horizontal'>
-                <Button disabled={!current} onClick={() => setDialog("edit")}>
-                  Edit
-                </Button>
-                <Button
-                  disabled={!current || Boolean(deleteReason)}
-                  disabledReason={deleteReason}
-                  onClick={() => setDialog("delete")}
-                >
-                  Delete
-                </Button>
-                <Button onClick={() => setDialog("create")}>Create authorizer</Button>
-              </SpaceBetween>
-            }
+            actions={<ActionBar compact={compact} actions={barActions} />}
           >
             Authorizers
           </Header>
@@ -159,6 +148,6 @@ export function AuthorizersTab({ version, apiId, apiType }: Props) {
           onDismiss={close}
         />
       )}
-    </>
+    </div>
   );
 }

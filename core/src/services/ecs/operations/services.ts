@@ -16,7 +16,7 @@ export interface ServiceUpdate {
   taskDefinition?: string;
 }
 
-/** UpdateService leaves out what is not sent: only desiredCount keeps the current revision. */
+// UpdateService leaves out what is not sent: only desiredCount keeps the current revision
 export const toServiceUpdate = ({
   desiredCount,
   family,

@@ -1,7 +1,7 @@
 import type { Control, FieldValues, Path } from "react-hook-form";
 import { useWatch } from "react-hook-form";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
-import { FormSelect } from "@shared/components/form/FormFields.tsx";
+import { FormSelect } from "@shared/components/form";
 import { useBuses } from "../../eventbridge/hooks/useBuses.ts";
 import { useTopics } from "../../sns/hooks/useTopics.ts";
 import { useQueues } from "../../sqs/hooks/useQueues.ts";

@@ -15,6 +15,8 @@ export const eventbridgeService: ServiceDefinition = {
   description: "Event buses: send events, route them with rules and schedules",
   icon: IconCalendarEvent,
   category: "integration",
+  group: "messaging",
+  flociKeys: ["events", "scheduler"],
   navigation: [
     { text: "Event buses", href: eventbridgeRoutes.buses },
     { text: "Rules", href: eventbridgeRoutes.rules() },
@@ -41,6 +43,14 @@ export const eventbridgeService: ServiceDefinition = {
     {
       path: EVENTBRIDGE_ROUTE_PATTERNS.editRule,
       ...lazyPage(() => import("./pages/RuleForm.tsx"), "RuleForm"),
+    },
+    {
+      path: EVENTBRIDGE_ROUTE_PATTERNS.createTarget,
+      ...lazyPage(() => import("./pages/TargetForm.tsx"), "TargetForm"),
+    },
+    {
+      path: EVENTBRIDGE_ROUTE_PATTERNS.editTarget,
+      ...lazyPage(() => import("./pages/TargetForm.tsx"), "TargetForm"),
     },
     {
       path: EVENTBRIDGE_ROUTE_PATTERNS.schedules,

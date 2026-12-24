@@ -1,7 +1,8 @@
 import { CFN_API_TYPES } from "#services/apigateway/constants.ts";
 import { resourceHref } from "#services/cloudformation/resourceLinks.ts";
 
-/** Only types whose Terraform `id` is the same physical ID that CloudFormation gives (name, ARN or URL the page builder already reads). */
+// Only types whose Terraform `id` is the same physical ID that CloudFormation gives (name, ARN or
+// URL the page builder already reads)
 const CLOUDFORMATION_TYPE_BY_TERRAFORM_TYPE: Record<string, string> = {
   aws_s3_bucket: "AWS::S3::Bucket",
   aws_sqs_queue: "AWS::SQS::Queue",
@@ -21,8 +22,11 @@ const CLOUDFORMATION_TYPE_BY_TERRAFORM_TYPE: Record<string, string> = {
   aws_apigatewayv2_api: CFN_API_TYPES.v2,
 };
 
+export const cloudformationTypeOf = (type: string): string | undefined =>
+  CLOUDFORMATION_TYPE_BY_TERRAFORM_TYPE[type];
+
 export const resourceLink = (type: string, id: string): string | undefined => {
-  const cloudformationType = CLOUDFORMATION_TYPE_BY_TERRAFORM_TYPE[type];
+  const cloudformationType = cloudformationTypeOf(type);
 
   return cloudformationType === undefined ? undefined : resourceHref(cloudformationType, id);
 };

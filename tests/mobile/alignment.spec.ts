@@ -32,24 +32,14 @@ test.describe("mobile touch targets keep alignment", () => {
       expect(await hasTouchTarget(create), "link-button needs a 44px touch target").toBe(true);
 
       const toolbar = await page.locator(".console-actions").first().boundingBox();
-      const search = await page.getByRole("searchbox").first().boundingBox();
-      expect(
-        Math.abs(
-          (toolbar?.x ?? 0) + (toolbar?.width ?? 0) - (search?.x ?? 0) - (search?.width ?? 0),
-        ),
-        "toolbar and search must share the right edge",
-      ).toBeLessThan(2);
       const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-      if (width >= 390)
-        expect(
-          Math.abs(
-            (title?.y ?? 0) +
-              (title?.height ?? 0) / 2 -
-              (toolbar?.y ?? 0) -
-              (toolbar?.height ?? 0) / 2,
-          ),
-          "title and toolbar share one row when there is room",
-        ).toBeLessThan(12);
+      expect(
+        Math.abs((toolbar?.x ?? 0) - (title?.x ?? 0)),
+        "toolbar and title must share the left edge",
+      ).toBeLessThan(2);
+      expect(toolbar?.y ?? 0, "toolbar keeps its own row below the title").toBeGreaterThanOrEqual(
+        (title?.y ?? 0) + (title?.height ?? 0),
+      );
       await page.getByRole("button", { name: "More actions" }).click();
       await expect(page.getByRole("menuitem", { name: "Refresh" })).toBeVisible();
       await page.keyboard.press("Escape");
@@ -101,11 +91,11 @@ test.describe("mobile touch targets keep alignment", () => {
       expect(imbalance, "upload buttons stay centered").toBeLessThan(2);
 
       await page.goto("/");
-      // The test just opened S3, so Home has an Amazon S3 link under Recently visited
+      // The test just opened S3, so Home links to its Buckets page under Continue where you left off
       await page.waitForLoadState("networkidle");
       expect(
-        await hasTouchTarget(page.getByRole("link", { name: "Amazon S3", exact: true })),
-        "service links need a 44px touch target",
+        await hasTouchTarget(page.getByRole("link", { name: "Buckets", exact: true })),
+        "recent page links need a 44px touch target",
       ).toBe(true);
 
       await page.getByRole("button", { name: "Open side navigation" }).click();

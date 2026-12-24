@@ -1,20 +1,23 @@
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { pageState } from "@shared/components/PageState.tsx";
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
 import { useCallback, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 import Box from "@cloudscape-design/components/box";
-import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
+import { ActionBar, type BarAction, pageState } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  notifyOutcome,
+  useBreadcrumbs,
+  useHelpPanel,
+  useIsCompact,
+  useTabParam,
+} from "@shared/hooks";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { DeleteBrokersModal } from "../components/DeleteBrokersModal.tsx";
+import { MqHelp } from "../help.tsx";
 import { DetailsTab } from "../components/DetailsTab.tsx";
 import { ExchangesTab } from "../components/ExchangesTab.tsx";
 import { QueuesTab } from "../components/QueuesTab.tsx";
@@ -43,10 +46,12 @@ export function BrokerDetail() {
   const [username, setUsername] = useState<string>();
   const [deleting, setDeleting] = useState(false);
   const [rebooting, setRebooting] = useState(false);
+  const { ref, compact } = useIsCompact();
   const broker = details.data;
   const name = broker?.BrokerName ?? brokerId;
 
   useBreadcrumbs(brokerCrumbs(brokerId, name));
+  useHelpPanel(MqHelp);
 
   const signOutWithError = useCallback(() => {
     setAuthorization(undefined);
@@ -116,15 +121,13 @@ export function BrokerDetail() {
       }),
     );
 
-  const headerActions = (
-    <ResponsiveActions>
-      {authorization && <Button onClick={() => setAuthorization(undefined)}>Sign out</Button>}
-      <Button disabled={!running} onClick={() => setRebooting(true)}>
-        Reboot
-      </Button>
-      <Button onClick={() => setDeleting(true)}>Delete</Button>
-    </ResponsiveActions>
-  );
+  const barActions: BarAction[] = [
+    ...(authorization
+      ? [{ id: "sign-out", text: "Sign out", onClick: () => setAuthorization(undefined) }]
+      : []),
+    { id: "reboot", text: "Reboot", disabled: !running, onClick: () => setRebooting(true) },
+    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
+  ];
 
   const description = [
     `${ENGINE_LABEL} ${broker.EngineVersion ?? ""}`.trim(),
@@ -134,31 +137,37 @@ export function BrokerDetail() {
     .join(DETAIL_SEPARATOR);
 
   return (
-    <ContentLayout
-      header={
-        <Header variant='h1' description={description} actions={headerActions}>
-          {name}
-        </Header>
-      }
-    >
-      <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
-      <ConfirmModal
-        visible={rebooting}
-        header={`Reboot ${name}?`}
-        actionText='Reboot'
-        loading={reboot.isPending}
-        onConfirm={rebootBroker}
-        onDismiss={() => setRebooting(false)}
+    <div ref={ref}>
+      <ContentLayout
+        header={
+          <Header
+            variant='h1'
+            description={description}
+            actions={<ActionBar compact={compact} actions={barActions} />}
+          >
+            {name}
+          </Header>
+        }
       >
-        {REBOOT_NOTE}
-      </ConfirmModal>
-      {deleting && (
-        <DeleteBrokersModal
-          brokers={[{ id: brokerId, name }]}
-          onDismiss={() => setDeleting(false)}
-          onDone={() => navigate(mqRoutes.brokers)}
-        />
-      )}
-    </ContentLayout>
+        <Tabs activeTabId={tab} tabs={tabs} onChange={({ detail }) => setTab(detail.activeTabId)} />
+        <ConfirmModal
+          visible={rebooting}
+          header={`Reboot ${name}?`}
+          actionText='Reboot'
+          loading={reboot.isPending}
+          onConfirm={rebootBroker}
+          onDismiss={() => setRebooting(false)}
+        >
+          {REBOOT_NOTE}
+        </ConfirmModal>
+        {deleting && (
+          <DeleteBrokersModal
+            brokers={[{ id: brokerId, name }]}
+            onDismiss={() => setDeleting(false)}
+            onDone={() => navigate(mqRoutes.brokers)}
+          />
+        )}
+      </ContentLayout>
+    </div>
   );
 }

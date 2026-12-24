@@ -13,6 +13,8 @@ export const EVENTBRIDGE_ROUTE_PATTERNS = {
   createRule: "rules/create",
   rule: "rules/:bus/:rule",
   editRule: "rules/:bus/:rule/edit",
+  createTarget: "rules/:bus/:rule/targets/create",
+  editTarget: "rules/:bus/:rule/targets/:target/edit",
   schedules: "schedules",
   createSchedule: "schedules/create",
   schedule: "schedules/:group/:name",
@@ -35,6 +37,10 @@ export const eventbridgeRoutes = {
     fillPath(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.rule), { bus, rule }),
   editRule: (bus: string, rule: string) =>
     fillPath(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.editRule), { bus, rule }),
+  createTarget: (bus: string, rule: string) =>
+    fillPath(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.createTarget), { bus, rule }),
+  editTarget: (bus: string, rule: string, target: string) =>
+    fillPath(fullPath(EVENTBRIDGE_ROUTE_PATTERNS.editTarget), { bus, rule, target }),
   schedules: (group?: string) => withGroup(EVENTBRIDGE_ROUTE_PATTERNS.schedules, group),
   createSchedule: (group?: string) => withGroup(EVENTBRIDGE_ROUTE_PATTERNS.createSchedule, group),
   schedule: (group: string, name: string) =>

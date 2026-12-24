@@ -1,7 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
-import { LOGS_KEYS, LOGS_QUERY_ROOT, LOG_REFRESH_INTERVAL_MS } from "@shared/logs/constants.ts";
-import { useLogsService } from "@shared/logs/useLogsService.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
+import { LOG_REFRESH_INTERVAL_MS, LOGS_KEYS, LOGS_QUERY_ROOT, useLogsService } from "@shared/logs";
 
 export function useLogStreams(group: string) {
   const logs = useLogsService();

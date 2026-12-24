@@ -5,10 +5,9 @@ import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Tabs from "@cloudscape-design/components/tabs";
-import { BreakableText } from "@shared/components/BreakableText.tsx";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { ErrorState } from "@shared/components/TableStates.tsx";
+import { BreakableText } from "@shared/components";
+import { CodeSnippet, jsonHighlightIfValid } from "@shared/components/code";
+import { ErrorState, Table, type TableProps } from "@shared/components/table";
 import {
   SECRET_TYPES,
   type SecretType,
@@ -47,7 +46,10 @@ export function SecretValue({ name }: { name: string }) {
     <Button onClick={() => setRetrieved(true)}>Retrieve secret value</Button>
   );
 
-  const plaintext = text !== undefined && <CodeSnippet code={readableText(text)} wrap />;
+  const plaintextValue = text === undefined ? undefined : readableText(text);
+  const plaintext = plaintextValue !== undefined && (
+    <CodeSnippet code={plaintextValue} highlight={jsonHighlightIfValid(plaintextValue)} wrap />
+  );
 
   const body = () => {
     if (!retrieved) return <Box color='text-body-secondary'>Retrieve the value to see it.</Box>;

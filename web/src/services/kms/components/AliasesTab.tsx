@@ -1,17 +1,12 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import Alert from "@cloudscape-design/components/alert";
-import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
-import SpaceBetween from "@cloudscape-design/components/space-between";
-import Table from "@shared/components/ResponsiveTable.tsx";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { EmptyState } from "@shared/components/TableStates.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { ActionBar, type BarAction } from "@shared/components";
+import { FormInput, FormModal } from "@shared/components/form";
+import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
+import { EmptyState, selectionLabels, Table } from "@shared/components/table";
+import { notifyOutcome, useIsCompact, useZodForm } from "@shared/hooks";
 import {
   KEY_MANAGERS,
   aliasesOf,
@@ -97,6 +92,7 @@ export function AliasesTab({ row }: { row: KeyRow }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const deleteAlias = useDeleteAlias();
   const items = row.aliases.map((name) => ({ name }));
+  const { ref, compact } = useIsCompact();
   const target = selected[0]?.name ?? "";
 
   const confirmDelete = () =>
@@ -116,26 +112,28 @@ export function AliasesTab({ row }: { row: KeyRow }) {
       }),
     );
 
+  const barActions: BarAction[] = [
+    { id: "delete", text: "Delete", disabled: !target, onClick: () => setDeleting(true) },
+    {
+      id: "create",
+      text: "Create alias",
+      primary: true,
+      quiet: true,
+      onClick: () => setCreating(true),
+    },
+  ];
+
   const header = (
     <Header
       counter={`(${items.length})`}
-      actions={
-        customer && (
-          <SpaceBetween size='xs' direction='horizontal'>
-            <Button disabled={!target} onClick={() => setDeleting(true)}>
-              Delete
-            </Button>
-            <Button onClick={() => setCreating(true)}>Create alias</Button>
-          </SpaceBetween>
-        )
-      }
+      actions={customer && <ActionBar compact={compact} actions={barActions} />}
     >
       Aliases
     </Header>
   );
 
   return (
-    <>
+    <div ref={ref}>
       <Table
         items={items}
         trackBy='name'
@@ -161,6 +159,6 @@ export function AliasesTab({ row }: { row: KeyRow }) {
       >
         <Alert type='warning'>Apps using this alias can't find the key any more.</Alert>
       </ConfirmModal>
-    </>
+    </div>
   );
 }

@@ -31,6 +31,7 @@ import {
   epochMsToIso,
   formInput,
   jsonInput,
+  messageAttributesInput,
   onlyWith,
   pageShape,
   parseForm,
@@ -41,6 +42,7 @@ import {
   requiredUnlessList,
   sentFields,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import { checkKmsKey, toArn, topicNamed } from "../references.ts";
 import { bulkResult, ok, page, truncateText } from "../result.ts";
@@ -54,12 +56,10 @@ import {
   type ToolGroup,
 } from "../tool.ts";
 
-const topicName = z.string().trim().min(1, "Enter a topic name.").describe("Topic name or ARN.");
-const subscriptionArn = z
-  .string()
-  .trim()
-  .min(1, "Enter a subscription ARN.")
-  .describe("From sns_read_topic method subscriptions.");
+const topicName = nameOf("topic name").describe("Topic name or ARN.");
+const subscriptionArn = nameOf("subscription ARN").describe(
+  "From sns_read_topic method subscriptions.",
+);
 const subscriptionShape = createSubscriptionSchema.shape;
 const filterPolicyInput = jsonInput.describe(
   'Filter policy: an object or JSON text, e.g. {"type":["order"]}. Empty = every message.',
@@ -92,12 +92,13 @@ const subscriptionSummary = (subscription: Subscription) =>
     rawDelivery: subscription.rawDelivery,
     filterPolicy: subscription.filterPolicy,
     filterScope: subscription.filterScope,
+    deadLetterQueue: subscription.deadLetterArn,
   });
 
 const readTopic = defineTool({
   name: "sns_read_topic",
   description:
-    "Reads SNS topics. method list: topics with type and subscription count; get: one topic; subscriptions: protocol, endpoint, raw delivery and filter policy of a topic's subscriptions.",
+    "Reads SNS topics. method list: topics with type and subscription count; get: one topic; subscriptions: protocol, endpoint, raw delivery, filter policy and dead-letter queue of a topic's subscriptions.",
   inputSchema: z
     .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD, "subscriptions"]),
@@ -147,7 +148,7 @@ const readSms = defineTool({
 
 const createTopic = defineTool({
   name: "sns_create_topic",
-  description: `Creates an SNS topic. A FIFO topic name must end with .fifo. encrypted uses kmsKeyId, or ${awsManagedAlias(SNS_KEY_SERVICE)} when kmsKeyId is empty. Fails if a topic with that name exists.`,
+  description: `Creates an SNS topic. A FIFO topic name must end with .fifo. encrypted uses kmsKeyId, or ${awsManagedAlias(SNS_KEY_SERVICE)} when kmsKeyId is empty. A topic with that name is not changed: existed is true and the existing topic comes back.`,
   inputSchema: renamedFormInput(
     createTopicSchema,
     CREATE_TOPIC_DEFAULTS,
@@ -160,8 +161,13 @@ const createTopic = defineTool({
   handler: async (input, context) => {
     const { sns } = context.services;
     await checkKmsKey(context.services, input.kmsKeyId);
-    await sns.createTopic(input);
-    return ok(await sns.getTopic(input.name), topicUrl(context, input.name));
+    const existed = await sns.topicExists(input.name);
+    if (!existed) await sns.createTopic(input);
+
+    return ok(
+      { ...(await sns.getTopic(input.name)), ...(existed && { existed }) },
+      topicUrl(context, input.name),
+    );
   },
 });
 
@@ -185,7 +191,13 @@ const publishMessage = defineTool({
     publishSchema({ fifo: false, contentBasedDedup: true }),
     PUBLISH_DEFAULTS,
     { topic: topicName },
-    { body: { to: "message", describe: "Message body." } },
+    {
+      body: { to: "message", describe: "Message body." },
+      attributes: {
+        to: "attributes",
+        input: messageAttributesInput,
+      },
+    },
   ),
   annotations: CREATES,
   handler: async ({ topic, ...message }, context) => {
@@ -224,7 +236,7 @@ function protocolOf({
 const createSubscription = defineTool({
   name: "sns_create_subscription",
   description:
-    "Subscribes an SQS queue, a Lambda function or an HTTP(S) URL to an SNS topic. Send one of queue, function (name or ARN) and url. A FIFO topic delivers only to SQS queues, and only to FIFO ones. filterPolicy matches message attributes, or the body with filterScope MessageBody. An HTTP(S) endpoint must call the SubscribeURL of its SubscriptionConfirmation before it gets messages.",
+    "Subscribes an SQS queue, a Lambda function or an HTTP(S) URL to an SNS topic. Send one of queue, function (name or ARN) and url. A FIFO topic delivers only to SQS queues; a FIFO queue needs a FIFO topic. filterPolicy matches message attributes, or the body with filterScope MessageBody. An HTTP(S) endpoint must call the SubscribeURL of its SubscriptionConfirmation before it gets messages.",
   inputSchema: z.strictObject({
     topic: topicName,
     protocol: subscriptionShape.protocol.optional().describe("Default: from the field you send."),

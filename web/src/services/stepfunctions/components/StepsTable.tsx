@@ -3,12 +3,17 @@ import Box from "@cloudscape-design/components/box";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
 import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError, type FailableQuery } from "@shared/components/TableStates.tsx";
+import { ActionBar, refreshAction, StatusBadge } from "@shared/components";
+import { CodeSnippet } from "@shared/components/code";
+import {
+  emptyOrError,
+  EmptyState,
+  type FailableQuery,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { useIsCompact, useOpenParam, useSplitPanel } from "@shared/hooks";
 import {
   DETAIL_SEPARATOR,
   NOT_AVAILABLE,
@@ -16,9 +21,6 @@ import {
   reformatJson,
 } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { formatElapsed, type StepRow, SEARCH_PARAMS } from "@localconsole/core/stepfunctions";
 import { COLLAPSE_CHILDREN_LIMIT, STEP_STATUS_STYLES, TRUNCATED_NOTE } from "../constants.ts";
 import { TaskResourceLink } from "./TaskResourceLink.tsx";

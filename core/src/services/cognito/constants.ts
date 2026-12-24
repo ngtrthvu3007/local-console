@@ -5,6 +5,7 @@ import type {
   UserStatusType,
   UserPoolMfaType,
 } from "@aws-sdk/client-cognito-identity-provider";
+import type { FlociNote } from "#shared/floci/version.ts";
 import type { UserAction } from "./operations/users.ts";
 import type {
   CreateGroupForm,
@@ -28,7 +29,7 @@ export const CREATE_POOL_DEFAULTS: CreatePoolForm = {
 };
 export const DELETE_POOLS_NOTE =
   "Users, groups, app clients and domains of these pools are deleted too.";
-/** The issuer sentence has inline markup, so the web renders these fragments around its own <code> tags. */
+// The issuer sentence has inline markup, so the web renders these fragments around its own <code> tags
 export const ISSUER_NOTE = {
   beforeHost: "Tokens carry this issuer even when your app reaches Floci at ",
   host: "floci:4566",
@@ -71,10 +72,8 @@ export const HOSTED_UI_BLOCKERS = {
   codeFlow: "Turn on the authorization code flow for this client first.",
 } as const;
 
-// JWT = header.payload.signature
 export const JWT_PART_COUNT = 3;
 export const INVALID_JWT_ERROR = "Token is not a valid JWT";
-// Cognito SECRET_HASH = Base64(HMAC-SHA256(clientSecret, username + clientId))
 export const SECRET_HASH_ALGORITHM = { name: "HMAC", hash: "SHA-256" } as const;
 
 export const UNCONFIRMED_STATUS = "UNCONFIRMED";
@@ -102,14 +101,11 @@ export const mappingAttributeInvalidError = (name: string) =>
   `${name} can't be mapped: use an attribute of this pool other than sub and identities.`;
 export const CONTAINER_CALLED_URL_FIELDS: readonly string[] = ["tokenUrl", "attributesUrl"];
 export const attributeMissingError = (name: string) => `${name} isn't an attribute of this pool.`;
-export const E164_PATTERN = /^\+[1-9]\d{1,14}$/;
 export const SUB_ATTRIBUTE = "sub";
 export const IDENTITIES_ATTRIBUTE = "identities";
 export const LOCKED_ATTRIBUTES = [SUB_ATTRIBUTE, IDENTITIES_ATTRIBUTE] as const;
 export const PHONE_ATTRIBUTE = "phone_number";
 export const EMAIL_VERIFIED_ATTRIBUTE = "email_verified";
-export const USERNAME_EDGE_LENGTH = 4;
-export const USERNAME_ELLIPSIS = "…";
 export const LIST_USERS_PAGE_SIZE = 60;
 
 export const CREATE_USER_DEFAULTS: CreateUserForm = {
@@ -126,9 +122,14 @@ export const NO_INVITATION_NOTE = "Leave both unticked to create the user withou
 export const TEMPORARY_PASSWORD_NOTE = "The user must set a new password at first sign-in.";
 export const DELETE_USER_NOTE = "The users and their group memberships are deleted.";
 
+export const RESET_CODE_NOTE: FlociNote = {
+  text: "Floci doesn't email a code at this step.",
+  fixedIn: "2.7.0",
+};
+
 export const ACTION_COPY: Record<
   UserAction,
-  { header: string; verb: string; done: string; description: string }
+  { header: string; verb: string; done: string; description: string; note?: FlociNote }
 > = {
   confirm: {
     header: "Confirm sign-up",
@@ -153,7 +154,8 @@ export const ACTION_COPY: Record<
     verb: "Reset",
     done: "Reset password of",
     description:
-      "The user is moved to RESET_REQUIRED and must use forgot password; the code arrives in the SES mailbox. Floci 2.6.0 doesn't email a code at this step.",
+      "The user is moved to RESET_REQUIRED and must use forgot password; the code arrives in the SES mailbox.",
+    note: RESET_CODE_NOTE,
   },
   signOut: {
     header: "Sign out everywhere",

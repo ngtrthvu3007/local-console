@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { COGNITO_QUERY_ROOT, useCognitoService } from "./useCognitoService.ts";
 
 export function useSignIn() {

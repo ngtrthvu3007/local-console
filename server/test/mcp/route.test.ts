@@ -18,7 +18,7 @@ const FLOCI_ANSWERS: Record<string, unknown> = {
   "/_floci/info": { version: "2.6.0" },
   "/_floci/health": { services: { sqs: "running" } },
 };
-/** 2025 protocol client (no 2026-07-28 envelope): the SDK serves it on the stateless path. */
+// 2025 protocol client (no 2026-07-28 envelope): the SDK serves it on the stateless path
 const PROTOCOL_VERSION = "2025-06-18";
 const S3_BUCKET = "invoices";
 const BIG_BINARY_KEY = "scans/2026-11.zip";
@@ -45,7 +45,7 @@ const CONSOLE_VERSION = "9.9.9";
 const appFor = (endpoint = flociUrl) =>
   createApp(loadConfig({ AWS_ENDPOINT_URL: endpoint, CONSOLE_VERSION }));
 
-/** The JSON-RPC result is in the SSE "data:" line (or is the whole body when the SDK returns JSON). */
+// The JSON-RPC result is in the SSE "data:" line (or is the whole body when the SDK returns JSON)
 const rpcBody = (response: request.Response) => {
   const data = response.text.split("\n").find((line) => line.startsWith("data: "));
   return JSON.parse(data ? data.slice("data: ".length) : response.text);

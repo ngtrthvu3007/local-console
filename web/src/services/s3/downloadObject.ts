@@ -1,5 +1,5 @@
+import { notifyError } from "@shared/hooks";
 import { DOWNLOAD_URL_LIFETIME_SECONDS, fileNameOf, type S3Service } from "@localconsole/core/s3";
-import { notifyError } from "@shared/hooks/useNotify.ts";
 
 // Via pre-signed URL: the browser fetches from Floci directly, so large files don't load into memory.
 // Errors are reported here, so callers don't need to catch

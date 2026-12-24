@@ -31,17 +31,19 @@ interface Call {
   body?: unknown;
 }
 
-/** answer gives RabbitMQ's response to a call; undefined is a queue or exchange that doesn't exist. */
+// answer gives RabbitMQ's response to a call; undefined is a queue or exchange that doesn't exist
 function setup(answer: (call: Call) => unknown = () => null) {
   const sent: [string, unknown][] = [];
   const services = {
-    rabbit: async (broker: string, authorization: string, path: string, init: object = {}) => {
-      const call = { path, ...init };
-      sent.push(["rabbit", { broker, authorization, ...call }]);
-      const response = answer(call);
-      if (response === undefined) throw new HttpError(404, "NotFound", NOT_FOUND);
-      return response;
-    },
+    rabbit:
+      (broker: string, authorization: string) =>
+      async (path: string, init: object = {}) => {
+        const call = { path, ...init };
+        sent.push(["rabbit", { broker, authorization, ...call }]);
+        const response = answer(call);
+        if (response === undefined) throw new HttpError(404, "NotFound", NOT_FOUND);
+        return response;
+      },
     mq: {
       listBrokers: async () => [SUMMARY, { BrokerId: "b-9", BrokerName: "other" }],
       getBroker: async (id: string) => ({
@@ -295,7 +297,11 @@ describe("mq_publish_message", () => {
         "rabbit",
         {
           path: "/exchanges/%2F/amq.default/publish",
-          body: { routing_key: "jobs", payload: '{"id":1}' },
+          body: {
+            properties: { delivery_mode: 2 },
+            routing_key: "jobs",
+            payload: '{"id":1}',
+          },
         },
       ],
       ["rabbit", { path: "/exchanges/%2F/amq.fanout/publish", body: { routing_key: "" } }],

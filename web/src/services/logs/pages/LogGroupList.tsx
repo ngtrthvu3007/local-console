@@ -1,29 +1,35 @@
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import type { LogGroup } from "@aws-sdk/client-cloudwatch-logs";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import TextFilter from "@cloudscape-design/components/text-filter";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
-import { createLogsService } from "@localconsole/core/logs";
-import { countIn } from "@shared/aws.ts";
+import { ActionBar, type BarAction, refreshAction, RegionName } from "@shared/components";
 import {
-  EmptyState,
   emptyOrError,
+  EmptyState,
+  ListHeader,
   noMatchState,
   type OtherRegions,
-} from "@shared/components/TableStates.tsx";
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+  useLoadedConfig,
+} from "@shared/hooks";
+import { createLogsService } from "@localconsole/core/logs";
+import { countIn } from "@shared/aws.ts";
 import { formatBytes, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { CreateLogGroupModal } from "../components/CreateLogGroupModal.tsx";
+import { LogsHelp } from "../help.tsx";
 import { DeleteLogGroupsModal } from "../components/DeleteLogGroupsModal.tsx";
 import { retentionLabel, logsRoutes } from "@localconsole/core/logs";
 import { useLogGroups } from "../hooks/useLogGroups.ts";
@@ -43,6 +49,7 @@ const logGroupsElsewhere: OtherRegions = {
 
 export function LogGroupList() {
   useBreadcrumbs(logsBaseCrumbs);
+  useHelpPanel(LogsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const { region } = useLoadedConfig();
@@ -71,7 +78,11 @@ export function LogGroupList() {
         <EmptyState
           title='No log groups'
           otherRegions={logGroupsElsewhere}
-          description={`Services and apps haven't written logs in ${region} yet.`}
+          description={
+            <>
+              Services and apps haven't written logs in <RegionName region={region} /> yet.
+            </>
+          }
           action={<Button onClick={() => setModal("create")}>Create log group</Button>}
         />,
       );
@@ -139,14 +150,13 @@ export function LogGroupList() {
         wrapLines={compact}
         empty={empty}
         header={
-          <Header
-            variant='awsui-h1-sticky'
-            counter={groups.data ? `(${groups.data.length})` : undefined}
-            description={`Logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon MQ and your apps write to Floci. Region: ${region}.`}
+          <ListHeader
+            title='Log groups'
+            count={groups.data?.length}
+            description='Logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon MQ and your apps write to Floci.'
+            showRegion
             actions={<ActionBar compact={compact} actions={barActions} />}
-          >
-            Log groups
-          </Header>
+          />
         }
         filter={
           <TextFilter

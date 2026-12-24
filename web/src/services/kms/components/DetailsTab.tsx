@@ -1,61 +1,25 @@
 import { useState } from "react";
-import type { KeyMetadata } from "@aws-sdk/client-kms";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { copyable, DetailPairs } from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import { EditDescriptionModal } from "@shared/components/modal";
 import { LIST_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import { keySample } from "../codeSamples.ts";
-import {
-  KEY_MANAGERS,
-  keyTypeLabel,
-  keyUsageLabel,
-  descriptionSchema,
-} from "@localconsole/core/kms";
+import { KEY_MANAGERS, keyTypeLabel, keyUsageLabel } from "@localconsole/core/kms";
 import { useUpdateDescription, type KeyRow } from "../hooks/useKeys.ts";
 import { KeyStatus } from "./KeyStatus.tsx";
 
 const DETAILS_COLUMNS = 3;
 
-function EditDescriptionModal({ meta, onDismiss }: { meta: KeyMetadata; onDismiss: () => void }) {
-  const update = useUpdateDescription();
-  const form = useZodForm(descriptionSchema, { description: meta.Description ?? "" });
-
-  const submit = form.handleSubmit(({ description }) =>
-    update.mutate(
-      { keyId: meta.KeyId ?? "", description },
-      notifyOutcome({
-        success: "Updated description",
-        errorHeader: "Couldn't update description",
-        then: onDismiss,
-      }),
-    ),
-  );
-
-  return (
-    <FormModal
-      header='Edit description'
-      actionText='Save'
-      loading={update.isPending}
-      onSubmit={submit}
-      onDismiss={onDismiss}
-    >
-      <FormInput control={form.control} name='description' label='Description' autoFocus />
-    </FormModal>
-  );
-}
-
 export function DetailsTab({ row, compact }: { row: KeyRow; compact: boolean }) {
   const [editing, setEditing] = useState(false);
   const { meta } = row;
   const keyId = meta.KeyId ?? "";
+  const name = row.aliases[0] ?? keyId;
+  const update = useUpdateDescription(keyId);
   const arn = meta.Arn ?? "";
   const customer = meta.KeyManager === KEY_MANAGERS.customer;
   const algorithms = [
@@ -76,11 +40,13 @@ export function DetailsTab({ row, compact }: { row: KeyRow; compact: boolean }) 
   return (
     <SpaceBetween size='l'>
       <Container header={header}>
-        <KeyValuePairs
+        <DetailPairs
           columns={compact ? 1 : DETAILS_COLUMNS}
-          items={[
+          wideItems={[
             { label: "Key ID", value: copyable(keyId) },
             { label: "ARN", value: copyable(arn) },
+          ]}
+          items={[
             { label: "Status", value: <KeyStatus meta={meta} /> },
             { label: "Key type", value: keyTypeLabel(meta) },
             { label: "Key usage", value: keyUsageLabel(meta.KeyUsage) },
@@ -91,8 +57,15 @@ export function DetailsTab({ row, compact }: { row: KeyRow; compact: boolean }) 
           ]}
         />
       </Container>
-      <ConnectCard sample={keySample(meta, row.aliases[0] ?? keyId)} />
-      {editing && <EditDescriptionModal meta={meta} onDismiss={() => setEditing(false)} />}
+      <ConnectCard sample={keySample(meta, name)} />
+      {editing && (
+        <EditDescriptionModal
+          name={name}
+          description={meta.Description ?? ""}
+          update={update}
+          onDismiss={() => setEditing(false)}
+        />
+      )}
     </SpaceBetween>
   );
 }

@@ -1,39 +1,27 @@
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs, {
-  type KeyValuePairsProps,
-} from "@cloudscape-design/components/key-value-pairs";
-import Link from "@cloudscape-design/components/link";
+import type { KeyValuePairsProps } from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { CodeSnippet } from "@shared/components/CodeSnippet.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import jsonHighlight from "@cloudscape-design/code-view/highlight/json";
+import { copyable, DetailPairs } from "@shared/components";
+import { CodeSnippet, ConnectCard } from "@shared/components/code";
+import { useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, reformatJson } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { ruleSample } from "../codeSamples.ts";
-import { RULE_TYPES, ruleType, type Rule, eventbridgeRoutes } from "@localconsole/core/eventbridge";
+import { BusLink } from "./BusLink.tsx";
+import { RULE_TYPES, ruleType, type Rule } from "@localconsole/core/eventbridge";
 
 const DETAILS_COLUMNS = 3;
 
 export function RuleDetailsTab({ rule }: { rule: Rule }) {
-  const follow = useFollow();
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
 
   const items: KeyValuePairsProps.Item[] = [
     { label: "Type", value: RULE_TYPES[ruleType(rule)] },
     { label: "State", value: rule.enabled ? "Enabled" : "Disabled" },
-    {
-      label: "Event bus",
-      value: (
-        <Link href={eventbridgeRoutes.rules(rule.bus)} onFollow={follow}>
-          {rule.bus}
-        </Link>
-      ),
-    },
+    { label: "Event bus", value: <BusLink name={rule.bus} /> },
     { label: "Description", value: rule.description ?? NOT_AVAILABLE },
-    { label: "ARN", value: copyable(rule.arn) },
     ...(rule.scheduleExpression
       ? [{ label: "Schedule expression", value: rule.scheduleExpression }]
       : []),
@@ -43,11 +31,15 @@ export function RuleDetailsTab({ rule }: { rule: Rule }) {
     <div ref={ref}>
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>General</Header>}>
-          <KeyValuePairs columns={compact ? 1 : DETAILS_COLUMNS} items={items} />
+          <DetailPairs
+            columns={compact ? 1 : DETAILS_COLUMNS}
+            wideItems={[{ label: "ARN", value: copyable(rule.arn) }]}
+            items={items}
+          />
         </Container>
         {rule.eventPattern && (
           <Container header={<Header variant='h2'>Event pattern</Header>}>
-            <CodeSnippet code={reformatJson(rule.eventPattern)} />
+            <CodeSnippet code={reformatJson(rule.eventPattern)} highlight={jsonHighlight} />
           </Container>
         )}
         <ConnectCard sample={ruleSample(rule)} />

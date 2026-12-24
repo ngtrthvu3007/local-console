@@ -19,7 +19,8 @@ async function shot(page: Page, testInfo: TestInfo, name: string, fullPage = fal
     ["phone", PHONE],
   ] as const) {
     await page.setViewportSize(viewport);
-    await page.waitForTimeout(300); // Cloudscape adjusts the layout to the viewport after a tick
+    // Cloudscape adjusts the layout to the viewport after a tick
+    await page.waitForTimeout(300);
     await page.screenshot({
       path: join(testInfo.project.testDir, "..", "results", "ux", `${label}-${name}.png`),
       fullPage,
@@ -62,13 +63,11 @@ test("S3 components", async ({ page }, testInfo) => {
   await expect(page.getByRole("link", { name: "anh-dai-dien.png" })).toBeVisible();
   await shot(page, testInfo, "s3-objects-table");
 
-  // Preview text
   await page.getByRole("link", { name: /ghi chú/ }).click();
   await page.getByRole("tab", { name: "Preview" }).click();
   await expect(page.getByText("xin chào")).toBeVisible();
   await shot(page, testInfo, "s3-object-preview");
 
-  // Modal pre-signed URL
   await page.getByRole("button", { name: /pre-signed URL/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await shot(page, testInfo, "s3-presign-modal");
@@ -133,7 +132,6 @@ test("DynamoDB components", async ({ page }, testInfo) => {
     .click();
   await shot(page, testInfo, "dynamodb-item-selected");
 
-  // Tab Settings
   await page.getByRole("tab", { name: "Settings" }).click();
   await shot(page, testInfo, "dynamodb-settings", true);
 
@@ -223,7 +221,7 @@ test("SQS components", async ({ page }, testInfo) => {
 
   await page.getByRole("button", { name: "Refresh" }).click();
   await page
-    .getByRole("link", { name: /^[0-9a-f]{8}…$/ })
+    .getByRole("link", { name: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/ })
     .first()
     .click();
   await expect(page.getByText("System attributes")).toBeVisible();
@@ -244,14 +242,14 @@ test("SQS components", async ({ page }, testInfo) => {
 
   await page.getByRole("tab", { name: "Settings" }).click();
   await shot(page, testInfo, "sqs-settings-tab", true);
-  await page.getByRole("button", { name: "Edit" }).first().click();
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
   dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Visibility timeout" }).fill("99999");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog.getByText(/Enter a whole number from 0 to 43200/)).toBeVisible();
   await shot(page, testInfo, "sqs-edit-settings-validation");
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("button", { name: "Edit" }).nth(1).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).nth(1).click();
   dialog = page.getByRole("dialog");
   await dialog.getByRole("checkbox", { name: "Turn on dead-letter queue" }).check();
   await dialog.getByRole("button", { name: /^Dead-letter queue/ }).click();

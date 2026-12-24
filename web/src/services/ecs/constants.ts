@@ -1,7 +1,10 @@
-import type { StatusStyles } from "@shared/components/StatusBadge.tsx";
+import type { StatusStyles } from "@shared/components";
 import type { RevisionStatus } from "@localconsole/core/ecs";
 
 const IN_PROGRESS = "in-progress";
+
+export const NETWORK_NAMES = { subnets: "subnets", securityGroups: "securityGroups" } as const;
+export const DEFINITION_NAMES = { family: "family", revision: "revision" } as const;
 
 export const TASK_STATUS_STYLES: StatusStyles = {
   PROVISIONING: { label: "Provisioning", type: IN_PROGRESS },

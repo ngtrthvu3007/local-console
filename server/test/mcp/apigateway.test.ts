@@ -15,6 +15,7 @@ import {
   ACCESS_TOKEN_NOTE,
   LOCAL_ISSUER_POPOVER,
 } from "@localconsole/core/apigateway";
+import { staticFlociNoteText } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { APIGATEWAY_TOOLS } from "../../src/mcp/tools/apigateway.ts";
 import { agentText } from "../../src/mcp/wording.ts";
@@ -723,6 +724,102 @@ describe("API Gateway write tools", () => {
     );
   });
 
+  it("tests an HTTP API route by ID or key through $default", async () => {
+    const requests: { url: string; init: RequestInit }[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      requests.push({ url, init });
+      return new Response("hello", { status: 200 });
+    }) as typeof fetch;
+
+    try {
+      const byId = await writeRun("apigateway_test_method", { api: "http1", route: "r1" });
+      const byKey = await writeRun("apigateway_test_method", { api: "http1", route: "GET /items" });
+      await writeRun("apigateway_test_method", {
+        api: "http1",
+        route: "$default",
+        path: "/x",
+        requestMethod: "PUT",
+      });
+
+      const itemsUrl = `${INTERNAL_URL}/restapis/http1/$default/_user_request_/items`;
+      expect(requests.map(({ url }) => url)).toEqual([
+        itemsUrl,
+        itemsUrl,
+        `${INTERNAL_URL}/restapis/http1/$default/_user_request_/x`,
+      ]);
+      expect(requests[2].init.method).toBe("PUT");
+      for (const result of [byId, byKey]) {
+        expect(result.structuredContent).toMatchObject({
+          status: 200,
+          body: "hello",
+          stage: "$default",
+        });
+        expect(result.structuredContent!.logsUrl).toContain("/lambda/functions/orders?tab=monitor");
+      }
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("fails test_method on a missing route or a missing route path parameter", async () => {
+    await failsWith(
+      writeRun("apigateway_test_method", { api: "http1", route: "nope" }),
+      "Route nope not found. Get route IDs and keys from apigateway_read_api method routes.",
+    );
+    await failsWith(
+      writeRun(
+        "apigateway_test_method",
+        { api: "http1", route: "r1" },
+        {
+          listRoutes: async () => [
+            { id: "r1", key: "GET /orders/{id}", authorizationType: "NONE", twoWay: false },
+          ],
+        },
+      ),
+      "Send pathParams for: id.",
+    );
+  });
+
+  it("says which inputs each API type takes in test_method", async () => {
+    const PATH_ONLY_DEFAULT =
+      "path is for the $default route of an HTTP API: send pathParams for the {name} parts of a path.";
+    const cases: [object, string][] = [
+      [{ api: "http1" }, "Send route (route ID or key, like GET /orders/{id}) for an HTTP API."],
+      [
+        { api: "http1", route: "r1", resource: "items" },
+        "resource and httpMethod are for REST APIs: for an HTTP API send route.",
+      ],
+      [
+        { api: "rest1", resource: "items", httpMethod: "GET", route: "r1" },
+        "route is for HTTP APIs: for a REST API send resource and httpMethod.",
+      ],
+      [{ api: "rest1", resource: "items" }, "Send resource and httpMethod for a REST API."],
+      [
+        { api: "ws1", route: "r1" },
+        "apigateway_test_method works on REST and HTTP APIs, not WebSocket APIs.",
+      ],
+      [{ api: "rest1", resource: "items", httpMethod: "GET", path: "/other" }, PATH_ONLY_DEFAULT],
+      [{ api: "http1", route: "r1", path: "/other" }, PATH_ONLY_DEFAULT],
+      [
+        { api: "rest1", resource: "items", httpMethod: "GET", requestMethod: "DELETE" },
+        "requestMethod is for an ANY method or route, or $default: this one always sends GET.",
+      ],
+      [
+        { api: "http1", route: "r1", requestMethod: "DELETE" },
+        "requestMethod is for an ANY method or route, or $default: this one always sends GET.",
+      ],
+    ];
+    for (const [input, message] of cases)
+      await failsWith(writeRun("apigateway_test_method", input), message);
+  });
+
+  it("describes test_method for HTTP routes with an authorizer", () => {
+    expect(tool("apigateway_test_method").description).toContain(
+      "A route with an authorizer answers 401 unless headers carry Authorization.",
+    );
+  });
+
   it("creates a route: HTTP method + path, WebSocket routeKey, REST refused", async () => {
     const { seen } = calls();
     const create = (input: object) =>
@@ -1005,7 +1102,7 @@ describe("API Gateway write tools", () => {
     );
     await failsWith(
       create({ api: "rest1", name: "mine", type: "COGNITO_USER_POOLS" }),
-      "userPool: Choose a user pool.",
+      "userPool: Send a valid value for userPool.",
     );
     await failsWith(
       create({ api: "rest1", name: "mine", type: "COGNITO_USER_POOLS", userPool: "nope" }),
@@ -1017,7 +1114,7 @@ describe("API Gateway write tools", () => {
   it("describes the authorizer tools with the Cognito and issuer notes", () => {
     const { description } = tool("apigateway_create_authorizer");
 
-    expect(description).toContain(ACCESS_TOKEN_NOTE);
+    expect(description).toContain(staticFlociNoteText(ACCESS_TOKEN_NOTE));
     expect(description).toContain(LOCAL_ISSUER_POPOVER);
   });
 

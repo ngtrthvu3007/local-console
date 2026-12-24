@@ -10,6 +10,7 @@ import {
   RemoveTargetsCommand,
   TestEventPatternCommand,
   type EventBridgeClient,
+  type InputTransformer,
   type Target,
 } from "@aws-sdk/client-eventbridge";
 import { allPages } from "#shared/aws/pagination.ts";
@@ -23,7 +24,7 @@ import {
 import { toRule, type Rule } from "#services/eventbridge/rules.ts";
 import {
   busNameOfArn,
-  ecsParameters,
+  mergeEcsParameters,
   targetKindOfArn,
   type EcsTarget,
 } from "#services/eventbridge/targets.ts";
@@ -45,8 +46,13 @@ export interface PutRuleInput {
 export interface AddTargetInput {
   arn: string;
   id: string;
-  messageGroupId?: string; // queue FIFO
+  messageGroupId?: string;
   ecs?: EcsTarget;
+  inputTransformer?: InputTransformer;
+  input?: string;
+  inputPath?: string;
+  deadLetterArn?: string;
+  retryAttempts?: number;
 }
 
 export interface PatternTestInput {
@@ -91,7 +97,8 @@ export const getRule = async (events: EventBridgeClient, bus: string, name: stri
   bus,
 });
 
-/** PutRule overwrites the whole rule: on edit keep what the form lacks (the role, the second half of a rule with a pattern and a schedule). */
+// PutRule overwrites the whole rule: on edit keep what the form lacks (the role, the second half of
+// a rule with a pattern and a schedule)
 export const putRule = (events: EventBridgeClient, input: PutRuleInput, existing?: Rule) => {
   const both = existing?.eventPattern && existing.scheduleExpression ? existing : undefined;
 
@@ -148,11 +155,25 @@ export const testPattern = async (
   (await events.send(new TestEventPatternCommand({ EventPattern: pattern, Event: event })))
     .Result === true;
 
+// A target takes one kind of input, so a transformer replaces a constant input or input path
+// PutTargets replaces the whole target: `existing` keeps what the form lacks (retry age, other
+// parameters)
 export async function addTarget(
   events: EventBridgeClient,
   bus: string,
   rule: string,
-  { arn, id, messageGroupId, ecs }: AddTargetInput,
+  {
+    arn,
+    id,
+    messageGroupId,
+    ecs,
+    inputTransformer,
+    input,
+    inputPath,
+    deadLetterArn,
+    retryAttempts,
+  }: AddTargetInput,
+  existing?: Target,
 ) {
   if (targetKindOfArn(arn) === "eventbus" && busNameOfArn(arn) === bus)
     throw new Error(SELF_TARGET_MESSAGE);
@@ -163,12 +184,21 @@ export async function addTarget(
       Rule: rule,
       Targets: [
         {
+          ...existing,
+          InputTransformer: inputTransformer,
+          Input: input,
+          InputPath: inputPath,
           Id: id,
           Arn: arn,
           SqsParameters: messageGroupId ? { MessageGroupId: messageGroupId } : undefined,
           // AWS requires a role for ECS targets; Floci doesn't check, so use the placeholder role like schedules
-          RoleArn: ecs ? DEFAULT_ROLE_ARN : undefined,
-          EcsParameters: ecs ? ecsParameters(ecs) : undefined,
+          RoleArn: existing?.RoleArn ?? (ecs ? DEFAULT_ROLE_ARN : undefined),
+          EcsParameters: ecs ? mergeEcsParameters(ecs, existing?.EcsParameters) : undefined,
+          DeadLetterConfig: deadLetterArn ? { Arn: deadLetterArn } : undefined,
+          RetryPolicy:
+            retryAttempts === undefined
+              ? existing?.RetryPolicy
+              : { ...existing?.RetryPolicy, MaximumRetryAttempts: retryAttempts },
         },
       ],
     }),

@@ -23,6 +23,7 @@ import {
   PATTERN_LIMITS,
   patternError,
   RATE_UNITS,
+  RETRY_ATTEMPTS,
   type Rule,
   RULE_STATES,
   ruleFormValues,
@@ -37,6 +38,8 @@ import {
   scheduleSchema,
   SEND_EVENT_DEFAULTS,
   sendEventsSchema,
+  targetFormOf,
+  targetId,
   targetKindOfArn,
   toAddTargetInput,
   toSaveScheduleInput,
@@ -44,7 +47,13 @@ import {
   wrapSampleEvent,
 } from "@localconsole/core/eventbridge";
 import { taskDefinitionLabel, withDefaultNetwork } from "@localconsole/core/ecs";
-import { jsonObjectError, numericText, undefinedWhenMissing } from "@localconsole/core/shared";
+import {
+  jsonObjectError,
+  numericText,
+  staticFlociNoteText,
+  undefinedWhenMissing,
+} from "@localconsole/core/shared";
+import { HEALTH_TIMEOUT_MS } from "../../constants.ts";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   jsonInput,
@@ -64,7 +73,13 @@ import type { Services } from "../services.ts";
 import { CREATES, defineTool, DESTROYS, READ_ONLY, UPDATES, type ToolGroup } from "../tool.ts";
 import { agentText } from "../wording.ts";
 
-const TARGET_INPUT = { arn: "target", targetArn: "target", groupId: "messageGroupId" };
+const TARGET_INPUT = {
+  arn: "target",
+  targetArn: "target",
+  groupId: "messageGroupId",
+  inputPaths: "inputPathsMap",
+  deadLetterArn: "deadLetterQueue",
+};
 
 const GROUPS_METHOD = "groups";
 const PATTERN_OR_EXPRESSION_ONCE = "Send eventPattern or scheduleExpression, not both.";
@@ -94,6 +109,9 @@ const ruleView = (row: Rule & { targets?: number }) =>
 interface TargetLike {
   Arn?: string;
   Input?: string;
+  InputTransformer?: { InputPathsMap?: Record<string, string>; InputTemplate?: string };
+  DeadLetterConfig?: { Arn?: string };
+  RetryPolicy?: { MaximumRetryAttempts?: number };
   SqsParameters?: { MessageGroupId?: string };
   EcsParameters?: EcsParametersLike;
 }
@@ -106,6 +124,10 @@ const targetBody = (target: TargetLike) => {
     kind: targetKindOfArn(target.Arn ?? ""),
     arn: target.Arn,
     input: jsonOrText(target.Input),
+    inputPathsMap: target.InputTransformer?.InputPathsMap,
+    inputTemplate: target.InputTransformer?.InputTemplate,
+    deadLetterQueue: target.DeadLetterConfig?.Arn,
+    retryAttempts: target.RetryPolicy?.MaximumRetryAttempts,
     messageGroupId: target.SqsParameters?.MessageGroupId,
     ecs:
       ecs &&
@@ -169,7 +191,7 @@ const readBus = defineTool({
 
 const readRule = defineTool({
   name: "eventbridge_read_rule",
-  description: `Reads the rules of an event bus. method list: rules with state, type (pattern or schedule) and target count; get: one rule with its pattern or schedule expression and its targets (id is what eventbridge_remove_target takes). ${PATTERN_LIMITS.anythingButWildcard}`,
+  description: `Reads the rules of an event bus. method list: rules with state, type (pattern or schedule) and target count; get: one rule with its pattern or schedule expression and its targets (id is what eventbridge_remove_target takes). ${staticFlociNoteText(PATTERN_LIMITS.anythingButWildcard)}`,
   inputSchema: z
     .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD]),
@@ -268,7 +290,7 @@ const readSchedule = defineTool({
 
 const testPattern = defineTool({
   name: "eventbridge_test_pattern",
-  description: `Tests whether an event pattern matches a sample event; nothing is saved. The event needs only source, detail-type and detail: the rest is filled in. ${PATTERN_LIMITS.anythingButWildcard}`,
+  description: `Tests whether an event pattern matches a sample event; nothing is saved. The event needs only source, detail-type and detail: the rest is filled in. ${staticFlociNoteText(PATTERN_LIMITS.anythingButWildcard)}`,
   inputSchema: z.strictObject({
     pattern: jsonInput.describe('Event pattern, for example {"source":["app.orders"]}.'),
     event: jsonInput.describe(
@@ -281,12 +303,15 @@ const testPattern = defineTool({
       patternError(pattern) ?? jsonObjectError(event, "A sample event is a JSON object.");
     if (invalid) throw new Error(invalid);
 
-    const matched = await services.eventbridge.testPattern({
-      pattern,
-      event: wrapSampleEvent(event, services.region),
-    });
+    const [matched, version] = await Promise.all([
+      services.eventbridge.testPattern({ pattern, event: wrapSampleEvent(event, services.region) }),
+      services.floci
+        .getInfo({ signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) })
+        .then((info) => info.version)
+        .catch(() => undefined),
+    ]);
 
-    return ok(withoutEmpty({ matched, limits: usedPatternLimits(pattern) }));
+    return ok(withoutEmpty({ matched, limits: usedPatternLimits(pattern, version) }));
   },
 });
 
@@ -354,7 +379,7 @@ const ruleTypeOf = (
 
 const putRule = defineTool({
   name: "eventbridge_put_rule",
-  description: `Creates a rule, or edits it when it exists: fields not sent stay as they are. Send eventPattern for a pattern rule or scheduleExpression for a schedule rule (default bus only). ${PATTERN_LIMITS.anythingButWildcard}`,
+  description: `Creates a rule, or edits it when it exists: fields not sent stay as they are. Send eventPattern for a pattern rule or scheduleExpression for a schedule rule (default bus only). ${staticFlociNoteText(PATTERN_LIMITS.anythingButWildcard)}`,
   inputSchema: z.strictObject({
     bus,
     rule: nameOf("rule").describe("Rule name."),
@@ -426,7 +451,7 @@ const FIELDS_OF_KIND = {
   securityGroups: ["ecs"],
 };
 
-/** PutTargets replaces the target with the same id, and two long names can give the same one. */
+// PutTargets replaces the target with the same id, and two long names can give the same one
 function freeTargetId(
   { id, arn }: { id: string; arn: string },
   targets: Awaited<ReturnType<Services["eventbridge"]["listTargets"]>>,
@@ -442,7 +467,7 @@ function freeTargetId(
   return free;
 }
 
-/** Floci saves a target with a task definition that isn't there, then runs nothing. */
+// Floci saves a target with a task definition that isn't there, then runs nothing
 async function checkTaskDefinition(
   { ecs }: Services,
   { taskFamily, taskRevision }: { taskFamily: string; taskRevision: string },
@@ -451,10 +476,12 @@ async function checkTaskDefinition(
     throw new Error(`Task definition ${taskFamily}:${taskRevision} not found.`);
 }
 
+const PATHS_NEED_TEMPLATE = "Send inputTemplate with inputPathsMap.";
+
 const addTarget = defineTool({
   name: "eventbridge_add_target",
   description:
-    "Adds a target to a rule; adding the same resource again replaces the target this tool made for it. A rule can't target its own bus. An ECS target needs taskFamily and taskRevision; without subnets and securityGroups it uses the default ones.",
+    "Adds a target to a rule; adding the same resource again replaces the target this tool made for it, and fields not sent keep their value. A rule can't target its own bus. An ECS target needs taskFamily and taskRevision; without subnets and securityGroups it uses the default ones. inputTemplate (with inputPathsMap) sends a transformed event instead of the matched one. deadLetterQueue gets events that still fail after retryAttempts retries.",
   inputSchema: z
     .strictObject({
       bus,
@@ -468,46 +495,91 @@ const addTarget = defineTool({
       taskRevision: numericText()
         .optional()
         .describe("ECS task definition revision, for example 3."),
-      subnets: z.array(z.string()).default([]),
-      securityGroups: z.array(z.string()).default([]),
+      subnets: z.array(z.string()).optional(),
+      securityGroups: z.array(z.string()).optional(),
+      inputPathsMap: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe('Names and JSONPaths into the event, for example {"id":"$.detail.orderId"}.'),
+      inputTemplate: z
+        .string()
+        .optional()
+        .describe(
+          'What the target gets, with <name> for each value of inputPathsMap, for example {"order": <id>}. "" sends the matched event again.',
+        ),
+      deadLetterQueue: z
+        .string()
+        .optional()
+        .describe('Name or ARN of a standard SQS queue. "" removes it.'),
+      retryAttempts: numericText()
+        .optional()
+        .describe(`${RETRY_ATTEMPTS.min} to ${RETRY_ATTEMPTS.max}; default ${RETRY_ATTEMPTS.max}.`),
     })
     .superRefine(onlyWith("kind", FIELDS_OF_KIND)),
   annotations: CREATES,
   handler: async (input, { services, consoleUrl }) => {
     const { eventbridge, ec2, region } = services;
-    const { bus: busValue, rule, kind, target, messageGroupId, ...rest } = input;
+    const {
+      bus: busValue,
+      rule,
+      kind,
+      target,
+      messageGroupId,
+      inputPathsMap,
+      inputTemplate,
+      deadLetterQueue,
+      retryAttempts,
+      ...rest
+    } = input;
     const arn = await toArn(services, kind, target);
     const fifoArns = await fifoArnsOf(services);
     if (messageGroupId && !fifoArns.has(arn)) throw new Error(GROUP_ID_FIFO_ONLY);
+    const targets = await eventbridge.listTargets(busValue, rule);
+    const id = freeTargetId(
+      { id: targetId(kind, arn, kind === "ecs" ? rest.taskFamily : undefined), arn },
+      targets,
+    );
+    const current = targets.find((existing) => existing.Id === id);
+    const merged = {
+      ...ADD_TARGET_DEFAULTS,
+      ...(current && targetFormOf(current, kind)),
+      ...sentFields({
+        inputMode:
+          inputTemplate === undefined ? undefined : inputTemplate ? "transformer" : "matched",
+        inputTemplate,
+        inputPaths: inputPathsMap && JSON.stringify(inputPathsMap),
+        deadLetterArn:
+          deadLetterQueue === undefined
+            ? undefined
+            : deadLetterQueue && (await toArn(services, "sqs", deadLetterQueue)),
+        retryAttempts,
+        groupId: messageGroupId,
+        ...rest,
+      }),
+      kind,
+      arn,
+    };
     const values = parseForm(
       addTargetSchema(fifoArns),
-      {
-        ...ADD_TARGET_DEFAULTS,
-        ...sentFields({ taskFamily: rest.taskFamily, taskRevision: rest.taskRevision }),
-        ...(kind === "ecs"
-          ? withDefaultNetwork(
-              { subnets: rest.subnets, securityGroups: rest.securityGroups },
-              (await ec2.listNetworkOptions()).defaults,
-            )
-          : {}),
-        kind,
-        arn,
-        groupId: messageGroupId ?? "",
-      },
+      kind === "ecs"
+        ? withDefaultNetwork(
+            { subnets: [], securityGroups: [], ...merged },
+            (await ec2.listNetworkOptions()).defaults,
+          )
+        : merged,
       TARGET_INPUT,
     );
+    if (inputPathsMap && values.inputMode !== "transformer") throw new Error(PATHS_NEED_TEMPLATE);
     if (kind === "ecs") await checkTaskDefinition(services, values);
-    const targets = await eventbridge.listTargets(busValue, rule);
-    const planned = toAddTargetInput(values, { fifoArns, region });
-    const added = { ...planned, id: freeTargetId(planned, targets) };
+    const added = { ...toAddTargetInput(values, { fifoArns, region }), id };
     const twin = targets.find(
-      (current) => kind !== "ecs" && current.Arn === arn && current.Id !== added.id,
+      (other) => kind !== "ecs" && other.Arn === arn && other.Id !== added.id,
     );
     if (twin)
       throw new Error(
         `Rule ${rule} already sends to this target, as ${twin.Id}. A second one would deliver every event twice: remove it first with eventbridge_remove_target.`,
       );
-    await eventbridge.addTarget(busValue, rule, added);
+    await eventbridge.addTarget(busValue, rule, added, current);
 
     return ok({ id: added.id }, consoleUrl(eventbridgeRoutes.rule(busValue, rule)));
   },
@@ -607,7 +679,7 @@ const scheduleKindOf = (
 
 const putSchedule = defineTool({
   name: "eventbridge_put_schedule",
-  description: `Creates a schedule, or edits it when it exists: fields not sent stay as they are. Send one of atTime (one-time), rateValue with rateUnit (recurring) or cron; a new schedule needs one, plus targetKind and target. A target of a kind targetKind doesn't list is kept as it is. ${agentText(AT_DESCRIPTION)} ${FLEXIBLE_DESCRIPTION}`,
+  description: `Creates a schedule, or edits it when it exists: fields not sent stay as they are. Send one of atTime (one-time), rateValue with rateUnit (recurring) or cron; a new schedule needs one, plus targetKind and target. A target of a kind targetKind doesn't list is kept as it is. A one-time schedule is deleted after it runs unless deleteAfter is false. ${agentText(AT_DESCRIPTION)} ${FLEXIBLE_DESCRIPTION}`,
   inputSchema: z
     .strictObject({
       group: scheduleGroup,
@@ -630,14 +702,13 @@ const putSchedule = defineTool({
       deleteAfter: z
         .boolean()
         .optional()
-        .describe("One-time only: delete the schedule after it ran."),
+        .describe(
+          "One-time only: delete the schedule after it runs. Default true, unlike AWS; send false to read it after it ran.",
+        ),
       flexMode: z.enum(FLEXIBLE_MODES).optional().describe(FLEXIBLE_DESCRIPTION),
       flexMinutes: numericText().optional().describe("Flexible window in minutes, 1 to 1440."),
       targetKind: z.enum(ADDABLE_TARGET_KINDS).optional(),
-      target: z
-        .string()
-        .trim()
-        .min(1, "Enter a target.")
+      target: nameOf("target")
         .optional()
         .describe(
           "Name or ARN of the function, queue, topic, bus, state machine or ECS cluster, as targetKind says.",
@@ -711,7 +782,11 @@ const putSchedule = defineTool({
     );
 
     return ok(
-      { schedule, created: !existing },
+      {
+        schedule,
+        created: !existing,
+        ...(values.kind === "at" && { deleteAfter: values.deleteAfter }),
+      },
       consoleUrl(eventbridgeRoutes.schedule(group, schedule)),
     );
   },

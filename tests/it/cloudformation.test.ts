@@ -12,11 +12,29 @@ import {
   UpdateStackCommand,
   type StackResourceSummary,
 } from "@aws-sdk/client-cloudformation";
-import { GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
-import { HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteQueueCommand,
+  GetQueueAttributesCommand,
+  GetQueueUrlCommand,
+  SendMessageCommand,
+  SQSClient,
+} from "@aws-sdk/client-sqs";
+import {
+  CreateBucketCommand,
+  DeleteBucketCommand,
+  HeadBucketCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { DescribeTableCommand, DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { isNoUpdatesError } from "../../core/src/services/cloudformation/status.ts";
-import { consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
+import {
+  CONSOLE_URL,
+  consoleConfig,
+  createTestQueue,
+  uniqueName,
+  viaConsole,
+  waitFor,
+} from "./helpers.ts";
 
 const STUB_REASON_MARKER = "was stubbed and nothing was created";
 const MISSING_EXPORT = "lc-it-cfn-export-that-does-not-exist";
@@ -247,5 +265,145 @@ describe("delete", () => {
     });
     await expect(s3.send(new HeadBucketCommand({ Bucket: bucketName }))).rejects.toBeTruthy();
     await expect(sqs.send(new GetQueueUrlCommand({ QueueName: queueName }))).rejects.toBeTruthy();
+  });
+});
+
+describe("takeover of existing resources, through /mcp", () => {
+  const TAKEOVER_ERROR = "already exists outside this stack";
+  const CFN_TOOLS_URL = `${CONSOLE_URL}/mcp?services=cloudformation`;
+  const PROTOCOL_VERSION = "2025-06-18";
+  const existingQueue = uniqueName("cfn-own");
+  const existingBucket = uniqueName("cfn-keep");
+  const updateStack = uniqueName("cfn-upd");
+  const attempts = [uniqueName("cfn-try"), uniqueName("cfn-try")];
+  let queueUrl = "";
+  let requestId = 0;
+
+  const queueTemplate = (queueNameProperty: unknown, parameters?: object) =>
+    JSON.stringify({
+      Parameters: parameters,
+      Resources: { Q: { Type: "AWS::SQS::Queue", Properties: { QueueName: queueNameProperty } } },
+    });
+
+  const deploy = async (stack: string, template: string) => {
+    const response = await fetch(CFN_TOOLS_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": PROTOCOL_VERSION,
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: ++requestId,
+        method: "tools/call",
+        params: { name: "cloudformation_deploy_stack", arguments: { stack, template } },
+      }),
+    });
+    const text = await response.text();
+    const line = text.split("\n").find((row) => row.startsWith("data: "));
+    const { result } = JSON.parse(line ? line.slice("data: ".length) : text);
+    return result as { isError?: boolean; content: { text: string }[] };
+  };
+
+  const messageCount = async () => {
+    const { Attributes } = await sqs.send(
+      new GetQueueAttributesCommand({
+        QueueUrl: queueUrl,
+        AttributeNames: ["ApproximateNumberOfMessages"],
+      }),
+    );
+    return Number(Attributes?.ApproximateNumberOfMessages);
+  };
+
+  const expectRefused = async (stack: string, template: string) => {
+    const result = await deploy(stack, template);
+    expect(result.isError).toBe(true);
+    expect(result.content[0]?.text).toContain(TAKEOVER_ERROR);
+    expect(await messageCount()).toBe(1);
+  };
+
+  beforeAll(async () => {
+    queueUrl = (await createTestQueue(sqs, existingQueue)).url;
+    await sqs.send(new SendMessageCommand({ QueueUrl: queueUrl, MessageBody: "keep me" }));
+    await s3.send(new CreateBucketCommand({ Bucket: existingBucket }));
+  });
+
+  afterAll(async () => {
+    for (const name of [...attempts, updateStack, existingQueue]) {
+      await cloudformation.send(new DeleteStackCommand({ StackName: name })).catch(() => undefined);
+    }
+    await sqs.send(new DeleteQueueCommand({ QueueUrl: queueUrl })).catch(() => undefined);
+    await s3.send(new DeleteBucketCommand({ Bucket: existingBucket })).catch(() => undefined);
+  });
+
+  it("refuses a literal name, Ref to a default, Fn::Join and Fn::Sub with the stack name", async () => {
+    await expectRefused(attempts[0] ?? "", queueTemplate(existingQueue));
+    await expectRefused(
+      attempts[0] ?? "",
+      queueTemplate({ Ref: "N" }, { N: { Type: "String", Default: existingQueue } }),
+    );
+    await expectRefused(
+      attempts[0] ?? "",
+      queueTemplate({ "Fn::Join": ["", [existingQueue.slice(0, 8), existingQueue.slice(8)]] }),
+    );
+    await expectRefused(existingQueue, queueTemplate({ "Fn::Sub": "${AWS::StackName}" }));
+  });
+
+  it("does not block a bucket name up front: Floci rolls the stack back and the bucket stays", async () => {
+    const result = await deploy(
+      attempts[1] ?? "",
+      JSON.stringify({
+        Resources: { B: { Type: "AWS::S3::Bucket", Properties: { BucketName: existingBucket } } },
+      }),
+    );
+    expect(result.content[0]?.text).not.toContain(TAKEOVER_ERROR);
+    expect(result.isError).toBe(true);
+    await expect(s3.send(new HeadBucketCommand({ Bucket: existingBucket }))).resolves.toBeTruthy();
+  });
+
+  it("lets free names through for a queue, a topic and a table", async () => {
+    const free = uniqueName("cfn-free");
+    const stack = uniqueName("cfn-free-stack");
+    const result = await deploy(
+      stack,
+      JSON.stringify({
+        Resources: {
+          Q: { Type: "AWS::SQS::Queue", Properties: { QueueName: free } },
+          T: { Type: "AWS::SNS::Topic", Properties: { TopicName: free } },
+          D: {
+            Type: "AWS::DynamoDB::Table",
+            Properties: {
+              TableName: free,
+              BillingMode: "PAY_PER_REQUEST",
+              AttributeDefinitions: [{ AttributeName: "pk", AttributeType: "S" }],
+              KeySchema: [{ AttributeName: "pk", KeyType: "HASH" }],
+            },
+          },
+        },
+      }),
+    );
+    await cloudformation.send(new DeleteStackCommand({ StackName: stack })).catch(() => undefined);
+    expect(result.isError).toBeFalsy();
+  });
+
+  it("refuses an update that adds a queue with an existing name", async () => {
+    const ownName = uniqueName("cfn-own2");
+    const own = { Type: "AWS::SQS::Queue", Properties: { QueueName: ownName } };
+    const created = await deploy(updateStack, JSON.stringify({ Resources: { Own: own } }));
+    expect(created.isError).toBeFalsy();
+
+    const result = await deploy(
+      updateStack,
+      JSON.stringify({
+        Resources: {
+          Own: own,
+          Taken: { Type: "AWS::SQS::Queue", Properties: { QueueName: existingQueue } },
+        },
+      }),
+    );
+    expect(result.isError).toBe(true);
+    expect(result.content[0]?.text).toContain(TAKEOVER_ERROR);
+    expect(await messageCount()).toBe(1);
   });
 });

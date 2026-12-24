@@ -1,5 +1,5 @@
 import Alert from "@cloudscape-design/components/alert";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
+import { BulkActionModal } from "@shared/components/modal";
 import { LIST_SEPARATOR } from "@localconsole/core/shared";
 import { useDeleteStreams, useStreamsWithTriggers, type StreamRow } from "../hooks/useStreams.ts";
 
@@ -30,7 +30,7 @@ export function DeleteStreamsModal({ streams, onDismiss, onDone }: Props) {
           Triggers.
         </Alert>
       )}
-      <Alert type='warning'>Every record in these streams is deleted. This can't be undone.</Alert>
+      <Alert type='warning'>Each stream's records are deleted with it. This can't be undone.</Alert>
     </BulkActionModal>
   );
 }

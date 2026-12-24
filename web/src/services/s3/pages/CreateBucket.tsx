@@ -1,17 +1,14 @@
 import { Controller, useWatch } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import Container from "@cloudscape-design/components/container";
 import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import type { RadioGroupProps } from "@cloudscape-design/components/radio-group";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import TagEditor from "@cloudscape-design/components/tag-editor";
-import { FormInput, FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { activeTags } from "@shared/components/TagsModal.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormPage, FormRadioGroup } from "@shared/components/form";
+import { activeTags } from "@shared/components/modal";
+import { notifyError, notifyOutcome, useBreadcrumbs, useZodForm } from "@shared/hooks";
 import {
   ENCRYPTION_TYPES,
   S3_KEY_SERVICE,
@@ -26,7 +23,7 @@ import {
 import { FormKeySelect } from "../../kms/components/KeySelect.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import { useCreateBucket } from "../hooks/useBuckets.ts";
-import { s3Routes } from "@localconsole/core/s3";
+import { SEARCH_PARAMS, s3Routes } from "@localconsole/core/s3";
 import { s3BaseCrumbs } from "../routes.ts";
 
 const ENCRYPTION_ITEMS: RadioGroupProps.RadioButtonDefinition[] = [
@@ -41,28 +38,41 @@ const VERSIONING_ITEMS: RadioGroupProps.RadioButtonDefinition[] = [
 
 const NAME_CONSTRAINT = `${BUCKET_NAME_MIN_LENGTH}–${BUCKET_NAME_MAX_LENGTH} characters: lowercase letters, numbers, dots and hyphens.`;
 
+const NAME_ERROR_MESSAGES: Record<string, string> = {
+  BucketAlreadyOwnedByYou: "You already have a bucket with this name.",
+  BucketAlreadyExists: "This bucket name is taken.",
+};
+
 export function CreateBucket() {
   useBreadcrumbs([...s3BaseCrumbs, { text: "Create bucket", href: s3Routes.createBucket }]);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const createBucket = useCreateBucket();
   const form = useZodForm(createBucketSchema, {
-    name: "",
+    name: searchParams.get(SEARCH_PARAMS.name) ?? "",
     ...CREATE_BUCKET_DEFAULTS,
     tags: [],
     tagsValid: true,
   });
   const encryption = useWatch({ control: form.control, name: "encryption" });
 
-  const submit = form.handleSubmit((values) =>
-    createBucket.mutate(
-      toCreateBucketInput({ ...values, tags: activeTags(values.tags) }),
-      notifyOutcome({
+  const submit = form.handleSubmit((values) => {
+    const errorHeader = `Couldn't create ${values.name}`;
+
+    createBucket.mutate(toCreateBucketInput({ ...values, tags: activeTags(values.tags) }), {
+      ...notifyOutcome({
         success: `Created bucket ${values.name}`,
-        errorHeader: `Couldn't create ${values.name}`,
+        errorHeader,
         then: () => navigate(s3Routes.bucket(values.name)),
       }),
-    ),
-  );
+      onError: (error: unknown) => {
+        const message = error instanceof Error ? NAME_ERROR_MESSAGES[error.name] : undefined;
+
+        if (message) form.setError("name", { message });
+        else notifyError(error, errorHeader);
+      },
+    });
+  });
 
   const tagsEditor = (
     <Controller
@@ -123,15 +133,7 @@ export function CreateBucket() {
             )}
           </SpaceBetween>
         </Container>
-        <Container
-          header={
-            <Header variant='h2' description='Optional key–value pairs.'>
-              Tags
-            </Header>
-          }
-        >
-          {tagsEditor}
-        </Container>
+        <Container header={<Header variant='h2'>Tags - optional</Header>}>{tagsEditor}</Container>
       </SpaceBetween>
     </FormPage>
   );

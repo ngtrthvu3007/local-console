@@ -5,11 +5,8 @@ import ColumnLayout from "@cloudscape-design/components/column-layout";
 import FormField from "@cloudscape-design/components/form-field";
 import Grid from "@cloudscape-design/components/grid";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormSelect, FormValueEditor } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import {
   ATTRIBUTE_DATA_TYPES,
   MAX_MESSAGE_ATTRIBUTES,
@@ -49,9 +46,10 @@ export function PublishModal({ topic, onDismiss }: { topic: Topic; onDismiss: ()
     ),
   );
 
-  const dedupDescription = topic.contentBasedDedup
-    ? "Optional. Leave empty to use a hash of the body."
-    : "Required. Messages with the same ID within 5 minutes are dropped.";
+  const dedupLabel = topic.contentBasedDedup ? "Deduplication ID - optional" : "Deduplication ID";
+  const dedupHint = topic.contentBasedDedup
+    ? "Leave empty to use a hash of the body."
+    : "Messages with the same ID within 5 minutes are dropped.";
 
   return (
     <FormModal
@@ -64,7 +62,7 @@ export function PublishModal({ topic, onDismiss }: { topic: Topic; onDismiss: ()
       onDismiss={onDismiss}
     >
       <Box color='text-body-secondary'>{DELIVERY_HINT}</Box>
-      <FormInput control={form.control} name='subject' label='Subject' description='Optional.' />
+      <FormInput control={form.control} name='subject' label='Subject - optional' />
       <FormValueEditor
         control={form.control}
         name='body'
@@ -77,14 +75,15 @@ export function PublishModal({ topic, onDismiss }: { topic: Topic; onDismiss: ()
             control={form.control}
             name='groupId'
             label='Message group ID'
-            description='Messages in the same group are delivered in order.'
+            constraintText='Messages in the same group are delivered in order.'
             placeholder='order-42'
           />
           <FormInput
             control={form.control}
             name='dedupId'
-            label='Deduplication ID'
-            description={dedupDescription}
+            label={dedupLabel}
+            placeholder='order-42-1'
+            constraintText={dedupHint}
           />
         </ColumnLayout>
       )}

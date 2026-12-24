@@ -3,14 +3,11 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { ActionBar } from "@shared/components/ActionBar.tsx";
-import { NotFound } from "@shared/components/NotFound.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import { ActionBar, NotFound, pageState, StackLink } from "@shared/components";
+import { useBreadcrumbs, useHelpPanel, useIsCompact } from "@shared/hooks";
 import { DETAIL_SEPARATOR, formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { DeleteApiModal } from "../components/DeleteApiModal.tsx";
+import { ApiGatewayHelp } from "../help.tsx";
 import { EditApiModal } from "../components/EditApiModal.tsx";
 import { AuthorizersTab } from "../components/AuthorizersTab.tsx";
 import { StagesTab } from "../components/StagesTab.tsx";
@@ -69,6 +66,7 @@ function ApiView({ version, apiId }: { version: ApiVersion; apiId: string }) {
   const [editing, setEditing] = useState(false);
   const { ref, compact } = useIsCompact();
   useBreadcrumbs(apiCrumbs(version, apiId, api.data?.name ?? apiId));
+  useHelpPanel(ApiGatewayHelp);
 
   const state = pageState(api, {
     ready: Boolean(api.data),

@@ -4,19 +4,19 @@ import type { DataSource, FunctionConfiguration } from "@aws-sdk/client-appsync"
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { LeaveModal } from "@shared/components/LeaveModal.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
-import { FormInput, FormRadioGroup, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormPage } from "@shared/components/form/FormPage.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { skipLeaveGuard, useLeaveGuard } from "@shared/hooks/useLeaveGuard.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { pageState } from "@shared/components";
+import { FormInput, FormPage, FormRadioGroup } from "@shared/components/form";
+import { LeaveModal } from "@shared/components/modal";
 import {
-  dataSourceOptions,
+  notifyOutcome,
+  skipLeaveGuard,
+  useBreadcrumbs,
+  useHelpPanel,
+  useLeaveGuard,
+  useZodForm,
+} from "@shared/hooks";
+import {
   formOfFunction,
-  DATA_SOURCE_TYPES,
-  LAMBDA_INVOKE_NOTE,
   codeTemplate,
   newFunctionForm,
   functionSchema,
@@ -29,7 +29,10 @@ import {
   RUNTIME_ITEMS,
   useCodeTemplate,
 } from "../components/CodeSection.tsx";
+import { DataSourceField } from "../components/DataSourceField.tsx";
+import { useApi } from "../hooks/useApis.ts";
 import { useDataSources } from "../hooks/useDataSources.ts";
+import { AppSyncHelp } from "../help.tsx";
 import { useApiFunctions, useSaveFunction } from "../hooks/useFunctions.ts";
 import { apiCrumbs } from "../routes.ts";
 
@@ -55,7 +58,6 @@ function FunctionEditor({ apiId, fn, functions, dataSources }: EditorProps) {
     control: form.control,
     name: ["runtime", "dataSourceName"],
   });
-  const dataSourceType = dataSources.find((dataSource) => dataSource.name === dataSourceName)?.type;
 
   useCodeTemplate(
     codeTemplate(dataSources, { runtime, dataSourceName }),
@@ -94,15 +96,10 @@ function FunctionEditor({ apiId, fn, functions, dataSources }: EditorProps) {
                 label='Runtime'
                 items={RUNTIME_ITEMS}
               />
-              <FormSelect
+              <DataSourceField
                 control={form.control}
                 name='dataSourceName'
-                label='Data source'
-                placeholder='Choose a data source'
-                description={
-                  dataSourceType === DATA_SOURCE_TYPES.lambda ? LAMBDA_INVOKE_NOTE : undefined
-                }
-                options={dataSourceOptions(dataSources)}
+                dataSources={dataSources}
               />
             </SpaceBetween>
           </Container>
@@ -121,9 +118,11 @@ export function FunctionPage() {
   const functions = useApiFunctions(apiId);
   const dataSources = useDataSources(apiId);
   const fn = functions.data?.find((candidate) => candidate.functionId === functionId);
+  const api = useApi(apiId);
 
+  useHelpPanel(AppSyncHelp);
   useBreadcrumbs([
-    ...apiCrumbs(apiId),
+    ...apiCrumbs(apiId, api.data?.name),
     {
       text: fn?.name ?? (functionId ? functionId : "Create function"),
       href: functionId

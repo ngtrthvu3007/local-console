@@ -34,6 +34,7 @@ import {
   sentFields,
   withAliases,
   withoutEmpty,
+  nameOf,
 } from "../input.ts";
 import { toArn } from "../references.ts";
 import type { Services } from "../services.ts";
@@ -51,7 +52,7 @@ import {
 const readMethod = z.enum([LIST_METHOD, GET_METHOD]);
 const names = (label: string) =>
   z.array(z.string().trim().min(1)).min(1).describe(`${label} names.`);
-const configurationSetName = z.string().trim().min(1, "Enter a configuration set name.");
+const configurationSetName = nameOf("configuration set name");
 
 const emailUrl = ({ consoleUrl }: ToolContext, id?: string) =>
   consoleUrl(withQuery(sesRoutes.mailbox, { [SEARCH_PARAMS.email]: id }));
@@ -65,7 +66,7 @@ const shortText = (text: string) => {
   return { text: short.text, ...(short.truncated && { truncated: true }) };
 };
 
-// Like the UI's useMimeFields: SendRawEmail mail only has subject / recipients after parsing the MIME
+// SendRawEmail mail only has subject / recipients after parsing the MIME
 const withListFields = async (ses: SesService, email: Email) =>
   needsMimeFields(email) ? withMimeFields(email, await ses.readEmail(email)) : email;
 
@@ -109,7 +110,7 @@ const readEmail = defineTool({
 
     const email = emails.find((candidate) => candidate.Id === id);
     if (!email) throw new Error(`Email ${id} doesn't exist.`);
-    // Blocked mail has no content; the UI also shows only the reason
+    // Blocked mail has no content
     if (email.RejectReason) return ok(emailSummary(email), emailUrl(context, id));
     const { html, text, attachments, ...content } = await ses.readEmail(email);
 
@@ -382,10 +383,7 @@ const destinationFields = {
   kind: addDestinationSchema.shape.kind
     .optional()
     .describe(`Default for a new one: ${ADD_DESTINATION_DEFAULTS.kind}.`),
-  target: z
-    .string()
-    .trim()
-    .min(1, "Enter a target.")
+  target: nameOf("target")
     .optional()
     .describe("Name or ARN: the SNS topic for kind sns, the event bus (default) for eventbus."),
   enabled: z.boolean().optional().describe("Default for a new one: true."),
@@ -393,7 +391,7 @@ const destinationFields = {
 
 type DestinationChanges = z.output<z.ZodObject<typeof destinationFields>>;
 
-/** Update overwrites the whole destination, so keep what wasn't sent, also a target these tools can't set. */
+// Update overwrites the whole destination, so keep what wasn't sent, also a target these tools can't set
 async function editedDestination(
   services: Services,
   { Name, ...current }: EventDestination,

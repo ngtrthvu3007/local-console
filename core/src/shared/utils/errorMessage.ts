@@ -1,6 +1,6 @@
 const GENERIC_ERROR_NAME = "Error";
 
-// The SDK reports infrastructure failures (network, Floci down) only as "Deserialization error": map them to a readable message
+// The SDK reports infrastructure failures (network, Floci down) only as "Deserialization error"
 const NETWORK_FAILURE = /Failed to fetch|NetworkError|Load failed/;
 const GATEWAY_STATUSES = new Set([502, 503, 504]);
 const DESERIALIZATION_ERROR = "Deserialization error";

@@ -65,7 +65,6 @@ export interface Destination {
   name: string;
 }
 
-// The service is the 3rd ARN segment: arn:aws:<service>:…
 const ARN_SERVICE_INDEX = 2;
 
 export function destinationOf(arn: string): Destination {

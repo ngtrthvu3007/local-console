@@ -110,6 +110,25 @@ describe("instances", () => {
     expect((await waitForState("running")).InstanceId).toBe(instanceId);
   });
 
+  // The launch form offers t4g types for arm64 images: Floci 2.7.0 refuses t3 with them
+  it("accepts a Graviton type for an arm64 image", async () => {
+    const { Images = [] } = await ec2.send(new DescribeImagesCommand({}));
+    const armImage = Images.find((image) => image.Architecture === "arm64")?.ImageId ?? "";
+    const { Instances = [] } = await ec2.send(
+      new RunInstancesCommand({
+        ImageId: armImage,
+        InstanceType: "t4g.micro",
+        MinCount: 1,
+        MaxCount: 1,
+        TagSpecifications: [NAME_TAG],
+      }),
+    );
+    const armId = Instances[0]?.InstanceId ?? "";
+    await ec2.send(new TerminateInstancesCommand({ InstanceIds: [armId] }));
+
+    expect(armId).toMatch(/^i-/);
+  });
+
   it("terminates the instance and still lists it as terminated", async () => {
     await ec2.send(new TerminateInstancesCommand({ InstanceIds: [instanceId] }));
 

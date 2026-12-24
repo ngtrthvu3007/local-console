@@ -29,6 +29,7 @@ import {
   FALLBACK_TYPES,
   isDataSourceKind,
   JS_RUNTIME,
+  LAMBDA_AUTH_TYPE,
   QUERY_ALERTS,
   RESOLVER_KINDS,
   ROOT_TYPES,
@@ -180,11 +181,10 @@ export function resolverRows(
   const rows = types.flatMap(({ name, fields }) => {
     const own = byType(name);
     const find = (field: string) => own.find((resolver) => resolver.fieldName === field);
-    const listed = ROOT_TYPES.includes(name) ? fields : fields.filter((field) => find(field));
     const gone = own.filter((resolver) => !fields.includes(resolver.fieldName ?? ""));
 
     return [
-      ...listed.map((fieldName) => ({
+      ...fields.map((fieldName) => ({
         typeName: name,
         fieldName,
         resolver: find(fieldName),
@@ -210,11 +210,11 @@ const codeInput = ({ runtime, code, request, response }: CodeForm) =>
     ? { runtime: { ...JS_RUNTIME }, code }
     : { requestMappingTemplate: request, responseMappingTemplate: response };
 
-/** Floci keeps what an update leaves out: JS code has to be emptied, or it keeps running after a switch to VTL. */
+// Floci keeps what an update leaves out: JS code has to be emptied, or it keeps running after a switch to VTL
 export const clearedCode = ({ runtime }: CodeForm) =>
   runtime === RUNTIMES.vtl ? { code: "" } : {};
 
-/** After a switch to VTL Floci still names the JS runtime, next to the emptied code. */
+// After a switch to VTL Floci still names the JS runtime, next to the emptied code
 const runtimeOf = ({ runtime, code }: Pick<Resolver, "runtime" | "code">) =>
   runtime?.name === JS_RUNTIME.name && code !== "" ? RUNTIMES.js : RUNTIMES.vtl;
 
@@ -324,11 +324,16 @@ interface AuthorizationChange {
   region: string;
 }
 
-/** Floci keeps userPoolConfig after the default leaves Cognito, so it counts only while Cognito is the default. */
+// Floci keeps userPoolConfig after the default leaves Cognito, so it counts only while Cognito is the default
 export const managedPoolOf = (api: GraphqlApi) =>
   [api, ...(api.additionalAuthenticationProviders ?? [])].find(
     (provider) => provider.authenticationType === AUTH_TYPES.cognito,
   )?.userPoolConfig?.userPoolId;
+
+export const lambdaAuthorizerOf = (api: GraphqlApi) =>
+  [api, ...(api.additionalAuthenticationProviders ?? [])].find(
+    (provider) => provider.authenticationType === LAMBDA_AUTH_TYPE,
+  )?.lambdaAuthorizerConfig?.authorizerUri;
 
 export function withAuthorization(
   api: GraphqlApi,
@@ -397,10 +402,8 @@ export function authorizationFormOf(api: GraphqlApi): AuthorizationForm {
 const toHour = (round: (hours: number) => number, seconds: number) =>
   round(seconds / SECONDS_PER_HOUR) * SECONDS_PER_HOUR;
 
-/**
- * Epoch seconds. AppSync rounds the expiry down to the hour and then checks 1–365 days, so round
- * up to keep the days asked, but never past the longest expiry rounded down.
- */
+// Epoch seconds. AppSync rounds the expiry down to the hour and then checks 1–365 days, so round up
+// to keep the days asked, but never past the longest expiry rounded down
 export const apiKeyExpires = (days: number, nowMs: number) => {
   const now = Math.floor(nowMs / MILLISECONDS_PER_SECOND);
 

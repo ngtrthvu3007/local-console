@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkKmsKey } from "../references.ts";
+import { checkKmsKey, tableNameOf, tableNamed } from "../references.ts";
 import {
   CREATE_TABLE_DEFAULTS,
   createTableSchema,
@@ -48,6 +48,7 @@ import {
   pageShape,
   requiredUnlessList,
   tokenOf,
+  nameOf,
 } from "../input.ts";
 import { bulkResult, ok, page } from "../result.ts";
 import { addStreamTrigger, streamTriggerInput } from "../triggers.ts";
@@ -74,9 +75,11 @@ const lostDigitsError = (attribute: string, position?: number) =>
   );
 
 const itemsUrl = ({ consoleUrl }: ToolContext, table: string) =>
-  consoleUrl(dynamodbRoutes.table(table));
+  consoleUrl(dynamodbRoutes.table(tableNameOf(table)));
 const settingsUrl = ({ consoleUrl }: ToolContext, table: string) =>
-  consoleUrl(withTab(dynamodbRoutes.table(table), TABLE_TABS.settings, TABLE_TABS.items));
+  consoleUrl(
+    withTab(dynamodbRoutes.table(tableNameOf(table)), TABLE_TABS.settings, TABLE_TABS.items),
+  );
 
 type TableDescription = Awaited<ReturnType<ToolContext["services"]["dynamodb"]["getTable"]>>;
 
@@ -110,9 +113,9 @@ const itemFormat = z
     "json: plain JSON; dynamodb: DynamoDB JSON. Binary values need format dynamodb. A page holding values plain JSON can't keep exactly comes back as dynamodb, with formatReason.",
   );
 
-const writeTable = z.string().trim().min(1, "Enter a table name.").describe("Table name.");
+const writeTable = nameOf("table name").describe("Table name.");
 
-/** The request body is already parsed, so a number past JS precision arrives here rounded. */
+// The request body is already parsed, so a number past JS precision arrives here rounded
 function rejectLostDigits(raw: unknown, position?: number) {
   const listAttributes = new Map<unknown, string>();
   JSON.stringify(raw, function (this: unknown, key, value: unknown) {
@@ -162,21 +165,19 @@ const readTable = defineTool({
 
     const name = table!;
     if (method === GET_METHOD) {
-      const [description, timeToLive] = await Promise.all([
-        dynamodb.getTable(name),
-        dynamodb.getTimeToLive(name),
-      ]);
+      const description = await tableNamed(context.services, name);
+      const timeToLive = await dynamodb.getTimeToLive(name);
       return ok({ table: description, timeToLive }, settingsUrl(context, name));
     }
 
-    const mappings = await streamMappingsOf(context, await dynamodb.getTable(name));
+    const mappings = await streamMappingsOf(context, await tableNamed(context.services, name));
     return ok({ triggers: mappings.map(mappingRow) }, settingsUrl(context, name));
   },
 });
 
 // -- Read item --
 
-/** One format per page. A binary key concerns every item, so its reason comes before an item's own. */
+// One format per page. A binary key concerns every item, so its reason comes before an item's own
 function itemsOut(items: Item[], requested: ItemFormat, keys: IndexKeys) {
   const formatReason =
     dynamoJsonReason(undefined, keys) ?? items.map(needsDynamoJson).find(Boolean);
@@ -197,7 +198,7 @@ const parseStartKey = (nextToken: string) => {
   }
 };
 
-/** A token edited by hand must not reach Floci as ExclusiveStartKey. */
+// A token edited by hand must not reach Floci as ExclusiveStartKey
 function startKeyOf(nextToken: string, keySchemas: IndexKeys[]): Item {
   const startKey = parseStartKey(nextToken);
   const isValidKey = startKey && keySchemas.every((keys) => !keyError(startKey, keys));
@@ -205,7 +206,7 @@ function startKeyOf(nextToken: string, keySchemas: IndexKeys[]): Item {
   return startKey;
 }
 
-/** Floci can return the start key again as LastEvaluatedKey on the last page; paging on would loop. */
+// Floci can return the start key again as LastEvaluatedKey on the last page; paging on would loop
 const nextTokenOf = (tableKeys: IndexKeys, lastKey?: Item, startKey?: Item) => {
   if (!lastKey) return {};
   const isRepeatedStartKey = Boolean(startKey && !keyChanged(startKey, lastKey, tableKeys));
@@ -292,7 +293,7 @@ const readItem = defineTool({
   annotations: READ_ONLY,
   handler: async ({ method, table, format, key, limit, nextToken, ...search }, context) => {
     const { dynamodb } = context.services;
-    const description = await dynamodb.getTable(table);
+    const description = await tableNamed(context.services, table);
     const tableKeys = keySchemaOf(description);
 
     if (method === GET_METHOD) {
@@ -356,7 +357,7 @@ const putItem = defineTool({
   annotations: DESTROYS,
   handler: async ({ table, format, item }, context) => {
     const { dynamodb } = context.services;
-    const keys = keySchemaOf(await dynamodb.getTable(table));
+    const keys = keySchemaOf(await tableNamed(context.services, table));
     const parsed = keyedItem(item, format, keys);
     const created = !(await dynamodb.getItem(table, parsed, keys));
     await dynamodb.putItem(table, {
@@ -383,7 +384,7 @@ const deleteItem = defineTool({
   annotations: DESTROYS,
   handler: async ({ table, format, items }, context) => {
     const { dynamodb } = context.services;
-    const keys = keySchemaOf(await dynamodb.getTable(table));
+    const keys = keySchemaOf(await tableNamed(context.services, table));
     const keyItems = parseImportText(itemsText(items, format), format, keys);
     const existing = await Promise.all(keyItems.map((key) => dynamodb.getItem(table, key, keys)));
     const isFound = (_key: Item, index: number) => Boolean(existing[index]);
@@ -429,7 +430,7 @@ const importItem = defineTool({
     const text = itemsText(items, format);
     if (text.length > MCP_MAX_TEXT_CHARS) throw itemListTooLarge(url);
     const { dynamodb } = context.services;
-    const description = await dynamodb.getTable(table);
+    const description = await tableNamed(context.services, table);
     const keys = keySchemaOf(description);
     const parsed = checkedItems(text, format, keys, indexKeysOf(description));
     return bulkResult(await dynamodb.importItems(table, keys, parsed), url);
@@ -477,7 +478,7 @@ const updateTable = defineTool({
     const { dynamodb } = context.services;
     const url = settingsUrl(context, table);
 
-    const description = stream && (await dynamodb.getTable(table));
+    const description = stream && (await tableNamed(context.services, table));
     const current = description?.StreamSpecification;
     const change = stream && toStreamChange(stream, current);
     if (change && !change.enabled && stream.enabled === undefined) throw switchedOff("stream");
@@ -516,7 +517,7 @@ const clearTable = defineTool({
   annotations: DESTROYS,
   handler: async ({ table }, context) => {
     const { dynamodb } = context.services;
-    const keys = keySchemaOf(await dynamodb.getTable(table));
+    const keys = keySchemaOf(await tableNamed(context.services, table));
     return bulkResult(await dynamodb.deleteAllItems(table, keys), itemsUrl(context, table));
   },
 });

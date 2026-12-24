@@ -19,9 +19,10 @@ import {
   listFunctions,
   listFunctionsWithTriggers,
   listRotationUses,
+  removePermissions,
   updateConfiguration,
 } from "./operations/functions.ts";
-import { invoke, type InvokeInput } from "./operations/invoke.ts";
+import { invoke } from "./operations/invoke.ts";
 import {
   createQueueTrigger,
   createStreamTrigger,
@@ -39,7 +40,7 @@ interface LambdaDeps {
   codeUrl: (location: string) => string;
 }
 
-// The Triggers tab aggregation lives in a separate facade because those services depend on Lambda
+// Trigger lookups live in their own facade, because the services they read depend on Lambda
 export const createLambdaPermissionService = (lambda: LambdaClient) =>
   bindClient(lambda, { addPermission });
 
@@ -49,6 +50,7 @@ export const createLambdaService = (lambda: LambdaClient, deps: LambdaDeps) => (
     listFunctions,
     getFunction,
     getPolicy,
+    removePermissions,
     createFunction,
     listFunctionsWithTriggers,
     updateConfiguration,
@@ -63,12 +65,12 @@ export const createLambdaService = (lambda: LambdaClient, deps: LambdaDeps) => (
     deleteMapping,
     editMapping,
     setMappingEnabled,
+    invoke,
   }),
   listRotationUses: (functions: readonly { name: string; arn: string }[]) =>
     listRotationUses(deps.secrets, functions),
   deleteFunctions: (input: DeleteFunctionsInput) => deleteFunctions(lambda, deps.logs, input),
   getCodePackage: (location: string) => getCodePackage(deps.codeUrl(location)),
-  invoke: (input: InvokeInput) => invoke(lambda, input),
 });
 
 export type LambdaService = ReturnType<typeof createLambdaService>;

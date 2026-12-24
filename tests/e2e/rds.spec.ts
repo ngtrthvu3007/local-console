@@ -100,16 +100,16 @@ test("stops, starts and reboots from Actions", async ({ page }) => {
   await runAction(page, "Stop temporarily");
   await page.getByRole("dialog").getByRole("button", { name: "Stop temporarily" }).click();
   await expect(flash(page)).toContainText(`Stopping ${createdId}`);
-  await expect(page.getByText("Stopped", { exact: true })).toBeVisible();
+  await expect(page.locator("#main-content").getByText("Stopped", { exact: true })).toBeVisible();
   expect(await statusOf(createdId)).toBe("stopped");
 
   await runAction(page, "Start");
-  await expect(page.getByText("Available", { exact: true })).toBeVisible();
+  await expect(page.locator("#main-content").getByText("Available", { exact: true })).toBeVisible();
 
   await runAction(page, "Reboot");
   await page.getByRole("dialog").getByRole("button", { name: "Reboot" }).click();
   await expect(flash(page)).toContainText(`Rebooting ${createdId}`);
-  await expect(page.getByText("Available", { exact: true })).toBeVisible();
+  await expect(page.locator("#main-content").getByText("Available", { exact: true })).toBeVisible();
 });
 
 test("links a managed database to its rds! secret", async ({ page }) => {

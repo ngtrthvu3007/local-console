@@ -26,7 +26,7 @@ export const PASSWORD_FORBIDDEN_CHARACTERS = [",", ":", "="];
 
 export const RESERVED_QUEUE_PREFIX = "amq.";
 
-/** Floci doesn't report the broker's port on the host, and it isn't always the first one. */
+// Floci doesn't report the broker's port on the host, and it isn't always the first one
 export const HOST_PORT_HINT =
   "From your machine: localhost, on a port in 5672–5699 (management 15672–15699). Run docker ps to see each broker's port.";
 export const COMPOSE_NOTE = "For apps in the same docker compose as Floci.";

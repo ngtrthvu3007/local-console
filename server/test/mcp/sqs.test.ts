@@ -3,6 +3,7 @@ import { z } from "zod";
 import { SQS_TOOLS } from "../../src/mcp/tools/sqs.ts";
 import { toolKit } from "./toolKit.ts";
 
+const EPOCH = new Date(0).toISOString();
 const ARN = "arn:aws:sqs:us-east-1:000000000000:orders";
 const QUEUE = { name: "orders", url: "http://q/orders", arn: ARN, fifo: false };
 
@@ -147,16 +148,104 @@ describe("SQS tools", () => {
     });
 
     const created = await run("sqs_create_queue", { queue: "orders" }, services(false));
-    expect(created.structuredContent).toMatchObject({ created: true, name: "orders", arn: ARN });
+    expect(created.structuredContent).toMatchObject({
+      created: EPOCH,
+      name: "orders",
+      arn: ARN,
+    });
+    expect(created.structuredContent).not.toHaveProperty("existed");
     expect(createQueue).toHaveBeenCalledTimes(1);
 
     const again = await run("sqs_create_queue", { name: "orders" }, services(true));
     expect(again.structuredContent).toMatchObject({
-      created: false,
+      created: EPOCH,
+      existed: true,
       message: "Queue orders already exists; its settings were not changed.",
       arn: ARN,
     });
     expect(createQueue).toHaveBeenCalledTimes(1);
+  });
+
+  describe("sending", () => {
+    const send = (queue: object, input: object, sendMessage = vi.fn(async () => ({}))) => ({
+      result: run(
+        "sqs_send_message",
+        { queue: "orders", body: "hi", ...input },
+        {
+          sqs: {
+            getQueue: async () => ({
+              ...QUEUE,
+              ...queue,
+              settings: { contentBasedDedup: false, maxMessageSize: 1024 },
+            }),
+            sendMessage,
+          },
+        },
+      ),
+      sendMessage,
+    });
+
+    it("passes a delay and attributes to core", async () => {
+      const { result, sendMessage } = send(
+        {},
+        { delay: 30, attributes: { type: "paid", amount: 5 } },
+      );
+      await result;
+      expect(sendMessage).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          delaySeconds: 30,
+          attributes: [
+            { name: "type", type: "String", value: "paid" },
+            { name: "amount", type: "Number", value: "5" },
+          ],
+        }),
+      );
+    });
+
+    it("says a FIFO queue has no delay per message", async () => {
+      const { result, sendMessage } = send(
+        { fifo: true },
+        { delay: 30, groupId: "g", dedupId: "d" },
+      );
+      const { isError, content } = await result;
+      expect(isError).toBe(true);
+      expect(content[0].text).toContain("FIFO");
+      expect(sendMessage).not.toHaveBeenCalled();
+    });
+
+    it("accepts a delay of 0 on a FIFO queue", async () => {
+      const { result, sendMessage } = send(
+        { fifo: true },
+        { delay: 0, groupId: "g", dedupId: "d" },
+      );
+      const { isError, content } = await result;
+      expect(isError, content[0].text).toBeFalsy();
+      expect(sendMessage).toHaveBeenCalled();
+    });
+  });
+
+  it("reads the redrive tasks of a queue", async () => {
+    const task = {
+      taskHandle: "h",
+      status: "COMPLETED",
+      moved: 1,
+      toMove: 1,
+      started: new Date(0),
+    };
+    const result = await run(
+      "sqs_read_queue",
+      { method: "redrive", queue: "orders" },
+      { sqs: { getQueue: async () => QUEUE, listMoveTasks: async () => [task] } },
+    );
+    expect(result.structuredContent).toMatchObject({
+      tasks: [{ ...task, started: EPOCH }],
+    });
+  });
+
+  it("points sqs_start_redrive at the progress", () => {
+    expect(tool("sqs_start_redrive").description).toContain("sqs_read_queue method redrive");
+    expect(tool("sqs_start_redrive").description).toContain("moved");
   });
 
   it("returns messages in camelCase with an ISO sentAt, and the receipt handle only from poll", async () => {
@@ -328,7 +417,7 @@ describe("sqs_update_queue deadLetter", () => {
 
   it("needs a queue when there is none yet", async () => {
     const { result, sent } = await update({ maxReceiveCount: 2 });
-    expect(result.content[0].text).toContain("Choose a queue.");
+    expect(result.content[0].text).toContain("Send a valid value for deadLetterTargetArn.");
     expect(sent).toEqual([]);
   });
 

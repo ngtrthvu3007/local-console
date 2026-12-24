@@ -1,12 +1,19 @@
 import Box from "@cloudscape-design/components/box";
-import Container from "@cloudscape-design/components/container";
-import Header from "@cloudscape-design/components/header";
+import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { TerminalBlock } from "@shared/components/TerminalBlock.tsx";
+import type { CodeViewProps } from "@cloudscape-design/code-view/code-view";
+import { CodeSnippet, commandHighlight, hclHighlight } from "@shared/components/code";
+import { useLoadedConfig } from "@shared/hooks";
 import { AWS_TEST_CREDENTIALS } from "@localconsole/core/shared";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { terraformSnippet } from "./terraform.ts";
+import { COPY_COMMAND_LABEL } from "@shared/constants.ts";
+import { markCopied } from "@shared/getStarted.ts";
+import { useHomeSection } from "./homeSections.ts";
+import {
+  providerBlock,
+  TERRAFORM_APPLY,
+  terraformRun,
+} from "../../services/terraform/backendSnippet.ts";
 
 // SDK v3 reads AWS_REGION but boto3 only AWS_DEFAULT_REGION (NoRegionError otherwise): set both
 const environmentFor = (endpoint: string, region: string) =>
@@ -26,15 +33,30 @@ export function TabCodeBlock({
   code,
   note,
   copyLabel = COPY_ENVIRONMENT_LABEL,
+  highlight = commandHighlight,
+  command,
+  onCopy,
 }: {
   code: string;
   note: string;
   copyLabel?: string;
+  highlight?: CodeViewProps["highlight"];
+  command?: string;
+  onCopy?: () => void;
 }) {
   return (
     <Box padding={{ top: "s" }}>
       <SpaceBetween size='s'>
-        <TerminalBlock code={code} copyLabel={copyLabel} />
+        <CodeSnippet code={code} highlight={highlight} copyLabel={copyLabel} onCopy={onCopy} wrap />
+        {command && (
+          <CodeSnippet
+            code={command}
+            highlight={commandHighlight}
+            copyLabel={COPY_COMMAND_LABEL}
+            onCopy={onCopy}
+            wrap
+          />
+        )}
         <Box variant='small' color='text-body-secondary'>
           {note}
         </Box>
@@ -45,6 +67,7 @@ export function TabCodeBlock({
 
 export function ConnectYourApp() {
   const config = useLoadedConfig();
+  const section = useHomeSection("connect-app");
 
   const tabs: TabsProps.Tab[] = [
     {
@@ -54,6 +77,7 @@ export function ConnectYourApp() {
         <TabCodeBlock
           code={environmentFor(config.flociPublicUrl, config.region)}
           note='For apps started with npm, go run, IDE debuggers…'
+          onCopy={markCopied}
         />
       ),
     },
@@ -64,6 +88,7 @@ export function ConnectYourApp() {
         <TabCodeBlock
           code={environmentFor(config.flociInternalUrl, config.region)}
           note='The service must be on the same Compose network as Floci.'
+          onCopy={markCopied}
         />
       ),
     },
@@ -72,26 +97,25 @@ export function ConnectYourApp() {
       label: "Terraform / OpenTofu",
       content: (
         <TabCodeBlock
-          code={terraformSnippet(config.region, config.flociPublicUrl)}
+          code={providerBlock(config.region)}
+          highlight={hclHighlight}
+          command={terraformRun(config.flociPublicUrl, TERRAFORM_APPLY)}
           copyLabel={COPY_TERRAFORM_LABEL}
           note='OpenTofu reads the same settings; run tofu apply instead.'
+          onCopy={markCopied}
         />
       ),
     },
   ];
 
-  const header = (
-    <Header
-      variant='h2'
-      description="Paste these into your app's environment. S3 clients should also set forcePathStyle: true."
-    >
-      Connect your app
-    </Header>
-  );
-
   return (
-    <Container fitHeight header={header}>
+    <ExpandableSection
+      variant='container'
+      headerText='Connect your app'
+      headerDescription="Paste these into your app's environment. S3 clients should also set forcePathStyle: true."
+      {...section}
+    >
       <Tabs disableContentPaddings tabs={tabs} />
-    </Container>
+    </ExpandableSection>
   );
 }

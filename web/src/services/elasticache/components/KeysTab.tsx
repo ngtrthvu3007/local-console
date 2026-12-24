@@ -1,6 +1,5 @@
-import { ResponsiveActions } from "@shared/components/ResponsiveActions.tsx";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useEffect, useState } from "react";
+import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
@@ -11,19 +10,22 @@ import Link from "@cloudscape-design/components/link";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
+import { ActionBar, type BarAction, refreshAction, ResponsiveActions } from "@shared/components";
+import { CONFIRM_DELETE, ConfirmModal, DeletePreview } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { notifyOutcome, useIsCompact, useOpenParam, useSplitPanel } from "@shared/hooks";
 import { REDIS_ERROR_CODES, type KeySummary } from "@server/routes/redis/contract.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { DeletePreview } from "@shared/components/DeletePreview.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
 import { pluralize, errorMessage } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useOpenParam } from "@shared/hooks/useOpenParam.ts";
-import { useSplitPanel } from "@shared/hooks/useSplitPanel.ts";
 import { ALL_KEYS_PATTERN } from "@server/routes/redis/contract.ts";
 import { ALL_TYPES_OPTION, KEY_TYPE_OPTIONS } from "../constants.ts";
 import { isTransitional, type Cluster, SEARCH_PARAMS } from "@localconsole/core/elasticache";
@@ -37,7 +39,7 @@ import {
   useKeyValue,
   type KeyFilter,
 } from "../hooks/useRedis.ts";
-import { keySummary, ttlCell, typeLabel } from "../keyText.ts";
+import { binaryNamesNote, keySummary, ttlCell, typeLabel } from "../keyText.ts";
 import { CreateKeyModal } from "./CreateKeyModal.tsx";
 import { KeyValueBody } from "./KeyValueBody.tsx";
 import { TtlModal } from "./TtlModal.tsx";
@@ -77,6 +79,7 @@ export function KeysTab({ cluster, keyCount }: Props) {
   const ready = !isTransitional(cluster);
   const pages = useKeyPages(clusterId, filter, runId, ready);
   const keys = pages.data?.pages.flatMap((page) => page.keys) ?? [];
+  const binaryNames = pages.data?.pages.reduce((sum, page) => sum + (page.binaryNames ?? 0), 0);
   const keyValue = useKeyValue(clusterId, openKey);
   const value = keyValue.data ? mergeKeyPages(keyValue.data.pages) : undefined;
   const deleteKeys = useDeleteKeys(clusterId);
@@ -304,24 +307,27 @@ export function KeysTab({ cluster, keyCount }: Props) {
 
   return (
     <div ref={ref}>
-      <Table
-        variant='container'
-        selectionType='multi'
-        ariaLabels={selectionLabels<KeySummary>("key", (item) => item.name)}
-        trackBy='name'
-        items={keys}
-        selectedItems={selected}
-        onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
-        loading={ready && pages.isLoading}
-        loadingText='Loading keys'
-        columnDefinitions={compact ? compactColumns : wideColumns}
-        wrapLines
-        stickyHeader
-        empty={unsupported || !ready ? emptyContent : emptyOrError(pages, emptyContent)}
-        header={header}
-        filter={filterRow}
-        footer={footer}
-      />
+      <SpaceBetween size='s'>
+        {binaryNames ? <Alert type='info'>{binaryNamesNote(binaryNames)}</Alert> : null}
+        <Table
+          variant='container'
+          selectionType='multi'
+          ariaLabels={selectionLabels<KeySummary>("key", (item) => item.name)}
+          trackBy='name'
+          items={keys}
+          selectedItems={selected}
+          onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
+          loading={ready && pages.isLoading}
+          loadingText='Loading keys'
+          columnDefinitions={compact ? compactColumns : wideColumns}
+          wrapLines
+          stickyHeader
+          empty={unsupported || !ready ? emptyContent : emptyOrError(pages, emptyContent)}
+          header={header}
+          filter={filterRow}
+          footer={footer}
+        />
+      </SpaceBetween>
 
       {modal === "create" && (
         <CreateKeyModal

@@ -1,25 +1,34 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { BrokerSummary } from "@aws-sdk/client-mq";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
 import { MqClient } from "@aws-sdk/client-mq";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { createMqService } from "@localconsole/core/mq";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { formatDate } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { BrokerStatus } from "../components/BrokerStatus.tsx";
+import { MqHelp } from "../help.tsx";
 import { DeleteBrokersModal } from "../components/DeleteBrokersModal.tsx";
 import { ENGINE_LABEL, mqRoutes } from "@localconsole/core/mq";
 import { useBrokers } from "../hooks/useBrokers.ts";
@@ -52,14 +61,14 @@ const brokersElsewhere: OtherRegions = {
 
 export function BrokerList() {
   useBreadcrumbs(mqBaseCrumbs);
+  useHelpPanel(MqHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const brokers = useBrokers();
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={mqRoutes.createBroker} onFollow={follow}>
+    <Button href={mqRoutes.createBroker} onFollow={follow}>
       Create broker
     </Button>
   );
@@ -69,12 +78,7 @@ export function BrokerList() {
       filtering: {
         empty: emptyOrError(
           brokers,
-          <EmptyState
-            title='No brokers'
-            otherRegions={brokersElsewhere}
-            description={`You don't have any brokers in ${region}.`}
-            action={createButton}
-          />,
+          <EmptyState title='No brokers' otherRegions={brokersElsewhere} action={createButton} />,
         ),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
@@ -136,14 +140,13 @@ export function BrokerList() {
         columnDefinitions={compact ? compactColumns : wideColumns}
         wrapLines={compact}
         header={
-          <Header
-            variant='awsui-h1-sticky'
-            counter={brokers.data ? `(${brokers.data.length})` : undefined}
-            description={`RabbitMQ brokers. Region: ${region}.`}
+          <ListHeader
+            title='Brokers'
+            count={brokers.data?.length}
+            description='RabbitMQ brokers.'
+            showRegion
             actions={<ActionBar compact={compact} actions={barActions} />}
-          >
-            Brokers
-          </Header>
+          />
         }
         filter={
           <ListFilter {...filterProps} label='Find brokers by name' count={filteredItemsCount} />

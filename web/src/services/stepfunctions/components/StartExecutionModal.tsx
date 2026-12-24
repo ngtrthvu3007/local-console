@@ -1,9 +1,6 @@
 import { useNavigate } from "react-router";
-import { FormInput } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { FormValueEditor } from "@shared/components/ValueEditor.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormValueEditor } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import {
   DEFAULT_EXECUTION_INPUT,
   EXECUTION_NAME_MAX_LENGTH,
@@ -50,8 +47,8 @@ export function StartExecutionModal({
       <FormInput
         control={form.control}
         name='name'
-        label='Name'
-        description={`Optional, up to ${EXECUTION_NAME_MAX_LENGTH} characters. Leave empty for a generated ID.`}
+        label='Name - optional'
+        description={`Up to ${EXECUTION_NAME_MAX_LENGTH} characters. Leave empty for a generated ID.`}
       />
       <FormValueEditor
         control={form.control}

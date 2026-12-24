@@ -1,23 +1,33 @@
 import { useState } from "react";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import { ListTopicsCommand, SNSClient } from "@aws-sdk/client-sns";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  ListFilter,
+  ListHeader,
+  type OtherRegions,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { countIn } from "@shared/aws.ts";
-import { EmptyState, emptyOrError, type OtherRegions } from "@shared/components/TableStates.tsx";
 import { pluralize } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { DeleteTopicsModal } from "../components/DeleteTopicsModal.tsx";
+import { SnsHelp } from "../help.tsx";
 import { useTopics } from "../hooks/useTopics.ts";
 import { snsRoutes, topicTypeLabel, type Topic } from "@localconsole/core/sns";
 import { snsBaseCrumbs } from "../routes.ts";
@@ -34,26 +44,21 @@ const topicsElsewhere: OtherRegions = {
 
 export function TopicList() {
   useBreadcrumbs(snsBaseCrumbs);
+  useHelpPanel(SnsHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
-  const { region } = useLoadedConfig();
   const topics = useTopics();
   const [deleting, setDeleting] = useState(false);
 
   const createButton = (
-    <Button variant='primary' href={snsRoutes.createTopic} onFollow={follow}>
+    <Button href={snsRoutes.createTopic} onFollow={follow}>
       Create topic
     </Button>
   );
 
   const emptyState = emptyOrError(
     topics,
-    <EmptyState
-      title='No topics'
-      otherRegions={topicsElsewhere}
-      description={`You don't have any topics in ${region}.`}
-      action={createButton}
-    />,
+    <EmptyState title='No topics' otherRegions={topicsElsewhere} action={createButton} />,
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
@@ -113,14 +118,13 @@ export function TopicList() {
   ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={topics.data ? `(${topics.data.length})` : undefined}
-      description={`Topics fan messages out to queues, functions and HTTP endpoints. Region: ${region}.`}
+    <ListHeader
+      title='Topics'
+      count={topics.data?.length}
+      description='Topics fan messages out to queues, functions and HTTP endpoints.'
+      showRegion
       actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Topics
-    </Header>
+    />
   );
 
   const filter = (

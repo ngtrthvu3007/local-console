@@ -31,7 +31,7 @@ export const QUERY_TRUE = "true";
 export const GROUP_SEPARATOR = ",";
 
 export const FLOCI_GROUP = "floci";
-/** Reset wipes every service, so it is not part of "all": it must be requested with ?services=reset. */
+// Reset wipes every service, so it is not part of "all": it must be requested with ?services=reset
 export const RESET_GROUP = "reset";
 export const ALL_GROUPS = "all";
 export const DEFAULT_GROUPS: readonly string[] = [
@@ -71,13 +71,15 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [MQ_SERVICE_ID]: "mq",
 };
 
-/** Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that. */
+// Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that
 export const MCP_PAGE_SIZE = 50;
 export const MCP_MAX_TEXT_CHARS = 20_000;
 export const MCP_MAX_FILE_BYTES = 15_000;
 
 export const LIST_METHOD = "list";
 export const GET_METHOD = "get";
+export const SECRET_METHOD = "secret";
+export const VALUE_METHOD = "value";
 export const CONSOLE_HOME_PATH = "/";
 
 export const APP_DATA_WARNING =

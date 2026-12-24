@@ -1,0 +1,84 @@
+---
+description: "Find a service or a resource with /, pin the services you use, switch region, open the help panel, pick light or dark mode, share a filtered table, and see what your browser remembers."
+---
+
+# Using the console
+
+These parts work the same on every page. Each service has its own page under [Services](../services/).
+
+## Search
+
+Press `/` anywhere to jump to the search box in the top bar. Type part of a name to find:
+
+- a service, such as `sqs` or `queue`;
+- a page of a service, such as EventBridge **Schedules**;
+- one of your resources, such as a bucket, a queue, a function or a table, in the region you're viewing.
+
+The first search after you open the console can take a moment. RabbitMQ queues show up once you've signed in to their broker. With the box empty, it lists the pages you opened last, then every service.
+
+## Home
+
+Once you've opened a few pages, Console Home lists them under **Continue where you left off**, for the region you're viewing, so you can get back to work in one click.
+
+On your first visit, **Get started** walks you through three steps. It goes away once you're done, or when you click **Hide**. Want it back? Open the help panel on Home and click **Show it again**.
+
+## Sidebar and pinned services
+
+Services you use every day go on top of the sidebar, under **Pinned**. S3, Lambda, SQS, DynamoDB and SES are pinned at first.
+
+- **Pin a service:** click the star next to the page title. Click it again to unpin.
+- **Pin or unpin several at once:** click **Edit** next to **Pinned**.
+
+The other services sit in six groups, much like the AWS Console. Open the ones you use and close the rest: the console keeps them that way. You can also hide the whole sidebar to get more room.
+
+## Region
+
+The console starts in your `AWS_REGION`. To look at another region, pick it from the region menu in the top bar.
+
+This only changes what your browser shows. Your app and the MCP server keep using `AWS_REGION`, so a banner tells you which region you're browsing. Click **Switch to** in the banner, or **Reset to AWS_REGION** in the menu, to go back. To change `AWS_REGION` itself, see [Getting started › Region](./getting-started#region).
+
+Lists empty but your app made resources? See [Troubleshooting](./troubleshooting#lists-are-empty-but-my-app-created-resources).
+
+## Help panel
+
+Click the (i) button on the right of Console Home, or of any list or detail page of a service. On a service page, the panel shows:
+
+- **Common tasks**: what developers usually do on that page.
+- **Use with your agent**: which [MCP](./mcp) tools of that service your agent has, or how to turn them on.
+- **Differs from AWS**: what Floci does differently, for the Floci version you run.
+
+The panel closes when you go to another page.
+
+## Appearance
+
+Pick **System**, **Light** or **Dark** from the last menu in the top bar. It shows your choice, **System** at first, which follows your computer's setting.
+
+The console works on phones and tablets too. The sidebar opens from the menu button (☰), and the region and appearance menus move under **More**.
+
+## Tables
+
+- **Search, sort and page** of most lists are part of the page's URL. Copy the link and someone else opens the same table. Extra filters, like the EC2 state, and the region aren't in the link.
+- **Page size and columns:** DynamoDB items, SQS messages and the SES mailbox have a **Preferences** button (gear). Pick how many rows to show, and for DynamoDB items, which columns. Your choice is kept for that table.
+
+## Links between resources
+
+The console links resources the same way AWS wires them, so you can follow a message from one service to the next.
+
+- 🔗 **Wired like AWS.** S3 notifications → Lambda / SQS / SNS, queue and stream triggers for Lambda, SNS fan-out. Queues, topics and functions list what sends to them. References to deleted resources show as "(not found)" instead of failing silently.
+- 📚 **Stack links.** Resource pages say which CloudFormation stack made them.
+- 📜 **Logs everywhere.** Service pages that write logs link to CloudWatch Logs, and back.
+- 🏗️ **Terraform state.** The **Terraform** page lists the states in your S3 buckets, with links from their resources to their pages. See [Terraform & OpenTofu](./terraform).
+- 🧩 **Code samples.** Most resource pages have a **Connect** card with Node.js and Python code to copy, using the AWS SDK or the client the resource needs (database, Redis, RabbitMQ), with the resource's name, URL or ARN already filled in.
+
+## What your browser remembers
+
+The console keeps no data of its own, so a few settings live in your browser instead:
+
+- the pages you opened last (**Reset data** clears them);
+- your pinned services, the sidebar groups you opened, and whether the sidebar is open;
+- the sections you closed on Console Home, and whether **Get started** is done;
+- the region you're viewing and the appearance;
+- table columns and page size;
+- your Lambda test events and AppSync queries.
+
+A private window, or another browser, starts with none of this. RabbitMQ broker passwords are kept only until you close the tab.

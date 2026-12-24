@@ -1,17 +1,26 @@
 import { useState } from "react";
 import type { Target } from "@aws-sdk/client-eventbridge";
 import Header from "@cloudscape-design/components/header";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { pluralize, lastArnPart } from "@localconsole/core/shared";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { notifyOutcome, useIsCompact } from "@shared/hooks";
+import { NOT_AVAILABLE, pluralize, lastArnPart } from "@localconsole/core/shared";
+import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { useRemoveTargets, useTargets } from "../hooks/useTargets.ts";
-import { TARGET_KINDS, targetKindOfArn } from "@localconsole/core/eventbridge";
-import { AddTargetModal } from "./AddTargetModal.tsx";
+import {
+  addableKindOf,
+  eventbridgeRoutes,
+  TARGET_KINDS,
+  targetInputLabel,
+  targetKindOfArn,
+} from "@localconsole/core/eventbridge";
 import { TargetResource } from "./TargetResource.tsx";
 
 const ID_FIELD = "Id";
@@ -34,14 +43,27 @@ const columns: TableProps.ColumnDefinition<Target>[] = [
       />
     ),
   },
+  { id: "input", header: "Input", cell: targetInputLabel },
+  {
+    id: "deadLetterQueue",
+    header: "Dead-letter queue",
+    cell: (target) =>
+      target.DeadLetterConfig?.Arn ? (
+        <QueueLink name={lastArnPart(target.DeadLetterConfig.Arn)} />
+      ) : (
+        NOT_AVAILABLE
+      ),
+  },
 ];
 
 export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
-  const { compact } = useIsCompact();
+  const { ref, compact } = useIsCompact();
   const targets = useTargets(bus, rule);
   const removeTargets = useRemoveTargets(bus, rule);
   const [selected, setSelected] = useState<Target[]>([]);
-  const [modal, setModal] = useState<"add" | "remove" | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const one = selected.length === 1 ? selected[0] : undefined;
+  const editKind = one && addableKindOf(one.Arn ?? "");
 
   const remove = () =>
     removeTargets.mutate(
@@ -50,7 +72,7 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
         success: `Removed ${pluralize(selected.length, "target")}`,
         errorHeader: "Couldn't remove",
         then: () => {
-          setModal(null);
+          setRemoving(false);
           setSelected([]);
         },
       }),
@@ -58,12 +80,28 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
 
   const barActions: BarAction[] = [
     refreshAction(targets),
-    { id: "remove", text: "Remove", disabled: !selected.length, onClick: () => setModal("remove") },
-    { id: "add", text: "Add target", primary: true, onClick: () => setModal("add") },
+    {
+      id: "edit",
+      text: "Edit",
+      disabled: !editKind,
+      disabledReason:
+        one && !editKind
+          ? `The console can't edit ${TARGET_KINDS[targetKindOfArn(one.Arn ?? "")]} targets.`
+          : undefined,
+      href: one?.Id && eventbridgeRoutes.editTarget(bus, rule, one.Id),
+    },
+    { id: "remove", text: "Remove", disabled: !selected.length, onClick: () => setRemoving(true) },
+    {
+      id: "add",
+      text: "Add target",
+      primary: true,
+      quiet: true,
+      href: eventbridgeRoutes.createTarget(bus, rule),
+    },
   ];
 
   return (
-    <>
+    <div ref={ref}>
       <Table
         variant='container'
         items={targets.data ?? []}
@@ -89,17 +127,16 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
           </Header>
         }
       />
-      {modal === "add" && <AddTargetModal bus={bus} rule={rule} onDismiss={() => setModal(null)} />}
       <ConfirmModal
-        visible={modal === "remove"}
+        visible={removing}
         header={`Remove ${pluralize(selected.length, "target")}?`}
         actionText='Remove'
         loading={removeTargets.isPending}
-        onDismiss={() => setModal(null)}
+        onDismiss={() => setRemoving(false)}
         onConfirm={remove}
       >
         {selected.map((target) => lastArnPart(target.Arn ?? "")).join(", ")}
       </ConfirmModal>
-    </>
+    </div>
   );
 }

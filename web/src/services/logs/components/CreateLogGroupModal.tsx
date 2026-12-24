@@ -1,9 +1,7 @@
 import { useNavigate } from "react-router";
 import type { Control, FieldValues, Path } from "react-hook-form";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyError, notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormSelect } from "@shared/components/form";
+import { notifyError, notifyOutcome, useZodForm } from "@shared/hooks";
 import {
   CREATE_LOG_GROUP_DEFAULTS,
   GROUP_NAME_RULE,

@@ -5,22 +5,25 @@ import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
-import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { ConnectCard } from "@shared/components/CodeSamples.tsx";
-import { copyable } from "@shared/components/CopyButton.tsx";
+import {
+  ActionBar,
+  copyable,
+  DetailPairs,
+  pageState,
+  refreshAction,
+  StackLink,
+} from "@shared/components";
+import { ConnectCard } from "@shared/components/code";
+import { EditDescriptionModal } from "@shared/components/modal";
+import { useBreadcrumbs, useHelpPanel, useIsCompact } from "@shared/hooks";
 import { isNotFoundError, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { pageState } from "@shared/components/PageState.tsx";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { StackLink } from "@shared/StackLink.tsx";
 import { secretSample } from "../codeSamples.ts";
+import { SecretsManagerHelp } from "../help.tsx";
 import { DeleteSecretModal } from "../components/DeleteSecretModal.tsx";
-import { EditDescriptionModal } from "../components/EditDescriptionModal.tsx";
 import { RotationSection } from "../components/RotationSection.tsx";
 import { SecretValue } from "../components/SecretValue.tsx";
-import { useSecret } from "../hooks/useSecrets.ts";
+import { useSecret, useUpdateDescription } from "../hooks/useSecrets.ts";
 import { KeyLink } from "../../kms/components/KeyLink.tsx";
 import { defaultKeyLabel } from "@localconsole/core/kms";
 import {
@@ -45,6 +48,7 @@ function SecretView({ name, secret, query }: ViewProps) {
   const navigate = useNavigate();
   const [modal, setModal] = useState<ModalId | null>(null);
   const closeModal = () => setModal(null);
+  const updateDescription = useUpdateDescription(name);
   const arn = secret.ARN ?? "";
 
   const header = (
@@ -79,10 +83,10 @@ function SecretView({ name, secret, query }: ViewProps) {
       <ContentLayout header={header}>
         <SpaceBetween size='l'>
           <Container header={detailsHeader}>
-            <KeyValuePairs
+            <DetailPairs
               columns={3}
+              wideItems={[{ label: "ARN", value: copyable(arn) }]}
               items={[
-                { label: "ARN", value: copyable(arn) },
                 { label: "Description", value: secret.Description || NOT_AVAILABLE },
                 { label: "Last changed", value: formatDate(secret.LastChangedDate) },
                 {
@@ -104,6 +108,7 @@ function SecretView({ name, secret, query }: ViewProps) {
           <EditDescriptionModal
             name={name}
             description={secret.Description ?? ""}
+            update={updateDescription}
             onDismiss={closeModal}
           />
         )}
@@ -125,6 +130,7 @@ export function SecretDetail() {
   const details = useSecret(name);
 
   useBreadcrumbs(secretCrumbs(name));
+  useHelpPanel(SecretsManagerHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

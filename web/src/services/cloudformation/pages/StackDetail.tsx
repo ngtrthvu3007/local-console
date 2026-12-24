@@ -7,13 +7,11 @@ import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
-import { useTabParam } from "@shared/hooks/useTabParam.ts";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import { ActionBar, pageState, refreshAction } from "@shared/components";
+import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
 import { DETAIL_SEPARATOR, formatDate, pluralize } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
 import { DeleteStackModal } from "../components/DeleteStackModal.tsx";
+import { CloudFormationHelp } from "../help.tsx";
 import { EventsTab } from "../components/EventsTab.tsx";
 import { OutputsTab } from "../components/OutputsTab.tsx";
 import { PhysicalIdLink, ResourcesTab } from "../components/ResourcesTab.tsx";
@@ -141,14 +139,15 @@ function StackView({ stack, query }: { stack: Stack; query: ReturnType<typeof us
           compact={compact}
           actions={[
             refreshAction(query),
+            { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
             {
               id: "edit",
               text: "Edit template",
+              primary: true,
               href: cloudformationRoutes.editStack(name),
               disabled: Boolean(lockReason),
               disabledReason: lockReason,
             },
-            { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
           ]}
         />
       }
@@ -191,6 +190,7 @@ export function StackDetail() {
   const details = useStack(name);
 
   useBreadcrumbs(stackCrumbs(name));
+  useHelpPanel(CloudFormationHelp);
 
   const state = pageState(details, {
     ready: Boolean(details.data),

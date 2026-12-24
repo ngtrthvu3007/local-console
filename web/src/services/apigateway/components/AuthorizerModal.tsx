@@ -1,9 +1,7 @@
 import { useWatch } from "react-hook-form";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormRadioGroup, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormRadioGroup, FormSelect } from "@shared/components/form";
+import { notifyBulkOutcome, useFlociStatus, useZodForm } from "@shared/hooks";
 import {
   API_TYPES,
   AUTHORIZER_TYPES,
@@ -20,6 +18,7 @@ import {
   type ApiVersion,
   type AuthorizerRow,
 } from "@localconsole/core/apigateway";
+import { isFlociNoteShown } from "@localconsole/core/shared";
 import { useUserPools } from "../../cognito/hooks/usePools.ts";
 import { useSaveAuthorizer } from "../hooks/useApiDetail.ts";
 import { LambdaFunctionFields } from "./LambdaFunctionFields.tsx";
@@ -46,6 +45,7 @@ export function AuthorizerModal(props: Props) {
   const form = useZodForm(authorizerSchema(others, apiType), initial);
   const [type, identityKind] = useWatch({ control: form.control, name: ["type", "identityKind"] });
   const pools = useUserPools();
+  const { version: flociVersion } = useFlociStatus();
 
   const lambda = isLambdaAuthorizer(type);
   const single = readsOneSource(type);
@@ -74,7 +74,13 @@ export function AuthorizerModal(props: Props) {
       onSubmit={submit}
       onDismiss={onDismiss}
     >
-      <FormInput control={form.control} name='name' label='Name' autoFocus />
+      <FormInput
+        control={form.control}
+        name='name'
+        label='Name'
+        placeholder='orders-auth'
+        autoFocus
+      />
       <FormSelect
         control={form.control}
         name='type'
@@ -99,7 +105,9 @@ export function AuthorizerModal(props: Props) {
           control={form.control}
           name='poolId'
           label='User pool'
-          description={ACCESS_TOKEN_NOTE}
+          description={
+            isFlociNoteShown(ACCESS_TOKEN_NOTE, flociVersion) ? ACCESS_TOKEN_NOTE.text : undefined
+          }
           placeholder='Choose a user pool'
           empty='No user pools'
           options={(pools.data ?? []).map((pool) => ({
@@ -121,6 +129,7 @@ export function AuthorizerModal(props: Props) {
             control={form.control}
             name='audience'
             label='Audience - optional'
+            placeholder='app-client-id'
             constraintText='Client IDs, separated by commas.'
           />
         </SpaceBetween>

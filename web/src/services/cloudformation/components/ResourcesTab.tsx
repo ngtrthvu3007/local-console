@@ -8,14 +8,17 @@ import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Popover from "@cloudscape-design/components/popover";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
-import { BreakableText } from "@shared/components/BreakableText.tsx";
-import { ActionBar, refreshAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, BreakableText, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { useFollow, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import {
   CDK_METADATA_TYPE,
   resourceHref,
@@ -25,8 +28,6 @@ import {
 } from "@localconsole/core/cloudformation";
 import { useStackEvents, useStackResources } from "../hooks/useStacks.ts";
 import "./StackStatus.css";
-
-const PAGE_SIZE = 100;
 
 export function PhysicalIdLink({ type = "", id }: { type?: string; id: string }) {
   const follow = useFollow();
@@ -54,7 +55,7 @@ export function ResourcesTab({ stack, running }: { stack: string; running: boole
         empty: emptyOrError(resources, <EmptyState title='No resources' />),
         noMatch: <EmptyState title='No matches' />,
       },
-      pagination: { pageSize: PAGE_SIZE },
+      pagination: { pageSize: TABLE_PAGE_SIZE },
     });
 
   const physicalId = (resource: StackResourceSummary) => {

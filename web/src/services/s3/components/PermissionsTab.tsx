@@ -1,6 +1,6 @@
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { JsonSettingEditor } from "@shared/components/JsonSettingEditor.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { JsonSettingEditor } from "@shared/components/code";
+import { notifyOutcome } from "@shared/hooks";
 import { prettyJson, reformatJson } from "@localconsole/core/shared";
 import {
   BLOCK_PUBLIC_ACCESS_NOTE,

@@ -19,7 +19,7 @@ export interface StartExecutionInput {
 export const isExecutionMissing = (error: unknown) =>
   error instanceof ExecutionDoesNotExist || isNotFoundError(error);
 
-/** Empty statusFilter = every status. Newest first like AWS; Floci sorts by stop time. */
+// Empty statusFilter = every status. Newest first like AWS; Floci sorts by stop time
 export async function listExecutions(
   sfn: SFNClient,
   machineArn: string,

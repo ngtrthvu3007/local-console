@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { useAppSyncService } from "./useAppSyncService.ts";
 
 export const APPSYNC_QUERY_ROOT = "appsync";

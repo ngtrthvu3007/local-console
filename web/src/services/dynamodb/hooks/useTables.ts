@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidatingMutation } from "@shared/hooks";
 import type { CreateTableInput } from "@localconsole/core/dynamodb";
 import { existsQuery } from "@shared/aws.ts";
-import { useInvalidatingMutation } from "@shared/hooks/useInvalidatingMutation.ts";
 import { useDynamoDbService } from "./useDynamoDbService.ts";
 
 const tablesQueryKey = ["dynamodb", "tables"];

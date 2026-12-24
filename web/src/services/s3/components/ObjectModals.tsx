@@ -2,14 +2,10 @@ import { Controller } from "react-hook-form";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import FormField from "@cloudscape-design/components/form-field";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { KeyValueEditor } from "@shared/components/KeyValueEditor.tsx";
-import { TagsModal } from "@shared/components/TagsModal.tsx";
+import { FormInput, FormModal, FormSelect, KeyValueEditor } from "@shared/components/form";
+import { BulkActionModal, TagsModal } from "@shared/components/modal";
+import { notifyBulkOutcome, notifyOutcome, useZodForm } from "@shared/hooks";
 import { pluralize } from "@localconsole/core/shared";
-import { notifyBulkOutcome, notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   type ObjectRow,
   asFolderKey,
@@ -69,6 +65,7 @@ export function CreateFolderModal({ bucket, prefix, onDismiss }: ModalProps & { 
         control={form.control}
         name='name'
         label='Folder name'
+        placeholder='images'
         description={`Created in ${s3Uri(bucket, prefix)}`}
         autoFocus
       />
@@ -224,7 +221,7 @@ export function RenameModal({
 
 type MetadataModalProps = ModalProps & { objectKey: string };
 
-/** Waits for the current metadata before opening the form so the initial values are right. */
+// Waits for the current metadata before opening the form so the initial values are right
 export function EditMetadataModal(props: MetadataModalProps) {
   const head = useHeadObject(props.bucket, props.objectKey);
   if (!head.data) return null;
@@ -265,7 +262,7 @@ function MetadataForm({
     <FormModal
       size='large'
       header='Edit metadata'
-      actionText='Save changes'
+      actionText='Save'
       loading={editMetadata.isPending}
       onSubmit={submit}
       onDismiss={onDismiss}

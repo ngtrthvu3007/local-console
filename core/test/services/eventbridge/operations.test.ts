@@ -66,6 +66,91 @@ describe("addTarget", () => {
     await addTarget(events, "default", "r", { arn: ORDERS_ARN, id: "t" });
     expect(sent.map(({ name }) => name)).toEqual(["PutTargetsCommand"]);
   });
+
+  it("keeps on edit what the form doesn't hold, and sends only the input it is given", async () => {
+    const { events, sent } = fakeEvents();
+    const existing = {
+      Id: "t",
+      Arn: ORDERS_ARN,
+      Input: '{"fixed":true}',
+      RetryPolicy: { MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 600 },
+      DeadLetterConfig: { Arn: "arn:aws:sqs:us-east-1:0:old-dlq" },
+    };
+
+    await addTarget(
+      events,
+      "default",
+      "r",
+      { arn: ORDERS_ARN, id: "t", input: '{"fixed":true}', retryAttempts: 5 },
+      existing,
+    );
+    expect(sent[0].input.Targets).toEqual([
+      {
+        Id: "t",
+        Arn: ORDERS_ARN,
+        Input: '{"fixed":true}',
+        RetryPolicy: { MaximumRetryAttempts: 5, MaximumEventAgeInSeconds: 600 },
+      },
+    ]);
+
+    await addTarget(events, "default", "r", { arn: ORDERS_ARN, id: "t" }, existing);
+    expect(sent[1].input.Targets).toEqual([expect.objectContaining({ Input: undefined })]);
+
+    const inputTransformer = { InputTemplate: '"<id>"', InputPathsMap: { id: "$.id" } };
+    await addTarget(
+      events,
+      "default",
+      "r",
+      { arn: ORDERS_ARN, id: "t", inputTransformer },
+      existing,
+    );
+    expect(sent[2].input.Targets).toEqual([
+      expect.objectContaining({ InputTransformer: inputTransformer, Input: undefined }),
+    ]);
+  });
+
+  it("keeps the role and the ECS settings the form doesn't have on edit", async () => {
+    const { events, sent } = fakeEvents();
+    const clusterArn = "arn:aws:ecs:us-east-1:0:cluster/app";
+    const existing = {
+      Id: "t",
+      Arn: clusterArn,
+      RoleArn: "arn:aws:iam::0:role/real",
+      EcsParameters: {
+        TaskDefinitionArn: "arn:aws:ecs:us-east-1:0:task-definition/worker:1",
+        TaskCount: 1,
+        PlatformVersion: "1.4.0",
+        LaunchType: "FARGATE" as const,
+        NetworkConfiguration: {
+          awsvpcConfiguration: { Subnets: ["subnet-a"], AssignPublicIp: "ENABLED" as const },
+        },
+      },
+    };
+    const ecs = {
+      taskDefinitionArn: existing.EcsParameters.TaskDefinitionArn,
+      subnets: ["subnet-a"],
+      securityGroups: [],
+    };
+
+    await addTarget(
+      events,
+      "default",
+      "r",
+      { arn: clusterArn, id: "t", ecs, retryAttempts: 2 },
+      existing,
+    );
+    expect(sent[0].input.Targets).toEqual([
+      expect.objectContaining({
+        RoleArn: "arn:aws:iam::0:role/real",
+        EcsParameters: expect.objectContaining({
+          PlatformVersion: "1.4.0",
+          NetworkConfiguration: {
+            awsvpcConfiguration: { Subnets: ["subnet-a"], AssignPublicIp: "ENABLED" },
+          },
+        }),
+      }),
+    ]);
+  });
 });
 
 describe("putRule", () => {

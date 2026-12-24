@@ -1,5 +1,6 @@
 import HelpPanel from "@cloudscape-design/components/help-panel";
 import Link from "@cloudscape-design/components/link";
+import { HelpAgentSection } from "@shared/components";
 import { SQS_SERVICE_ID } from "@localconsole/core/sqs";
 import { SERVICE_DOCS_URL } from "@shared/constants.ts";
 
@@ -30,10 +31,11 @@ export function SqsHelp() {
           Use <b>Send message</b> to feed your worker, or <b>Poll for messages</b> to read and
           delete like a consumer.
         </li>
-        <li>
-          Add a function on the <b>Lambda triggers</b> tab to process messages.
-        </li>
       </ul>
+      <HelpAgentSection
+        serviceId={SQS_SERVICE_ID}
+        tools={["sqs_send_message", "sqs_peek_message"]}
+      />
       <h3>Differs from AWS</h3>
       <ul>
         <li>

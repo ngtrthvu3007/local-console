@@ -1,27 +1,38 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { useCollectionParams } from "@shared/hooks/useCollectionParams.ts";
 import Button from "@cloudscape-design/components/button";
-import FormField from "@cloudscape-design/components/form-field";
-import Header from "@cloudscape-design/components/header";
+import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
+import Grid from "@cloudscape-design/components/grid";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ListFilter } from "@shared/components/ListFilter.tsx";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, EnabledStatus, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  ListFilter,
+  ListHeader,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import {
+  notifyBulkOutcome,
+  useBreadcrumbs,
+  useCollectionParams,
+  useFollow,
+  useHelpPanel,
+  useIsCompact,
+} from "@shared/hooks";
 import { pluralize, lastArnPart } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
+import { FILTER_GRID } from "@shared/constants.ts";
 import { CreateGroupModal } from "../components/CreateGroupModal.tsx";
-import { EnabledStatus } from "@shared/components/StatusBadge.tsx";
+import { EventBridgeHelp } from "../help.tsx";
 import { DeleteGroupModal } from "../components/DeleteGroupModal.tsx";
 import { DeleteSchedulesModal } from "../components/DeleteSchedulesModal.tsx";
+import { enableDisableActions } from "../components/enableDisableActions.ts";
 import { TargetResource } from "../components/TargetResource.tsx";
 import {
   DEFAULT_SCHEDULE_GROUP,
@@ -36,6 +47,7 @@ import { schedulesCrumbs } from "../routes.ts";
 
 const NAME_FIELD = "name";
 const ALL_GROUPS = "";
+const ALL_GROUPS_LABEL = "All groups";
 
 const targetLabel = (row: ScheduleRow) =>
   `${TARGET_KINDS[targetKindOfArn(row.targetArn)]} ${lastArnPart(row.targetArn)}`;
@@ -45,6 +57,7 @@ type Modal = "delete" | "createGroup" | "deleteGroup" | null;
 
 export function ScheduleList() {
   useBreadcrumbs(schedulesCrumbs);
+  useHelpPanel(EventBridgeHelp);
   const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -59,11 +72,7 @@ export function ScheduleList() {
   const createGroup = unknownGroup ? undefined : group;
 
   const createButton = (
-    <Button
-      variant='primary'
-      href={eventbridgeRoutes.createSchedule(createGroup)}
-      onFollow={follow}
-    >
+    <Button href={eventbridgeRoutes.createSchedule(createGroup)} onFollow={follow}>
       Create schedule
     </Button>
   );
@@ -76,7 +85,7 @@ export function ScheduleList() {
           unknownGroup ? (
             <EmptyState
               title={`Schedule group ${group} not found`}
-              description='It may have been deleted, or the name is wrong.'
+              description="It may have been deleted, the name is wrong, or it's in another region."
               action={<Button onClick={() => changeGroup(ALL_GROUPS)}>View all groups</Button>}
             />
           ) : (
@@ -157,20 +166,7 @@ export function ScheduleList() {
 
   const barActions: BarAction[] = [
     refreshAction(schedules),
-    {
-      id: "enable",
-      text: "Enable",
-      disabled: !selected.length,
-      loading: setEnabled.isPending,
-      onClick: () => setState(true),
-    },
-    {
-      id: "disable",
-      text: "Disable",
-      disabled: !selected.length,
-      loading: setEnabled.isPending,
-      onClick: () => setState(false),
-    },
+    ...enableDisableActions(selected.length, setEnabled.isPending, setState),
     { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setModal("delete") },
     {
       id: "create",
@@ -181,53 +177,46 @@ export function ScheduleList() {
   ];
 
   const groupOptions = [
-    { value: ALL_GROUPS, label: "All groups" },
+    { value: ALL_GROUPS, label: ALL_GROUPS_LABEL },
     ...(groups.data ?? []).map((name) => ({ value: name })),
   ];
   const canDeleteGroup = Boolean(group) && !unknownGroup && group !== DEFAULT_SCHEDULE_GROUP;
+  const groupActions: ButtonDropdownProps.Item[] = [
+    { id: "createGroup", text: "Create group" },
+    {
+      id: "deleteGroup",
+      text: "Delete group",
+      disabled: !canDeleteGroup,
+      disabledReason: `Choose a group other than ${DEFAULT_SCHEDULE_GROUP} first`,
+    },
+  ];
 
   const header = (
-    <Header
-      variant='awsui-h1-sticky'
-      counter={schedules.data ? `(${schedules.data.length})` : undefined}
+    <ListHeader
+      title='Schedules'
+      count={schedules.data?.length}
       description='Schedules run a target once or on a recurring schedule.'
-      actions={<ActionBar compact={compact} actions={barActions} />}
-    >
-      Schedules
-    </Header>
+      actions={
+        <ActionBar
+          compact={compact}
+          actions={barActions}
+          menuItems={groupActions}
+          onMenuItemClick={(id) => setModal(id as Modal)}
+        />
+      }
+    />
   );
 
   const filter = (
-    <SpaceBetween size='s'>
-      <FormField label='Schedule group'>
-        {/* Narrow layout: the select (44px tall on phones) and the button (32px) go on separate rows so they don't misalign */}
-        <SpaceBetween
-          size='xs'
-          direction={compact ? "vertical" : "horizontal"}
-          alignItems={compact ? "start" : "center"}
-        >
-          <div className='console-inline-select'>
-            <Select
-              selectedOption={
-                groupOptions.find((option) => option.value === group) ?? {
-                  value: group,
-                  label: group,
-                }
-              }
-              options={groupOptions}
-              onChange={({ detail }) => changeGroup(detail.selectedOption.value ?? ALL_GROUPS)}
-            />
-          </div>
-          <SpaceBetween size='xs' direction='horizontal'>
-            <Button onClick={() => setModal("createGroup")}>Create group</Button>
-            <Button disabled={!canDeleteGroup} onClick={() => setModal("deleteGroup")}>
-              Delete group
-            </Button>
-          </SpaceBetween>
-        </SpaceBetween>
-      </FormField>
+    <Grid gridDefinition={FILTER_GRID}>
       <ListFilter {...filterProps} label='Find schedules by name' count={filteredItemsCount} />
-    </SpaceBetween>
+      <Select
+        ariaLabel='Schedule group'
+        selectedOption={{ value: group, label: group ? `Group: ${group}` : ALL_GROUPS_LABEL }}
+        options={groupOptions}
+        onChange={({ detail }) => changeGroup(detail.selectedOption.value ?? ALL_GROUPS)}
+      />
+    </Grid>
   );
 
   return (

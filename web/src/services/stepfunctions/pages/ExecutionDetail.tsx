@@ -7,16 +7,13 @@ import Container from "@cloudscape-design/components/container";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { StatusBadge } from "@shared/components/StatusBadge.tsx";
-import { ActionBar, type BarAction } from "@shared/components/ActionBar.tsx";
-import { ConfirmModal } from "@shared/components/ConfirmModal.tsx";
-import { pageState } from "@shared/components/PageState.tsx";
+import { ActionBar, type BarAction, pageState, StatusBadge } from "@shared/components";
+import { ConfirmModal } from "@shared/components/modal";
+import { notifyOutcome, useBreadcrumbs, useHelpPanel, useIsCompact } from "@shared/hooks";
 import { copyToClipboard } from "@shared/clipboard.ts";
 import { DETAIL_SEPARATOR, formatDate, lastArnPart, reformatJson } from "@localconsole/core/shared";
-import { useBreadcrumbs } from "@shared/hooks/useBreadcrumbs.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
 import { StartExecutionModal } from "../components/StartExecutionModal.tsx";
+import { StepFunctionsHelp } from "../help.tsx";
 import { StateMachineLink } from "../components/StateMachineLink.tsx";
 import { PayloadBlock, StepsTable } from "../components/StepsTable.tsx";
 import {
@@ -50,7 +47,7 @@ function ExecutionView({ execution }: { execution: DescribeExecutionCommandOutpu
   );
 
   const barActions: BarAction[] = running
-    ? [{ id: "stop", text: "Stop execution", primary: true, onClick: () => setStopping(true) }]
+    ? [{ id: "stop", text: "Stop execution", onClick: () => setStopping(true) }]
     : [];
 
   const menuItems = [
@@ -152,6 +149,7 @@ export function ExecutionDetail() {
   const details = useExecution(arn);
   const machine = stateMachineOfExecutionArn(arn);
 
+  useHelpPanel(StepFunctionsHelp);
   useBreadcrumbs([
     ...stateMachineCrumbs(machine),
     {

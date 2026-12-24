@@ -1,5 +1,5 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useState, type ReactNode } from "react";
+import { useCollection } from "@cloudscape-design/collection-hooks";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
@@ -8,25 +8,33 @@ import type { ButtonDropdownProps } from "@cloudscape-design/components/button-d
 import Container from "@cloudscape-design/components/container";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
+import Pagination, { type PaginationProps } from "@cloudscape-design/components/pagination";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Table, { TwoLineCell, type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
+import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { BulkActionModal } from "@shared/components/modal";
+import {
+  emptyOrError,
+  EmptyState,
+  Figure,
+  FigureHeader,
+  ListFilter,
+  noMatchState,
+  selectionLabels,
+  Table,
+  type TableProps,
+  TwoLineCell,
+} from "@shared/components/table";
+import { notifyOutcome, useFullWidth, useIsCompact, useTablePreferences } from "@shared/hooks";
 import { DETAIL_SEPARATOR } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { useFullWidth } from "@shared/hooks/useFullWidth.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
-import { useTablePreferences } from "@shared/hooks/useTablePreferences.ts";
 import {
   EMPTY_SEARCH,
-  ITEMS_PAGE_SIZE,
   RESULT_SEPARATOR,
   cellText,
   isNestedValue,
   itemId,
+  itemMatches,
   type Item,
   keyAttributesOf,
   keyLabel,
@@ -43,7 +51,6 @@ import {
   useItemPages,
   type SearchRequest,
 } from "../hooks/useItems.ts";
-import { Figure, FigureHeader } from "@shared/components/Figure.tsx";
 import { DeleteAllItemsModal } from "./DeleteAllItemsModal.tsx";
 import { ImportModal } from "./ImportModal.tsx";
 import { ItemEditorModal, type ItemEditorMode } from "./ItemEditorModal.tsx";
@@ -87,7 +94,7 @@ export function ItemsTab({ table }: Props) {
   const [selected, setSelected] = useState<Item[]>([]);
   const [modal, setModal] = useState<{ id: ModalId; item?: Item } | null>(null);
 
-  const preferences = useTablePreferences(`${PREFERENCES_KEY_PREFIX}${tableName}`, ITEMS_PAGE_SIZE);
+  const preferences = useTablePreferences(`${PREFERENCES_KEY_PREFIX}${tableName}`);
   const search = toItemSearch(searchForm);
   const searchKeys = keySchemaOf(table, search.indexName);
   const request: SearchRequest = { search, keys: searchKeys, runId, limit: preferences.pageSize };
@@ -108,6 +115,7 @@ export function ItemsTab({ table }: Props) {
     setSearchForm(form);
     setRunId((current) => current + 1);
     setSelected([]);
+    actions.setFiltering("");
     setSearchOpen(false);
   };
   const reset = () => run(EMPTY_SEARCH);
@@ -242,17 +250,40 @@ export function ItemsTab({ table }: Props) {
     <EmptyState
       title='This table is empty.'
       action={
-        <SpaceBetween direction='horizontal' size='xs'>
-          <Button onClick={() => setModal({ id: "create" })}>Create item</Button>
+        <Box>
+          <Button onClick={() => setModal({ id: "create" })}>Create item</Button>{" "}
           <Button onClick={() => setModal({ id: "import" })}>Import</Button>
-        </SpaceBetween>
+        </Box>
       }
     />
   );
 
-  const footer = pages.hasNextPage && items.length > 0 && (
-    <Box textAlign='center'>{loadMoreButton}</Box>
-  );
+  const {
+    items: visibleItems,
+    actions,
+    collectionProps,
+    filterProps,
+    filteredItemsCount,
+    paginationProps,
+  } = useCollection(items, {
+    filtering: {
+      empty: emptyOrError(pages, emptyContent),
+      noMatch: noMatchState(() => actions.setFiltering(""), pages.hasNextPage && loadMoreButton),
+      filteringFunction: itemMatches,
+    },
+    pagination: { pageSize: preferences.pageSize },
+  });
+
+  // A loaded page can add few or no matching rows; the collection falls back to page 1 for a page it lacks
+  const loadNextPage: PaginationProps["onNextPageClick"] = async ({ detail }) => {
+    if (detail.requestedPageAvailable) return;
+    const { data } = await pages.fetchNextPage();
+    const matches = (data?.pages ?? [])
+      .flatMap((page) => page.items)
+      .filter((item) => itemMatches(item, filterProps.filteringText));
+    const pagesCount = Math.ceil(matches.length / preferences.pageSize);
+    if (detail.requestedPageIndex <= pagesCount) actions.setCurrentPage(detail.requestedPageIndex);
+  };
 
   const searchPanel = (
     <SearchForm
@@ -278,11 +309,12 @@ export function ItemsTab({ table }: Props) {
       <SpaceBetween size='l'>
         {compact && !searchOpen ? collapsedSearch : searchPanel}
         <Table
+          {...collectionProps}
           variant='container'
           selectionType='multi'
           ariaLabels={selectionLabels<Item>("item", (item) => itemId(item, tableKeys))}
           trackBy={(item) => itemId(item, tableKeys)}
-          items={items}
+          items={visibleItems}
           selectedItems={selected}
           onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
           loading={pages.isLoading}
@@ -292,9 +324,18 @@ export function ItemsTab({ table }: Props) {
           stickyColumns={compact ? undefined : { first: 1 }}
           stickyHeader
           wrapLines={compact}
-          empty={emptyOrError(pages, emptyContent)}
           header={header}
-          footer={footer}
+          filter={
+            <ListFilter {...filterProps} label='Find in loaded items' count={filteredItemsCount} />
+          }
+          pagination={
+            <Pagination
+              {...paginationProps}
+              openEnd={pages.hasNextPage}
+              disabled={pages.isFetchingNextPage}
+              onNextPageClick={loadNextPage}
+            />
+          }
           preferences={
             <CollectionPreferences
               {...preferences.preferencesProps(compact ? undefined : columnOptions)}

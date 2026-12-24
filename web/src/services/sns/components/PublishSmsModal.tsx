@@ -1,7 +1,5 @@
-import { FormInput, FormTextarea, FormTiles } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { notifyOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
+import { FormInput, FormModal, FormTextarea, FormTiles } from "@shared/components/form";
+import { notifyOutcome, useZodForm } from "@shared/hooks";
 import {
   DEFAULT_SMS_TYPE,
   PHONE_NUMBER_EXAMPLE,

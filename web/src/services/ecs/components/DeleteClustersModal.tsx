@@ -1,6 +1,6 @@
+import { BulkActionModal } from "@shared/components/modal";
 import { DELETE_CLUSTERS_NOTE } from "@localconsole/core/ecs";
 import { useDeleteClusters } from "../hooks/useClusters.ts";
-import { BulkActionModal } from "@shared/components/BulkActionModal.tsx";
 
 interface Props {
   names: readonly string[];

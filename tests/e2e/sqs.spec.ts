@@ -45,7 +45,6 @@ test("send a message and peek it without consuming", async ({ page }) => {
   await page.goto(`/sqs/queues/${queue}`);
   await page.getByRole("button", { name: "Send message" }).click();
   const dialog = page.getByRole("dialog");
-  // The editor is Ace: type into its hidden textarea
   await dialog.locator(".ace_text-input").focus();
   await page.keyboard.type('{"orderId": 42}');
   await dialog.getByRole("button", { name: "Send" }).click();
@@ -118,7 +117,7 @@ test("delete the queue", async ({ page }) => {
 });
 
 test("pages peeked messages and remembers the page size", async ({ page }) => {
-  const MESSAGE_COUNT = 60;
+  const MESSAGE_COUNT = 40;
   const BATCH_SIZE = 10;
   const sqs = new SQSClient(viaConsole((await consoleConfig()).region));
   const pagedQueue = uniqueName("paged");

@@ -1,21 +1,25 @@
-import { selectionLabels } from "@shared/tableAriaLabels.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import type { ButtonDropdownProps } from "@cloudscape-design/components/button-dropdown";
+import Grid from "@cloudscape-design/components/grid";
 import Header from "@cloudscape-design/components/header";
 import Icon from "@cloudscape-design/components/icon";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import Table, { type TableProps } from "@shared/components/ResponsiveTable.tsx";
 import TextFilter from "@cloudscape-design/components/text-filter";
 import Toggle from "@cloudscape-design/components/toggle";
-import { copyToClipboard } from "@shared/clipboard.ts";
-import { ActionBar, refreshAction, type BarAction } from "@shared/components/ActionBar.tsx";
-import { EmptyState, emptyOrError } from "@shared/components/TableStates.tsx";
+import { ActionBar, type BarAction, copyAction, refreshAction } from "@shared/components";
+import {
+  emptyOrError,
+  EmptyState,
+  selectionLabels,
+  Table,
+  type TableProps,
+} from "@shared/components/table";
+import { useFollow, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatBytes, formatDate, sleep } from "@localconsole/core/shared";
-import { useFollow } from "@shared/hooks/useFollow.ts";
-import { useIsCompact } from "@shared/hooks/useIsCompact.ts";
+import { FILTER_GRID } from "@shared/constants.ts";
 import { DOWNLOAD_SPACING_MS, extensionOf, s3Uri } from "@localconsole/core/s3";
 import { useIsVersioned } from "../hooks/useBucketSettings.ts";
 import type { ObjectRow } from "@localconsole/core/s3";
@@ -168,13 +172,7 @@ export function ObjectsTab({ bucket, prefix, onOpenFolder }: Props) {
 
   const actions: BarAction[] = [
     refreshAction(query),
-    {
-      id: "copy-uri",
-      text: "Copy S3 URI",
-      iconName: "copy",
-      disabled: !single,
-      onClick: () => single && copyToClipboard(s3Uri(bucket, single.key), "S3 URI"),
-    },
+    copyAction("Copy object URI", single && s3Uri(bucket, single.key), "S3 URI"),
     {
       id: "download",
       text: "Download",
@@ -222,20 +220,25 @@ export function ObjectsTab({ bucket, prefix, onOpenFolder }: Props) {
     </Header>
   );
 
-  const filter = (
-    <SpaceBetween direction='horizontal' size='l' alignItems='center'>
-      <TextFilter
-        filteringText={search}
-        filteringPlaceholder='Find objects by prefix'
-        filteringAriaLabel='Find objects by prefix'
-        onChange={({ detail }) => setSearch(detail.filteringText)}
-      />
-      {versioned && (
+  const prefixFilter = (
+    <TextFilter
+      filteringText={search}
+      filteringPlaceholder='Find objects by prefix'
+      filteringAriaLabel='Find objects by prefix'
+      onChange={({ detail }) => setSearch(detail.filteringText)}
+    />
+  );
+  const filter = versioned ? (
+    <Grid gridDefinition={FILTER_GRID}>
+      {prefixFilter}
+      <Box padding={{ top: "xxs" }}>
         <Toggle checked={showVersions} onChange={({ detail }) => setShowVersions(detail.checked)}>
           Show versions
         </Toggle>
-      )}
-    </SpaceBetween>
+      </Box>
+    </Grid>
+  ) : (
+    prefixFilter
   );
 
   const emptyDescription = prefix

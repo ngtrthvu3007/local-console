@@ -3,11 +3,9 @@ import { useWatch } from "react-hook-form";
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import type { TableDescription } from "@aws-sdk/client-dynamodb";
-import { FormFileUpload, FormRadioGroup } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
+import { FormFileUpload, FormModal, FormRadioGroup } from "@shared/components/form";
+import { notifyBulkOutcome, useZodForm } from "@shared/hooks";
 import { formatBytes, pluralize, errorMessage } from "@localconsole/core/shared";
-import { notifyBulkOutcome } from "@shared/hooks/useNotify.ts";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   IMPORT_FILE_EXTENSION,
   IMPORT_MAX_BYTES,
@@ -16,6 +14,7 @@ import {
   parseImportText,
   type Item,
   keySchemaOf,
+  indexKeysOf,
   importSchema,
   importTooLargeMessage,
 } from "@localconsole/core/dynamodb";
@@ -49,6 +48,7 @@ export function ImportModal({ table, onDismiss }: Props) {
   const tableName = table.TableName!;
   // Memoized per table: a new object each render would make the effect below re-read the file forever
   const keys = useMemo(() => keySchemaOf(table), [table]);
+  const indexes = useMemo(() => indexKeysOf(table), [table]);
   const [written, setWritten] = useState(0);
   const importItems = useImportItems(tableName, keys, setWritten);
   const form = useZodForm(importSchema, { files: [], format: ITEM_FORMATS.dynamodb });
@@ -64,7 +64,7 @@ export function ImportModal({ table, onDismiss }: Props) {
     file
       .text()
       .then((text) => {
-        if (current) setCheck({ items: parseImportText(text, format, keys) });
+        if (current) setCheck({ items: parseImportText(text, format, keys, indexes) });
       })
       .catch((readError) => {
         if (current) setCheck({ error: errorMessage(readError) });
@@ -72,7 +72,7 @@ export function ImportModal({ table, onDismiss }: Props) {
     return () => {
       current = false;
     };
-  }, [file, format, keys]);
+  }, [file, format, keys, indexes]);
 
   const items = check.items;
   const submit = form.handleSubmit(() => {

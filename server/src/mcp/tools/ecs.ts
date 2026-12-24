@@ -62,6 +62,7 @@ import {
   requiredUnlessList,
   sentFields,
   withoutEmpty,
+  rowsOf,
 } from "../input.ts";
 import { eventRow } from "../logEvents.ts";
 import { actOnFound, bulkResult, ok, page } from "../result.ts";
@@ -212,7 +213,6 @@ async function definitionOrThrow({ services }: ToolContext, family: string, revi
   return definition;
 }
 
-/** Like the forms: no revision means the latest Active one. */
 async function revisionOrLatest({ services }: ToolContext, family: string, revision?: number) {
   if (revision !== undefined) return String(revision);
 
@@ -221,7 +221,7 @@ async function revisionOrLatest({ services }: ToolContext, family: string, revis
   return latest;
 }
 
-/** Floci runs the task and drops an override for a container it doesn't know. */
+// Floci runs the task and drops an override for a container it doesn't know
 function refuseUnknownContainers(
   { family = "", revision = 0, containerDefinitions = [] }: TaskDefinition,
   overrides: readonly { container: string }[],
@@ -426,7 +426,7 @@ const readTaskDefinition = defineTool({
 
 const createCluster = defineTool({
   name: "ecs_create_cluster",
-  description: "Creates an ECS cluster.",
+  description: "Creates an ECS cluster. A cluster with that name is not changed: existed is true.",
   inputSchema: renamedFormInput(
     createClusterSchema,
     {},
@@ -435,8 +435,10 @@ const createCluster = defineTool({
   ),
   annotations: CREATES,
   handler: async ({ name }, context) => {
-    await context.services.ecs.createCluster(name);
-    return ok({ cluster: name }, clusterUrl(context, name));
+    const { ecs } = context.services;
+    const existed = Boolean(await ecs.getCluster(name));
+    if (!existed) await ecs.createCluster(name);
+    return ok({ cluster: name, ...(existed && { existed }) }, clusterUrl(context, name));
   },
 });
 
@@ -593,7 +595,7 @@ const runTask = defineTool({
       overrides: overrides.map(({ container, command, environment = {} }) => ({
         container,
         command: command ? JSON.stringify(command) : "",
-        environment: Object.entries(environment).map(([key, value]) => ({ key, value })),
+        environment: rowsOf(environment),
       })),
     });
     const outcome = await context.services.ecs.runTask(toRunTaskInput(values));

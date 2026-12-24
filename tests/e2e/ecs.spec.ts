@@ -122,7 +122,7 @@ test("registers a task definition from JSON", async ({ page }) => {
   };
 
   await page.goto("/ecs/task-definitions/create");
-  // The editor is Ace: replace the whole sample; insertText skips key events, so Ace doesn't auto-close brackets
+  // insertText skips key events, so Ace doesn't auto-close brackets
   await page.locator(".ace_text-input").focus();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.insertText(JSON.stringify(definition));
@@ -186,7 +186,7 @@ test("creates a service, scales it to zero and deletes it", async ({ page }) => 
   await page.getByRole("button", { name: "Update" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Desired tasks" }).fill("0");
-  await dialog.getByRole("button", { name: "Update" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
   await expect(flash(page)).toContainText(`Updated ${service}`);
   await expect(async () => {
     await page.getByRole("button", { name: "Refresh" }).last().click();

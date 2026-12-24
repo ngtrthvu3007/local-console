@@ -183,7 +183,7 @@ async function bucketOrThrow({ services }: ToolContext, bucket: string) {
     throw new Error(`Bucket ${bucket} doesn't exist.`);
 }
 
-/** The form ignores the fields of the other type, so an agent that sent one would be told its change was saved. */
+// The form ignores the fields of the other type, so an agent that sent one would be told its change was saved
 function refuseOtherTypeFields(type: OriginType, sent: Partial<OriginForm>) {
   for (const [field, owner] of Object.entries(ORIGIN_TYPE_OF_FIELD))
     if (field in sent && owner !== type)
@@ -263,7 +263,7 @@ const createDistribution = defineTool({
   },
 });
 
-/** IaC can store settings the form refuses: only what is sent is checked. */
+// IaC can store settings the form refuses: only what is sent is checked
 function editedSettings(latest: DistributionConfig, sent: Partial<DistributionSettings>) {
   const settings = { ...settingsFormOf(latest), ...sent };
   const isChecked = sent.spa !== undefined || sent.defaultRootObject !== undefined;
@@ -313,7 +313,7 @@ const deleteDistribution = defineTool({
   },
 });
 
-/** The form shows match-viewer as http-only and keeps it; a protocol sent here must really be set. */
+// The form shows match-viewer as http-only and keeps it; a protocol sent here must really be set
 const withSentProtocol = (origin: Origin, protocol?: OriginProtocol): Origin =>
   protocol && origin.CustomOriginConfig
     ? {

@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { S3Client } from "@aws-sdk/client-s3";
+import { useLoadedConfig } from "@shared/hooks";
 import { S3_CLIENT_OPTIONS, createS3Service } from "@localconsole/core/s3";
 import { AWS_TEST_CREDENTIALS } from "@localconsole/core/shared";
 import { proxyEndpoint } from "@shared/aws.ts";
-import { useLoadedConfig } from "@shared/hooks/useConfig.ts";
 
-const s3Client = (region: string, endpoint: string) =>
+export const s3Client = (region: string, endpoint: string) =>
   new S3Client({ region, credentials: AWS_TEST_CREDENTIALS, ...S3_CLIENT_OPTIONS, endpoint });
 
 export function useS3Client() {

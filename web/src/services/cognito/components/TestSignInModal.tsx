@@ -3,11 +3,9 @@ import type { AuthenticationResultType } from "@aws-sdk/client-cognito-identity-
 import Alert from "@cloudscape-design/components/alert";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormInput, FormSelect } from "@shared/components/form/FormFields.tsx";
-import { FormModal } from "@shared/components/form/FormModal.tsx";
-import { useFollow } from "@shared/hooks/useFollow.ts";
+import { FormInput, FormModal, FormSelect } from "@shared/components/form";
+import { useFollow, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
-import { useZodForm } from "@shared/hooks/useZodForm.ts";
 import {
   USER_PASSWORD_AUTH_FLOW,
   newPasswordSchema,
@@ -88,7 +86,7 @@ export function TestSignInModal({ poolId, onDismiss }: Props) {
           setChallenge(null);
           setTokens(result);
         },
-        // An expired or invalid session keeps failing on retry: go back to the sign-in form (keeping client and username) for a new session
+        // An expired or invalid session keeps failing on retry: go back to the sign-in form for a new one
         onError: () => setChallenge(null),
       },
     );

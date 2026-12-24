@@ -34,7 +34,6 @@ export const createBus = (events: EventBridgeClient, name: string) =>
 
 async function deleteBus(events: EventBridgeClient, bus: string) {
   if (bus === DEFAULT_BUS_NAME) throw new Error(DEFAULT_BUS_DELETE_MESSAGE);
-  // Rules belong to the bus, so delete them with it
   for (const rule of await listRules(events, bus)) await deleteRule(events, bus, rule.name);
   await events.send(new DeleteEventBusCommand({ Name: bus }));
 }
