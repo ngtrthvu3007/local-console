@@ -193,17 +193,17 @@ test("a rule forwards events to another event bus through an Event bus target", 
   page,
 }) => {
   await page.goto(`/eventbridge/rules/${sourceBus}/${forwardRule}`);
-  await page.getByRole("button", { name: "Add target" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Add target" });
-  await choose(page, dialog, /Type/, { name: "Event bus", exact: true });
-  await dialog
+  await page.getByRole("link", { name: "Add target" }).click();
+  const form = page.locator("form");
+  await choose(page, form, /Type/, { name: "Event bus", exact: true });
+  await form
     .getByRole("button", { name: /^Event bus/ })
     .last()
     .click();
   // The rule's own bus can't be picked (events would loop)
   await expect(page.getByRole("option", { name: sourceBus, exact: true })).toHaveCount(0);
   await page.getByRole("option", { name: targetBus, exact: true }).click();
-  await dialog.getByRole("button", { name: "Add target" }).click();
+  await form.getByRole("button", { name: "Add target" }).click();
   await expect(flash(page).getByText("Added target")).toBeVisible();
   await expect(page.getByRole("link", { name: targetBus })).toBeVisible();
 

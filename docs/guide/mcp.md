@@ -206,7 +206,7 @@ The first run downloads the runtime image (Node.js is about 140 MB), so it can t
 
 | Tool                      | Read only | What it does                                                                                                           |
 | ------------------------- | :-------: | ---------------------------------------------------------------------------------------------------------------------- |
-| `sns_read_topic`          |    ✅     | List topics, get one, or its subscriptions with filter policies.                                                       |
+| `sns_read_topic`          |    ✅     | List topics, get one, or its subscriptions with filter policies and DLQs.                                              |
 | `sns_read_sms`            |    ✅     | List the text messages apps sent in this region, filtered by number or text.                                           |
 | `sns_create_topic`        |           | Create a standard or FIFO topic, optionally encrypted. If the name is taken, the topic comes back with `existed` true. |
 | `sns_delete_topic`        |           | Delete a topic and its subscriptions.                                                                                  |

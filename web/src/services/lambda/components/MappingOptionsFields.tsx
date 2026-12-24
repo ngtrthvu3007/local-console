@@ -11,6 +11,7 @@ import ColumnLayout from "@cloudscape-design/components/column-layout";
 import FormField from "@cloudscape-design/components/form-field";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { FormCheckbox, FormInput, FormSelect, FormValueEditor } from "@shared/components/form";
+import { COMPACT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 import { DestinationFields } from "./DestinationFields.tsx";
 import {
   FILTER_PATTERN_LIMIT,
@@ -24,7 +25,6 @@ import {
   type MappingSource,
 } from "@localconsole/core/lambda";
 
-const PATTERN_EDITOR_HEIGHT_PX = 120;
 // Patterns match each source's root key (AWS rule): SQS body, DynamoDB Stream dynamodb
 // (typed values S / N…), Kinesis decoded data
 const FILTER_EXAMPLES: Record<MappingSource, string> = {
@@ -74,7 +74,7 @@ export function MappingOptionsFields<TValues extends FieldValues>({
                 control={control}
                 name={field<TValues>(`filterPatterns.${index}.pattern`)}
                 label={`Pattern ${index + 1}`}
-                height={PATTERN_EDITOR_HEIGHT_PX}
+                height={COMPACT_EDITOR_HEIGHT_PX}
               />
               <Button formAction='none' onClick={() => patterns.remove(index)}>
                 Remove pattern {index + 1}

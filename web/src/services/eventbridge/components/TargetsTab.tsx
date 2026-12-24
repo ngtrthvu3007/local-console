@@ -16,11 +16,11 @@ import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { useRemoveTargets, useTargets } from "../hooks/useTargets.ts";
 import {
   addableKindOf,
+  eventbridgeRoutes,
   TARGET_KINDS,
   targetInputLabel,
   targetKindOfArn,
 } from "@localconsole/core/eventbridge";
-import { TargetModal, type EditedTarget } from "./TargetModal.tsx";
 import { TargetResource } from "./TargetResource.tsx";
 
 const ID_FIELD = "Id";
@@ -61,10 +61,9 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
   const targets = useTargets(bus, rule);
   const removeTargets = useRemoveTargets(bus, rule);
   const [selected, setSelected] = useState<Target[]>([]);
-  const [modal, setModal] = useState<"add" | "edit" | "remove" | null>(null);
+  const [removing, setRemoving] = useState(false);
   const one = selected.length === 1 ? selected[0] : undefined;
   const editKind = one && addableKindOf(one.Arn ?? "");
-  const edited: EditedTarget | undefined = one && editKind && { target: one, kind: editKind };
 
   const remove = () =>
     removeTargets.mutate(
@@ -73,7 +72,7 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
         success: `Removed ${pluralize(selected.length, "target")}`,
         errorHeader: "Couldn't remove",
         then: () => {
-          setModal(null);
+          setRemoving(false);
           setSelected([]);
         },
       }),
@@ -84,15 +83,21 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
     {
       id: "edit",
       text: "Edit",
-      disabled: !edited,
+      disabled: !editKind,
       disabledReason:
         one && !editKind
           ? `The console can't edit ${TARGET_KINDS[targetKindOfArn(one.Arn ?? "")]} targets.`
           : undefined,
-      onClick: () => setModal("edit"),
+      href: one?.Id && eventbridgeRoutes.editTarget(bus, rule, one.Id),
     },
-    { id: "remove", text: "Remove", disabled: !selected.length, onClick: () => setModal("remove") },
-    { id: "add", text: "Add target", primary: true, quiet: true, onClick: () => setModal("add") },
+    { id: "remove", text: "Remove", disabled: !selected.length, onClick: () => setRemoving(true) },
+    {
+      id: "add",
+      text: "Add target",
+      primary: true,
+      quiet: true,
+      href: eventbridgeRoutes.createTarget(bus, rule),
+    },
   ];
 
   return (
@@ -122,24 +127,12 @@ export function TargetsTab({ bus, rule }: { bus: string; rule: string }) {
           </Header>
         }
       />
-      {modal === "add" && <TargetModal bus={bus} rule={rule} onDismiss={() => setModal(null)} />}
-      {modal === "edit" && edited && (
-        <TargetModal
-          bus={bus}
-          rule={rule}
-          edited={edited}
-          onDismiss={() => {
-            setModal(null);
-            setSelected([]);
-          }}
-        />
-      )}
       <ConfirmModal
-        visible={modal === "remove"}
+        visible={removing}
         header={`Remove ${pluralize(selected.length, "target")}?`}
         actionText='Remove'
         loading={removeTargets.isPending}
-        onDismiss={() => setModal(null)}
+        onDismiss={() => setRemoving(false)}
         onConfirm={remove}
       >
         {selected.map((target) => lastArnPart(target.Arn ?? "")).join(", ")}

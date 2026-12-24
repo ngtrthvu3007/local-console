@@ -108,6 +108,49 @@ describe("addTarget", () => {
       expect.objectContaining({ InputTransformer: inputTransformer, Input: undefined }),
     ]);
   });
+
+  it("keeps the role and the ECS settings the form doesn't have on edit", async () => {
+    const { events, sent } = fakeEvents();
+    const clusterArn = "arn:aws:ecs:us-east-1:0:cluster/app";
+    const existing = {
+      Id: "t",
+      Arn: clusterArn,
+      RoleArn: "arn:aws:iam::0:role/real",
+      EcsParameters: {
+        TaskDefinitionArn: "arn:aws:ecs:us-east-1:0:task-definition/worker:1",
+        TaskCount: 1,
+        PlatformVersion: "1.4.0",
+        LaunchType: "FARGATE" as const,
+        NetworkConfiguration: {
+          awsvpcConfiguration: { Subnets: ["subnet-a"], AssignPublicIp: "ENABLED" as const },
+        },
+      },
+    };
+    const ecs = {
+      taskDefinitionArn: existing.EcsParameters.TaskDefinitionArn,
+      subnets: ["subnet-a"],
+      securityGroups: [],
+    };
+
+    await addTarget(
+      events,
+      "default",
+      "r",
+      { arn: clusterArn, id: "t", ecs, retryAttempts: 2 },
+      existing,
+    );
+    expect(sent[0].input.Targets).toEqual([
+      expect.objectContaining({
+        RoleArn: "arn:aws:iam::0:role/real",
+        EcsParameters: expect.objectContaining({
+          PlatformVersion: "1.4.0",
+          NetworkConfiguration: {
+            awsvpcConfiguration: { Subnets: ["subnet-a"], AssignPublicIp: "ENABLED" },
+          },
+        }),
+      }),
+    ]);
+  });
 });
 
 describe("putRule", () => {

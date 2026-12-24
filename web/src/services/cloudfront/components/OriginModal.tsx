@@ -109,7 +109,7 @@ export function OriginModal({ distributionId, config, origin, onDismiss }: Props
             options={bucketOptions(buckets.data)}
           />
         ) : (
-          <>
+          <SpaceBetween size='m'>
             <FormInput
               control={form.control}
               name='domain'
@@ -129,7 +129,7 @@ export function OriginModal({ distributionId, config, origin, onDismiss }: Props
               }}
             />
             <FormInput control={form.control} name='port' label='Port' />
-          </>
+          </SpaceBetween>
         )}
         <FormInput
           control={form.control}

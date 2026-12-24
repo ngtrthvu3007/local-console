@@ -182,4 +182,4 @@ Some services need an extra image, and Floci pulls it the first time you use the
 - Your data survives restarts, thanks to `FLOCI_STORAGE_MODE: hybrid`.
 - **Reset data** on Console Home wipes every service in every region. DocumentDB and Amazon MQ containers keep running, so run `docker compose restart floci` afterwards (the reset dialog shows the command). On Floci before 2.7.0, Redis and RDS containers keep running too. Used ECR, for example through `cdk bootstrap`? Its `floci-aws-ecr-registry` container is still there after the restart. Remove it with `docker rm -f floci-aws-ecr-registry`.
 - To start from scratch, run `docker compose down -v`.
-- To update the console, run `docker compose pull console && docker compose up -d console`. You can see which version you're on in Console Home or `/api/health`.
+- To update the console, run `docker compose pull console`, then `docker compose up -d console`. You can see which version you're on in Console Home or `/api/health`.

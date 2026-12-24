@@ -94,3 +94,4 @@ export const LOADING_PLACEHOLDER = "…";
 export const SEARCH_SHORTCUT_KEY = "/";
 
 export const SHORT_EDITOR_HEIGHT_PX = 200;
+export const COMPACT_EDITOR_HEIGHT_PX = 120;

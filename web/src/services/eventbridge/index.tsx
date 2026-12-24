@@ -45,6 +45,14 @@ export const eventbridgeService: ServiceDefinition = {
       ...lazyPage(() => import("./pages/RuleForm.tsx"), "RuleForm"),
     },
     {
+      path: EVENTBRIDGE_ROUTE_PATTERNS.createTarget,
+      ...lazyPage(() => import("./pages/TargetForm.tsx"), "TargetForm"),
+    },
+    {
+      path: EVENTBRIDGE_ROUTE_PATTERNS.editTarget,
+      ...lazyPage(() => import("./pages/TargetForm.tsx"), "TargetForm"),
+    },
+    {
       path: EVENTBRIDGE_ROUTE_PATTERNS.schedules,
       ...lazyPage(() => import("./pages/ScheduleList.tsx"), "ScheduleList"),
     },

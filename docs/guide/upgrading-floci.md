@@ -17,10 +17,15 @@ No. If things work, stay where you are. Each Local Console release supports a ra
 
 ## Upgrade only the console
 
-Pull the new image and keep Floci where it is. Set `FLOCI_VERSION` to your current Floci version first, so the new compose file doesn't move it:
+Pull the new image and keep Floci where it is. Put your current Floci version in a `.env` file next to your `docker-compose.yml` first, so the new compose file doesn't move it:
 
 ```sh
-echo "FLOCI_VERSION=2.6.0" >> .env
+FLOCI_VERSION=2.6.0
+```
+
+Then pull and start the console:
+
+```sh
 docker compose pull console
 docker compose up -d console
 ```

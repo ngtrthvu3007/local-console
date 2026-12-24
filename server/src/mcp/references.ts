@@ -47,6 +47,9 @@ export const functionNameOf = (functionRef: string) =>
 
 export const isArn = (ref: string) => ref.startsWith(ARN_PREFIX);
 
+export const tableNameOf = (table: string) =>
+  isArn(table) ? table.slice(table.lastIndexOf("/") + 1) : table;
+
 const MAX_SUGGESTIONS = 3;
 const MAX_TYPO_DISTANCE = 2;
 
