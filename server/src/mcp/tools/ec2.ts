@@ -3,7 +3,6 @@ import type { ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   amiWarning,
-  DEFAULT_INSTANCE_TYPE,
   defaultImage,
   EC2_SERVICE_ID,
   ec2Routes,
@@ -12,6 +11,8 @@ import {
   INSTANCE_STATES,
   instanceId,
   instanceNotFound,
+  instanceTypeError,
+  instanceTypesFor,
   launchInstanceSchema,
   nameTag,
   STATE_FILTER_ALL,
@@ -136,8 +137,11 @@ const launchInstance = defineTool({
   description: `Launches one instance. Without image it uses Amazon Linux 2023. ${LAUNCH_TIMINGS} warning says when the image may not start. ${RETURNS_AT_ONCE}`,
   inputSchema: formInput(
     launchInstanceSchema.omit({ imageId: true }),
-    { name: "", instanceType: DEFAULT_INSTANCE_TYPE },
+    { name: "" },
     {
+      instanceType: launchFields.instanceType
+        .optional()
+        .describe("t3.* for x86_64 images, t4g.* for arm64. Omit it for the smallest that fits."),
       image: launchFields.imageId
         .optional()
         .describe("Image id from ec2_read_image. Omit it to use Amazon Linux 2023."),
@@ -155,10 +159,12 @@ const launchInstance = defineTool({
       throw new Error(
         `Image ${image} isn't in Floci's catalog, so Floci would start Amazon Linux 2023 instead. ec2_read_image lists the images.`,
       );
-    const imageId = chosen?.ImageId;
-    if (!imageId) return fail(NO_DEFAULT_IMAGE);
+    if (!chosen?.ImageId) return fail(NO_DEFAULT_IMAGE);
+    const instanceType = form.instanceType ?? instanceTypesFor(chosen)[0];
+    const mismatch = instanceTypeError(chosen, instanceType);
+    if (mismatch) return fail(mismatch);
 
-    const instance = await ec2.launchInstance({ ...form, imageId });
+    const instance = await ec2.launchInstance({ ...form, instanceType, imageId: chosen.ImageId });
 
     return ok({ instance, warning: amiWarning(chosen) }, instanceUrl(context, instance));
   },

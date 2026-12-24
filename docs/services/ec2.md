@@ -14,7 +14,7 @@ Launch instances that Floci runs as Docker containers, give them user data, and 
 ### Instances
 
 - List instances with state, type and launch time, newest first; find by name or ID and filter by state.
-- Launch an instance: name (saved as the `Name` tag), AMI from Floci's catalog (Amazon Linux 2023 preselected), instance type and user data.
+- Launch an instance: name (saved as the `Name` tag), AMI from Floci's catalog (Amazon Linux 2023 preselected), instance type and user data. The instance types match the AMI: `t3` for x86_64, `t4g` for arm64.
 - Warnings for AMIs that Floci doesn't run as named or may fail to start.
 - **Actions** menu on the list and the instance page: **Stop instance**, **Start instance**, **Reboot instance**, **Terminate instance**; only actions valid for the current state are enabled.
 - The page refreshes by itself while an instance is changing state.
@@ -51,5 +51,5 @@ See the [MCP guide](../guide/mcp).
 - User data runs about 40–80 seconds after the instance starts, once Floci has tried to install SSH in the container. You'll find its output in `/var/log/cloud-init-output.log` inside the instance. It doesn't run again after you stop and start the instance.
 - Stopping an instance takes about 30 seconds.
 - After Floci restarts, your instances still show **Running**, but their containers have stopped. **Reboot** won't help: stop the instance and start it again.
-- Floci publishes each instance's SSH port on all interfaces (`0.0.0.0`, for example `0.0.0.0:2200->22`), so other machines on your network can reach it.
+- Floci 2.6.0 publishes each instance's SSH port on all interfaces (`0.0.0.0`, for example `0.0.0.0:2200->22`), so other machines on your network can reach it. Use Floci 2.7.0: it binds the port to the same address as Floci's port `4566`, `127.0.0.1` in the compose file.
 - Keep `FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"` on Floci. With VPC networks on, restarting Floci after a launch leaves Lambda functions unable to reach Floci (`ECONNREFUSED 127.0.0.1:4566`). See [Troubleshooting](../guide/troubleshooting#lambda-functions-fail-with-econnrefused-127-0-0-1-4566).
