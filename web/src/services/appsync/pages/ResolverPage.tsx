@@ -37,6 +37,7 @@ import {
   useCodeTemplate,
 } from "../components/CodeSection.tsx";
 import { DataSourceField } from "../components/DataSourceField.tsx";
+import { useApi } from "../hooks/useApis.ts";
 import { useDataSources } from "../hooks/useDataSources.ts";
 import { AppSyncHelp } from "../help.tsx";
 import { useApiFunctions } from "../hooks/useFunctions.ts";
@@ -218,10 +219,11 @@ export function ResolverPage() {
   const resolvers = useResolvers(apiId, [typeName]);
   const dataSources = useDataSources(apiId);
   const functions = useApiFunctions(apiId);
+  const api = useApi(apiId);
 
   useHelpPanel(AppSyncHelp);
   useBreadcrumbs([
-    ...apiCrumbs(apiId),
+    ...apiCrumbs(apiId, api.data?.name),
     { text: `${typeName}.${fieldName}`, href: appsyncRoutes.resolver(apiId, typeName, fieldName) },
   ]);
 

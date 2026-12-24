@@ -91,7 +91,7 @@ test("add the queue as a target, send an event, the queue receives it", async ({
   await send.getByLabel("Source").fill(SOURCE);
   await send.getByLabel("Detail type").fill("OrderCreated");
   await send.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(flash(page).getByText(/^Sent event /)).toBeVisible();
+  await expect(send.getByText(/^Sent event /)).toBeVisible();
 
   const { QueueUrl } = await sqs.send(new GetQueueUrlCommand({ QueueName: queue }));
   const body = await waitFor("event in the queue", async () => {

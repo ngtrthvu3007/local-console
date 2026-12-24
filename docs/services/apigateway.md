@@ -58,6 +58,8 @@ Put REST, HTTP and WebSocket APIs in front of your Lambda functions or HTTP back
 3. On the **Stages** tab, choose **Create stage** and copy the invoke URL.
 4. Select the method on the **Resources** tab and use its **Test** tab to send a request and see what comes back.
 
+For an **HTTP** API, choose a Lambda function when you create it: the console adds the `$default` route and stage. Add routes on the **Routes** tab, and choose a route key to test it.
+
 ## Works with
 
 - [AWS Lambda](./lambda): Lambda proxy integrations, WebSocket routes and Lambda authorizers.

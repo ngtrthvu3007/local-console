@@ -121,6 +121,7 @@ export function CreateTable() {
         <KeyFields
           control={form.control}
           path={`indexes.${position}.partitionKey`}
+          ariaLabel='Index partition key'
           placeholder='status'
         />
       ),
@@ -128,7 +129,11 @@ export function CreateTable() {
     {
       label: "Sort key - optional",
       control: (_index: unknown, position: number) => (
-        <KeyFields control={form.control} path={`indexes.${position}.sortKey`} />
+        <KeyFields
+          control={form.control}
+          path={`indexes.${position}.sortKey`}
+          ariaLabel='Index sort key'
+        />
       ),
     },
   ];

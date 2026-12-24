@@ -315,7 +315,10 @@ export function Layout({ children }: { children?: ReactNode }) {
         navigation={sideNavigation}
         navigationOpen={navigationOpen}
         onNavigationChange={({ detail }) => {
-          writeStorage(SIDEBAR_STORAGE_KEY, String(detail.open));
+          // Cloudscape also reports its own close on narrow screens, which must not stick on desktop
+          if (window.innerWidth > SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX) {
+            writeStorage(SIDEBAR_STORAGE_KEY, String(detail.open));
+          }
           setNavigationOpen(detail.open);
         }}
         breadcrumbs={breadcrumbGroup}
