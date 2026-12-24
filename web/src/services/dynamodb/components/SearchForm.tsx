@@ -194,6 +194,7 @@ export function SearchForm({ table, initial, running, onRun, onReset }: Props) {
               <Input
                 value={field.value}
                 ariaLabel={`${keys.sortKey!.name} value`}
+                placeholder='Enter sort key value'
                 onChange={({ detail }) => field.onChange(detail.value)}
               />
             )}

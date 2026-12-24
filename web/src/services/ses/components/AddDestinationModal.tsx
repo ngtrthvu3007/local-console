@@ -90,7 +90,13 @@ export function AddDestinationModal({ set, onDismiss }: Props) {
       onSubmit={submit}
       onDismiss={onDismiss}
     >
-      <FormInput control={form.control} name='name' label='Destination name' autoFocus />
+      <FormInput
+        control={form.control}
+        name='name'
+        label='Destination name'
+        placeholder='bounces-to-sns'
+        autoFocus
+      />
       <FormMultiselect
         control={form.control}
         name='eventTypes'

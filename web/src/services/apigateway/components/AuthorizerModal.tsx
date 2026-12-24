@@ -74,7 +74,13 @@ export function AuthorizerModal(props: Props) {
       onSubmit={submit}
       onDismiss={onDismiss}
     >
-      <FormInput control={form.control} name='name' label='Name' autoFocus />
+      <FormInput
+        control={form.control}
+        name='name'
+        label='Name'
+        placeholder='orders-auth'
+        autoFocus
+      />
       <FormSelect
         control={form.control}
         name='type'
@@ -123,6 +129,7 @@ export function AuthorizerModal(props: Props) {
             control={form.control}
             name='audience'
             label='Audience - optional'
+            placeholder='app-client-id'
             constraintText='Client IDs, separated by commas.'
           />
         </SpaceBetween>

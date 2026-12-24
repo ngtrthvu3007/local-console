@@ -21,6 +21,7 @@ import { TargetResource } from "../components/TargetResource.tsx";
 import {
   AT_DESCRIPTION,
   CRON_DESCRIPTION,
+  DEFAULT_EVENT_SOURCE,
   DEFAULT_SCHEDULE_GROUP,
   FALLBACK_TIMEZONE,
   FLEXIBLE_DESCRIPTION,
@@ -237,12 +238,27 @@ function ScheduleFormView({ group, existing }: FormProps) {
             options={optionsByKind[targetKind]}
           />
           {fifoArns.has(targetArn) && (
-            <FormInput control={form.control} name='groupId' label='Message group ID' />
+            <FormInput
+              control={form.control}
+              name='groupId'
+              label='Message group ID'
+              placeholder='order-42'
+            />
           )}
           {targetKind === "eventbus" && (
             <SpaceBetween size='l'>
-              <FormInput control={form.control} name='source' label='Source' />
-              <FormInput control={form.control} name='detailType' label='Detail type' />
+              <FormInput
+                control={form.control}
+                name='source'
+                label='Source'
+                placeholder={DEFAULT_EVENT_SOURCE}
+              />
+              <FormInput
+                control={form.control}
+                name='detailType'
+                label='Detail type'
+                placeholder='OrderCreated'
+              />
             </SpaceBetween>
           )}
           {targetKind === "ecs" && (

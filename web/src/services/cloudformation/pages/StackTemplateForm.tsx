@@ -82,7 +82,13 @@ function StackTemplateFormView({ stack, template, lockReason }: ViewProps) {
               <Box>{stack}</Box>
             </FormField>
           ) : (
-            <FormInput control={form.control} name='name' label='Stack name' autoFocus />
+            <FormInput
+              control={form.control}
+              name='name'
+              label='Stack name'
+              placeholder='orders-stack'
+              autoFocus
+            />
           )}
 
           <FormValueEditor

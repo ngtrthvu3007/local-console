@@ -27,7 +27,7 @@ export function CreateGroupModal({ poolId, onDismiss }: { poolId: string; onDism
       onDismiss={onDismiss}
     >
       {createGroup.isError && <Alert type='error'>{errorMessage(createGroup.error)}</Alert>}
-      <FormInput control={form.control} name='name' label='Name' autoFocus />
+      <FormInput control={form.control} name='name' label='Name' placeholder='admins' autoFocus />
       <FormInput control={form.control} name='description' label='Description - optional' />
       <FormInput control={form.control} name='precedence' label='Precedence - optional' />
     </FormModal>

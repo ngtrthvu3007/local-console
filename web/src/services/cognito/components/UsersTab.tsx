@@ -12,6 +12,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
   ActionBar,
   type BarAction,
+  BreakableText,
   EnabledStatus,
   refreshAction,
   StatusBadge,
@@ -35,7 +36,6 @@ import {
   attributeValue,
   matchesUser,
   signsInWithEmail,
-  truncateMiddle,
   type UserAction,
   cognitoRoutes,
 } from "@localconsole/core/cognito";
@@ -99,7 +99,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
 
     return user.Username ? (
       <Link href={cognitoRoutes.user(poolId, user.Username)} onFollow={follow}>
-        <span title={username}>{truncateMiddle(username)}</span>
+        <BreakableText text={username} />
       </Link>
     ) : (
       username

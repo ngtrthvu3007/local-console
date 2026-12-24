@@ -106,8 +106,6 @@ export const IDENTITIES_ATTRIBUTE = "identities";
 export const LOCKED_ATTRIBUTES = [SUB_ATTRIBUTE, IDENTITIES_ATTRIBUTE] as const;
 export const PHONE_ATTRIBUTE = "phone_number";
 export const EMAIL_VERIFIED_ATTRIBUTE = "email_verified";
-export const USERNAME_EDGE_LENGTH = 4;
-export const USERNAME_ELLIPSIS = "…";
 export const LIST_USERS_PAGE_SIZE = 60;
 
 export const CREATE_USER_DEFAULTS: CreateUserForm = {

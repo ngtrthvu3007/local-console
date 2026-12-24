@@ -21,7 +21,7 @@ import { useFollow, useIsCompact } from "@shared/hooks";
 import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
 import { useClients, useDeleteClients } from "../hooks/useClients.ts";
-import { cognitoRoutes, truncateMiddle } from "@localconsole/core/cognito";
+import { cognitoRoutes } from "@localconsole/core/cognito";
 
 const NAME_FIELD = "ClientName";
 const ID_FIELD = "ClientId";
@@ -69,12 +69,7 @@ export function ClientsTab({ poolId }: { poolId: string }) {
       NOT_AVAILABLE
     );
 
-  const clientId = (client: UserPoolClientType) =>
-    client.ClientId ? (
-      <span title={client.ClientId}>{truncateMiddle(client.ClientId)}</span>
-    ) : (
-      NOT_AVAILABLE
-    );
+  const clientId = (client: UserPoolClientType) => client.ClientId ?? NOT_AVAILABLE;
 
   const secret = (client: UserPoolClientType) => (client.ClientSecret ? "Yes" : NOT_AVAILABLE);
 

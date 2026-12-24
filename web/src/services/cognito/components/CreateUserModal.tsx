@@ -53,9 +53,21 @@ export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
     >
       {createUser.isError && <Alert type='error'>{errorMessage(createUser.error)}</Alert>}
       {!signInWithEmail && (
-        <FormInput control={form.control} name='username' label='Username' autoFocus />
+        <FormInput
+          control={form.control}
+          name='username'
+          label='Username'
+          placeholder='jane'
+          autoFocus
+        />
       )}
-      <FormInput control={form.control} name='email' label='Email' autoFocus={signInWithEmail} />
+      <FormInput
+        control={form.control}
+        name='email'
+        label='Email'
+        placeholder='jane@example.com'
+        autoFocus={signInWithEmail}
+      />
       <FormCheckbox control={form.control} name='emailVerified' text='Mark email as verified' />
       <FormInput
         control={form.control}

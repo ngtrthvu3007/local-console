@@ -108,7 +108,12 @@ export function TargetModal({ bus, rule, edited, onDismiss }: Props) {
         disabled={Boolean(edited)}
       />
       {fifoArns.has(arn) && (
-        <FormInput control={form.control} name='groupId' label='Message group ID' />
+        <FormInput
+          control={form.control}
+          name='groupId'
+          label='Message group ID'
+          placeholder='order-42'
+        />
       )}
       {kind === "ecs" && <EcsTargetFields control={form.control} names={ECS_TARGET_NAMES} />}
       <FormRadioGroup

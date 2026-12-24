@@ -65,7 +65,7 @@ export function CreateKeyModal({ cluster, onDismiss, onCreated }: Props) {
         <FormInput control={form.control} name='field' label='Field' placeholder='name' />
       )}
       {usesMember ? (
-        <FormInput control={form.control} name='value' label='Member' />
+        <FormInput control={form.control} name='value' label='Member' placeholder='user:42' />
       ) : (
         <FormValueEditor
           // Remount on type change so JSON / text mode is re-detected from the value

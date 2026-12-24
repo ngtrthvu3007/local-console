@@ -35,6 +35,7 @@ export function SendTestEventModal({ group, onDismiss }: { group: string; onDism
         control={form.control}
         name='stream'
         label='Log stream'
+        placeholder='local-test'
         description='Created if it does not exist.'
         constraintText={STREAM_NAME_RULE}
       />
