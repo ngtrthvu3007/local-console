@@ -75,7 +75,7 @@ describe("keySummary", () => {
 
 describe("binaryNamesNote", () => {
   it("counts the keys left out of the list", () => {
-    expect(binaryNamesNote(1)).toBe("1 key with binary names is hidden");
+    expect(binaryNamesNote(1)).toBe("1 key with a binary name is hidden");
     expect(binaryNamesNote(3)).toBe("3 keys with binary names are hidden");
   });
 });

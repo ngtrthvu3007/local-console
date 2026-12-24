@@ -195,7 +195,13 @@ function ProviderFormView({
                     <Input value={initial.name} disabled />
                   </FormField>
                 ) : (
-                  <FormInput control={form.control} name='name' label='Name' autoFocus />
+                  <FormInput
+                    control={form.control}
+                    name='name'
+                    label='Name'
+                    placeholder='corp-sso'
+                    autoFocus
+                  />
                 )}
               </SpaceBetween>
             )}

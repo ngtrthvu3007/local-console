@@ -266,6 +266,7 @@ test.describe("routes and authorizers tabs", () => {
   const routesWs = uniqueName("routes-ws");
   const routesRest = uniqueName("auth-rest");
   let poolId: string;
+  let poolName: string;
   let poolArn: string;
   let cognito: CognitoIdentityProviderClient;
   let lambda: LambdaClient;
@@ -283,6 +284,7 @@ test.describe("routes and authorizers tabs", () => {
     const pool = (await cognito.send(new CreateUserPoolCommand({ PoolName: uniqueName("pool") })))
       .UserPool!;
     poolId = pool.Id!;
+    poolName = pool.Name!;
     poolArn = pool.Arn!;
     await createTestFunction(lambda, {
       ...APIGW_FUNCTION,
@@ -399,7 +401,7 @@ test.describe("routes and authorizers tabs", () => {
     await expect(page.getByRole("heading", { name: "Authorizers (2)" })).toBeVisible();
     await expect(rowOf("cognito-auth")).toContainText("Cognito user pools");
     await expect(rowOf("token-auth")).toContainText("Lambda (TOKEN)");
-    await expect(rowOf("cognito-auth").getByRole("link", { name: poolId })).toHaveAttribute(
+    await expect(rowOf("cognito-auth").getByRole("link", { name: poolName })).toHaveAttribute(
       "href",
       new RegExp(`/cognito/user-pools/${poolId}`),
     );

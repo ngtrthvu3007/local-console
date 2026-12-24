@@ -40,7 +40,13 @@ export function CreatePoolModal({ onDismiss }: { onDismiss: () => void }) {
       onSubmit={submit}
       onDismiss={onDismiss}
     >
-      <FormInput control={form.control} name='name' label='Name' autoFocus />
+      <FormInput
+        control={form.control}
+        name='name'
+        label='Name'
+        placeholder='orders-users'
+        autoFocus
+      />
       <FormTiles
         control={form.control}
         name='signInWith'

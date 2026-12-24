@@ -168,7 +168,13 @@ function ClientFormView({
       <SpaceBetween size='l'>
         <Container header={<Header variant='h2'>General</Header>}>
           <SpaceBetween size='l'>
-            <FormInput control={form.control} name='name' label='Name' autoFocus />
+            <FormInput
+              control={form.control}
+              name='name'
+              label='Name'
+              placeholder='web-app'
+              autoFocus
+            />
             <Controller
               control={form.control}
               name='generateSecret'

@@ -116,7 +116,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
       : null,
   );
 
-  const idLink = (message: Message) => (
+  const idLink = (message: Message, text: string) => (
     <Link
       href={opened.href(message.MessageId!)}
       onFollow={(event) => {
@@ -125,11 +125,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
       }}
     >
       {/* Cloudscape Table has no "open row" style */}
-      {message.MessageId === opened.openId ? (
-        <strong>{messageIdPreview(message)}</strong>
-      ) : (
-        messageIdPreview(message)
-      )}
+      {message.MessageId === opened.openId ? <strong>{text}</strong> : text}
     </Link>
   );
   const receivedColumn: TableProps.ColumnDefinition<Message> = {
@@ -138,7 +134,12 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
     cell: (message) => <Figure>{receiveCountOf(message)}</Figure>,
   };
   const wideColumns: TableProps.ColumnDefinition<Message>[] = [
-    { id: "id", header: "Message ID", isRowHeader: true, cell: idLink },
+    {
+      id: "id",
+      header: "Message ID",
+      isRowHeader: true,
+      cell: (message) => idLink(message, message.MessageId!),
+    },
     { id: "sent", header: "Sent", cell: sentText },
     receivedColumn,
     { id: "body", header: "Body", cell: (message) => <BodyPreview message={message} /> },
@@ -150,7 +151,7 @@ export function MessagesTab({ queue, autoRefresh, onAutoRefreshChange }: Props) 
       isRowHeader: true,
       cell: (message) => (
         <TwoLineCell
-          primary={idLink(message)}
+          primary={idLink(message, messageIdPreview(message))}
           secondary={[sentText(message), bodyPreview(message)]}
         />
       ),

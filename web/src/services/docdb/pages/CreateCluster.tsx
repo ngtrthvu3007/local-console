@@ -81,6 +81,7 @@ export function CreateCluster() {
               control={form.control}
               name='username'
               label='Master username'
+              placeholder='admin'
               constraintText={USERNAME_RULE}
             />
             <FormInput

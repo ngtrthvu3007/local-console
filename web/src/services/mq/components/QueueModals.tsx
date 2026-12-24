@@ -126,6 +126,7 @@ export function PublishModal({
         control={form.control}
         name='routingKey'
         label='Routing key'
+        placeholder='orders'
         constraintText={DEFAULT_EXCHANGE_NOTE}
       />
       <FormValueEditor

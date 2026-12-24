@@ -38,6 +38,7 @@ export function CreateConfigurationSetModal({ onDismiss, onCreated }: Props) {
         control={form.control}
         name='name'
         label='Name'
+        placeholder='transactional'
         constraintText='Letters, numbers, hyphens and underscores. Up to 64 characters.'
         autoFocus
       />

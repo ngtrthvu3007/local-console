@@ -21,13 +21,15 @@ export function ApiGatewayHelp() {
       <h3>Common tasks</h3>
       <ul>
         <li>
-          <b>Create API</b>, then add a resource and method on <b>Resources</b>.
+          <b>Create API</b>, then add a resource and method on <b>Resources</b> (REST) or a route on{" "}
+          <b>Routes</b> (HTTP).
         </li>
         <li>
           <b>Create stage</b> on <b>Stages</b> and copy the invoke URL.
         </li>
         <li>
-          Send a request from the method's <b>Test</b> tab.
+          Send a request from the method's <b>Test</b> tab, or choose a route key to test an HTTP
+          route.
         </li>
       </ul>
       <HelpAgentSection

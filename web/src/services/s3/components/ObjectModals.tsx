@@ -65,6 +65,7 @@ export function CreateFolderModal({ bucket, prefix, onDismiss }: ModalProps & { 
         control={form.control}
         name='name'
         label='Folder name'
+        placeholder='images'
         description={`Created in ${s3Uri(bucket, prefix)}`}
         autoFocus
       />

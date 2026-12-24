@@ -30,6 +30,7 @@ import {
   useCodeTemplate,
 } from "../components/CodeSection.tsx";
 import { DataSourceField } from "../components/DataSourceField.tsx";
+import { useApi } from "../hooks/useApis.ts";
 import { useDataSources } from "../hooks/useDataSources.ts";
 import { AppSyncHelp } from "../help.tsx";
 import { useApiFunctions, useSaveFunction } from "../hooks/useFunctions.ts";
@@ -117,10 +118,11 @@ export function FunctionPage() {
   const functions = useApiFunctions(apiId);
   const dataSources = useDataSources(apiId);
   const fn = functions.data?.find((candidate) => candidate.functionId === functionId);
+  const api = useApi(apiId);
 
   useHelpPanel(AppSyncHelp);
   useBreadcrumbs([
-    ...apiCrumbs(apiId),
+    ...apiCrumbs(apiId, api.data?.name),
     {
       text: fn?.name ?? (functionId ? functionId : "Create function"),
       href: functionId

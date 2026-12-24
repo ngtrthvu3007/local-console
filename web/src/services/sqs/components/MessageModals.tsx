@@ -22,7 +22,6 @@ import { notifyBulkOutcome, notifyOutcome, useRunOnMount, useZodForm } from "@sh
 import { formatDuration, lastArnPart, pluralize } from "@localconsole/core/shared";
 import {
   bodyPreview,
-  messageIdPreview,
   receiveCountOf,
   sendMessageSchema,
   unwrapSnsEnvelope,
@@ -98,6 +97,7 @@ export function SendMessageModal({ queue, onDismiss }: QueueProps) {
             control={form.control}
             name='dedupId'
             label={optionalDedup ? "Deduplication ID - optional" : "Deduplication ID"}
+            placeholder='order-42-1'
             description={dedupDescription}
           />
         </SpaceBetween>
@@ -124,7 +124,7 @@ export function BodyPreview({ message }: { message: Message }) {
 }
 
 const pollColumns: TableProps.ColumnDefinition<Message>[] = [
-  { id: "id", header: "Message ID", isRowHeader: true, cell: messageIdPreview },
+  { id: "id", header: "Message ID", isRowHeader: true, cell: (message) => message.MessageId },
   {
     id: "received",
     header: <FigureHeader>Received</FigureHeader>,

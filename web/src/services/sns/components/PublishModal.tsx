@@ -82,6 +82,7 @@ export function PublishModal({ topic, onDismiss }: { topic: Topic; onDismiss: ()
             control={form.control}
             name='dedupId'
             label={dedupLabel}
+            placeholder='order-42-1'
             constraintText={dedupHint}
           />
         </ColumnLayout>

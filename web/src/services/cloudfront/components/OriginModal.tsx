@@ -143,7 +143,7 @@ export function OriginModal({ distributionId, config, origin, onDismiss }: Props
             <Box>{origin?.Id}</Box>
           </FormField>
         ) : (
-          <FormInput control={form.control} name='id' label='Origin ID' />
+          <FormInput control={form.control} name='id' label='Origin ID' placeholder='api-origin' />
         )}
       </SpaceBetween>
     </FormModal>

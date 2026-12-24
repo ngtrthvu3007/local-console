@@ -221,7 +221,7 @@ test("SQS components", async ({ page }, testInfo) => {
 
   await page.getByRole("button", { name: "Refresh" }).click();
   await page
-    .getByRole("link", { name: /^[0-9a-f]{8}…$/ })
+    .getByRole("link", { name: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/ })
     .first()
     .click();
   await expect(page.getByText("System attributes")).toBeVisible();

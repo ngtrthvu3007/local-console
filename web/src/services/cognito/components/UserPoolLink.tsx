@@ -7,7 +7,7 @@ export function UserPoolLink({ poolId }: { poolId: string }) {
   const pool = useUserPool(poolId);
   return (
     <ReferenceLink
-      name={poolId}
+      name={pool.data?.Name ?? poolId}
       href={cognitoRoutes.pool(poolId)}
       missing={Boolean(pool.error) && isNotFoundError(pool.error)}
     />

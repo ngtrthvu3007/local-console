@@ -44,6 +44,7 @@ export function AddInstanceModal({ cluster, suggestedId, onDismiss }: Props) {
         control={form.control}
         name='identifier'
         label='Instance identifier'
+        placeholder='orders-db-2'
         constraintText={IDENTIFIER_RULE}
         autoFocus
       />

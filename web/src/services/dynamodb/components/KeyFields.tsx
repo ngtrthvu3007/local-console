@@ -23,13 +23,16 @@ interface Props<TValues extends FieldValues> {
   // e.g. "partitionKey", "indexes.0.sortKey"
   path: string;
   label?: string;
+  // Without a label (the index editor shows it as a column header), screen readers still need one
+  ariaLabel?: string;
   optional?: boolean;
   description?: string;
   placeholder?: string;
 }
 
 export function KeyFields<TValues extends FieldValues>(props: Props<TValues>) {
-  const { control, path, label, optional, description, placeholder } = props;
+  const { control, path, label, ariaLabel, optional, description, placeholder } = props;
+  const fieldName = label ?? ariaLabel;
   const namePath = `${path}.name` as Path<TValues>;
   const typePath = `${path}.type` as Path<TValues>;
   return (
@@ -51,12 +54,12 @@ export function KeyFields<TValues extends FieldValues>(props: Props<TValues>) {
                   value={nameField.value ?? ""}
                   placeholder={placeholder}
                   invalid={Boolean(nameState.error)}
-                  ariaLabel={label ? `${label} name` : "Key name"}
+                  ariaLabel={`${fieldName} name`}
                   onChange={({ detail }) => nameField.onChange(detail.value)}
                 />
                 <Select
                   options={KEY_TYPE_OPTIONS}
-                  ariaLabel={label ? `${label} type` : "Key type"}
+                  ariaLabel={`${fieldName} type`}
                   invalid={Boolean(typeState.error)}
                   selectedOption={
                     KEY_TYPE_OPTIONS.find((option) => option.value === typeField.value) ?? null

@@ -11,6 +11,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
   ActionBar,
   type BarAction,
+  BreakableText,
   EnabledStatus,
   pageState,
   refreshAction,
@@ -40,7 +41,6 @@ import { CognitoHelp } from "../help.tsx";
 import {
   EMAIL_ATTRIBUTE,
   attributeValue,
-  truncateMiddle,
   isCognitoMissing,
   POOL_TABS,
   cognitoRoutes,
@@ -103,7 +103,7 @@ function GroupView({ group, poolId }: { group: GroupType; poolId: string }) {
       cell: (user) =>
         user.Username ? (
           <Link href={cognitoRoutes.user(poolId, user.Username)} onFollow={follow}>
-            <span title={user.Username}>{truncateMiddle(user.Username)}</span>
+            <BreakableText text={user.Username} />
           </Link>
         ) : (
           NOT_AVAILABLE
