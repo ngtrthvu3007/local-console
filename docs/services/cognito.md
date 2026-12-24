@@ -81,7 +81,7 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 
 <!--@include: ../guide/mcp.md#cognito-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `cognito` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

@@ -70,7 +70,7 @@ For an **HTTP** API, choose a Lambda function when you create it: the console ad
 
 <!--@include: ../guide/mcp.md#apigateway-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `apigateway` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

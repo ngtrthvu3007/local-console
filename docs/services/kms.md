@@ -13,7 +13,7 @@ Create keys and aliases in Floci and try encryption, signing and MACs on them. Y
 
 ### Keys
 
-- **Customer managed keys**: list with alias, key ID, status, key type and key usage; find by alias or ID.
+- **Customer managed keys**: list with alias, key ID, status, key type and key usage; find by alias or ID, filter by status.
 - **AWS managed keys**: the default keys of AWS services in Floci, read only.
 - **Create key**: symmetric (encrypt and decrypt), asymmetric (sign and verify, or encrypt and decrypt) or HMAC, with a key spec (RSA, ECC or HMAC sizes), an optional alias and description.
 - **Enable**, **Disable**, **Schedule deletion** with a waiting period of 7–30 days, and **Cancel deletion**, from the list or the key page.
@@ -61,7 +61,7 @@ Create keys and aliases in Floci and try encryption, signing and MACs on them. Y
 
 <!--@include: ../guide/mcp.md#kms-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `kms` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

@@ -55,7 +55,7 @@ Run the state machines you deployed to Floci with CDK or the AWS CLI. Follow eac
 
 <!--@include: ../guide/mcp.md#stepfunctions-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `stepfunctions` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

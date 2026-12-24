@@ -22,7 +22,7 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 
 - Edit the schema in a GraphQL editor and **Save**; Floci's validation errors are shown above the editor.
 - Resolvers table: every field of every object type (Query, Mutation and Subscription first). Each row shows the data source (or pipeline) and runtime; filter by type.
-- **Attach resolver** to a field, **Edit** or **Delete** an existing one; resolvers on a field you removed from a type are flagged. Remove the whole type and its resolvers no longer show, so delete them first.
+- **Attach resolver** to a field, **Edit** or **Delete** an existing one. Resolvers whose field was removed outside the console are flagged.
 - Unsaved schema or resolver changes ask before you leave the page.
 
 ### Resolvers
@@ -73,7 +73,7 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 
 <!--@include: ../guide/mcp.md#appsync-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `appsync` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 
@@ -82,5 +82,5 @@ See the [MCP guide](../guide/mcp).
 - Floci checks resolver and function code only when a query runs, not when you save. After you save, run a query in **Queries** to catch errors early.
 - A Lambda resolver without code gets an empty event: Floci only passes arguments through an `Invoke` request.
 - The console can't run queries for APIs that only use OpenID Connect or Lambda authorization. It also can't edit the authorization when one of those is the default. Change it with your IaC instead.
-- Delete a type's resolvers before you remove the type from the schema; the console refuses to save otherwise. Resolvers left from a type removed outside the console can't be found again.
+- Delete the resolvers of a field or type before you remove it from the schema; the console refuses to save otherwise. Resolvers left from a type removed outside the console can't be found again.
 - Saving the first schema starts a GraphQL helper container, and the first JS resolver run starts another. They keep running after you delete every API. Floci 2.6.0 publishes their ports on all interfaces (`0.0.0.0`), so other machines on your network can reach them; Floci 2.7.0 keeps them on `127.0.0.1`. Stop them by hand when you're done.

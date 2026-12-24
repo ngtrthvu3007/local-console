@@ -119,7 +119,7 @@ Open **<http://localhost:3701>**. On Console Home you'll find:
 
 Press `/` anywhere to find a service or one of your resources by name. More on search, pinned services and the rest in [Using the console](./console).
 
-Floci not running yet? Every page shows the command to start it, then loads by itself once Floci is up.
+Floci not running yet? Every page but Home shows the command to start it, then loads by itself once Floci is up. Home says Floci isn't responding.
 
 ::: warning Open it through localhost
 The API (`/api`), the AWS proxy (`/aws`) and the MCP server (`/mcp`) only answer on `localhost`, `127.0.0.1` or `[::1]`. Open the console any other way and you get a `403`.
@@ -150,7 +150,7 @@ AWS_DEFAULT_REGION=ap-southeast-1        # read by Python (boto3)
 ```
 
 - **S3** clients should use path-style addressing (`forcePathStyle: true` in the JavaScript SDK). Without it, apps in other containers can't reach your buckets.
-- **Resource pages** have a **Connect** card with Node.js (AWS SDK v3) and Python (boto3) code to copy, with the resource's name, URL or ARN already filled in.
+- **Most resource pages** have a **Connect** card with Node.js and Python code to copy, using the AWS SDK or the client the resource needs (database, Redis, RabbitMQ), with the resource's name, URL or ARN already filled in.
 - **RDS**: from your machine (DBeaver, `psql`, your app), connect to `localhost:<port>`. From Lambda or apps in the same compose, use the endpoint Floci returns. The database page shows both.
 - **SNS → HTTP endpoint on your machine**: subscribe `http://host.docker.internal:<port>/...`, because inside Floci `localhost` means Floci itself. Then confirm the subscription with the `SubscribeURL` from the first message.
 
@@ -176,6 +176,7 @@ Some services need an extra image, and Floci pulls it the first time you use the
 | RDS database of an engine | PostgreSQL or MySQL      |
 | DocumentDB cluster        | MongoDB                  |
 | ECS task                  | the task's image         |
+| EC2 instance of an AMI    | the AMI's image          |
 
 ## Data, reset and updates
 

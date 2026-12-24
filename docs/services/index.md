@@ -1,10 +1,10 @@
 ---
-description: "Local Console has a page for 24 services, grouped the same way as in the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you."
+description: "Local Console has a page for 24 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you."
 ---
 
 # Services
 
-Local Console has a page for 24 services, grouped the same way as in the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you.
+Local Console has a page for 24 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you.
 
 ![Console Home](/images/home.png)
 

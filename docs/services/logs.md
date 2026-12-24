@@ -65,7 +65,7 @@ Read and search the logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon 
 
 <!--@include: ../guide/mcp.md#logs-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `logs` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

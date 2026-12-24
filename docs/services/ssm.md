@@ -46,7 +46,7 @@ Create, edit and read the configuration values your apps load at run time. Your 
 
 <!--@include: ../guide/mcp.md#ssm-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `ssm` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

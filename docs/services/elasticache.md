@@ -58,7 +58,7 @@ Create Valkey / Redis OSS caches in Floci and copy their endpoints into your app
 
 <!--@include: ../guide/mcp.md#elasticache-->
 
-See the [MCP guide](../guide/mcp).
+Not on by default: add `elasticache` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
 
 ## Limitations
 

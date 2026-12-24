@@ -14,7 +14,7 @@ Press `/` anywhere to jump to the search box in the top bar. Type part of a name
 - a page of a service, such as EventBridge **Schedules**;
 - one of your resources, such as a bucket, a queue, a function or a table, in the region you're viewing.
 
-The first search after you open the console can take a moment. RabbitMQ queues show up once you've signed in to their broker. With the box empty, it lists the pages you opened last.
+The first search after you open the console can take a moment. RabbitMQ queues show up once you've signed in to their broker. With the box empty, it lists the pages you opened last, then every service.
 
 ## Home
 
@@ -29,7 +29,7 @@ Services you use every day go on top of the sidebar, under **Pinned**. S3, Lambd
 - **Pin a service:** click the star next to the page title. Click it again to unpin.
 - **Pin or unpin several at once:** click **Edit** next to **Pinned**.
 
-The other services sit in six groups, the same as in the AWS Console. Open the ones you use and close the rest: the console keeps them that way. You can also hide the whole sidebar to get more room.
+The other services sit in six groups, much like the AWS Console. Open the ones you use and close the rest: the console keeps them that way. You can also hide the whole sidebar to get more room.
 
 ## Region
 
@@ -41,7 +41,7 @@ Lists empty but your app made resources? See [Troubleshooting](./troubleshooting
 
 ## Help panel
 
-Click the (i) button on the right of Console Home, or of any list or detail page of a service. The panel shows:
+Click the (i) button on the right of Console Home, or of any list or detail page of a service. On a service page, the panel shows:
 
 - **Common tasks**: what developers usually do on that page.
 - **Use with your agent**: which [MCP](./mcp) tools of that service your agent has, or how to turn them on.
@@ -57,8 +57,8 @@ The console works on phones and tablets too. The sidebar opens from the menu but
 
 ## Tables
 
-- **Filter, sort and page** of a list are part of the page's URL. Copy the link and someone else opens the same table with the same filter.
-- **Columns and page size:** bigger tables, such as DynamoDB items, SQS messages and the SES mailbox, have a **Preferences** button (gear). Your choice is kept for that table.
+- **Search, sort and page** of most lists are part of the page's URL. Copy the link and someone else opens the same table. Extra filters, like the EC2 state, and the region aren't in the link.
+- **Page size and columns:** DynamoDB items, SQS messages and the SES mailbox have a **Preferences** button (gear). Pick how many rows to show, and for DynamoDB items, which columns. Your choice is kept for that table.
 
 ## Links between resources
 
@@ -68,7 +68,7 @@ The console links resources the same way AWS wires them, so you can follow a mes
 - 📚 **Stack links.** Resource pages say which CloudFormation stack made them.
 - 📜 **Logs everywhere.** Service pages that write logs link to CloudWatch Logs, and back.
 - 🏗️ **Terraform state.** The **Terraform** page lists the states in your S3 buckets, with links from their resources to their pages. See [Terraform & OpenTofu](./terraform).
-- 🧩 **Code samples.** Resource pages have a **Connect** card with Node.js (AWS SDK v3) and Python (boto3) code to copy, with the resource's name, URL or ARN already filled in.
+- 🧩 **Code samples.** Most resource pages have a **Connect** card with Node.js and Python code to copy, using the AWS SDK or the client the resource needs (database, Redis, RabbitMQ), with the resource's name, URL or ARN already filled in.
 
 ## What your browser remembers
 

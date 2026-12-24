@@ -93,13 +93,13 @@ describe("staticFlociNoteText", () => {
 describe("flociVersionSupportText", () => {
   it("names the supported versions and the running one", () => {
     expect(flociVersionSupportText("2.6.0")).toBe(
-      `This console supports Floci ${BASE_FLOCI_VERSION} to ${TESTED_FLOCI_VERSION}. You run 2.6.0.`,
+      `This console supports Floci ${BASE_FLOCI_VERSION} and newer, tested with ${TESTED_FLOCI_VERSION}. You run 2.6.0.`,
     );
   });
 
   it("leaves out the running version while it is unknown", () => {
     expect(flociVersionSupportText(undefined)).toBe(
-      `This console supports Floci ${BASE_FLOCI_VERSION} to ${TESTED_FLOCI_VERSION}.`,
+      `This console supports Floci ${BASE_FLOCI_VERSION} and newer, tested with ${TESTED_FLOCI_VERSION}.`,
     );
   });
 });
