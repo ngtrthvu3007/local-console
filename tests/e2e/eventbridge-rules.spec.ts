@@ -75,13 +75,13 @@ test("create a rule, reject a bad pattern, test the pattern", async ({ page }) =
 
 test("add the queue as a target, send an event, the queue receives it", async ({ page }) => {
   await page.goto(`/eventbridge/rules/default/${rule}`);
-  await page.getByRole("button", { name: "Add target" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Add target" });
-  await dialog.getByRole("button", { name: /Type/ }).click();
+  await page.getByRole("link", { name: "Add target" }).click();
+  const form = page.locator("form");
+  await form.getByRole("button", { name: /Type/ }).click();
   await page.getByRole("option", { name: "SQS", exact: true }).click();
-  await dialog.getByRole("button", { name: /^SQS/ }).last().click();
+  await form.getByRole("button", { name: /^SQS/ }).last().click();
   await page.getByRole("option", { name: queue }).click();
-  await dialog.getByRole("button", { name: "Add target" }).click();
+  await form.getByRole("button", { name: "Add target" }).click();
   await expect(flash(page).getByText("Added target")).toBeVisible();
   await expect(page.getByRole("link", { name: queue })).toBeVisible();
 
