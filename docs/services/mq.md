@@ -60,7 +60,7 @@ See the [MCP guide](../guide/mcp).
 - In a quorum queue, RabbitMQ counts each peek as a delivery. If your app set a delivery limit (`x-delivery-limit`), peeking past it drops the message or sends it to the dead-letter exchange.
 - **Reboot** reports success, but Floci doesn't restart the broker.
 - The endpoints Floci returns only work from containers in the same Docker Compose. From your machine, use `localhost` on a port in 5672–5699 (management 15672–15699). Run `docker ps` to see each broker's port.
-- Floci publishes the RabbitMQ ports on all interfaces (`0.0.0.0`), not only `127.0.0.1`.
+- Floci 2.6.0 publishes the RabbitMQ ports on all interfaces (`0.0.0.0`), so other machines on your network can reach the broker. Use Floci 2.7.0: it binds them to the same address as Floci's port `4566`, `127.0.0.1` in the compose file.
 - Neither AWS nor Floci gives back the broker user's password, so you sign in once per browser tab.
 - The first broker is slow to create because Floci downloads RabbitMQ, and it fails if you're offline.
 - Floci skips `AWS::AmazonMQ::Broker` in CloudFormation. The stack succeeds, but no broker is created.

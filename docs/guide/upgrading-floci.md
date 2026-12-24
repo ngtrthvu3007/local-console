@@ -90,7 +90,7 @@ Going back can lose data. Moving from 2.7.0 to 2.6.0 loses the DocumentDB cluste
 ## What changed per version
 
 - **2.6.0:** the oldest version this release supports.
-- **2.7.0:** EventBridge `anything-but` with `wildcard` matches, Cognito emails a code on Reset password, and API Gateway no longer accepts access tokens on a Cognito authorizer. AppSync returns the schema in a different shape; the console reads both.
+- **2.7.0:** EventBridge `anything-but` with `wildcard` matches, Cognito emails a code on Reset password, and API Gateway no longer accepts access tokens on a Cognito authorizer. AppSync returns the schema in a different shape; the console reads both. The SSH port of EC2 instances and the ports of Amazon MQ brokers and AppSync helper containers bind `127.0.0.1` like Floci's own port, instead of every interface.
 
 ## What "not tested" means
 
@@ -100,7 +100,7 @@ When Floci is older than 2.6.0, Home shows a warning. Some pages may fail. Move 
 
 ## Staying on an older version
 
-Floci 2.6.0 works with this release. Set `FLOCI_VERSION=2.6.0` and apply it. The notes in the service pages that say "Floci before 2.7.0" apply to you. Going back from a newer version can leave data the older one can't read, so restore your backup first.
+Floci 2.6.0 works with this release. Set `FLOCI_VERSION=2.6.0` and apply it. The notes in the service pages that say "Floci before 2.7.0" or "Floci 2.6.0" apply to you. On 2.6.0, EC2 instances, Amazon MQ brokers and AppSync helper containers publish their ports on all interfaces (`0.0.0.0`), so other machines on your network can reach them. Going back from a newer version can leave data the older one can't read, so restore your backup first.
 
 ## Ask your AI assistant
 
