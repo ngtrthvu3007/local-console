@@ -236,7 +236,7 @@ function protocolOf({
 const createSubscription = defineTool({
   name: "sns_create_subscription",
   description:
-    "Subscribes an SQS queue, a Lambda function or an HTTP(S) URL to an SNS topic. Send one of queue, function (name or ARN) and url. A FIFO topic delivers only to SQS queues, and only to FIFO ones. filterPolicy matches message attributes, or the body with filterScope MessageBody. An HTTP(S) endpoint must call the SubscribeURL of its SubscriptionConfirmation before it gets messages.",
+    "Subscribes an SQS queue, a Lambda function or an HTTP(S) URL to an SNS topic. Send one of queue, function (name or ARN) and url. A FIFO topic delivers only to SQS queues; a FIFO queue needs a FIFO topic. filterPolicy matches message attributes, or the body with filterScope MessageBody. An HTTP(S) endpoint must call the SubscribeURL of its SubscriptionConfirmation before it gets messages.",
   inputSchema: z.strictObject({
     topic: topicName,
     protocol: subscriptionShape.protocol.optional().describe("Default: from the field you send."),

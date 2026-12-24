@@ -22,7 +22,7 @@ export function isNewerFlociVersion(version: string | undefined, than: string): 
 }
 
 export function flociVersionSupportText(version: string | undefined): string {
-  const supported = `This console supports Floci ${BASE_FLOCI_VERSION} to ${TESTED_FLOCI_VERSION}.`;
+  const supported = `This console supports Floci ${BASE_FLOCI_VERSION} and newer, tested with ${TESTED_FLOCI_VERSION}.`;
   return version ? `${supported} You run ${version}.` : supported;
 }
 
