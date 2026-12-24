@@ -143,8 +143,8 @@ There's no sign-in, so keep the port on `127.0.0.1`. The console only answers on
 
 Where we're heading, not a promise:
 
-- 🛠️ **Next:** stay on the Floci version you trust, a faster Home and sidebar, help panels for every service, search across resources.
-- 🔬 **Researching:** local Bedrock calls answered by the AI agent already on your machine, sending a test email from SES, more ECS options.
+- 🛠️ **Next:** local Bedrock calls answered by a model on your machine, with a small Knowledge Base for RAG, and sending a test email from SES.
+- 🔬 **Researching:** more Bedrock APIs (streaming, tool use), more ECS options.
 - ⏳ **Waiting for emulators:** support for [AWS Emulator](https://docs.aws.amazon.com/emulator/) once it matures, and features that need Floci to emulate more.
 
 Full list and how to suggest ideas: **[ROADMAP.md](ROADMAP.md)**.
