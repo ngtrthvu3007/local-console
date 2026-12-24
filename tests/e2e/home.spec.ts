@@ -1,4 +1,5 @@
 import { DeleteParameterCommand, PutParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
+import { BASE_FLOCI_VERSION, TESTED_FLOCI_VERSION } from "@localconsole/core/shared";
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "./fixtures.ts";
 
@@ -218,14 +219,18 @@ test("the reset dialog warns about RDS and cache containers only before Floci 2.
     await expect(page.getByRole("dialog", { name: "Reset all Floci data?" })).toBeVisible();
   };
 
-  await page.route("**/aws/_floci/info", (route) =>
-    route.fulfill({ json: { version: "2.6.0", edition: "community" } }),
-  );
+  const flociVersion = (version: string) =>
+    page.route("**/aws/_floci/info", (route) =>
+      route.fulfill({ json: { version, edition: "community" } }),
+    );
+
+  await flociVersion(BASE_FLOCI_VERSION);
   await openDialog();
   await expect(databaseNote).toBeVisible();
   await expect(page.getByText(/^Floci keeps cache containers running after a reset/)).toBeVisible();
 
   await page.unroute("**/aws/_floci/info");
+  await flociVersion(TESTED_FLOCI_VERSION);
   await openDialog();
   await expect(
     page.getByText(/DocumentDB clusters and Amazon MQ brokers keep running/),

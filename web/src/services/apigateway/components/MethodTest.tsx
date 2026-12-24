@@ -173,6 +173,7 @@ function ApiTestForm({
         <FormField key={name} label={`Path parameter: ${name}`}>
           <Input
             value={paramValues[name] ?? ""}
+            placeholder='42'
             onChange={({ detail }) => setParamValues((prev) => ({ ...prev, [name]: detail.value }))}
           />
         </FormField>
