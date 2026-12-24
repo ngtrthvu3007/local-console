@@ -16,6 +16,7 @@ import SpaceBetween from "@cloudscape-design/components/space-between";
 import { CodeSnippet, jsonHighlightIfValid, LazyCodeEditor } from "@shared/components/code";
 import { useFollow, useIsCompact, useLoadedConfig } from "@shared/hooks";
 import { proxyEndpoint } from "@shared/aws.ts";
+import { COMPACT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 import { DETAIL_SEPARATOR, errorMessage, reformatJson } from "@localconsole/core/shared";
 import { useClients } from "../../cognito/hooks/useClients.ts";
 import { useSignIn } from "../../cognito/hooks/useTestSignIn.ts";
@@ -43,7 +44,6 @@ import {
 import { useApiKeys } from "../hooks/useApiKeys.ts";
 
 const QUERY_EDITOR_HEIGHT_PX = 240;
-const VARIABLES_EDITOR_HEIGHT_PX = 120;
 
 interface QueryResponse {
   status: number;
@@ -335,7 +335,7 @@ export function QueriesTab({ api, draft, onDraftChange }: Props) {
                   value={variables}
                   onChange={setVariables}
                   language='json'
-                  height={VARIABLES_EDITOR_HEIGHT_PX}
+                  height={COMPACT_EDITOR_HEIGHT_PX}
                 />
               </FormField>
             </ExpandableSection>
