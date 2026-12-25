@@ -15,6 +15,21 @@ reviews:
     docstrings:
       mode: "off"
     custom_checks:
+      - name: Follows the conventions
+        mode: warning
+        instructions: >-
+          Check the changed code against every item under "Conventions" and "Under the hood" in CLAUDE.md.
+          Fail if it breaks one, and name the item, the file and the line for each. The last list under
+          "Conventions", the one that doesn't hold back a pull request, is only advice: mention it, but
+          don't fail for it. Don't fail for style that CLAUDE.md doesn't mention.
+      - name: Has an issue when it needs one
+        mode: warning
+        uses_linked_issues: true
+        instructions: >-
+          A PR that adds something, changes how something works or looks, or adds a dependency must link
+          an issue, and do what that issue asks without leaving parts out or adding unrelated changes. Fail if
+          the issue is missing, and list what is missing or extra. Bug fixes, typos, docs and translations
+          don't need an issue. Pass if the author is ngtrthvu3007, NgnPhcHung or dependabot[bot].
       - name: Test covers the change
         mode: warning
         instructions: >-
