@@ -1,47 +1,30 @@
 # Local Console
 
-Local Console is a web console for [Floci](https://github.com/floci-io/floci), the local AWS emulator.
-It lets developers see and change the AWS resources their app uses while coding, without touching a real AWS account.
+Local Console helps developers and their coding assistants build and test with AWS on their own machine.
+It's a web console and an MCP server for the AWS resources an app uses, with no real AWS account needed.
+Today it runs on [Floci](https://github.com/floci-io/floci), an open-source local AWS emulator.
 
-This project is built with the help of AI coding assistants. This file tells them, and anyone else
-working on the project, what it is for and how decisions are made. Every change is reviewed and
-tested by the maintainers before it ships.
+We build it with the help of AI coding assistants. This file is for them, and for anyone else working on
+the project. The maintainers review and test every change before it ships.
 
 ## Direction
 
-- **Built on Floci.** The console shows what Floci emulates. When Floci doesn't support something,
-  we say so clearly instead of faking it in the UI.
-- **Local development first.** Features are chosen by how often developers need them while coding
-  and testing locally, not by how complete they look next to the AWS console.
-- **Main flows always work.** For every service, creating, viewing, editing and deleting its main
-  resources comes first. The links between services (S3 → SNS → SQS → Lambda) matter as much as
-  each service on its own.
-- **Simple over complete.** A small feature that works every time beats a large one full of corner
-  cases. We lean on what Floci already provides.
-- **Real-world edge cases only.** We handle what affects normal use; for the rest, a clear error is enough.
-- **Safe by default.** It's a local tool, so convenience matters, but the console must never be less
-  safe than running Floci on its own.
+- **Local AWS work comes first.** We ask of every idea: does it help someone build or test with AWS on
+  their own machine? Matching the AWS Console page by page matters less.
+- **Floci today, maybe others later.** When Floci doesn't support something, we say so instead of faking
+  it in the UI, and look for another way together.
+- **Main flows always work.** Creating, viewing, editing and deleting come first in every service. The
+  links between services (S3 → SNS → SQS → Lambda) matter just as much.
+- **Simple over complete.** A small feature that works every time beats a large one full of corner cases.
+- **Real-world edge cases only.** We handle what affects normal use. For the rest, a clear error is enough.
+- **Safe by default.** The console must never be less safe than running Floci on its own.
 
 ## Under the hood
 
-```mermaid
-flowchart TD
-  browser["Browser (React UI)"]
-  assistant["Coding assistant"]
-  subgraph server["Local Console server"]
-    aws["/aws<br/>proxy to Floci"]
-    api["/api<br/>Redis keys, RabbitMQ, health, config"]
-    mcp["/mcp<br/>MCP server"]
-  end
-  floci["Floci<br/>AWS APIs on :4566"]
-
-  browser --> aws
-  browser --> api
-  assistant --> mcp
-  aws --> floci
-  api --> floci
-  mcp --> floci
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/public/images/under-the-hood-dark.svg">
+  <img alt="The browser runs the React UI and core/, and calls /aws and /api on the Local Console server. A coding assistant calls /mcp, the MCP server, which uses core/ too. All three reach Floci, which has the AWS APIs on port 4566 and holds all the data." src="docs/public/images/under-the-hood-light.svg">
+</picture>
 
 - **The browser speaks AWS.** The UI calls Floci with the regular AWS SDK for JavaScript, through the
   server's `/aws` proxy. One origin means no CORS, and the console sees exactly what your app sees.
@@ -66,8 +49,56 @@ local-console/
 └── docs/     the documentation site
 ```
 
+## Conventions
+
+This is what we look at in a review. If something isn't on the list, it's only a suggestion.
+
+**Structure**
+
+- AWS operations live in `core/`, with no UI code. The UI and the MCP server both call them.
+- The server stays thin and keeps no state.
+- Every service has the same layout, in `core/src/services/<id>/` and `web/src/services/<id>/`.
+- The rules for an input live in the service's `schemas.ts`, so a form and an MCP tool check the same things.
+- A new dependency needs an issue with the `accepted` label.
+
+**UI**
+
+- It's Cloudscape, not restyled. A shared component in `web/src/shared/components/` wins over the plain one.
+- CSS is only for what Cloudscape can't do, with the variables in `web/src/shared/Layout.css`.
+- Every service has a help panel.
+- Deleting a resource or its data asks people to type `delete`, the same word everywhere.
+- When we can tell that a linked resource is gone, the link says "(not found)" instead of failing.
+- When Floci does something differently from AWS, the page says so.
+
+**MCP tools**
+
+- A tool says it worked only when the change is in Floci. An error says how to fix the call.
+- New results use camelCase and come with a `consoleUrl`.
+- Secret values only come from the method that asks for them.
+
+**Code and tests**
+
+- Code, comments and the interface are in English.
+- Comments use `//`, not `/* */` or `/** */`. Only CSS and JSX (`{/* */}`) are different, since `//` doesn't work there.
+- Comments are few, and say why, not what.
+- A change comes with a test that fails without it. For a bug, one unit or integration test is enough.
+- Integration tests run against a real Floci, and clean up what they create.
+
+**Commits and pull requests**
+
+- One pull request, one thing, with the docs in it when people will use the console differently.
+- People commit and contribute, AI tools don't. Using one to write code is fine, but the commits and the
+  pull request are yours: no `Co-Authored-By` or "Generated with" lines for a tool.
+
+These make the code easier to look after, but don't hold back a pull request:
+
+- Name your numbers, strings, URLs and paths instead of writing them inside the logic.
+- Follow the code around you: its names, its layout, and the helpers that are already there.
+- Start a commit title with its type and part, like `fix(sqs): keep the filter after a reload`.
+
 ## How we work
 
 - The roadmap shows direction, not promises.
-- Ideas and bug reports come in through issues; we don't take pull requests yet.
-- Documentation and user-facing text are written in English.
+- [CONTRIBUTING.md](CONTRIBUTING.md) has the rest: how to report a bug, run the project, test a change and
+  send a pull request.
+- The docs are written in English first, and translations are welcome.

@@ -11,6 +11,13 @@
   "engines": {
     "node": ">=26"
   },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": ">=11.6.1",
+      "onFail": "error"
+    }
+  },
   "scripts": {
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
@@ -18,8 +25,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "oxlint --deny-warnings core server web tests",
     "test": "npm test --workspaces --if-present",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "node scripts/format.mjs",
+    "format:check": "node scripts/format.mjs --check",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs"

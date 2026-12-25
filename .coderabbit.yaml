@@ -1,0 +1,46 @@
+reviews:
+  high_level_summary: false
+  auto_review:
+    base_branches: ["^dev$"]
+    ignore_usernames: ["dependabot[bot]"]
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+  pre_merge_checks:
+    docstrings:
+      mode: "off"
+    custom_checks:
+      - name: Follows the conventions
+        mode: warning
+        instructions: >-
+          Check the changed code against every item under "Conventions" and "Under the hood" in CLAUDE.md.
+          Fail if it breaks one, and name the item, the file and the line for each. The last list under
+          "Conventions", the one that doesn't hold back a pull request, is only advice: mention it, but
+          don't fail for it. Don't fail for style that CLAUDE.md doesn't mention. Leave missing tests, docs
+          and issues to the other checks.
+      - name: Has an issue when it needs one
+        mode: warning
+        uses_linked_issues: true
+        instructions: >-
+          A PR that adds something, changes how something works or looks, or adds a dependency must link
+          an issue, and do what that issue asks without leaving parts out or adding unrelated changes. Fail if
+          the issue is missing, and list what is missing or extra. Bug fixes, typos, docs and translations
+          don't need an issue. Pass if the author is ngtrthvu3007, NgnPhcHung or dependabot[bot].
+      - name: Test covers the change
+        mode: warning
+        instructions: >-
+          If the PR changes how code in core/, server/ or web/ behaves, it needs a test that would fail
+          without that change. A test that passes either way doesn't count. One unit or integration test
+          is enough for a bug fix. Pass if the PR only touches docs, text, CI or configuration.
+      - name: Docs match the change
+        mode: warning
+        instructions: >-
+          If people will use the console, its settings or its MCP tools differently, the PR should update
+          the matching page listed under "Which docs to update" in CONTRIBUTING.md. Pass if a bug fix only
+          makes the console work the way the docs already describe.

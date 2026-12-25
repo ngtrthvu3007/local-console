@@ -1,6 +1,6 @@
 # <img src="docs/public/logo.svg" width="32" height="32" alt=""> Local Console
 
-**The AWS Console for your local AWS.** A web UI and MCP server for [Floci](https://github.com/floci-io/floci), the open-source local AWS cloud emulator. See and change what your app does against it: the emails it sent, the messages in a queue, the items in a table, the logs of the function that just ran.
+**The AWS Console for your local AWS.** A web UI and MCP server to build and test with AWS on your own machine, running on [Floci](https://github.com/floci-io/floci), the open-source local AWS cloud emulator. See and change what your app does: the emails it sent, the messages in a queue, the items in a table, the logs of the function that just ran.
 
 [![Image](https://img.shields.io/badge/ghcr.io-local--console-2496ed?logo=docker&logoColor=white)](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console)
 [![Floci 2.7.0](https://img.shields.io/badge/Floci-2.7.0-ff9900)](https://github.com/floci-io/floci)
@@ -159,9 +159,9 @@ Full list and how to suggest ideas: **[ROADMAP.md](ROADMAP.md)**.
 
 ## Contributing
 
-**We only accept issues for now — pull requests are not accepted yet.** [Report a bug or suggest a feature](https://github.com/ngtrthvu3007/local-console/issues/new/choose); see [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports, ideas, code and translations are all welcome, however small, and the release notes thank everyone who helped. [Open an issue](https://github.com/ngtrthvu3007/local-console/issues/new/choose), or see [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the project and send a PR.
 
-Local Console is built with the help of AI coding assistants; every change is reviewed and tested by the maintainers. [CLAUDE.md](CLAUDE.md) describes the project's direction for them.
+Local Console is built with the help of AI coding assistants, and we review and test every change. [CLAUDE.md](CLAUDE.md) describes the project's direction and conventions, for them and for you.
 
 ## License
 

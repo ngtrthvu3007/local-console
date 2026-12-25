@@ -2,14 +2,14 @@ name: 💡 Feature request
 description: Suggest a feature or a new service.
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Already [asked for](https://github.com/ngtrthvu3007/local-console/issues?q=is%3Aissue)? A 👍 there helps us decide what to do first.
   - type: textarea
     id: use-case
     attributes:
-      label: What do you want to do while developing locally?
-      placeholder: Describe your use case and the AWS services involved.
+      label: What would you like to do?
+      description: What you're building, and how Local Console could help. An example from a real project is great.
     validations:
       required: true
-  - type: textarea
-    id: idea
-    attributes:
-      label: How would you like Local Console to help?
