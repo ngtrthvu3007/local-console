@@ -34,14 +34,14 @@ Launch instances that Floci runs as Docker containers, give them user data, and 
 
 ## Works with
 
-- [Amazon RDS](./rds): instances join the same network, so user data can reach a database at the endpoint shown on the RDS page.
-- [AWS CloudFormation](./cloudformation): instances created by a stack link to it.
+- [Amazon RDS](./rds.md): instances join the same network, so user data can reach a database at the endpoint shown on the RDS page.
+- [AWS CloudFormation](./cloudformation.md): instances created by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#ec2-->
 
-Not on by default: add `ec2` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `ec2` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 
@@ -52,4 +52,4 @@ Not on by default: add `ec2` to `services`, or use `services=all`. See the [MCP 
 - Stopping an instance takes about 30 seconds.
 - After Floci restarts, your instances still show **Running**, but their containers have stopped. **Reboot** won't help: stop the instance and start it again.
 - Floci 2.6.0 publishes each instance's SSH port on all interfaces (`0.0.0.0`, for example `0.0.0.0:2200->22`), so other machines on your network can reach it. Use Floci 2.7.0: it binds the port to the same address as Floci's port `4566`, `127.0.0.1` in the compose file.
-- Keep `FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"` on Floci. With VPC networks on, restarting Floci after a launch leaves Lambda functions unable to reach Floci (`ECONNREFUSED 127.0.0.1:4566`). See [Troubleshooting](../guide/troubleshooting#lambda-functions-fail-with-econnrefused-127-0-0-1-4566).
+- Keep `FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"` on Floci. With VPC networks on, restarting Floci after a launch leaves Lambda functions unable to reach Floci (`ECONNREFUSED 127.0.0.1:4566`). See [Troubleshooting](../guide/troubleshooting.md#lambda-functions-fail-with-econnrefused-127-0-0-1-4566).

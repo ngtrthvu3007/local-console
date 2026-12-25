@@ -52,20 +52,20 @@ Read and search the logs that Lambda, ECS, RDS, DocumentDB, ElastiCache, Amazon 
 
 ## Works with
 
-- [AWS Lambda](./lambda): function logs, and subscription filters that invoke a function.
-- [Amazon ECS](./ecs): task container logs.
-- [Amazon RDS](./rds): database logs.
-- [Amazon DocumentDB](./docdb): cluster audit logs.
-- [Amazon ElastiCache](./elasticache): cluster engine logs.
-- [Amazon MQ](./mq): broker logs.
-- [Amazon Kinesis Data Streams](./kinesis): subscription filters that write to a stream.
-- [AWS CloudFormation](./cloudformation): **Stack: X** link for log groups a stack created.
+- [AWS Lambda](./lambda.md): function logs, and subscription filters that invoke a function.
+- [Amazon ECS](./ecs.md): task container logs.
+- [Amazon RDS](./rds.md): database logs.
+- [Amazon DocumentDB](./docdb.md): cluster audit logs.
+- [Amazon ElastiCache](./elasticache.md): cluster engine logs.
+- [Amazon MQ](./mq.md): broker logs.
+- [Amazon Kinesis Data Streams](./kinesis.md): subscription filters that write to a stream.
+- [AWS CloudFormation](./cloudformation.md): **Stack: X** link for log groups a stack created.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#logs-->
 
-Not on by default: add `logs` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `logs` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

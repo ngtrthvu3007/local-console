@@ -54,17 +54,17 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 
 ## Works with
 
-- [Amazon CloudWatch Logs](./logs): containers with the `awslogs` driver write there, and the task's Logs tab reads it.
-- [AWS Secrets Manager](./secretsmanager): container secrets read from secrets.
-- [AWS Systems Manager Parameter Store](./ssm): container secrets read from parameters.
-- [Amazon EventBridge](./eventbridge): rules and schedules can run tasks.
-- [AWS CloudFormation](./cloudformation): clusters, services and task definitions created by a stack link to it.
+- [Amazon CloudWatch Logs](./logs.md): containers with the `awslogs` driver write there, and the task's Logs tab reads it.
+- [AWS Secrets Manager](./secretsmanager.md): container secrets read from secrets.
+- [AWS Systems Manager Parameter Store](./ssm.md): container secrets read from parameters.
+- [Amazon EventBridge](./eventbridge.md): rules and schedules can run tasks.
+- [AWS CloudFormation](./cloudformation.md): clusters, services and task definitions created by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#ecs-->
 
-Not on by default: add `ecs` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `ecs` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

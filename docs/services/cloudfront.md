@@ -50,20 +50,20 @@ Put a distribution in front of an S3 bucket or your local API and open it at a l
 
 ## Works with
 
-- [Amazon S3](./s3): buckets are origins; a bucket's Properties tab lists the distributions serving it, with **Create distribution**.
-- [AWS CloudFormation](./cloudformation): distributions created by a stack link to it.
+- [Amazon S3](./s3.md): buckets are origins; a bucket's Properties tab lists the distributions serving it, with **Create distribution**.
+- [AWS CloudFormation](./cloudformation.md): distributions created by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#cloudfront-->
 
-Not on by default: add `cloudfront` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `cloudfront` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 
 - Floci serves distributions for real but never caches anything. Invalidations complete at once, and cache policies only choose the headers, cookies and query strings sent to a custom origin. Floci also reports every distribution as deployed, so the list only shows Enabled / Disabled.
 - Floci doesn't run CloudFront Functions or Lambda@Edge attached to behaviors.
 - Floci returns only the `*.cloudfront.net` domain. Use the local URL (`http://<distribution-id>.cloudfront.localhost.floci.io:4566/`, on Floci's port) instead. It needs public DNS, so it doesn't work offline, and containers in the compose can't reach it (the name points at `127.0.0.1`).
-- A custom origin on your machine (`host.docker.internal`) answers 502 until you start Floci with `FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS=host.docker.internal` ([Configuration](../guide/configuration#cloudfront-origins-on-your-machine)).
+- A custom origin on your machine (`host.docker.internal`) answers 502 until you start Floci with `FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS=host.docker.internal` ([Configuration](../guide/configuration.md#cloudfront-origins-on-your-machine)).
 - An S3 website endpoint used as a custom origin is fetched from real AWS. For buckets in Floci, choose **S3 bucket** instead.
 - Floci accepts settings AWS rejects (duplicate origin IDs or path patterns, behaviors pointing at a missing origin). The console blocks them for you.

@@ -40,14 +40,14 @@ Create MongoDB-compatible clusters that Floci runs as real MongoDB containers. Y
 
 ## Works with
 
-- [AWS Lambda](./lambda): functions connect with the Docker Compose connection string.
-- [Amazon CloudWatch Logs](./logs): each cluster links to its log group.
+- [AWS Lambda](./lambda.md): functions connect with the Docker Compose connection string.
+- [Amazon CloudWatch Logs](./logs.md): each cluster links to its log group.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#docdb-->
 
-Not on by default: add `docdb` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `docdb` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

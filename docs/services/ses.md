@@ -50,15 +50,15 @@ Floci keeps every email your app sends instead of delivering it. The console sho
 
 ## Works with
 
-- [Amazon SNS](./sns): configuration sets send mail events to a topic.
-- [Amazon EventBridge](./eventbridge): configuration sets send mail events to the default event bus (source `aws.ses`).
-- [Amazon Cognito](./cognito): user pools send email from an SES identity; their pages link to the mailbox.
+- [Amazon SNS](./sns.md): configuration sets send mail events to a topic.
+- [Amazon EventBridge](./eventbridge.md): configuration sets send mail events to the default event bus (source `aws.ses`).
+- [Amazon Cognito](./cognito.md): user pools send email from an SES identity; their pages link to the mailbox.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#ses-->
 
-See the [MCP guide](../guide/mcp).
+See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

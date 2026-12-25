@@ -43,19 +43,19 @@ Run the state machines you deployed to Floci with CDK or the AWS CLI. Follow eac
 
 ## Works with
 
-- [AWS Lambda](./lambda): Task steps invoke functions.
-- [Amazon SQS](./sqs): Task steps send messages to queues.
-- [Amazon DynamoDB](./dynamodb): Task steps read and write tables.
-- [Amazon SNS](./sns): Task steps publish to topics.
-- [Amazon ECS](./ecs): Task steps run tasks on clusters.
-- [Amazon EventBridge](./eventbridge): rules and schedules can start executions.
-- [AWS CloudFormation](./cloudformation): **Stack: X** link for state machines a stack created.
+- [AWS Lambda](./lambda.md): Task steps invoke functions.
+- [Amazon SQS](./sqs.md): Task steps send messages to queues.
+- [Amazon DynamoDB](./dynamodb.md): Task steps read and write tables.
+- [Amazon SNS](./sns.md): Task steps publish to topics.
+- [Amazon ECS](./ecs.md): Task steps run tasks on clusters.
+- [Amazon EventBridge](./eventbridge.md): rules and schedules can start executions.
+- [AWS CloudFormation](./cloudformation.md): **Stack: X** link for state machines a stack created.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#stepfunctions-->
 
-Not on by default: add `stepfunctions` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `stepfunctions` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

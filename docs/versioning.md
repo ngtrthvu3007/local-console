@@ -7,11 +7,11 @@ description: "How Local Console numbers its versions, what each kind of release 
 
 Local Console follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. The rule we use is simple: **will you have to change your setup to keep things working?**
 
-| Release               | What changes                                                                                                                                                                                                     | What you need to do                                                                                    |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Patch** (1.0.**1**) | Bug fixes, security fixes, dependency updates                                                                                                                                                                    | Nothing. Pull the new image.                                                                           |
-| **Minor** (1.**1**.0) | New services, new MCP tools, support for a newer Floci, new optional settings. May raise the minimum supported Floci, called out in its announcement; the previous `X.Y` tag stays available for the older Floci | Nothing, unless the minimum Floci goes up. Read the [announcement](./announcements) to see what's new. |
-| **Major** (**2**.0.0) | Something you rely on changes: a renamed or removed setting, a new default port, a removed or renamed MCP tool                                                                                                   | Read the announcement before upgrading. It lists every change and how to adapt.                        |
+| Release               | What changes                                                                                                                                                                                                     | What you need to do                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Patch** (1.0.**1**) | Bug fixes, security fixes, dependency updates                                                                                                                                                                    | Nothing. Pull the new image.                                                                              |
+| **Minor** (1.**1**.0) | New services, new MCP tools, support for a newer Floci, new optional settings. May raise the minimum supported Floci, called out in its announcement; the previous `X.Y` tag stays available for the older Floci | Nothing, unless the minimum Floci goes up. Read the [announcement](./announcements.md) to see what's new. |
+| **Major** (**2**.0.0) | Something you rely on changes: a renamed or removed setting, a new default port, a removed or renamed MCP tool                                                                                                   | Read the announcement before upgrading. It lists every change and how to adapt.                           |
 
 ## When we release
 
@@ -34,9 +34,9 @@ All tags are published for `linux/amd64` and `linux/arm64`.
 
 ## Supported Floci versions
 
-Each release has an oldest supported Floci version and a tested one. This release supports Floci 2.6.0 and newer and is tested with 2.7.0, the version in the [Getting started](./guide/getting-started#run-with-docker-compose) compose file.
+Each release has an oldest supported Floci version and a tested one. This release supports Floci 2.6.0 and newer and is tested with 2.7.0, the version in the [Getting started](./guide/getting-started.md#run-with-docker-compose) compose file.
 
-On a newer Floci, or a build without a version number such as `nightly`, Home shows "Not tested with Floci X yet." Things usually work, but we haven't checked. On an older Floci, Home warns you. A weekly check runs the test suite against the latest Floci, and we call out any change in the [announcements](./announcements). To switch versions, see [Upgrading Floci](./guide/upgrading-floci). Still on an older Floci? Keep the previous `X.Y` tag; for example, Floci 2.4.0 stays on `1.0`.
+On a newer Floci, or a build without a version number such as `nightly`, Home shows "Not tested with Floci X yet." Things usually work, but we haven't checked. On an older Floci, Home warns you. A weekly check runs the test suite against the latest Floci, and we call out any change in the [announcements](./announcements.md). To switch versions, see [Upgrading Floci](./guide/upgrading-floci.md). Still on an older Floci? Keep the previous `X.Y` tag; for example, Floci 2.4.0 stays on `1.0`.
 
 ## Deprecations
 
