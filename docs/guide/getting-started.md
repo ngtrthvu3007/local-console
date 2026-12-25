@@ -17,7 +17,7 @@ The console keeps no data of its own. What you see is what your app sees.
 ## Requirements
 
 - [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
-- Floci **2.6.0** or newer (tested with 2.7.0). To pick a version, see [Upgrading Floci](./upgrading-floci).
+- Floci **2.6.0** or newer (tested with 2.7.0). To pick a version, see [Upgrading Floci](./upgrading-floci.md).
 
 The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. Just trying it out? Use `latest`. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.2`) so everyone runs the same console.
 
@@ -72,7 +72,7 @@ docker compose up -d
 - 🖥️ Console: **<http://localhost:3701>**
 - 🔌 Floci (point your app here): `http://localhost:4566`
 
-Curious why each Floci setting is there? See [Configuration › Floci settings](./configuration#floci-settings).
+Curious why each Floci setting is there? See [Configuration › Floci settings](./configuration.md#floci-settings).
 
 ## Run with `docker run`
 
@@ -114,10 +114,10 @@ Open **<http://localhost:3701>**. On Console Home you'll find:
 - **Floci** status and version under the title, with **Change version** and **Reset data** to wipe everything.
 - **Get started**: three steps on your first visit.
 - **Connect your app**: the environment variables to paste, for apps on your machine and inside Docker.
-- **Connect your AI agent**: the [MCP](./mcp) settings for common clients.
+- **Connect your AI agent**: the [MCP](./mcp.md) settings for common clients.
 - **Continue where you left off**: the pages you opened last.
 
-Press `/` anywhere to find a service or one of your resources by name. More on search, pinned services and the rest in [Using the console](./console).
+Press `/` anywhere to find a service or one of your resources by name. More on search, pinned services and the rest in [Using the console](./console.md).
 
 Floci not running yet? Every page but Home shows the command to start it, then loads by itself once Floci is up. Home says Floci isn't responding.
 

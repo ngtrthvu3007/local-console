@@ -70,18 +70,18 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 
 ## Works with
 
-- [AWS Lambda](./lambda): user pool triggers; a function's Triggers tab lists the pools that use it.
-- [Amazon SES](./ses): invitation and verification emails, sent from an SES identity and readable in the SES mailbox.
-- [Amazon SNS](./sns): invitation SMS shows in the SNS SMS view.
-- [Amazon API Gateway](./apigateway): Cognito user pool authorizers.
-- [AWS AppSync](./appsync): run GraphQL queries as a Cognito user.
-- [AWS CloudFormation](./cloudformation): pools created by a stack link to it.
+- [AWS Lambda](./lambda.md): user pool triggers; a function's Triggers tab lists the pools that use it.
+- [Amazon SES](./ses.md): invitation and verification emails, sent from an SES identity and readable in the SES mailbox.
+- [Amazon SNS](./sns.md): invitation SMS shows in the SNS SMS view.
+- [Amazon API Gateway](./apigateway.md): Cognito user pool authorizers.
+- [AWS AppSync](./appsync.md): run GraphQL queries as a Cognito user.
+- [AWS CloudFormation](./cloudformation.md): pools created by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#cognito-->
 
-Not on by default: add `cognito` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `cognito` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

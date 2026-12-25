@@ -51,11 +51,11 @@ Create tables in Floci, browse and edit their items, and turn on TTL and streams
 
 ## Works with
 
-- [AWS Lambda](./lambda): stream triggers run functions when items change.
-- [AWS KMS](./kms): encrypt a table with a customer managed key.
-- [AWS CloudFormation](./cloudformation): the table page links to the stack that created it.
-- [AWS AppSync](./appsync): tables can back DynamoDB data sources.
-- [AWS Step Functions](./stepfunctions): task states that use a table link to it.
+- [AWS Lambda](./lambda.md): stream triggers run functions when items change.
+- [AWS KMS](./kms.md): encrypt a table with a customer managed key.
+- [AWS CloudFormation](./cloudformation.md): the table page links to the stack that created it.
+- [AWS AppSync](./appsync.md): tables can back DynamoDB data sources.
+- [AWS Step Functions](./stepfunctions.md): task states that use a table link to it.
 
 ## MCP tools
 
@@ -65,7 +65,7 @@ Create tables in Floci, browse and edit their items, and turn on TTL and streams
 
 Floci delivers stream records to Lambda triggers (checked on Floci 2.6.0). After a `dynamodb_put_item`, a trigger added with `dynamodb_add_trigger` (default `LATEST`) runs your function in about 1–2 seconds. The first run can take minutes, because Floci downloads the runtime image first, and it fails if you're offline. After you turn the stream off, new item changes are not delivered.
 
-See the [MCP guide](../guide/mcp).
+See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

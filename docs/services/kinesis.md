@@ -47,16 +47,16 @@ Create data streams, put test records and read them shard by shard. Handy to tes
 
 ## Works with
 
-- [AWS Lambda](./lambda): triggers run functions when records arrive.
-- [Amazon CloudWatch Logs](./logs): subscription filters send log events to a stream.
-- [AWS KMS](./kms): stream encryption uses a KMS key.
-- [AWS CloudFormation](./cloudformation): streams created by a stack link to it.
+- [AWS Lambda](./lambda.md): triggers run functions when records arrive.
+- [Amazon CloudWatch Logs](./logs.md): subscription filters send log events to a stream.
+- [AWS KMS](./kms.md): stream encryption uses a KMS key.
+- [AWS CloudFormation](./cloudformation.md): streams created by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#kinesis-->
 
-Not on by default: add `kinesis` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `kinesis` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

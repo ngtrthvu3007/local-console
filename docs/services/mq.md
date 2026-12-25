@@ -47,13 +47,13 @@ Create RabbitMQ brokers in Floci, then manage queues, publish test messages and 
 
 ## Works with
 
-- [Amazon CloudWatch Logs](./logs): each broker links to its general log group.
+- [Amazon CloudWatch Logs](./logs.md): each broker links to its general log group.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#mq-->
 
-Not on by default: add `mq` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `mq` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

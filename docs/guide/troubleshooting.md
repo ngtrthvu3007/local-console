@@ -4,7 +4,7 @@ description: "Something not working? Find the symptom below: each entry says why
 
 # Troubleshooting
 
-Something not working? Find the symptom below: each entry says why it happens and how to fix it. Commands assume the compose file from [Getting started](./getting-started).
+Something not working? Find the symptom below: each entry says why it happens and how to fix it. Commands assume the compose file from [Getting started](./getting-started.md).
 
 ## Console and Floci
 
@@ -20,7 +20,7 @@ curl http://localhost:3701/api/health   # shows the endpoint it tries and the er
 ```
 
 - `AWS_ENDPOINT_URL` is resolved **inside** the console container, so `http://localhost:4566` points at the console itself. Use the Floci service name or its network alias (`http://localhost.floci.io:4566` with the default compose file).
-- With `docker run`, put both containers on the same Docker network (see [Run with `docker run`](./getting-started#run-with-docker-run)).
+- With `docker run`, put both containers on the same Docker network (see [Run with `docker run`](./getting-started.md#run-with-docker-run)).
 
 The page comes back on its own as soon as Floci answers.
 
@@ -45,7 +45,7 @@ floci:
   ports: ["127.0.0.1:4567:4566"] # then point your app at http://localhost:4567
 ```
 
-If you move Floci's host port, also set `FLOCI_PUBLIC_URL: http://localhost:4567` on the console so **Connect your app** shows the right address ([Configuration](./configuration)).
+If you move Floci's host port, also set `FLOCI_PUBLIC_URL: http://localhost:4567` on the console so **Connect your app** shows the right address ([Configuration](./configuration.md)).
 
 ### EC2 instances disappear when another Floci starts
 
@@ -134,7 +134,7 @@ CloudFront local URLs (`<id>.cloudfront.localhost.floci.io`) are wildcards and s
 
 **Why it happens:** you run a Floci newer than 2.7.0, or a build without a version number such as `nightly`. This release is tested with 2.7.0.
 
-**How to fix it:** nothing, most things work. If something breaks, go back to 2.7.0 with `FLOCI_VERSION=2.7.0` (see [Upgrading Floci](./upgrading-floci)).
+**How to fix it:** nothing, most things work. If something breaks, go back to 2.7.0 with `FLOCI_VERSION=2.7.0` (see [Upgrading Floci](./upgrading-floci.md)).
 
 ## Deploying and running code
 
@@ -194,7 +194,7 @@ docker compose up -d --force-recreate floci
 
 **Why it happens:** Floci stubs resource types it doesn't support: nothing is created for them.
 
-**How to fix it:** look for the **Stubbed by Floci** badge on the stack page. Such a stack may not deploy the same way on AWS. See [Known limitations](./limitations#cloudformation-and-cdk).
+**How to fix it:** look for the **Stubbed by Floci** badge on the stack page. Such a stack may not deploy the same way on AWS. See [Known limitations](./limitations.md#cloudformation-and-cdk).
 
 ## Data
 
@@ -209,11 +209,11 @@ docker compose up -d --force-recreate floci
 
 **Why it happens:** the `services` query parameter has a name that isn't a tool group.
 
-**How to fix it:** use the group names listed in the [MCP guide](./mcp#query-parameters), separated by commas: `http://localhost:3701/mcp?services=sqs,ses`. The error lists the valid groups.
+**How to fix it:** use the group names listed in the [MCP guide](./mcp.md#query-parameters), separated by commas: `http://localhost:3701/mcp?services=sqs,ses`. The error lists the valid groups.
 
 ### A tool `is in the … group, which this MCP URL doesn't turn on`
 
-**Why it happens:** your assistant called a tool whose group isn't in `services`. Without `services`, only the [default groups](./mcp#query-parameters) are on.
+**Why it happens:** your assistant called a tool whose group isn't in `services`. Without `services`, only the [default groups](./mcp.md#query-parameters) are on.
 
 **How to fix it:** add the group the error names to `services` in your client's MCP config, or use `?services=all`. `services` replaces the default groups, so list those you still need: `?services=floci,s3,lambda,sqs,dynamodb,ses,terraform,logs` adds `logs` to the defaults. Then reload the server in your client.
 
@@ -233,4 +233,4 @@ docker compose up -d --force-recreate floci
 
 **Why it happens:** the console isn't running, or the URL uses a hostname other than `localhost`, `127.0.0.1` or `[::1]`.
 
-**How to fix it:** start the console and use `http://localhost:3701/mcp`. See [MCP server](./mcp).
+**How to fix it:** start the console and use `http://localhost:3701/mcp`. See [MCP server](./mcp.md).

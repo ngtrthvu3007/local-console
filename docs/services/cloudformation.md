@@ -51,11 +51,11 @@ See what CDK, SAM or the AWS CLI deployed to Floci, why a deploy failed and whic
 
 ## Works with
 
-- [AWS Lambda](./lambda): functions a stack creates link to their pages.
-- [Amazon S3](./s3): buckets a stack creates link to their pages.
-- [Amazon SQS](./sqs): queues a stack creates link to their pages.
-- [Amazon DynamoDB](./dynamodb): tables a stack creates link to their pages.
-- [Amazon CloudWatch Logs](./logs): log groups a stack creates link to their pages.
+- [AWS Lambda](./lambda.md): functions a stack creates link to their pages.
+- [Amazon S3](./s3.md): buckets a stack creates link to their pages.
+- [Amazon SQS](./sqs.md): queues a stack creates link to their pages.
+- [Amazon DynamoDB](./dynamodb.md): tables a stack creates link to their pages.
+- [Amazon CloudWatch Logs](./logs.md): log groups a stack creates link to their pages.
 
 Most other services also show a **Stack: X** link on their resource pages.
 
@@ -63,13 +63,13 @@ Most other services also show a **Stack: X** link on their resource pages.
 
 <!--@include: ../guide/mcp.md#cloudformation-->
 
-Not on by default: add `cloudformation` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `cloudformation` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 
 - Floci stubs resource types it doesn't support (for example `AWS::AmazonMQ::Broker`, `AWS::Glue::*`). The stack ends `CREATE_COMPLETE`, but nothing is created. A stack that works on Floci may still not deploy on AWS.
 - A `Ref` to an undeclared parameter becomes a literal string. `OnFailure` and `DisableRollback` are ignored: a failed create always rolls back.
-- CDK Node.js custom resources (`autoDeleteObjects`, `BucketDeployment`, `AwsCustomResource`, `logRetention`) fail with `ECONNREFUSED …:443`. To fix it, run Floci with `FLOCI_TLS_ENABLED=true` (see [Configuration](../guide/configuration#floci-settings)).
+- CDK Node.js custom resources (`autoDeleteObjects`, `BucketDeployment`, `AwsCustomResource`, `logRetention`) fail with `ECONNREFUSED …:443`. To fix it, run Floci with `FLOCI_TLS_ENABLED=true` (see [Configuration](../guide/configuration.md#floci-settings)).
 - If you delete a stack's resource by hand, the stack stays `CREATE_COMPLETE`. Recreate the resource with the same name before you delete the stack, or `DeleteStack` can end in `DELETE_FAILED`.
 - Say your template names a queue, topic, table or Lambda function that already exists outside the stack. AWS refuses the stack, but Floci takes the resource over and deletes it, with its data, when the stack fails or is deleted. Use a new name in the template. The console and the MCP tool refuse a template that names such a resource, also through `Ref`, `Fn::Join` or `Fn::Sub`; names they can't work out (`Fn::GetAtt`, `Fn::ImportValue`) still get through.
 - If a bucket in the stack still has objects, `DeleteStack` ends in `DELETE_FAILED`.

@@ -67,19 +67,19 @@ Send events through buses, route them with rules, and run targets on a schedule 
 
 ## Works with
 
-- [AWS Lambda](./lambda): rule and schedule targets; async invocation destinations can send to a bus.
-- [Amazon SQS](./sqs): rule and schedule targets, including FIFO queues.
-- [Amazon SNS](./sns): rule and schedule targets.
-- [AWS Step Functions](./stepfunctions): start an execution from a rule or schedule.
-- [Amazon ECS](./ecs): run a task from a rule or schedule.
-- [Amazon SES](./ses): configuration sets send email events to the `default` bus (source `aws.ses`).
-- [AWS CloudFormation](./cloudformation): rules and schedules created by a stack link to it.
+- [AWS Lambda](./lambda.md): rule and schedule targets; async invocation destinations can send to a bus.
+- [Amazon SQS](./sqs.md): rule and schedule targets, including FIFO queues.
+- [Amazon SNS](./sns.md): rule and schedule targets.
+- [AWS Step Functions](./stepfunctions.md): start an execution from a rule or schedule.
+- [Amazon ECS](./ecs.md): run a task from a rule or schedule.
+- [Amazon SES](./ses.md): configuration sets send email events to the `default` bus (source `aws.ses`).
+- [AWS CloudFormation](./cloudformation.md): rules and schedules created by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#eventbridge-->
 
-Not on by default: add `eventbridge` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `eventbridge` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

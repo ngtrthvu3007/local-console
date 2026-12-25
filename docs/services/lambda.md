@@ -84,25 +84,25 @@ aws lambda create-function --function-name my-function \
 
 ## Works with
 
-- [Amazon S3](./s3): object notifications run the function.
-- [Amazon SQS](./sqs): queues trigger the function and receive its destinations.
-- [Amazon DynamoDB](./dynamodb): table streams trigger the function.
-- [Amazon Kinesis Data Streams](./kinesis): data streams trigger the function.
-- [Amazon SNS](./sns): topic subscriptions show on the **Triggers** tab; topics can be destinations.
-- [Amazon EventBridge](./eventbridge): rules and schedules that target the function show on the **Triggers** tab; event buses can be destinations.
-- [Amazon API Gateway](./apigateway): routes and methods that call the function show on the **Triggers** tab.
-- [Amazon Cognito](./cognito): user pool triggers call the function.
-- [AWS Secrets Manager](./secretsmanager): secrets use the function for rotation.
-- [AWS Step Functions](./stepfunctions): Task steps link to the function they invoke; state machines that call the function show on the **Triggers** tab.
-- [AWS KMS](./kms): a key encrypts the function's environment variables.
-- [Amazon CloudWatch Logs](./logs): the function writes to its log group.
-- [AWS CloudFormation](./cloudformation): functions created by a stack link to it.
+- [Amazon S3](./s3.md): object notifications run the function.
+- [Amazon SQS](./sqs.md): queues trigger the function and receive its destinations.
+- [Amazon DynamoDB](./dynamodb.md): table streams trigger the function.
+- [Amazon Kinesis Data Streams](./kinesis.md): data streams trigger the function.
+- [Amazon SNS](./sns.md): topic subscriptions show on the **Triggers** tab; topics can be destinations.
+- [Amazon EventBridge](./eventbridge.md): rules and schedules that target the function show on the **Triggers** tab; event buses can be destinations.
+- [Amazon API Gateway](./apigateway.md): routes and methods that call the function show on the **Triggers** tab.
+- [Amazon Cognito](./cognito.md): user pool triggers call the function.
+- [AWS Secrets Manager](./secretsmanager.md): secrets use the function for rotation.
+- [AWS Step Functions](./stepfunctions.md): Task steps link to the function they invoke; state machines that call the function show on the **Triggers** tab.
+- [AWS KMS](./kms.md): a key encrypts the function's environment variables.
+- [Amazon CloudWatch Logs](./logs.md): the function writes to its log group.
+- [AWS CloudFormation](./cloudformation.md): functions created by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#lambda-->
 
-See the [MCP guide](../guide/mcp).
+See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

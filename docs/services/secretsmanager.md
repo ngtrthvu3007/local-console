@@ -47,17 +47,17 @@ Store the credentials and settings your app reads at run time. You can also try 
 
 ## Works with
 
-- [AWS Lambda](./lambda): rotation functions; a function's Triggers tab lists the secrets it rotates.
-- [AWS KMS](./kms): choose the key a secret is encrypted with.
-- [Amazon RDS](./rds): the master user secret of a database opens here.
-- [Amazon ECS](./ecs): container secrets link to their secret page.
-- [AWS CloudFormation](./cloudformation): secrets created by a stack link to it.
+- [AWS Lambda](./lambda.md): rotation functions; a function's Triggers tab lists the secrets it rotates.
+- [AWS KMS](./kms.md): choose the key a secret is encrypted with.
+- [Amazon RDS](./rds.md): the master user secret of a database opens here.
+- [Amazon ECS](./ecs.md): container secrets link to their secret page.
+- [AWS CloudFormation](./cloudformation.md): secrets created by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#secretsmanager-->
 
-Not on by default: add `secretsmanager` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `secretsmanager` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

@@ -54,19 +54,19 @@ Create queues, see what your app sent and act as a consumer yourself. Handy when
 
 ## Works with
 
-- [AWS Lambda](./lambda): triggers read from queues; queues can be async and on-failure destinations.
-- [Amazon SNS](./sns): topics fan out to queues through subscriptions.
-- [Amazon S3](./s3): event notifications can send to a queue.
-- [Amazon EventBridge](./eventbridge): rules and schedules can target a queue.
-- [AWS Step Functions](./stepfunctions): task states that use a queue link to it.
-- [AWS KMS](./kms): SSE-KMS encryption with a key you choose.
-- [AWS CloudFormation](./cloudformation): queues made by a stack link to it.
+- [AWS Lambda](./lambda.md): triggers read from queues; queues can be async and on-failure destinations.
+- [Amazon SNS](./sns.md): topics fan out to queues through subscriptions.
+- [Amazon S3](./s3.md): event notifications can send to a queue.
+- [Amazon EventBridge](./eventbridge.md): rules and schedules can target a queue.
+- [AWS Step Functions](./stepfunctions.md): task states that use a queue link to it.
+- [AWS KMS](./kms.md): SSE-KMS encryption with a key you choose.
+- [AWS CloudFormation](./cloudformation.md): queues made by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#sqs-->
 
-See the [MCP guide](../guide/mcp).
+See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

@@ -47,21 +47,21 @@ Create keys and aliases in Floci and try encryption, signing and MACs on them. Y
 
 ## Works with
 
-- [AWS Secrets Manager](./secretsmanager): encrypt secrets with a key.
-- [AWS Systems Manager Parameter Store](./ssm): encrypt SecureString parameters.
-- [Amazon S3](./s3): bucket default encryption and per-upload keys.
-- [Amazon SQS](./sqs): queue encryption.
-- [Amazon SNS](./sns): topic encryption.
-- [Amazon DynamoDB](./dynamodb): table encryption.
-- [Amazon RDS](./rds): database encryption.
-- [AWS Lambda](./lambda): encrypt environment variables.
-- [AWS CloudFormation](./cloudformation): keys created by a stack link to it.
+- [AWS Secrets Manager](./secretsmanager.md): encrypt secrets with a key.
+- [AWS Systems Manager Parameter Store](./ssm.md): encrypt SecureString parameters.
+- [Amazon S3](./s3.md): bucket default encryption and per-upload keys.
+- [Amazon SQS](./sqs.md): queue encryption.
+- [Amazon SNS](./sns.md): topic encryption.
+- [Amazon DynamoDB](./dynamodb.md): table encryption.
+- [Amazon RDS](./rds.md): database encryption.
+- [AWS Lambda](./lambda.md): encrypt environment variables.
+- [AWS CloudFormation](./cloudformation.md): keys created by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#kms-->
 
-Not on by default: add `kms` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `kms` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 
