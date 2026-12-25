@@ -50,15 +50,15 @@ Create Valkey / Redis OSS caches in Floci and copy their endpoints into your app
 
 ## Works with
 
-- [Amazon CloudWatch Logs](./logs): each cluster links to its engine log group.
-- [AWS CloudFormation](./cloudformation): the page of an `AWS::ElastiCache::CacheCluster` links to the stack that created it.
-- [AWS Lambda](./lambda): functions connect to the cluster endpoint.
+- [Amazon CloudWatch Logs](./logs.md): each cluster links to its engine log group.
+- [AWS CloudFormation](./cloudformation.md): the page of an `AWS::ElastiCache::CacheCluster` links to the stack that created it.
+- [AWS Lambda](./lambda.md): functions connect to the cluster endpoint.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#elasticache-->
 
-Not on by default: add `elasticache` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `elasticache` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

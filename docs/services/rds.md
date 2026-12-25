@@ -48,18 +48,18 @@ Run real PostgreSQL and MySQL databases in Floci. You can connect to them from y
 
 ## Works with
 
-- [AWS Secrets Manager](./secretsmanager): holds the master password when Floci manages it.
-- [AWS KMS](./kms): encrypt storage and the master user secret with your own key.
-- [AWS Lambda](./lambda): functions reach the database through its endpoint.
-- [Amazon EC2](./ec2): apps inside an instance reach the database through its endpoint.
-- [Amazon CloudWatch Logs](./logs): Floci writes the database's output to a log group.
-- [AWS CloudFormation](./cloudformation): the database page links to the stack that created it.
+- [AWS Secrets Manager](./secretsmanager.md): holds the master password when Floci manages it.
+- [AWS KMS](./kms.md): encrypt storage and the master user secret with your own key.
+- [AWS Lambda](./lambda.md): functions reach the database through its endpoint.
+- [Amazon EC2](./ec2.md): apps inside an instance reach the database through its endpoint.
+- [Amazon CloudWatch Logs](./logs.md): Floci writes the database's output to a log group.
+- [AWS CloudFormation](./cloudformation.md): the database page links to the stack that created it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#rds-->
 
-Not on by default: add `rds` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `rds` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

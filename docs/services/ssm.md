@@ -38,15 +38,15 @@ Create, edit and read the configuration values your apps load at run time. Your 
 
 ## Works with
 
-- [AWS KMS](./kms): `SecureString` parameters are encrypted with a key you choose.
-- [AWS CloudFormation](./cloudformation): parameters made by a stack link to it; templates can resolve them with <span v-pre>`{{resolve:ssm}}`</span>.
-- [Amazon ECS](./ecs): container secrets that read a parameter link to its page.
+- [AWS KMS](./kms.md): `SecureString` parameters are encrypted with a key you choose.
+- [AWS CloudFormation](./cloudformation.md): parameters made by a stack link to it; templates can resolve them with <span v-pre>`{{resolve:ssm}}`</span>.
+- [Amazon ECS](./ecs.md): container secrets that read a parameter link to its page.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#ssm-->
 
-Not on by default: add `ssm` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `ssm` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

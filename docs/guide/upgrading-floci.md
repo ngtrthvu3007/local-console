@@ -4,7 +4,7 @@ description: "Change the Floci version Local Console runs against: back up your 
 
 # Upgrading Floci
 
-This release supports Floci **2.6.0** and newer and is tested with **2.7.0**. The compose file in [Getting started](./getting-started) uses 2.7.0 unless you set `FLOCI_VERSION`.
+This release supports Floci **2.6.0** and newer and is tested with **2.7.0**. The compose file in [Getting started](./getting-started.md) uses 2.7.0 unless you set `FLOCI_VERSION`.
 
 ## Do I need to upgrade?
 
@@ -31,7 +31,7 @@ docker compose pull console
 docker compose up -d console
 ```
 
-With `docker run`, pull `ghcr.io/ngtrthvu3007/local-console:latest`, remove the old container with `docker rm -f local-console`, then run the `local-console` command from [Run with docker run](./getting-started#run-with-docker-run) again. Floci isn't touched.
+With `docker run`, pull `ghcr.io/ngtrthvu3007/local-console:latest`, remove the old container with `docker rm -f local-console`, then run the `local-console` command from [Run with docker run](./getting-started.md#run-with-docker-run) again. Floci isn't touched.
 
 ## Back up your data first
 
@@ -83,9 +83,9 @@ With `docker run`, remove the container and start it again with the new tag. The
 docker rm -f floci
 ```
 
-Then run the `floci` command from [Run with docker run](./getting-started#run-with-docker-run) with `floci/floci:<version>`.
+Then run the `floci` command from [Run with docker run](./getting-started.md#run-with-docker-run) with `floci/floci:<version>`.
 
-If Floci starts the console for you (the [web console setup](./getting-started#run-as-floci-s-web-console)), change the Floci image tag the same way. The console follows.
+If Floci starts the console for you (the [web console setup](./getting-started.md#run-as-floci-s-web-console)), change the Floci image tag the same way. The console follows.
 
 Check the running version on Home, or at `http://localhost:4566/_floci/info`. The **Change version** button on Home shows the compose steps.
 
@@ -102,7 +102,7 @@ Going back can lose data. Moving from 2.7.0 to 2.6.0 loses the DocumentDB cluste
 
 When Floci is newer than 2.7.0, or a build without a version number such as `nightly`, Home shows "Not tested with Floci X yet." Most things work, but we haven't checked them against that version. Some notes in these docs may no longer apply.
 
-When Floci is older than 2.6.0, Home shows a warning. Some pages may fail. Move to 2.6.0 or newer, or keep the previous Local Console `X.Y` tag (see [Versioning](../versioning#supported-floci-versions)).
+When Floci is older than 2.6.0, Home shows a warning. Some pages may fail. Move to 2.6.0 or newer, or keep the previous Local Console `X.Y` tag (see [Versioning](../versioning.md#supported-floci-versions)).
 
 ## Staying on an older version
 

@@ -571,7 +571,7 @@ Your assistant sees the values it reads. Keys can't be read or changed in cluste
 
 <!-- #endregion cloudfront -->
 
-Open a distribution at its local URL, not at the `*.cloudfront.net` domain; a disabled one answers 404 there. Floci doesn't cache and doesn't run CloudFront Functions or Lambda@Edge. An origin on your machine needs `FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS` ([Configuration](./configuration#cloudfront-origins-on-your-machine)).
+Open a distribution at its local URL, not at the `*.cloudfront.net` domain; a disabled one answers 404 there. Floci doesn't cache and doesn't run CloudFront Functions or Lambda@Edge. An origin on your machine needs `FLOCI_SERVICES_CLOUDFRONT_ALLOWED_PRIVATE_ORIGIN_HOSTS` ([Configuration](./configuration.md#cloudfront-origins-on-your-machine)).
 
 ### AppSync (`appsync`)
 

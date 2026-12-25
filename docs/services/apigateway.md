@@ -62,15 +62,15 @@ For an **HTTP** API, choose a Lambda function when you create it: the console ad
 
 ## Works with
 
-- [AWS Lambda](./lambda): Lambda proxy integrations, WebSocket routes and Lambda authorizers.
-- [Amazon Cognito](./cognito): Cognito user pool authorizers for REST APIs.
-- [AWS CloudFormation](./cloudformation): **Stack: X** link for APIs a stack created.
+- [AWS Lambda](./lambda.md): Lambda proxy integrations, WebSocket routes and Lambda authorizers.
+- [Amazon Cognito](./cognito.md): Cognito user pool authorizers for REST APIs.
+- [AWS CloudFormation](./cloudformation.md): **Stack: X** link for APIs a stack created.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#apigateway-->
 
-Not on by default: add `apigateway` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `apigateway` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

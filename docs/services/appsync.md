@@ -64,16 +64,16 @@ Build and try GraphQL APIs locally. Edit the schema, attach resolvers to DynamoD
 
 ## Works with
 
-- [Amazon DynamoDB](./dynamodb): data sources read and write tables.
-- [AWS Lambda](./lambda): data sources call functions.
-- [Amazon Cognito](./cognito): user pool authorization, with sign-in on the Queries tab.
-- [AWS CloudFormation](./cloudformation): APIs deployed by a stack link to it.
+- [Amazon DynamoDB](./dynamodb.md): data sources read and write tables.
+- [AWS Lambda](./lambda.md): data sources call functions.
+- [Amazon Cognito](./cognito.md): user pool authorization, with sign-in on the Queries tab.
+- [AWS CloudFormation](./cloudformation.md): APIs deployed by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#appsync-->
 
-Not on by default: add `appsync` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `appsync` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 

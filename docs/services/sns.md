@@ -51,21 +51,21 @@ Create topics, wire them to queues, functions and HTTP endpoints, and publish te
 
 ## Works with
 
-- [Amazon SQS](./sqs): queues subscribe to topics; the queue page lists its subscriptions.
-- [AWS Lambda](./lambda): functions subscribe to topics; topics can be async and on-failure destinations. If the function fails, Floci calls it again up to 2 times, about 1 and 2 minutes later (checked on Floci 2.6.0). The function's **Monitor** tab says so.
-- [Amazon S3](./s3): event notifications can publish to a Standard topic.
-- [Amazon SES](./ses): configuration sets send mail events to a topic.
-- [Amazon EventBridge](./eventbridge): rules and schedules can target a topic.
-- [AWS Step Functions](./stepfunctions): task states that publish to a topic link to it.
-- [Amazon Cognito](./cognito): links to the SMS inbox filtered by a user's phone number.
-- [AWS KMS](./kms): topic encryption with a key you choose.
-- [AWS CloudFormation](./cloudformation): topics made by a stack link to it.
+- [Amazon SQS](./sqs.md): queues subscribe to topics; the queue page lists its subscriptions.
+- [AWS Lambda](./lambda.md): functions subscribe to topics; topics can be async and on-failure destinations. If the function fails, Floci calls it again up to 2 times, about 1 and 2 minutes later (checked on Floci 2.6.0). The function's **Monitor** tab says so.
+- [Amazon S3](./s3.md): event notifications can publish to a Standard topic.
+- [Amazon SES](./ses.md): configuration sets send mail events to a topic.
+- [Amazon EventBridge](./eventbridge.md): rules and schedules can target a topic.
+- [AWS Step Functions](./stepfunctions.md): task states that publish to a topic link to it.
+- [Amazon Cognito](./cognito.md): links to the SMS inbox filtered by a user's phone number.
+- [AWS KMS](./kms.md): topic encryption with a key you choose.
+- [AWS CloudFormation](./cloudformation.md): topics made by a stack link to it.
 
 ## MCP tools
 
 <!--@include: ../guide/mcp.md#sns-->
 
-Not on by default: add `sns` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp).
+Not on by default: add `sns` to `services`, or use `services=all`. See the [MCP guide](../guide/mcp.md).
 
 ## Limitations
 
