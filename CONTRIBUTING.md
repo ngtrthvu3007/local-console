@@ -68,7 +68,9 @@ If something is missing, we'll tell you and help you get there. Can't finish it?
 
 If a PR does more than its issue, or changes how something works without one, we may ask you to split it or open an issue before we review the code.
 
-A bot leaves comments too, and it's sometimes wrong. If you like one of its suggestions, make the change yourself: its commit button adds the bot as an author, and a check turns red. If you don't agree with it, or with us, we'd like to hear why. A maintainer makes the final call.
+**A bot reviews your PR too.** We start it for you. It looks for missing tests, docs or issues, and for code that doesn't follow the conventions. It can be wrong, so it only warns and never blocks a merge. If a warning doesn't fit, just say why. The same goes for our comments, and a maintainer makes the final call.
+
+If you like one of its suggestions, make the change yourself: its commit button adds the bot as an author, and a check turns red.
 
 **Using AI to write code?** So do we. We only ask that you've tried the change yourself and can talk about it with us. One rule we keep for ourselves too: AI tools don't commit and aren't contributors here, people are. So the commits and the PR come from you, in your name, without lines like `Co-Authored-By: Claude`.
 
