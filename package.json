@@ -32,7 +32,7 @@
     "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "vitepress": "^1.6.4"
   }
 }
