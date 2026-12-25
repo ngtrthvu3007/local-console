@@ -2,6 +2,7 @@ reviews:
   high_level_summary: false
   auto_review:
     base_branches: ["^dev$"]
+    ignore_usernames: ["dependabot[bot]"]
   finishing_touches:
     unit_tests:
       enabled: false
