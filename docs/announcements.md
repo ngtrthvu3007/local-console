@@ -1,10 +1,22 @@
 ---
 description: "Project news: releases, notable changes, deprecations and changes to the supported Floci version. Newest first."
+editLink: false
 ---
 
 # Announcements
 
 Project news: releases, notable changes, deprecations and changes to the supported Floci version. Newest first.
+
+## Contributions are open
+
+Until now we only took issues. From today you can send code too, and translate the docs. We're two people, so every bit helps.
+
+- **A bug, a typo or a page that's wrong?** Send a pull request directly.
+- **Something new?** Start with an issue. Once it has the `accepted` label, anyone can pick it up.
+- **First time here?** Look for [good first issue](https://github.com/ngtrthvu3007/local-console/labels/good%20first%20issue).
+- **Speak another language?** We'd be grateful for a translation, even one page.
+
+The release notes thank everyone who helped. See [Contributing](./contributing.md) for the details.
 
 ## v1.3.0 — Floci 2.7.0, a faster Home and help on every page
 

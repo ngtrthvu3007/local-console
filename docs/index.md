@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Local Console
   text: The AWS Console for your local AWS
-  tagline: A web UI and MCP server for Floci, the local AWS cloud emulator. See the emails your app sent, the messages in a queue, the items in a table, the logs of the function that just ran.
+  tagline: Build and test with AWS on your own machine, with a web UI and MCP server running on Floci. See the emails your app sent, the messages in a queue, the items in a table, the logs of the function that just ran.
   image:
     src: /logo.svg
     alt: Local Console logo

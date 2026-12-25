@@ -65,7 +65,7 @@ const serviceGroups = [
 
 const siteUrl = "https://ngtrthvu3007.github.io/local-console/";
 const serviceCount = serviceGroups.reduce((count, group) => count + group.items.length, 0);
-const description = `The AWS Console for your local AWS: a web UI and MCP server for Floci, the open-source local AWS cloud emulator. Inspect ${serviceCount} services, from S3 and Lambda to SQS, SES and DynamoDB, while you develop.`;
+const description = `The AWS Console for your local AWS: a web UI and MCP server to build and test on your own machine, running on Floci, the open-source local AWS cloud emulator. Inspect ${serviceCount} services, from S3 and Lambda to SQS, SES and DynamoDB, while you develop.`;
 const keywords =
   "local aws, aws emulator, cloud emulator, floci ui, floci console, aws console, local aws console, floci, localstack alternative, aws local development, mcp server, s3, lambda, sqs, ses, dynamodb, docker";
 const socialImage = {
@@ -169,6 +169,7 @@ export default defineConfig({
     ],
     search: { provider: "local" },
     socialLinks: [{ icon: "github", link: repo }],
+    editLink: { pattern: `${repo}/edit/dev/docs/:path`, text: "Edit this page on GitHub" },
     footer: {
       message:
         "Released under the MIT License. Runs next to Floci. Not affiliated with Amazon Web Services.",

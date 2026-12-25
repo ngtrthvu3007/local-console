@@ -1,6 +1,6 @@
 # Roadmap
 
-Local Console is built on top of [Floci](https://github.com/floci-io/floci): what it can show and change depends on what Floci emulates. It focuses on the services developers touch most while coding locally, and on the links between them that make a full flow work (for example S3 → SNS → SQS → Lambda).
+Local Console helps you build and test with AWS on your own machine. Today it runs on [Floci](https://github.com/floci-io/floci), so what it can show and change depends on what Floci emulates. It focuses on the services developers touch most while coding locally, and on the links between them that make a full flow work (for example S3 → SNS → SQS → Lambda).
 
 This roadmap shows where the project is heading, not a commitment. Plans may change as local emulators evolve and as we hear from users.
 
