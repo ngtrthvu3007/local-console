@@ -32,7 +32,7 @@ AWS_ENDPOINT_URL=http://localhost:4566 terraform apply
 
 ## Keep the state in S3
 
-Create a bucket for the state on the [S3](../services/s3) page, then add a backend:
+Create a bucket for the state on the [S3](../services/s3.md) page, then add a backend:
 
 ```hcl
 terraform {
@@ -79,7 +79,7 @@ one of the pre-conditions you specified did not hold
 
 Open the state on the **Terraform** page, choose **Force unlock**, and run again. Before you unlock, make sure no other run is in progress: the lock is what stops two runs from writing the state at once.
 
-With an assistant connected to the [MCP server](./mcp), ask why the state is locked: it reads who holds the lock, for which operation and since when. After you agree, it calls `terraform_force_unlock` with the lock ID, which removes the lock only if it hasn't changed since it was read.
+With an assistant connected to the [MCP server](./mcp.md), ask why the state is locked: it reads who holds the lock, for which operation and since when. After you agree, it calls `terraform_force_unlock` with the lock ID, which removes the lock only if it hasn't changed since it was read.
 
 A killed run can also leave resources in Floci that are not in the state yet, and the next apply fails with errors such as `BucketAlreadyOwnedByYou`. Delete them on their service page before running again, or bring them into the state with `terraform import`.
 
@@ -101,4 +101,4 @@ On your machine, the fix is to use `AWS_ENDPOINT_URL=http://localhost.floci.io:4
 | `terraform_read_state`   | List the states in every bucket with their locks, get one with its lock ID, outputs and counts, or list its resources. |
 | `terraform_force_unlock` | Remove the lock of a state, only when the lock ID still matches.                                                       |
 
-See the [MCP guide](./mcp) to connect your assistant. Output values and attributes other than `id` and `region` are never returned.
+See the [MCP guide](./mcp.md) to connect your assistant. Output values and attributes other than `id` and `region` are never returned.

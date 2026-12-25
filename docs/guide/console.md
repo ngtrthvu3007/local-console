@@ -4,7 +4,7 @@ description: "Find a service or a resource with /, pin the services you use, swi
 
 # Using the console
 
-These parts work the same on every page. Each service has its own page under [Services](../services/).
+These parts work the same on every page. Each service has its own page under [Services](../services/index.md).
 
 ## Search
 
@@ -35,16 +35,16 @@ The other services sit in six groups, much like the AWS Console. Open the ones y
 
 The console starts in your `AWS_REGION`. To look at another region, pick it from the region menu in the top bar.
 
-This only changes what your browser shows. Your app and the MCP server keep using `AWS_REGION`, so a banner tells you which region you're browsing. Click **Switch to** in the banner, or **Reset to AWS_REGION** in the menu, to go back. To change `AWS_REGION` itself, see [Getting started › Region](./getting-started#region).
+This only changes what your browser shows. Your app and the MCP server keep using `AWS_REGION`, so a banner tells you which region you're browsing. Click **Switch to** in the banner, or **Reset to AWS_REGION** in the menu, to go back. To change `AWS_REGION` itself, see [Getting started › Region](./getting-started.md#region).
 
-Lists empty but your app made resources? See [Troubleshooting](./troubleshooting#lists-are-empty-but-my-app-created-resources).
+Lists empty but your app made resources? See [Troubleshooting](./troubleshooting.md#lists-are-empty-but-my-app-created-resources).
 
 ## Help panel
 
 Click the (i) button on the right of Console Home, or of any list or detail page of a service. On a service page, the panel shows:
 
 - **Common tasks**: what developers usually do on that page.
-- **Use with your agent**: which [MCP](./mcp) tools of that service your agent has, or how to turn them on.
+- **Use with your agent**: which [MCP](./mcp.md) tools of that service your agent has, or how to turn them on.
 - **Differs from AWS**: what Floci does differently, for the Floci version you run.
 
 The panel closes when you go to another page.
@@ -67,7 +67,7 @@ The console links resources the same way AWS wires them, so you can follow a mes
 - 🔗 **Wired like AWS.** S3 notifications → Lambda / SQS / SNS, queue and stream triggers for Lambda, SNS fan-out. Queues, topics and functions list what sends to them. References to deleted resources show as "(not found)" instead of failing silently.
 - 📚 **Stack links.** Resource pages say which CloudFormation stack made them.
 - 📜 **Logs everywhere.** Service pages that write logs link to CloudWatch Logs, and back.
-- 🏗️ **Terraform state.** The **Terraform** page lists the states in your S3 buckets, with links from their resources to their pages. See [Terraform & OpenTofu](./terraform).
+- 🏗️ **Terraform state.** The **Terraform** page lists the states in your S3 buckets, with links from their resources to their pages. See [Terraform & OpenTofu](./terraform.md).
 - 🧩 **Code samples.** Most resource pages have a **Connect** card with Node.js and Python code to copy, using the AWS SDK or the client the resource needs (database, Redis, RabbitMQ), with the resource's name, URL or ARN already filled in.
 
 ## What your browser remembers
