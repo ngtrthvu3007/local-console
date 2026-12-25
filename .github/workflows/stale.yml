@@ -1,0 +1,28 @@
+name: Quiet issues
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v11
+        with:
+          only-issue-labels: accepted
+          include-only-assigned: true
+          exempt-issue-assignees: ngtrthvu3007,NgnPhcHung
+          days-before-issue-stale: 14
+          days-before-issue-close: -1
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-label: stale
+          stale-issue-message: >-
+            Hi! It's been quiet here for two weeks, so we're just checking in. Still working on it?
+            Leave a comment and it stays yours. If life got busy, that's fine too: tell us, and
+            someone else can give it a try.
