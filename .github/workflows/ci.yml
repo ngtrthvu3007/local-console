@@ -10,6 +10,37 @@ permissions:
   contents: read
 
 jobs:
+  contribution:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_API: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+    steps:
+      - name: Refuse commits credited to an AI tool
+        env:
+          AI_CREDIT: '^co-authored-by:.*(@(anthropic|openai|cursor)\.com|@aider\.chat|copilot|\[bot\])|^[^[:alnum:]]*generated (with|by) \[?(claude|codex|copilot|cursor|gemini|aider)'
+        run: |
+          messages=$(gh api --paginate "$PR_API/commits" --jq '.[].commit.message')
+          if grep -iE "$AI_CREDIT" <<< "$messages"; then
+            echo "::error::Remove these lines from the commit messages. People are the authors here, AI tools aren't: see CONTRIBUTING.md."
+            exit 1
+          fi
+      - name: Refuse changes to files the maintainers look after
+        if: >-
+          !contains(fromJSON('["OWNER", "COLLABORATOR"]'), github.event.pull_request.author_association)
+          && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          MAINTAINER_FILES: '(README|CLAUDE|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY|ROADMAP)\.md|LICENSE|docs/(announcements|contributing)\.md|\.coderabbit\.yaml|\.github/.*'
+        run: |
+          files=$(gh api --paginate "$PR_API/files" --jq '.[] | .filename, (.previous_filename // empty)')
+          if grep -xE "$MAINTAINER_FILES" <<< "$files"; then
+            echo "::error::The maintainers look after these files. Please take them out of this PR and open an issue instead: see CONTRIBUTING.md."
+            exit 1
+          fi
+
   check:
     runs-on: ubuntu-latest
     steps:
@@ -25,6 +56,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run bundle -w tests
+      - run: npm run docs:build
 
   image:
     runs-on: ubuntu-latest

@@ -1,0 +1,36 @@
+name: Integration tests for a PR
+run-name: Integration tests for PR ${{ inputs.pr }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number
+        type: number
+        required: true
+
+permissions:
+  contents: read
+
+cache-mode: read
+
+jobs:
+  it:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/pull/${{ inputs.pr }}/merge
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: docker compose up -d --build
+      - name: Wait for health
+        run: |
+          timeout 60 sh -c 'until curl -fs localhost:3701/api/health | grep -q "\"status\":\"ok\""; do sleep 2; done'
+      - run: npm run test:it -w tests
+      - if: failure()
+        run: docker compose logs

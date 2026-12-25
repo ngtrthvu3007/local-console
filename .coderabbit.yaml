@@ -1,0 +1,29 @@
+reviews:
+  high_level_summary: false
+  auto_review:
+    base_branches: ["^dev$"]
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+  pre_merge_checks:
+    docstrings:
+      mode: "off"
+    custom_checks:
+      - name: Test covers the change
+        mode: warning
+        instructions: >-
+          If the PR changes how code in core/, server/ or web/ behaves, it needs a test that would fail
+          without that change. A test that passes either way doesn't count. One unit or integration test
+          is enough for a bug fix. Pass if the PR only touches docs, text, CI or configuration.
+      - name: Docs match the change
+        mode: warning
+        instructions: >-
+          If people will use the console, its settings or its MCP tools differently, the PR should update
+          the matching page listed under "Which docs to update" in CONTRIBUTING.md. Pass if a bug fix only
+          makes the console work the way the docs already describe.
