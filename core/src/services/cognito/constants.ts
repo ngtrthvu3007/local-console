@@ -32,9 +32,8 @@ export const DELETE_POOLS_NOTE =
   "Users, groups, app clients and domains of these pools are deleted too.";
 // The issuer sentence has inline markup, so the web renders these fragments around its own <code> tags
 export const ISSUER_NOTE = {
-  beforeHost: "Tokens carry this issuer even when your app reaches Floci at ",
-  host: "floci:4566",
-  beforeClaim: ". Verify ",
+  beforeClaim:
+    "Tokens carry this issuer even when your app reaches Floci at another address. Verify ",
   claim: "iss",
   afterClaim: " against it and fetch keys from the JWKS URL your app can reach.",
 } as const;

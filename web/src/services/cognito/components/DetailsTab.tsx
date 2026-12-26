@@ -173,8 +173,6 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
           <SpaceBetween size='m'>
             <KeyValuePairs columns={1} items={endpointItems} />
             <Box color='text-body-secondary'>
-              {ISSUER_NOTE.beforeHost}
-              <code>{ISSUER_NOTE.host}</code>
               {ISSUER_NOTE.beforeClaim}
               <code>{ISSUER_NOTE.claim}</code>
               {ISSUER_NOTE.afterClaim}

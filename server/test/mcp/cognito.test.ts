@@ -24,7 +24,6 @@ import {
   FEDERATED_PRE_SIGN_UP_NOTE,
   GOOGLE_PROVIDER_NAME,
   GROUP_MEMBERS_DESCRIPTION,
-  ISSUER_NOTE,
   NO_INVITATION_NOTE,
   PROVIDER_DETAIL_KEYS,
   SET_PASSWORD_DEFAULTS,
@@ -551,7 +550,7 @@ describe("cognito_read_user_pool", () => {
     const { description } = tool("cognito_read_user_pool");
 
     expect(description).toContain(
-      `${ISSUER_NOTE.beforeHost}${ISSUER_NOTE.host}${ISSUER_NOTE.beforeClaim}${ISSUER_NOTE.claim}${ISSUER_NOTE.afterClaim}`,
+      "Tokens carry this issuer even when your app reaches Floci at another address. Verify iss against it",
     );
     expect(description).toContain(CUSTOM_SENDER_HINT);
     expect(description).toContain(FEDERATED_PRE_SIGN_UP_NOTE);
