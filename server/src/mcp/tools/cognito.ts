@@ -18,6 +18,7 @@ import {
   CREATE_USER_DEFAULTS,
   COGNITO_PROVIDER,
   COGNITO_SERVICE_ID,
+  CUSTOM_ATTRIBUTE_PERMANENT_NOTE,
   CUSTOM_SENDER_HINT,
   DELETE_POOLS_NOTE,
   DELETE_USER_NOTE,
@@ -51,6 +52,9 @@ import {
   createGroupSchema,
   createPoolSchema,
   createUserSchema,
+  customAttributesOf,
+  customAttributesSchema,
+  customAttributeTakenError,
   decodeJwt,
   domainSchema,
   emailFormOf,
@@ -62,6 +66,7 @@ import {
   mappingAttributeError,
   matchesUser,
   missingTriggers,
+  newCustomAttributesSchema,
   newPasswordSchema,
   poolIssuer,
   poolTriggerRows,
@@ -198,7 +203,7 @@ const wellKnownUrls = ({ flociUrl, flociPublicUrl }: Services, poolId: string, p
 
 const readUserPool = defineTool({
   name: "cognito_read_user_pool",
-  description: `Reads user pools. method list: pools; get: one pool with its ARN, sign-in setting, issuer, JWKS and OpenID configuration URLs (fromMachine for your computer, fromCompose for a container in compose), password policy, MFA, email, domain, and its Lambda triggers as trigger name to function ARN (the shape cognito_update_user_pool takes). notFound lists the triggers whose function was deleted; signing in then fails. customSenders are read-only. ${ISSUER_DESCRIPTION} ${CUSTOM_SENDER_HINT} ${FEDERATED_PRE_SIGN_UP_NOTE}`,
+  description: `Reads user pools. method list: pools; get: one pool with its ARN, sign-in setting, issuer, JWKS and OpenID configuration URLs (fromMachine for your computer, fromCompose for a container in compose), password policy, MFA, email, domain, customAttributes, and its Lambda triggers as trigger name to function ARN (the shape cognito_update_user_pool takes). notFound lists the triggers whose function was deleted; signing in then fails. customSenders are read-only. ${ISSUER_DESCRIPTION} ${CUSTOM_SENDER_HINT} ${FEDERATED_PRE_SIGN_UP_NOTE}`,
   inputSchema: z
     .strictObject({
       method,
@@ -253,6 +258,11 @@ const readUserPool = defineTool({
         notFound: missingTriggers(pool.LambdaConfig, functionArns),
         customSenders: nonEmpty(Object.fromEntries(customSenders)),
         domain: pool.Domain,
+        customAttributes: customAttributesOf(pool).map((item) => ({
+          name: item.Name,
+          type: item.AttributeDataType,
+          mutable: item.Mutable,
+        })),
       }),
       poolUrl(context, poolId, POOL_TABS.details),
     );
@@ -463,11 +473,19 @@ const readIdentityProvider = defineTool({
   },
 });
 
+const CUSTOM_ATTRIBUTES_DESCRIPTION = `Names without the custom: prefix, created as mutable String. ${CUSTOM_ATTRIBUTE_PERMANENT_NOTE}`;
+
 const createUserPool = defineTool({
   name: "cognito_create_user_pool",
   description:
     "Creates a user pool. Send only name for the usual pool: users sign in with a username and the email is auto-verified. signInWith email makes users sign in with their email; their username is then a UUID.",
-  inputSchema: formInput(createPoolSchema, CREATE_POOL_DEFAULTS, {}),
+  inputSchema: formInput(
+    createPoolSchema.extend({
+      customAttributes: customAttributesSchema.describe(CUSTOM_ATTRIBUTES_DESCRIPTION),
+    }),
+    CREATE_POOL_DEFAULTS,
+    {},
+  ),
   annotations: CREATES,
   handler: async (input, context) => {
     const id = await context.services.cognito.createUserPool(input);
@@ -517,22 +535,31 @@ async function changeDomain({ cognito }: Services, poolId: string, domain: strin
 
 const updateUserPool = defineTool({
   name: "cognito_update_user_pool",
-  description: `Changes a user pool's Lambda triggers, email sender or domain; send at least one of them, the rest of the pool stays as it is. triggers: trigger name (${LAMBDA_TRIGGERS.map(({ key }) => key).join(", ")}) to a function name or ARN, "" removes the trigger, triggers you don't send stay. email: source cognito, or ses with an SES email identity (from and replyTo are optional). domain: a prefix creates the hosted UI domain (a pool has one); null deletes the current one.`,
+  description: `Changes a user pool's Lambda triggers, email sender or domain, or adds custom attributes; send at least one of them, the rest of the pool stays as it is. triggers: trigger name (${LAMBDA_TRIGGERS.map(({ key }) => key).join(", ")}) to a function name or ARN, "" removes the trigger, triggers you don't send stay. email: source cognito, or ses with an SES email identity (from and replyTo are optional). domain: a prefix creates the hosted UI domain (a pool has one); null deletes the current one. customAttributes: only adds.`,
   inputSchema: z
     .strictObject({
       userPool,
       triggers: triggersInput.optional(),
       email: emailInput.optional(),
       domain: domainSchema.shape.prefix.nullable().optional(),
+      customAttributes: newCustomAttributesSchema
+        .optional()
+        .describe(CUSTOM_ATTRIBUTES_DESCRIPTION),
     })
     .refine(
-      ({ triggers, email, domain }) =>
-        triggers !== undefined || email !== undefined || domain !== undefined,
-      "Send triggers, email or domain.",
+      ({ triggers, email, domain, customAttributes }) =>
+        [triggers, email, domain, customAttributes].some((value) => value !== undefined),
+      "Send triggers, email, domain or customAttributes.",
     ),
   annotations: DESTROYS,
-  handler: async ({ userPool, triggers, email, domain }, context) => {
+  handler: async ({ userPool, triggers, email, domain, customAttributes }, context) => {
     const { services } = context;
+    // Checked before any change, so a taken name changes nothing
+    if (customAttributes) {
+      const pool = await services.cognito.getUserPool(userPool);
+      const error = customAttributeTakenError(pool, customAttributes);
+      if (error) throw new Error(error);
+    }
     const arns = triggers && (await triggerArns(services, triggers));
     if (email) await checkEmailIdentity(services, email);
     if (domain !== undefined) await changeDomain(services, userPool, domain);
@@ -555,8 +582,14 @@ const updateUserPool = defineTool({
         }),
       }));
 
+    // Last, because an added attribute can't be removed if another step fails
+    if (customAttributes) await services.cognito.addCustomAttributes(userPool, customAttributes);
+
     return ok(
-      { userPool, updated: Object.keys(sentFields({ triggers, email, domain })) },
+      {
+        userPool,
+        updated: Object.keys(sentFields({ triggers, email, domain, customAttributes })),
+      },
       poolUrl(context, userPool, POOL_TABS.details),
     );
   },

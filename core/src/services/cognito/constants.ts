@@ -26,6 +26,7 @@ export const CREATE_POOL_DEFAULTS: CreatePoolForm = {
   name: "",
   signInWith: SIGN_IN_WITH.username,
   autoVerifyEmail: true,
+  customAttributes: [],
 };
 export const DELETE_POOLS_NOTE =
   "Users, groups, app clients and domains of these pools are deleted too.";
@@ -92,6 +93,18 @@ export const USER_STATUSES: readonly { key: UserStatusType | typeof ANY_STATUS; 
 export const userNotWaitingError = (name: string) => `User ${name} isn't waiting for confirmation.`;
 export const DOMAIN_EXISTS_ERROR = "This pool already has a domain. Delete it first.";
 export const CUSTOM_ATTRIBUTE_PREFIX = "custom:";
+export const CUSTOM_ATTRIBUTE_NAME_MAX_LENGTH = 20;
+export const CUSTOM_ATTRIBUTE_ERRORS = {
+  required: "Add at least one attribute.",
+  length: `Use 1–${CUSTOM_ATTRIBUTE_NAME_MAX_LENGTH} characters.`,
+  whitespace: "Can't contain spaces.",
+  prefix: `Leave out the ${CUSTOM_ATTRIBUTE_PREFIX} prefix.`,
+  duplicate: "This name is already in the list.",
+} as const;
+export const CUSTOM_ATTRIBUTE_PERMANENT_NOTE =
+  "A custom attribute can't be renamed or removed later.";
+export const customAttributeExistsError = (names: string[]) =>
+  `The pool already has ${names.join(", ")}.`;
 export const attributeLockedError = (name: string) => `${name} can't be changed.`;
 export const attributeRequiredError = (name: string) =>
   `${name} is required by the pool and can't be deleted.`;

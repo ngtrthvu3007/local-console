@@ -1,7 +1,7 @@
 import { IdentityType } from "@aws-sdk/client-sesv2";
 import { z } from "zod";
 import { E164_PATTERN } from "#shared/constants.ts";
-import { isWholeNumberIn, issueAdder } from "#shared/validation/schemas.ts";
+import { isDuplicateAt, isWholeNumberIn, issueAdder } from "#shared/validation/schemas.ts";
 import {
   DeliveryMediumType,
   ExplicitAuthFlowsType,
@@ -14,12 +14,16 @@ import {
   type AdminCreateUserCommandInput,
   type CreateGroupCommandInput,
   type CreateUserPoolCommandInput,
+  type SchemaAttributeType,
   type IdentityProviderType,
 } from "@aws-sdk/client-cognito-identity-provider";
 import {
   CLIENT_FORM_ERRORS,
   CLIENT_NAME_MAX_LENGTH,
   COGNITO_PROVIDER,
+  CUSTOM_ATTRIBUTE_ERRORS,
+  CUSTOM_ATTRIBUTE_NAME_MAX_LENGTH,
+  CUSTOM_ATTRIBUTE_PREFIX,
   DEFAULT_AUTH_FLOWS,
   DEFAULT_OAUTH_SCOPES,
   EMAIL_ATTRIBUTE,
@@ -48,6 +52,23 @@ import {
 } from "./constants.ts";
 import { LAMBDA_TRIGGERS } from "./triggers.ts";
 
+export const customAttributesSchema = z.array(z.string().trim()).superRefine((names, context) => {
+  const fail = issueAdder(context);
+  names.forEach((name, index) => {
+    const path = [index];
+    if (!name || name.length > CUSTOM_ATTRIBUTE_NAME_MAX_LENGTH)
+      fail(path, CUSTOM_ATTRIBUTE_ERRORS.length);
+    else if (/\s/.test(name)) fail(path, CUSTOM_ATTRIBUTE_ERRORS.whitespace);
+    else if (name.startsWith(CUSTOM_ATTRIBUTE_PREFIX)) fail(path, CUSTOM_ATTRIBUTE_ERRORS.prefix);
+    else if (isDuplicateAt(names, index)) fail(path, CUSTOM_ATTRIBUTE_ERRORS.duplicate);
+  });
+});
+
+export const newCustomAttributesSchema = customAttributesSchema.min(
+  1,
+  CUSTOM_ATTRIBUTE_ERRORS.required,
+);
+
 export const createPoolSchema = z.object({
   name: z
     .string()
@@ -56,15 +77,24 @@ export const createPoolSchema = z.object({
     .regex(POOL_NAME_PATTERN, POOL_NAME_ERROR),
   signInWith: z.enum([SIGN_IN_WITH.username, SIGN_IN_WITH.email]),
   autoVerifyEmail: z.boolean(),
+  customAttributes: customAttributesSchema,
 });
 
 export type CreatePoolForm = z.input<typeof createPoolSchema>;
+
+export const toSchemaAttributes = (names: readonly string[]): SchemaAttributeType[] =>
+  names.map((name) => ({
+    Name: CUSTOM_ATTRIBUTE_PREFIX + name.trim(),
+    AttributeDataType: "String",
+    Mutable: true,
+  }));
 
 export function toCreateUserPoolInput(form: CreatePoolForm): CreateUserPoolCommandInput {
   return {
     PoolName: form.name,
     ...(form.signInWith === SIGN_IN_WITH.email && { UsernameAttributes: [EMAIL_ATTRIBUTE] }),
     ...(form.autoVerifyEmail && { AutoVerifiedAttributes: [EMAIL_ATTRIBUTE] }),
+    ...(form.customAttributes.length && { Schema: toSchemaAttributes(form.customAttributes) }),
   };
 }
 

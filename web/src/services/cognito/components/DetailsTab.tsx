@@ -14,6 +14,7 @@ import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { copyable, DetailPairs } from "@shared/components";
+import { EmptyState, Table } from "@shared/components/table";
 import { useFollow, useIsCompact, useLoadedConfig } from "@shared/hooks";
 import { NOT_AVAILABLE, errorMessage, formatDate, pluralize } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
@@ -26,9 +27,11 @@ import {
   SES_IDENTITY_PREFIX,
   WELL_KNOWN_PATHS,
   ISSUER_NOTE,
+  customAttributesOf,
 } from "@localconsole/core/cognito";
 import { usePoolIssuer } from "../hooks/usePools.ts";
 import { EditEmailModal } from "./EditEmailModal.tsx";
+import { AddCustomAttributesModal } from "./AddCustomAttributesModal.tsx";
 
 const GENERAL_COLUMNS = 3;
 const PASSWORD_COLUMNS = 3;
@@ -41,6 +44,7 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
   const follow = useFollow();
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
   const [editingEmail, setEditingEmail] = useState(false);
+  const [addingAttributes, setAddingAttributes] = useState(false);
   const poolId = pool.Id ?? "";
   const issuer = usePoolIssuer(poolId);
   // No policy means the values are unknown: show NOT_AVAILABLE rather than a made-up "No"
@@ -139,6 +143,32 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
             items={generalItems}
           />
         </Container>
+        <Table
+          items={customAttributesOf(pool)}
+          columnDefinitions={[
+            {
+              id: "name",
+              header: "Name",
+              isRowHeader: true,
+              cell: (attribute) => attribute.Name ?? NOT_AVAILABLE,
+            },
+            {
+              id: "type",
+              header: "Type",
+              cell: (attribute) => attribute.AttributeDataType ?? NOT_AVAILABLE,
+            },
+            { id: "mutable", header: "Mutable", cell: (attribute) => yesNo(attribute.Mutable) },
+          ]}
+          empty={<EmptyState title='No custom attributes' />}
+          header={
+            <Header
+              variant='h2'
+              actions={<Button onClick={() => setAddingAttributes(true)}>Add</Button>}
+            >
+              Custom attributes
+            </Header>
+          }
+        />
         <Container header={<Header variant='h2'>Endpoints</Header>}>
           <SpaceBetween size='m'>
             <KeyValuePairs columns={1} items={endpointItems} />
@@ -180,6 +210,9 @@ export function DetailsTab({ pool }: { pool: UserPoolType }) {
       </SpaceBetween>
       {editingEmail && (
         <EditEmailModal pool={pool} poolId={poolId} onDismiss={() => setEditingEmail(false)} />
+      )}
+      {addingAttributes && (
+        <AddCustomAttributesModal poolId={poolId} onDismiss={() => setAddingAttributes(false)} />
       )}
     </div>
   );

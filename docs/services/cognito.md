@@ -14,7 +14,8 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 ### User pools
 
 - List user pools with their pool ID and creation date; find by name.
-- **Create user pool** with a name, sign-in with username or email (can't be changed later) and auto-verified email.
+- **Create user pool** with a name, sign-in with username or email (can't be changed later), auto-verified email and optional custom attributes.
+- Custom attributes: enter `role` to get `custom:role`. Names are 1 to 20 characters with no spaces. They are created as mutable String, and can't be renamed or removed later. Set their values on a user, and the ID token carries them as claims.
 - Delete one or more pools, with their users, groups, app clients and domains.
 - **Test sign-in**: choose an app client, enter a username and password, set a new password when Cognito asks for one, and see the decoded ID and access tokens (expiry, `cognito:groups`, header and payload) with copy buttons for each token and the refresh token.
 - **Stack: X** link when the pool was created by CloudFormation.
@@ -57,6 +58,7 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 ### Details
 
 - **Details** tab: pool ID, ARN, sign-in attributes, auto-verified attributes, password policy and MFA setting.
+- **Custom attributes** table with name, type and mutable; **Add** adds new ones to the pool.
 - Endpoints: issuer, plus the JWKS and OpenID configuration URLs from your machine and from a container in the compose network.
 - Email: send with the Cognito default sender or from an SES email identity, with a from and reply-to address.
 

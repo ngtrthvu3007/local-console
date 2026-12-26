@@ -1,4 +1,5 @@
 import {
+  AddCustomAttributesCommand,
   AdminConfirmSignUpCommand,
   AdminGetUserCommand,
   CognitoIdentityProviderClient,
@@ -7,7 +8,7 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import { describe, expect, it, vi } from "vitest";
 import { DOMAIN_EXISTS_ERROR } from "#services/cognito/constants.ts";
-import { createDomain } from "#services/cognito/operations/pools.ts";
+import { addCustomAttributes, createDomain } from "#services/cognito/operations/pools.ts";
 import { runUserAction } from "#services/cognito/operations/users.ts";
 
 function clientWith(reply: Record<string, unknown>) {
@@ -37,5 +38,23 @@ describe("createDomain", () => {
     await expect(createDomain(client, "p1", "new")).rejects.toThrow(DOMAIN_EXISTS_ERROR);
     expect(sent()).toEqual([DescribeUserPoolCommand]);
     expect(sent()).not.toContain(CreateUserPoolDomainCommand);
+  });
+});
+
+describe("addCustomAttributes", () => {
+  const reply = { UserPool: { SchemaAttributes: [{ Name: "custom:role" }] } };
+
+  it("sends nothing when a name is taken", async () => {
+    const { client, sent } = clientWith(reply);
+    await expect(addCustomAttributes(client, "p1", ["tenant", "role"])).rejects.toThrow(
+      "custom:role",
+    );
+    expect(sent()).toEqual([DescribeUserPoolCommand]);
+  });
+
+  it("adds all names in one call", async () => {
+    const { client, sent } = clientWith(reply);
+    await addCustomAttributes(client, "p1", ["tenant", "team"]);
+    expect(sent()).toEqual([DescribeUserPoolCommand, AddCustomAttributesCommand]);
   });
 });

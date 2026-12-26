@@ -1,7 +1,13 @@
 import type { UserPoolType, UserType } from "@aws-sdk/client-cognito-identity-provider";
 import { describe, expect, it } from "vitest";
 import { ANY_STATUS } from "#services/cognito/constants.ts";
-import { attributeChangeError, matchesUser, signsInWithEmail } from "#services/cognito/users.ts";
+import {
+  attributeChangeError,
+  customAttributesOf,
+  customAttributeTakenError,
+  matchesUser,
+  signsInWithEmail,
+} from "#services/cognito/users.ts";
 
 const user: UserType = {
   Username: "alice",
@@ -46,5 +52,23 @@ describe("attributeChangeError", () => {
   it("allows schema and custom attributes", () => {
     expect(attributeChangeError(pool, "name", "update")).toBeUndefined();
     expect(attributeChangeError(pool, "custom:x", "update")).toBeUndefined();
+  });
+});
+
+describe("custom attributes", () => {
+  const withRole: UserPoolType = {
+    SchemaAttributes: [{ Name: "email" }, { Name: "custom:role" }],
+  };
+
+  it("lists only the custom ones", () => {
+    expect(customAttributesOf(withRole)).toEqual([{ Name: "custom:role" }]);
+    expect(customAttributesOf({})).toEqual([]);
+  });
+
+  it("names the ones the pool already has, case-sensitive", () => {
+    expect(customAttributeTakenError(withRole, ["tenant", "role"])).toBe(
+      "The pool already has custom:role.",
+    );
+    expect(customAttributeTakenError(withRole, ["Role", "email"])).toBeUndefined();
   });
 });

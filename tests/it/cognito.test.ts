@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  AddCustomAttributesCommand,
   AdminCreateUserCommand,
   CognitoIdentityProviderClient,
   CreateIdentityProviderCommand,
@@ -15,6 +16,7 @@ import {
   ListUsersCommand,
   RespondToAuthChallengeCommand,
   UpdateUserPoolCommand,
+  type AttributeType,
   type CreateUserPoolCommandInput,
   type UserPoolClientType,
 } from "@aws-sdk/client-cognito-identity-provider";
@@ -97,7 +99,11 @@ const secretHashOf = (client: UserPoolClientType, username: string) =>
       }
     : {};
 
-async function signInFirstTime(poolId: string, client: UserPoolClientType) {
+async function signInFirstTime(
+  poolId: string,
+  client: UserPoolClientType,
+  attributes: AttributeType[] = [],
+) {
   const email = `${uniqueName("user")}@example.com`;
   await cognito.send(
     new AdminCreateUserCommand({
@@ -105,7 +111,7 @@ async function signInFirstTime(poolId: string, client: UserPoolClientType) {
       Username: email,
       TemporaryPassword: TEMPORARY_PASSWORD,
       MessageAction: "SUPPRESS",
-      UserAttributes: [{ Name: "email", Value: email }],
+      UserAttributes: [{ Name: "email", Value: email }, ...attributes],
     }),
   );
   const challenge = await cognito.send(
@@ -188,6 +194,39 @@ describe("Cognito user pools through /aws", () => {
     const tokens = await signInFirstTime(poolId, client);
 
     expect(tokens?.IdToken).toBeTruthy();
+  });
+
+  it("puts custom attributes of a new and an existing pool in the ID token", async () => {
+    const poolId = await createPool({
+      UsernameAttributes: ["email"],
+      // A bare standard name such as email would be read as the standard attribute and dropped
+      Schema: ["custom:role", "custom:email"].map((Name) => ({
+        Name,
+        AttributeDataType: "String",
+        Mutable: true,
+      })),
+    });
+    await cognito.send(
+      new AddCustomAttributesCommand({
+        UserPoolId: poolId,
+        CustomAttributes: [{ Name: "custom:tenant", AttributeDataType: "String", Mutable: true }],
+      }),
+    );
+    const { UserPool } = await cognito.send(new DescribeUserPoolCommand({ UserPoolId: poolId }));
+    expect(UserPool?.SchemaAttributes?.map((attribute) => attribute.Name)).toEqual(
+      expect.arrayContaining(["custom:role", "custom:email", "custom:tenant"]),
+    );
+    const client = await createClient(poolId);
+
+    const tokens = await signInFirstTime(poolId, client, [
+      { Name: "custom:role", Value: "admin" },
+      { Name: "custom:tenant", Value: "acme" },
+    ]);
+
+    expect(jwtPayload(tokens!.IdToken!)).toMatchObject({
+      "custom:role": "admin",
+      "custom:tenant": "acme",
+    });
   });
 
   it("merged UpdateUserPool keeps EmailConfiguration", async () => {
