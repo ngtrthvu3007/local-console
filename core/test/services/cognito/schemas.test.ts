@@ -44,11 +44,15 @@ describe("createPoolSchema", () => {
   });
 
   it("rejects empty, too long and other characters", () => {
-    for (const name of ["", "a".repeat(129), "my/app", "tên"])
-      expect(
-        createPoolSchema.safeParse({ name, signInWith: "username", autoVerifyEmail: false })
-          .success,
-      ).toBe(false);
+    for (const name of ["", "a".repeat(129), "my/app", "tên"]) {
+      const { error } = createPoolSchema.safeParse({
+        name,
+        signInWith: "username",
+        autoVerifyEmail: false,
+        customAttributes: [],
+      });
+      expect(error?.issues.map(({ path }) => path)).toContainEqual(["name"]);
+    }
   });
 });
 
@@ -72,6 +76,11 @@ describe("customAttributesSchema", () => {
       [[4], CUSTOM_ATTRIBUTE_ERRORS.prefix],
       [[5], CUSTOM_ATTRIBUTE_ERRORS.duplicate],
     ]);
+  });
+
+  it("rejects hidden characters but keeps letters and symbols", () => {
+    expect(errorsOf(["role\u200B"])).toEqual([[[0], CUSTOM_ATTRIBUTE_ERRORS.characters]]);
+    expect(errorsOf(["rôle", "a/b"])).toEqual([]);
   });
 
   it("needs a name when adding to a pool", () => {

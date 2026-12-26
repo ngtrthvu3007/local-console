@@ -554,7 +554,7 @@ const updateUserPool = defineTool({
   annotations: DESTROYS,
   handler: async ({ userPool, triggers, email, domain, customAttributes }, context) => {
     const { services } = context;
-    // Checked before any change, so a taken name changes nothing
+    // Checked first, so a name taken before the update starts changes nothing
     if (customAttributes) {
       const pool = await services.cognito.getUserPool(userPool);
       const error = customAttributeTakenError(pool, customAttributes);

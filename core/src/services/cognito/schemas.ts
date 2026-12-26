@@ -23,6 +23,7 @@ import {
   COGNITO_PROVIDER,
   CUSTOM_ATTRIBUTE_ERRORS,
   CUSTOM_ATTRIBUTE_NAME_MAX_LENGTH,
+  CUSTOM_ATTRIBUTE_NAME_PATTERN,
   CUSTOM_ATTRIBUTE_PREFIX,
   DEFAULT_AUTH_FLOWS,
   DEFAULT_OAUTH_SCOPES,
@@ -59,6 +60,8 @@ export const customAttributesSchema = z.array(z.string().trim()).superRefine((na
     if (!name || name.length > CUSTOM_ATTRIBUTE_NAME_MAX_LENGTH)
       fail(path, CUSTOM_ATTRIBUTE_ERRORS.length);
     else if (/\s/.test(name)) fail(path, CUSTOM_ATTRIBUTE_ERRORS.whitespace);
+    else if (!CUSTOM_ATTRIBUTE_NAME_PATTERN.test(name))
+      fail(path, CUSTOM_ATTRIBUTE_ERRORS.characters);
     else if (name.startsWith(CUSTOM_ATTRIBUTE_PREFIX)) fail(path, CUSTOM_ATTRIBUTE_ERRORS.prefix);
     else if (isDuplicateAt(names, index)) fail(path, CUSTOM_ATTRIBUTE_ERRORS.duplicate);
   });

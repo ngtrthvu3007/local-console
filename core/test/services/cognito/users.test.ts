@@ -1,6 +1,6 @@
 import type { UserPoolType, UserType } from "@aws-sdk/client-cognito-identity-provider";
 import { describe, expect, it } from "vitest";
-import { ANY_STATUS } from "#services/cognito/constants.ts";
+import { ANY_STATUS, customAttributeExistsError } from "#services/cognito/constants.ts";
 import {
   attributeChangeError,
   customAttributesOf,
@@ -67,7 +67,10 @@ describe("custom attributes", () => {
 
   it("names the ones the pool already has, case-sensitive", () => {
     expect(customAttributeTakenError(withRole, ["tenant", "role"])).toBe(
-      "The pool already has custom:role.",
+      "The pool already has custom:role. Remove it from the list.",
+    );
+    expect(customAttributeExistsError(["custom:role", "custom:team"])).toBe(
+      "The pool already has custom:role, custom:team. Remove them from the list.",
     );
     expect(customAttributeTakenError(withRole, ["Role", "email"])).toBeUndefined();
   });
