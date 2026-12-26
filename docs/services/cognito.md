@@ -91,6 +91,7 @@ Not on by default: add `cognito` to `services`, or use `services=all`. See the [
 - **Reset password** moves the user to `RESET_REQUIRED`, but Floci before 2.7.0 doesn't email a code at this step. Use forgot password instead, and the code arrives in the SES mailbox.
 - Floci 2.6.0 doesn't call the pre sign-up trigger for a user's first federated sign-in.
 - Tokens carry the issuer on your machine's Floci URL, even when your app reaches Floci at another address. Verify `iss` against the issuer shown on the **Details** tab, and fetch keys from the JWKS URL your app can reach.
+- The browser blocks sign-in calls from a web app to Floci until you allow the app's origin on Floci. See [My web app can't sign in to Cognito](../guide/troubleshooting.md#my-web-app-can-t-sign-in-to-cognito-cors-error).
 - Floci calls an OIDC provider's token and userinfo URLs from inside its container. For an IdP on your machine, use `http://host.docker.internal:<port>`. The authorize URL opens in your browser, so `localhost` works there.
 - Deleting an identity provider leaves its name in app clients. Remove it on each client's **Edit** page.
 - Deleting a Lambda function leaves it set as a pool trigger, so sign-up and sign-in on that pool fail (Floci skips a failing post confirmation or custom message trigger). Lambda's delete dialog warns you about pools that use the function.

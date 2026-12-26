@@ -108,6 +108,22 @@ aws --endpoint-url http://localhost:4566 --region ap-southeast-1 sqs list-queues
 
 :::
 
+### My web app can't sign in to Cognito (CORS error)
+
+The browser console shows a CORS error when a web app calls Floci directly, for example to sign in with AWS Amplify. **Test sign-in** in the console still works, because there the console's server calls Floci, not the browser.
+
+**Why it happens:** by default, Floci doesn't allow calls from your app's origin, so the browser blocks them.
+
+**How to fix it:** add the origin to Floci in your compose file. Separate several origins with commas:
+
+```yaml
+floci:
+  environment:
+    FLOCI_SECURITY_EXTRA_CORS_ALLOWED_ORIGINS: http://localhost:5173
+```
+
+Then run `docker compose up -d floci`. Use the exact address your browser shows, with the port: `http://localhost:5173` and `http://127.0.0.1:5173` are different origins.
+
 ### Queue URLs or Redis endpoints don't resolve (`ENOTFOUND localhost.floci.io`)
 
 **Why it happens:** URLs Floci returns use `localhost.floci.io`, which public DNS resolves to `127.0.0.1`. If you're offline, or on a network that blocks DNS answers pointing at `127.0.0.1`, the name doesn't resolve.
