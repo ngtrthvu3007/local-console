@@ -128,7 +128,7 @@ const PROVIDER_TYPE_CHANGE_ERROR = "The provider type can't change.";
 const SESSION_WITH_PASSWORD_ERROR = "Send newPassword with session, not password.";
 const NEW_PASSWORD_WITHOUT_SESSION_ERROR = "Send the session from the first call with newPassword.";
 
-const ISSUER_DESCRIPTION = `${ISSUER_NOTE.beforeHost}${ISSUER_NOTE.host}${ISSUER_NOTE.beforeClaim}${ISSUER_NOTE.claim}${ISSUER_NOTE.afterClaim}`;
+const ISSUER_DESCRIPTION = `${ISSUER_NOTE.beforeClaim}${ISSUER_NOTE.claim}${ISSUER_NOTE.afterClaim}`;
 
 const userPool = nameOf("user pool").describe("User pool ID, for example us-east-1_abc123.");
 const method = z.enum([LIST_METHOD, GET_METHOD]);
