@@ -1,3 +1,4 @@
+import { Controller } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { FormCheckbox, FormInput, FormModal, FormTiles } from "@shared/components/form";
 import { notifyOutcome, useZodForm } from "@shared/hooks";
@@ -8,6 +9,7 @@ import {
   cognitoRoutes,
 } from "@localconsole/core/cognito";
 import { useCreateUserPool } from "../hooks/usePools.ts";
+import { CustomAttributesField } from "./CustomAttributesField.tsx";
 
 const SIGN_IN_DESCRIPTION = "Can't be changed after the pool is created.";
 
@@ -55,6 +57,18 @@ export function CreatePoolModal({ onDismiss }: { onDismiss: () => void }) {
         items={SIGN_IN_ITEMS}
       />
       <FormCheckbox control={form.control} name='autoVerifyEmail' text='Auto-verify email' />
+      <Controller
+        control={form.control}
+        name='customAttributes'
+        render={({ field }) => (
+          <CustomAttributesField
+            names={field.value}
+            onChange={field.onChange}
+            errors={form.formState.errors.customAttributes}
+            label='Custom attributes - optional'
+          />
+        )}
+      />
     </FormModal>
   );
 }

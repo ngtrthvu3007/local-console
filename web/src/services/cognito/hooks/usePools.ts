@@ -59,6 +59,15 @@ export function useUpdateUserPool(poolId: string) {
   );
 }
 
+export function useAddCustomAttributes(poolId: string) {
+  const cognito = useCognitoService();
+
+  return useInvalidatingMutation(
+    (names: string[]) => cognito.addCustomAttributes(poolId, names),
+    poolQueryKey(poolId),
+  );
+}
+
 // Domain lives in DescribeUserPool.Domain, so refreshing the pool is enough
 export function useCreateDomain(poolId: string) {
   const cognito = useCognitoService();

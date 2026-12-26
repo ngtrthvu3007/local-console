@@ -1,4 +1,5 @@
 import {
+  AddCustomAttributesCommand,
   CreateUserPoolCommand,
   CreateUserPoolDomainCommand,
   DeleteUserPoolCommand,
@@ -22,8 +23,13 @@ import {
   LIST_POOLS_PAGE_SIZE,
 } from "#services/cognito/constants.ts";
 import { toUpdateUserPoolInput } from "#services/cognito/poolUpdate.ts";
-import { toCreateUserPoolInput, type CreatePoolForm } from "#services/cognito/schemas.ts";
+import {
+  toCreateUserPoolInput,
+  toSchemaAttributes,
+  type CreatePoolForm,
+} from "#services/cognito/schemas.ts";
 import { triggerLabelsOf } from "#services/cognito/triggers.ts";
+import { customAttributeTakenError } from "#services/cognito/users.ts";
 
 export type PoolChange = Partial<UpdateUserPoolRequest>;
 
@@ -116,6 +122,22 @@ export async function updateUserPool(
   const pool = await getUserPool(cognito, poolId);
   const update = typeof change === "function" ? change(pool) : change;
   await cognito.send(new UpdateUserPoolCommand(toUpdateUserPoolInput(pool, update)));
+}
+
+export async function addCustomAttributes(
+  cognito: CognitoIdentityProviderClient,
+  poolId: string,
+  names: readonly string[],
+) {
+  // Check first: Floci fails a taken name but still adds the other names of the same call
+  const error = customAttributeTakenError(await getUserPool(cognito, poolId), names);
+  if (error) throw new Error(error);
+  await cognito.send(
+    new AddCustomAttributesCommand({
+      UserPoolId: poolId,
+      CustomAttributes: toSchemaAttributes(names),
+    }),
+  );
 }
 
 export async function createDomain(

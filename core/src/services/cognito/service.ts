@@ -17,6 +17,7 @@ import {
   setMembership,
 } from "./operations/groups.ts";
 import {
+  addCustomAttributes,
   createDomain,
   createUserPool,
   deleteDomain,
@@ -54,6 +55,7 @@ export const createCognitoService = (cognito: CognitoIdentityProviderClient) =>
     createUserPool,
     deleteUserPools,
     updateUserPool,
+    addCustomAttributes,
     createDomain,
     deleteDomain,
 

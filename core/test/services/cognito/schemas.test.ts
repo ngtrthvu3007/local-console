@@ -4,6 +4,7 @@ import {
   CREATE_GROUP_DEFAULTS,
   CREATE_POOL_DEFAULTS,
   CREATE_USER_DEFAULTS,
+  CUSTOM_ATTRIBUTE_ERRORS,
   SET_PASSWORD_DEFAULTS,
 } from "#services/cognito/constants.ts";
 import {
@@ -15,6 +16,8 @@ import {
   createGroupSchema,
   createPoolSchema,
   createUserSchema,
+  customAttributesSchema,
+  newCustomAttributesSchema,
   newPasswordSchema,
   setPasswordSchema,
   signInSchema,
@@ -35,23 +38,83 @@ describe("createPoolSchema", () => {
         name: "my app+1@x.y",
         signInWith: "email",
         autoVerifyEmail: true,
+        customAttributes: [],
       }).success,
     ).toBe(true);
   });
 
   it("rejects empty, too long and other characters", () => {
-    for (const name of ["", "a".repeat(129), "my/app", "tên"])
-      expect(
-        createPoolSchema.safeParse({ name, signInWith: "username", autoVerifyEmail: false })
-          .success,
-      ).toBe(false);
+    for (const name of ["", "a".repeat(129), "my/app", "tên"]) {
+      const { error } = createPoolSchema.safeParse({
+        name,
+        signInWith: "username",
+        autoVerifyEmail: false,
+        customAttributes: [],
+      });
+      expect(error?.issues.map(({ path }) => path)).toContainEqual(["name"]);
+    }
+  });
+});
+
+describe("customAttributesSchema", () => {
+  const errorsOf = (names: string[]) =>
+    customAttributesSchema
+      .safeParse(names)
+      .error?.issues.map(({ path, message }) => [path, message]) ?? [];
+
+  it("accepts an empty list, 20 characters, other casing and trims", () => {
+    expect(errorsOf([])).toEqual([]);
+    expect(errorsOf(["a".repeat(20), "role", "Role"])).toEqual([]);
+    expect(customAttributesSchema.parse([" role "])).toEqual(["role"]);
+  });
+
+  it("puts one error on each bad row", () => {
+    expect(errorsOf(["ok", "", "a".repeat(21), "a b", "custom:role", " ok"])).toEqual([
+      [[1], CUSTOM_ATTRIBUTE_ERRORS.length],
+      [[2], CUSTOM_ATTRIBUTE_ERRORS.length],
+      [[3], CUSTOM_ATTRIBUTE_ERRORS.whitespace],
+      [[4], CUSTOM_ATTRIBUTE_ERRORS.prefix],
+      [[5], CUSTOM_ATTRIBUTE_ERRORS.duplicate],
+    ]);
+  });
+
+  it("rejects hidden characters but keeps letters and symbols", () => {
+    expect(errorsOf(["role\u200B"])).toEqual([[[0], CUSTOM_ATTRIBUTE_ERRORS.characters]]);
+    expect(errorsOf(["rôle", "a/b"])).toEqual([]);
+  });
+
+  it("needs a name when adding to a pool", () => {
+    expect(newCustomAttributesSchema.safeParse([]).success).toBe(false);
+    expect(newCustomAttributesSchema.safeParse(["role"]).success).toBe(true);
+  });
+
+  it("is the create form's field", () => {
+    const form = { ...CREATE_POOL_DEFAULTS, name: "p", customAttributes: ["a b"] };
+    expect(createPoolSchema.safeParse(form).error?.issues[0].path).toEqual(["customAttributes", 0]);
   });
 });
 
 describe("toCreateUserPoolInput", () => {
+  it("sends mutable String attributes", () => {
+    const input = toCreateUserPoolInput({
+      ...CREATE_POOL_DEFAULTS,
+      name: "p",
+      customAttributes: [" role ", "email"],
+    });
+    expect(input.Schema).toEqual([
+      { Name: "custom:role", AttributeDataType: "String", Mutable: true },
+      { Name: "custom:email", AttributeDataType: "String", Mutable: true },
+    ]);
+  });
+
   it("maps email sign-in and auto-verify", () => {
     expect(
-      toCreateUserPoolInput({ name: "p", signInWith: "email", autoVerifyEmail: true }),
+      toCreateUserPoolInput({
+        name: "p",
+        signInWith: "email",
+        autoVerifyEmail: true,
+        customAttributes: [],
+      }),
     ).toEqual({
       PoolName: "p",
       UsernameAttributes: ["email"],
@@ -59,7 +122,12 @@ describe("toCreateUserPoolInput", () => {
     });
 
     expect(
-      toCreateUserPoolInput({ name: "p", signInWith: "username", autoVerifyEmail: false }),
+      toCreateUserPoolInput({
+        name: "p",
+        signInWith: "username",
+        autoVerifyEmail: false,
+        customAttributes: [],
+      }),
     ).toEqual({ PoolName: "p" });
   });
 });

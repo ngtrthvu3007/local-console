@@ -6,6 +6,7 @@ import type {
   UserType,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import type { UserActionInput } from "@localconsole/core/cognito";
 import {
   ACTION_COPY,
@@ -13,6 +14,8 @@ import {
   CREATE_GROUP_DEFAULTS,
   CREATE_POOL_DEFAULTS,
   CREATE_USER_DEFAULTS,
+  CUSTOM_ATTRIBUTE_ERRORS,
+  CUSTOM_ATTRIBUTE_PERMANENT_NOTE,
   CUSTOM_SENDER_HINT,
   DELETE_POOLS_NOTE,
   DELETE_USER_NOTE,
@@ -30,6 +33,7 @@ import {
   attributeRequiredError,
   attributeMissingError,
   clientFormOf,
+  customAttributeExistsError,
   emailIdentityMissingError,
   localUrlWarning,
   mappingAttributeInvalidError,
@@ -303,6 +307,7 @@ function fakeServices({
       if (pool.Domain) throw new Error(DOMAIN_EXISTS_ERROR);
     },
     deleteDomain: record("deleteDomain", undefined),
+    addCustomAttributes: stepOf("addCustomAttributes"),
     deleteUserPools: async (pools: unknown[]) => {
       sent.push(["deleteUserPools", pools]);
       return { count: pools.length, failures: [] };
@@ -733,6 +738,30 @@ describe("cognito_read_identity_provider", () => {
   });
 });
 
+describe("cognito_read_user_pool custom attributes", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists only the custom ones with their type and mutability", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ issuer: POOL_ISSUER }));
+    const SchemaAttributes = [
+      { Name: "email", AttributeDataType: "String" as const, Mutable: true },
+      { Name: "custom:role", AttributeDataType: "String" as const, Mutable: false },
+    ];
+    const input = { method: "get", userPool: POOL_ID };
+    const result = await run(
+      "cognito_read_user_pool",
+      input,
+      fakeServices({ poolOverrides: { SchemaAttributes } }),
+    );
+    expect(result.structuredContent?.customAttributes).toEqual([
+      { name: "custom:role", type: "String", mutable: false },
+    ]);
+
+    const none = await run("cognito_read_user_pool", input);
+    expect(none.structuredContent).not.toHaveProperty("customAttributes");
+  });
+});
+
 describe("cognito_create_user_pool", () => {
   it("creates a pool from its name alone, like the form", async () => {
     const sent: [string, unknown][] = [];
@@ -742,6 +771,24 @@ describe("cognito_create_user_pool", () => {
       userPool: "us-east-1_new",
       consoleUrl: "/cognito/user-pools/us-east-1_new",
     });
+  });
+
+  it("passes the custom attributes, and says they are permanent", async () => {
+    const sent: [string, unknown][] = [];
+    const input = { name: "app", customAttributes: ["role"] };
+    await run("cognito_create_user_pool", input, fakeServices({ sent }));
+
+    expect(sentTo(sent, "createUserPool")).toEqual([{ ...CREATE_POOL_DEFAULTS, ...input }]);
+    const schema = z.toJSONSchema(tool("cognito_create_user_pool").inputSchema, { io: "input" });
+    expect(JSON.stringify(schema.properties?.customAttributes)).toContain(
+      CUSTOM_ATTRIBUTE_PERMANENT_NOTE,
+    );
+  });
+
+  it("refuses a custom attribute name with the prefix", () => {
+    expect(
+      messagesOf("cognito_create_user_pool", { name: "app", customAttributes: ["custom:role"] }),
+    ).toEqual([CUSTOM_ATTRIBUTE_ERRORS.prefix]);
   });
 
   it("checks the pool name", () => {
@@ -755,8 +802,68 @@ describe("cognito_update_user_pool", () => {
 
   it("needs at least one field to change", () => {
     expect(messagesOf("cognito_update_user_pool", { userPool: POOL_ID })).toEqual([
-      "Send triggers, email or domain.",
+      "Send triggers, email, domain or customAttributes.",
     ]);
+  });
+
+  const roleSchema = { Name: "custom:role", AttributeDataType: "String" as const, Mutable: true };
+
+  it("accepts custom attributes alone", async () => {
+    const sent: [string, unknown][] = [];
+    const result = await run(
+      "cognito_update_user_pool",
+      { userPool: POOL_ID, customAttributes: ["tenant"] },
+      fakeServices({ sent }),
+    );
+
+    expect(result.structuredContent).toMatchObject({ updated: ["customAttributes"] });
+    expect(sentTo(sent, "addCustomAttributes")).toEqual([[POOL_ID, ["tenant"]]]);
+    expect(sentTo(sent, "updateUserPool")).toEqual([]);
+  });
+
+  it("adds custom attributes after every other change", async () => {
+    const sent: [string, unknown][] = [];
+    await run(
+      "cognito_update_user_pool",
+      {
+        userPool: POOL_ID,
+        customAttributes: ["tenant"],
+        domain: "my-app",
+        email: { source: "cognito" },
+      },
+      fakeServices({ sent }),
+    );
+
+    expect(sent.map(([call]) => call)).toEqual([
+      "createDomain",
+      "updateUserPool",
+      "addCustomAttributes",
+    ]);
+  });
+
+  it("changes nothing when an attribute name is taken", async () => {
+    const sent: [string, unknown][] = [];
+    const result = await run(
+      "cognito_update_user_pool",
+      {
+        userPool: POOL_ID,
+        customAttributes: ["tenant", "role"],
+        domain: "my-app",
+        triggers: { PreSignUp: "sign-up" },
+        email: { source: "cognito" },
+      },
+      fakeServices({ sent, poolOverrides: { SchemaAttributes: [roleSchema] } }),
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(customAttributeExistsError(["custom:role"]));
+    expect(sent).toEqual([]);
+  });
+
+  it("refuses an empty list of custom attributes", () => {
+    expect(
+      messagesOf("cognito_update_user_pool", { userPool: POOL_ID, customAttributes: [] }),
+    ).toEqual([CUSTOM_ATTRIBUTE_ERRORS.required]);
   });
 
   it("keeps the other triggers and the email when one trigger changes", async () => {

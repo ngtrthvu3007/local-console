@@ -12,6 +12,7 @@ import {
   attributeLockedError,
   attributeMissingError,
   attributeRequiredError,
+  customAttributeExistsError,
 } from "./constants.ts";
 
 export const attributeValue = (attributes: readonly AttributeType[] | undefined, name: string) =>
@@ -31,4 +32,15 @@ export function attributeChangeError(pool: UserPoolType, name: string, kind: "up
   return schema || name.startsWith(CUSTOM_ATTRIBUTE_PREFIX)
     ? undefined
     : attributeMissingError(name);
+}
+
+export const customAttributesOf = (pool: UserPoolType) =>
+  pool.SchemaAttributes?.filter((item) => item.Name?.startsWith(CUSTOM_ATTRIBUTE_PREFIX)) ?? [];
+
+export function customAttributeTakenError(pool: UserPoolType, names: readonly string[]) {
+  const existing = new Set(customAttributesOf(pool).map((item) => item.Name));
+  const taken = names
+    .map((name) => CUSTOM_ATTRIBUTE_PREFIX + name.trim())
+    .filter((name) => existing.has(name));
+  return taken.length ? customAttributeExistsError(taken) : undefined;
 }
