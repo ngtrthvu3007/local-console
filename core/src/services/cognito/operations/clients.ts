@@ -8,7 +8,7 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
-import { LIST_CLIENTS_PAGE_SIZE } from "#services/cognito/constants.ts";
+import { clientIdTakenError, LIST_CLIENTS_PAGE_SIZE } from "#services/cognito/constants.ts";
 import { toUpdateUserPoolClientInput } from "#services/cognito/poolUpdate.ts";
 import { toClientFields, type ClientForm } from "#services/cognito/schemas.ts";
 
@@ -44,6 +44,11 @@ export async function createClient(
   poolId: string,
   form: ClientForm,
 ) {
+  // In a pool that uses client names as IDs, Floci replaces the client that has this name
+  const clients = await listClients(cognito, poolId);
+  if (clients.some(({ ClientId }) => ClientId === form.name))
+    throw new Error(clientIdTakenError(form.name));
+
   const { UserPoolClient } = await cognito.send(
     new CreateUserPoolClientCommand({
       UserPoolId: poolId,

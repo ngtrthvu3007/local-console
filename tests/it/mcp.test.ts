@@ -69,6 +69,7 @@ import {
 import { CreateKeyCommand, KMSClient, ScheduleKeyDeletionCommand } from "@aws-sdk/client-kms";
 import { DescribeSecretCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import {
+  clientIdTakenError,
   DOMAIN_EXISTS_ERROR,
   attributeLockedError,
   mappingAttributeInvalidError,
@@ -3800,9 +3801,10 @@ describe("Cognito lifecycle", () => {
   const cognito = (name: string, args: object = {}) => data(name, args, COGNITO_QUERY);
   let userPool = "";
   let emailPool = "";
+  let fixedPool = "";
 
   afterAll(async () => {
-    const created = [userPool, emailPool].filter(Boolean);
+    const created = [userPool, emailPool, fixedPool].filter(Boolean);
     if (created.length)
       await call("cognito_delete_user_pool", { userPools: created }, COGNITO_QUERY);
   });
@@ -3812,6 +3814,26 @@ describe("Cognito lifecycle", () => {
     expect(userPool).toBeTruthy();
 
     expect((await cognito("cognito_read_user", { method: "list", userPool })).items).toEqual([]);
+  });
+
+  it("creates a pool with fixed IDs, and keeps the client when its name is used again", async () => {
+    const poolId = `us-east-1_${uniqueName("mcp").replace(/[^A-Za-z0-9]/g, "")}`;
+    const name = uniqueName("mcp-web");
+    fixedPool = (
+      await cognito("cognito_create_user_pool", {
+        name: uniqueName("mcp-cognito-fixed"),
+        poolId,
+        clientNamesAsIds: true,
+      })
+    ).userPool;
+    expect(fixedPool).toBe(poolId);
+
+    const { client } = await cognito("cognito_create_client", { userPool: fixedPool, name });
+    expect(client).toBe(name);
+
+    const again = await call("cognito_create_client", { userPool: fixedPool, name }, COGNITO_QUERY);
+    expect(again.isError).toBe(true);
+    expect(again.content[0].text).toBe(clientIdTakenError(name));
   });
 
   it("creates a domain once, refuses a second one and deletes it", async () => {

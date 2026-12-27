@@ -12,6 +12,7 @@ import { z } from "zod";
 import {
   ACTION_COPY,
   ANY_STATUS,
+  CLIENT_NAMES_AS_IDS_NOTE,
   CLIENT_SECRET_LOCKED_NOTE,
   CREATE_GROUP_DEFAULTS,
   CREATE_POOL_DEFAULTS,
@@ -31,6 +32,8 @@ import {
   LAMBDA_TRIGGERS,
   NEW_PASSWORD_CHALLENGE,
   NO_INVITATION_NOTE,
+  POOL_ID_EXAMPLE,
+  POOL_ID_NOTE,
   POOL_TABS,
   PROVIDER_TYPES,
   RESET_CODE_NOTE,
@@ -482,6 +485,12 @@ const createUserPool = defineTool({
   inputSchema: formInput(
     createPoolSchema.extend({
       customAttributes: customAttributesSchema.describe(CUSTOM_ATTRIBUTES_DESCRIPTION),
+      poolId: createPoolSchema.shape.poolId.describe(
+        `Fixed pool ID, for example ${POOL_ID_EXAMPLE}. ${POOL_ID_NOTE}`,
+      ),
+      clientNamesAsIds: createPoolSchema.shape.clientNamesAsIds.describe(
+        `Each app client's ID is its name. ${CLIENT_NAMES_AS_IDS_NOTE}`,
+      ),
     }),
     CREATE_POOL_DEFAULTS,
     {},
