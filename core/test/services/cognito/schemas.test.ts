@@ -5,6 +5,9 @@ import {
   CREATE_POOL_DEFAULTS,
   CREATE_USER_DEFAULTS,
   CUSTOM_ATTRIBUTE_ERRORS,
+  POOL_ID_ERROR,
+  POOL_ID_EXAMPLE,
+  POOL_ID_MAX_LENGTH,
   SET_PASSWORD_DEFAULTS,
 } from "#services/cognito/constants.ts";
 import {
@@ -35,10 +38,10 @@ describe("createPoolSchema", () => {
   it("accepts AWS name characters", () => {
     expect(
       createPoolSchema.safeParse({
+        ...CREATE_POOL_DEFAULTS,
         name: "my app+1@x.y",
         signInWith: "email",
         autoVerifyEmail: true,
-        customAttributes: [],
       }).success,
     ).toBe(true);
   });
@@ -46,10 +49,10 @@ describe("createPoolSchema", () => {
   it("rejects empty, too long and other characters", () => {
     for (const name of ["", "a".repeat(129), "my/app", "tên"]) {
       const { error } = createPoolSchema.safeParse({
+        ...CREATE_POOL_DEFAULTS,
         name,
         signInWith: "username",
         autoVerifyEmail: false,
-        customAttributes: [],
       });
       expect(error?.issues.map(({ path }) => path)).toContainEqual(["name"]);
     }
@@ -110,10 +113,10 @@ describe("toCreateUserPoolInput", () => {
   it("maps email sign-in and auto-verify", () => {
     expect(
       toCreateUserPoolInput({
+        ...CREATE_POOL_DEFAULTS,
         name: "p",
         signInWith: "email",
         autoVerifyEmail: true,
-        customAttributes: [],
       }),
     ).toEqual({
       PoolName: "p",
@@ -123,12 +126,45 @@ describe("toCreateUserPoolInput", () => {
 
     expect(
       toCreateUserPoolInput({
+        ...CREATE_POOL_DEFAULTS,
         name: "p",
         signInWith: "username",
         autoVerifyEmail: false,
-        customAttributes: [],
       }),
     ).toEqual({ PoolName: "p" });
+  });
+});
+
+describe("fixed IDs", () => {
+  const formWith = (poolId: string) => ({ ...CREATE_POOL_DEFAULTS, name: "p", poolId });
+
+  it("accepts no pool ID or a region with letters and numbers", () => {
+    for (const poolId of ["", "us-east-1_orders", "us-gov-west-1_Ab12", ` ${POOL_ID_EXAMPLE} `])
+      expect(createPoolSchema.safeParse(formWith(poolId)).success).toBe(true);
+  });
+
+  it("rejects a pool ID that JWT libraries may refuse", () => {
+    for (const poolId of [
+      "orders",
+      "us-east-1_",
+      "us-east-1_my-app",
+      "useast1_orders",
+      `us-east-1_${"a".repeat(POOL_ID_MAX_LENGTH)}`,
+    ])
+      expect(createPoolSchema.safeParse(formWith(poolId)).error?.issues[0]).toMatchObject({
+        path: ["poolId"],
+        message: POOL_ID_ERROR,
+      });
+  });
+
+  it("sends each one as a Floci tag, only when chosen", () => {
+    expect(toCreateUserPoolInput(formWith("")).UserPoolTags).toBeUndefined();
+    expect(toCreateUserPoolInput(formWith(POOL_ID_EXAMPLE)).UserPoolTags).toEqual({
+      "floci:override-id": POOL_ID_EXAMPLE,
+    });
+    expect(toCreateUserPoolInput({ ...formWith(""), clientNamesAsIds: true }).UserPoolTags).toEqual(
+      { "floci:override-cognito-client-id": "use-name" },
+    );
   });
 });
 

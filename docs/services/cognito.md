@@ -16,6 +16,8 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 - List user pools with their pool ID and creation date; find by name.
 - **Create user pool** with a name, sign-in with username or email (can't be changed later), auto-verified email and optional custom attributes.
 - Custom attributes: enter `role` to get `custom:role`. Names are 1 to 20 characters with no spaces. They are created as mutable String, and can't be renamed or removed later. Set their values on a user, and the ID token carries them as claims.
+- **Pool ID** (optional): choose the ID, such as `us-east-1_orders`, so your app's config still works when you create the pool again after a data reset. Use a region, `_`, then letters and numbers.
+- **Use client names as client IDs** (optional): an app client named `web` gets the client ID `web`.
 - Delete one or more pools, with their users, groups, app clients and domains.
 - **Test sign-in**: choose an app client, enter a username and password, set a new password when Cognito asks for one, and see the decoded ID and access tokens (expiry, `cognito:groups`, header and payload) with copy buttons for each token and the refresh token.
 - **Stack: X** link when the pool was created by CloudFormation.
@@ -87,6 +89,8 @@ Not on by default: add `cognito` to `services`, or use `services=all`. See the [
 
 ## Limitations
 
+- A fixed pool ID and client names as client IDs are Floci features that don't exist on AWS. Set them when you create the pool; they can't be added later, and Floci doesn't show which pools use them.
+- With client names as client IDs, give each client its own name across all pools. Floci replaces a client when another pool with this option creates one with the same name. In the same pool, the console refuses it.
 - Floci doesn't send real email or SMS. Invitations and codes land in the SES mailbox and the SNS SMS view instead. Use an E.164 phone number, such as `+15555550100`.
 - **Reset password** moves the user to `RESET_REQUIRED`, but Floci before 2.7.0 doesn't email a code at this step. Use forgot password instead, and the code arrives in the SES mailbox.
 - Floci 2.6.0 doesn't call the pre sign-up trigger for a user's first federated sign-in.

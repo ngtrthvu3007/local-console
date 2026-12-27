@@ -3,6 +3,9 @@ import { useNavigate } from "react-router";
 import { FormCheckbox, FormInput, FormModal, FormTiles } from "@shared/components/form";
 import { notifyOutcome, useZodForm } from "@shared/hooks";
 import {
+  CLIENT_NAMES_AS_IDS_NOTE,
+  POOL_ID_EXAMPLE,
+  POOL_ID_NOTE,
   SIGN_IN_WITH,
   createPoolSchema,
   CREATE_POOL_DEFAULTS,
@@ -68,6 +71,19 @@ export function CreatePoolModal({ onDismiss }: { onDismiss: () => void }) {
             label='Custom attributes - optional'
           />
         )}
+      />
+      <FormInput
+        control={form.control}
+        name='poolId'
+        label='Pool ID - optional'
+        description={POOL_ID_NOTE}
+        placeholder={POOL_ID_EXAMPLE}
+      />
+      <FormCheckbox
+        control={form.control}
+        name='clientNamesAsIds'
+        text='Use client names as client IDs'
+        description={CLIENT_NAMES_AS_IDS_NOTE}
       />
     </FormModal>
   );

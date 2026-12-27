@@ -3,13 +3,17 @@ import {
   AdminConfirmSignUpCommand,
   AdminGetUserCommand,
   CognitoIdentityProviderClient,
+  CreateUserPoolClientCommand,
   CreateUserPoolDomainCommand,
   DescribeUserPoolCommand,
+  ListUserPoolClientsCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { describe, expect, it, vi } from "vitest";
-import { DOMAIN_EXISTS_ERROR } from "#services/cognito/constants.ts";
+import { clientIdTakenError, DOMAIN_EXISTS_ERROR } from "#services/cognito/constants.ts";
+import { createClient } from "#services/cognito/operations/clients.ts";
 import { addCustomAttributes, createDomain } from "#services/cognito/operations/pools.ts";
 import { runUserAction } from "#services/cognito/operations/users.ts";
+import { clientFormOf } from "#services/cognito/schemas.ts";
 
 function clientWith(reply: Record<string, unknown>) {
   const client = new CognitoIdentityProviderClient({ region: "us-east-1" });
@@ -38,6 +42,25 @@ describe("createDomain", () => {
     await expect(createDomain(client, "p1", "new")).rejects.toThrow(DOMAIN_EXISTS_ERROR);
     expect(sent()).toEqual([DescribeUserPoolCommand]);
     expect(sent()).not.toContain(CreateUserPoolDomainCommand);
+  });
+});
+
+describe("createClient", () => {
+  const client = { ClientId: "web", ClientName: "web" };
+  const reply = { UserPoolClients: [client], UserPoolClient: client };
+
+  it("refuses a name that is already a client ID, which Floci would replace", async () => {
+    const { client, sent } = clientWith(reply);
+    await expect(createClient(client, "p1", { ...clientFormOf(), name: "web" })).rejects.toThrow(
+      clientIdTakenError("web"),
+    );
+    expect(sent()).not.toContain(CreateUserPoolClientCommand);
+  });
+
+  it("creates a client with another name, without describing the others", async () => {
+    const { client, sent } = clientWith(reply);
+    await createClient(client, "p1", { ...clientFormOf(), name: "mobile" });
+    expect(sent()).toEqual([ListUserPoolClientsCommand, CreateUserPoolClientCommand]);
   });
 });
 

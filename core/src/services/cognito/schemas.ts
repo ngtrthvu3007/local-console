@@ -19,6 +19,7 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import {
   CLIENT_FORM_ERRORS,
+  CLIENT_ID_FROM_NAME,
   CLIENT_NAME_MAX_LENGTH,
   COGNITO_PROVIDER,
   CUSTOM_ATTRIBUTE_ERRORS,
@@ -29,7 +30,11 @@ import {
   DEFAULT_OAUTH_SCOPES,
   EMAIL_ATTRIBUTE,
   EMAIL_VERIFIED_ATTRIBUTE,
+  OVERRIDE_TAGS,
   PHONE_ATTRIBUTE,
+  POOL_ID_ERROR,
+  POOL_ID_MAX_LENGTH,
+  POOL_ID_PATTERN,
   USER_FORM_ERRORS,
   POOL_NAME_ERROR,
   POOL_NAME_MAX_LENGTH,
@@ -81,6 +86,12 @@ export const createPoolSchema = z.object({
   signInWith: z.enum([SIGN_IN_WITH.username, SIGN_IN_WITH.email]),
   autoVerifyEmail: z.boolean(),
   customAttributes: customAttributesSchema,
+  poolId: z
+    .string()
+    .trim()
+    .max(POOL_ID_MAX_LENGTH, POOL_ID_ERROR)
+    .regex(POOL_ID_PATTERN, POOL_ID_ERROR),
+  clientNamesAsIds: z.boolean(),
 });
 
 export type CreatePoolForm = z.input<typeof createPoolSchema>;
@@ -93,11 +104,17 @@ export const toSchemaAttributes = (names: readonly string[]): SchemaAttributeTyp
   }));
 
 export function toCreateUserPoolInput(form: CreatePoolForm): CreateUserPoolCommandInput {
+  const overrides = {
+    ...(form.poolId && { [OVERRIDE_TAGS.poolId]: form.poolId }),
+    ...(form.clientNamesAsIds && { [OVERRIDE_TAGS.clientId]: CLIENT_ID_FROM_NAME }),
+  };
+
   return {
     PoolName: form.name,
     ...(form.signInWith === SIGN_IN_WITH.email && { UsernameAttributes: [EMAIL_ATTRIBUTE] }),
     ...(form.autoVerifyEmail && { AutoVerifiedAttributes: [EMAIL_ATTRIBUTE] }),
     ...(form.customAttributes.length && { Schema: toSchemaAttributes(form.customAttributes) }),
+    ...(Object.keys(overrides).length && { UserPoolTags: overrides }),
   };
 }
 

@@ -27,7 +27,23 @@ export const CREATE_POOL_DEFAULTS: CreatePoolForm = {
   signInWith: SIGN_IN_WITH.username,
   autoVerifyEmail: true,
   customAttributes: [],
+  poolId: "",
+  clientNamesAsIds: false,
 };
+export const POOL_ID_MAX_LENGTH = 55;
+export const POOL_ID_EXAMPLE = "us-east-1_orders";
+// Some JWT libraries refuse an issuer whose pool ID has another shape
+export const POOL_ID_PATTERN = /^([a-z]{2}(-[a-z]+)+-\d+_[A-Za-z0-9]+)?$/;
+export const POOL_ID_ERROR = `Use a region, _ and letters or numbers, like ${POOL_ID_EXAMPLE}, up to ${POOL_ID_MAX_LENGTH} characters.`;
+export const POOL_ID_NOTE =
+  "Keeps the same ID when you create the pool again. A Floci feature that doesn't exist on AWS.";
+export const CLIENT_NAMES_AS_IDS_NOTE =
+  "A Floci feature that doesn't exist on AWS. Give each client its own name: one with the same name in another pool with this option replaces the first.";
+export const OVERRIDE_TAGS = {
+  poolId: "floci:override-id",
+  clientId: "floci:override-cognito-client-id",
+} as const;
+export const CLIENT_ID_FROM_NAME = "use-name";
 export const DELETE_POOLS_NOTE =
   "Users, groups, app clients and domains of these pools are deleted too.";
 // The issuer sentence has inline markup, so the web renders these fragments around its own <code> tags
@@ -243,6 +259,9 @@ export const CLIENT_FORM_ERRORS = {
     "Client credentials can't be combined with the authorization code or implicit flow.",
   scopeRequired: "Choose at least one scope to turn on the authorization code or implicit flow.",
 } as const;
+
+export const clientIdTakenError = (name: string) =>
+  `This pool already has an app client with the ID ${name}. Use another name, or delete that client first.`;
 
 export const CLIENT_SECRET_MODES = { none: "none", generate: "generate" } as const;
 export const CLIENT_SECRET_LOCKED_NOTE = "Can't be changed after the client is created.";

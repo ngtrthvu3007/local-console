@@ -13,6 +13,8 @@ import {
   CLIENT_SECRET_LOCKED_NOTE,
   CREATE_GROUP_DEFAULTS,
   CREATE_POOL_DEFAULTS,
+  POOL_ID_ERROR,
+  POOL_ID_EXAMPLE,
   CREATE_USER_DEFAULTS,
   CUSTOM_ATTRIBUTE_ERRORS,
   CUSTOM_ATTRIBUTE_PERMANENT_NOTE,
@@ -788,6 +790,17 @@ describe("cognito_create_user_pool", () => {
     expect(
       messagesOf("cognito_create_user_pool", { name: "app", customAttributes: ["custom:role"] }),
     ).toEqual([CUSTOM_ATTRIBUTE_ERRORS.prefix]);
+  });
+
+  it("passes the fixed IDs, and checks the pool ID", async () => {
+    const sent: [string, unknown][] = [];
+    const input = { name: "app", poolId: POOL_ID_EXAMPLE, clientNamesAsIds: true };
+    await run("cognito_create_user_pool", input, fakeServices({ sent }));
+
+    expect(sentTo(sent, "createUserPool")).toEqual([{ ...CREATE_POOL_DEFAULTS, ...input }]);
+    expect(messagesOf("cognito_create_user_pool", { name: "app", poolId: "app" })).toEqual([
+      POOL_ID_ERROR,
+    ]);
   });
 
   it("checks the pool name", () => {
