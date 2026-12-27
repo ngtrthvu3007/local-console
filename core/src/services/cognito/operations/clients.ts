@@ -26,8 +26,7 @@ export async function getClient(
   return UserPoolClient;
 }
 
-// List has no ClientSecret, so describe each client in parallel
-export async function listClients(cognito: CognitoIdentityProviderClient, poolId: string) {
+async function listClientIds(cognito: CognitoIdentityProviderClient, poolId: string) {
   const clients = await collectPages(
     paginateListUserPoolClients(
       { client: cognito },
@@ -35,7 +34,12 @@ export async function listClients(cognito: CognitoIdentityProviderClient, poolId
     ),
     (page) => page.UserPoolClients,
   );
-  const ids = clients.flatMap((item) => (item.ClientId ? [item.ClientId] : []));
+  return clients.flatMap((item) => (item.ClientId ? [item.ClientId] : []));
+}
+
+// List has no ClientSecret, so describe each client in parallel
+export async function listClients(cognito: CognitoIdentityProviderClient, poolId: string) {
+  const ids = await listClientIds(cognito, poolId);
   return Promise.all(ids.map((id) => getClient(cognito, poolId, id)));
 }
 
@@ -45,9 +49,8 @@ export async function createClient(
   form: ClientForm,
 ) {
   // In a pool that uses client names as IDs, Floci replaces the client that has this name
-  const clients = await listClients(cognito, poolId);
-  if (clients.some(({ ClientId }) => ClientId === form.name))
-    throw new Error(clientIdTakenError(form.name));
+  const ids = await listClientIds(cognito, poolId);
+  if (ids.includes(form.name)) throw new Error(clientIdTakenError(form.name));
 
   const { UserPoolClient } = await cognito.send(
     new CreateUserPoolClientCommand({

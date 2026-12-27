@@ -6,6 +6,7 @@ import {
   CreateUserPoolClientCommand,
   CreateUserPoolDomainCommand,
   DescribeUserPoolCommand,
+  ListUserPoolClientsCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { describe, expect, it, vi } from "vitest";
 import { clientIdTakenError, DOMAIN_EXISTS_ERROR } from "#services/cognito/constants.ts";
@@ -56,10 +57,10 @@ describe("createClient", () => {
     expect(sent()).not.toContain(CreateUserPoolClientCommand);
   });
 
-  it("creates a client with another name", async () => {
+  it("creates a client with another name, without describing the others", async () => {
     const { client, sent } = clientWith(reply);
     await createClient(client, "p1", { ...clientFormOf(), name: "mobile" });
-    expect(sent()).toContain(CreateUserPoolClientCommand);
+    expect(sent()).toEqual([ListUserPoolClientsCommand, CreateUserPoolClientCommand]);
   });
 });
 

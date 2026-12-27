@@ -19,7 +19,7 @@ export const COGNITO_ROUTE_PATTERNS = {
   user: "user-pools/:poolId/users/:username",
   group: "user-pools/:poolId/groups/:group",
   client: "user-pools/:poolId/clients/:clientId",
-  createClient: "user-pools/:poolId/clients/create",
+  createClient: "user-pools/:poolId/create-client",
   editClient: "user-pools/:poolId/clients/:clientId/edit",
   createProvider: "user-pools/:poolId/providers/create",
   editProvider: "user-pools/:poolId/providers/:provider/edit",

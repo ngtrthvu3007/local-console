@@ -1,0 +1,6 @@
+import { expect, it } from "vitest";
+import { cognitoRoutes } from "#services/cognito/paths.ts";
+
+it("keeps the create page apart from a client whose ID is create", () => {
+  expect(cognitoRoutes.createClient("p1")).not.toBe(cognitoRoutes.client("p1", "create"));
+});
