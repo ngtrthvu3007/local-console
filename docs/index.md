@@ -26,7 +26,7 @@ features:
     details: Built with Cloudscape, the design system of the AWS Console, so pages, tables and forms work the way you already know.
   - icon:
       src: /icons/features/services.svg
-    title: 24 services
+    title: 25 services
     details: S3, Lambda, API Gateway, DynamoDB, SQS, SNS, EventBridge, Step Functions, RDS, Cognito, CloudFormation, CloudWatch Logs and more.
   - icon:
       src: /icons/features/wired.svg

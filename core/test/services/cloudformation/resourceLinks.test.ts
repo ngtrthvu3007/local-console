@@ -25,6 +25,7 @@ import { logsRoutes } from "#services/logs/paths.ts";
 import { mqRoutes } from "#services/mq/paths.ts";
 import { rdsRoutes } from "#services/rds/paths.ts";
 import { s3Routes } from "#services/s3/paths.ts";
+import { s3vectorsRoutes } from "#services/s3vectors/paths.ts";
 import { secretsRoutes } from "#services/secretsmanager/paths.ts";
 import { sesRoutes } from "#services/ses/paths.ts";
 import { snsRoutes } from "#services/sns/paths.ts";
@@ -32,6 +33,7 @@ import { sqsRoutes } from "#services/sqs/paths.ts";
 import { ssmRoutes } from "#services/ssm/paths.ts";
 import { stepfunctionsRoutes } from "#services/stepfunctions/paths.ts";
 
+const VECTOR_BUCKET_ARN = "arn:aws:s3vectors:us-east-1:000000000000:bucket/demo";
 const APPSYNC_ARN = "arn:aws:appsync:ap-southeast-1:000000000000:apis/a1";
 const SECRET_ARN = "arn:aws:secretsmanager:ap-southeast-1:000000000000:secret:app/db-AbC123";
 
@@ -111,6 +113,12 @@ describe("resourceHref", () => {
     ["AWS::SSM::Parameter", "/app/db-host", ssmRoutes.parameter("/app/db-host")],
     ["AWS::KMS::Key", "k1", kmsRoutes.key("k1")],
     ["AWS::Kinesis::Stream", "clicks", kinesisRoutes.stream("clicks")],
+    ["AWS::S3Vectors::VectorBucket", VECTOR_BUCKET_ARN, s3vectorsRoutes.bucket("demo")],
+    [
+      "AWS::S3Vectors::Index",
+      `${VECTOR_BUCKET_ARN}/index/kb.v1`,
+      s3vectorsRoutes.index("demo", "kb.v1"),
+    ],
     ["AWS::KMS::Alias", "alias/app", kmsRoutes.key("alias/app")],
     ["AWS::Events::EventBus", "bus-1", eventbridgeRoutes.rules("bus-1")],
     [CFN_API_TYPES.v1, "a1", apigatewayRoutes.api(API_VERSIONS.rest, "a1")],

@@ -11,6 +11,7 @@ import { parameterSample } from "../../src/services/ssm/codeSamples.ts";
 import { brokerUrl } from "../../src/services/mq/codeSamples.ts";
 import { databaseSample } from "../../src/services/rds/codeSamples.ts";
 import { bucketSample } from "../../src/services/s3/codeSamples.ts";
+import { vectorSample } from "../../src/services/s3vectors/codeSamples.ts";
 import { senderOf } from "../../src/services/ses/codeSamples.ts";
 import { queueSample } from "../../src/services/sqs/codeSamples.ts";
 import type { Queue } from "@localconsole/core/sqs";
@@ -47,6 +48,19 @@ describe("code samples", () => {
     const sample = bucketSample("my-bucket");
     expect(sample.node).toContain("forcePathStyle: true");
     expect(sample.python).toContain('"addressing_style": "path"');
+  });
+
+  it("writes and queries vectors of the index's own dimension", () => {
+    const sample = vectorSample({ bucket: "demo", index: "products", dimension: 1024 });
+
+    expect(sample.node).toContain('const vectorBucketName = "demo";');
+    expect(sample.node).toContain('const indexName = "products";');
+    expect(sample.node).toContain("PutVectorsCommand");
+    expect(sample.node).toContain("QueryVectorsCommand");
+    expect(sample.node).toContain("1024");
+    expect(sample.python).toContain('boto3.client("s3vectors")');
+    expect(sample.python).toContain('vector.get("metadata")');
+    expect(sample.python).toContain("1024");
   });
 
   it("fills the table's own key names and types", () => {

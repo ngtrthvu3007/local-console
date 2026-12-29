@@ -19,6 +19,7 @@ import { apigatewayService } from "./services/apigateway/index.tsx";
 import { mqService } from "./services/mq/index.tsx";
 import { rdsService } from "./services/rds/index.tsx";
 import { s3Service } from "./services/s3/index.tsx";
+import { s3vectorsService } from "./services/s3vectors/index.tsx";
 import { secretsManagerService } from "./services/secretsmanager/index.tsx";
 import { sesService } from "./services/ses/index.tsx";
 import { snsService } from "./services/sns/index.tsx";
@@ -48,6 +49,7 @@ export interface ServiceDefinition {
 
 export const services: ServiceDefinition[] = [
   s3Service,
+  s3vectorsService,
   lambdaService,
   apigatewayService,
   ec2Service,

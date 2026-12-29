@@ -1,10 +1,10 @@
 ---
-description: "Local Console has a page for 24 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you."
+description: "Local Console has a page for 25 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you."
 ---
 
 # Services
 
-Local Console has a page for 24 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you.
+Local Console has a page for 25 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you.
 
 ![Console Home](/images/home.png)
 
@@ -28,6 +28,7 @@ More in [Using the console](../guide/console.md).
 |                                      | Service                                | What you can do                                                                |
 | ------------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------ |
 | ![](/icons/services/s3.svg)          | [Amazon S3](./s3.md)                   | Buckets and objects: upload, preview, versions, pre-signed URLs, notifications |
+| ![](/icons/services/s3vectors.svg)   | [Amazon S3 Vectors](./s3vectors.md)    | Vector buckets and indexes: browse vectors, find similar ones                  |
 | ![](/icons/services/dynamodb.svg)    | [Amazon DynamoDB](./dynamodb.md)       | Tables and indexes, scan and query, edit items as JSON, TTL, streams           |
 | ![](/icons/services/rds.svg)         | [Amazon RDS](./rds.md)                 | Real PostgreSQL and MySQL databases you can connect to from your machine       |
 | ![](/icons/services/docdb.svg)       | [Amazon DocumentDB](./docdb.md)        | Real MongoDB clusters, connection strings, open them in Compass                |

@@ -4,6 +4,7 @@ import { isCustomerAlias, RESOURCE_LISTERS } from "../../src/shared/resourceList
 
 const LISTED_SERVICE_IDS = [
   "s3",
+  "s3vectors",
   "sqs",
   "sns",
   "lambda",

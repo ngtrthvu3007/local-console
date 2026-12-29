@@ -43,6 +43,7 @@ More on the [CloudFormation page](../services/cloudformation.md#limitations).
 | [EC2](../services/ec2.md#limitations)                             | Instances are containers, not VMs. After a Floci restart, stop and start them to bring them back.                                  |
 | [ECS](../services/ecs.md#limitations)                             | Floci forgets standalone and stopped tasks when it restarts, and Fargate task ports aren't published.                              |
 | [S3](../services/s3.md#limitations)                               | Use path-style addressing: bucket subdomains don't reach Floci from other containers.                                              |
+| [S3 Vectors](../services/s3vectors.md#limitations)                | Floci keeps vectors in memory, and it has no limit on search results where AWS stops at 100.                                       |
 | [DynamoDB](../services/dynamodb.md#limitations)                   | Expired TTL items go away within 60 seconds, and the console only adds indexes when you create the table.                          |
 | [RDS](../services/rds.md#limitations)                             | From your machine, connect to `localhost:<port>`, not to the endpoint Floci returns.                                               |
 | [DocumentDB](../services/docdb.md#limitations)                    | Clusters have no port on your machine: use the forward command on the **Connectivity** tab.                                        |

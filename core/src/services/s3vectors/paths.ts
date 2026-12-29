@@ -2,6 +2,10 @@ import { fillPath, servicePath } from "#shared/utils/paths.ts";
 
 export const S3VECTORS_SERVICE_ID = "s3vectors";
 
+export const INDEX_TABS = { vectors: "vectors", connect: "connect" } as const;
+
+export const SEARCH_PARAMS = { vector: "vector" } as const;
+
 export const S3VECTORS_ROUTE_PATTERNS = {
   buckets: "buckets",
   createBucket: "buckets/create",

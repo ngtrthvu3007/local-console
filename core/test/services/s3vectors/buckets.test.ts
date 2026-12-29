@@ -86,3 +86,22 @@ describe("createIndex", () => {
     ]);
   });
 });
+
+describe("deleteIndexes", () => {
+  it("deletes the indexes of one bucket and names the ones that failed", async () => {
+    const { service, inputsOf } = fakeS3Vectors({
+      DeleteIndexCommand: ({ indexName }) => {
+        if (indexName === "a1") throw new Error("busy");
+      },
+    });
+
+    expect(await service.deleteIndexes("a", INDEXES.a)).toEqual({
+      count: 1,
+      failures: ["a1: busy"],
+    });
+    expect(inputsOf("DeleteIndexCommand")).toEqual([
+      { vectorBucketName: "a", indexName: "a1" },
+      { vectorBucketName: "a", indexName: "a2" },
+    ]);
+  });
+});
