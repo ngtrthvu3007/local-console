@@ -12,6 +12,7 @@ import {
   CreateUserPoolCommand,
   DeleteUserPoolCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
+import { PutVectorsCommand, S3VectorsClient } from "@aws-sdk/client-s3vectors";
 import { GetQueueAttributesCommand, GetQueueUrlCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { DeleteEmailIdentityCommand, SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
 import {
@@ -140,6 +141,7 @@ const SECRETS_QUERY = "?services=secretsmanager";
 const RDS_QUERY = "?services=rds";
 const KINESIS_QUERY = "?services=kinesis,lambda";
 const KMS_QUERY = "?services=kms";
+const S3VECTORS_QUERY = "?services=s3vectors";
 const APIGATEWAY_QUERY = "?services=apigateway";
 const LAMBDA_REPLY = "from-mcp-apigw";
 const ALLOW_TOKEN = "allow";
@@ -3040,6 +3042,55 @@ describe("Kinesis", () => {
     expect(await kinesis("kinesis_delete_stream", { streams: [stream] })).toMatchObject({
       count: 1,
       streamsWithTriggers: [stream],
+    });
+  });
+});
+
+describe("S3 Vectors", () => {
+  const bucket = uniqueName("mcp-s3vectors");
+  const ref = { bucket, index: "products" };
+  const s3vectors = (name: string, args: object = {}) => data(name, args, S3VECTORS_QUERY);
+
+  afterAll(async () => {
+    await call("s3vectors_delete_index", ref, S3VECTORS_QUERY);
+    await call("s3vectors_delete_bucket", { bucket }, S3VECTORS_QUERY);
+  });
+
+  it("creates an index, reads the vectors an app wrote, and deletes index then bucket", async () => {
+    expect(await s3vectors("s3vectors_create_bucket", { bucket })).toMatchObject({ bucket });
+    expect(await s3vectors("s3vectors_create_index", { ...ref, dimension: 2 })).toMatchObject(ref);
+    await new S3VectorsClient(viaConsole(region)).send(
+      new PutVectorsCommand({
+        vectorBucketName: bucket,
+        indexName: ref.index,
+        vectors: [
+          { key: "a", data: { float32: [1, 0] }, metadata: { source: "a.md" } },
+          { key: "b", data: { float32: [1, 1] }, metadata: { source: "b.md" } },
+        ],
+      }),
+    );
+
+    const { items } = await s3vectors("s3vectors_read_index", { ...ref, method: "vectors" });
+    expect(items).toEqual([
+      { key: "a", metadata: { source: "a.md" } },
+      { key: "b", metadata: { source: "b.md" } },
+    ]);
+    const similar = await s3vectors("s3vectors_read_index", {
+      ...ref,
+      method: "similar",
+      key: "a",
+    });
+    expect(similar.items).toEqual([
+      { key: "b", distance: expect.any(Number), metadata: { source: "b.md" } },
+    ]);
+
+    const refused = await call("s3vectors_delete_bucket", { bucket }, S3VECTORS_QUERY);
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toContain("s3vectors_delete_index");
+
+    expect(await s3vectors("s3vectors_delete_index", ref)).toMatchObject({ deleted: ref.index });
+    expect(await s3vectors("s3vectors_delete_bucket", { bucket })).toMatchObject({
+      deleted: bucket,
     });
   });
 });

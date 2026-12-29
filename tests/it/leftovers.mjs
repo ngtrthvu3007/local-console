@@ -55,6 +55,12 @@ const KINDS = {
     name: (bucket) => bucket.Name,
     removeOne: (bucket) => floci.s3.deleteBucket({ bucket: bucket.Name, emptyFirst: true }),
   },
+  vectorBuckets: {
+    list: floci.s3vectors.listBuckets,
+    name: (bucket) => bucket.vectorBucketName,
+    remove: (buckets) =>
+      floci.s3vectors.deleteBucketsWithIndexes(buckets.map((bucket) => bucket.vectorBucketName)),
+  },
   tables: {
     list: floci.dynamodb.listTables,
     name: (table) => table.TableName,

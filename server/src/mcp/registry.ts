@@ -19,6 +19,7 @@ import { LOGS_TOOLS } from "./tools/logs.ts";
 import { MQ_TOOLS } from "./tools/mq.ts";
 import { RDS_TOOLS } from "./tools/rds.ts";
 import { S3_TOOLS } from "./tools/s3.ts";
+import { S3VECTORS_TOOLS } from "./tools/s3vectors.ts";
 import { SECRETSMANAGER_TOOLS } from "./tools/secretsmanager.ts";
 import { SES_TOOLS } from "./tools/ses.ts";
 import { SNS_TOOLS } from "./tools/sns.ts";
@@ -56,6 +57,7 @@ const TOOL_GROUPS: ToolGroup[] = [
   CLOUDFRONT_TOOLS,
   APPSYNC_TOOLS,
   MQ_TOOLS,
+  S3VECTORS_TOOLS,
 ];
 
 export const TOOL_GROUP_IDS = TOOL_GROUPS.map((group) => group.id);
