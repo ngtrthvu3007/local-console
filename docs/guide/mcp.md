@@ -535,7 +535,7 @@ Your assistant sees every token, client secret and password you send or read her
 | -------------------------------- | :-------: | ----------------------------------------------------------------------------------------------------- |
 | `ecs_read_cluster`               |    ✅     | List clusters with their service and task counts, or get one.                                         |
 | `ecs_read_service`               |    ✅     | List the services of a cluster, or get one with its network, deployments and events.                  |
-| `ecs_read_task`                  |    ✅     | List running or stopped tasks, get one with its containers and overrides, or read a container's logs. |
+| `ecs_read_task`                  |    ✅     | List running or stopped tasks, get one with its overrides and Docker container IDs, or read its logs. |
 | `ecs_read_task_definition`       |    ✅     | List families, the revisions of a family, or get one revision as JSON you can register again.         |
 | `ecs_create_cluster`             |           | Create a cluster. If the name is taken, the cluster is left as it is and `existed` is true.           |
 | `ecs_delete_cluster`             |           | Delete clusters without services or tasks.                                                            |

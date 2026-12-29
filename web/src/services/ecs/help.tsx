@@ -26,6 +26,9 @@ export function EcsHelp() {
         <li>
           Read the output on the task's <b>Logs</b> tab.
         </li>
+        <li>
+          Open a shell in a running container with the command on the task's <b>Containers</b> tab.
+        </li>
       </ul>
       <HelpAgentSection serviceId={ECS_SERVICE_ID} tools={["ecs_run_task", "ecs_read_task"]} />
       <h3>Differs from AWS</h3>

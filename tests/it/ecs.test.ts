@@ -26,6 +26,7 @@ import {
   PutParameterCommand,
   SSMClient,
 } from "@aws-sdk/client-ssm";
+import { shellCommand } from "@localconsole/core/ecs";
 import {
   CloudWatchLogsClient,
   DeleteLogGroupCommand,
@@ -305,11 +306,14 @@ describe("tasks", () => {
     expect(lines).toContain(`SEC=${SECRET_VALUE} PAR=${PARAMETER_VALUE} EXTRA=x1`);
   });
 
-  it("stops a running task with the console's reason", async () => {
+  it("gives a running container its Docker ID, then stops the task with the console's reason", async () => {
     const arn = await run(family, {
       containerOverrides: [{ name: "main", command: ["sh", "-c", "sleep 300"] }],
     });
-    await waitForStatus(arn, "RUNNING");
+    const { containers = [] } = await waitForStatus(arn, "RUNNING");
+    expect(containers.map(shellCommand)).toEqual([
+      expect.stringMatching(/^docker exec -it [0-9a-f]{12} sh$/),
+    ]);
     await ecs.send(
       new StopTaskCommand({ cluster, task: arn, reason: "Stopped from Local Console" }),
     );
