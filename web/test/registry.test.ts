@@ -3,7 +3,7 @@ import { services } from "../src/registry.ts";
 
 const DOCS_GROUPS = {
   compute: ["lambda", "ec2", "ecs"],
-  storage: ["s3", "dynamodb", "rds", "docdb", "elasticache"],
+  storage: ["s3", "s3vectors", "dynamodb", "rds", "docdb", "elasticache"],
   networking: ["cloudfront", "apigateway"],
   messaging: ["sqs", "sns", "kinesis", "eventbridge", "appsync", "stepfunctions", "mq", "ses"],
   security: ["cognito", "secretsmanager", "kms"],

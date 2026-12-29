@@ -7,4 +7,4 @@ export type { Index, IndexSummary, VectorBucketSummary } from "@aws-sdk/client-s
 
 export type { IndexRef } from "./operations/indexes.ts";
 
-export type { SimilarVector } from "./operations/vectors.ts";
+export type { SimilarVector, VectorMetadata, VectorRow } from "./operations/vectors.ts";

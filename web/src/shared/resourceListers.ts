@@ -20,6 +20,7 @@ import {
   paginateDescribeDBInstances,
 } from "@aws-sdk/client-rds";
 import { ListBucketsCommand, S3Client } from "@aws-sdk/client-s3";
+import { S3VectorsClient } from "@aws-sdk/client-s3vectors";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { SFNClient, paginateListStateMachines } from "@aws-sdk/client-sfn";
 import { SNSClient, paginateListTopics } from "@aws-sdk/client-sns";
@@ -61,6 +62,7 @@ import { LOGS_SERVICE_ID, createLogsService } from "@localconsole/core/logs";
 import { MQ_SERVICE_ID, createMqService, mqRoutes } from "@localconsole/core/mq";
 import { RDS_SERVICE_ID, isSupportedEngine } from "@localconsole/core/rds";
 import { S3_CLIENT_OPTIONS, S3_SERVICE_ID } from "@localconsole/core/s3";
+import { createS3VectorsService, S3VECTORS_SERVICE_ID } from "@localconsole/core/s3vectors";
 import { SECRETS_SERVICE_ID, createSecretsService } from "@localconsole/core/secretsmanager";
 import { SNS_SERVICE_ID } from "@localconsole/core/sns";
 import { SQS_SERVICE_ID, queueNameOfUrl } from "@localconsole/core/sqs";
@@ -148,6 +150,12 @@ export const RESOURCE_LISTERS: ResourceLister[] = [
       sameIdAndName(bucket.Name),
     );
   }),
+  lister(S3VECTORS_SERVICE_ID, "AWS::S3Vectors::VectorBucket", "Vector bucket", async (region) =>
+    (await createS3VectorsService(client(S3VectorsClient, region)).listBuckets()).map((bucket) => ({
+      id: bucket.vectorBucketArn,
+      name: bucket.vectorBucketName,
+    })),
+  ),
   lister(SQS_SERVICE_ID, "AWS::SQS::Queue", "Queue", async (region) =>
     (
       await collectPages(

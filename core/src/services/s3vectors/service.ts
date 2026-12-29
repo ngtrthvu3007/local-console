@@ -7,7 +7,13 @@ import {
   getBucket,
   listBuckets,
 } from "./operations/buckets.ts";
-import { createIndex, deleteIndex, getIndex, listIndexes } from "./operations/indexes.ts";
+import {
+  createIndex,
+  deleteIndex,
+  deleteIndexes,
+  getIndex,
+  listIndexes,
+} from "./operations/indexes.ts";
 import { findSimilar, getVector, listVectors } from "./operations/vectors.ts";
 
 export const createS3VectorsService = (s3vectors: S3VectorsClient) =>
@@ -21,6 +27,7 @@ export const createS3VectorsService = (s3vectors: S3VectorsClient) =>
     getIndex,
     createIndex,
     deleteIndex,
+    deleteIndexes,
     listVectors,
     getVector,
     findSimilar,

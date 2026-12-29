@@ -1,0 +1,81 @@
+import { lines } from "@localconsole/core/shared";
+import { DEFAULT_SIMILAR_COUNT, type IndexRef } from "@localconsole/core/s3vectors";
+import { literal, NODE_AWS_NOTE, PYTHON_AWS_NOTE, type CodeSample } from "@shared/codeSamples.ts";
+
+const EMBEDDING_NOTE = "Use the output of your embedding model instead";
+const SAMPLE_VALUE = 0.1;
+const SAMPLE_KEY = literal("sku-001");
+
+export function vectorSample({
+  bucket,
+  index,
+  dimension,
+}: IndexRef & { dimension: number }): CodeSample {
+  return {
+    node: lines(
+      NODE_AWS_NOTE,
+      "import {",
+      "  S3VectorsClient,",
+      "  PutVectorsCommand,",
+      "  QueryVectorsCommand,",
+      '} from "@aws-sdk/client-s3vectors";',
+      "",
+      "const s3vectors = new S3VectorsClient({});",
+      `const vectorBucketName = ${literal(bucket)};`,
+      `const indexName = ${literal(index)};`,
+      "",
+      `// ${EMBEDDING_NOTE}`,
+      `const float32 = Array(${dimension}).fill(${SAMPLE_VALUE});`,
+      "",
+      "await s3vectors.send(new PutVectorsCommand({",
+      "  vectorBucketName,",
+      "  indexName,",
+      `  vectors: [{ key: ${SAMPLE_KEY}, data: { float32 }, metadata: { category: "shoes" } }],`,
+      "}));",
+      "",
+      "const { vectors = [] } = await s3vectors.send(new QueryVectorsCommand({",
+      "  vectorBucketName,",
+      "  indexName,",
+      "  queryVector: { float32 },",
+      `  topK: ${DEFAULT_SIMILAR_COUNT},`,
+      "  returnDistance: true,",
+      "  returnMetadata: true,",
+      "}));",
+      "for (const vector of vectors) console.log(vector.key, vector.distance, vector.metadata);",
+    ),
+    python: lines(
+      PYTHON_AWS_NOTE,
+      "import boto3",
+      "",
+      's3vectors = boto3.client("s3vectors")',
+      `bucket = ${literal(bucket)}`,
+      `index = ${literal(index)}`,
+      "",
+      `# ${EMBEDDING_NOTE}`,
+      `embedding = [${SAMPLE_VALUE}] * ${dimension}`,
+      "",
+      "s3vectors.put_vectors(",
+      "    vectorBucketName=bucket,",
+      "    indexName=index,",
+      "    vectors=[",
+      "        {",
+      `            "key": ${SAMPLE_KEY},`,
+      '            "data": {"float32": embedding},',
+      '            "metadata": {"category": "shoes"},',
+      "        }",
+      "    ],",
+      ")",
+      "",
+      "found = s3vectors.query_vectors(",
+      "    vectorBucketName=bucket,",
+      "    indexName=index,",
+      '    queryVector={"float32": embedding},',
+      `    topK=${DEFAULT_SIMILAR_COUNT},`,
+      "    returnDistance=True,",
+      "    returnMetadata=True,",
+      ")",
+      'for vector in found["vectors"]:',
+      '    print(vector["key"], vector["distance"], vector.get("metadata"))',
+    ),
+  };
+}

@@ -21,6 +21,7 @@ import { logsRoutes } from "#services/logs/paths.ts";
 import { mqRoutes } from "#services/mq/paths.ts";
 import { rdsRoutes } from "#services/rds/paths.ts";
 import { s3Routes } from "#services/s3/paths.ts";
+import { s3vectorsRoutes } from "#services/s3vectors/paths.ts";
 import { secretsRoutes } from "#services/secretsmanager/paths.ts";
 import { sesRoutes } from "#services/ses/paths.ts";
 import { snsRoutes } from "#services/sns/paths.ts";
@@ -30,11 +31,10 @@ import { queueNameOfUrl } from "#services/sqs/queues.ts";
 import { stepfunctionsRoutes } from "#services/stepfunctions/paths.ts";
 import { cloudformationRoutes } from "./paths.ts";
 
-const STACK_ARN_SEPARATOR = "/";
+const ARN_PATH_SEPARATOR = "/";
 const STACK_ARN_NAME_INDEX = 1;
 // AppSync ARNs: "…:apis/<apiId>/types/<type>/resolvers/<field>", "…/datasources/<name>", "…/functions/<id>"
-const APPSYNC_ARN_SEPARATOR = "/";
-const appsyncArnParts = (arn: string) => lastArnPart(arn).split(APPSYNC_ARN_SEPARATOR);
+const appsyncArnParts = (arn: string) => lastArnPart(arn).split(ARN_PATH_SEPARATOR);
 const GRAPHQL_SCHEMA_SUFFIX = "GraphQLSchema";
 
 function appsyncDataSourceHref(arn: string) {
@@ -54,10 +54,17 @@ function appsyncFunctionHref(arn: string) {
   return apiId && functionId ? appsyncRoutes.function(apiId, functionId) : undefined;
 }
 
+// S3 Vectors ARNs: "…:bucket/<bucket>", "…:bucket/<bucket>/index/<index>"
+function s3vectorsHref(arn: string) {
+  const [, bucket, , index] = lastArnPart(arn).split(ARN_PATH_SEPARATOR);
+  if (!bucket) return undefined;
+  return index ? s3vectorsRoutes.index(bucket, index) : s3vectorsRoutes.bucket(bucket);
+}
+
 // A subscription ARN is the topic ARN + ":<uuid>"
 const topicNameOfSubscriptionArn = (arn: string) => arn.split(ARN_SEPARATOR).at(-2) ?? arn;
 export const stackNameOfArn = (arn: string) =>
-  lastArnPart(arn).split(STACK_ARN_SEPARATOR)[STACK_ARN_NAME_INDEX] ?? arn;
+  lastArnPart(arn).split(ARN_PATH_SEPARATOR)[STACK_ARN_NAME_INDEX] ?? arn;
 
 export function childStackOf(
   event: { ResourceType?: string; PhysicalResourceId?: string },
@@ -80,6 +87,8 @@ function ruleHref(id: string) {
 }
 const LINK_BUILDERS: Record<string, (physicalId: string) => string | undefined> = {
   "AWS::S3::Bucket": (id) => s3Routes.bucket(id),
+  "AWS::S3Vectors::VectorBucket": s3vectorsHref,
+  "AWS::S3Vectors::Index": s3vectorsHref,
   "AWS::CloudFront::Distribution": (id) => cloudfrontRoutes.distribution(id),
   "AWS::AppSync::GraphQLApi": (id) => appsyncRoutes.api(id),
   "AWS::AppSync::GraphQLSchema": (id) =>

@@ -15,6 +15,7 @@ const serviceGroups = [
     text: "Storage & databases",
     items: [
       ["Amazon S3", "s3"],
+      ["Amazon S3 Vectors", "s3vectors"],
       ["Amazon DynamoDB", "dynamodb"],
       ["Amazon RDS", "rds"],
       ["Amazon DocumentDB", "docdb"],

@@ -7,6 +7,7 @@ type DistanceMetric = keyof typeof DISTANCE_METRICS;
 export const DEFAULT_DISTANCE_METRIC: DistanceMetric = "cosine";
 
 export const DIMENSION = { min: 1, max: 4096 } as const;
+export const DEFAULT_DIMENSION = 1024;
 export const VECTOR_DATA_TYPE = "float32";
 
 export const NON_FILTERABLE_KEYS_LIMIT = 10;
@@ -20,3 +21,5 @@ export const NON_FILTERABLE_KEY_ERRORS = {
 export const SIMILAR_COUNT = { min: 1, max: 100 } as const;
 export const DEFAULT_SIMILAR_COUNT = 5;
 export const VECTORS_PAGE_SIZE = 50;
+
+export const INDEX_PERMANENT_NOTE = "These settings can't be changed after the index is created.";
