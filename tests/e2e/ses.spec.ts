@@ -1,6 +1,11 @@
-import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
+import {
+  CreateEmailTemplateCommand,
+  DeleteEmailTemplateCommand,
+  SESv2Client,
+  SendEmailCommand,
+} from "@aws-sdk/client-sesv2";
 import { consoleConfig, deleteMails, viaConsole } from "../it/helpers.ts";
-import { expect, test, uniqueName } from "./fixtures.ts";
+import { expect, setEditor, test, uniqueName } from "./fixtures.ts";
 
 const sender = `${uniqueName("sender")}@example.com`;
 const subject = uniqueName("mail");
@@ -95,6 +100,48 @@ test("pages the mailbox and remembers the page size and search", async ({ page }
     await expect(nextPage).toBeDisabled();
   } finally {
     await deleteMails((mail) => Boolean(mail.Subject?.startsWith(batch)));
+  }
+});
+
+test("test a template, then send it with the same data", async ({ page, pageErrors }) => {
+  const template = uniqueName("template");
+  const ses = new SESv2Client(viaConsole((await consoleConfig()).region));
+
+  try {
+    await ses.send(
+      new CreateEmailTemplateCommand({
+        TemplateName: template,
+        TemplateContent: { Subject: `${template} {{name}}`, Html: "<h1>Chào {{name}}</h1>" },
+      }),
+    );
+    await page.goto("/ses/templates");
+    await page
+      .getByRole("row", { name: new RegExp(template) })
+      .getByRole("checkbox")
+      .click();
+    await page.getByRole("button", { name: "Test template" }).click();
+
+    const testing = page.getByRole("dialog", { name: `Test template ${template}` });
+    await setEditor(page, '{"name":"Vũ"}');
+    await testing.getByRole("button", { name: "Render" }).click();
+    await expect(testing.getByText(`${template} Vũ`)).toBeVisible();
+    await expect(
+      page.frameLocator('iframe[title="Template HTML"]').getByRole("heading", { name: "Chào Vũ" }),
+    ).toBeVisible();
+
+    await setEditor(page, '{"name":"An"}');
+    await expect(testing.getByText(`${template} Vũ`)).toHaveCount(0);
+    await testing.getByRole("button", { name: "Send with this data" }).click();
+
+    const sending = page.getByRole("dialog", { name: "Send test email" });
+    await sending.getByRole("combobox", { name: "From" }).fill(sender);
+    await sending.getByRole("button", { name: "Send", exact: true }).click();
+    await page.getByRole("link", { name: "Open in Mailbox" }).click();
+    await expect(page.getByRole("heading", { name: `${template} An` })).toBeVisible();
+    dropSandboxNoise(pageErrors);
+  } finally {
+    await deleteMails((mail) => Boolean(mail.Subject?.startsWith(template)));
+    await ses.send(new DeleteEmailTemplateCommand({ TemplateName: template }));
   }
 });
 
