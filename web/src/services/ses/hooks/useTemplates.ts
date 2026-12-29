@@ -20,6 +20,12 @@ export function useTemplate(name?: string) {
   });
 }
 
+export function useRenderTemplate(name: string) {
+  const ses = useSesService();
+
+  return useMutation({ mutationFn: (data: string) => ses.renderTemplate(name, data) });
+}
+
 export function useDeleteTemplates() {
   const ses = useSesService();
   const queryClient = useQueryClient();

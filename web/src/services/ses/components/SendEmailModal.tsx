@@ -1,5 +1,5 @@
 import Button from "@cloudscape-design/components/button";
-import { IdentityType, VerificationStatus } from "@aws-sdk/client-sesv2";
+import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import { useWatch } from "react-hook-form";
 import {
   FormAutosuggest,
@@ -20,7 +20,7 @@ import {
   testEmailSchema,
 } from "@localconsole/core/ses";
 import { useConfigurationSets } from "../hooks/useConfigurationSets.ts";
-import { useIdentities } from "../hooks/useIdentities.ts";
+import { useVerifiedSenders } from "../hooks/useIdentities.ts";
 import { useSendEmail } from "../hooks/useMailbox.ts";
 
 const IDENTITY_DEFAULT = { value: "", label: "Identity's default" };
@@ -45,21 +45,17 @@ function OpenEmailButton({ id }: { id: string }) {
 
 interface Props {
   from: string;
+  // Replaces the subject and body
+  template?: { name: string; data: string };
   onDismiss: () => void;
 }
 
-export function SendEmailModal({ from, onDismiss }: Props) {
-  const identities = useIdentities();
+export function SendEmailModal({ from, template, onDismiss }: Props) {
+  const senders = useVerifiedSenders();
   const sets = useConfigurationSets();
   const sendEmail = useSendEmail();
   const form = useZodForm(testEmailSchema, { ...INITIAL_VALUES, from });
   const scenario = useWatch({ control: form.control, name: "scenario" });
-
-  const senders = (identities.data ?? []).filter(
-    (identity) =>
-      identity.IdentityType === IdentityType.EMAIL_ADDRESS &&
-      identity.VerificationStatus === VerificationStatus.SUCCESS,
-  );
 
   const submit = form.handleSubmit((values) => {
     const to = recipientOf(values);
@@ -68,7 +64,9 @@ export function SendEmailModal({ from, onDismiss }: Props) {
         from: values.from,
         to,
         configurationSet: values.configurationSet || undefined,
-        content: { subject: values.subject, body: values.body },
+        content: template
+          ? { template: template.name, data: template.data }
+          : { subject: values.subject, body: values.body },
       },
       notifyOutcome({
         success: `Sent a test email to ${to}`,
@@ -91,7 +89,7 @@ export function SendEmailModal({ from, onDismiss }: Props) {
         control={form.control}
         name='from'
         label='From'
-        options={senders.map(({ IdentityName }) => ({ value: IdentityName }))}
+        options={senders.map((value) => ({ value }))}
         enteredTextLabel={(value) => `Use: ${value}`}
       />
       <FormRadioGroup
@@ -103,8 +101,14 @@ export function SendEmailModal({ from, onDismiss }: Props) {
       {scenario === CUSTOM_RECIPIENT && (
         <FormInput control={form.control} name='to' label='To' placeholder='user@example.com' />
       )}
-      <FormInput control={form.control} name='subject' label='Subject' />
-      <FormTextarea control={form.control} name='body' label='Body' />
+      {template ? (
+        <KeyValuePairs items={[{ label: "Template", value: template.name }]} />
+      ) : (
+        <>
+          <FormInput control={form.control} name='subject' label='Subject' />
+          <FormTextarea control={form.control} name='body' label='Body' />
+        </>
+      )}
       <FormSelect
         control={form.control}
         name='configurationSet'

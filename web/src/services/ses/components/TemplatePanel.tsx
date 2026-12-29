@@ -7,13 +7,7 @@ import { PREVIEW_FRAME_STYLE } from "@shared/constants.ts";
 import { useTemplate } from "../hooks/useTemplates.ts";
 import { HtmlPreview } from "./HtmlPreview.tsx";
 
-export function TemplatePanel({ name }: { name: string }) {
-  const template = useTemplate(name);
-
-  if (template.error) return <Alert type='error'>{errorMessage(template.error)}</Alert>;
-  if (!template.data) return <StatusIndicator type='loading'>Loading template</StatusIndicator>;
-
-  const { Html: html, Text: text } = template.data;
+export function TemplateContent({ html, text }: { html?: string; text?: string }) {
   const tabs: TabsProps.Tab[] = [];
   if (html) {
     tabs.push({
@@ -33,6 +27,14 @@ export function TemplatePanel({ name }: { name: string }) {
       ),
     });
   }
-  if (!tabs.length) return <Alert type='warning'>This template has no content</Alert>;
+  if (!tabs.length) return <Alert type='warning'>No HTML or text to show</Alert>;
   return <Tabs tabs={tabs} />;
+}
+
+export function TemplatePanel({ name }: { name: string }) {
+  const template = useTemplate(name);
+
+  if (template.error) return <Alert type='error'>{errorMessage(template.error)}</Alert>;
+  if (!template.data) return <StatusIndicator type='loading'>Loading template</StatusIndicator>;
+  return <TemplateContent html={template.data.Html} text={template.data.Text} />;
 }

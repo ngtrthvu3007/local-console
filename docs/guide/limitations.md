@@ -57,7 +57,7 @@ More on the [CloudFormation page](../services/cloudformation.md#limitations).
 | [AppSync](../services/appsync.md#limitations)                     | No subscriptions, resolver testing or caching. Its helper containers keep running after you delete every API.                      |
 | [Step Functions](../services/stepfunctions.md#limitations)        | `Wait` and `Retry` are cut at 30 seconds, and only some `aws-sdk:*` integrations run.                                              |
 | [Amazon MQ](../services/mq.md#limitations)                        | **Reboot** reports success without restarting the broker.                                                                          |
-| [SES](../services/ses.md#limitations)                             | Nothing is delivered: every email stays in the mailbox. Domain identities stay pending until their DKIM records exist in Route 53. |
+| [SES](../services/ses.md#limitations)                             | All emails stay in the mailbox. Domains stay pending until Route 53 has their DKIM records. Templates have no conditions or loops. |
 | [Cognito](../services/cognito.md#limitations)                     | No real email or SMS. Codes land in the SES mailbox and the SNS SMS view.                                                          |
 | [Secrets Manager](../services/secretsmanager.md#limitations)      | A failing rotation function doesn't report an error to the console: check its logs.                                                |
 | [KMS](../services/kms.md#limitations)                             | Key policies aren't enforced, and **Cancel deletion** leaves the key Enabled.                                                      |
