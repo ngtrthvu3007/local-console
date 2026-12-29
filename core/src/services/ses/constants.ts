@@ -31,8 +31,19 @@ export type AddableEventType = keyof typeof EVENT_TYPE_LABELS;
 export const DESTINATION_KIND_LABELS = { sns: "SNS topic", eventbus: "Event bus" } as const;
 export type DestinationKind = keyof typeof DESTINATION_KIND_LABELS;
 
-export const SIMULATOR_HINTS = [
-  { address: "success@simulator.amazonses.com", event: "Delivery" },
-  { address: "bounce@simulator.amazonses.com", event: "Bounce" },
-  { address: "complaint@simulator.amazonses.com", event: "Complaint" },
-] as const;
+export const SIMULATOR_HINTS = {
+  success: { address: "success@simulator.amazonses.com", event: "Delivery" },
+  bounce: { address: "bounce@simulator.amazonses.com", event: "Bounce" },
+  complaint: { address: "complaint@simulator.amazonses.com", event: "Complaint" },
+} as const;
+
+export const CUSTOM_RECIPIENT = "custom";
+export const SCENARIO_LABELS = {
+  success: "Successful delivery",
+  bounce: "Bounce",
+  complaint: "Complaint",
+  [CUSTOM_RECIPIENT]: "Custom recipient",
+} as const;
+
+export const EVENTS_NEED_DESTINATION_NOTE =
+  "Events are sent only when the configuration set has an event destination.";

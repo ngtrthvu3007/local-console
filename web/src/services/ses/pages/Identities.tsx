@@ -31,6 +31,7 @@ import { DeleteIdentitiesModal } from "../components/DeleteIdentitiesModal.tsx";
 import { identitySample, senderOf } from "../codeSamples.ts";
 import { IDENTITY_TYPE_LABELS, sesRoutes } from "@localconsole/core/ses";
 import { VERIFICATION_STATUS } from "../constants.ts";
+import { SendEmailModal } from "../components/SendEmailModal.tsx";
 import { SetConfigurationSetModal } from "../components/SetConfigurationSetModal.tsx";
 import { useIdentities, useIdentityConfigurationSets } from "../hooks/useIdentities.ts";
 import { sesBaseCrumbs } from "../routes.ts";
@@ -42,7 +43,12 @@ const UNVERIFIED_WARNING =
   "This identity isn't verified, so SES rejects mail from it. " +
   "Send from an email identity instead: Floci verifies those right away.";
 
+const UNVERIFIED_REASON = "Floci rejects mail from an identity that isn't verified.";
+
 const crumbs = [...sesBaseCrumbs, { text: "Identities", href: sesRoutes.identities }];
+
+const isVerified = (identity?: IdentityInfo) =>
+  identity?.VerificationStatus === VerificationStatus.SUCCESS;
 
 const typeLabel = (identity: IdentityInfo) =>
   identity.IdentityType ? IDENTITY_TYPE_LABELS[identity.IdentityType] : NOT_AVAILABLE;
@@ -61,6 +67,7 @@ export function Identities() {
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [settingSet, setSettingSet] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const emptyState = emptyOrError(
     identities,
@@ -78,7 +85,11 @@ export function Identities() {
       selection: { trackBy: NAME_FIELD },
     });
 
-  const selected = collectionProps.selectedItems ?? [];
+  // selectedItems keeps the status a row had when it was selected; read the fresh rows
+  const selectedNames = collectionProps.selectedItems?.map((item) => item.IdentityName) ?? [];
+  const selected = (identities.data ?? []).filter((item) =>
+    selectedNames.includes(item.IdentityName),
+  );
   const [openName, setOpenName] = useState<string>();
 
   const nameButton = (identity: IdentityInfo) => (
@@ -96,7 +107,6 @@ export function Identities() {
   // Domains on Floci stay pending verification (AWS needs DNS), so SES refuses to send from them
   const chosen = identities.data?.find((identity) => identity.IdentityName === openName);
   const sender = chosen?.IdentityName;
-  const verified = chosen?.VerificationStatus === VerificationStatus.SUCCESS;
 
   useSplitPanel(
     sender
@@ -106,7 +116,7 @@ export function Identities() {
           onClose: () => setOpenName(undefined),
           body: (
             <SpaceBetween size='m'>
-              {!verified && <Alert type='warning'>{UNVERIFIED_WARNING}</Alert>}
+              {!isVerified(chosen) && <Alert type='warning'>{UNVERIFIED_WARNING}</Alert>}
               <CodeSamples sample={identitySample(sender)} />
             </SpaceBetween>
           ),
@@ -169,8 +179,17 @@ export function Identities() {
     },
   ];
 
+  const unverified = selected.length === 1 && !isVerified(selected[0]);
+
   const barActions: BarAction[] = [
     refreshAction(identities),
+    {
+      id: "send-test-email",
+      text: "Send test email",
+      disabled: selected.length !== 1 || unverified,
+      disabledReason: unverified ? UNVERIFIED_REASON : undefined,
+      onClick: () => setSending(true),
+    },
     {
       id: "set-configuration-set",
       text: "Set configuration set",
@@ -211,6 +230,12 @@ export function Identities() {
         pagination={<Pagination {...paginationProps} />}
       />
       {adding && <AddEmailModal onDismiss={() => setAdding(false)} />}
+      {sending && selected[0]?.IdentityName && (
+        <SendEmailModal
+          from={senderOf(selected[0].IdentityName)}
+          onDismiss={() => setSending(false)}
+        />
+      )}
       {settingSet && selected[0]?.IdentityName && (
         <SetConfigurationSetModal
           identity={selected[0].IdentityName}

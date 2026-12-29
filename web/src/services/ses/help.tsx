@@ -25,6 +25,10 @@ export function SesHelp() {
           app.
         </li>
         <li>
+          To try it without your app, select an identity and choose <b>Send test email</b>. It can
+          also simulate a bounce or a complaint.
+        </li>
+        <li>
           Open <b>Mailbox</b> with <b>Auto refresh</b> on and click an email to check its HTML, text
           and attachments.
         </li>
@@ -33,10 +37,7 @@ export function SesHelp() {
           the identity's default.
         </li>
       </ul>
-      <HelpAgentSection
-        serviceId={SES_SERVICE_ID}
-        tools={["ses_read_email", "ses_create_identity"]}
-      />
+      <HelpAgentSection serviceId={SES_SERVICE_ID} tools={["ses_read_email", "ses_send_email"]} />
       <h3>Differs from AWS</h3>
       <ul>
         <li>Nothing is delivered. Every email stays in the mailbox.</li>

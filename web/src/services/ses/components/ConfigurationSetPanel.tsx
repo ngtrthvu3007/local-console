@@ -132,7 +132,7 @@ export function ConfigurationSetPanel({ name, onAdd, onDelete }: Props) {
       />
       <Box color='text-body-secondary'>
         Send to{" "}
-        {SIMULATOR_HINTS.map(({ address, event }) => (
+        {Object.values(SIMULATOR_HINTS).map(({ address, event }) => (
           <span key={address}>
             <code>{address}</code> for {event},{" "}
           </span>
