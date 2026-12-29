@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Button from "@cloudscape-design/components/button";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
+import SpaceBetween from "@cloudscape-design/components/space-between";
 import { useWatch } from "react-hook-form";
 import { ResponsiveActions } from "@shared/components";
 import { FormModal, FormValueEditor } from "@shared/components/form";
@@ -62,12 +63,12 @@ export function TestTemplateModal({ name, onSend, onDismiss }: Props) {
       </ResponsiveActions>
       {render.isError && <Alert type='error'>{errorMessage(render.error)}</Alert>}
       {render.data && (
-        <>
+        <SpaceBetween size='m'>
           <KeyValuePairs
             items={[{ label: "Subject", value: render.data.subject ?? NOT_AVAILABLE }]}
           />
           <TemplateContent html={render.data.html} text={render.data.text} />
-        </>
+        </SpaceBetween>
       )}
     </FormModal>
   );

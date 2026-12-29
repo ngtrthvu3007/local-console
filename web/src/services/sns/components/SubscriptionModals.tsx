@@ -164,7 +164,7 @@ export function CreateSubscriptionModal({
         />
       )}
       {HTTP_PROTOCOLS.includes(protocol) && (
-        <>
+        <SpaceBetween size='m'>
           <FormInput
             control={form.control}
             name='url'
@@ -173,7 +173,7 @@ export function CreateSubscriptionModal({
             placeholder={`${protocol}://${HOST_FROM_CONTAINER}:3000/sns`}
           />
           {isLocalUrl(url) && <Alert type='warning'>{LOCAL_URL_WARNING}</Alert>}
-        </>
+        </SpaceBetween>
       )}
       {RAW_DELIVERY_PROTOCOLS.includes(protocol) && (
         <FormCheckbox
