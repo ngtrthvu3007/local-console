@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { exitCodeText, runTaskOutcome, withDefaultNetwork } from "#services/ecs/tasks.ts";
+import {
+  exitCodeText,
+  runTaskOutcome,
+  shellCommand,
+  withDefaultNetwork,
+} from "#services/ecs/tasks.ts";
 
 describe("runTaskOutcome", () => {
   it("returns no failures when the response has none", () => {
@@ -16,6 +21,22 @@ describe("runTaskOutcome", () => {
 describe("exitCodeText", () => {
   it("is undefined without containers", () => {
     expect(exitCodeText({})).toBeUndefined();
+  });
+});
+
+describe("shellCommand", () => {
+  const runtimeId = "d56c3ff90ce4a1b2c3d4e5f60718293a4b5c6d7e8f90";
+
+  it("opens a shell in a running container by its short ID", () => {
+    expect(shellCommand({ lastStatus: "RUNNING", runtimeId })).toBe(
+      "docker exec -it d56c3ff90ce4 sh",
+    );
+  });
+
+  it("is undefined when there is no container to open", () => {
+    expect(shellCommand({ lastStatus: "PENDING", runtimeId })).toBeUndefined();
+    expect(shellCommand({ lastStatus: "STOPPED", runtimeId })).toBeUndefined();
+    expect(shellCommand({ lastStatus: "RUNNING" })).toBeUndefined();
   });
 });
 

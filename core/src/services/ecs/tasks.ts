@@ -1,7 +1,9 @@
-import type { Failure, Task } from "@aws-sdk/client-ecs";
+import type { Container, Failure, Task } from "@aws-sdk/client-ecs";
 import { DETAIL_SEPARATOR } from "#shared/constants.ts";
+import { STATUS } from "./constants.ts";
 
 const FAILURE_SEPARATOR = "; ";
+const SHORT_CONTAINER_ID_LENGTH = 12;
 
 const failureText = (failure: Failure) =>
   [failure.arn, failure.reason, failure.detail].filter(Boolean).join(": ");
@@ -21,6 +23,15 @@ export function exitCodeText(task: Pick<Task, "containers">) {
   return exited
     .map((container) => `${container.name} ${container.exitCode}`)
     .join(DETAIL_SEPARATOR);
+}
+
+// Floci removes the Docker container when its task stops
+export const runningContainerId = ({ lastStatus, runtimeId }: Container) =>
+  lastStatus === STATUS.running ? runtimeId : undefined;
+
+export function shellCommand(container: Container) {
+  const id = runningContainerId(container);
+  return id && `docker exec -it ${id.slice(0, SHORT_CONTAINER_ID_LENGTH)} sh`;
 }
 
 interface NetworkValues {

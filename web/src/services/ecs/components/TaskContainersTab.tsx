@@ -1,9 +1,10 @@
 import type { Container as TaskContainer, Task } from "@aws-sdk/client-ecs";
 import Box from "@cloudscape-design/components/box";
 import Header from "@cloudscape-design/components/header";
-import { StatusBadge } from "@shared/components";
+import { copyable, StatusBadge } from "@shared/components";
 import { Table, type TableProps } from "@shared/components/table";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { shellCommand } from "@localconsole/core/ecs";
 import { TASK_STATUS_STYLES } from "../constants.ts";
 
 interface Row {
@@ -38,6 +39,12 @@ export function TaskContainersTab({ task }: { task: Task }) {
     { id: "reason", header: "Reason", cell: (row) => row.container.reason ?? NOT_AVAILABLE },
     { id: "image", header: "Image", cell: (row) => row.container.image ?? NOT_AVAILABLE },
     {
+      id: "shell",
+      header: "Shell command",
+      minWidth: COMMAND_COLUMN_MIN_WIDTH_PX,
+      cell: (row) => copyable(shellCommand(row.container)),
+    },
+    {
       id: "command",
       header: "Command override",
       minWidth: COMMAND_COLUMN_MIN_WIDTH_PX,
@@ -56,7 +63,14 @@ export function TaskContainersTab({ task }: { task: Task }) {
       trackBy={(row) => row.container.name ?? ""}
       columnDefinitions={columns}
       wrapLines
-      header={<Header counter={`(${rows.length})`}>Containers</Header>}
+      header={
+        <Header
+          counter={`(${rows.length})`}
+          description='Run the shell command on the machine that runs Docker. It needs a shell in the image.'
+        >
+          Containers
+        </Header>
+      }
     />
   );
 }

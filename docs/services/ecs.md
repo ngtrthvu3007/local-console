@@ -33,7 +33,7 @@ Run containers the way they run on ECS. Register task definitions, run one-off t
 - **Tasks** tab filtered by desired status (running or stopped), with last status, task definition, started by, start time and exit code.
 - **Stop** one or several tasks.
 - Task page: status, stop code, stopped reason, timestamps and links to the cluster and task definition.
-- **Containers** tab: last status, exit code, reason, image and overrides of each container.
+- **Containers** tab: last status, exit code, reason, image and overrides of each container. A running container has a `docker exec` command to copy, which opens a shell in it.
 - **Logs** tab: the container's CloudWatch Logs events, with a container picker, **Auto refresh** and a link to open the stream in CloudWatch Logs.
 
 ### Task definitions

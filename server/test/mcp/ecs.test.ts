@@ -42,6 +42,8 @@ const SERVICE: Service = {
   events: [{ createdAt: new Date("2026-12-15T00:00:00Z"), message: "steady" }],
 };
 
+const RUNTIME_ID = "d56c3ff90ce4a1b2c3d4e5f60718293a";
+
 const TASK: Task = {
   taskArn: TASK_ARN,
   clusterArn: CLUSTER_ARN,
@@ -50,8 +52,14 @@ const TASK: Task = {
   desiredStatus: "STOPPED",
   group: "family:api",
   containers: [
-    { name: "main", exitCode: 0, lastStatus: "STOPPED", image: "busybox" },
-    { name: "side", lastStatus: "STOPPED" },
+    {
+      name: "main",
+      exitCode: 0,
+      lastStatus: "STOPPED",
+      image: "busybox",
+      runtimeId: "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+    },
+    { name: "side", lastStatus: "RUNNING", runtimeId: RUNTIME_ID },
   ],
   overrides: {
     containerOverrides: [
@@ -255,7 +263,7 @@ describe("ecs read tools", () => {
     expect(bad.isError).toBe(true);
   });
 
-  it("reads a task with the overrides of its run", async () => {
+  it("reads a task with the overrides of its run and the ID of each running container", async () => {
     const task = await data("ecs_read_task", { method: "get", cluster: "app", task: TASK_ARN });
     expect(task).toMatchObject({ arn: TASK_ARN, cluster: "app", group: "family:api" });
     expect(task.containers).toEqual([
@@ -267,7 +275,7 @@ describe("ecs read tools", () => {
         command: ["sh", "-c", "echo hi"],
         environment: { A: "1" },
       },
-      { name: "side", lastStatus: "STOPPED" },
+      { name: "side", lastStatus: "RUNNING", runtimeId: RUNTIME_ID },
     ]);
     const missing = await run("ecs_read_task", { method: "get", cluster: "app", task: "zzz" });
     expect(missing.content[0].text).toContain("Task zzz not found.");

@@ -26,6 +26,7 @@ import {
   ROLLING_UPDATE_NOTE,
   RUN_TASK_DEFAULTS,
   RUN_TASK_NOTE,
+  runningContainerId,
   runTaskSchema,
   serviceSchema,
   STATUS,
@@ -188,6 +189,7 @@ function taskDetails(task: Task) {
         lastStatus: container.lastStatus,
         reason: container.reason,
         image: container.image,
+        runtimeId: runningContainerId(container),
         command: override?.command,
         environment: environmentOf(override),
       });
@@ -298,7 +300,7 @@ const readService = defineTool({
 
 const readTask = defineTool({
   name: "ecs_read_task",
-  description: `Reads the tasks of a cluster. method list: tasks with desiredStatus (default RUNNING), optionally of one service, newest first; get: one task with each container's status, exit code, image and the command / environment override of this run; logs: the CloudWatch Logs events of a container (default: the first one that sends logs), newest first; nextToken gives older ones. group and stream can be read further with the logs tools. ${TASKS_NOT_KEPT} ${ENVIRONMENT_WARNING} ${APP_DATA_WARNING}`,
+  description: `Reads the tasks of a cluster. method list: tasks with desiredStatus (default RUNNING), optionally of one service, newest first; get: one task with each container's status, exit code, image and the command / environment override of this run, plus the Docker container ID (runtimeId) while it runs; logs: the CloudWatch Logs events of a container (default: the first one that sends logs), newest first; nextToken gives older ones. group and stream can be read further with the logs tools. ${TASKS_NOT_KEPT} ${ENVIRONMENT_WARNING} ${APP_DATA_WARNING}`,
   inputSchema: z
     .strictObject({
       method: z.enum([LIST_METHOD, GET_METHOD, LOGS_METHOD]),
