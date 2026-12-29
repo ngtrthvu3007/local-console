@@ -51,7 +51,7 @@ afterAll(async () => {
   await s3vectors.deleteBucketsWithIndexes([bucket]);
 });
 
-const keysOf = (vectors: { key: string }[]) => vectors.map(({ key }) => key);
+const keysOf = (vectors: { key: string }[] | null) => vectors?.map(({ key }) => key) ?? [];
 
 describe("buckets and indexes", () => {
   it("lists the bucket and reads the index settings back", async () => {
@@ -103,7 +103,11 @@ describe("vectors", () => {
   it("finds the closest vectors, without the vector itself", async () => {
     const similar = await s3vectors.findSimilar(ref, PATH_KEY, 2);
     expect(keysOf(similar)).toEqual(["twin", "zero"]);
-    expect(similar[0].distance).toBeCloseTo(0);
+    expect(similar?.[0].distance).toBeCloseTo(0);
+  });
+
+  it("answers null for a vector that is gone", async () => {
+    expect(await s3vectors.findSimilar(ref, "missing", 2)).toBeNull();
   });
 
   it("leaves an all-zero vector out of its own results, though every distance ties", async () => {

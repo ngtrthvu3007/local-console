@@ -14,7 +14,7 @@ const fakeIndex = (found: { key: string; distance: number }[]) =>
     QueryVectorsCommand: () => ({ vectors: found }),
   });
 
-const keysOf = (vectors: { key: string }[]) => vectors.map(({ key }) => key);
+const keysOf = (vectors: { key: string }[] | null) => vectors?.map(({ key }) => key);
 
 describe("listVectors", () => {
   it("lists metadata without the numbers, page by page", async () => {
@@ -87,9 +87,10 @@ describe("findSimilar", () => {
     expect(keysOf(await service.findSimilar(REF, "a", 2))).toEqual(["x", "y"]);
   });
 
-  it("says when the vector is gone", async () => {
-    const { service } = fakeIndex([]);
+  it("returns null when the vector is gone", async () => {
+    const { service, inputsOf } = fakeIndex([]);
 
-    await expect(service.findSimilar(REF, "gone", 5)).rejects.toThrow("Vector gone not found.");
+    expect(await service.findSimilar(REF, "gone", 5)).toBeNull();
+    expect(inputsOf("QueryVectorsCommand")).toEqual([]);
   });
 });

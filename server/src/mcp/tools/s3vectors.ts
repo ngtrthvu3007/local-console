@@ -25,7 +25,7 @@ import {
   withoutEmpty,
 } from "../input.ts";
 import { vectorBucketNamed, vectorIndexNamed } from "../references.ts";
-import { ok, page, truncateText, withHint } from "../result.ts";
+import { ok, page, withHint } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -37,6 +37,8 @@ import {
 
 const VECTORS_METHOD = "vectors";
 const SIMILAR_METHOD = "similar";
+// The last one can be cut in half
+const ESCAPED_CHARACTER = /\\(.?)/g;
 const NOT_EMPTY_ERROR = "ConflictException";
 const NOT_EMPTY_HINT =
   "Delete its indexes first with s3vectors_delete_index (names from s3vectors_read_bucket method get).";
@@ -67,9 +69,14 @@ const indexDetails = (index: Index) =>
   });
 
 const metadataView = (metadata: SimilarVector["metadata"], maxChars: number) => {
-  if (metadata === undefined) return {};
-  const { text, truncated } = truncateText(JSON.stringify(metadata), maxChars);
-  return truncated ? { metadata: text, truncated } : { metadata };
+  const json = JSON.stringify(metadata ?? {});
+  if (json.length <= maxChars) return { metadata };
+  // Cut metadata is a string in the answer, so its quotes and backslashes are escaped again: cut the
+  // escaped text, then unescape what is left
+  const text = JSON.stringify(json)
+    .slice(1, maxChars + 1)
+    .replace(ESCAPED_CHARACTER, "$1");
+  return { metadata: text, truncated: true };
 };
 
 // Rows share one text budget, so a full page of long metadata still fits in the agent's context
@@ -171,6 +178,10 @@ const readIndex = defineTool({
         required(key, "key"),
         count ?? DEFAULT_SIMILAR_COUNT,
       );
+      if (!similar)
+        throw new Error(
+          `Vector ${key} not found in index ${index}; read the index with method ${VECTORS_METHOD} to see its keys.`,
+        );
       return ok({ items: vectorRows(similar) }, url);
     }
 

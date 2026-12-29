@@ -16,7 +16,7 @@ export interface VectorRow {
   metadata?: VectorMetadata;
 }
 
-export interface VectorDetails extends VectorRow {
+interface VectorDetails extends VectorRow {
   values: number[];
 }
 
@@ -63,14 +63,15 @@ export async function getVector(
   return vector ? { key, values: vector.data?.float32 ?? [], metadata: vector.metadata } : null;
 }
 
+// null = the vector to compare with is gone
 export async function findSimilar(
   s3vectors: S3VectorsClient,
   ref: IndexRef,
   key: string,
   count: number,
-): Promise<SimilarVector[]> {
+): Promise<SimilarVector[] | null> {
   const vector = await getVector(s3vectors, ref, key);
-  if (!vector) throw new Error(`Vector ${key} not found.`);
+  if (!vector) return null;
 
   const found = await collectPages(
     paginateQueryVectors(

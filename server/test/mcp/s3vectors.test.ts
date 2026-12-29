@@ -160,6 +160,34 @@ describe("s3vectors_read_index", () => {
     expect(content[0].text.length).toBeLessThan(MCP_MAX_TEXT_CHARS + PAGE_OVERHEAD_CHARS);
   });
 
+  it("counts the escaping of quotes and backslashes in the limit", async () => {
+    for (const character of ['"', "\\"]) {
+      const page = Array.from({ length: MCP_PAGE_SIZE }, (_, index) => ({
+        key: `chunk-${index}`,
+        metadata: { text: character.repeat(LONG_TEXT.length) },
+      }));
+      const { content, structuredContent } = await call(
+        "s3vectors_read_index",
+        { ...REF, method: "vectors" },
+        { listVectors: async () => ({ vectors: page }) },
+      );
+
+      expect(structuredContent?.items[0].truncated).toBe(true);
+      expect(content[0].text.length).toBeLessThan(MCP_MAX_TEXT_CHARS + PAGE_OVERHEAD_CHARS);
+    }
+  });
+
+  it("says where to find the keys when the vector is missing", async () => {
+    await failsWith(
+      call(
+        "s3vectors_read_index",
+        { ...REF, method: "similar", key: "gone" },
+        { findSimilar: async () => null },
+      ),
+      "Vector gone not found in index products; read the index with method vectors to see its keys.",
+    );
+  });
+
   it("keeps the same metadata whole when few vectors come back", async () => {
     const listVectors = async () => ({ vectors: [{ key: "a", metadata: { text: LONG_TEXT } }] });
     const { items } = await dataOf(
