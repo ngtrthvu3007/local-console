@@ -16,6 +16,7 @@ import { LOGS_SERVICE_ID } from "@localconsole/core/logs";
 import { MQ_SERVICE_ID } from "@localconsole/core/mq";
 import { RDS_SERVICE_ID } from "@localconsole/core/rds";
 import { S3_SERVICE_ID } from "@localconsole/core/s3";
+import { S3VECTORS_SERVICE_ID } from "@localconsole/core/s3vectors";
 import { SECRETS_SERVICE_ID } from "@localconsole/core/secretsmanager";
 import { SES_SERVICE_ID } from "@localconsole/core/ses";
 import { SNS_SERVICE_ID } from "@localconsole/core/sns";
@@ -69,6 +70,7 @@ export const FLOCI_SERVICE_OF_GROUP: Record<string, string> = {
   [CLOUDFRONT_SERVICE_ID]: "cloudfront",
   [APPSYNC_SERVICE_ID]: "appsync",
   [MQ_SERVICE_ID]: "mq",
+  [S3VECTORS_SERVICE_ID]: "s3vectors",
 };
 
 // Some MCP clients truncate tool results at ~25k tokens: keep each page and text chunk below that

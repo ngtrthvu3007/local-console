@@ -4,6 +4,7 @@ import {
   type AddableTargetKind,
 } from "@localconsole/core/eventbridge";
 import { AWS_ALIAS_PREFIX } from "@localconsole/core/kms";
+import type { IndexRef } from "@localconsole/core/s3vectors";
 import {
   ARN_SEPARATOR,
   isArnOrQualified,
@@ -15,7 +16,8 @@ import { ARN_PREFIX } from "./constants.ts";
 import { required } from "./input.ts";
 import type { Services } from "./services.ts";
 
-type ResourceKind = AddableTargetKind | "kinesis" | "dynamodb" | "s3";
+type ResourceKind =
+  AddableTargetKind | "kinesis" | "dynamodb" | "s3" | "vectorBucket" | "vectorIndex";
 
 const LABELS: Record<ResourceKind, string> = {
   lambda: "Function",
@@ -27,6 +29,8 @@ const LABELS: Record<ResourceKind, string> = {
   kinesis: "Stream",
   dynamodb: "Table",
   s3: "Bucket",
+  vectorBucket: "Vector bucket",
+  vectorIndex: "Vector index",
 };
 
 const URL_PATTERN = /^https?:\/\//;
@@ -160,6 +164,25 @@ export const streamNamed = ({ kinesis }: Services, ref: string) =>
     ({ StreamARN }) => StreamARN,
     namesOf(kinesis.listStreams),
   );
+
+export async function vectorBucketNamed({ s3vectors }: Services, bucket: string) {
+  const found = await s3vectors.getBucket(bucket);
+  if (found) return found;
+  throw await missing("vectorBucket", bucket, async () =>
+    (await s3vectors.listBuckets()).map(({ vectorBucketName = "" }) => vectorBucketName),
+  );
+}
+
+export async function vectorIndexNamed(services: Services, { bucket, index }: IndexRef) {
+  const { s3vectors } = services;
+  const found = await s3vectors.getIndex({ bucket, index });
+  if (found) return found;
+  // Floci answers the same 404 for a missing bucket
+  await vectorBucketNamed(services, bucket);
+  throw await missing("vectorIndex", index, async () =>
+    (await s3vectors.listIndexes(bucket)).map(({ indexName = "" }) => indexName),
+  );
+}
 
 export const functionNamed = ({ lambda }: Services, ref: string) =>
   named(

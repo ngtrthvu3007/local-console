@@ -16,6 +16,7 @@ import { LambdaClient } from "@aws-sdk/client-lambda";
 import { MqClient } from "@aws-sdk/client-mq";
 import { RDSClient } from "@aws-sdk/client-rds";
 import { S3Client } from "@aws-sdk/client-s3";
+import { S3VectorsClient } from "@aws-sdk/client-s3vectors";
 import { SchedulerClient } from "@aws-sdk/client-scheduler";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
@@ -41,6 +42,7 @@ import { createLogsService } from "@localconsole/core/logs";
 import { createMqService } from "@localconsole/core/mq";
 import { createRdsService } from "@localconsole/core/rds";
 import { createS3Service, S3_CLIENT_OPTIONS } from "@localconsole/core/s3";
+import { createS3VectorsService } from "@localconsole/core/s3vectors";
 import { createSecretsService } from "@localconsole/core/secretsmanager";
 import { createSesService } from "@localconsole/core/ses";
 import { AWS_TEST_CREDENTIALS, awsClient, createFlociService } from "@localconsole/core/shared";
@@ -97,6 +99,7 @@ export function createServices(config: Config) {
     sqs: createSqsService(awsClient(SQSClient, options), { lambda, flociUrl, region }),
     ses: createSesService(awsClient(SESv2Client, options), { flociUrl, region }),
     s3,
+    s3vectors: createS3VectorsService(awsClient(S3VectorsClient, options)),
     terraform: createTerraformService(
       new S3Client({ ...s3Options, endpoint: config.AWS_ENDPOINT_URL }),
     ),

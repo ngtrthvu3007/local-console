@@ -44,18 +44,18 @@ Using another client (GitHub Copilot, Cline, Continue…)? Add an HTTP MCP serve
 
 ## Query parameters
 
-| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                                                            |
-| ---------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `ecs`, `elasticache`, `cloudfront`, `appsync`, `mq`, `reset`. |
-| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                                                       |
-| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                                                 |
-| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                                                              |
+| Parameter        | Example                            | Effect                                                                                                                                                                                                                                                                                                                                         |
+| ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services`       | `/mcp?services=sqs,ses`            | Only the tools of these groups. Groups: `floci`, `s3`, `lambda`, `sqs`, `ses`, `sns`, `dynamodb`, `ssm`, `logs`, `stepfunctions`, `docdb`, `rds`, `kinesis`, `kms`, `cloudformation`, `secretsmanager`, `terraform`, `ec2`, `eventbridge`, `apigateway`, `cognito`, `ecs`, `elasticache`, `cloudfront`, `appsync`, `mq`, `s3vectors`, `reset`. |
+| `services=all`   | `/mcp?services=all`                | Every group except `reset`.                                                                                                                                                                                                                                                                                                                    |
+| `read_only=true` | `/mcp?read_only=true`              | Only tools that read. Nothing can be created, changed or deleted.                                                                                                                                                                                                                                                                              |
+| both             | `/mcp?services=sqs&read_only=true` | Read-only SQS tools.                                                                                                                                                                                                                                                                                                                           |
 
 Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `sqs`, `dynamodb`, `ses` and `terraform`. Mistype a group name and you get an error with the valid ones. If your assistant calls a tool whose group is off, the answer says which group to add. When it connects, the server also tells it which groups are on, which are off, and how to turn them on.
 
 ## How much context the tools take
 
-Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 65 tools, about 15K tokens. `services=all` is 239 tools, about 55K. Turn on only the groups you need, for example `?services=sqs,lambda`.
+Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 65 tools, about 15K tokens. `services=all` is 245 tools, about 57K. Turn on only the groups you need, for example `?services=sqs,lambda`.
 
 | Group            | Tools |       About |
 | ---------------- | ----: | ----------: |
@@ -85,6 +85,7 @@ Your assistant reads every tool's description before it answers, so each group c
 | `cloudfront`     |     9 | 2.0K tokens |
 | `appsync`        |    15 | 3.7K tokens |
 | `mq`             |    11 | 2.2K tokens |
+| `s3vectors`      |     6 | 1.1K tokens |
 | `reset`          |     1 | 0.1K tokens |
 
 Token counts are estimates. `reset` is not part of `all`: name it in `services` when you want it.
@@ -137,6 +138,23 @@ Watch out for secrets: your assistant sees whatever a tool returns, and whatever
 <!-- #endregion s3 -->
 
 `s3_put_object` and `s3_get_object` move files up to 15,000 bytes; text is read up to 20,000 characters. Move bigger files in the console, or with a URL from `s3_presign_object`.
+
+### S3 Vectors (`s3vectors`)
+
+<!-- #region s3vectors -->
+
+| Tool                      | Read only | What it does                                                                                         |
+| ------------------------- | :-------: | ---------------------------------------------------------------------------------------------------- |
+| `s3vectors_read_bucket`   |    ✅     | List vector buckets, or get one with its indexes.                                                    |
+| `s3vectors_read_index`    |    ✅     | Get an index's settings, list its vectors with metadata, or find the vectors similar to one of them. |
+| `s3vectors_create_bucket` |           | Create a vector bucket.                                                                              |
+| `s3vectors_create_index`  |           | Create an index: dimension, distance metric, non-filterable metadata keys.                           |
+| `s3vectors_delete_bucket` |           | Delete an empty vector bucket.                                                                       |
+| `s3vectors_delete_index`  |           | Delete an index with its vectors.                                                                    |
+
+<!-- #endregion s3vectors -->
+
+The numbers of a vector are never returned: they only cost context. Long metadata is cut, with `truncated`; ask for fewer vectors to read more of it.
 
 ### Lambda (`lambda`)
 
