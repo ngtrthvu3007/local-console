@@ -1,5 +1,6 @@
 import Button from "@cloudscape-design/components/button";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
+import SpaceBetween from "@cloudscape-design/components/space-between";
 import { useWatch } from "react-hook-form";
 import {
   FormAutosuggest,
@@ -104,10 +105,10 @@ export function SendEmailModal({ from, template, onDismiss }: Props) {
       {template ? (
         <KeyValuePairs items={[{ label: "Template", value: template.name }]} />
       ) : (
-        <>
+        <SpaceBetween size='m'>
           <FormInput control={form.control} name='subject' label='Subject' />
           <FormTextarea control={form.control} name='body' label='Body' />
-        </>
+        </SpaceBetween>
       )}
       <FormSelect
         control={form.control}
