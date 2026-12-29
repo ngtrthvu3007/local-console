@@ -110,14 +110,17 @@ export async function readEmail(email: Email): Promise<EmailContent> {
   }
 }
 
+// Load postal-mime only when there is MIME to read
+export async function parseMime(mime: string | Uint8Array) {
+  const { default: PostalMime } = await import("postal-mime");
+  return PostalMime.parse(mime);
+}
+
 async function contentFromMime(
   rawData: string,
   destination: Email["Destination"],
 ): Promise<EmailContent> {
-  const bytes = Uint8Array.fromBase64(rawData);
-  // Load postal-mime only when opening mail with RawData
-  const { default: PostalMime } = await import("postal-mime");
-  const mime = await PostalMime.parse(bytes);
+  const mime = await parseMime(Uint8Array.fromBase64(rawData));
 
   const addressesOf = (field: "to" | "cc" | "bcc") =>
     (mime[field] ?? [])

@@ -63,7 +63,7 @@ Your assistant reads every tool's description before it answers, so each group c
 | `s3`             |    19 | 4.7K tokens |
 | `lambda`         |     9 | 2.8K tokens |
 | `sqs`            |    11 | 2.2K tokens |
-| `ses`            |    14 | 2.3K tokens |
+| `ses`            |    14 | 2.4K tokens |
 | `sns`            |    10 | 2.0K tokens |
 | `dynamodb`       |    10 | 2.9K tokens |
 | `ssm`            |     3 | 0.7K tokens |
@@ -204,7 +204,7 @@ The first run downloads the runtime image (Node.js is about 140 MB), so it can t
 | ------------------------------------ | :-------: | --------------------------------------------------------------------------------------------------------------------------- |
 | `ses_read_email`                     |    ✅     | List the emails apps sent (search by recipient, sender, subject), or read one.                                              |
 | `ses_read_identity`                  |    ✅     | List or get sender identities with their default configuration set.                                                         |
-| `ses_read_template`                  |    ✅     | List or get email templates.                                                                                                |
+| `ses_read_template`                  |    ✅     | List or get email templates, or see one with its variables filled in.                                                       |
 | `ses_read_configuration_set`         |    ✅     | List or get configuration sets with their event destinations.                                                               |
 | `ses_send_email`                     |           | Send a test email: your own text or a template, to any address or to one that delivers, bounces or complains.               |
 | `ses_delete_email`                   |           | Delete one email, or every email of the region.                                                                             |

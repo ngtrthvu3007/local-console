@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { TEMPLATE_SYNTAX_LIMIT } from "@localconsole/core/ses";
 import { APP_DATA_WARNING } from "../../src/mcp/constants.ts";
 import { SES_TOOLS } from "../../src/mcp/tools/ses.ts";
 import { toolKit } from "./toolKit.ts";
@@ -227,6 +228,58 @@ describe("SES tools", () => {
     expect(structuredContent?.warnings).toEqual([
       expect.stringContaining("a@b.co still uses used, so its emails fail."),
     ]);
+  });
+
+  describe("ses_read_template render", () => {
+    const render = (content: object, renderTemplate: () => Promise<object>, input = {}) =>
+      run(
+        "ses_read_template",
+        { method: "render", template: "welcome", ...input },
+        { ses: { getTemplate: async () => content, renderTemplate } },
+      );
+
+    it("fills in the template with the data", async () => {
+      const renderTemplate = vi.fn(async () => ({ subject: "Hi An", text: "Hello" }));
+      const result = await render({ Subject: "Hi {{name}}" }, renderTemplate, {
+        templateData: { name: "An" },
+      });
+
+      expect(renderTemplate).toHaveBeenCalledWith("welcome", '{"name":"An"}');
+      expect(result.structuredContent).toEqual({
+        name: "welcome",
+        subject: "Hi An",
+        text: { text: "Hello" },
+        consoleUrl: "/ses/templates?template=welcome",
+      });
+    });
+
+    it("says when the template uses syntax Floci doesn't fill in", async () => {
+      const result = await render({ Text: "{{user.name}}" }, async () => ({ subject: "Hi" }));
+
+      expect(result.structuredContent).toMatchObject({ limits: [TEMPLATE_SYNTAX_LIMIT] });
+    });
+
+    it("adds that limit to Floci's error", async () => {
+      const missing = "Attribute 'else' is not present in the rendering data.";
+      const refused = async () => {
+        throw Object.assign(new Error(missing), { name: "BadRequestException" });
+      };
+
+      const errorOf = async (Text: string) => (await render({ Text }, refused)).content;
+
+      expect(await errorOf("{{#if vip}}V{{else}}N{{/if}}")).toEqual([
+        { type: "text", text: `BadRequestException: ${missing} ${TEMPLATE_SYNTAX_LIMIT}` },
+      ]);
+      expect(await errorOf("{{name}}")).toEqual([
+        { type: "text", text: `BadRequestException: ${missing}` },
+      ]);
+    });
+
+    it("takes templateData only for render", () => {
+      expect(
+        messagesOf("ses_read_template", { method: "get", template: "t", templateData: {} }),
+      ).toEqual(["Set method to render to use templateData."]);
+    });
   });
 
   describe("ses_send_email", () => {

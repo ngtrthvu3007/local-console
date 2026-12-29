@@ -32,6 +32,7 @@ Floci keeps every email your app sends instead of delivering it. The console sho
 
 - List the templates your app or CDK created, with creation date.
 - Open a template to preview its HTML and text.
+- **Test template** fills in its variables with your JSON and shows the subject, HTML and text. **Send with this data** sends it as a test email.
 - Delete one or several templates.
 
 ### Configuration sets
@@ -47,7 +48,8 @@ Floci keeps every email your app sends instead of delivering it. The console sho
 1. Open **Identities**, choose **Add email** and enter the address your app sends from.
 2. Choose the identity and copy the code into your app. To try it first, select the identity and choose **Send test email**.
 3. Run your app, then open **Mailbox** and turn on **Auto refresh**. Choose the email to check its HTML, text and attachments.
-4. To react to mail events, create a configuration set, add an event destination, and set it as the identity's default.
+4. If your app sends templates, select one under **Templates** and choose **Test template** to check it with real data before your app uses it.
+5. To react to mail events, create a configuration set, add an event destination, and set it as the identity's default.
 
 ## Works with
 
@@ -65,5 +67,6 @@ See the [MCP guide](../guide/mcp.md).
 
 - Nothing is delivered. Every email stays in the Floci mailbox.
 - A domain identity stays pending until its DKIM CNAME records exist in a Route 53 hosted zone on Floci. Until then, SES rejects mail from it. Send from an email identity instead.
+- Templates only fill in simple variables like <code v-pre>{{name}}</code>. Conditions, loops and nested fields such as <code v-pre>{{user.name}}</code> work on AWS but not here. **Test template** warns when a template uses them.
 - Floci never sends Delivery delay events, and sends Reject only for mail with the EICAR test string.
 - An event bus destination can only be the default event bus, as on AWS. To catch the events, add a rule on it for source `aws.ses`.

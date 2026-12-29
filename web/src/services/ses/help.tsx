@@ -33,6 +33,10 @@ export function SesHelp() {
           and attachments.
         </li>
         <li>
+          Under <b>Templates</b>, select one and choose <b>Test template</b> to see it with your own
+          data.
+        </li>
+        <li>
           To react to mail events, create a configuration set with an event destination and make it
           the identity's default.
         </li>
@@ -44,6 +48,10 @@ export function SesHelp() {
         <li>
           Domain identities stay pending until their DKIM records exist in Route 53, so mail from
           them is rejected. Send from an email identity instead.
+        </li>
+        <li>
+          Templates only fill in simple variables like <code>{"{{name}}"}</code>. Conditions, loops
+          and nested fields are not supported.
         </li>
         <li>
           Delivery delay events are never sent; Reject only for mail with the EICAR test string.

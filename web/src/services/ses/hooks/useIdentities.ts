@@ -1,3 +1,4 @@
+import { IdentityType, VerificationStatus } from "@aws-sdk/client-sesv2";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useInvalidatingMutation } from "@shared/hooks";
 import { useSesService } from "./useSesService.ts";
@@ -8,6 +9,18 @@ export function useIdentities() {
   const ses = useSesService();
 
   return useQuery({ queryKey: identitiesQueryKey, queryFn: ses.listIdentities });
+}
+
+export function useVerifiedSenders(): string[] {
+  const identities = useIdentities();
+
+  return (identities.data ?? [])
+    .filter(
+      (identity) =>
+        identity.IdentityType === IdentityType.EMAIL_ADDRESS &&
+        identity.VerificationStatus === VerificationStatus.SUCCESS,
+    )
+    .flatMap(({ IdentityName }) => IdentityName ?? []);
 }
 
 export function useCreateEmailIdentity() {

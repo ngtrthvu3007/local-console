@@ -52,6 +52,8 @@ export const templateDataSchema = jsonObjectText.min(
   "Enter a JSON object. Use {} when the template has no variables.",
 );
 
+export const testTemplateSchema = z.object({ data: templateDataSchema });
+
 export const testEmailSchema = z
   .object({
     from: emailAddress,

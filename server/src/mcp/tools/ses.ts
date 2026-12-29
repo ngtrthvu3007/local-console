@@ -22,9 +22,11 @@ import {
   sesRoutes,
   type SesService,
   setConfigurationSetSchema,
+  TEMPLATE_SYNTAX_LIMIT,
   templateDataSchema,
   toDefinition,
   toInput,
+  usesUnsupportedSyntax,
   withMimeFields,
 } from "@localconsole/core/ses";
 import { enumOfKeys, withQuery } from "@localconsole/core/shared";
@@ -43,7 +45,7 @@ import {
 } from "../input.ts";
 import { toArn } from "../references.ts";
 import type { Services } from "../services.ts";
-import { bulkResult, ok, page, truncateText } from "../result.ts";
+import { bulkResult, ok, page, truncateText, withHint } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -174,21 +176,40 @@ const readIdentity = defineTool({
   },
 });
 
+const RENDER_METHOD = "render";
+const RENDER_REFUSED_ERROR = "BadRequestException";
+const EMPTY_TEMPLATE_DATA = "{}";
+const templateDataInput = jsonInput
+  .pipe(templateDataSchema)
+  .optional()
+  .describe("Values of the template's variables. Default: {}.");
+
+const templateView = (
+  name: string,
+  { subject, html, text }: Awaited<ReturnType<SesService["renderTemplate"]>>,
+) => ({ name, subject, html: html && shortText(html), text: text && shortText(text) });
+
 const readTemplate = defineTool({
   name: "ses_read_template",
-  description: `Reads SES email templates. method list: every template; get: subject, HTML and text of one template. ${APP_DATA_WARNING}`,
+  description: `Reads SES email templates. method list: every template; get: subject, HTML and text of one template; render: the same with templateData filled in, nothing is sent. ${APP_DATA_WARNING}`,
   inputSchema: withAliases(
     z
       .strictObject({
-        method: readMethod,
-        template: z.string().trim().optional().describe("Template name. Required for get."),
+        method: z.enum([LIST_METHOD, GET_METHOD, RENDER_METHOD]),
+        template: z
+          .string()
+          .trim()
+          .optional()
+          .describe("Template name. Required for get and render."),
+        templateData: templateDataInput,
         ...pageShape,
       })
-      .superRefine(requiredUnlessList("template")),
+      .superRefine(requiredUnlessList("template"))
+      .superRefine(onlyWith("method", { templateData: [RENDER_METHOD] })),
     { name: "template" },
   ),
   annotations: READ_ONLY,
-  handler: async ({ method, template: name, limit, nextToken }, context) => {
+  handler: async ({ method, template, templateData, limit, nextToken }, context) => {
     const { ses } = context.services;
     if (method === LIST_METHOD) {
       const { items, ...rest } = page(await ses.listTemplates(), limit, nextToken);
@@ -203,16 +224,23 @@ const readTemplate = defineTool({
       );
     }
 
-    const { Html, Text, Subject } = await ses.getTemplate(required(name, "template"));
-    return ok(
-      withoutEmpty({
-        name,
-        subject: Subject,
-        html: Html && shortText(Html),
-        text: Text && shortText(Text),
-      }),
-      templateUrl(context, name),
-    );
+    const name = required(template, "template");
+    const content = await ses.getTemplate(name);
+    const url = templateUrl(context, name);
+    if (method === GET_METHOD) {
+      const { Subject: subject, Html: html, Text: text } = content;
+      return ok(withoutEmpty(templateView(name, { subject, html, text })), url);
+    }
+
+    const unsupported = usesUnsupportedSyntax(content);
+    try {
+      const rendered = await ses.renderTemplate(name, templateData ?? EMPTY_TEMPLATE_DATA);
+      const limits = unsupported ? [TEMPLATE_SYNTAX_LIMIT] : [];
+      return ok(withoutEmpty({ ...templateView(name, rendered), limits }), url);
+    } catch (error) {
+      if (!unsupported) throw error;
+      return withHint(error, RENDER_REFUSED_ERROR, TEMPLATE_SYNTAX_LIMIT);
+    }
   },
 });
 
@@ -270,7 +298,6 @@ const readConfigurationSet = defineTool({
   },
 });
 
-const EMPTY_TEMPLATE_DATA = "{}";
 const sent = (value: unknown) => value !== undefined;
 
 const sendEmail = defineTool({
@@ -288,10 +315,7 @@ const sendEmail = defineTool({
       template: nameOf("template name")
         .optional()
         .describe("Template name, in place of subject and body."),
-      templateData: jsonInput
-        .pipe(templateDataSchema)
-        .optional()
-        .describe("Values of the template's variables. Default: {}."),
+      templateData: templateDataInput,
       configurationSet: configurationSetName
         .optional()
         .describe("Default: the identity's configuration set."),

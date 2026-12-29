@@ -92,11 +92,11 @@ describe("SES through /aws", () => {
     expect(left).toContain(second?.Id);
   });
 
-  it("reads, sends and deletes a template", async () => {
+  it("reads, renders, sends and deletes a template", async () => {
     await ses.send(
       new CreateEmailTemplateCommand({
         TemplateName: template,
-        TemplateContent: { Subject: "Hi {{name}}", Text: "t" },
+        TemplateContent: { Subject: "Hi {{name}}", Text: "Dear {{name}}" },
       }),
     );
     const names = async () =>
@@ -107,7 +107,14 @@ describe("SES through /aws", () => {
     const got = await ses.send(new GetEmailTemplateCommand({ TemplateName: template }));
     expect(got.TemplateContent?.Subject).toBe("Hi {{name}}");
 
-    const id = await createSesService(ses, { flociUrl: AWS_PROXY_URL, region }).sendEmail({
+    const service = createSesService(ses, { flociUrl: AWS_PROXY_URL, region });
+    const rendered = await service.renderTemplate(template, '{"name":"Vũ"}');
+    expect(rendered).toMatchObject({ subject: "Hi Vũ", text: expect.stringContaining("Dear Vũ") });
+    await expect(service.renderTemplate(template, "{}")).rejects.toThrow(
+      "Attribute 'name' is not present in the rendering data.",
+    );
+
+    const id = await service.sendEmail({
       from: sender,
       to: "to@example.com",
       content: { template, data: '{"name":"An"}' },
