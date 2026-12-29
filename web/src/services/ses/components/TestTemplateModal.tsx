@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import Alert from "@cloudscape-design/components/alert";
 import Button from "@cloudscape-design/components/button";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
+import { useWatch } from "react-hook-form";
 import { ResponsiveActions } from "@shared/components";
 import { FormModal, FormValueEditor } from "@shared/components/form";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
@@ -27,10 +29,13 @@ export function TestTemplateModal({ name, onSend, onDismiss }: Props) {
   const render = useRenderTemplate(name);
   const form = useZodForm(testTemplateSchema, INITIAL_VALUES);
 
-  const showRendered = form.handleSubmit(
-    ({ data }) => render.mutate(data),
-    () => render.reset(),
-  );
+  const editedData = useWatch({ control: form.control, name: "data" });
+
+  // The preview must match what Send with this data sends
+  const { reset } = render;
+  useEffect(() => reset(), [editedData, reset]);
+
+  const showRendered = form.handleSubmit(({ data }) => render.mutate(data));
 
   return (
     <FormModal
