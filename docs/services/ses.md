@@ -24,6 +24,7 @@ Floci keeps every email your app sends instead of delivering it. The console sho
 - List identities with type, verification status and default configuration set.
 - **Add email** to create an email identity; Floci verifies it at once.
 - Open an identity for Node.js and Python code that sends an email from it.
+- **Send test email** from a verified identity without writing code: to any address, or to a simulator address that delivers, bounces or complains.
 - **Set configuration set** chooses the default set for mail sent from an identity.
 - Delete one or several identities.
 
@@ -44,7 +45,7 @@ Floci keeps every email your app sends instead of delivering it. The console sho
 ## Typical workflow
 
 1. Open **Identities**, choose **Add email** and enter the address your app sends from.
-2. Choose the identity and copy the code into your app.
+2. Choose the identity and copy the code into your app. To try it first, select the identity and choose **Send test email**.
 3. Run your app, then open **Mailbox** and turn on **Auto refresh**. Choose the email to check its HTML, text and attachments.
 4. To react to mail events, create a configuration set, add an event destination, and set it as the identity's default.
 

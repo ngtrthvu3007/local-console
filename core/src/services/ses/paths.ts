@@ -20,6 +20,8 @@ const fullPath = servicePath(SES_SERVICE_ID);
 
 export const sesRoutes = {
   mailbox: fullPath(SES_ROUTE_PATTERNS.mailbox),
+  email: (id: string) =>
+    withQuery(fullPath(SES_ROUTE_PATTERNS.mailbox), { [SEARCH_PARAMS.email]: id }),
   identities: fullPath(SES_ROUTE_PATTERNS.identities),
   templates: fullPath(SES_ROUTE_PATTERNS.templates),
   configurationSets: fullPath(SES_ROUTE_PATTERNS.configurationSets),

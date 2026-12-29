@@ -1,15 +1,20 @@
 import { z } from "zod";
-import { enumOfKeys, nameText } from "#shared/validation/schemas.ts";
+import { enumOfKeys, jsonObjectText, nameText } from "#shared/validation/schemas.ts";
 import {
   CONFIGURATION_SET_NAME_MAX_LENGTH,
   CONFIGURATION_SET_NAME_PATTERN,
+  CUSTOM_RECIPIENT,
   DESTINATION_KIND_LABELS,
   EVENT_TYPE_LABELS,
+  SCENARIO_LABELS,
+  SIMULATOR_HINTS,
 } from "./constants.ts";
 
-export const addEmailSchema = z.object({
-  email: z.string().trim().pipe(z.email("Enter a valid email address.")),
-});
+const INVALID_EMAIL = "Enter a valid email address.";
+
+export const emailAddress = z.string().trim().pipe(z.email(INVALID_EMAIL));
+
+export const addEmailSchema = z.object({ email: emailAddress });
 
 export type AddEmailForm = z.infer<typeof addEmailSchema>;
 
@@ -41,3 +46,27 @@ export const ADD_DESTINATION_DEFAULTS = {
 } satisfies Pick<z.input<typeof addDestinationSchema>, "kind" | "enabled">;
 
 export const setConfigurationSetSchema = z.object({ configurationSet: z.string() });
+
+export const templateDataSchema = jsonObjectText.min(
+  1,
+  "Enter a JSON object. Use {} when the template has no variables.",
+);
+
+export const testEmailSchema = z
+  .object({
+    from: emailAddress,
+    scenario: enumOfKeys(SCENARIO_LABELS),
+    to: z.string().trim(),
+    configurationSet: z.string(),
+    subject: z.string(),
+    body: z.string(),
+  })
+  .refine(
+    ({ scenario, to }) => scenario !== CUSTOM_RECIPIENT || emailAddress.safeParse(to).success,
+    { path: ["to"], error: INVALID_EMAIL },
+  );
+
+export type TestEmailForm = z.infer<typeof testEmailSchema>;
+
+export const recipientOf = ({ scenario, to }: Pick<TestEmailForm, "scenario" | "to">) =>
+  scenario === CUSTOM_RECIPIENT ? to : SIMULATOR_HINTS[scenario].address;

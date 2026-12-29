@@ -55,6 +55,12 @@ export function useMimeFields(emails: Email[] | undefined): Email[] | undefined 
   });
 }
 
+export function useSendEmail() {
+  const ses = useSesService();
+
+  return useInvalidatingMutation(ses.sendEmail, mailboxQueryKey);
+}
+
 export function useDeleteEmails() {
   const ses = useSesService();
 

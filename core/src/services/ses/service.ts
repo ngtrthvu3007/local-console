@@ -17,6 +17,7 @@ import {
   listIdentities,
   setIdentityConfigurationSet,
 } from "./operations/identities.ts";
+import { sendEmail } from "./operations/emails.ts";
 import { deleteEmails, listEmails } from "./operations/mailbox.ts";
 import { deleteTemplates, getTemplate, listTemplates } from "./operations/templates.ts";
 
@@ -35,6 +36,7 @@ export const createSesService = (ses: SESv2Client, deps: SesDeps) => ({
     listTemplates,
     getTemplate,
     deleteTemplates,
+    sendEmail,
     listConfigurationSets,
     listEventDestinations,
     createConfigurationSet,

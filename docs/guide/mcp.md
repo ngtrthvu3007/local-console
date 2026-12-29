@@ -55,7 +55,7 @@ Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `s
 
 ## How much context the tools take
 
-Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 65 tools, about 15K tokens. `services=all` is 245 tools, about 57K. Turn on only the groups you need, for example `?services=sqs,lambda`.
+Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 66 tools, about 16K tokens. `services=all` is 246 tools, about 57K. Turn on only the groups you need, for example `?services=sqs,lambda`.
 
 | Group            | Tools |       About |
 | ---------------- | ----: | ----------: |
@@ -63,7 +63,7 @@ Your assistant reads every tool's description before it answers, so each group c
 | `s3`             |    19 | 4.7K tokens |
 | `lambda`         |     9 | 2.8K tokens |
 | `sqs`            |    11 | 2.2K tokens |
-| `ses`            |    13 | 2.0K tokens |
+| `ses`            |    14 | 2.3K tokens |
 | `sns`            |    10 | 2.0K tokens |
 | `dynamodb`       |    10 | 2.9K tokens |
 | `ssm`            |     3 | 0.7K tokens |
@@ -206,6 +206,7 @@ The first run downloads the runtime image (Node.js is about 140 MB), so it can t
 | `ses_read_identity`                  |    ✅     | List or get sender identities with their default configuration set.                                                         |
 | `ses_read_template`                  |    ✅     | List or get email templates.                                                                                                |
 | `ses_read_configuration_set`         |    ✅     | List or get configuration sets with their event destinations.                                                               |
+| `ses_send_email`                     |           | Send a test email: your own text or a template, to any address or to one that delivers, bounces or complains.               |
 | `ses_delete_email`                   |           | Delete one email, or every email of the region.                                                                             |
 | `ses_create_identity`                |           | Add an email identity (verified at once on Floci).                                                                          |
 | `ses_set_identity_configuration_set` |           | Set or remove an identity's default configuration set.                                                                      |

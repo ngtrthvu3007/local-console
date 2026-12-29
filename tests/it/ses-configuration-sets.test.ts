@@ -9,7 +9,6 @@ import {
   GetConfigurationSetEventDestinationsCommand,
   GetEmailIdentityCommand,
   PutEmailIdentityConfigurationSetAttributesCommand,
-  SendEmailCommand,
   SESv2Client,
   UpdateConfigurationSetEventDestinationCommand,
 } from "@aws-sdk/client-sesv2";
@@ -27,8 +26,10 @@ import {
   PutTargetsCommand,
   RemoveTargetsCommand,
 } from "@aws-sdk/client-eventbridge";
+import { createSesService, type SesService, SIMULATOR_HINTS } from "@localconsole/core/ses";
 import {
   ACCOUNT_ID,
+  AWS_PROXY_URL,
   consoleConfig,
   createTestQueue,
   deleteMails,
@@ -46,9 +47,9 @@ const queueName = uniqueName("mail-queue");
 const DEFAULT_BUS = "default";
 const ruleName = uniqueName("mail-rule");
 const busQueueName = uniqueName("bus-queue");
-const SIMULATOR_SUCCESS = "success@simulator.amazonses.com";
 
 let ses: SESv2Client;
+let sesService: SesService;
 let sns: SNSClient;
 let sqs: SQSClient;
 let events: EventBridgeClient;
@@ -56,14 +57,8 @@ let topicArn = "";
 let busArn = "";
 const queueUrls: Record<string, string> = {};
 
-const sendMail = () =>
-  ses.send(
-    new SendEmailCommand({
-      FromEmailAddress: sender,
-      Destination: { ToAddresses: [SIMULATOR_SUCCESS] },
-      Content: { Simple: { Subject: { Data: "hello" }, Body: { Text: { Data: "hi" } } } },
-    }),
-  );
+const sendMail = (to: string) =>
+  sesService.sendEmail({ from: sender, to, content: { subject: "hello", body: "hi" } });
 
 const makeQueue = async (name: string) => {
   const { url, arn } = await createTestQueue(sqs, name);
@@ -78,6 +73,7 @@ beforeAll(async () => {
   const { region } = await consoleConfig();
   const config = viaConsole(region);
   ses = new SESv2Client(config);
+  sesService = createSesService(ses, { flociUrl: AWS_PROXY_URL, region });
   sns = new SNSClient(config);
   sqs = new SQSClient(config);
   events = new EventBridgeClient(config);
@@ -172,7 +168,7 @@ describe("configuration set event destinations", () => {
   });
 
   it("sends events to the topic and the bus for mail that names no configuration set", async () => {
-    await sendMail();
+    await sendMail(SIMULATOR_HINTS.success.address);
     const topicEvents = await waitFor("event at the SNS queue", async () => {
       const found = await bodies(queueName);
       return found.length ? found.join("\n") : undefined;
@@ -183,6 +179,18 @@ describe("configuration set event destinations", () => {
       return found.length ? found.join("\n") : undefined;
     });
     expect(busEvents).toContain("aws.ses");
+  });
+
+  it("sends the bounce events of a test email through the identity's default set", async () => {
+    const id = await sendMail(SIMULATOR_HINTS.bounce.address);
+    const eventTypes = new Set<string>();
+    await waitFor("Send and Bounce events of the test email", async () => {
+      for (const body of await bodies(queueName)) {
+        const { eventType, mail } = JSON.parse(JSON.parse(body).Message);
+        if (mail.messageId === id) eventTypes.add(eventType);
+      }
+      return (eventTypes.has("Send") && eventTypes.has(SIMULATOR_HINTS.bounce.event)) || undefined;
+    });
   });
 
   it("disables a destination by sending the whole definition again", async () => {

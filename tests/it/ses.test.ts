@@ -8,8 +8,10 @@ import {
   SESv2Client,
   SendEmailCommand,
 } from "@aws-sdk/client-sesv2";
+import { createSesService } from "@localconsole/core/ses";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  AWS_PROXY_URL,
   consoleConfig,
   deleteMail,
   deleteMails,
@@ -90,11 +92,11 @@ describe("SES through /aws", () => {
     expect(left).toContain(second?.Id);
   });
 
-  it("lists, reads and deletes a template", async () => {
+  it("reads, sends and deletes a template", async () => {
     await ses.send(
       new CreateEmailTemplateCommand({
         TemplateName: template,
-        TemplateContent: { Subject: "Hi", Text: "t" },
+        TemplateContent: { Subject: "Hi {{name}}", Text: "t" },
       }),
     );
     const names = async () =>
@@ -103,7 +105,15 @@ describe("SES through /aws", () => {
       );
     expect(await names()).toContain(template);
     const got = await ses.send(new GetEmailTemplateCommand({ TemplateName: template }));
-    expect(got.TemplateContent?.Subject).toBe("Hi");
+    expect(got.TemplateContent?.Subject).toBe("Hi {{name}}");
+
+    const id = await createSesService(ses, { flociUrl: AWS_PROXY_URL, region }).sendEmail({
+      from: sender,
+      to: "to@example.com",
+      content: { template, data: '{"name":"An"}' },
+    });
+    expect((await mailbox()).find((item) => item.Id === id)?.Subject).toBe("Hi An");
+
     await ses.send(new DeleteEmailTemplateCommand({ TemplateName: template }));
     expect(await names()).not.toContain(template);
   });

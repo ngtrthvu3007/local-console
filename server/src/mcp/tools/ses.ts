@@ -11,21 +11,26 @@ import {
   addEmailSchema,
   createConfigurationSetSchema,
   type Email,
+  emailAddress,
   EVENT_TYPE_LABELS,
+  EVENTS_NEED_DESTINATION_NOTE,
   matchesSearch,
   needsMimeFields,
   SEARCH_PARAMS,
   SES_SERVICE_ID,
+  SIMULATOR_HINTS,
   sesRoutes,
   type SesService,
   setConfigurationSetSchema,
+  templateDataSchema,
   toDefinition,
   toInput,
   withMimeFields,
 } from "@localconsole/core/ses";
-import { withQuery } from "@localconsole/core/shared";
+import { enumOfKeys, withQuery } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
+  jsonInput,
   onlyWith,
   pageShape,
   renamedFormInput,
@@ -55,7 +60,7 @@ const names = (label: string) =>
 const configurationSetName = nameOf("configuration set name");
 
 const emailUrl = ({ consoleUrl }: ToolContext, id?: string) =>
-  consoleUrl(withQuery(sesRoutes.mailbox, { [SEARCH_PARAMS.email]: id }));
+  consoleUrl(id ? sesRoutes.email(id) : sesRoutes.mailbox);
 const templateUrl = ({ consoleUrl }: ToolContext, name?: string) =>
   consoleUrl(withQuery(sesRoutes.templates, { [SEARCH_PARAMS.template]: name }));
 const setUrl = ({ consoleUrl }: ToolContext, name?: string) =>
@@ -262,6 +267,58 @@ const readConfigurationSet = defineTool({
 
     const { items, ...rest } = page(await ses.listConfigurationSets(), limit, nextToken);
     return ok({ ...rest, items: await Promise.all(items.map(withDestinations)) }, setUrl(context));
+  },
+});
+
+const EMPTY_TEMPLATE_DATA = "{}";
+const sent = (value: unknown) => value !== undefined;
+
+const sendEmail = defineTool({
+  name: "ses_send_email",
+  description: `Sends a test email from a verified identity. Floci keeps it in the mailbox (ses_read_email) and delivers nothing. scenario sends to an SES simulator address, for a Delivery, Bounce or Complaint event. ${EVENTS_NEED_DESTINATION_NOTE}`,
+  inputSchema: z
+    .strictObject({
+      from: emailAddress.describe(
+        "Sender: a verified identity, or an address of a verified domain.",
+      ),
+      to: emailAddress.optional().describe("Recipient. Send this or scenario."),
+      scenario: enumOfKeys(SIMULATOR_HINTS).optional(),
+      subject: z.string().optional(),
+      body: z.string().optional().describe("Plain text."),
+      template: nameOf("template name")
+        .optional()
+        .describe("Template name, in place of subject and body."),
+      templateData: jsonInput
+        .pipe(templateDataSchema)
+        .optional()
+        .describe("Values of the template's variables. Default: {}."),
+      configurationSet: configurationSetName
+        .optional()
+        .describe("Default: the identity's configuration set."),
+    })
+    .refine(({ to, scenario }) => sent(to) !== sent(scenario), "Send either to or scenario.")
+    .refine(
+      ({ subject, body, template }) =>
+        sent(template) ? !sent(subject) && !sent(body) : sent(subject) && sent(body),
+      "Send either subject and body, or template.",
+    )
+    .refine(
+      ({ template, templateData }) => sent(template) || !sent(templateData),
+      "templateData needs template.",
+    ),
+  annotations: CREATES,
+  handler: async (input, context) => {
+    const { from, scenario, subject = "", body = "", template, configurationSet } = input;
+    const to = scenario ? SIMULATOR_HINTS[scenario].address : required(input.to, "to");
+    const id = await context.services.ses.sendEmail({
+      from,
+      to,
+      configurationSet,
+      content: template
+        ? { template, data: input.templateData ?? EMPTY_TEMPLATE_DATA }
+        : { subject, body },
+    });
+    return ok({ id, to }, emailUrl(context, id));
   },
 });
 
@@ -527,6 +584,7 @@ export const SES_TOOLS: ToolGroup = {
     readIdentity,
     readTemplate,
     readConfigurationSet,
+    sendEmail,
     deleteEmail,
     createIdentity,
     setIdentityConfigurationSet,

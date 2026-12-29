@@ -18,12 +18,13 @@ describe("SES tools", () => {
       expect(properties[field].description, field).toBeTruthy();
   });
 
-  it("has the 13 tools of the spec", () => {
+  it("has the 14 tools of the spec", () => {
     expect(SES_TOOLS.tools.map((item) => item.name)).toEqual([
       "ses_read_email",
       "ses_read_identity",
       "ses_read_template",
       "ses_read_configuration_set",
+      "ses_send_email",
       "ses_delete_email",
       "ses_create_identity",
       "ses_set_identity_configuration_set",
@@ -226,6 +227,70 @@ describe("SES tools", () => {
     expect(structuredContent?.warnings).toEqual([
       expect.stringContaining("a@b.co still uses used, so its emails fail."),
     ]);
+  });
+
+  describe("ses_send_email", () => {
+    const FROM = "app@example.com";
+    const TEXT = { subject: "Hi", body: "Text" };
+    const send = async (input: object) => {
+      const sendEmail = vi.fn(async (_email: object) => "m-1");
+      const result = await run("ses_send_email", { from: FROM, ...input }, { ses: { sendEmail } });
+      return { result, sent: sendEmail.mock.calls.map(([email]) => email) };
+    };
+
+    it("sends to the simulator address of a scenario and links to the email", async () => {
+      const { result, sent } = await send({ scenario: "bounce", ...TEXT });
+      const to = "bounce@simulator.amazonses.com";
+
+      expect(sent).toEqual([{ from: FROM, to, configurationSet: undefined, content: TEXT }]);
+      expect(result.structuredContent).toEqual({
+        id: "m-1",
+        to,
+        consoleUrl: "/ses/mailbox?email=m-1",
+      });
+    });
+
+    it("takes template data as an object or as text", async () => {
+      const data = '{"name":"An"}';
+      for (const templateData of [{ name: "An" }, data]) {
+        const { sent } = await send({
+          to: "me@example.com",
+          template: "welcome",
+          templateData,
+          configurationSet: "events",
+        });
+        expect(sent).toEqual([
+          {
+            from: FROM,
+            to: "me@example.com",
+            configurationSet: "events",
+            content: { template: "welcome", data },
+          },
+        ]);
+      }
+
+      const { sent } = await send({ scenario: "success", template: "welcome" });
+      expect(sent).toMatchObject([{ content: { template: "welcome", data: "{}" } }]);
+    });
+
+    const ONE_RECIPIENT = "Send either to or scenario.";
+    const ONE_CONTENT = "Send either subject and body, or template.";
+    const to = "me@example.com";
+    it.each([
+      ["no recipient", TEXT, ONE_RECIPIENT],
+      ["two recipients", { to, scenario: "bounce", ...TEXT }, ONE_RECIPIENT],
+      ["no content", { to }, ONE_CONTENT],
+      ["half a text", { to, subject: "Hi" }, ONE_CONTENT],
+      ["text with a template", { to, ...TEXT, template: "welcome" }, ONE_CONTENT],
+      [
+        "data without a template",
+        { to, ...TEXT, templateData: {} },
+        "templateData needs template.",
+      ],
+      ["data that is a list", { to, template: "t", templateData: "[]" }, "Must be a JSON object."],
+    ])("refuses %s", (_case, input, message) => {
+      expect(messagesOf("ses_send_email", { from: FROM, ...input })).toEqual([message]);
+    });
   });
 
   describe("ses_delete_email", () => {
