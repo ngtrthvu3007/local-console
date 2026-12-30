@@ -32,7 +32,7 @@ Floci keeps every email your app sends instead of delivering it. The console sho
 
 - List the templates your app or CDK created, with creation date.
 - Open a template to preview its HTML and text.
-- **Test template** fills in its variables with your JSON and shows the subject, HTML and text. **Send with this data** sends it as a test email.
+- **Test template** fills in its variables with your JSON and shows the subject, HTML and text. **Send with this data** sends it as a test email, and you stay on the page to change the data and send again.
 - Delete one or several templates.
 
 ### Configuration sets

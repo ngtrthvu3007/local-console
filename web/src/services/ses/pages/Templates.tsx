@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import type { EmailTemplateMetadata } from "@aws-sdk/client-sesv2";
@@ -22,28 +23,22 @@ import {
 } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { DeleteTemplatesModal } from "../components/DeleteTemplatesModal.tsx";
-import { SendEmailModal } from "../components/SendEmailModal.tsx";
 import { TemplatePanel } from "../components/TemplatePanel.tsx";
-import { TestTemplateModal } from "../components/TestTemplateModal.tsx";
-import { useVerifiedSenders } from "../hooks/useIdentities.ts";
 import { useTemplate, useTemplates } from "../hooks/useTemplates.ts";
 import { SEARCH_PARAMS, sesRoutes } from "@localconsole/core/ses";
-import { sesBaseCrumbs } from "../routes.ts";
+import { templatesCrumbs } from "../routes.ts";
 import { SesHelp } from "../help.tsx";
 
 const NAME_FIELD = "TemplateName";
-const crumbs = [...sesBaseCrumbs, { text: "Templates", href: sesRoutes.templates }];
 
 export function Templates() {
-  useBreadcrumbs(crumbs);
+  useBreadcrumbs(templatesCrumbs);
   useHelpPanel(SesHelp);
+  const navigate = useNavigate();
   const { ref, compact } = useIsCompact();
   const templates = useTemplates();
   // Keep the templates themselves, not a flag, so the modal doesn't get stuck when the panel closes
   const [deleting, setDeleting] = useState<readonly EmailTemplateMetadata[] | null>(null);
-  const [testing, setTesting] = useState<string>();
-  const [sending, setSending] = useState<{ name: string; data: string }>();
-  const [firstSender = ""] = useVerifiedSenders();
   const opened = useOpenParam(SEARCH_PARAMS.template);
   const openName = templates.data?.find(
     (template) => template.TemplateName === opened.openId,
@@ -117,7 +112,7 @@ export function Templates() {
       id: "test",
       text: "Test template",
       disabled: selected.length !== 1,
-      onClick: () => setTesting(selected[0]?.TemplateName),
+      onClick: () => navigate(sesRoutes.testTemplate(selected[0]?.TemplateName ?? "")),
     },
     {
       id: "delete",
@@ -157,23 +152,6 @@ export function Templates() {
         filter={<ListFilter {...filterProps} label='Find templates' count={filteredItemsCount} />}
         pagination={<Pagination {...paginationProps} />}
       />
-      {testing && (
-        <TestTemplateModal
-          name={testing}
-          onDismiss={() => setTesting(undefined)}
-          onSend={(data) => {
-            setTesting(undefined);
-            setSending({ name: testing, data });
-          }}
-        />
-      )}
-      {sending && (
-        <SendEmailModal
-          from={firstSender}
-          template={sending}
-          onDismiss={() => setSending(undefined)}
-        />
-      )}
       {deleting && (
         <DeleteTemplatesModal
           templates={deleting}
