@@ -121,7 +121,7 @@ test("test a template, then send it with the same data", async ({ page, pageErro
       .click();
     await page.getByRole("button", { name: "Test template" }).click();
 
-    const testing = page.getByRole("dialog", { name: `Test template ${template}` });
+    const testing = page.getByRole("main");
     await setEditor(page, '{"name":"Vũ"}');
     await testing.getByRole("button", { name: "Render" }).click();
     await expect(testing.getByText(`${template} Vũ`)).toBeVisible();

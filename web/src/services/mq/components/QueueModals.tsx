@@ -1,8 +1,7 @@
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
-import Container from "@cloudscape-design/components/container";
-import Header from "@cloudscape-design/components/header";
+import ExpandableSection from "@cloudscape-design/components/expandable-section";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
@@ -16,7 +15,7 @@ import {
   exchangeValue,
   type PeekedMessage,
 } from "@server/routes/rabbitmq/contract.ts";
-import { pluralize, reformatJson, wholeNumberIn } from "@localconsole/core/shared";
+import { pluralize, reformatJson, truncate, wholeNumberIn } from "@localconsole/core/shared";
 import { useCreateQueue, useExchanges, usePeek, usePublish } from "../hooks/useRabbit.ts";
 import { CREATE_QUEUE_DEFAULTS, createQueueSchema, publishSchema } from "@localconsole/core/mq";
 import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
@@ -139,24 +138,28 @@ export function PublishModal({
   );
 }
 
-function MessageCard({ message, position }: { message: PeekedMessage; position: number }) {
+const PAYLOAD_PREVIEW_LENGTH = 40;
+
+interface MessageCardProps {
+  message: PeekedMessage;
+  position: number;
+  defaultExpanded: boolean;
+}
+
+function MessageCard({ message, position, defaultExpanded }: MessageCardProps) {
   return (
-    <Container
-      header={
-        <Header
-          variant='h3'
-          description={[
-            `Routing key ${message.routingKey || "—"}`,
-            `exchange ${exchangeLabel(message.exchange)}`,
-            message.redelivered ? "redelivered" : undefined,
-            message.truncated ? "truncated" : undefined,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        >
-          Message {position}
-        </Header>
-      }
+    <ExpandableSection
+      defaultExpanded={defaultExpanded}
+      headerText={`Message ${position}`}
+      headerDescription={[
+        `Routing key ${message.routingKey || "—"}`,
+        `exchange ${exchangeLabel(message.exchange)}`,
+        message.redelivered ? "redelivered" : undefined,
+        message.truncated ? "truncated" : undefined,
+        truncate(message.payload, PAYLOAD_PREVIEW_LENGTH),
+      ]
+        .filter(Boolean)
+        .join(" · ")}
     >
       <ColumnLayout columns={1}>
         <CodeSnippet
@@ -173,7 +176,23 @@ function MessageCard({ message, position }: { message: PeekedMessage; position: 
           />
         )}
       </ColumnLayout>
-    </Container>
+    </ExpandableSection>
+  );
+}
+
+export function PeekedMessages({ messages }: { messages: PeekedMessage[] }) {
+  return (
+    <SpaceBetween size='s'>
+      <Box color='text-body-secondary'>Showing {pluralize(messages.length, "message")}</Box>
+      {messages.map((message, position) => (
+        <MessageCard
+          key={position}
+          message={message}
+          position={position + 1}
+          defaultExpanded={messages.length === 1}
+        />
+      ))}
+    </SpaceBetween>
   );
 }
 
@@ -209,14 +228,7 @@ export function PeekModal({
       {peek.isPending && <StatusIndicator type='loading'>Loading messages</StatusIndicator>}
       {peek.isError && <ErrorState error={peek.error} onRetry={() => run()} />}
       {peek.isSuccess && messages.length === 0 && <Alert type='info'>The queue is empty.</Alert>}
-      {messages.length > 0 && (
-        <SpaceBetween size='s'>
-          <Box color='text-body-secondary'>Showing {pluralize(messages.length, "message")}</Box>
-          {messages.map((message, position) => (
-            <MessageCard key={position} message={message} position={position + 1} />
-          ))}
-        </SpaceBetween>
-      )}
+      {messages.length > 0 && <PeekedMessages messages={messages} />}
     </FormModal>
   );
 }
