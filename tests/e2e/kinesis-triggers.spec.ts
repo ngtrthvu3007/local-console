@@ -64,14 +64,14 @@ test("adds a Kinesis trigger from Lambda › Triggers", async ({ page }) => {
   await page.goto(`/lambda/functions/${fn}?tab=triggers`);
   // An empty table has an extra Add trigger button in its EmptyState
   await page.getByRole("button", { name: "Add trigger" }).first().click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radio", { name: "Kinesis" }).click();
-  await dialog.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(dialog.getByText("Choose a data stream.")).toBeVisible();
+  const form = page.getByRole("main");
+  await form.getByRole("radio", { name: "Kinesis" }).click();
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(form.getByText("Choose a data stream.")).toBeVisible();
 
-  await choose(page, dialog, /^Data stream/, { name: fromLambda });
-  await choose(page, dialog, /^Starting position/, { name: "Trim horizon" });
-  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await choose(page, form, /^Data stream/, { name: fromLambda });
+  await choose(page, form, /^Starting position/, { name: "Trim horizon" });
+  await form.getByRole("button", { name: "Add", exact: true }).click();
   await expect(flash(page)).toContainText("Added Kinesis trigger");
 
   await expect(page.getByRole("link", { name: fromLambda, exact: true })).toHaveAttribute(
@@ -89,9 +89,9 @@ test("edits the batch size of the Kinesis trigger", async ({ page }) => {
     .getByRole("radio")
     .click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox", { name: "Batch size" }).fill(String(EDITED_BATCH_SIZE));
-  await dialog.getByRole("button", { name: "Save" }).click();
+  const form = page.getByRole("main");
+  await form.getByRole("textbox", { name: "Batch size" }).fill(String(EDITED_BATCH_SIZE));
+  await form.getByRole("button", { name: "Save" }).click();
   await expect(flash(page)).toContainText(`Updated trigger ${fromLambda}`);
 
   const [mapping] = await mappingsOf(fromLambda);

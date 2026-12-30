@@ -171,8 +171,9 @@ test("Lambda components", async ({ page }, testInfo) => {
 
   await page.getByRole("tab", { name: "Triggers" }).click();
   await page.getByRole("button", { name: /Add trigger/ }).click();
-  await shot(page, testInfo, "lambda-add-trigger-modal");
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { level: 1, name: "Add trigger" })).toBeVisible();
+  await shot(page, testInfo, "lambda-add-trigger-page");
+  await page.getByRole("link", { name: "Cancel" }).click();
 
   await page.getByRole("tab", { name: "Monitor" }).click();
   await shot(page, testInfo, "lambda-monitor-tab", true);
