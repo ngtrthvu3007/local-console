@@ -25,7 +25,7 @@ describe("PeekedMessages", () => {
     const html = render("first job", "second job");
 
     expect(countOf(html, 'aria-expanded="false"')).toBe(2);
-    expect(html).toContain("first job");
-    expect(html).toContain("second job");
+    expect(html).toContain("exchange (AMQP default) · first job");
+    expect(html).toContain("exchange (AMQP default) · second job");
   });
 });
