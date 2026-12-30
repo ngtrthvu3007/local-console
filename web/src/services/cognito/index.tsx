@@ -30,6 +30,10 @@ export const cognitoService: ServiceDefinition = {
       ...lazyPage(() => import("./pages/PoolDetail.tsx"), "PoolDetail"),
     },
     {
+      path: COGNITO_ROUTE_PATTERNS.testSignIn,
+      ...lazyPage(() => import("./pages/TestSignIn.tsx"), "TestSignIn"),
+    },
+    {
       path: COGNITO_ROUTE_PATTERNS.user,
       ...lazyPage(() => import("./pages/UserDetail.tsx"), "UserDetail"),
     },

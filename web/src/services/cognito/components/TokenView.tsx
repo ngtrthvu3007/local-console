@@ -23,7 +23,7 @@ function TokenClaims({ token }: { token: string }) {
   return (
     <SpaceBetween size='m'>
       <KeyValuePairs
-        columns={1}
+        columns={4}
         items={[
           { label: "Token", value: <CopyButton text={token} /> },
           {
