@@ -159,6 +159,7 @@ function EnvironmentModal({ configuration, onDismiss }: ModalProps) {
       <FormField
         errorText={listError}
         constraintText={`Up to ${formatBytes(ENVIRONMENT_MAX_BYTES)} in total. Keys reserved by Lambda, like AWS_REGION, aren't allowed.`}
+        stretch
       >
         <Controller
           control={form.control}
