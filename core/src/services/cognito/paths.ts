@@ -16,6 +16,7 @@ export type PoolTab = (typeof POOL_TABS)[keyof typeof POOL_TABS];
 export const COGNITO_ROUTE_PATTERNS = {
   pools: "user-pools",
   pool: "user-pools/:poolId",
+  testSignIn: "user-pools/:poolId/test-sign-in",
   user: "user-pools/:poolId/users/:username",
   group: "user-pools/:poolId/groups/:group",
   client: "user-pools/:poolId/clients/:clientId",
@@ -31,6 +32,7 @@ export const cognitoRoutes = {
   pools: fullPath(COGNITO_ROUTE_PATTERNS.pools),
   pool: (poolId: string, tab?: PoolTab) =>
     withTab(fillPath(fullPath(COGNITO_ROUTE_PATTERNS.pool), { poolId }), tab, POOL_TABS.users),
+  testSignIn: (poolId: string) => fillPath(fullPath(COGNITO_ROUTE_PATTERNS.testSignIn), { poolId }),
   user: (poolId: string, username: string) =>
     fillPath(fullPath(COGNITO_ROUTE_PATTERNS.user), { poolId, username }),
   group: (poolId: string, group: string) =>

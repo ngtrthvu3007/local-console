@@ -15,7 +15,6 @@ import { ProvidersTab } from "../components/ProvidersTab.tsx";
 import { UsersTab } from "../components/UsersTab.tsx";
 import { DetailsTab } from "../components/DetailsTab.tsx";
 import { TriggersTab } from "../components/TriggersTab.tsx";
-import { TestSignInModal } from "../components/TestSignInModal.tsx";
 import {
   EMAIL_ATTRIBUTE,
   SIGN_IN_WITH,
@@ -46,7 +45,6 @@ function PoolView({ pool, poolId }: { pool: UserPoolType; poolId: string }) {
   const { ref, compact } = useIsCompact();
   const [tab, setTab] = useTabParam(POOL_TABS, POOL_TABS.users);
   const [deleting, setDeleting] = useState(false);
-  const [testingSignIn, setTestingSignIn] = useState(false);
 
   const content: Record<PoolTab, ReactNode> = {
     [POOL_TABS.users]: <UsersTab pool={pool} poolId={poolId} />,
@@ -80,7 +78,7 @@ function PoolView({ pool, poolId }: { pool: UserPoolType; poolId: string }) {
                   {
                     id: "test-sign-in",
                     text: "Test sign-in",
-                    onClick: () => setTestingSignIn(true),
+                    onClick: () => navigate(cognitoRoutes.testSignIn(poolId)),
                   },
                   { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
                 ]}
@@ -107,9 +105,6 @@ function PoolView({ pool, poolId }: { pool: UserPoolType; poolId: string }) {
           onDismiss={() => setDeleting(false)}
           onDone={() => navigate(cognitoRoutes.pools)}
         />
-      )}
-      {testingSignIn && (
-        <TestSignInModal poolId={poolId} onDismiss={() => setTestingSignIn(false)} />
       )}
     </div>
   );
