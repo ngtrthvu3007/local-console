@@ -276,6 +276,7 @@ function MetadataForm({
       <FormField
         label='User-defined metadata'
         description='Stored as x-amz-meta-<key>. Keys are lowercased.'
+        stretch
       >
         <Controller
           control={form.control}
