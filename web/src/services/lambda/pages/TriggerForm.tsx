@@ -42,14 +42,17 @@ function TriggerFormView({ functionName, functionArn, uuid }: ViewProps) {
 
   const edited = uuid ? triggers.data?.find((row) => editableMappingId(row) === uuid) : undefined;
 
-  const state = pageState(triggers, {
-    // Adding works without the list: it only turns off sources already in use
-    ready: !uuid || Boolean(triggers.data),
-    notFound: Boolean(uuid && triggers.data && !edited),
-    title: `Trigger ${uuid} not found`,
-    backHref: triggersHref,
-    backText: "View triggers",
-  });
+  // Adding works without the list, and a refetch must not drop what was typed
+  const canAdd = !uuid && triggers.isFetched;
+  const state = canAdd
+    ? undefined
+    : pageState(triggers, {
+        ready: Boolean(triggers.data),
+        notFound: Boolean(uuid && triggers.data && !edited),
+        title: `Trigger ${uuid} not found`,
+        backHref: triggersHref,
+        backText: "View triggers",
+      });
   if (state) return state;
 
   if (edited) {
