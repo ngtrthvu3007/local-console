@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import Box from "@cloudscape-design/components/box";
-import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
@@ -17,32 +17,21 @@ import {
 import { notifyOutcome, useFollow, useIsCompact } from "@shared/hooks";
 import { BucketLink } from "../../s3/components/BucketLink.tsx";
 import { TableLink } from "../../dynamodb/components/TableLink.tsx";
-import { s3Routes } from "@localconsole/core/s3";
 import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { TopicLink } from "../../sns/components/TopicLink.tsx";
 import { StreamLink } from "../../kinesis/components/StreamLink.tsx";
 import {
-  EDITABLE_SOURCES,
   EVENT_SOURCE_STATES,
   SOURCE_LABELS,
-  TRIGGER_SOURCES,
   isViewOnly,
+  lambdaRoutes,
   type TriggerRowSource,
-  type TriggerFormOutput,
   type TriggerRow,
 } from "@localconsole/core/lambda";
-import {
-  useAddTrigger,
-  useDeleteTrigger,
-  useEditTrigger,
-  useSetTriggerEnabled,
-  useTriggers,
-} from "../hooks/useTriggers.ts";
+import { useDeleteTrigger, useSetTriggerEnabled, useTriggers } from "../hooks/useTriggers.ts";
 import { OtherSenders } from "../../integrations/components/OtherSenders.tsx";
-import { selectedTrigger } from "../triggerSelection.ts";
+import { editableMappingId, selectedTrigger } from "../triggerSelection.ts";
 import { TRIGGER_STATE_STYLES } from "../constants.ts";
-import { AddTriggerModal } from "./AddTriggerModal.tsx";
-import { EditTriggerModal } from "./EditTriggerModal.tsx";
 
 const stateBadge = (row: TriggerRow) => (
   <StatusBadge status={row.mapping?.State} styles={TRIGGER_STATE_STYLES} />
@@ -118,50 +107,29 @@ const FUNCTION_SENDER_KINDS = ["lambda"] as const;
 // Details stays visible in the narrow layout: filters, partial batch and failure destinations must not hide
 const COLUMNS = [sourceColumn, resourceColumn, detailsColumn, stateColumn];
 
-function UploadButton({ bucket }: { bucket: string }) {
-  const follow = useFollow();
-
-  return (
-    <Button href={s3Routes.upload(bucket)} onFollow={follow}>
-      Upload a file
-    </Button>
-  );
-}
-
 interface Props {
   functionName: string;
   functionArn: string;
 }
 
 export function TriggersTab({ functionName, functionArn }: Props) {
+  const navigate = useNavigate();
   const { ref, compact } = useIsCompact();
   const triggers = useTriggers(functionName, functionArn);
-  const addTrigger = useAddTrigger(functionName, functionArn);
   const deleteTrigger = useDeleteTrigger(functionName);
-  const editTrigger = useEditTrigger(functionName);
   const setEnabled = useSetTriggerEnabled(functionName);
   const [selected, setSelected] = useState<TriggerRow[]>([]);
-  const [openModal, setOpenModal] = useState<"add" | "edit" | "delete" | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const rows = triggers.data ?? [];
   const single = selectedTrigger(rows, selected[0]);
   const mapping = single?.mapping;
-  const closeModal = () => setOpenModal(null);
+  const editableId = editableMappingId(single);
+  const closeModal = () => setDeleting(false);
 
   const finish = () => {
     closeModal();
     setSelected([]);
   };
-
-  const add = (values: TriggerFormOutput) =>
-    addTrigger.mutate(
-      values,
-      notifyOutcome({
-        success: `Added ${TRIGGER_SOURCES[values.source]} trigger`,
-        successAction: values.source === "s3" ? <UploadButton bucket={values.bucket} /> : undefined,
-        errorHeader: "Couldn't add the trigger",
-        then: closeModal,
-      }),
-    );
 
   const remove = () =>
     single &&
@@ -170,16 +138,6 @@ export function TriggersTab({ functionName, functionArn }: Props) {
       notifyOutcome({
         success: `Deleted ${SOURCE_LABELS[single.source]} trigger`,
         errorHeader: "Couldn't delete the trigger",
-        then: finish,
-      }),
-    );
-
-  const edit = (values: Parameters<typeof editTrigger.mutate>[0]) =>
-    editTrigger.mutate(
-      values,
-      notifyOutcome({
-        success: `Updated trigger ${values.row.resource}`,
-        errorHeader: "Couldn't update the trigger",
         then: finish,
       }),
     );
@@ -216,11 +174,16 @@ export function TriggersTab({ functionName, functionArn }: Props) {
     {
       id: "edit",
       text: "Edit",
-      disabled: !single?.mapping || !EDITABLE_SOURCES.includes(single.source),
-      onClick: () => setOpenModal("edit"),
+      disabled: !editableId,
+      onClick: () => editableId && navigate(lambdaRoutes.editTrigger(functionName, editableId)),
     },
-    { id: "delete", text: "Delete", disabled: !single, onClick: () => setOpenModal("delete") },
-    { id: "add", text: "Add trigger", primary: true, onClick: () => setOpenModal("add") },
+    { id: "delete", text: "Delete", disabled: !single, onClick: () => setDeleting(true) },
+    {
+      id: "add",
+      text: "Add trigger",
+      primary: true,
+      onClick: () => navigate(lambdaRoutes.createTrigger(functionName)),
+    },
   ];
 
   const header = (
@@ -286,27 +249,9 @@ export function TriggersTab({ functionName, functionArn }: Props) {
         />
         <OtherSenders arn={functionArn} kinds={FUNCTION_SENDER_KINDS} />
       </SpaceBetween>
-      {openModal === "add" && (
-        <AddTriggerModal
-          linkedSourceArns={(triggers.data ?? []).flatMap(
-            (row) => row.mapping?.EventSourceArn ?? [],
-          )}
-          saving={addTrigger.isPending}
-          onSave={add}
-          onDismiss={closeModal}
-        />
-      )}
-      {openModal === "edit" && single && (
-        <EditTriggerModal
-          row={single}
-          saving={editTrigger.isPending}
-          onSave={({ batchSize, options }) => edit({ row: single, batchSize, options })}
-          onDismiss={closeModal}
-        />
-      )}
       {single && (
         <ConfirmModal
-          visible={openModal === "delete"}
+          visible={deleting}
           header='Delete trigger?'
           actionText='Delete'
           loading={deleteTrigger.isPending}

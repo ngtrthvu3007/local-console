@@ -98,12 +98,12 @@ test("Lambda › Triggers: Details shows the filter, Edit adds a pattern and a p
   await row.getByRole("radio").click();
 
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: /Edit trigger/ });
-  await dialog.getByLabel("Batch size").fill(BATCH_SIZE);
-  await dialog.getByRole("button", { name: "Add pattern" }).click();
+  const form = page.getByRole("main");
+  await form.getByLabel("Batch size").fill(BATCH_SIZE);
+  await form.getByRole("button", { name: "Add pattern" }).click();
   await setEditor(page, '{"body": {"type": ["refund"]}}', 1);
-  await dialog.getByText("Report batch item failures").click();
-  await dialog.getByRole("button", { name: "Save" }).click();
+  await form.getByText("Report batch item failures").click();
+  await form.getByRole("button", { name: "Save" }).click();
   await expect(flash(page).getByText(/Updated trigger/)).toBeVisible();
   await expect(row).toContainText("Partial batch");
 

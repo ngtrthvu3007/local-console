@@ -277,7 +277,7 @@ test("Lambda › Configuration: asynchronous invocation block and modal", async 
   await shot(page, testInfo, "lambda-async-modal-bus-hint");
 });
 
-test("Lambda › Triggers: details, add and edit modals, other senders", async ({
+test("Lambda › Triggers: details, add and edit pages, other senders", async ({
   page,
 }, testInfo) => {
   await page.goto(`/lambda/functions/${fn}?tab=triggers`);
@@ -291,20 +291,19 @@ test("Lambda › Triggers: details, add and edit modals, other senders", async (
 
   await row.getByRole("radio").click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  const edit = dialogOf(page, /Edit trigger/);
-  await expect(edit).toBeVisible();
-  await shot(page, testInfo, "lambda-edit-trigger-modal");
+  const form = page.getByRole("main");
+  await expect(form.getByRole("heading", { name: /^Edit trigger/ })).toBeVisible();
+  await shot(page, testInfo, "lambda-edit-trigger-page");
   await setEditor(page, "[1]");
-  await edit.getByRole("button", { name: "Save" }).click();
+  await form.getByRole("button", { name: "Save" }).click();
   await shot(page, testInfo, "lambda-edit-trigger-validation");
-  await edit.getByRole("button", { name: "Cancel" }).click();
+  await form.getByRole("link", { name: "Cancel" }).click();
 
   await page.getByRole("button", { name: "Add trigger" }).first().click();
-  const add = dialogOf(page, "Add trigger");
-  await add.getByRole("radio", { name: "DynamoDB" }).click();
+  await form.getByRole("radio", { name: "DynamoDB" }).click();
   await shot(page, testInfo, "lambda-add-trigger-dynamodb");
-  await add.getByRole("radio", { name: "SQS" }).click();
-  await add.getByRole("button", { name: "Add pattern" }).click();
+  await form.getByRole("radio", { name: "SQS" }).click();
+  await form.getByRole("button", { name: "Add pattern" }).click();
   await shot(page, testInfo, "lambda-add-trigger-sqs-pattern");
 });
 

@@ -130,7 +130,7 @@ for (const width of [320, 390, 430]) {
       animations: "disabled",
     });
   });
-  test(`validation, detail identifiers and trigger modal at ${width}px`, async ({
+  test(`validation, detail identifiers and trigger form at ${width}px`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 844 });
@@ -157,12 +157,12 @@ for (const width of [320, 390, 430]) {
       .toBeGreaterThanOrEqual(44);
     await fits(page);
     await page.screenshot({
-      path: testInfo.outputPath("trigger-modal.png"),
+      path: testInfo.outputPath("trigger-form.png"),
       fullPage: false,
       animations: "disabled",
     });
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.getByRole("link", { name: "Cancel" }).click();
+    await expect(page.getByRole("tab", { name: "Triggers" })).toBeVisible();
   });
 }
 

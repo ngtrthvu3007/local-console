@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { selectedTrigger } from "../../../src/services/lambda/triggerSelection.ts";
+import {
+  editableMappingId,
+  selectedTrigger,
+} from "../../../src/services/lambda/triggerSelection.ts";
 
 describe("selectedTrigger", () => {
   const fresh = {
@@ -16,5 +19,20 @@ describe("selectedTrigger", () => {
 
   it("drops a row that became view-only", () => {
     expect(selectedTrigger([fresh], clicked)).toBeUndefined();
+  });
+});
+
+describe("editableMappingId", () => {
+  const row = { id: "mapping:u-1", resource: "orders", details: "", mapping: { UUID: "u-1" } };
+
+  it("gives the UUID of a queue, table or stream trigger", () => {
+    for (const source of ["sqs", "dynamodb", "kinesis"] as const) {
+      expect(editableMappingId({ ...row, source })).toBe("u-1");
+    }
+  });
+
+  it("gives nothing for triggers without an editable mapping", () => {
+    expect(editableMappingId(undefined)).toBeUndefined();
+    expect(editableMappingId({ ...row, source: "s3", mapping: undefined })).toBeUndefined();
   });
 });

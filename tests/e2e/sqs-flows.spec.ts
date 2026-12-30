@@ -114,12 +114,12 @@ test("add a Lambda trigger from the queue page and see the message in the functi
 test("Lambda triggers link back to the queue, and Add trigger lists queues", async ({ page }) => {
   await page.goto(`/lambda/functions/${functionName}?tab=triggers`);
   await page.getByRole("button", { name: "Add trigger" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radio", { name: "SQS" }).click();
-  await dialog.getByRole("button", { name: /^Queue/ }).click();
+  const form = page.getByRole("main");
+  await form.getByRole("radio", { name: "SQS" }).click();
+  await form.getByRole("button", { name: /^Queue/ }).click();
   await expect(page.getByRole("option", { name: new RegExp(triggerQueue) })).toBeVisible();
   await page.keyboard.press("Escape");
-  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await form.getByRole("link", { name: "Cancel" }).click();
 
   await page.getByRole("link", { name: triggerQueue, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/sqs/queues/${triggerQueue}$`));
