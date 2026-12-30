@@ -61,7 +61,7 @@ test("sign in with a temporary password, set a new one, then delete the pool", a
 
   // Type the email as Username: the console answers NEW_PASSWORD_REQUIRED with Floci's internal username
   await page.getByRole("button", { name: "Test sign-in" }).click();
-  const signIn = page.getByRole("dialog", { name: "Test sign-in" });
+  const signIn = page.getByRole("main");
   await choose(page, signIn, /App client/, { name: new RegExp(client) });
   await signIn.getByRole("textbox", { name: "Username" }).fill(email);
   await signIn.getByLabel("Password").fill(TEMPORARY_PASSWORD);
@@ -70,7 +70,7 @@ test("sign in with a temporary password, set a new one, then delete the pool", a
   await signIn.getByRole("button", { name: "Set new password" }).click();
   await expect(signIn.getByText(/^Signed in · expires /)).toBeVisible();
   await expect(signIn.getByRole("tab", { name: "ID token" })).toBeVisible();
-  await signIn.getByRole("button", { name: "Close" }).first().click();
+  await signIn.getByRole("link", { name: "Cancel" }).click();
 
   await page.getByRole("button", { name: "Delete" }).first().click();
   const deletePool = page.getByRole("dialog", { name: "Delete user pools" });
