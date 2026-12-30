@@ -43,7 +43,8 @@ function TriggerFormView({ functionName, functionArn, uuid }: ViewProps) {
   const edited = uuid ? triggers.data?.find((row) => editableMappingId(row) === uuid) : undefined;
 
   const state = pageState(triggers, {
-    ready: Boolean(triggers.data),
+    // Adding works without the list: it only turns off sources already in use
+    ready: !uuid || Boolean(triggers.data),
     notFound: Boolean(uuid && triggers.data && !edited),
     title: `Trigger ${uuid} not found`,
     backHref: triggersHref,
