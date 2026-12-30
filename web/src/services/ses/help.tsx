@@ -54,6 +54,10 @@ export function SesHelp() {
           and nested fields are not supported.
         </li>
         <li>
+          Previews load remote images. If an image URL contains a template variable, <b>Render</b>{" "}
+          sends its value to that host, so use made-up data.
+        </li>
+        <li>
           Delivery delay events are never sent; Reject only for mail with the EICAR test string.
         </li>
       </ul>
