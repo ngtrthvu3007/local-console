@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { useWatch } from "react-hook-form";
+import Container from "@cloudscape-design/components/container";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
-import { FormModal, FormRadioGroup, FormSelect } from "@shared/components/form";
+import { FormPage, FormRadioGroup, FormSelect } from "@shared/components/form";
 import { useFollow, useZodForm } from "@shared/hooks";
 import { useTables } from "../../dynamodb/hooks/useTables.ts";
 import { dynamodbRoutes } from "@localconsole/core/dynamodb";
@@ -31,11 +32,11 @@ const SOURCE_ITEMS = Object.entries(TRIGGER_SOURCES).map(([value, label]) => ({ 
 interface Props {
   linkedSourceArns: readonly string[];
   saving: boolean;
+  cancelHref: string;
   onSave: (values: AddTriggerInput) => void;
-  onDismiss: () => void;
 }
 
-export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }: Props) {
+export function AddTriggerForm({ linkedSourceArns, saving, cancelHref, onSave }: Props) {
   const follow = useFollow();
   const buckets = useBuckets();
   const queues = useQueues();
@@ -73,7 +74,6 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
     description: linked(queue.arn) ? ALREADY_TRIGGERED : queue.arn,
   }));
 
-  // Wrap in SpaceBetween: a fragment loses FormModal's spacing between fields
   const s3Fields = (
     <SpaceBetween size='m'>
       <FormSelect
@@ -156,22 +156,25 @@ export function AddTriggerModal({ linkedSourceArns, saving, onSave, onDismiss }:
   };
 
   return (
-    <FormModal
-      size='large'
-      header='Add trigger'
+    <FormPage
+      title='Add trigger'
+      cancelHref={cancelHref}
       actionText='Add'
       loading={saving}
       onSubmit={form.handleSubmit(onSave)}
-      onDismiss={onDismiss}
     >
-      <FormRadioGroup
-        control={form.control}
-        name='source'
-        label='Source'
-        items={SOURCE_ITEMS}
-        onChange={(value) => changeSource(value as TriggerSource)}
-      />
-      {fieldsBySource[source]}
-    </FormModal>
+      <Container>
+        <SpaceBetween size='m'>
+          <FormRadioGroup
+            control={form.control}
+            name='source'
+            label='Source'
+            items={SOURCE_ITEMS}
+            onChange={(value) => changeSource(value as TriggerSource)}
+          />
+          {fieldsBySource[source]}
+        </SpaceBetween>
+      </Container>
+    </FormPage>
   );
 }

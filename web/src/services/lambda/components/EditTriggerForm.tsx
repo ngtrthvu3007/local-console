@@ -1,4 +1,6 @@
-import { FormInput, FormModal } from "@shared/components/form";
+import Container from "@cloudscape-design/components/container";
+import SpaceBetween from "@cloudscape-design/components/space-between";
+import { FormInput, FormPage } from "@shared/components/form";
 import { useZodForm } from "@shared/hooks";
 import {
   SQS_BATCH_SIZE,
@@ -13,12 +15,12 @@ import { MappingOptionsFields } from "./MappingOptionsFields.tsx";
 interface Props {
   row: TriggerRow;
   saving: boolean;
+  cancelHref: string;
   onSave: (values: { batchSize: number; options: MappingOptions }) => void;
-  onDismiss: () => void;
 }
 
 // Source and starting position can't change: AWS doesn't allow it
-export function EditTriggerModal({ row, saving, onSave, onDismiss }: Props) {
+export function EditTriggerForm({ row, saving, cancelHref, onSave }: Props) {
   const source = row.source === "sqs" || row.source === "kinesis" ? row.source : "dynamodb";
   const limits = source === "sqs" ? SQS_BATCH_SIZE : STREAM_BATCH_SIZE;
   const form = useZodForm(editTriggerSchema(source), {
@@ -27,23 +29,26 @@ export function EditTriggerModal({ row, saving, onSave, onDismiss }: Props) {
   });
 
   return (
-    <FormModal
-      size='large'
-      header={`Edit trigger for ${row.resource}`}
+    <FormPage
+      title={`Edit trigger for ${row.resource}`}
+      cancelHref={cancelHref}
       actionText='Save'
       loading={saving}
       onSubmit={form.handleSubmit((values) =>
         onSave({ batchSize: values.batchSize, options: values }),
       )}
-      onDismiss={onDismiss}
     >
-      <FormInput
-        control={form.control}
-        name='batchSize'
-        label='Batch size'
-        constraintText={`${limits.min}–${limits.max} per invocation.`}
-      />
-      <MappingOptionsFields form={form} source={source} />
-    </FormModal>
+      <Container>
+        <SpaceBetween size='m'>
+          <FormInput
+            control={form.control}
+            name='batchSize'
+            label='Batch size'
+            constraintText={`${limits.min}–${limits.max} per invocation.`}
+          />
+          <MappingOptionsFields form={form} source={source} />
+        </SpaceBetween>
+      </Container>
+    </FormPage>
   );
 }

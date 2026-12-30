@@ -28,5 +28,13 @@ export const lambdaService: ServiceDefinition = {
       path: LAMBDA_ROUTE_PATTERNS.function,
       ...lazyPage(() => import("./pages/FunctionDetail.tsx"), "FunctionDetail"),
     },
+    {
+      path: LAMBDA_ROUTE_PATTERNS.createTrigger,
+      ...lazyPage(() => import("./pages/TriggerForm.tsx"), "TriggerForm"),
+    },
+    {
+      path: LAMBDA_ROUTE_PATTERNS.editTrigger,
+      ...lazyPage(() => import("./pages/TriggerForm.tsx"), "TriggerForm"),
+    },
   ],
 };
