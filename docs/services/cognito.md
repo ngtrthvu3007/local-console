@@ -16,7 +16,7 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 - List user pools with their pool ID and creation date; find by name.
 - **Create user pool** with a name, sign-in with username or email (can't be changed later), auto-verified email and optional custom attributes.
 - Custom attributes: enter `role` to get `custom:role`. Names are 1 to 20 characters with no spaces. They are created as mutable String, and can't be renamed or removed later. Set their values on a user, and the ID token carries them as claims.
-- **Pool ID** (optional): choose the ID, such as `us-east-1_orders`, so your app's config still works when you create the pool again after a data reset. Use a region, `_`, then letters and numbers.
+- **Pool ID** (optional): choose the ID, such as `ap-southeast-1_orders`, so your app's config still works when you create the pool again after a data reset. Use the region the pool is in, `_`, then letters and numbers. Set your app's AWS region to the same one, or calls signed with AWS credentials, such as `AdminGetUser`, won't find the pool.
 - **Use client names as client IDs** (optional): an app client named `web` gets the client ID `web`.
 - Delete one or more pools, with their users, groups, app clients and domains.
 - **Test sign-in**: choose an app client, enter a username and password, set a new password when Cognito asks for one, and see the decoded ID and access tokens (expiry, `cognito:groups`, header and payload) with copy buttons for each token and the refresh token.

@@ -3,7 +3,7 @@ import { prettyJson } from "#shared/utils/json.ts";
 import { AWSLOGS_DRIVER, AWSLOGS_OPTIONS, LAUNCH_TYPE } from "./constants.ts";
 
 const TEMPLATE_FAMILY = "my-task";
-const TEMPLATE_IMAGE = "public.ecr.aws/docker/library/busybox:latest";
+export const TEMPLATE_IMAGE = "public.ecr.aws/docker/library/busybox:latest";
 
 export const newTaskDefinitionText = (region: string) =>
   prettyJson({

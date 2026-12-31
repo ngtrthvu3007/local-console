@@ -3,7 +3,11 @@ import { CODE_CHECK_NOTE, SIGN_IN_UNFINISHED } from "@localconsole/core/appsync"
 import { NO_INVITATION_NOTE } from "@localconsole/core/cognito";
 import { RUN_TASK_NOTE } from "@localconsole/core/ecs";
 import { AT_DESCRIPTION, DELIVERY_HINT } from "@localconsole/core/eventbridge";
-import { INLINE_EDIT_MAX_BYTES, INLINE_EDIT_UNAVAILABLE } from "@localconsole/core/lambda";
+import {
+  INLINE_EDIT_MAX_BYTES,
+  INLINE_EDIT_UNAVAILABLE,
+  STREAM_OFF,
+} from "@localconsole/core/lambda";
 import { ROTATION_FUNCTION_REQUIRED } from "@localconsole/core/secretsmanager";
 import { formatBytes } from "@localconsole/core/shared";
 import { STATE_NOT_FOUND_MESSAGE } from "@localconsole/core/terraform";
@@ -48,4 +52,7 @@ const AGENT_TEXT = new Map([
 ]);
 
 // Core writes these sentences for the UI. Whoever reads a tool's answer has no tab, button or field to look at
-export const agentText = (text: string) => AGENT_TEXT.get(text) ?? text;
+export const agentText = (text: string) =>
+  text.endsWith(`: ${STREAM_OFF}.`)
+    ? `${text} Turn it on with dynamodb_update_table.`
+    : (AGENT_TEXT.get(text) ?? text);

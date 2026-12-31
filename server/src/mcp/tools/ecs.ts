@@ -36,6 +36,7 @@ import {
   taskDefinitionRefOf,
   taskIdOf,
   TASKS_NOT_KEPT,
+  TEMPLATE_IMAGE,
   toClusterRow,
   toRunTaskInput,
   toServiceUpdate,
@@ -628,7 +629,7 @@ const registerTaskDefinition = defineTool({
     json: z
       .looseObject({})
       .describe(
-        'For example {"family":"worker","containerDefinitions":[{"name":"main","image":"busybox","essential":true}]}.',
+        `For example {"family":"worker","containerDefinitions":[{"name":"main","image":"${TEMPLATE_IMAGE}","essential":true}]}. Give the image a tag.`,
       ),
   }),
   annotations: CREATES,

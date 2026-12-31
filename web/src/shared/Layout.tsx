@@ -323,6 +323,7 @@ export function Layout({ children }: { children?: ReactNode }) {
         }}
         breadcrumbs={breadcrumbGroup}
         notifications={notifications}
+        stickyNotifications
         content={content}
         maxContentWidth={fullWidth ? Number.MAX_VALUE : undefined}
         splitPanel={splitPanel}

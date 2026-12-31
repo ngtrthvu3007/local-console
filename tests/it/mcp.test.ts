@@ -3868,7 +3868,7 @@ describe("Cognito lifecycle", () => {
   });
 
   it("creates a pool with fixed IDs, and keeps the client when its name is used again", async () => {
-    const poolId = `us-east-1_${uniqueName("mcp").replace(/[^A-Za-z0-9]/g, "")}`;
+    const poolId = `${region}_${uniqueName("mcp").replace(/[^A-Za-z0-9]/g, "")}`;
     const name = uniqueName("mcp-web");
     fixedPool = (
       await cognito("cognito_create_user_pool", {

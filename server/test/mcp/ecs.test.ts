@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import type { Service, Task, TaskDefinition } from "@aws-sdk/client-ecs";
 import {
   DELETE_CLUSTERS_NOTE,
@@ -482,6 +483,13 @@ describe("ecs write tools", () => {
     expect(messagesOf("ecs_run_task", { cluster: "app", family: "api", count: 11 })?.[0]).toContain(
       "from 1 to 10",
     );
+  });
+
+  it("shows an image with a tag in its example, or Floci pulls every tag of it", () => {
+    const { properties } = z.toJSONSchema(tool("ecs_register_task_definition").inputSchema);
+    expect(properties?.json).toMatchObject({
+      description: expect.stringMatching(/"image":"[^"]+:[^"/]+"/),
+    });
   });
 
   it("registers the json sent, and nothing without it", async () => {

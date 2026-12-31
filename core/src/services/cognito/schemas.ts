@@ -35,6 +35,7 @@ import {
   POOL_ID_ERROR,
   POOL_ID_MAX_LENGTH,
   POOL_ID_PATTERN,
+  poolIdRegionError,
   USER_FORM_ERRORS,
   POOL_NAME_ERROR,
   POOL_NAME_MAX_LENGTH,
@@ -93,6 +94,13 @@ export const createPoolSchema = z.object({
     .regex(POOL_ID_PATTERN, POOL_ID_ERROR),
   clientNamesAsIds: z.boolean(),
 });
+
+// Apps set their region to the one in the pool ID; when it differs, their signed calls find no pool
+export const createPoolSchemaIn = (region: string) =>
+  createPoolSchema.refine(({ poolId }) => !poolId || poolId.startsWith(`${region}_`), {
+    path: ["poolId"],
+    error: poolIdRegionError(region),
+  });
 
 export type CreatePoolForm = z.input<typeof createPoolSchema>;
 

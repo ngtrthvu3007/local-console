@@ -613,6 +613,30 @@ describe("Lambda results in the MCP shape", () => {
     expect(structuredContent?.configuration).not.toHaveProperty("FunctionName");
   });
 
+  it("shows the filter patterns in the shape lambda_update_trigger takes", async () => {
+    const pattern = '{"body":{"status":["paid"]}}';
+    const filtered = { ...mapping, FilterCriteria: { Filters: [{ Pattern: pattern }] } };
+    const { structuredContent } = await kitRun(
+      "lambda_read_function",
+      { method: "triggers", function: "fn" },
+      {
+        ...services,
+        lambdaTriggers: {
+          listTriggers: async () => [
+            {
+              id: "mapping:u1",
+              source: "sqs",
+              resource: "orders",
+              details: "x",
+              mapping: filtered,
+            },
+          ],
+        },
+      },
+    );
+    expect(structuredContent?.triggers[0].filterPatterns).toEqual([{ pattern }]);
+  });
+
   it("keeps the warning of a trigger row", async () => {
     const { structuredContent } = await kitRun(
       "lambda_read_function",

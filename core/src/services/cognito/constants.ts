@@ -31,10 +31,12 @@ export const CREATE_POOL_DEFAULTS: CreatePoolForm = {
   clientNamesAsIds: false,
 };
 export const POOL_ID_MAX_LENGTH = 55;
-export const POOL_ID_EXAMPLE = "us-east-1_orders";
+export const poolIdExample = (region: string) => `${region}_orders`;
 // Some JWT libraries refuse an issuer whose pool ID has another shape
 export const POOL_ID_PATTERN = /^([a-z]{2}(-[a-z]+)+-\d+_[A-Za-z0-9]+)?$/;
-export const POOL_ID_ERROR = `Use a region, _ and letters or numbers, like ${POOL_ID_EXAMPLE}, up to ${POOL_ID_MAX_LENGTH} characters.`;
+export const POOL_ID_ERROR = `Use the region, _ and letters or numbers, up to ${POOL_ID_MAX_LENGTH} characters.`;
+export const poolIdRegionError = (region: string) =>
+  `Start with ${region}_, the region this pool is created in, like ${poolIdExample(region)}.`;
 export const POOL_ID_NOTE =
   "Keeps the same ID when you create the pool again. A Floci feature that doesn't exist on AWS.";
 export const CLIENT_NAMES_AS_IDS_NOTE =

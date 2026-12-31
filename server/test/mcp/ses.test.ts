@@ -326,6 +326,19 @@ describe("SES tools", () => {
       expect(sent).toMatchObject([{ content: { template: "welcome", data: "{}" } }]);
     });
 
+    it("says how to verify the sender", async () => {
+      const refused = Object.assign(new Error("Email address is not verified. shop@example.com"), {
+        name: "MessageRejected",
+      });
+      const result = await run(
+        "ses_send_email",
+        { from: FROM, scenario: "success", ...TEXT },
+        { ses: { sendEmail: async () => Promise.reject(refused) } },
+      );
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain("ses_create_identity");
+    });
+
     const ONE_RECIPIENT = "Send either to or scenario.";
     const ONE_CONTENT = "Send either subject and body, or template.";
     const to = "me@example.com";

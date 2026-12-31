@@ -14,7 +14,7 @@ import {
   CREATE_GROUP_DEFAULTS,
   CREATE_POOL_DEFAULTS,
   POOL_ID_ERROR,
-  POOL_ID_EXAMPLE,
+  poolIdRegionError,
   CREATE_USER_DEFAULTS,
   CUSTOM_ATTRIBUTE_ERRORS,
   CUSTOM_ATTRIBUTE_PERMANENT_NOTE,
@@ -794,13 +794,25 @@ describe("cognito_create_user_pool", () => {
 
   it("passes the fixed IDs, and checks the pool ID", async () => {
     const sent: [string, unknown][] = [];
-    const input = { name: "app", poolId: POOL_ID_EXAMPLE, clientNamesAsIds: true };
+    const input = { name: "app", poolId: "us-east-1_orders", clientNamesAsIds: true };
     await run("cognito_create_user_pool", input, fakeServices({ sent }));
 
     expect(sentTo(sent, "createUserPool")).toEqual([{ ...CREATE_POOL_DEFAULTS, ...input }]);
     expect(messagesOf("cognito_create_user_pool", { name: "app", poolId: "app" })).toEqual([
       POOL_ID_ERROR,
     ]);
+  });
+
+  it("refuses a pool ID of another region than the server's", async () => {
+    const sent: [string, unknown][] = [];
+    const result = await run(
+      "cognito_create_user_pool",
+      { name: "app", poolId: "eu-west-1_orders" },
+      fakeServices({ sent }),
+    );
+
+    expect(result.content[0].text).toBe(`poolId: ${poolIdRegionError("us-east-1")}`);
+    expect(sentTo(sent, "createUserPool")).toEqual([]);
   });
 
   it("checks the pool name", () => {

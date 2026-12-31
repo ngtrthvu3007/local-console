@@ -83,6 +83,7 @@ import {
 } from "../result.ts";
 import {
   addedTriggerId,
+  filterPatternsOf,
   mappingId,
   refuseUnusedOptions,
   TRIGGER_DESTINATIONS,
@@ -176,6 +177,7 @@ const triggerRowView = (context: ToolContext, row: TriggerRow, name: string) => 
   ...(row.mapping && {
     enabled: !MAPPING_DISABLED.test(row.mapping.State ?? ""),
     batchSize: row.mapping.BatchSize,
+    filterPatterns: filterPatternsOf(row.mapping),
   }),
   details: row.details,
   ...(row.warning && { warning: row.warning }),
@@ -564,7 +566,7 @@ async function mappingOf(context: ToolContext, name: string, id: string) {
 const updateTrigger = defineTool({
   name: "lambda_update_trigger",
   description:
-    "Changes a queue or stream trigger. id: lambda_read_function method triggers (mapping:<UUID> or bare UUID). Fields not sent keep their value; filterPatterns replaces all. enabled false pauses it.",
+    "Changes a queue or stream trigger. id: lambda_read_function method triggers (mapping:<UUID> or bare UUID). Fields not sent keep their value; filterPatterns replaces all: send the ones to keep too. enabled false pauses it.",
   inputSchema: z
     .strictObject({
       function: functionName,
