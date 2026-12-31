@@ -12,6 +12,7 @@ import {
   originSchema,
   settingsSchema,
 } from "#services/cloudfront/schemas.ts";
+import { issues } from "../../issues.ts";
 
 const DESCRIPTION_MAX = 128;
 const ROOT_PREFIX_ERROR = "Don't start with /.";
@@ -19,9 +20,6 @@ const SPA_ROOT_ERROR = "Set a default root object first.";
 const PORT_ERROR = `Enter a port from ${PORT_RANGE.min} to ${PORT_RANGE.max}.`;
 const HOST_ERROR = "Enter a host name only, like api.example.com.";
 const PATH_ERROR = "Start with / and don't end with /, or leave empty.";
-
-const issues = (result: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
-  result.error?.issues.map(({ path, message }) => ({ path: path.join("."), message })) ?? [];
 
 const settings = { description: "web", defaultRootObject: "index.html", spa: false };
 

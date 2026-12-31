@@ -9,14 +9,12 @@ import {
   dataViewerSchema,
   putRecordSchema,
 } from "#services/kinesis/schemas.ts";
+import { issues } from "../../issues.ts";
 
 const NAME_ERROR = `Use 1–${STREAM_NAME_MAX_LENGTH} letters, numbers, underscores (_), periods (.) or hyphens (-).`;
 const SHARDS_ERROR = `Enter a whole number of at least ${SHARD_COUNT.min}.`;
 const TIMESTAMP_ERROR = "Enter a date and time, e.g. 2026-11-25 09:00:00.";
 const MAX_BYTES = 4;
-
-const issues = (result: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
-  result.error?.issues.map(({ path, message }) => ({ path: path.join("."), message })) ?? [];
 
 describe("createStreamSchema", () => {
   const stream = { name: "orders.events_1-a", mode: "ON_DEMAND", shards: "1" };

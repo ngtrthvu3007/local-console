@@ -17,9 +17,7 @@ import {
   parameterSchema,
 } from "#services/ssm/schemas.ts";
 import { getParameterHistory, listParametersByPath } from "#services/ssm/operations/parameters.ts";
-
-const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
-  result.error?.issues[0]?.message;
+import { firstMessage } from "../../issues.ts";
 
 describe("parameter routes", () => {
   it("puts the parameter name in the query string", () => {

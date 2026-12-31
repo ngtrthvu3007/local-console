@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { expect } from "vitest";
+import { z } from "zod";
 import type { ToolContext, ToolGroup } from "../../src/mcp/tool.ts";
 
 export interface ToolResult {
@@ -12,6 +13,8 @@ type Hint = "readOnlyHint" | "destructiveHint" | "idempotentHint";
 
 export function toolKit(group: ToolGroup) {
   const tool = (name: string) => group.tools.find((candidate) => candidate.name === name)!;
+  const inputSchemaJson = (name: string) =>
+    JSON.stringify(z.toJSONSchema(tool(name).inputSchema, { io: "input" }));
   const namesWith = (hint: Hint) =>
     group.tools.filter((candidate) => candidate.annotations[hint]).map((item) => item.name);
   const messagesOf = (name: string, input: unknown) =>
@@ -35,7 +38,7 @@ export function toolKit(group: ToolGroup) {
 
   const run = (name: string, input: unknown, services: object) => handlerOf(name, services)(input);
 
-  return { tool, namesWith, messagesOf, handlerOf, run };
+  return { tool, inputSchemaJson, namesWith, messagesOf, handlerOf, run };
 }
 
 export async function dataOf(result: Promise<ToolResult>) {

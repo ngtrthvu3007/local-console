@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBusSchema, sendEventsSchema } from "#services/eventbridge/schemas.ts";
-
-const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
-  result.error?.issues[0]?.message;
+import { firstMessage } from "../../issues.ts";
 
 describe("createBusSchema", () => {
   const check = (name: string) => createBusSchema.safeParse({ name });

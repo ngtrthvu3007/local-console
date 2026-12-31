@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import {
   CloudFormationClient,
   CreateStackCommand,
@@ -12,7 +11,7 @@ import {
   RDSClient,
 } from "@aws-sdk/client-rds";
 import { consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
-import { expect, flash, test, uniqueName } from "./fixtures.ts";
+import { expect, flash, runAction, test, uniqueName } from "./fixtures.ts";
 
 const createdId = uniqueName("mysql");
 const managedId = uniqueName("pg");
@@ -50,11 +49,6 @@ test.afterAll(async () => {
       .catch(() => undefined);
   }
 });
-
-const runAction = async (page: Page, action: string) => {
-  await page.getByRole("button", { name: "Actions" }).click();
-  await page.getByRole("menuitem", { name: action }).click();
-};
 
 const statusOf = async (id: string) =>
   (await rds.send(new DescribeDBInstancesCommand({ DBInstanceIdentifier: id }))).DBInstances?.[0]

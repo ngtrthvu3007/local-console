@@ -6,9 +6,7 @@ import {
   createTopicSchema,
   publishSchema,
 } from "#services/sns/schemas.ts";
-
-const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
-  result.error?.issues[0]?.message;
+import { firstMessage } from "../../issues.ts";
 
 describe("createTopicSchema", () => {
   const check = (type: "standard" | "fifo", name: string) =>

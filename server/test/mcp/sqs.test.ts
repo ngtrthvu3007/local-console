@@ -7,10 +7,7 @@ const EPOCH = new Date(0).toISOString();
 const ARN = "arn:aws:sqs:us-east-1:000000000000:orders";
 const QUEUE = { name: "orders", url: "http://q/orders", arn: ARN, fifo: false };
 
-const { tool, namesWith, messagesOf, run } = toolKit(SQS_TOOLS);
-
-const advertised = (name: string) =>
-  JSON.stringify(z.toJSONSchema(tool(name).inputSchema, { io: "input" }));
+const { tool, inputSchemaJson, namesWith, messagesOf, run } = toolKit(SQS_TOOLS);
 
 describe("SQS tools", () => {
   it("accepts numbers for number fields", () => {
@@ -132,9 +129,9 @@ describe("SQS tools", () => {
     ).toEqual({ queue: "q", messages: [{ messageId: "m", receiptHandle: "r" }] });
 
     for (const name of ["sqs_read_queue", "sqs_create_queue", "sqs_delete_queue"])
-      expect(advertised(name)).not.toMatch(/"(name|names)":\{/);
-    expect(advertised("sqs_add_trigger")).not.toContain("functionName");
-    expect(advertised("sqs_delete_message")).not.toMatch(/MessageId|ReceiptHandle/);
+      expect(inputSchemaJson(name)).not.toMatch(/"(name|names)":\{/);
+    expect(inputSchemaJson("sqs_add_trigger")).not.toContain("functionName");
+    expect(inputSchemaJson("sqs_delete_message")).not.toMatch(/MessageId|ReceiptHandle/);
   });
 
   it("creates a queue, or says it exists and leaves it alone", async () => {

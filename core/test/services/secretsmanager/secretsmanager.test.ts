@@ -22,13 +22,9 @@ import {
   secretValueOf,
   textOfKeyValue,
 } from "#services/secretsmanager/secretValue.ts";
+import { firstMessage, issues } from "../../issues.ts";
 
 const ARN = "arn:aws:secretsmanager:ap-southeast-1:000000000000:secret:app/db-AbC123";
-
-const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
-  result.error?.issues[0]?.message;
-const issuesOf = (result: { error?: { issues: { message: string; path: PropertyKey[] }[] } }) =>
-  result.error?.issues.map(({ path, message }) => ({ path, message }));
 
 describe("secret routes", () => {
   it("reads the name from a secret ARN, dropping the 6-character suffix", () => {
@@ -104,7 +100,7 @@ describe("createSecretSchema", () => {
   });
 
   it("explains why a name is rejected", () => {
-    expect(issuesOf(check("  "))).toEqual([{ path: ["name"], message: "Enter a secret name." }]);
+    expect(issues(check("  "))).toEqual([{ path: "name", message: "Enter a secret name." }]);
     expect(firstMessage(check("a".repeat(SECRET_NAME_MAX_LENGTH + 1)))).toBe(
       `Must be at most ${SECRET_NAME_MAX_LENGTH} characters.`,
     );
@@ -185,7 +181,7 @@ describe("keyValueSchema", () => {
 
   it("flags each later duplicate at its own row, and compares keys untrimmed", () => {
     expect(
-      issuesOf(
+      issues(
         keyValueSchema.safeParse({
           entries: [
             { key: "a", value: "1" },
@@ -196,8 +192,8 @@ describe("keyValueSchema", () => {
         }),
       ),
     ).toEqual([
-      { path: ["entries", 2, "key"], message: "Enter a key." },
-      { path: ["entries", 3, "key"], message: "Duplicate key." },
+      { path: "entries.2.key", message: "Enter a key." },
+      { path: "entries.3.key", message: "Duplicate key." },
     ]);
   });
 });
@@ -242,17 +238,17 @@ describe("rotationSchema", () => {
   });
 
   it("explains days out of range", () => {
-    expect(issuesOf(parse({ days: "1.5" }))).toEqual([
+    expect(issues(parse({ days: "1.5" }))).toEqual([
       {
-        path: ["days"],
+        path: "days",
         message: `Enter a whole number from ${ROTATION_DAYS.min} to ${ROTATION_DAYS.max}.`,
       },
     ]);
   });
 
   it("explains an expression that isn't rate or cron", () => {
-    expect(issuesOf(parse({ scheduleType: "expression", expression: "rate()" }))).toEqual([
-      { path: ["expression"], message: "Enter a rate(…) or cron(…) expression." },
+    expect(issues(parse({ scheduleType: "expression", expression: "rate()" }))).toEqual([
+      { path: "expression", message: "Enter a rate(…) or cron(…) expression." },
     ]);
   });
 

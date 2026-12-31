@@ -13,7 +13,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
-import { choose, confirmDelete, expect, flash, test, uniqueName } from "./fixtures.ts";
+import { choose, confirmDelete, expect, flash, runAction, test, uniqueName } from "./fixtures.ts";
 
 // Don't point an origin at a deleted bucket: HeadBucket 404 makes the browser log console.error
 
@@ -43,11 +43,6 @@ const localUrl = (path = "") => {
 
 const openTab = (page: Page, tab: string) =>
   page.goto(`/cloudfront/distributions/${id}?${new URLSearchParams({ tab })}`);
-
-const runAction = async (page: Page, action: string) => {
-  await page.getByRole("button", { name: "Actions" }).click();
-  await page.getByRole("menuitem", { name: action, exact: true }).click();
-};
 
 test.beforeAll(async () => {
   ({ region, flociPublicUrl } = await consoleConfig());

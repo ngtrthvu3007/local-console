@@ -7,7 +7,7 @@ import {
   ScheduleKeyDeletionCommand,
 } from "@aws-sdk/client-kms";
 import { consoleConfig, viaConsole } from "../it/helpers.ts";
-import { expect, flash, test, uniqueName } from "./fixtures.ts";
+import { expect, flash, runAction, test, uniqueName } from "./fixtures.ts";
 
 // No deliberate KMS errors: the browser would log console.error (disabled key, bad signature… are covered in IT)
 
@@ -37,11 +37,6 @@ test.afterAll(async () => {
 
 const openKey = (page: Page, key: string, tab?: string) =>
   page.goto(`/kms/keys/detail?${new URLSearchParams({ key, ...(tab ? { tab } : {}) })}`);
-
-const runAction = async (page: Page, action: string) => {
-  await page.getByRole("button", { name: "Actions" }).click();
-  await page.getByRole("menuitem", { name: action, exact: true }).click();
-};
 
 const status = (page: Page) => page.getByText(/^(Enabled|Disabled|Pending deletion)/).first();
 

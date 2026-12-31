@@ -16,6 +16,7 @@ import {
   renameSchema,
   resolverSchema,
 } from "#services/appsync/schemas.ts";
+import { issues } from "../../issues.ts";
 
 const POOL_ERROR = { path: "userPoolId", message: "Choose a user pool." };
 const API_NAME_PATTERN_ERROR = "Use letters, numbers, spaces, _ and -.";
@@ -23,9 +24,6 @@ const RESOURCE_NAME_PATTERN_ERROR = "Use letters, numbers and _.";
 const NAME_USED_ERROR = "This name is already used.";
 const CODE_ERROR = { path: "code", message: "Enter the code." };
 const REQUEST_ERROR = { path: "request", message: "Enter the request template." };
-
-const issues = (result: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
-  result.error?.issues.map(({ path, message }) => ({ path: path.join("."), message })) ?? [];
 
 describe("renameSchema", () => {
   it("accepts letters, numbers, spaces, _ and - up to the limit, trimmed", () => {
