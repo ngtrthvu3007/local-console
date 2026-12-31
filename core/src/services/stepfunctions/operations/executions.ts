@@ -3,6 +3,7 @@ import {
   paginateListExecutions,
   DescribeExecutionCommand,
   ExecutionDoesNotExist,
+  StateMachineTypeNotSupported,
   StartExecutionCommand,
   StopExecutionCommand,
   type ExecutionStatus,
@@ -18,6 +19,10 @@ export interface StartExecutionInput {
 
 export const isExecutionMissing = (error: unknown) =>
   error instanceof ExecutionDoesNotExist || isNotFoundError(error);
+
+// Like AWS, Floci from 2.8.0 refuses to list the executions of an Express state machine
+export const isListingUnsupported = (error: unknown) =>
+  error instanceof StateMachineTypeNotSupported;
 
 // Empty statusFilter = every status. Newest first like AWS; Floci sorts by stop time
 export async function listExecutions(

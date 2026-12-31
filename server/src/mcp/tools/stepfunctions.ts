@@ -5,6 +5,7 @@ import {
   buildSteps,
   DEFAULT_EXECUTION_INPUT,
   EXECUTIONS_REMAIN_NOTE,
+  EXPRESS_NOT_LISTED,
   isStateMachineMissing,
   rerunInputOf,
   STEPFUNCTIONS_SERVICE_ID,
@@ -54,6 +55,8 @@ const executionRef = z.string().trim().min(1).describe("Execution ARN.");
 
 const EXECUTION_ARN_HINT =
   "Send the execution ARN (field execution of stepfunctions_start_execution, or stepfunctions_read_execution method list).";
+const EXPRESS_LIST_HINT = `${EXPRESS_NOT_LISTED} Send the execution ARN that stepfunctions_start_execution returned, with method get.`;
+const LIST_UNSUPPORTED_ERROR = "StateMachineTypeNotSupported";
 const EXECUTION_MISSING_ERROR = "ExecutionDoesNotExist";
 // Floci answers this instead of "missing" for a name with a space or a slash
 const INVALID_NAME_ERROR = "InvalidArn";
@@ -67,6 +70,7 @@ async function executionOf({ stepfunctions }: ToolContext["services"], ref: stri
     withHint(error, EXECUTION_MISSING_ERROR, EXECUTION_ARN_HINT);
   }
 }
+
 const executionStatus = z
   .enum(ExecutionStatus)
   .exclude(["PENDING_REDRIVE"])
@@ -195,7 +199,9 @@ const readExecution = defineTool({
         required(stateMachine, "stateMachine"),
       );
       const { items, ...rest } = page(
-        await stepfunctions.listExecutions(machineArn, status ?? ""),
+        await stepfunctions
+          .listExecutions(machineArn, status ?? "")
+          .catch((error) => withHint(error, LIST_UNSUPPORTED_ERROR, EXPRESS_LIST_HINT)),
         limit,
         nextToken,
       );

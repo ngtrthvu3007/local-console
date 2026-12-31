@@ -6,5 +6,9 @@ export * from "./service.ts";
 export * from "./stateMachines.ts";
 export * from "./steps.ts";
 export * from "./taskResource.ts";
-export { isExecutionMissing, type StartExecutionInput } from "./operations/executions.ts";
+export {
+  isExecutionMissing,
+  isListingUnsupported,
+  type StartExecutionInput,
+} from "./operations/executions.ts";
 export { isStateMachineMissing } from "./operations/stateMachines.ts";

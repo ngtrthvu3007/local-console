@@ -19,6 +19,9 @@ export const DEFAULT_DEFINITION = `{
 export const EXECUTIONS_REMAIN_NOTE =
   "Its executions stay in Floci. Create a state machine with the same name and they show up again.";
 
+export const EXPRESS_NOT_LISTED =
+  "Step Functions doesn't list the executions of an Express state machine.";
+
 export const RUNNING_STATUS = "RUNNING";
 
 const STEP_STATUSES = ["succeeded", "caught", "running", "failed", "aborted", "timedOut"] as const;

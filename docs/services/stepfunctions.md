@@ -63,6 +63,7 @@ Not on by default: add `stepfunctions` to `services`, or use `services=all`. See
 ## Limitations
 
 - Floci cuts `Wait` and `Retry` at 30 seconds.
+- The **Executions** tab stays empty for an Express state machine: Floci doesn't list those executions, like AWS. **Start execution** still opens the new one. Floci before 2.8.0 lists them.
 - A Distributed Map shows up as a single row: Floci sends no events for its iterations.
 - On Floci 2.6.0, only some `aws-sdk:*` tasks run: any DynamoDB action, `s3:putObject`, `sqs:sendMessage`, `sns:publish` and a few others. Most others, such as `s3:getObject`, `s3:listObjectsV2`, `lambda:invoke`, `secretsmanager:getSecretValue` or `ssm:getParameter`, fail with `States.TaskFailed: Unsupported resource`. To get around it, call a Lambda function that uses the SDK instead.
 - Deleting a state machine leaves its executions in Floci. Create one with the same name and the old executions show up in its list. Reusing an old execution name fails with `ExecutionAlreadyExists`.
