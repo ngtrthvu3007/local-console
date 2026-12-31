@@ -39,14 +39,14 @@ interface RefetchableQuery {
   refetch: () => unknown;
 }
 
-export const refreshAction = (query: RefetchableQuery): BarAction => ({
+export const refreshAction = (...queries: RefetchableQuery[]): BarAction => ({
   id: "refresh",
   text: "Refresh",
   iconName: "refresh",
   iconOnly: true,
   pinned: true,
-  loading: query.isFetching,
-  onClick: () => query.refetch(),
+  loading: queries.some((query) => query.isFetching),
+  onClick: () => queries.forEach((query) => query.refetch()),
 });
 
 export const copyAction = (text: string, value: string | undefined, noun: string): BarAction => ({
