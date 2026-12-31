@@ -7,7 +7,13 @@ import {
   startExecution,
   stopExecution,
 } from "./operations/executions.ts";
-import { getStateMachine, listStateMachines } from "./operations/stateMachines.ts";
+import {
+  createStateMachine,
+  deleteStateMachine,
+  getStateMachine,
+  listStateMachines,
+  updateStateMachine,
+} from "./operations/stateMachines.ts";
 
 interface StepFunctionsDeps {
   region: string;
@@ -16,6 +22,9 @@ interface StepFunctionsDeps {
 export const createStepFunctionsService = (sfn: SFNClient, { region }: StepFunctionsDeps) => ({
   ...bindClient(sfn, {
     listStateMachines,
+    createStateMachine,
+    updateStateMachine,
+    deleteStateMachine,
     listExecutions,
     getExecution,
     getExecutionHistory,

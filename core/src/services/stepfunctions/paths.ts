@@ -9,7 +9,9 @@ export const SEARCH_PARAMS = { arn: "arn", step: "step" } as const;
 
 export const STEPFUNCTIONS_ROUTE_PATTERNS = {
   stateMachines: "statemachines",
+  createStateMachine: "statemachines/create",
   stateMachine: "statemachines/:name",
+  editStateMachine: "statemachines/:name/edit",
   execution: "execution",
 } as const;
 
@@ -17,8 +19,11 @@ const fullPath = servicePath(STEPFUNCTIONS_SERVICE_ID);
 
 export const stepfunctionsRoutes = {
   stateMachines: fullPath(STEPFUNCTIONS_ROUTE_PATTERNS.stateMachines),
+  createStateMachine: fullPath(STEPFUNCTIONS_ROUTE_PATTERNS.createStateMachine),
   stateMachine: (name: string) =>
     fillPath(fullPath(STEPFUNCTIONS_ROUTE_PATTERNS.stateMachine), { name }),
+  editStateMachine: (name: string) =>
+    fillPath(fullPath(STEPFUNCTIONS_ROUTE_PATTERNS.editStateMachine), { name }),
   execution: (arn: string, stepId?: string) =>
     withQuery(fullPath(STEPFUNCTIONS_ROUTE_PATTERNS.execution), {
       [SEARCH_PARAMS.arn]: arn,

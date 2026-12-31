@@ -1,11 +1,16 @@
 import {
+  CreateStateMachineCommand,
+  DeleteStateMachineCommand,
   DescribeStateMachineCommand,
   paginateListStateMachines,
   StateMachineDoesNotExist,
   type SFNClient,
+  UpdateStateMachineCommand,
 } from "@aws-sdk/client-sfn";
 import { isNotFoundError } from "#shared/aws/errors.ts";
 import { collectPages } from "#shared/aws/pagination.ts";
+import { DEFAULT_ROLE_ARN } from "#services/lambda/constants.ts";
+import type { StateMachineForm } from "#services/stepfunctions/schemas.ts";
 import {
   logGroupOfLogging,
   stateMachineArn,
@@ -46,3 +51,21 @@ export async function getStateMachine(
     logGroup: logGroupOfLogging(machine.loggingConfiguration),
   };
 }
+
+export async function createStateMachine(sfn: SFNClient, form: StateMachineForm) {
+  // With the same definition, AWS returns the old one as if it were new
+  if ((await listStateMachines(sfn)).some(({ name }) => name === form.name))
+    throw new Error(`A state machine named ${form.name} already exists.`);
+
+  const { stateMachineArn = "" } = await sfn.send(
+    new CreateStateMachineCommand({ ...form, roleArn: DEFAULT_ROLE_ARN }),
+  );
+
+  return stateMachineArn;
+}
+
+export const updateStateMachine = (sfn: SFNClient, arn: string, definition: string) =>
+  sfn.send(new UpdateStateMachineCommand({ stateMachineArn: arn, definition }));
+
+export const deleteStateMachine = (sfn: SFNClient, arn: string) =>
+  sfn.send(new DeleteStateMachineCommand({ stateMachineArn: arn }));

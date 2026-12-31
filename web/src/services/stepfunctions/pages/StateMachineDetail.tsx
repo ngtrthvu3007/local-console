@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import ContentLayout from "@cloudscape-design/components/content-layout";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
@@ -13,6 +13,7 @@ import { stateMachineSample } from "../codeSamples.ts";
 import { StepFunctionsHelp } from "../help.tsx";
 import { LogGroupLink } from "../../logs/components/LogGroupLink.tsx";
 import { DefinitionTab } from "../components/DefinitionTab.tsx";
+import { DeleteStateMachineModal } from "../components/DeleteStateMachineModal.tsx";
 import { ExecutionsTab } from "../components/ExecutionsTab.tsx";
 import { StartExecutionModal } from "../components/StartExecutionModal.tsx";
 import { STATE_MACHINE_TYPE_LABELS } from "../constants.ts";
@@ -28,9 +29,11 @@ import { stateMachineCrumbs } from "../routes.ts";
 const NO_EXECUTION_LOGS = "(Floci doesn't write execution logs)";
 
 function StateMachineView({ machine }: { machine: StateMachineDetails }) {
+  const navigate = useNavigate();
   const { ref, compact } = useIsCompact();
   const [tab, setTab] = useTabParam(STATE_MACHINE_TABS, STATE_MACHINE_TABS.executions);
   const [starting, setStarting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const tabs: TabsProps.Tab[] = [
     {
@@ -51,6 +54,8 @@ function StateMachineView({ machine }: { machine: StateMachineDetails }) {
   ];
 
   const barActions: BarAction[] = [
+    { id: "edit", text: "Edit", href: stepfunctionsRoutes.editStateMachine(machine.name) },
+    { id: "delete", text: "Delete", onClick: () => setDeleting(true) },
     {
       id: "start",
       text: "Start execution",
@@ -97,6 +102,13 @@ function StateMachineView({ machine }: { machine: StateMachineDetails }) {
       </ContentLayout>
       {starting && (
         <StartExecutionModal machineArn={machine.arn} onDismiss={() => setStarting(false)} />
+      )}
+      {deleting && (
+        <DeleteStateMachineModal
+          machine={machine}
+          onDismiss={() => setDeleting(false)}
+          onDone={() => navigate(stepfunctionsRoutes.stateMachines)}
+        />
       )}
     </div>
   );
