@@ -5,12 +5,14 @@ import FormField from "@cloudscape-design/components/form-field";
 import Input from "@cloudscape-design/components/input";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
-import { notifyOutcome } from "@shared/hooks";
+import { notifyOutcome, useFlociStatus } from "@shared/hooks";
+import { isFlociNoteShown } from "@localconsole/core/shared";
 import {
   PENDING_WINDOW_DAYS,
   ACTION_ALLOWED,
   CANCEL_DELETION_NOTE,
   OTHER_SERVICES_NOTE,
+  STAYS_DISABLED_NOTE,
   KEY_ACTIONS,
   type KeyAction,
   scheduleDeletionSchema,
@@ -38,10 +40,7 @@ const ACTIONS: Record<KeyAction, ActionConfig> = {
   cancelDeletion: {
     text: "Cancel deletion",
     done: "Cancelled deletion of",
-    confirm: {
-      header: (label) => `Cancel deletion of ${label}?`,
-      body: CANCEL_DELETION_NOTE,
-    },
+    confirm: { header: (label) => `Cancel deletion of ${label}?`, body: STAYS_DISABLED_NOTE },
   },
 };
 
@@ -50,6 +49,7 @@ const isKeyAction = (id: string): id is KeyAction =>
 
 export function useKeyActions(row: KeyRow | undefined) {
   const mutation = useKeyAction();
+  const { version: flociVersion } = useFlociStatus();
   const [confirming, setConfirming] = useState<KeyAction | null>(null);
   const [days, setDays] = useState(String(PENDING_WINDOW_DAYS.default));
   const [daysError, setDaysError] = useState<string>();
@@ -94,6 +94,9 @@ export function useKeyActions(row: KeyRow | undefined) {
 
   const scheduling = confirming === KEY_ACTIONS.scheduleDeletion;
   const confirm = confirming && ACTIONS[confirming].confirm;
+  const reenabled =
+    confirming === KEY_ACTIONS.cancelDeletion &&
+    isFlociNoteShown(CANCEL_DELETION_NOTE, flociVersion);
   const modal = row && confirming && confirm && (
     <ConfirmModal
       visible
@@ -121,7 +124,7 @@ export function useKeyActions(row: KeyRow | undefined) {
             />
           </FormField>
         )}
-        <Alert type='warning'>{confirm.body}</Alert>
+        <Alert type='warning'>{reenabled ? CANCEL_DELETION_NOTE.text : confirm.body}</Alert>
       </SpaceBetween>
     </ConfirmModal>
   );

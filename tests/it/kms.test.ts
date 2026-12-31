@@ -32,8 +32,17 @@ import {
 } from "@aws-sdk/client-lambda";
 import { createPublicKey, verify } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
+import { CANCEL_DELETION_NOTE, KEY_STATES } from "@localconsole/core/kms";
+import { isFlociNoteShown } from "@localconsole/core/shared";
 import { derToPem } from "../../core/src/services/kms/keys.ts";
-import { ACCOUNT_ID, consoleConfig, uniqueName, viaConsole, waitFor } from "./helpers.ts";
+import {
+  ACCOUNT_ID,
+  consoleConfig,
+  flociVersion,
+  uniqueName,
+  viaConsole,
+  waitFor,
+} from "./helpers.ts";
 
 const PLAINTEXT = new TextEncoder().encode("xin chào");
 const MISSING_KEY = "00000000-0000-0000-0000-000000000000";
@@ -92,7 +101,7 @@ describe("keys", () => {
     expect(await stateOf(keyId)).toBe("Enabled");
   });
 
-  it("schedules deletion, then cancelling leaves the key enabled (AWS: disabled)", async () => {
+  it("schedules deletion, then cancelling leaves the key as the note says", async () => {
     await kms.send(
       new ScheduleKeyDeletionCommand({ KeyId: keyId, PendingWindowInDays: MIN_PENDING_DAYS }),
     );
@@ -102,7 +111,12 @@ describe("keys", () => {
     ).rejects.toMatchObject({ name: "KMSInvalidStateException" });
 
     await kms.send(new CancelKeyDeletionCommand({ KeyId: keyId }));
-    expect(await stateOf(keyId)).toBe("Enabled");
+    expect(await stateOf(keyId)).toBe(
+      isFlociNoteShown(CANCEL_DELETION_NOTE, await flociVersion())
+        ? KEY_STATES.enabled
+        : KEY_STATES.disabled,
+    );
+    await kms.send(new EnableKeyCommand({ KeyId: keyId }));
   });
 
   it("changes the description", async () => {

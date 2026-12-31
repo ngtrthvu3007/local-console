@@ -21,12 +21,18 @@ import {
   preferredRsaAlgorithm,
   scheduleDeletionSchema,
   specsFor,
+  STAYS_DISABLED_NOTE,
   SYMMETRIC_SPEC,
   tryItInputSchema,
   USAGE_OF_TYPE,
   type KeyRow,
 } from "@localconsole/core/kms";
-import { descriptionSchema, enumOfKeys, runEach } from "@localconsole/core/shared";
+import {
+  descriptionSchema,
+  enumOfKeys,
+  runEach,
+  staticFlociNoteText,
+} from "@localconsole/core/shared";
 import { GET_METHOD, LIST_METHOD } from "../constants.ts";
 import {
   onlyWith,
@@ -389,7 +395,7 @@ const putAlias = defineTool({
 
 const cancelKeyDeletion = defineTool({
   name: "kms_cancel_key_deletion",
-  description: `Cancels the scheduled deletion of a key. ${CANCEL_DELETION_NOTE}`,
+  description: `Cancels the scheduled deletion of a key. ${STAYS_DISABLED_NOTE} ${staticFlociNoteText(CANCEL_DELETION_NOTE)}`,
   inputSchema: z.strictObject({ key: keyRef }),
   annotations: UPDATES,
   handler: async ({ key }, context) => {

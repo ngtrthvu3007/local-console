@@ -333,5 +333,7 @@ export const PROVIDER_FORM_ERRORS = {
 
 // -- Triggers --
 export const CUSTOM_SENDER_HINT = "Editing custom senders isn't supported here.";
-export const FEDERATED_PRE_SIGN_UP_NOTE =
-  "Floci 2.6.0 doesn't call Pre sign-up for a user's first federated sign-in.";
+export const FEDERATED_PRE_SIGN_UP_NOTE: FlociNote = {
+  text: "Floci doesn't call Pre sign-up for a user's first federated sign-in.",
+  fixedIn: "2.8.0",
+};
