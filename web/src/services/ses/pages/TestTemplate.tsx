@@ -5,14 +5,14 @@ import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import Container from "@cloudscape-design/components/container";
-import Grid, { type GridProps } from "@cloudscape-design/components/grid";
+import Grid from "@cloudscape-design/components/grid";
 import Header from "@cloudscape-design/components/header";
 import KeyValuePairs from "@cloudscape-design/components/key-value-pairs";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import type { EmailTemplateContent } from "@aws-sdk/client-sesv2";
 import { pageState } from "@shared/components";
 import { FormPage, FormValueEditor } from "@shared/components/form";
-import { SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
+import { FORM_AND_RESULT_GRID, SHORT_EDITOR_HEIGHT_PX } from "@shared/constants.ts";
 import { useBreadcrumbs, useHelpPanel, useZodForm } from "@shared/hooks";
 import { errorMessage, isNotFoundError, NOT_AVAILABLE } from "@localconsole/core/shared";
 import {
@@ -30,11 +30,6 @@ import { useRenderTemplate, useTemplate } from "../hooks/useTemplates.ts";
 import { templatesCrumbs } from "../routes.ts";
 
 const INITIAL_VALUES = { data: "{}" };
-// Wide enough for a 600 px email beside the data
-const DATA_AND_PREVIEW: GridProps.ElementDefinition[] = [
-  { colspan: { default: 12, s: 4 } },
-  { colspan: { default: 12, s: 8 } },
-];
 
 interface ViewProps {
   name: string;
@@ -64,7 +59,7 @@ function TestTemplateView({ name, content }: ViewProps) {
       >
         <SpaceBetween size='l'>
           {usesUnsupportedSyntax(content) && <Alert type='warning'>{TEMPLATE_SYNTAX_LIMIT}</Alert>}
-          <Grid gridDefinition={DATA_AND_PREVIEW}>
+          <Grid gridDefinition={FORM_AND_RESULT_GRID}>
             <Container
               header={
                 <Header

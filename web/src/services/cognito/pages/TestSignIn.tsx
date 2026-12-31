@@ -4,12 +4,13 @@ import type { AuthenticationResultType } from "@aws-sdk/client-cognito-identity-
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Container from "@cloudscape-design/components/container";
-import Grid, { type GridProps } from "@cloudscape-design/components/grid";
+import Grid from "@cloudscape-design/components/grid";
 import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { pageState } from "@shared/components";
 import { FormInput, FormPage, FormSelect } from "@shared/components/form";
+import { FORM_AND_RESULT_GRID } from "@shared/constants.ts";
 import { useBreadcrumbs, useFollow, useHelpPanel, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
 import {
@@ -34,11 +35,6 @@ const SIGN_IN_VALUES: SignInForm = { clientId: "", username: "", password: "" };
 const NEW_PASSWORD_VALUES: NewPasswordForm = { newPassword: "" };
 
 type NewPasswordChallenge = Extract<SignInResult, { kind: "newPassword" }>;
-
-const FORM_AND_TOKENS: GridProps.ElementDefinition[] = [
-  { colspan: { default: 12, s: 4 } },
-  { colspan: { default: 12, s: 8 } },
-];
 
 function TestSignInView({ poolId }: { poolId: string }) {
   const follow = useFollow();
@@ -105,7 +101,7 @@ function TestSignInView({ poolId }: { poolId: string }) {
       disabledReason={!challenge && lacksPasswordFlow ? USER_PASSWORD_AUTH_ALERT : undefined}
       onSubmit={challenge ? submitNewPassword : submitSignIn}
     >
-      <Grid gridDefinition={FORM_AND_TOKENS}>
+      <Grid gridDefinition={FORM_AND_RESULT_GRID}>
         <Container header={<Header variant='h2'>User</Header>}>
           <SpaceBetween size='m'>
             {error && <Alert type='error'>{errorMessage(error)}</Alert>}

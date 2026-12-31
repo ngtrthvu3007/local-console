@@ -37,6 +37,12 @@ export const FILTER_GRID: GridProps.ElementDefinition[] = [
   { colspan: { default: 12, xs: 4 } },
 ];
 
+// The result is wide enough for a 600 px email beside the form, stacked on narrow screens
+export const FORM_AND_RESULT_GRID: GridProps.ElementDefinition[] = [
+  { colspan: { default: 12, s: 4 } },
+  { colspan: { default: 12, s: 8 } },
+];
+
 export const TABLE_PAGE_SIZE = 25;
 export const TABLE_PAGE_SIZE_OPTIONS = [TABLE_PAGE_SIZE, 50, 100, 200, 500];
 export const NAME_TAKEN_ERROR = "taken";
