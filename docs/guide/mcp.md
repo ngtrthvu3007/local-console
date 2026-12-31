@@ -162,13 +162,13 @@ The numbers of a vector are never returned: they only cost context. Long metadat
 
 | Tool                     | Read only | What it does                                                                                                             |
 | ------------------------ | :-------: | ------------------------------------------------------------------------------------------------------------------------ |
-| `lambda_read_function`   |    ✅     | List functions, get one's configuration, read its code files, triggers (with the `id` to change or delete them) or logs. |
+| `lambda_read_function`   |    ✅     | List functions, get one's configuration, read its code files, triggers (with filters and the `id` to edit them) or logs. |
 | `lambda_create_function` |           | Create a Node.js or Python function with Hello world code.                                                               |
 | `lambda_update_function` |           | Change memory, timeout, runtime, handler, environment variables and async invocation.                                    |
 | `lambda_deploy_code`     |           | Change text files of the package and deploy, like the Code tab.                                                          |
 | `lambda_invoke_function` |           | Invoke with a JSON event or a sample event, sync or async.                                                               |
 | `lambda_add_trigger`     |           | Run the function on S3 events, an SQS queue, a DynamoDB stream or a Kinesis stream.                                      |
-| `lambda_update_trigger`  |           | Change a queue or stream trigger, or turn it on or off. Take its `id` from `lambda_read_function`.                       |
+| `lambda_update_trigger`  |           | Change a queue or stream trigger, or turn it on or off. `filterPatterns` replaces all of its filters.                    |
 | `lambda_delete_trigger`  |           | Delete a trigger: queue or stream, S3 notification, SNS subscription or an API Gateway permission whose route is gone.   |
 | `lambda_delete_function` |           | Delete functions with their log groups and queue / stream triggers.                                                      |
 
@@ -505,7 +505,7 @@ Floci doesn't check the Lambda invoke permission, so granting it only shows the 
 | `cognito_read_group`               |    ✅     | List groups of a pool, or get one with its members.                                                                                                                                                                                          |
 | `cognito_read_client`              |    ✅     | List app clients of a pool, or get one with sign-in flows, URLs, OAuth flows and scopes. Its secret comes only with method `secret`.                                                                                                         |
 | `cognito_read_identity_provider`   |    ✅     | List identity providers of a pool, or get one with its client ID, URLs, scopes and attribute mapping. Its client secret comes only with method `secret`.                                                                                     |
-| `cognito_create_user_pool`         |           | Create a user pool. Send only `name` for the usual pool, or `signInWith: email`. `customAttributes` takes names without `custom:`. `poolId` and `clientNamesAsIds` keep the pool ID and client IDs the same after a data reset (Floci only). |
+| `cognito_create_user_pool`         |           | Create a user pool. Send only `name` for the usual pool, or `signInWith: email`. `customAttributes` takes names without `custom:`. `poolId` (in the server region) and `clientNamesAsIds` keep the same IDs after a data reset (Floci only). |
 | `cognito_update_user_pool`         |           | Change Lambda triggers, the email sender or the hosted UI domain, or add `customAttributes`: what you leave out stays as it is. A name already taken when the update starts changes nothing.                                                 |
 | `cognito_delete_user_pool`         |           | Delete user pools together with their users, groups and app clients.                                                                                                                                                                         |
 | `cognito_create_user`              |           | Create a user with a temporary password or an invitation by email or SMS.                                                                                                                                                                    |
