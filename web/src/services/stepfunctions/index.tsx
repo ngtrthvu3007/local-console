@@ -25,6 +25,14 @@ export const stepfunctionsService: ServiceDefinition = {
       ...lazyPage(() => import("./pages/StateMachineList.tsx"), "StateMachineList"),
     },
     {
+      path: STEPFUNCTIONS_ROUTE_PATTERNS.createStateMachine,
+      ...lazyPage(() => import("./pages/StateMachineEditor.tsx"), "CreateStateMachine"),
+    },
+    {
+      path: STEPFUNCTIONS_ROUTE_PATTERNS.editStateMachine,
+      ...lazyPage(() => import("./pages/StateMachineEditor.tsx"), "EditStateMachine"),
+    },
+    {
       path: STEPFUNCTIONS_ROUTE_PATTERNS.stateMachine,
       ...lazyPage(() => import("./pages/StateMachineDetail.tsx"), "StateMachineDetail"),
     },

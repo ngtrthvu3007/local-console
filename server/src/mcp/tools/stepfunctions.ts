@@ -4,15 +4,27 @@ import {
   assertRunning,
   buildSteps,
   DEFAULT_EXECUTION_INPUT,
+  EXECUTIONS_REMAIN_NOTE,
+  isStateMachineMissing,
   rerunInputOf,
   STEPFUNCTIONS_SERVICE_ID,
   startExecutionSchema,
   stateMachineOfExecutionArn,
+  stateMachineSchema,
   stepfunctionsRoutes,
   type StepRow,
 } from "@localconsole/core/stepfunctions";
+import { undefinedWhenMissing } from "@localconsole/core/shared";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
-import { onlyWith, pageShape, parseForm, required, requiredUnlessList, nameOf } from "../input.ts";
+import {
+  jsonInput,
+  onlyWith,
+  pageShape,
+  parseForm,
+  required,
+  requiredUnlessList,
+  nameOf,
+} from "../input.ts";
 import { isArn, stateMachineNamed } from "../references.ts";
 import { ok, page, tooLargeForMcp, truncateText, withHint } from "../result.ts";
 import {
@@ -22,6 +34,7 @@ import {
   READ_ONLY,
   type ToolContext,
   type ToolGroup,
+  UPDATES,
 } from "../tool.ts";
 
 const STEPS_METHOD = "steps";
@@ -42,6 +55,8 @@ const executionRef = z.string().trim().min(1).describe("Execution ARN.");
 const EXECUTION_ARN_HINT =
   "Send the execution ARN (field execution of stepfunctions_start_execution, or stepfunctions_read_execution method list).";
 const EXECUTION_MISSING_ERROR = "ExecutionDoesNotExist";
+// Floci answers this instead of "missing" for a name with a space or a slash
+const INVALID_NAME_ERROR = "InvalidArn";
 
 // A name is not an execution: Step Functions answers "does not exist" without saying an ARN is needed
 async function executionOf({ stepfunctions }: ToolContext["services"], ref: string) {
@@ -266,9 +281,62 @@ const readExecution = defineTool({
   },
 });
 
+const putStateMachine = defineTool({
+  name: "stepfunctions_put_state_machine",
+  description:
+    "Creates a state machine, or replaces the definition of an existing one. The type can't change later. Floci doesn't check IAM roles, so there is no role to send.",
+  inputSchema: z.strictObject({
+    stateMachine: machineName,
+    definition: jsonInput
+      .pipe(stateMachineSchema.shape.definition)
+      .describe("Amazon States Language, as JSON text or an object."),
+    type: stateMachineSchema.shape.type
+      .optional()
+      .describe("STANDARD (default) or EXPRESS, for a new state machine."),
+  }),
+  annotations: UPDATES,
+  handler: async ({ stateMachine, definition, type }, context) => {
+    const { stepfunctions } = context.services;
+    const existing = isArn(stateMachine)
+      ? await stateMachineNamed(context.services, stateMachine)
+      : await undefinedWhenMissing(
+          () => stepfunctions.getStateMachine(stateMachine),
+          (error) => isStateMachineMissing(error) || (error as Error).name === INVALID_NAME_ERROR,
+        );
+
+    if ([definition, existing?.definition ?? ""].some((text) => text.length > MCP_MAX_TEXT_CHARS))
+      throw tooLargeForMcp(
+        "Definition",
+        existing
+          ? machineUrl(context, existing.name)
+          : context.consoleUrl(stepfunctionsRoutes.createStateMachine),
+      );
+
+    if (!existing) {
+      const form = parseForm(
+        stateMachineSchema,
+        { name: stateMachine, type: type ?? "STANDARD", definition },
+        { name: "stateMachine" },
+      );
+      const arn = await stepfunctions.createStateMachine(form);
+
+      return ok({ name: form.name, arn, created: true }, machineUrl(context, form.name));
+    }
+
+    const { name, arn } = existing;
+    if (type && type !== existing.type)
+      throw new Error(
+        `The type of ${name} is ${existing.type} and can't be changed. Leave type out, or use another name.`,
+      );
+    await stepfunctions.updateStateMachine(arn, definition);
+
+    return ok({ name, arn, created: false }, machineUrl(context, name));
+  },
+});
+
 const startExecution = defineTool({
   name: "stepfunctions_start_execution",
-  description: `Starts an execution of a state machine and returns its ARN; read it to follow the run. fromExecution (an execution ARN) starts again on that execution's state machine with the same input; send neither input nor stateMachine then. The state machine must exist; create one with cloudformation_deploy_stack and an AWS::StepFunctions::StateMachine resource. Floci cuts Wait and Retry at 30 s (FLOCI_SERVICES_STEPFUNCTIONS_MAX_WAIT_SECONDS). ${AWS_SDK_TASKS_NOTE}`,
+  description: `Starts an execution of a state machine and returns its ARN; read it to follow the run. fromExecution (an execution ARN) starts again on that execution's state machine with the same input; send neither input nor stateMachine then. The state machine must exist; create one with stepfunctions_put_state_machine. Floci cuts Wait and Retry at 30 s (FLOCI_SERVICES_STEPFUNCTIONS_MAX_WAIT_SECONDS). ${AWS_SDK_TASKS_NOTE}`,
   inputSchema: z
     .strictObject({
       stateMachine: machineName
@@ -327,7 +395,30 @@ const stopExecution = defineTool({
   },
 });
 
+const deleteStateMachine = defineTool({
+  name: "stepfunctions_delete_state_machine",
+  description: `Deletes a state machine. ${EXECUTIONS_REMAIN_NOTE}`,
+  inputSchema: z.strictObject({ stateMachine: machineName }),
+  annotations: DESTROYS,
+  handler: async ({ stateMachine }, context) => {
+    const { name, arn } = await stateMachineNamed(context.services, stateMachine);
+    await context.services.stepfunctions.deleteStateMachine(arn);
+
+    return ok(
+      { deleted: name, note: EXECUTIONS_REMAIN_NOTE },
+      context.consoleUrl(stepfunctionsRoutes.stateMachines),
+    );
+  },
+});
+
 export const STEPFUNCTIONS_TOOLS: ToolGroup = {
   id: STEPFUNCTIONS_SERVICE_ID,
-  tools: [readStateMachine, readExecution, startExecution, stopExecution],
+  tools: [
+    readStateMachine,
+    readExecution,
+    putStateMachine,
+    startExecution,
+    stopExecution,
+    deleteStateMachine,
+  ],
 };

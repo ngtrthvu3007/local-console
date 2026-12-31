@@ -55,7 +55,7 @@ Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `s
 
 ## How much context the tools take
 
-Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 67 tools, about 16K tokens. `services=all` is 247 tools, about 57K. Turn on only the groups you need, for example `?services=sqs,lambda`.
+Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 67 tools, about 16K tokens. `services=all` is 249 tools, about 58K. Turn on only the groups you need, for example `?services=sqs,lambda`.
 
 | Group            | Tools |       About |
 | ---------------- | ----: | ----------: |
@@ -68,7 +68,7 @@ Your assistant reads every tool's description before it answers, so each group c
 | `dynamodb`       |    10 | 2.9K tokens |
 | `ssm`            |     3 | 0.7K tokens |
 | `logs`           |     8 | 1.5K tokens |
-| `stepfunctions`  |     4 | 1.0K tokens |
+| `stepfunctions`  |     6 | 1.3K tokens |
 | `docdb`          |     3 | 0.7K tokens |
 | `rds`            |     4 | 1.1K tokens |
 | `kinesis`        |     6 | 1.5K tokens |
@@ -297,16 +297,16 @@ Reading a whole group reads its whole time range on every call, so narrow it wit
 
 <!-- #region stepfunctions -->
 
-| Tool                               | Read only | What it does                                                                                                                                    |
-| ---------------------------------- | :-------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stepfunctions_read_state_machine` |    ✅     | List state machines, or get one with its definition.                                                                                            |
-| `stepfunctions_read_execution`     |    ✅     | List executions, get one, read its steps in the order the console shows them, or open one step's input and output. Executions are named by ARN. |
-| `stepfunctions_start_execution`    |           | Start an execution of an existing state machine, or start again with the same input as an earlier one.                                          |
-| `stepfunctions_stop_execution`     |           | Stop a running execution.                                                                                                                       |
+| Tool                                 | Read only | What it does                                                                                                                                    |
+| ------------------------------------ | :-------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stepfunctions_read_state_machine`   |    ✅     | List state machines, or get one with its definition.                                                                                            |
+| `stepfunctions_read_execution`       |    ✅     | List executions, get one, read its steps in the order the console shows them, or open one step's input and output. Executions are named by ARN. |
+| `stepfunctions_put_state_machine`    |           | Create a state machine, or replace the definition of an existing one.                                                                           |
+| `stepfunctions_start_execution`      |           | Start an execution of an existing state machine, or start again with the same input as an earlier one.                                          |
+| `stepfunctions_stop_execution`       |           | Stop a running execution.                                                                                                                       |
+| `stepfunctions_delete_state_machine` |           | Delete a state machine. Its executions stay in Floci.                                                                                           |
 
 <!-- #endregion stepfunctions -->
-
-To create a state machine, deploy a CloudFormation stack with an `AWS::StepFunctions::StateMachine` resource, using `cloudformation_deploy_stack`. Add the `cloudformation` group for it.
 
 Inputs are limited to 256 KB, as on AWS. Your assistant reads the input and output one step at a time, so a long run doesn't flood it.
 

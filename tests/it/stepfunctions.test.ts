@@ -3,6 +3,7 @@ import {
   CreateStateMachineCommand,
   DeleteStateMachineCommand,
   DescribeExecutionCommand,
+  DescribeStateMachineCommand,
   GetExecutionHistoryCommand,
   ListExecutionsCommand,
   SFNClient,
@@ -25,6 +26,10 @@ import {
   RemoveTargetsCommand,
 } from "@aws-sdk/client-eventbridge";
 import {
+  createStepFunctionsService,
+  isStateMachineMissing,
+} from "@localconsole/core/stepfunctions";
+import {
   branchingFlow,
   ACCOUNT_ID,
   consoleConfig,
@@ -41,6 +46,7 @@ const flowName = uniqueName("sfn-flow");
 const catchName = uniqueName("sfn-catch");
 const waitName = uniqueName("sfn-wait");
 const expressName = uniqueName("sfn-express");
+const editedName = uniqueName("sfn-edited");
 const queueName = uniqueName("sfn-queue");
 const ruleName = uniqueName("sfn-rule");
 const RULE_SOURCE = "lc.it.stepfunctions";
@@ -113,7 +119,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  for (const name of [flowName, catchName, waitName, expressName]) {
+  for (const name of [flowName, catchName, waitName, expressName, editedName]) {
     await sfn
       .send(new DeleteStateMachineCommand({ stateMachineArn: machineArn(name) }))
       .catch(() => {});
@@ -226,6 +232,33 @@ describe("stopping and listing", () => {
     expect(execution.status).toBe("SUCCEEDED");
     // The state machine name is at ARN position 6, for both Standard and Express
     expect(executionArn.split(":")[6]).toBe(expressName);
+  });
+});
+
+describe("creating, editing and deleting", () => {
+  it("runs the saved definition, keeps the role, and never overwrites one that exists", async () => {
+    const service = createStepFunctionsService(sfn, { region });
+    const passing = (v: number) =>
+      JSON.stringify({ StartAt: "A", States: { A: { Type: "Pass", Result: { v }, End: true } } });
+    const outputOfRun = async () => (await run(editedName, {})).execution.output;
+    const role = async () =>
+      (await sfn.send(new DescribeStateMachineCommand({ stateMachineArn: arn }))).roleArn;
+
+    const form = { name: editedName, type: "STANDARD", definition: passing(1) } as const;
+    const arn = await service.createStateMachine(form);
+    const firstRole = await role();
+    expect(await outputOfRun()).toBe('{"v":1}');
+    for (const definition of [passing(1), passing(3)])
+      await expect(service.createStateMachine({ ...form, definition })).rejects.toThrow(
+        "already exists",
+      );
+
+    await service.updateStateMachine(arn, passing(2));
+    expect(await outputOfRun()).toBe('{"v":2}');
+    expect(await role()).toBe(firstRole);
+
+    await service.deleteStateMachine(arn);
+    await expect(service.getStateMachine(editedName)).rejects.toSatisfy(isStateMachineMissing);
   });
 });
 

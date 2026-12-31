@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { HistoryEvent } from "@aws-sdk/client-sfn";
+import { EXECUTIONS_REMAIN_NOTE } from "@localconsole/core/stepfunctions";
 import { DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { STEPFUNCTIONS_TOOLS } from "../../src/mcp/tools/stepfunctions.ts";
 import nested from "../../../core/test/services/stepfunctions/fixtures/nested.json" with { type: "json" };
@@ -29,12 +30,14 @@ const nestedService = {
 };
 
 describe("Step Functions tools", () => {
-  it("has the 4 tools of the spec, in order", () => {
+  it("has the 6 tools of the spec, in order", () => {
     expect(STEPFUNCTIONS_TOOLS.tools.map((item) => item.name)).toEqual([
       "stepfunctions_read_state_machine",
       "stepfunctions_read_execution",
+      "stepfunctions_put_state_machine",
       "stepfunctions_start_execution",
       "stepfunctions_stop_execution",
+      "stepfunctions_delete_state_machine",
     ]);
   });
 
@@ -42,12 +45,15 @@ describe("Step Functions tools", () => {
     expect(DEFAULT_GROUPS).not.toContain(STEPFUNCTIONS_TOOLS.id);
   });
 
-  it("marks the read tools and the destructive stop", () => {
+  it("marks the read tools and the destructive ones", () => {
     expect(namesWith("readOnlyHint")).toEqual([
       "stepfunctions_read_state_machine",
       "stepfunctions_read_execution",
     ]);
-    expect(namesWith("destructiveHint")).toEqual(["stepfunctions_stop_execution"]);
+    expect(namesWith("destructiveHint")).toEqual([
+      "stepfunctions_stop_execution",
+      "stepfunctions_delete_state_machine",
+    ]);
   });
 
   it("lists the failing aws-sdk tasks and warns about application data", () => {
@@ -180,6 +186,134 @@ describe("stepfunctions_read_state_machine", () => {
     expect(result.content[0].text).toBe(
       `Definition is too large for MCP, use the console: /stepfunctions/statemachines/${MACHINE}`,
     );
+  });
+});
+
+describe("stepfunctions_put_state_machine", () => {
+  const DEFINITION = { StartAt: "A", States: { A: { Type: "Pass", End: true } } };
+  const DEFINITION_TEXT = JSON.stringify(DEFINITION);
+  const TOO_LONG = JSON.stringify({ Comment: "x".repeat(MCP_MAX_TEXT_CHARS) });
+  const machine = (name: string, definition = "{}") => ({
+    name,
+    arn: `arn:aws:states:${REGION}:000000000000:stateMachine:${name}`,
+    type: "STANDARD",
+    definition,
+  });
+  const awsError = (name: string) => Object.assign(new Error(name), { name });
+
+  const put = async (existing: ReturnType<typeof machine> | Error, input: object) => {
+    const createStateMachine = vi.fn(async ({ name }: { name: string }) => machine(name).arn);
+    const updateStateMachine = vi.fn();
+    const result = await run(
+      "stepfunctions_put_state_machine",
+      { stateMachine: MACHINE, definition: DEFINITION, ...input },
+      {
+        getStateMachine: async () => {
+          if (existing instanceof Error) throw existing;
+          return existing;
+        },
+        listStateMachines: async () => [],
+        createStateMachine,
+        updateStateMachine,
+      },
+    );
+    return {
+      result,
+      created: createStateMachine.mock.calls,
+      updated: updateStateMachine.mock.calls,
+    };
+  };
+  const MISSING = Object.assign(awsError("StateMachineDoesNotExist"), {
+    $metadata: { httpStatusCode: 404 },
+  });
+
+  it("creates one that doesn't exist, STANDARD unless told otherwise", async () => {
+    const { result, created, updated } = await put(MISSING, {});
+    expect(created).toEqual([[{ name: MACHINE, type: "STANDARD", definition: DEFINITION_TEXT }]]);
+    expect(updated).toEqual([]);
+    expect(result.structuredContent).toEqual({
+      name: MACHINE,
+      arn: MACHINE_ARN,
+      created: true,
+      consoleUrl: `/stepfunctions/statemachines/${MACHINE}`,
+    });
+
+    const express = await put(MISSING, { type: "EXPRESS", definition: DEFINITION_TEXT });
+    expect(express.created).toEqual([
+      [{ name: MACHINE, type: "EXPRESS", definition: DEFINITION_TEXT }],
+    ]);
+  });
+
+  it("replaces the definition of an existing one, also with a period in its name", async () => {
+    for (const name of [MACHINE, "order.flow"]) {
+      const { result, created, updated } = await put(machine(name), { stateMachine: name });
+      expect(created).toEqual([]);
+      expect(updated).toEqual([[machine(name).arn, DEFINITION_TEXT]]);
+      expect(result.structuredContent).toMatchObject({ name, created: false });
+    }
+  });
+
+  it.each([
+    [
+      "another type",
+      machine(MACHINE),
+      { type: "EXPRESS" },
+      "The type of order-flow is STANDARD and can't be changed. Leave type out, or use another name.",
+    ],
+    [
+      "a definition too large for MCP",
+      machine(MACHINE),
+      { definition: TOO_LONG },
+      `too large for MCP, use the console: /stepfunctions/statemachines/${MACHINE}`,
+    ],
+    [
+      "a new one too large for MCP, which has no page yet",
+      MISSING,
+      { definition: TOO_LONG },
+      "too large for MCP, use the console: /stepfunctions/statemachines/create",
+    ],
+    ["replacing one too large to read here", machine(MACHINE, TOO_LONG), {}, "too large for MCP"],
+    [
+      "a name Floci calls an invalid ARN",
+      awsError("InvalidArn"),
+      { stateMachine: "a b" },
+      "Use only letters, numbers, hyphens (-) and underscores (_).",
+    ],
+    ["an ARN that doesn't exist", MISSING, { stateMachine: MACHINE_ARN }, "not found"],
+  ])("refuses %s", async (_case, existing, input, message) => {
+    const { result, created, updated } = await put(existing, input);
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain(message);
+    expect([...created, ...updated]).toEqual([]);
+  });
+});
+
+describe("stepfunctions_delete_state_machine", () => {
+  const remove = async (getStateMachine: () => Promise<object>) => {
+    const deleteStateMachine = vi.fn();
+    const result = await run(
+      "stepfunctions_delete_state_machine",
+      { stateMachine: MACHINE },
+      { getStateMachine, listStateMachines: async () => [], deleteStateMachine },
+    );
+    return { result, deleted: deleteStateMachine.mock.calls };
+  };
+
+  it("deletes one and says its executions stay", async () => {
+    const { result, deleted } = await remove(async () => ({ name: MACHINE, arn: MACHINE_ARN }));
+    expect(deleted).toEqual([[MACHINE_ARN]]);
+    expect(result.structuredContent).toEqual({
+      deleted: MACHINE,
+      note: EXECUTIONS_REMAIN_NOTE,
+      consoleUrl: "/stepfunctions/statemachines",
+    });
+  });
+
+  it("refuses one that doesn't exist, since Floci would call it deleted", async () => {
+    const missing = Object.assign(new Error("gone"), { $metadata: { httpStatusCode: 404 } });
+    const { result, deleted } = await remove(() => Promise.reject(missing));
+    expect(result.isError).toBe(true);
+    expect(deleted).toEqual([]);
   });
 });
 

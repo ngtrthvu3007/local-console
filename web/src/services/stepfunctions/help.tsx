@@ -14,9 +14,13 @@ export function StepFunctionsHelp() {
         </Link>
       }
     >
-      <p>Run the state machines you deployed and follow each run step by step.</p>
+      <p>Create state machines, run them and follow each run step by step.</p>
       <h3>Common tasks</h3>
       <ul>
+        <li>
+          Choose <b>Create state machine</b> and write its definition, or open one your app deployed
+          and choose <b>Edit</b>.
+        </li>
         <li>
           Open a state machine and choose <b>Start execution</b>.
         </li>
@@ -25,7 +29,11 @@ export function StepFunctionsHelp() {
       </ul>
       <HelpAgentSection
         serviceId={STEPFUNCTIONS_SERVICE_ID}
-        tools={["stepfunctions_start_execution", "stepfunctions_read_execution"]}
+        tools={[
+          "stepfunctions_put_state_machine",
+          "stepfunctions_start_execution",
+          "stepfunctions_read_execution",
+        ]}
       />
       <h3>Differs from AWS</h3>
       <ul>
@@ -35,6 +43,7 @@ export function StepFunctionsHelp() {
         <li>
           Only some <code>aws-sdk:*</code> tasks run. Call a Lambda function for the rest.
         </li>
+        <li>The IAM role isn't checked, so a new state machine gets a placeholder role.</li>
       </ul>
     </HelpPanel>
   );

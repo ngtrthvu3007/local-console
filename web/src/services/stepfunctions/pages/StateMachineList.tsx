@@ -1,7 +1,8 @@
+import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ListStateMachinesCommand, SFNClient } from "@aws-sdk/client-sfn";
-import { ActionBar, refreshAction, RegionName } from "@shared/components";
+import { ActionBar, type BarAction, refreshAction, RegionName } from "@shared/components";
 import {
   emptyOrError,
   EmptyState,
@@ -29,6 +30,7 @@ import { stateMachinesCrumbs } from "../routes.ts";
 import { STATE_MACHINE_TYPE_LABELS } from "../constants.ts";
 
 const NAME_FIELD = "name";
+const CREATE_TEXT = "Create state machine";
 
 const stateMachinesElsewhere: OtherRegions = {
   noun: "state machine",
@@ -56,9 +58,13 @@ export function StateMachineList() {
             otherRegions={stateMachinesElsewhere}
             description={
               <>
-                You don't have any state machines in <RegionName region={region} />. Deploy one with
-                CDK or the AWS CLI.
+                You don't have any state machines in <RegionName region={region} />.
               </>
+            }
+            action={
+              <Button href={stepfunctionsRoutes.createStateMachine} onFollow={follow}>
+                {CREATE_TEXT}
+              </Button>
             }
           />,
         ),
@@ -100,12 +106,22 @@ export function StateMachineList() {
     },
   ];
 
+  const barActions: BarAction[] = [
+    refreshAction(machines),
+    {
+      id: "create",
+      text: CREATE_TEXT,
+      primary: true,
+      href: stepfunctionsRoutes.createStateMachine,
+    },
+  ];
+
   const header = (
     <ListHeader
       title='State machines'
       count={machines.data?.length}
       description='Workflows deployed to Floci. Start an execution and follow it step by step.'
-      actions={<ActionBar compact={compact} actions={[refreshAction(machines)]} />}
+      actions={<ActionBar compact={compact} actions={barActions} />}
     />
   );
 
