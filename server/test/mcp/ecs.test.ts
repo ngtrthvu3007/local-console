@@ -488,7 +488,7 @@ describe("ecs write tools", () => {
   it("shows an image with a tag in its example, or Floci pulls every tag of it", () => {
     const { properties } = z.toJSONSchema(tool("ecs_register_task_definition").inputSchema);
     expect(properties?.json).toMatchObject({
-      description: expect.stringMatching(/"image":"[^"]+:[^"]+"/),
+      description: expect.stringMatching(/"image":"[^"]+:[^"/]+"/),
     });
   });
 
