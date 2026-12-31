@@ -1,6 +1,15 @@
 reviews:
   high_level_summary: false
+  path_instructions:
+    - path: "**"
+      instructions: >-
+        Comment on what someone would run into: a bug, lost data, a security problem, a broken main flow,
+        or an edge case that can happen in normal use, such as empty or very long values, many items, a
+        slow or failed request, or a phone screen. Say how to reach it. Skip edge cases that only happen in
+        theory, stricter test assertions, style and anything of low value. The pre-merge checks cover
+        missing tests and docs, so don't comment on them.
   auto_review:
+    auto_incremental_review: false
     base_branches: ["^dev$"]
     ignore_usernames: ["dependabot[bot]"]
   finishing_touches:
