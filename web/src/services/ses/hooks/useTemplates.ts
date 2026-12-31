@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toTemplateContent, type TemplateForm } from "@localconsole/core/ses";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { useSesService } from "./useSesService.ts";
 
 const templatesQueryKey = ["ses", "templates"];
@@ -24,6 +26,16 @@ export function useRenderTemplate(name: string) {
   const ses = useSesService();
 
   return useMutation({ mutationFn: (data: string) => ses.renderTemplate(name, data) });
+}
+
+export function useSaveTemplate(isNew: boolean) {
+  const ses = useSesService();
+  const save = isNew ? ses.createTemplate : ses.updateTemplate;
+
+  return useInvalidatingMutation(
+    (form: TemplateForm) => save(form.name, toTemplateContent(form)),
+    templatesQueryKey,
+  );
 }
 
 export function useDeleteTemplates() {

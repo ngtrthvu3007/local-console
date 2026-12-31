@@ -1,6 +1,7 @@
 import type { SESv2Client } from "@aws-sdk/client-sesv2";
 import { describe, expect, it } from "vitest";
 import { renderTemplate } from "#services/ses/operations/templates.ts";
+import { templateFormValues, toTemplateContent } from "#services/ses/templateContent.ts";
 import { usesUnsupportedSyntax } from "#services/ses/templateSyntax.ts";
 
 const mimeOf = (...lines: string[]) => ["Subject: Hi", "MIME-Version: 1.0", ...lines].join("\r\n");
@@ -39,6 +40,17 @@ describe("renderTemplate", () => {
   it("leaves out the part a template doesn't have", async () => {
     expect((await render(mimeOf(...TEXT_PART))).html).toBeUndefined();
     expect((await render(mimeOf(...HTML_PART))).text).toBeUndefined();
+  });
+});
+
+describe("template content", () => {
+  const CURRENT = { name: "welcome", subject: "Hi", html: "<p>Hi</p>", text: "Hi" };
+
+  it("leaves out an empty part, and reads a missing one as empty", () => {
+    const content = { Subject: "Hi", Text: "Hi" };
+
+    expect(toTemplateContent({ ...CURRENT, html: "" })).toEqual(content);
+    expect(templateFormValues("welcome", content)).toEqual({ ...CURRENT, html: "" });
   });
 });
 

@@ -47,6 +47,17 @@ export const ADD_DESTINATION_DEFAULTS = {
 
 export const setConfigurationSetSchema = z.object({ configurationSet: z.string() });
 
+export const templateSchema = z
+  .object({
+    name: nameSchema("template"),
+    subject: z.string().refine((subject) => subject.trim(), "Enter a subject."),
+    html: z.string(),
+    text: z.string(),
+  })
+  .refine(({ html, text }) => html || text, { path: ["html"], error: "Enter HTML or text." });
+
+export type TemplateForm = z.infer<typeof templateSchema>;
+
 export const templateDataSchema = jsonObjectText.min(
   1,
   "Enter a JSON object. Use {} when the template has no variables.",

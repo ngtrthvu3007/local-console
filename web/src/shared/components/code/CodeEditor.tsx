@@ -9,12 +9,14 @@ import "ace-builds/src-noconflict/mode-graphqlschema";
 import "ace-builds/src-noconflict/mode-javascript";
 import "ace-builds/src-noconflict/mode-json";
 import "ace-builds/src-noconflict/mode-python";
+// Also defines ace/mode/html
 import "ace-builds/src-noconflict/mode-velocity";
 import "ace-builds/src-noconflict/mode-yaml";
 import "ace-builds/src-noconflict/theme-dawn";
 import "ace-builds/src-noconflict/theme-cloud_editor_dark";
 // Autocomplete loads snippets by relative path (404 under Vite), so preload them
 import "ace-builds/src-noconflict/snippets/graphqlschema";
+import "ace-builds/src-noconflict/snippets/html";
 import "ace-builds/src-noconflict/snippets/javascript";
 import "ace-builds/src-noconflict/snippets/json";
 import "ace-builds/src-noconflict/snippets/python";
@@ -44,6 +46,9 @@ ace.require("ace/mode/javascript").Mode.prototype.$quotes = JAVASCRIPT_PAIRED_QU
 // The YAML worker doesn't know CloudFormation tags (!Ref, !Sub…) and flags valid templates.
 // Disabled: Floci reports real YAML errors on deploy
 ace.require("ace/mode/yaml").Mode.prototype.createWorker = () => null;
+
+// The HTML worker flags an email without a doctype, and loads by relative path (404 under Vite)
+ace.require("ace/mode/html").Mode.prototype.createWorker = () => null;
 
 // The dark theme draws the print margin as a bright line through the text, and lines wrap anyway
 ace.config.setDefaultValue("renderer", "showPrintMargin", false);

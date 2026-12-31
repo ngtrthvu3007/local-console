@@ -55,7 +55,7 @@ Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `s
 
 ## How much context the tools take
 
-Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 66 tools, about 16K tokens. `services=all` is 246 tools, about 57K. Turn on only the groups you need, for example `?services=sqs,lambda`.
+Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 67 tools, about 16K tokens. `services=all` is 247 tools, about 57K. Turn on only the groups you need, for example `?services=sqs,lambda`.
 
 | Group            | Tools |       About |
 | ---------------- | ----: | ----------: |
@@ -63,7 +63,7 @@ Your assistant reads every tool's description before it answers, so each group c
 | `s3`             |    19 | 4.7K tokens |
 | `lambda`         |     9 | 2.8K tokens |
 | `sqs`            |    11 | 2.2K tokens |
-| `ses`            |    14 | 2.4K tokens |
+| `ses`            |    15 | 2.6K tokens |
 | `sns`            |    10 | 2.0K tokens |
 | `dynamodb`       |    10 | 2.9K tokens |
 | `ssm`            |     3 | 0.7K tokens |
@@ -211,6 +211,7 @@ The first run downloads the runtime image (Node.js is about 140 MB), so it can t
 | `ses_create_identity`                |           | Add an email identity (verified at once on Floci).                                                                          |
 | `ses_set_identity_configuration_set` |           | Set or remove an identity's default configuration set.                                                                      |
 | `ses_delete_identity`                |           | Delete identities.                                                                                                          |
+| `ses_put_template`                   |           | Create a template, or edit one: fields you leave out keep their value.                                                      |
 | `ses_delete_template`                |           | Delete templates.                                                                                                           |
 | `ses_create_configuration_set`       |           | Create a configuration set.                                                                                                 |
 | `ses_put_event_destination`          |           | Send a set's events to an SNS topic or the default event bus, or edit a destination: fields you leave out keep their value. |
