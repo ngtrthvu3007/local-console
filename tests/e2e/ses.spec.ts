@@ -145,6 +145,7 @@ test("test a template, then send it with the same data", async ({ page, pageErro
       await page.setViewportSize(viewport);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await expect(openInMailbox).toBeInViewport({ ratio: 1 });
+      await openInMailbox.click({ trial: true });
     }
     await openInMailbox.click();
     await expect(page.getByRole("heading", { name: `${template} An` })).toBeVisible();

@@ -9,6 +9,7 @@
   --touch-target: 44px;
   --phone-button-size: 32px;
   --phone-space: 12px;
+  --phone-notification-height: 50dvh;
   /* Cloudscape's default gaps (4px / 16px / 12px) make pages look cramped */
   --page-crumbs-gap: 12px;
   --page-header-gap: 24px;
@@ -444,6 +445,8 @@ body
     position: fixed;
     inset-block: auto var(--phone-space);
     inset-inline: var(--phone-space);
+    max-block-size: var(--phone-notification-height);
+    overflow-y: auto;
   }
 }
 
