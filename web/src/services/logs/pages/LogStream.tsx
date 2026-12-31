@@ -48,7 +48,7 @@ export function LogStream() {
       variant='full-page'
       items={events.data}
       trackBy={(event) => `${event.timestamp}:${event.ingestionTime}:${event.message}`}
-      columnDefinitions={logEventColumns}
+      columnDefinitions={logEventColumns()}
       wrapLines
       cellVerticalAlign='top'
       empty={emptyOrError(events, <EmptyState title='No events in this stream' />)}

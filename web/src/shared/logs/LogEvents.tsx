@@ -134,7 +134,7 @@ export function LogEvents({
         trackBy={eventId}
         loading={logs.isLoading}
         loadingText='Loading log events'
-        columnDefinitions={compact ? logEventColumns : [...logEventColumns, streamColumn]}
+        columnDefinitions={compact ? logEventColumns() : [...logEventColumns(), streamColumn]}
         wrapLines
         cellVerticalAlign='top'
         empty={emptyOrError(

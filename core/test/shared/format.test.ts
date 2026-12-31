@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { NOT_AVAILABLE } from "#shared/constants.ts";
 import {
+  displayZoneLabel,
   formatBytes,
   formatDate,
+  formatDateMs,
   formatDuration,
+  formatTime,
   nounFor,
   pluralize,
+  setDisplayTimeZone,
   timeZoneLabel,
   usedByText,
 } from "#shared/utils/format.ts";
@@ -83,5 +88,38 @@ describe("timeZoneLabel", () => {
     expect(timeZoneLabel(date, "Asia/Ho_Chi_Minh")).toBe("GMT+7");
     expect(timeZoneLabel(date, "Asia/Kolkata")).toBe("GMT+5:30");
     expect(timeZoneLabel(date, "UTC")).toMatch(/^GMT(\+0)?$/);
+  });
+});
+
+describe("setDisplayTimeZone", () => {
+  afterEach(() => setDisplayTimeZone(undefined));
+
+  it("prints dates and times in UTC and says so", () => {
+    setDisplayTimeZone("UTC");
+    expect(formatDate("2026-12-30T23:30:05.042Z")).toBe("2026-12-30 23:30:05 UTC");
+    expect(formatDateMs("2026-12-30T23:30:05.042Z")).toBe("2026-12-30 23:30:05.042 UTC");
+    expect(formatTime(Date.parse("2026-12-30T23:30:05Z"))).toMatch(/30.* UTC$/);
+    expect(formatDate(undefined)).toBe(NOT_AVAILABLE);
+    expect(displayZoneLabel()).toBe("UTC");
+  });
+
+  it("prints another zone with the offset it has on that date", () => {
+    setDisplayTimeZone("America/New_York");
+    expect(formatDate("2026-12-30T23:30:05Z")).toBe("2026-12-30 18:30:05 GMT-5");
+    expect(formatDateMs("2026-07-01T12:30:05.042Z")).toBe("2026-07-01 08:30:05.042 GMT-4");
+    expect(formatTime(Date.parse("2026-07-01T12:30:05Z"))).toMatch(/30.* GMT-4$/);
+    expect(displayZoneLabel()).toBe("America/New_York");
+  });
+
+  it("doesn't fail on a date it can't read", () => {
+    setDisplayTimeZone("Asia/Tokyo");
+    expect(formatDate("junk")).toBe("Invalid Date");
+  });
+
+  it("goes back to local time", () => {
+    setDisplayTimeZone("UTC");
+    setDisplayTimeZone(undefined);
+    expect(formatDateMs(new Date(2026, 10, 16, 9, 5, 3, 7))).toBe("2026-11-16 09:05:03.007");
+    expect(displayZoneLabel()).toBe(timeZoneLabel());
   });
 });

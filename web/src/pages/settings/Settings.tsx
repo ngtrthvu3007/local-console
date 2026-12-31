@@ -5,9 +5,18 @@ import FormField from "@cloudscape-design/components/form-field";
 import Header from "@cloudscape-design/components/header";
 import Select from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
+import { timeZoneLabel, UTC } from "@localconsole/core/shared";
 import { SETTINGS_PATH, TABLE_PAGE_SIZE, TABLE_PAGE_SIZE_OPTIONS } from "@shared/constants.ts";
 import { useBreadcrumbs } from "@shared/hooks";
-import { autoRefreshStore, pageSizeStore, parsePageSize, usePageSize } from "@shared/settings.ts";
+import {
+  applyTimeZone,
+  autoRefreshStore,
+  pageSizeStore,
+  parsePageSize,
+  parseTimeZone,
+  timeZoneStore,
+  usePageSize,
+} from "@shared/settings.ts";
 
 const TITLE = "Settings";
 const PAGE_SIZE_CHOICES = TABLE_PAGE_SIZE_OPTIONS.map((size) => ({
@@ -15,9 +24,20 @@ const PAGE_SIZE_CHOICES = TABLE_PAGE_SIZE_OPTIONS.map((size) => ({
   label: `${size} rows${size === TABLE_PAGE_SIZE ? " (default)" : ""}`,
 }));
 
+const LOCAL_TIME = { value: "", label: `Local time (${timeZoneLabel()}) (default)` };
+const zoneOption = (name: string) => ({
+  value: name,
+  label: `${name} (${timeZoneLabel(undefined, name)})`,
+});
+const TIME_ZONE_CHOICES = [
+  LOCAL_TIME,
+  ...[...new Set([UTC, ...Intl.supportedValuesOf("timeZone")])].map(zoneOption),
+];
+
 export function Settings() {
   const pageSize = String(usePageSize());
   const autoRefresh = autoRefreshStore.use();
+  const timeZone = timeZoneStore.use();
 
   useBreadcrumbs([{ text: TITLE, href: SETTINGS_PATH }]);
 
@@ -52,6 +72,22 @@ export function Settings() {
           >
             Turn on Auto refresh when a page opens
           </Checkbox>
+        </Container>
+        <Container header={<Header variant='h2'>Dates and times</Header>}>
+          <FormField
+            label='Time zone'
+            description='Local time is the time of the computer you use.'
+          >
+            <Select
+              filteringType='auto'
+              options={TIME_ZONE_CHOICES}
+              selectedOption={timeZone ? zoneOption(timeZone) : LOCAL_TIME}
+              onChange={({ detail }) => {
+                timeZoneStore.set(parseTimeZone(detail.selectedOption.value ?? null));
+                applyTimeZone();
+              }}
+            />
+          </FormField>
         </Container>
       </SpaceBetween>
     </ContentLayout>

@@ -53,7 +53,7 @@ export function TaskLogsTab({ taskId, definition, loading }: Props) {
       items={logs.data ?? []}
       loading={logs.isLoading}
       loadingText='Loading logs'
-      columnDefinitions={logEventColumns}
+      columnDefinitions={logEventColumns()}
       wrapLines
       empty={emptyOrError(
         logs,

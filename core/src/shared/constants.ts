@@ -28,6 +28,7 @@ export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0
 export const LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"] as const;
 
 export const NOT_AVAILABLE = "—";
+export const UTC = "UTC";
 
 export const DETAIL_SEPARATOR = " · ";
 export const LIST_SEPARATOR = ", ";
