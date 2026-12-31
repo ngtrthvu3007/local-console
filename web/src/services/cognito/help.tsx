@@ -24,7 +24,8 @@ export function CognitoHelp() {
           <b>Create user pool</b>, then <b>Create app client</b>.
         </li>
         <li>
-          <b>Create user</b> with a temporary password.
+          <b>Create user</b> with a temporary password, and attributes like <code>custom:role</code>{" "}
+          if your app reads them.
         </li>
         <li>
           <b>Test sign-in</b> and check the decoded tokens.
@@ -37,6 +38,7 @@ export function CognitoHelp() {
       <h3>Differs from AWS</h3>
       <ul>
         <li>Emails and texts land in the SES mailbox and the SNS SMS inbox.</li>
+        <li>A user can be created without an attribute that the pool requires.</li>
         {isFlociNoteShown(RESET_CODE_NOTE, version) && (
           <li>
             <b>Reset password</b>: {RESET_CODE_NOTE.text}

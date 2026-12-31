@@ -79,7 +79,7 @@ Your assistant reads every tool's description before it answers, so each group c
 | `ec2`            |     7 | 1.1K tokens |
 | `eventbridge`    |    17 | 3.6K tokens |
 | `apigateway`     |    17 | 4.4K tokens |
-| `cognito`        |    23 | 6.0K tokens |
+| `cognito`        |    23 | 6.1K tokens |
 | `ecs`            |    14 | 3.1K tokens |
 | `elasticache`    |     8 | 2.3K tokens |
 | `cloudfront`     |     9 | 2.0K tokens |
@@ -509,7 +509,7 @@ Floci doesn't check the Lambda invoke permission, so granting it only shows the 
 | `cognito_create_user_pool`         |           | Create a user pool. Send only `name` for the usual pool, or `signInWith: email`. `customAttributes` takes names without `custom:`. `poolId` (in the server region) and `clientNamesAsIds` keep the same IDs after a data reset (Floci only). |
 | `cognito_update_user_pool`         |           | Change Lambda triggers, the email sender or the hosted UI domain, or add `customAttributes`: what you leave out stays as it is. A name already taken when the update starts changes nothing.                                                 |
 | `cognito_delete_user_pool`         |           | Delete user pools together with their users, groups and app clients.                                                                                                                                                                         |
-| `cognito_create_user`              |           | Create a user with a temporary password or an invitation by email or SMS.                                                                                                                                                                    |
+| `cognito_create_user`              |           | Create a user with a temporary password or an invitation by email or SMS, and set attributes.                                                                                                                                                |
 | `cognito_update_user`              |           | Change a user's attributes, password, confirmation or enabled state in one call.                                                                                                                                                             |
 | `cognito_reset_user_password`      |           | Reset a user's password: the old one stops working.                                                                                                                                                                                          |
 | `cognito_sign_out_user`            |           | Sign a user out everywhere.                                                                                                                                                                                                                  |

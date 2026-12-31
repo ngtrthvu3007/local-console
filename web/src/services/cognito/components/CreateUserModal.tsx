@@ -1,7 +1,10 @@
 import { useMemo } from "react";
+import { Controller } from "react-hook-form";
+import type { UserPoolType } from "@aws-sdk/client-cognito-identity-provider";
 import Alert from "@cloudscape-design/components/alert";
 import Button from "@cloudscape-design/components/button";
-import { FormCheckbox, FormInput, FormModal } from "@shared/components/form";
+import FormField from "@cloudscape-design/components/form-field";
+import { FormCheckbox, FormInput, FormModal, KeyValueEditor } from "@shared/components/form";
 import { notifySuccess, useFollow, useZodForm } from "@shared/hooks";
 import { errorMessage } from "@localconsole/core/shared";
 import { useCreateUser } from "../hooks/useUsers.ts";
@@ -11,19 +14,21 @@ import {
   NO_INVITATION_NOTE,
   TEMPORARY_PASSWORD_NOTE,
   createUserSchema,
+  signsInWithEmail,
 } from "@localconsole/core/cognito";
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
 
 interface Props {
+  pool: UserPoolType;
   poolId: string;
-  signInWithEmail: boolean;
   onDismiss: () => void;
 }
 
-export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
+export function CreateUserModal({ pool, poolId, onDismiss }: Props) {
+  const signInWithEmail = signsInWithEmail(pool);
   const follow = useFollow();
   const createUser = useCreateUser(poolId, signInWithEmail);
-  const schema = useMemo(() => createUserSchema(signInWithEmail), [signInWithEmail]);
+  const schema = useMemo(() => createUserSchema(pool), [pool]);
   const form = useZodForm(schema, CREATE_USER_DEFAULTS);
 
   const submit = form.handleSubmit((values) =>
@@ -46,6 +51,7 @@ export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
   return (
     <FormModal
       header='Create user'
+      size='large'
       actionText='Create user'
       loading={createUser.isPending}
       onSubmit={submit}
@@ -83,6 +89,24 @@ export function CreateUserModal({ poolId, signInWithEmail, onDismiss }: Props) {
         description={TEMPORARY_PASSWORD_NOTE}
         type='password'
       />
+      <FormField
+        label='Attributes - optional'
+        description='Attributes of this pool, like given_name or custom:role.'
+        stretch
+      >
+        <Controller
+          control={form.control}
+          name='attributes'
+          render={({ field, formState }) => (
+            <KeyValueEditor
+              items={field.value}
+              onChange={field.onChange}
+              itemLabel='attribute'
+              keyError={(index) => formState.errors.attributes?.[index]?.key?.message}
+            />
+          )}
+        />
+      </FormField>
       <FormCheckbox
         control={form.control}
         name='inviteEmail'

@@ -138,6 +138,13 @@ export const IDENTITIES_ATTRIBUTE = "identities";
 export const LOCKED_ATTRIBUTES = [SUB_ATTRIBUTE, IDENTITIES_ATTRIBUTE] as const;
 export const PHONE_ATTRIBUTE = "phone_number";
 export const EMAIL_VERIFIED_ATTRIBUTE = "email_verified";
+export const OWN_FIELD_ATTRIBUTES: readonly string[] = [
+  EMAIL_ATTRIBUTE,
+  EMAIL_VERIFIED_ATTRIBUTE,
+  PHONE_ATTRIBUTE,
+];
+export const attributeOwnFieldError = (name: string) =>
+  `${name} has its own field. Leave it out of the attributes.`;
 export const LIST_USERS_PAGE_SIZE = 60;
 
 export const CREATE_USER_DEFAULTS: CreateUserForm = {
@@ -148,6 +155,7 @@ export const CREATE_USER_DEFAULTS: CreateUserForm = {
   temporaryPassword: "",
   inviteEmail: false,
   inviteSms: false,
+  attributes: [],
 };
 export const SET_PASSWORD_DEFAULTS: SetPasswordForm = { password: "", permanent: true };
 export const NO_INVITATION_NOTE = "Leave both unticked to create the user without an invitation.";
@@ -209,6 +217,7 @@ export const USER_FORM_ERRORS = {
   phone: "Use the E.164 format, for example +84901234567.",
   phoneForSms: "Enter a phone number to send the invitation by SMS.",
   temporaryPassword: "Enter a temporary password, or send an invitation.",
+  attributeName: "Enter a name.",
 } as const;
 
 export const CREATE_GROUP_DEFAULTS: CreateGroupForm = { name: "", description: "", precedence: "" };

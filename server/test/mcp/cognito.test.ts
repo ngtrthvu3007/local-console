@@ -33,6 +33,7 @@ import {
   attributeLockedError,
   attributeRequiredError,
   attributeMissingError,
+  attributeOwnFieldError,
   clientFormOf,
   customAttributeExistsError,
   emailIdentityMissingError,
@@ -1110,6 +1111,27 @@ describe("cognito_create_user", () => {
     expect(result.isError).toBe(true);
     expect(sentTo(sent, "createUser")).toEqual([]);
     expect(messagesOf("cognito_create_user", { userPool: POOL_ID, extra: 1 })).toBeDefined();
+  });
+
+  it("sets attributes, and refuses one that has its own field", async () => {
+    const poolOverrides = { SchemaAttributes: [{ Name: "custom:role" }, { Name: "email" }] };
+    const create = async (attributes: object) => {
+      const sent: [string, unknown][] = [];
+      const result = await run(
+        "cognito_create_user",
+        { userPool: POOL_ID, username: "ann", temporaryPassword: "Temp#1234", attributes },
+        fakeServices({ sent, poolOverrides }),
+      );
+      return { result, sent };
+    };
+
+    const { sent } = await create({ "custom:role": "admin" });
+    expect(formOf(sent)).toMatchObject({ attributes: [{ key: "custom:role", value: "admin" }] });
+
+    const refused = await create({ email: "a@b.c" });
+    expect(refused.result.isError).toBe(true);
+    expect(refused.result.content[0].text).toContain(attributeOwnFieldError("email"));
+    expect(sentTo(refused.sent, "createUser")).toEqual([]);
   });
 
   it("points to the invitation mailboxes and the phone format", () => {
