@@ -14,6 +14,7 @@ import {
 import { ACCOUNT_ID, branchingFlow, consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
 import { expect, test, uniqueName } from "../e2e/fixtures.ts";
 import { capture, checkLayout } from "./layout.ts";
+import { horizontalOverflow } from "../scrolling.ts";
 
 // Step Functions detail pages (they need real data, so they're not in responsive.spec.ts)
 
@@ -135,9 +136,7 @@ test("opening a step shows its panel inside the screen, and closing it works", a
   expect(box.x + box.width, "panel title inside the screen").toBeLessThanOrEqual(
     viewport.width + 1,
   );
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
+  const overflow = await horizontalOverflow(page);
   expect(overflow, "no horizontal scroll with the panel open").toBeLessThanOrEqual(1);
   if (viewport.width <= PHONE_MAX_WIDTH_PX) {
     expect(box.y, "panel sits below the top bar").toBeGreaterThan(0);

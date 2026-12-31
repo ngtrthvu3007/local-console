@@ -1,23 +1,20 @@
 import { join } from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import { expect } from "../e2e/fixtures.ts";
+import { FULL_PAGE, horizontalOverflow } from "../scrolling.ts";
 
 // Aria snapshot line for an unnamed interactive element: "- button" or "- button [disabled]"
 const UNNAMED_CONTROL =
   /^\s*- (button|link|checkbox|radio|textbox|combobox|searchbox|switch|tab)( \[[^\]"]*\])*:?$/;
 
 export async function checkHorizontalScroll(page: Page) {
-  const overflow = await page.evaluate(() => ({
-    page: document.documentElement.scrollWidth,
-    viewport: document.documentElement.clientWidth,
-  }));
-  expect.soft(overflow.page, "no horizontal scroll").toBeLessThanOrEqual(overflow.viewport + 1);
+  expect.soft(await horizontalOverflow(page), "no horizontal scroll").toBeLessThanOrEqual(1);
 }
 
 export const capture = (page: Page, { project }: TestInfo, name: string) =>
   page.screenshot({
     path: join(project.testDir, "..", "results", "screens", project.name, `${name}.png`),
-    fullPage: true,
+    ...FULL_PAGE,
   });
 
 export async function checkLayout(page: Page, testInfo: TestInfo, name: string) {

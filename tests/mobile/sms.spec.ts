@@ -1,18 +1,13 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
+import { FULL_PAGE, horizontalOverflow } from "../scrolling.ts";
 
 const PHONE_NUMBER = "+84 900 000 111";
 const SMS_MESSAGE = "Your verification code is 123456";
 const VIEWPORT_WIDTHS = [320, 390, 430, 768, 1024, 1440];
 
 async function expectNoHorizontalOverflow(page: Page) {
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      ),
-    )
-    .toBeLessThanOrEqual(1);
+  await expect.poll(() => horizontalOverflow(page)).toBeLessThanOrEqual(1);
 }
 
 for (const width of VIEWPORT_WIDTHS) {
@@ -29,7 +24,7 @@ for (const width of VIEWPORT_WIDTHS) {
     await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath(`sms-${width}px.png`),
-      fullPage: true,
+      ...FULL_PAGE,
       animations: "disabled",
     });
   });

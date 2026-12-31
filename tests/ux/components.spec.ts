@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import { expect, test, uniqueName } from "../e2e/fixtures.ts";
+import { FULL_PAGE } from "../scrolling.ts";
 
 // Walks components through interactive states and screenshots them for visual UX review.
 // Screenshots: results/ux/<desktop|phone>-<name>.png
@@ -23,7 +24,7 @@ async function shot(page: Page, testInfo: TestInfo, name: string, fullPage = fal
     await page.waitForTimeout(300);
     await page.screenshot({
       path: join(testInfo.project.testDir, "..", "results", "ux", `${label}-${name}.png`),
-      fullPage,
+      ...(fullPage && FULL_PAGE),
     });
   }
   await page.setViewportSize(DESKTOP);

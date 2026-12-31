@@ -48,6 +48,7 @@ import {
 } from "../it/helpers.ts";
 import type { Page } from "@playwright/test";
 import { expect, flash, test, uniqueName } from "./fixtures.ts";
+import { horizontalOverflow } from "../scrolling.ts";
 
 const restName = uniqueName("rest");
 const httpName = uniqueName("http");
@@ -212,10 +213,7 @@ test.describe("detail page", () => {
       new RegExp(`/lambda/.*${fnName}`),
     );
     await expect(page.getByText("Not required")).toBeVisible();
-    const noScroll = await page.evaluate(
-      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    );
-    expect(noScroll).toBe(true);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
 
   test("an AWS_IAM method says Floci checks only the signature", async ({ page }) => {

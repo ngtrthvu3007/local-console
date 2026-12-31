@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { applyMode, Mode } from "@cloudscape-design/global-styles";
 import { readStorage, writeStorage } from "./storage.ts";
+import { createStore } from "./store.ts";
 
 export const COLOR_PREFERENCE_IDS = ["system", "light", "dark"] as const;
 type ColorPreference = (typeof COLOR_PREFERENCE_IDS)[number];
@@ -22,12 +23,16 @@ export function readColorPreference(): ColorPreference {
   return isColorPreference(stored) ? stored : "system";
 }
 
+const darkStore = createStore(false);
+export const useIsDark = darkStore.use;
+
 const systemPrefersDark = () => window.matchMedia(DARK_SCHEME_QUERY).matches;
 
 // Call once before render (main.tsx) so the page doesn't flash light before going dark
 export function applyColorPreference(preference: ColorPreference) {
   const dark = preference === "dark" || (preference === "system" && systemPrefersDark());
   applyMode(dark ? Mode.Dark : Mode.Light);
+  darkStore.set(dark);
 }
 
 export function useColorPreference() {

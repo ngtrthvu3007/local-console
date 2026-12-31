@@ -43,6 +43,7 @@ import {
   viaConsole,
 } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, setEditor, test, uniqueName } from "../e2e/fixtures.ts";
+import { FULL_PAGE, horizontalOverflow } from "../scrolling.ts";
 
 // Screenshots every new integration page and modal on 4 viewports and checks there's no horizontal scroll.
 // Screenshots: results/ux/<desktop|laptop|tablet|phone>-<name>.png
@@ -61,11 +62,9 @@ async function shot(page: Page, testInfo: TestInfo, name: string, fullPage = fal
     await page.waitForTimeout(SETTLE_MS);
     await page.screenshot({
       path: join(testInfo.project.testDir, "..", "results", "ux", `${label}-${name}.png`),
-      fullPage,
+      ...(fullPage && FULL_PAGE),
     });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
+    const overflow = await horizontalOverflow(page);
     expect(overflow, `${name} overflows at ${label}`).toBeLessThanOrEqual(0);
   }
   await page.setViewportSize(VIEWPORTS.desktop);

@@ -1,4 +1,5 @@
 import { test, expect, resourceName, hasTouchTarget } from "./fixtures.ts";
+import { FULL_PAGE, horizontalOverflow } from "../scrolling.ts";
 import type { Page } from "@playwright/test";
 
 const pages = [
@@ -21,13 +22,7 @@ const pages = [
   ].map((path) => `/${path}/create`),
 ];
 async function fits(page: Page) {
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      ),
-    )
-    .toBeLessThanOrEqual(1);
+  await expect.poll(() => horizontalOverflow(page)).toBeLessThanOrEqual(1);
 }
 for (const width of [320, 390, 430, 688, 768, 1440]) {
   test(`all main pages fit at ${width}px`, async ({ page }, testInfo) => {
@@ -66,7 +61,7 @@ for (const width of [320, 390, 430, 688, 768, 1440]) {
         }
         await page.screenshot({
           path: testInfo.outputPath(`${path.replaceAll("/", "-") || "home"}.png`),
-          fullPage: true,
+          ...FULL_PAGE,
           animations: "disabled",
         });
       });
@@ -126,7 +121,7 @@ for (const width of [320, 390, 430]) {
     await expect(page.getByRole("button", { name: "Upload", exact: true })).toBeEnabled();
     await page.screenshot({
       path: testInfo.outputPath("upload.png"),
-      fullPage: true,
+      ...FULL_PAGE,
       animations: "disabled",
     });
   });
@@ -207,7 +202,7 @@ for (const width of [320, 390, 430]) {
           path: testInfo.outputPath(
             `${path.split("/")[1]}-${path.split("tab=")[1] ?? "details"}.png`,
           ),
-          fullPage: true,
+          ...FULL_PAGE,
           animations: "disabled",
         });
       });
@@ -268,7 +263,7 @@ for (const width of [320, 390, 430]) {
     await fits(page);
     await page.screenshot({
       path: testInfo.outputPath("lambda-result.png"),
-      fullPage: true,
+      ...FULL_PAGE,
       animations: "disabled",
     });
   });
