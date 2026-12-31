@@ -130,6 +130,28 @@ for (const width of [320, 390, 430]) {
       animations: "disabled",
     });
   });
+  test(`a notification longer than the screen can be dismissed at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 664 });
+    await page.goto(`/s3/buckets/${resourceName}/upload`);
+    await page.route("**/aws/**", (route) =>
+      route.request().method() === "PUT" ? route.fulfill({ status: 403 }) : route.fallback(),
+    );
+    await page
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles(
+        Array.from({ length: 5 }, (_, index) => ({
+          name: `${"very-long-file-name-".repeat(10)}${index}.txt`,
+          mimeType: "text/plain",
+          buffer: Buffer.from("test"),
+        })),
+      );
+    await page.getByRole("button", { name: "Upload", exact: true }).click();
+    const result = page.getByText("5 items failed");
+    await expect(result).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "Dismiss notification" }).click();
+    await expect(result).toBeHidden();
+  });
   test(`validation, detail identifiers and trigger form at ${width}px`, async ({
     page,
   }, testInfo) => {

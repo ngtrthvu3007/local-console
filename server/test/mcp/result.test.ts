@@ -106,6 +106,12 @@ describe("fail", () => {
     expect(textOf(fail(error))).toBe("QueueDoesNotExist: The specified queue does not exist.");
   });
 
+  it("says how to turn on the stream a trigger needs", () => {
+    expect(textOf(fail(new Error("orders: Stream is off.")))).toBe(
+      "orders: Stream is off. Turn it on with dynamodb_update_table.",
+    );
+  });
+
   it("shows the form message of a zod error", () => {
     const error = z.object({ name: z.string().min(1, "Enter a queue name.") }).safeParse({
       name: "",

@@ -178,6 +178,8 @@ const readIdentity = defineTool({
 
 const RENDER_METHOD = "render";
 const RENDER_REFUSED_ERROR = "BadRequestException";
+const SENDER_REFUSED_ERROR = "MessageRejected";
+const SENDER_REFUSED_HINT = "Verify the sender first with ses_create_identity.";
 const EMPTY_TEMPLATE_DATA = "{}";
 const templateDataInput = jsonInput
   .pipe(templateDataSchema)
@@ -334,14 +336,16 @@ const sendEmail = defineTool({
   handler: async (input, context) => {
     const { from, scenario, subject = "", body = "", template, configurationSet } = input;
     const to = scenario ? SIMULATOR_HINTS[scenario].address : required(input.to, "to");
-    const id = await context.services.ses.sendEmail({
-      from,
-      to,
-      configurationSet,
-      content: template
-        ? { template, data: input.templateData ?? EMPTY_TEMPLATE_DATA }
-        : { subject, body },
-    });
+    const id = await context.services.ses
+      .sendEmail({
+        from,
+        to,
+        configurationSet,
+        content: template
+          ? { template, data: input.templateData ?? EMPTY_TEMPLATE_DATA }
+          : { subject, body },
+      })
+      .catch((error) => withHint(error, SENDER_REFUSED_ERROR, SENDER_REFUSED_HINT));
     return ok({ id, to }, emailUrl(context, id));
   },
 });

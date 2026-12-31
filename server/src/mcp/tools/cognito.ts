@@ -32,7 +32,6 @@ import {
   LAMBDA_TRIGGERS,
   NEW_PASSWORD_CHALLENGE,
   NO_INVITATION_NOTE,
-  POOL_ID_EXAMPLE,
   POOL_ID_NOTE,
   POOL_TABS,
   PROVIDER_TYPES,
@@ -54,6 +53,7 @@ import {
   cognitoRoutes,
   createGroupSchema,
   createPoolSchema,
+  createPoolSchemaIn,
   createUserSchema,
   customAttributesOf,
   customAttributesSchema,
@@ -486,7 +486,7 @@ const createUserPool = defineTool({
     createPoolSchema.extend({
       customAttributes: customAttributesSchema.describe(CUSTOM_ATTRIBUTES_DESCRIPTION),
       poolId: createPoolSchema.shape.poolId.describe(
-        `Fixed pool ID, for example ${POOL_ID_EXAMPLE}. ${POOL_ID_NOTE}`,
+        `Fixed pool ID: the region from floci_read_status, _ and letters or numbers. ${POOL_ID_NOTE}`,
       ),
       clientNamesAsIds: createPoolSchema.shape.clientNamesAsIds.describe(
         `Each app client's ID is its name. ${CLIENT_NAMES_AS_IDS_NOTE}`,
@@ -497,7 +497,8 @@ const createUserPool = defineTool({
   ),
   annotations: CREATES,
   handler: async (input, context) => {
-    const id = await context.services.cognito.createUserPool(input);
+    const { cognito, region } = context.services;
+    const id = await cognito.createUserPool(createPoolSchemaIn(region).parse(input));
 
     return ok({ userPool: id }, poolUrl(context, id));
   },

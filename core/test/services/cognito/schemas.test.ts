@@ -6,8 +6,8 @@ import {
   CREATE_USER_DEFAULTS,
   CUSTOM_ATTRIBUTE_ERRORS,
   POOL_ID_ERROR,
-  POOL_ID_EXAMPLE,
   POOL_ID_MAX_LENGTH,
+  poolIdRegionError,
   SET_PASSWORD_DEFAULTS,
 } from "#services/cognito/constants.ts";
 import {
@@ -18,6 +18,7 @@ import {
   toClientFields,
   createGroupSchema,
   createPoolSchema,
+  createPoolSchemaIn,
   createUserSchema,
   customAttributesSchema,
   newCustomAttributesSchema,
@@ -136,10 +137,11 @@ describe("toCreateUserPoolInput", () => {
 });
 
 describe("fixed IDs", () => {
+  const FIXED_POOL_ID = "us-east-1_orders";
   const formWith = (poolId: string) => ({ ...CREATE_POOL_DEFAULTS, name: "p", poolId });
 
   it("accepts no pool ID or a region with letters and numbers", () => {
-    for (const poolId of ["", "us-east-1_orders", "us-gov-west-1_Ab12", ` ${POOL_ID_EXAMPLE} `])
+    for (const poolId of ["", FIXED_POOL_ID, "us-gov-west-1_Ab12", ` ${FIXED_POOL_ID} `])
       expect(createPoolSchema.safeParse(formWith(poolId)).success).toBe(true);
   });
 
@@ -157,10 +159,19 @@ describe("fixed IDs", () => {
       });
   });
 
+  it("accepts only a pool ID of the region the pool is created in", () => {
+    const schema = createPoolSchemaIn("ap-southeast-1");
+    for (const poolId of ["", " ap-southeast-1_orders "])
+      expect(schema.safeParse(formWith(poolId)).success).toBe(true);
+    expect(schema.safeParse(formWith(FIXED_POOL_ID)).error?.issues).toMatchObject([
+      { path: ["poolId"], message: poolIdRegionError("ap-southeast-1") },
+    ]);
+  });
+
   it("sends each one as a Floci tag, only when chosen", () => {
     expect(toCreateUserPoolInput(formWith("")).UserPoolTags).toBeUndefined();
-    expect(toCreateUserPoolInput(formWith(POOL_ID_EXAMPLE)).UserPoolTags).toEqual({
-      "floci:override-id": POOL_ID_EXAMPLE,
+    expect(toCreateUserPoolInput(formWith(FIXED_POOL_ID)).UserPoolTags).toEqual({
+      "floci:override-id": FIXED_POOL_ID,
     });
     expect(toCreateUserPoolInput({ ...formWith(""), clientNamesAsIds: true }).UserPoolTags).toEqual(
       { "floci:override-cognito-client-id": "use-name" },
