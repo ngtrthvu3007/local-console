@@ -59,9 +59,10 @@ export function RuleList() {
   const setEnabled = useSetRulesEnabled();
   const [deleting, setDeleting] = useState(false);
 
-  // Floci returns an empty list for a missing bus (AWS errors), so compare with the bus list
+  // For a missing bus, Floci before 2.8.0 returns an empty list and later ones an error like AWS
   const unknownBus = Boolean(buses.data) && !buses.data?.some((item) => item.name === bus);
   const createBus = unknownBus ? undefined : bus;
+  const rows = unknownBus ? undefined : rules.data;
   const busArn = buses.data?.find((item) => item.name === bus)?.arn ?? "";
 
   const createButton = (
@@ -71,27 +72,27 @@ export function RuleList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollectionParams<RuleRow>(rules.data ?? [], {
+    useCollectionParams<RuleRow>(rows ?? [], {
       filtering: {
-        empty: emptyOrError(
-          rules,
-          unknownBus ? (
-            <EmptyState
-              title={`Event bus ${bus} not found`}
-              description="It may have been deleted, the name is wrong, or it's in another region."
-              action={
-                <Button href={eventbridgeRoutes.buses} onFollow={follow}>
-                  View event buses
-                </Button>
-              }
-            />
-          ) : (
+        empty: unknownBus ? (
+          <EmptyState
+            title={`Event bus ${bus} not found`}
+            description="It may have been deleted, the name is wrong, or it's in another region."
+            action={
+              <Button href={eventbridgeRoutes.buses} onFollow={follow}>
+                View event buses
+              </Button>
+            }
+          />
+        ) : (
+          emptyOrError(
+            rules,
             <EmptyState
               title='No rules'
               description={`The ${bus} bus has no rules.`}
               action={createButton}
-            />
-          ),
+            />,
+          )
         ),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
@@ -175,7 +176,7 @@ export function RuleList() {
   const header = (
     <ListHeader
       title='Rules'
-      count={rules.data?.length}
+      count={rows?.length}
       description='Rules match events on a bus and send them to targets.'
       actions={<ActionBar compact={compact} actions={barActions} />}
     />
