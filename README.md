@@ -144,7 +144,7 @@ There's no sign-in, so keep the port on `127.0.0.1`. The console only answers on
 
 Where we're heading, not a promise:
 
-- 🛠️ **Next:** local Bedrock calls answered by a model on your machine, with a small Knowledge Base for RAG, and sending a test email from SES.
+- 🛠️ **Next:** local Bedrock calls answered by a model on your machine, with a small Knowledge Base for RAG.
 - 🔬 **Researching:** more Bedrock APIs (streaming, tool use), more ECS options.
 - ⏳ **Waiting for emulators:** support for [AWS Emulator](https://docs.aws.amazon.com/emulator/) once it matures, and features that need Floci to emulate more.
 

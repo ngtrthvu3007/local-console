@@ -68,7 +68,7 @@ If something is missing, we'll tell you and help you get there. Can't finish it?
 
 If a PR does more than its issue, or changes how something works without one, we may ask you to split it or open an issue before we review the code.
 
-**A bot reviews your PR too.** We start it for you. It looks for missing tests, docs or issues, and for code that doesn't follow the conventions. It can be wrong, so it only warns and never blocks a merge. If a warning doesn't fit, just say why. The same goes for our comments, and a maintainer makes the final call.
+**A bot reviews your PR too.** It looks for missing tests, docs or issues, and for code that doesn't follow the conventions. It can be wrong, so it only warns and never blocks a merge. If a warning doesn't fit, just say why. The same goes for our comments, and a maintainer makes the final call.
 
 If you like one of its suggestions, make the change yourself: its commit button adds the bot as an author, and a check turns red.
 
