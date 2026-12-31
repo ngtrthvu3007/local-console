@@ -93,6 +93,8 @@ const onPhoneChange = (notify: () => void) => {
   return () => phone.removeEventListener("change", notify);
 };
 
+const SCROLL_KEYS = ["PageDown", "PageUp", "End", "Home", "ArrowDown", "ArrowUp", " "];
+
 const PAGES_WITHOUT_FLOCI = [HOME_PATH, SETTINGS_PATH];
 
 const initialNavigationOpen = () => {
@@ -137,6 +139,16 @@ export function Layout({ children }: { children?: ReactNode }) {
 
     narrow.addEventListener("change", closeWhenNarrow);
     return () => narrow.removeEventListener("change", closeWhenNarrow);
+  }, []);
+
+  // With nothing focused, the browser scrolls the page and not the content under the top bar
+  useEffect(() => {
+    const focusContent = ({ key }: KeyboardEvent) => {
+      if (SCROLL_KEYS.includes(key) && document.activeElement === document.body)
+        mainContent.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", focusContent);
+    return () => document.removeEventListener("keydown", focusContent);
   }, []);
 
   const floci = useFlociStatus();
