@@ -3,13 +3,17 @@ import {
   CreateStateMachineCommand,
   DeleteStateMachineCommand,
   SFNClient,
+  type StateMachineType,
 } from "@aws-sdk/client-sfn";
-import { ACCOUNT_ID, consoleConfig, viaConsole } from "../it/helpers.ts";
+import { isOlderFlociVersion } from "@localconsole/core/shared";
+import { ACCOUNT_ID, consoleConfig, flociVersion, viaConsole } from "../it/helpers.ts";
 import { expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
 const quick = uniqueName("quick");
 const big = uniqueName("big");
 const dangling = uniqueName("dangling");
+const express = uniqueName("express");
+const EXPRESS_NOT_LISTED_FROM = "2.8.0";
 const MISSING_FUNCTION = uniqueName("nofn");
 // Above the console's COLLAPSE_CHILDREN_LIMIT (20)
 const BIG_MAP_ITEMS = Array.from({ length: 25 }, (_, index) => index);
@@ -27,9 +31,14 @@ test.beforeAll(async () => {
   ({ region } = await consoleConfig());
   sfn = new SFNClient(viaConsole(region));
   const roleArn = `arn:aws:iam::${ACCOUNT_ID}:role/lc-e2e-sfn`;
-  const create = (name: string, definition: object) =>
+  const create = (name: string, definition: object, type: StateMachineType = "STANDARD") =>
     sfn.send(
-      new CreateStateMachineCommand({ name, roleArn, definition: JSON.stringify(definition) }),
+      new CreateStateMachineCommand({
+        name,
+        roleArn,
+        definition: JSON.stringify(definition),
+        type,
+      }),
     );
   await create(quick, {
     StartAt: "Pause",
@@ -56,10 +65,11 @@ test.beforeAll(async () => {
       },
     },
   });
+  await create(express, { StartAt: "Only", States: { Only: pass } }, "EXPRESS");
 });
 
 test.afterAll(async () => {
-  for (const name of [quick, big, dangling]) {
+  for (const name of [quick, big, dangling, express]) {
     await sfn
       .send(
         new DeleteStateMachineCommand({
@@ -110,4 +120,12 @@ test("a task that calls a deleted function is flagged, not linked", async ({ pag
   await startWith(page, dangling, {});
   await expect(page.getByText(`${MISSING_FUNCTION} (not found)`)).toBeVisible();
   await expect(page.getByRole("link", { name: MISSING_FUNCTION })).toHaveCount(0);
+});
+
+test("an Express state machine says its executions aren't listed", async ({ page }) => {
+  const listed = isOlderFlociVersion(await flociVersion(), EXPRESS_NOT_LISTED_FROM);
+  await page.goto(`/stepfunctions/statemachines/${express}`);
+  await expect(
+    page.getByText(listed ? "No executions" : "Executions not listed", { exact: true }),
+  ).toBeVisible();
 });
