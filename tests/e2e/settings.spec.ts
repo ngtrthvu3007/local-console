@@ -151,7 +151,7 @@ test.describe("a list with more rows than one page", () => {
   const PARAMETER_COUNT = DEFAULT_ROWS + 1;
   const prefix = uniqueName("param");
   const names = Array.from({ length: PARAMETER_COUNT }, (_, index) => `${prefix}-${index}`);
-  const listPath = `/ssm/parameters?search=${prefix}`;
+  const listPath = `/ssm/parameters?q=${prefix}`;
   let ssm: SSMClient;
 
   test.beforeAll(async () => {
@@ -190,7 +190,7 @@ test.describe("a list with more rows than one page", () => {
     await page.getByRole("button", { name: /^Time zone/ }).click();
     await page.keyboard.type("kiritimati");
     await page.getByRole("option", { name: FAR_TIME_ZONE }).click();
-    await page.goto(`/ssm/parameters?search=${name}`);
+    await page.goto(`/ssm/parameters?q=${name}`);
     await expect(page.getByRole("row", { name })).toContainText(`${modified} GMT+14`);
   });
 });
