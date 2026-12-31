@@ -15,7 +15,16 @@ let nextMessageId = 0;
 function notify(message: Omit<Message, "id" | "dismissible" | "onDismiss">) {
   const id = String(nextMessageId++);
   const remove = () => store.set(store.get().filter((existing) => existing.id !== id));
-  store.set([{ ...message, id, dismissible: true, onDismiss: remove }, ...store.get()]);
+  store.set([
+    {
+      ...message,
+      id,
+      dismissible: true,
+      dismissLabel: "Dismiss notification",
+      onDismiss: remove,
+    },
+    ...store.get(),
+  ]);
   if (message.type === "success") setTimeout(remove, SUCCESS_MESSAGE_LIFETIME_MS);
 }
 
