@@ -577,12 +577,10 @@ describe("testing a REST method through _user_request_", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      id: PATH_VALUE,
-      q: QUERY_VALUE,
-      header: HEADER_VALUE,
-      body: BODY,
-    });
+    const { id, ...event } = await response.json();
+    // Floci from 2.8.0 leaves path values encoded, like AWS
+    expect(decodeURIComponent(id)).toBe(PATH_VALUE);
+    expect(event).toMatchObject({ q: QUERY_VALUE, header: HEADER_VALUE, body: BODY });
   });
 
   it("a Cognito method answers 401 without a token and 200 with the IdToken", async () => {

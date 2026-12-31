@@ -36,11 +36,12 @@ describe("isOlderFlociVersion", () => {
 
 describe("isNewerFlociVersion", () => {
   it("is true for a version newer than the tested one", () => {
-    expect(isNewerFlociVersion("2.8.0", TESTED_FLOCI_VERSION)).toBe(true);
+    expect(isNewerFlociVersion("2.9.0", TESTED_FLOCI_VERSION)).toBe(true);
     expect(isNewerFlociVersion("2.10.0", "2.9.0")).toBe(true);
   });
 
   it("is false for the same or an older version", () => {
+    expect(isNewerFlociVersion("2.8.0", TESTED_FLOCI_VERSION)).toBe(false);
     expect(isNewerFlociVersion("2.7.0", TESTED_FLOCI_VERSION)).toBe(false);
     expect(isNewerFlociVersion("2.6.0", TESTED_FLOCI_VERSION)).toBe(false);
   });
@@ -57,7 +58,7 @@ describe("isNewerFlociVersion", () => {
   });
 
   it("still reads a suffixed release by its number", () => {
-    expect(isNewerFlociVersion("2.7.0-compat", TESTED_FLOCI_VERSION)).toBe(false);
+    expect(isNewerFlociVersion("2.8.0-compat", TESTED_FLOCI_VERSION)).toBe(false);
     expect(isFlociNoteShown(NOTE, "2.7.0-compat")).toBe(false);
   });
 });

@@ -484,7 +484,9 @@ describe("Scheduler and Step Functions", () => {
   let sfn: SFNClient;
   let stateMachineArn = "";
 
-  const tasksStartedBy = async (startedBy: string) => {
+  // Floci 2.8.0 names the schedule, like AWS
+  const SCHEDULER = /^(scheduler$|chronos-schedule\/)/;
+  const tasksStartedBy = async (startedBy: RegExp) => {
     const arns: string[] = [];
     for (const desiredStatus of ["RUNNING", "STOPPED"] as const) {
       const { taskArns = [] } = await ecs.send(
@@ -494,7 +496,7 @@ describe("Scheduler and Step Functions", () => {
     }
     if (!arns.length) return undefined;
     const { tasks = [] } = await ecs.send(new DescribeTasksCommand({ cluster, tasks: arns }));
-    return tasks.find((task) => task.startedBy === startedBy);
+    return tasks.find((task) => startedBy.test(task.startedBy ?? ""));
   };
 
   beforeAll(async () => {
@@ -544,7 +546,7 @@ describe("Scheduler and Step Functions", () => {
         },
       }),
     );
-    const task = await waitFor("task started by the schedule", () => tasksStartedBy("scheduler"));
+    const task = await waitFor("task started by the schedule", () => tasksStartedBy(SCHEDULER));
     expect(task.taskDefinitionArn).toBe(taskDefinitionArn);
   });
 
