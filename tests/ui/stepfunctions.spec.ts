@@ -91,6 +91,10 @@ const PAGES: Record<string, () => { path: string; ready: string }> = {
     path: `/stepfunctions/statemachines/${flow}?tab=definition`,
     ready: '"StartAt"',
   }),
+  "machine-edit": () => ({
+    path: `/stepfunctions/statemachines/${flow}/edit`,
+    ready: '"StartAt"',
+  }),
   "execution-ok": () => ({ path: executionPath(executionArns.ok!), ready: "Iteration #1" }),
   "execution-failed": () => ({
     path: executionPath(executionArns.bad!),

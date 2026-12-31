@@ -17,12 +17,13 @@ import {
   RemoveTargetsCommand,
 } from "@aws-sdk/client-eventbridge";
 import { ACCOUNT_ID, branchingFlow, consoleConfig, viaConsole } from "../it/helpers.ts";
-import { choose, expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
+import { choose, confirmDelete, expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
 
 const flow = uniqueName("flow");
 const waiter = uniqueName("wait");
 const queue = uniqueName("queue");
 const rule = uniqueName("rule");
+const created = uniqueName("created");
 const TOO_LARGE_INPUT_CHARS = 256 * 1024 + 1;
 
 test.describe.configure({ mode: "serial" });
@@ -60,7 +61,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  for (const name of [flow, waiter]) {
+  for (const name of [flow, waiter, created]) {
     await sfn
       .send(
         new DeleteStateMachineCommand({
@@ -204,4 +205,37 @@ test("the state machine can be the target of an EventBridge rule", async ({ page
 
   await page.getByRole("link", { name: flow }).click();
   await expect(page.getByRole("heading", { level: 1, name: flow })).toBeVisible();
+});
+
+test("create a state machine, edit its definition, then delete it", async ({ page }) => {
+  await page.goto("/stepfunctions/statemachines");
+  await page.getByRole("link", { name: "Create state machine" }).first().click();
+  const form = page.locator("form");
+  await form.getByRole("textbox", { name: "Name" }).fill(created);
+  await form.getByRole("button", { name: "Create state machine" }).click();
+  await expect(flash(page)).toContainText(`Created state machine ${created}`);
+  await startExecution(page, {});
+  await expect(page.getByText("Succeeded").first()).toBeVisible();
+
+  await page.goto(`/stepfunctions/statemachines/${created}`);
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await setEditor(page, "{");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form.getByText(/JSON/).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/edit$/);
+
+  await setEditor(
+    page,
+    JSON.stringify({ StartAt: "Edited", States: { Edited: { Type: "Pass", End: true } } }),
+  );
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(flash(page)).toContainText(`Saved state machine ${created}`);
+  await page.getByRole("tab", { name: "Definition" }).click();
+  await expect(page.getByText('"StartAt": "Edited"')).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await confirmDelete(page.getByRole("dialog"));
+  await expect(flash(page)).toContainText(`Deleted state machine ${created}`);
+  await expect(page).toHaveURL(/\/statemachines$/);
+  await expect(page.getByRole("link", { name: created })).toHaveCount(0);
 });

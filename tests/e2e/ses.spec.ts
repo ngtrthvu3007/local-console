@@ -5,7 +5,15 @@ import {
   SendEmailCommand,
 } from "@aws-sdk/client-sesv2";
 import { consoleConfig, deleteMails, viaConsole } from "../it/helpers.ts";
-import { expect, setEditor, test, uniqueName } from "./fixtures.ts";
+import {
+  closePanel,
+  confirmDelete,
+  expect,
+  flash,
+  setEditor,
+  test,
+  uniqueName,
+} from "./fixtures.ts";
 
 const sender = `${uniqueName("sender")}@example.com`;
 const subject = uniqueName("mail");
@@ -156,6 +164,71 @@ test("test a template, then send it with the same data", async ({ page, pageErro
     await deleteMails((mail) => Boolean(mail.Subject?.startsWith(template)));
     await ses.send(new DeleteEmailTemplateCommand({ TemplateName: template }));
   }
+});
+
+test("send a test email from an identity, then open it in the mailbox", async ({ page }) => {
+  const sent = uniqueName("sent");
+
+  try {
+    await page.goto("/ses/identities");
+    await page
+      .getByRole("row", { name: new RegExp(sender) })
+      .getByRole("checkbox")
+      .click();
+    await page.getByRole("button", { name: "Send test email" }).click();
+    const dialog = page.getByRole("dialog", { name: "Send test email" });
+    await expect(dialog.getByRole("combobox", { name: "From" })).toHaveValue(sender);
+    await dialog.getByRole("radio", { name: "Custom recipient" }).check();
+    await dialog.getByRole("textbox", { name: "To", exact: true }).fill("to@example.com");
+    await dialog.getByRole("textbox", { name: "Subject" }).fill(sent);
+    await dialog.getByRole("button", { name: "Send", exact: true }).click();
+
+    await expect(flash(page)).toContainText("Sent a test email to to@example.com");
+    await page.getByRole("link", { name: "Open in Mailbox" }).click();
+    await expect(page.getByRole("heading", { name: sent })).toBeVisible();
+  } finally {
+    await deleteMails((mail) => mail.Subject === sent);
+  }
+});
+
+test("create, edit and delete a template", async ({ page, pageErrors }) => {
+  const template = uniqueName("template");
+  const heading = page.frameLocator('iframe[title="Template HTML"]').getByRole("heading");
+  const row = page.getByRole("row", { name: new RegExp(template) });
+
+  await page.goto("/ses/templates");
+  await page.getByRole("link", { name: "Create template" }).first().click();
+  const form = page.locator("form");
+  await form.getByRole("textbox", { name: "Name" }).fill(template);
+  await form.getByRole("textbox", { name: "Subject" }).fill("Order {{orderId}}");
+  await setEditor(page, "<h1>Thanks {{name}}</h1>");
+  await form.getByRole("button", { name: "Create template" }).click();
+  await expect(flash(page)).toContainText(`Created template ${template}`);
+  await expect(heading).toHaveText("Thanks {{name}}");
+
+  await closePanel(page);
+  await row.getByRole("checkbox").click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(form.getByRole("textbox", { name: "Subject" })).toHaveValue("Order {{orderId}}");
+  const syntaxWarning = page.getByText("Floci only fills in simple variables");
+  await expect(syntaxWarning).toBeHidden();
+  await setEditor(page, "<h1>Hi {{#if name}}{{name}}{{/if}}</h1>");
+  await expect(syntaxWarning).toBeVisible();
+
+  await form.getByRole("link", { name: "Cancel" }).click();
+  const leaving = page.getByRole("dialog", { name: "Leave this page?" });
+  await leaving.getByRole("button", { name: "Cancel" }).click();
+  await setEditor(page, "<h1>Hi {{name}}</h1>");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(flash(page)).toContainText(`Saved template ${template}`);
+  await expect(heading).toHaveText("Hi {{name}}");
+  dropSandboxNoise(pageErrors);
+
+  await closePanel(page);
+  await row.getByRole("checkbox").click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await confirmDelete(page.getByRole("dialog"));
+  await expect(row).toHaveCount(0);
 });
 
 test("delete the mail and the identity", async ({ page, pageErrors }) => {
