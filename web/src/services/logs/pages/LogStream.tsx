@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
@@ -7,6 +6,7 @@ import { AutoRefreshToggle, pageState, ResponsiveActions } from "@shared/compone
 import { emptyOrError, EmptyState, Table } from "@shared/components/table";
 import { useBreadcrumbs, useFullWidth, useHelpPanel } from "@shared/hooks";
 import { logEventColumns } from "@shared/logs";
+import { useAutoRefresh } from "@shared/settings.ts";
 import { useLogGroup } from "../hooks/useLogGroups.ts";
 import { LogsHelp } from "../help.tsx";
 import { useStreamEvents } from "../hooks/useLogStreams.ts";
@@ -17,7 +17,7 @@ export function LogStream() {
   const [params] = useSearchParams();
   const group = params.get(SEARCH_PARAMS.group) ?? "";
   const stream = params.get(SEARCH_PARAMS.stream) ?? "";
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useAutoRefresh();
   // DescribeLogStreams returns 400 when the group is missing: check the group first
   const groupDetails = useLogGroup(group);
   const groupExists = groupDetails.data === undefined ? undefined : groupDetails.data !== null;

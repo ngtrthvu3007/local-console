@@ -30,7 +30,7 @@ import { notifyOutcome, useIsCompact } from "@shared/hooks";
 import { MESSAGE_COUNT_NOTE, type Queue } from "@server/routes/rabbitmq/contract.ts";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
-import { usePageSize } from "@shared/settings.ts";
+import { useAutoRefresh, usePageSize } from "@shared/settings.ts";
 import {
   useDeleteQueues,
   useOnUnauthorized,
@@ -58,7 +58,7 @@ interface Props {
 
 export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
   const { ref, compact } = useIsCompact(ITEM_LIST_WIDTH_PX);
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useAutoRefresh();
   const [modal, setModal] = useState<Modal | null>(null);
   const closeModal = () => setModal(null);
   const queues = useQueues(broker, authorization, autoRefresh);

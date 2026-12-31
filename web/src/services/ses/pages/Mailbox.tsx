@@ -38,6 +38,7 @@ import {
   useTablePreferences,
 } from "@shared/hooks";
 import { proxyEndpoint, countIn } from "@shared/aws.ts";
+import { useAutoRefresh } from "@shared/settings.ts";
 import { DETAIL_SEPARATOR, NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
 import { DeleteEmailsModal } from "../components/DeleteEmailsModal.tsx";
 import { EmailPanel } from "../components/EmailPanel.tsx";
@@ -110,7 +111,7 @@ export function Mailbox() {
   const { ref, compact } = useIsCompact();
   const preferences = useTablePreferences(PREFERENCES_KEY);
   const opened = useOpenParam(SEARCH_PARAMS.email);
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useAutoRefresh();
   const mailbox = useMailbox(autoRefresh);
   const emails = useMimeFields(mailbox.data);
   // A copy of the emails, not a flag: the modal still lists what the user saw if Auto refresh runs
