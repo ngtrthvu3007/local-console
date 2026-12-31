@@ -12,6 +12,7 @@ import Table, { type TableProps } from "../components/table/ResponsiveTable.tsx"
 import { EmptyState, emptyOrError } from "../components/table/TableStates.tsx";
 import { useFollow } from "../hooks/useFollow.ts";
 import { useIsCompact } from "../hooks/useIsCompact.ts";
+import { useAutoRefresh } from "../settings.ts";
 import {
   DEFAULT_LOG_RANGE,
   LOG_RANGES,
@@ -53,7 +54,7 @@ export function LogEvents({
   const [rangeId, setRangeId] = useState<LogRangeId>(DEFAULT_LOG_RANGE);
   const [filterText, setFilterText] = useState("");
   const [filterPattern, setFilterPattern] = useState("");
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useAutoRefresh();
   const [errorsOnly, setErrorsOnly] = useState(false);
   const logs = useLogEvents(logGroupName, { rangeId, filterPattern, autoRefresh });
   const loaded = logs.data ?? [];

@@ -8,6 +8,7 @@ import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import { AutoRefreshToggle, ResponsiveActions } from "@shared/components";
 import { emptyOrError, EmptyState, Table } from "@shared/components/table";
 import { logEventColumns } from "@shared/logs";
+import { useAutoRefresh } from "@shared/settings.ts";
 import { ViewInLogsLink } from "../../logs/components/LogGroupLink.tsx";
 import { logsRoutes } from "@localconsole/core/logs";
 import { NO_AWSLOGS_TEXT, awslogsTarget } from "@localconsole/core/ecs";
@@ -25,7 +26,7 @@ export function TaskLogsTab({ taskId, definition, loading }: Props) {
     return target ? [{ name: container.name ?? "", ...target }] : [];
   });
   const [containerName, setContainerName] = useState<string | undefined>(targets[0]?.name);
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useAutoRefresh();
   const target = targets.find((candidate) => candidate.name === containerName) ?? targets[0];
   const logs = useTaskLogs(target, autoRefresh);
 

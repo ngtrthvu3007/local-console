@@ -25,6 +25,7 @@ import {
   useIsCompact,
   useLoadedConfig,
 } from "@shared/hooks";
+import { useAutoRefresh } from "@shared/settings.ts";
 import { DETAIL_SEPARATOR, formatDate } from "@localconsole/core/shared";
 import { ClearSmsModal } from "../components/ClearSmsModal.tsx";
 import { SnsHelp } from "../help.tsx";
@@ -65,7 +66,7 @@ export function SmsInbox() {
   useHelpPanel(SnsHelp);
   const { region } = useLoadedConfig();
   const { ref, compact } = useIsCompact();
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useAutoRefresh();
   const inbox = useSmsInbox(autoRefresh);
   const [clearing, setClearing] = useState(false);
   const [publishing, setPublishing] = useState(false);

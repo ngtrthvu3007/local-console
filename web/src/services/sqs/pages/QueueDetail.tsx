@@ -5,6 +5,7 @@ import Header from "@cloudscape-design/components/header";
 import Tabs, { type TabsProps } from "@cloudscape-design/components/tabs";
 import { ActionBar, type BarAction, pageState, StackLink } from "@shared/components";
 import { useBreadcrumbs, useHelpPanel, useIsCompact, useTabParam } from "@shared/hooks";
+import { useAutoRefresh } from "@shared/settings.ts";
 import { DETAIL_SEPARATOR, lastArnPart } from "@localconsole/core/shared";
 import { DeleteQueuesModal } from "../components/DeleteQueuesModal.tsx";
 import { QueueLink } from "../components/QueueLink.tsx";
@@ -116,7 +117,7 @@ function QueueView({
 export function QueueDetail() {
   const { queue: queueName = "" } = useParams();
   // Auto refresh lives on the Messages tab but also refreshes the header's message counts
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useAutoRefresh();
   const details = useQueue(queueName, autoRefresh);
 
   useBreadcrumbs(queueCrumbs(queueName));

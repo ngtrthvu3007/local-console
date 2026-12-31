@@ -60,6 +60,7 @@ The console works on phones and tablets too. The sidebar opens from the menu but
 Click the gear at the end of the top bar, or **More** > **Settings** on a phone. A choice applies at once, and is saved in this browser only.
 
 - **Rows per page:** how many rows tables show, 25 at first. Kinesis records and S3 Vectors load in pages of their own size.
+- **Auto refresh:** open mailboxes, queues and logs with **Auto refresh** already on. Off at first. The switch on a page changes that page only, until you leave it.
 
 ## Tables
 
