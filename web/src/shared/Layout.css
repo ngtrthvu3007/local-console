@@ -439,6 +439,12 @@ body
   [role="dialog"] {
     overflow-wrap: anywhere;
   }
+  /* Cloudscape ignores stickyNotifications on phones. A dialog covers the top more than the bottom */
+  body .local-console [class*="awsui_has-notification-content_"]:not(#\9) {
+    position: fixed;
+    inset-block: auto var(--phone-space);
+    inset-inline: var(--phone-space);
+  }
 }
 
 /* Sidebar category names: a small label, so a 16-18px heading doesn't compete with service

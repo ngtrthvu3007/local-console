@@ -10,6 +10,10 @@ import { expect, setEditor, test, uniqueName } from "./fixtures.ts";
 const sender = `${uniqueName("sender")}@example.com`;
 const subject = uniqueName("mail");
 
+// Shorter than the page, so it scrolls
+const SHORT_VIEWPORT = { width: 1440, height: 500 };
+const PHONE_VIEWPORT = { width: 390, height: 500 };
+
 const SANDBOX_BLOCKED_LOG = "Blocked script execution";
 
 // Chrome logs console.error each time the sandbox blocks a script: not a page error
@@ -136,7 +140,13 @@ test("test a template, then send it with the same data", async ({ page, pageErro
     const sending = page.getByRole("dialog", { name: "Send test email" });
     await sending.getByRole("combobox", { name: "From" }).fill(sender);
     await sending.getByRole("button", { name: "Send", exact: true }).click();
-    await page.getByRole("link", { name: "Open in Mailbox" }).click();
+    const openInMailbox = page.getByRole("link", { name: "Open in Mailbox" });
+    for (const viewport of [PHONE_VIEWPORT, SHORT_VIEWPORT]) {
+      await page.setViewportSize(viewport);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await expect(openInMailbox).toBeInViewport({ ratio: 1 });
+    }
+    await openInMailbox.click();
     await expect(page.getByRole("heading", { name: `${template} An` })).toBeVisible();
     dropSandboxNoise(pageErrors);
   } finally {
