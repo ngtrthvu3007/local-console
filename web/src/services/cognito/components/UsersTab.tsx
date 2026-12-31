@@ -35,7 +35,6 @@ import {
   UNCONFIRMED_STATUS,
   attributeValue,
   matchesUser,
-  signsInWithEmail,
   type UserAction,
   cognitoRoutes,
 } from "@localconsole/core/cognito";
@@ -60,7 +59,6 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
   const [status, setStatus] = useState(ANY_STATUS);
   const [creating, setCreating] = useState(false);
   const [action, setAction] = useState<UserAction | null>(null);
-  const signInWithEmail = signsInWithEmail(pool);
 
   const emptyState = emptyOrError(
     users,
@@ -208,11 +206,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
         pagination={<Pagination {...paginationProps} />}
       />
       {creating && (
-        <CreateUserModal
-          poolId={poolId}
-          signInWithEmail={signInWithEmail}
-          onDismiss={() => setCreating(false)}
-        />
+        <CreateUserModal pool={pool} poolId={poolId} onDismiss={() => setCreating(false)} />
       )}
       {action && (
         <UserActionModal

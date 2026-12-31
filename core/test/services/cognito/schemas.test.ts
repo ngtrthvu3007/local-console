@@ -1,9 +1,10 @@
-import type { IdentityProviderType } from "@aws-sdk/client-cognito-identity-provider";
+import type { IdentityProviderType, UserPoolType } from "@aws-sdk/client-cognito-identity-provider";
 import { describe, expect, it } from "vitest";
 import {
   CREATE_GROUP_DEFAULTS,
   CREATE_POOL_DEFAULTS,
   CREATE_USER_DEFAULTS,
+  attributeOwnFieldError,
   CUSTOM_ATTRIBUTE_ERRORS,
   POOL_ID_ERROR,
   POOL_ID_MAX_LENGTH,
@@ -188,33 +189,35 @@ describe("createUserSchema", () => {
     temporaryPassword: "",
     inviteEmail: false,
     inviteSms: false,
+    attributes: [],
   };
+  const EMAIL_POOL: UserPoolType = { UsernameAttributes: ["email"] };
 
   it("requires the right fields by pool type and invitation", () => {
     // Missing username
-    expect(
-      createUserSchema(false).safeParse({ ...base, temporaryPassword: "Passw0rd!" }).success,
-    ).toBe(false);
-
-    // Missing email
-    expect(
-      createUserSchema(true).safeParse({ ...base, temporaryPassword: "Passw0rd!" }).success,
-    ).toBe(false);
-
-    // No invite, no password
-    expect(createUserSchema(true).safeParse({ ...base, email: "an@example.com" }).success).toBe(
+    expect(createUserSchema().safeParse({ ...base, temporaryPassword: "Passw0rd!" }).success).toBe(
       false,
     );
 
+    // Missing email
+    expect(
+      createUserSchema(EMAIL_POOL).safeParse({ ...base, temporaryPassword: "Passw0rd!" }).success,
+    ).toBe(false);
+
+    // No invite, no password
+    expect(
+      createUserSchema(EMAIL_POOL).safeParse({ ...base, email: "an@example.com" }).success,
+    ).toBe(false);
+
     // SMS without a phone
     expect(
-      createUserSchema(true).safeParse({ ...base, email: "an@example.com", inviteSms: true })
+      createUserSchema(EMAIL_POOL).safeParse({ ...base, email: "an@example.com", inviteSms: true })
         .success,
     ).toBe(false);
 
     // Phone not in E.164 format
     expect(
-      createUserSchema(true).safeParse({
+      createUserSchema(EMAIL_POOL).safeParse({
         ...base,
         email: "an@example.com",
         phone: "0901",
@@ -223,9 +226,37 @@ describe("createUserSchema", () => {
     ).toBe(false);
 
     expect(
-      createUserSchema(true).safeParse({ ...base, email: "an@example.com", inviteEmail: true })
-        .success,
+      createUserSchema(EMAIL_POOL).safeParse({
+        ...base,
+        email: "an@example.com",
+        inviteEmail: true,
+      }).success,
     ).toBe(true);
+  });
+
+  it("takes only attributes of the pool that have no field of their own, each once", () => {
+    const pool = { SchemaAttributes: [{ Name: "given_name" }, { Name: "custom:role" }] };
+    const issuesOf = (...keys: string[]) =>
+      createUserSchema(pool)
+        .safeParse({
+          ...base,
+          username: "an",
+          temporaryPassword: "Passw0rd!",
+          attributes: keys.map((key) => ({ key, value: "x" })),
+        })
+        .error?.issues.map(({ path, message }) => [path, message]) ?? [];
+
+    expect(issuesOf("given_name", "custom:role")).toEqual([]);
+    for (const name of ["email", "email_verified", "phone_number"])
+      expect(issuesOf(name)).toEqual([[["attributes", 0, "key"], attributeOwnFieldError(name)]]);
+    expect(issuesOf("sub")).toEqual([[["attributes", 0, "key"], "sub can't be changed."]]);
+    expect(issuesOf("nope")).toEqual([
+      [["attributes", 0, "key"], "nope isn't an attribute of this pool."],
+    ]);
+    expect(issuesOf(" ")).toEqual([[["attributes", 0, "key"], "Enter a name."]]);
+    expect(issuesOf("given_name", "given_name")).toEqual([
+      [["attributes", 1, "key"], "This name is already in the list."],
+    ]);
   });
 
   it("maps to AdminCreateUser", () => {
@@ -249,13 +280,22 @@ describe("createUserSchema", () => {
     expect(
       toAdminCreateUserInput(
         "p",
-        { ...base, username: "an", phone: "+84901234567", inviteSms: true },
+        {
+          ...base,
+          username: "an",
+          phone: "+84901234567",
+          inviteSms: true,
+          attributes: [{ key: "custom:role", value: "admin" }],
+        },
         false,
       ),
     ).toMatchObject({
       Username: "an",
       DesiredDeliveryMediums: ["SMS"],
-      UserAttributes: [{ Name: "phone_number", Value: "+84901234567" }],
+      UserAttributes: [
+        { Name: "phone_number", Value: "+84901234567" },
+        { Name: "custom:role", Value: "admin" },
+      ],
     });
   });
 });
@@ -623,7 +663,7 @@ describe("form defaults", () => {
       true,
     );
     expect(
-      createUserSchema(false).safeParse({
+      createUserSchema().safeParse({
         ...CREATE_USER_DEFAULTS,
         username: "ann",
         email: "ann@example.com",

@@ -16,7 +16,6 @@ import {
   ListUsersCommand,
   RespondToAuthChallengeCommand,
   UpdateUserPoolCommand,
-  type AttributeType,
   type CreateUserPoolCommandInput,
   type UserPoolClientType,
 } from "@aws-sdk/client-cognito-identity-provider";
@@ -26,6 +25,12 @@ import {
   SESv2Client,
 } from "@aws-sdk/client-sesv2";
 import { toUpdateUserPoolInput } from "../../core/src/services/cognito/poolUpdate.ts";
+import {
+  CREATE_USER_DEFAULTS,
+  createCognitoService,
+  HOSTED_UI_PATHS,
+} from "@localconsole/core/cognito";
+import type { KeyValue } from "@localconsole/core/shared";
 import { startFakeOidc } from "./fakeOidc.ts";
 import {
   ACCOUNT_ID,
@@ -37,11 +42,6 @@ import {
   waitFor,
 } from "./helpers.ts";
 
-// Don't import cognito/constants.ts: IT only uses the web's pure functions, so the hosted UI paths are redeclared here
-const HOSTED_UI_PATHS = {
-  authorize: "/cognito-idp/oauth2/authorize",
-  token: "/cognito-idp/oauth2/token",
-} as const;
 // Test sign-in needs ALLOW_USER_PASSWORD_AUTH
 const DEFAULT_CLIENT_AUTH_FLOWS = [
   "ALLOW_USER_PASSWORD_AUTH",
@@ -102,17 +102,13 @@ const secretHashOf = (client: UserPoolClientType, username: string) =>
 async function signInFirstTime(
   poolId: string,
   client: UserPoolClientType,
-  attributes: AttributeType[] = [],
+  attributes: KeyValue[] = [],
 ) {
   const email = `${uniqueName("user")}@example.com`;
-  await cognito.send(
-    new AdminCreateUserCommand({
-      UserPoolId: poolId,
-      Username: email,
-      TemporaryPassword: TEMPORARY_PASSWORD,
-      MessageAction: "SUPPRESS",
-      UserAttributes: [{ Name: "email", Value: email }, ...attributes],
-    }),
+  await createCognitoService(cognito).createUser(
+    poolId,
+    { ...CREATE_USER_DEFAULTS, email, temporaryPassword: TEMPORARY_PASSWORD, attributes },
+    true,
   );
   const challenge = await cognito.send(
     new InitiateAuthCommand({
@@ -219,8 +215,8 @@ describe("Cognito user pools through /aws", () => {
     const client = await createClient(poolId);
 
     const tokens = await signInFirstTime(poolId, client, [
-      { Name: "custom:role", Value: "admin" },
-      { Name: "custom:tenant", Value: "acme" },
+      { key: "custom:role", value: "admin" },
+      { key: "custom:tenant", value: "acme" },
     ]);
 
     expect(jwtPayload(tokens!.IdToken!)).toMatchObject({

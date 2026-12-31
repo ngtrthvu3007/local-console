@@ -16,8 +16,10 @@ import {
   type CreateUserPoolCommandInput,
   type SchemaAttributeType,
   type IdentityProviderType,
+  type UserPoolType,
 } from "@aws-sdk/client-cognito-identity-provider";
 import {
+  attributeOwnFieldError,
   CLIENT_FORM_ERRORS,
   CLIENT_ID_FROM_NAME,
   CLIENT_NAME_MAX_LENGTH,
@@ -31,6 +33,7 @@ import {
   EMAIL_ATTRIBUTE,
   EMAIL_VERIFIED_ATTRIBUTE,
   OVERRIDE_TAGS,
+  OWN_FIELD_ATTRIBUTES,
   PHONE_ATTRIBUTE,
   POOL_ID_ERROR,
   POOL_ID_MAX_LENGTH,
@@ -58,6 +61,7 @@ import {
   emailIdentityMissingError,
 } from "./constants.ts";
 import { LAMBDA_TRIGGERS } from "./triggers.ts";
+import { attributeChangeError, signsInWithEmail } from "./users.ts";
 
 export const customAttributesSchema = z.array(z.string().trim()).superRefine((names, context) => {
   const fail = issueAdder(context);
@@ -126,7 +130,15 @@ export function toCreateUserPoolInput(form: CreatePoolForm): CreateUserPoolComma
   };
 }
 
-export const createUserSchema = (signInWithEmail: boolean) =>
+function userAttributeError(pool: UserPoolType, names: readonly string[], index: number) {
+  const name = names[index];
+  if (!name) return USER_FORM_ERRORS.attributeName;
+  if (isDuplicateAt(names, index)) return CUSTOM_ATTRIBUTE_ERRORS.duplicate;
+  if (OWN_FIELD_ATTRIBUTES.includes(name)) return attributeOwnFieldError(name);
+  return attributeChangeError(pool, name, "update");
+}
+
+export const createUserSchema = (pool: UserPoolType = {}) =>
   z
     .object({
       username: z.string().trim(),
@@ -136,9 +148,11 @@ export const createUserSchema = (signInWithEmail: boolean) =>
       temporaryPassword: z.string(),
       inviteEmail: z.boolean(),
       inviteSms: z.boolean(),
+      attributes: z.array(z.object({ key: z.string().trim(), value: z.string() })),
     })
     .superRefine((form, context) => {
       const fail = issueAdder(context);
+      const signInWithEmail = signsInWithEmail(pool);
       if (!signInWithEmail && !form.username) fail("username", USER_FORM_ERRORS.username);
       if ((signInWithEmail || form.inviteEmail) && !form.email)
         fail("email", USER_FORM_ERRORS.email);
@@ -146,6 +160,12 @@ export const createUserSchema = (signInWithEmail: boolean) =>
       else if (form.inviteSms && !form.phone) fail("phone", USER_FORM_ERRORS.phoneForSms);
       if (!form.inviteEmail && !form.inviteSms && !form.temporaryPassword)
         fail("temporaryPassword", USER_FORM_ERRORS.temporaryPassword);
+
+      const names = form.attributes.map(({ key }) => key);
+      names.forEach((_name, index) => {
+        const message = userAttributeError(pool, names, index);
+        if (message) fail(["attributes", index, "key"], message);
+      });
     });
 
 export type CreateUserForm = z.input<ReturnType<typeof createUserSchema>>;
@@ -175,6 +195,7 @@ export function toAdminCreateUserInput(
           ]
         : []),
       ...(form.phone ? [{ Name: PHONE_ATTRIBUTE, Value: form.phone }] : []),
+      ...form.attributes.map(({ key, value }) => ({ Name: key, Value: value })),
     ],
   };
 }

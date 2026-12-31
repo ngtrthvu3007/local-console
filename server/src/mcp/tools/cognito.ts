@@ -109,6 +109,7 @@ import {
   sentFields,
   withoutEmpty,
   nameOf,
+  rowsOf,
 } from "../input.ts";
 import { toArn } from "../references.ts";
 import { actOnFound, bulkResult, ok, page } from "../result.ts";
@@ -629,20 +630,31 @@ const deleteUserPool = defineTool({
 const toAttributes = (attributes: Record<string, string>): AttributeType[] =>
   Object.entries(attributes).map(([Name, Value]) => ({ Name, Value }));
 
+const createUserShape = z.strictObject(createUserSchema().shape);
+const { attributes: _noAttributes, ...createUserDefaults } = CREATE_USER_DEFAULTS;
+
 const createUser = defineTool({
   name: "cognito_create_user",
   description: `Creates a user. Send username, or email in a pool that signs in with email (the username in the result is then a UUID), plus a temporaryPassword or inviteEmail / inviteSms. emailVerified defaults to true. phone is E.164: ${SMS_NUMBER_NOTE} ${agentText(NO_INVITATION_NOTE)} ${TEMPORARY_PASSWORD_NOTE} The invitation email lands in the SES mailbox (read it with ses_read_email), the SMS in sns_read_sms.`,
-  inputSchema: formInput(z.strictObject(createUserSchema(false).shape), CREATE_USER_DEFAULTS, {
+  inputSchema: formInput(createUserShape.omit({ attributes: true }), createUserDefaults, {
     userPool,
+    attributes: z
+      .record(z.string(), z.string())
+      .transform(rowsOf)
+      .pipe(createUserShape.shape.attributes)
+      .prefault({})
+      .describe(
+        "Other attributes, name to value. email, email_verified and phone_number go in email, emailVerified and phone.",
+      ),
   }),
   annotations: CREATES,
   handler: async ({ userPool, ...form }, context) => {
     const { cognito } = context.services;
-    const isEmailSignIn = signsInWithEmail(await cognito.getUserPool(userPool));
+    const pool = await cognito.getUserPool(userPool);
     const user = await cognito.createUser(
       userPool,
-      createUserSchema(isEmailSignIn).parse(form),
-      isEmailSignIn,
+      createUserSchema(pool).parse(form),
+      signsInWithEmail(pool),
     );
 
     return ok(

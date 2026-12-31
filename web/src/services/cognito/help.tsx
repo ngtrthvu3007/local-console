@@ -24,7 +24,8 @@ export function CognitoHelp() {
           <b>Create user pool</b>, then <b>Create app client</b>.
         </li>
         <li>
-          <b>Create user</b> with a temporary password.
+          <b>Create user</b> with a temporary password, and attributes like <code>custom:role</code>{" "}
+          if your app reads them.
         </li>
         <li>
           <b>Test sign-in</b> and check the decoded tokens.

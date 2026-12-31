@@ -25,7 +25,7 @@ Create user pools in Floci, add users and app clients, and test sign-in, Lambda 
 ### Users
 
 - **Users** tab: list users with email, status and enabled state; find by username or email and filter by status.
-- **Create user** with username (or email for email sign-in pools), email, verified flag, phone number and temporary password; send the invitation by email and/or SMS.
+- **Create user** with username (or email for email sign-in pools), email, verified flag, phone number, temporary password and other attributes of the pool, such as `given_name` or `custom:role`; send the invitation by email and/or SMS.
 - **Confirm**, **Enable**, **Disable** and **Delete** one or more users.
 - User page: username, `sub`, status, dates, email (with a **View emails** link to the SES mailbox), phone number (with a **View SMS** link) and an **Email verified** toggle.
 - **Set password** (permanent or temporary), **Confirm sign-up**, **Reset password**, **Enable** / **Disable**, **Sign out everywhere** and **Delete**.
