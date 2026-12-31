@@ -4,6 +4,7 @@ import {
   createVectorBucketSchema,
   DEFAULT_DISTANCE_METRIC,
   DEFAULT_SIMILAR_COUNT,
+  DELETE_VECTORS_LIMIT,
   type Index,
   type IndexSummary,
   S3VECTORS_SERVICE_ID,
@@ -12,6 +13,7 @@ import {
   similarCountSchema,
   type SimilarVector,
   type VectorBucketSummary,
+  vectorKeysSchema,
 } from "@localconsole/core/s3vectors";
 import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import {
@@ -25,7 +27,7 @@ import {
   withoutEmpty,
 } from "../input.ts";
 import { vectorBucketNamed, vectorIndexNamed } from "../references.ts";
-import { ok, page, withHint } from "../result.ts";
+import { bulkResult, ok, page, withHint } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -231,6 +233,28 @@ const createIndex = defineTool({
   },
 });
 
+const deleteVector = defineTool({
+  name: "s3vectors_delete_vector",
+  description:
+    "Deletes vectors from an S3 Vectors index by key. This can't be undone. A key that isn't there comes back in failures; the others are deleted.",
+  inputSchema: z.strictObject({
+    bucket: bucketName,
+    index: indexName,
+    keys: vectorKeysSchema.describe(
+      `Vector keys, ${DELETE_VECTORS_LIMIT.min} to ${DELETE_VECTORS_LIMIT.max}.`,
+    ),
+  }),
+  annotations: DESTROYS,
+  handler: async ({ bucket, index, keys }, context) => {
+    const ref = { bucket, index };
+    await vectorIndexNamed(context.services, ref);
+    return bulkResult(
+      await context.services.s3vectors.deleteVectors(ref, keys),
+      indexUrl(context, bucket, index),
+    );
+  },
+});
+
 const deleteBucket = defineTool({
   name: "s3vectors_delete_bucket",
   description:
@@ -262,5 +286,13 @@ const deleteIndex = defineTool({
 
 export const S3VECTORS_TOOLS: ToolGroup = {
   id: S3VECTORS_SERVICE_ID,
-  tools: [readBucket, readIndex, createBucket, createIndex, deleteBucket, deleteIndex],
+  tools: [
+    readBucket,
+    readIndex,
+    createBucket,
+    createIndex,
+    deleteVector,
+    deleteBucket,
+    deleteIndex,
+  ],
 };

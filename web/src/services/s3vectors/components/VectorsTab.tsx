@@ -3,6 +3,7 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, type BarAction, refreshAction } from "@shared/components";
+import { BulkActionModal } from "@shared/components/modal";
 import {
   emptyOrError,
   EmptyState,
@@ -13,7 +14,7 @@ import {
 import { useIsCompact, useOpenParam, useSplitPanel } from "@shared/hooks";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { type IndexRef, SEARCH_PARAMS, type VectorRow } from "@localconsole/core/s3vectors";
-import { useRefreshVectors, useVectorPages } from "../hooks/useVectors.ts";
+import { useDeleteVectors, useRefreshVectors, useVectorPages } from "../hooks/useVectors.ts";
 import { metadataSummary, vectorKeyStyle } from "../vectorText.ts";
 import { SimilarVectorsModal } from "./SimilarVectorsModal.tsx";
 import { VectorPanelBody } from "./VectorPanelBody.tsx";
@@ -26,11 +27,16 @@ export function VectorsTab({ index }: { index: IndexRef }) {
   const [pageIndex, setPageIndex] = useState(1);
   const [selected, setSelected] = useState<VectorRow>();
   const [findingSimilar, setFindingSimilar] = useState(false);
+  const deleteVectors = useDeleteVectors(index);
+  const [deleting, setDeleting] = useState(false);
 
   // The last page can come back empty when the one before it was exactly full
   const loaded = (pages.data?.pages ?? []).filter((page) => page.vectors.length > 0);
   // The page asked for is still loading, or went away in a refresh
   const currentPage = Math.max(1, Math.min(pageIndex, loaded.length));
+  const rows = loaded[currentPage - 1]?.vectors ?? [];
+  // A refresh can drop the selected vector
+  const nothingSelected = !rows.some(({ key }) => key === selected?.key);
 
   useSplitPanel(
     openKey
@@ -76,8 +82,14 @@ export function VectorsTab({ index }: { index: IndexRef }) {
     {
       id: "similar",
       text: "Find similar",
-      disabled: !selected,
+      disabled: nothingSelected,
       onClick: () => setFindingSimilar(true),
+    },
+    {
+      id: "delete",
+      text: "Delete",
+      disabled: nothingSelected,
+      onClick: () => setDeleting(true),
     },
   ];
 
@@ -87,7 +99,7 @@ export function VectorsTab({ index }: { index: IndexRef }) {
         selectionType='single'
         ariaLabels={selectionLabels<VectorRow>("vector", ({ key }) => key)}
         trackBy='key'
-        items={loaded[currentPage - 1]?.vectors ?? []}
+        items={rows}
         selectedItems={selected ? [selected] : []}
         onSelectionChange={({ detail }) => setSelected(detail.selectedItems[0])}
         loading={pages.isLoading}
@@ -119,6 +131,20 @@ export function VectorsTab({ index }: { index: IndexRef }) {
           index={index}
           vectorKey={selected.key}
           onDismiss={() => setFindingSimilar(false)}
+        />
+      )}
+      {deleting && selected && (
+        <BulkActionModal
+          mutation={deleteVectors}
+          items={[selected.key]}
+          lines={[selected.key]}
+          noun='vector'
+          onDismiss={() => setDeleting(false)}
+          onDone={() => {
+            setDeleting(false);
+            setSelected(undefined);
+            if (openKey === selected.key) close();
+          }}
         />
       )}
     </div>

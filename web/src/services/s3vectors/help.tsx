@@ -29,7 +29,7 @@ export function S3VectorsHelp() {
         </li>
         <li>
           On the <b>Vectors</b> tab, choose a key to read its metadata, or select a vector and
-          choose <b>Find similar</b>.
+          choose <b>Find similar</b> or <b>Delete</b>.
         </li>
       </ul>
       <HelpAgentSection

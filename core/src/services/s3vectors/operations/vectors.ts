@@ -1,12 +1,13 @@
 import {
+  DeleteVectorsCommand,
   GetVectorsCommand,
   ListVectorsCommand,
   paginateQueryVectors,
   type GetOutputVector,
   type S3VectorsClient,
 } from "@aws-sdk/client-s3vectors";
-import { collectPages } from "#shared/aws/pagination.ts";
-import { VECTORS_PAGE_SIZE } from "#services/s3vectors/constants.ts";
+import { chunks, collectPages } from "#shared/aws/pagination.ts";
+import { GET_VECTORS_MAX_KEYS, VECTORS_PAGE_SIZE } from "#services/s3vectors/constants.ts";
 import { awsIndexRef, type IndexRef } from "./indexes.ts";
 
 export type VectorMetadata = GetOutputVector["metadata"];
@@ -92,4 +93,26 @@ export async function findSimilar(
     .filter((match) => match.key !== key)
     .slice(0, count)
     .map(({ key: matchKey = "", distance, metadata }) => ({ key: matchKey, distance, metadata }));
+}
+
+// DeleteVectors succeeds for a key that isn't there, so look the keys up first
+export async function deleteVectors(
+  s3vectors: S3VectorsClient,
+  ref: IndexRef,
+  keys: readonly string[],
+) {
+  const wanted = [...new Set(keys)];
+  const pages = await Promise.all(
+    chunks(wanted, GET_VECTORS_MAX_KEYS).map((batch) =>
+      s3vectors.send(new GetVectorsCommand({ ...awsIndexRef(ref), keys: batch })),
+    ),
+  );
+  const existing = new Set(pages.flatMap(({ vectors = [] }) => vectors.map(({ key }) => key)));
+  const found = wanted.filter((key) => existing.has(key));
+  const missing = wanted.filter((key) => !existing.has(key));
+
+  if (found.length)
+    await s3vectors.send(new DeleteVectorsCommand({ ...awsIndexRef(ref), keys: found }));
+
+  return { count: found.length, failures: missing.map((key) => `${key}: Vector not found.`) };
 }

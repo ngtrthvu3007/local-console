@@ -47,12 +47,13 @@ const call = (name: string, input: object, overrides: object = {}) =>
   run(name, input, { s3vectors: fakeS3Vectors(overrides) });
 
 describe("S3 Vectors tools", () => {
-  it("has the 6 tools of the spec, off by default", () => {
+  it("has the 7 tools of the spec, off by default", () => {
     expect(S3VECTORS_TOOLS.tools.map(({ name }) => name)).toEqual([
       "s3vectors_read_bucket",
       "s3vectors_read_index",
       "s3vectors_create_bucket",
       "s3vectors_create_index",
+      "s3vectors_delete_vector",
       "s3vectors_delete_bucket",
       "s3vectors_delete_index",
     ]);
@@ -62,6 +63,7 @@ describe("S3 Vectors tools", () => {
   it("marks the read and destructive tools", () => {
     expect(namesWith("readOnlyHint")).toEqual(["s3vectors_read_bucket", "s3vectors_read_index"]);
     expect(namesWith("destructiveHint")).toEqual([
+      "s3vectors_delete_vector",
       "s3vectors_delete_bucket",
       "s3vectors_delete_index",
     ]);
@@ -206,6 +208,34 @@ describe("s3vectors_read_index", () => {
       call("s3vectors_read_index", { method: "vectors", bucket: "demo", index: "product" }),
       "Vector index product not found. Did you mean: products?",
     );
+  });
+});
+
+describe("s3vectors_delete_vector", () => {
+  it("deletes by key, and names the ones that aren't there", async () => {
+    const outcome = { count: 1, failures: ["gone: Vector not found."] };
+    const deleteVectors = vi.fn(async () => outcome);
+    const input = { ...REF, keys: ["a", "gone"] };
+    const result = await call("s3vectors_delete_vector", input, { deleteVectors });
+    expect(deleteVectors.mock.calls).toEqual([[REF, input.keys]]);
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject(outcome);
+  });
+
+  it("takes 1 to 500 keys", () => {
+    const messages = (count: number) =>
+      messagesOf("s3vectors_delete_vector", { ...REF, keys: Array(count).fill("a") });
+    expect(messages(0)).toHaveLength(1);
+    expect(messages(500)).toBeUndefined();
+    expect(messages(501)).toHaveLength(1);
+  });
+
+  it("deletes nothing when the index is missing", async () => {
+    const deleteVectors = vi.fn();
+    const input = { ...REF, index: "missing", keys: ["a"] };
+    const result = await call("s3vectors_delete_vector", input, { deleteVectors });
+    expect(result.isError).toBe(true);
+    expect(deleteVectors).not.toHaveBeenCalled();
   });
 });
 

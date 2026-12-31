@@ -116,6 +116,16 @@ describe("vectors", () => {
   });
 });
 
+// After the tests that read them: it deletes two of the shared vectors
+it("deletes vectors by key, and names the ones that aren't there", async () => {
+  expect(await s3vectors.deleteVectors(ref, [PATH_KEY, "missing", "zero"])).toEqual({
+    count: 2,
+    failures: ["missing: Vector not found."],
+  });
+  const { vectors } = await s3vectors.listVectors(ref);
+  expect(keysOf(vectors).toSorted()).toEqual(["far", "twin"]);
+});
+
 // Last: it deletes the bucket the tests above share
 it("refuses to delete a bucket with indexes, unless they are deleted first", async () => {
   await expect(s3vectors.deleteBucket(bucket)).rejects.toMatchObject({ name: "ConflictException" });

@@ -22,4 +22,8 @@ export const SIMILAR_COUNT = { min: 1, max: 100 } as const;
 export const DEFAULT_SIMILAR_COUNT = 5;
 export const VECTORS_PAGE_SIZE = 50;
 
+export const VECTOR_KEY_MAX_LENGTH = 1024;
+export const GET_VECTORS_MAX_KEYS = 100;
+export const DELETE_VECTORS_LIMIT = { min: 1, max: 500 } as const;
+
 export const INDEX_PERMANENT_NOTE = "These settings can't be changed after the index is created.";

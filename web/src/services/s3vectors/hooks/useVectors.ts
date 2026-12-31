@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { IndexRef } from "@localconsole/core/s3vectors";
+import { useInvalidatingMutation } from "@shared/hooks";
 import { S3VECTORS_QUERY_ROOT, useS3VectorsService } from "./useS3VectorsService.ts";
 
 const vectorsQueryKey = (ref: IndexRef) => [S3VECTORS_QUERY_ROOT, "vectors", ref];
@@ -44,4 +45,13 @@ export function useSimilarVectors(ref: IndexRef, key: string, count: number) {
     placeholderData: keepPreviousData,
     retry: false,
   });
+}
+
+export function useDeleteVectors(ref: IndexRef) {
+  const s3vectors = useS3VectorsService();
+
+  return useInvalidatingMutation(
+    (keys: readonly string[]) => s3vectors.deleteVectors(ref, keys),
+    vectorsQueryKey(ref),
+  );
 }

@@ -55,7 +55,7 @@ Leave out `services` and you get the default groups: `floci`, `s3`, `lambda`, `s
 
 ## How much context the tools take
 
-Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 67 tools, about 16K tokens. `services=all` is 249 tools, about 58K. Turn on only the groups you need, for example `?services=sqs,lambda`.
+Your assistant reads every tool's description before it answers, so each group costs context. The default groups are 67 tools, about 16K tokens. `services=all` is 250 tools, about 58K. Turn on only the groups you need, for example `?services=sqs,lambda`.
 
 | Group            | Tools |       About |
 | ---------------- | ----: | ----------: |
@@ -85,7 +85,7 @@ Your assistant reads every tool's description before it answers, so each group c
 | `cloudfront`     |     9 | 2.0K tokens |
 | `appsync`        |    15 | 3.7K tokens |
 | `mq`             |    11 | 2.2K tokens |
-| `s3vectors`      |     6 | 1.1K tokens |
+| `s3vectors`      |     7 | 1.3K tokens |
 | `reset`          |     1 | 0.1K tokens |
 
 Token counts are estimates. `reset` is not part of `all`: name it in `services` when you want it.
@@ -149,6 +149,7 @@ Watch out for secrets: your assistant sees whatever a tool returns, and whatever
 | `s3vectors_read_index`    |    ✅     | Get an index's settings, list its vectors with metadata, or find the vectors similar to one of them. |
 | `s3vectors_create_bucket` |           | Create a vector bucket.                                                                              |
 | `s3vectors_create_index`  |           | Create an index: dimension, distance metric, non-filterable metadata keys.                           |
+| `s3vectors_delete_vector` |           | Delete vectors by key.                                                                               |
 | `s3vectors_delete_bucket` |           | Delete an empty vector bucket.                                                                       |
 | `s3vectors_delete_index`  |           | Delete an index with its vectors.                                                                    |
 

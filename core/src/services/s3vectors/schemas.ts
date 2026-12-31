@@ -7,6 +7,7 @@ import {
   wholeNumberIn,
 } from "#shared/validation/schemas.ts";
 import {
+  DELETE_VECTORS_LIMIT,
   DIMENSION,
   DISTANCE_METRICS,
   NON_FILTERABLE_KEY_ERRORS,
@@ -16,6 +17,7 @@ import {
   SIMILAR_COUNT,
   VECTOR_BUCKET_NAME_PATTERN,
   VECTOR_INDEX_NAME_PATTERN,
+  VECTOR_KEY_MAX_LENGTH,
 } from "./constants.ts";
 
 const resourceName = (label: string, pattern: RegExp, characters: string) =>
@@ -61,3 +63,8 @@ export type CreateIndexForm = z.input<typeof createIndexSchema>;
 export type NewIndex = z.output<typeof createIndexSchema>;
 
 export const similarCountSchema = wholeNumberIn(SIMILAR_COUNT);
+
+export const vectorKeysSchema = z
+  .array(z.string().min(1).max(VECTOR_KEY_MAX_LENGTH))
+  .min(DELETE_VECTORS_LIMIT.min)
+  .max(DELETE_VECTORS_LIMIT.max);

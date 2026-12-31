@@ -14,7 +14,7 @@ import {
   getIndex,
   listIndexes,
 } from "./operations/indexes.ts";
-import { findSimilar, getVector, listVectors } from "./operations/vectors.ts";
+import { deleteVectors, findSimilar, getVector, listVectors } from "./operations/vectors.ts";
 
 export const createS3VectorsService = (s3vectors: S3VectorsClient) =>
   bindClient(s3vectors, {
@@ -31,4 +31,5 @@ export const createS3VectorsService = (s3vectors: S3VectorsClient) =>
     listVectors,
     getVector,
     findSimilar,
+    deleteVectors,
   });
