@@ -61,6 +61,7 @@ Click the gear at the end of the top bar, or **More** > **Settings** on a phone.
 
 - **Rows per page:** how many rows tables show, 25 at first. Kinesis records and S3 Vectors load in pages of their own size.
 - **Auto refresh:** open mailboxes, queues and logs with **Auto refresh** already on. Off at first. The switch on a page changes that page only, until you leave it.
+- **Time zone:** your computer's time at first, or UTC, or any other time zone. A time in another zone says so, like `2026-12-31 08:30:05 GMT+9`. Raw JSON, the text of a log line and EventBridge schedules keep their own time.
 
 ## Tables
 

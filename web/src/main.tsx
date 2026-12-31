@@ -7,12 +7,14 @@ import { I18nProvider } from "@cloudscape-design/components/i18n";
 import messages from "@cloudscape-design/components/i18n/messages/all.en";
 import { applyColorPreference, readColorPreference } from "@shared/colorMode.ts";
 import { QUERY_RETRY_COUNT } from "@shared/constants.ts";
+import { applyTimeZone } from "@shared/settings.ts";
 import { router } from "./router.tsx";
 
 const LOCALE = "en";
 const ROOT_ELEMENT_ID = "root";
 
 applyColorPreference(readColorPreference());
+applyTimeZone();
 
 const queryClient = new QueryClient({
   defaultOptions: {

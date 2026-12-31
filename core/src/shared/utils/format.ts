@@ -4,6 +4,7 @@ import {
   SECONDS_PER_DAY,
   SECONDS_PER_HOUR,
   SECONDS_PER_MINUTE,
+  UTC,
 } from "#shared/constants.ts";
 
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"];
@@ -28,24 +29,70 @@ export function containsText(values: readonly (string | null | undefined)[], tex
   return values.some((value) => value?.toLowerCase().includes(query));
 }
 
+const TIME_ZONE_LOCALE = "en-US";
+const offsetFormat = (timeZone?: string) =>
+  new Intl.DateTimeFormat(TIME_ZONE_LOCALE, { timeZone, timeZoneName: "shortOffset" });
+const offsetText = (format: Intl.DateTimeFormat, date: Date) =>
+  format.formatToParts(date).find((part) => part.type === "timeZoneName")?.value ?? "";
+
+export const timeZoneLabel = (date = new Date(), timeZone?: string) =>
+  offsetText(offsetFormat(timeZone), date);
+
+// Only the web UI sets it: the MCP server keeps the machine's time
+let displayZone:
+  { name: string; dateTime: Intl.DateTimeFormat; offset: Intl.DateTimeFormat } | undefined;
+
+// The formatters are made once: a log page prints thousands of dates, and making one is slow
+export const setDisplayTimeZone = (name?: string) => {
+  displayZone = name
+    ? {
+        name,
+        dateTime: new Intl.DateTimeFormat(DATE_TIME_LOCALE, {
+          dateStyle: "short",
+          timeStyle: "medium",
+          timeZone: name,
+        }),
+        offset: offsetFormat(name),
+      }
+    : undefined;
+};
+
+export const displayZoneLabel = () => displayZone?.name ?? timeZoneLabel();
+
+const zoneSuffix = (date: Date) => {
+  if (!displayZone) return "";
+  return ` ${displayZone.name === UTC ? UTC : offsetText(displayZone.offset, date)}`;
+};
+
+const dateText = (value: Date | string | number, milliseconds = "") => {
+  const date = new Date(value);
+  // Intl throws on an invalid date, toLocaleString doesn't
+  return displayZone && !Number.isNaN(date.getTime())
+    ? `${displayZone.dateTime.format(date)}${milliseconds}${zoneSuffix(date)}`
+    : `${date.toLocaleString(DATE_TIME_LOCALE)}${milliseconds}`;
+};
+
 export const formatDate = (date?: Date | string | number) =>
-  date ? new Date(date).toLocaleString(DATE_TIME_LOCALE) : NOT_AVAILABLE;
+  date ? dateText(date) : NOT_AVAILABLE;
 
 const MILLISECOND_DIGITS = 3;
 export const formatDateMs = (date?: Date | string | number) =>
   date
-    ? `${formatDate(date)}.${String(new Date(date).getMilliseconds()).padStart(MILLISECOND_DIGITS, "0")}`
+    ? dateText(
+        date,
+        `.${String(new Date(date).getMilliseconds()).padStart(MILLISECOND_DIGITS, "0")}`,
+      )
     : NOT_AVAILABLE;
-
-const TIME_ZONE_LOCALE = "en-US";
-export const timeZoneLabel = (date = new Date(), timeZone?: string) =>
-  new Intl.DateTimeFormat(TIME_ZONE_LOCALE, { timeZone, timeZoneName: "shortOffset" })
-    .formatToParts(date)
-    .find((part) => part.type === "timeZoneName")?.value ?? "";
 
 export function formatTime(timestamp: number): string {
   if (!timestamp) return NOT_AVAILABLE;
-  return new Date(timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const date = new Date(timestamp);
+  const time = date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: displayZone?.name,
+  });
+  return `${time}${zoneSuffix(date)}`;
 }
 
 const ELLIPSIS = "…";
