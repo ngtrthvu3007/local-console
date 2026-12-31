@@ -114,6 +114,8 @@ function ScheduleFormView({ group, existing }: FormProps) {
 
   const timezoneOptions = timezones(existing?.ScheduleExpressionTimezone).map((name) => ({
     value: name,
+    // Finds America/New_York when people type "new york"
+    filteringTags: [name.replaceAll("_", " ")],
   }));
 
   const detailsContainer = (
