@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { z } from "zod";
 import type { CollectionPreferencesProps } from "@cloudscape-design/components/collection-preferences";
-import { TABLE_PAGE_SIZE, TABLE_PAGE_SIZE_OPTIONS } from "../constants.ts";
+import { TABLE_PAGE_SIZE_OPTIONS } from "../constants.ts";
+import { usePageSize } from "../settings.ts";
 import { readStorage, writeStorage } from "../storage.ts";
 
 const STORAGE_PREFIX = "localconsole:table:";
@@ -22,18 +23,20 @@ const pageSizeOptions = TABLE_PAGE_SIZE_OPTIONS.map((value) => ({
 type ColumnDisplay = CollectionPreferencesProps.ContentDisplayItem;
 
 interface TablePreferences {
-  pageSize: number;
+  // Missing: the table follows Settings
+  pageSize?: number;
   contentDisplay: readonly ColumnDisplay[];
 }
 
 export function parseTablePreferences(raw: string | null): TablePreferences {
-  const defaults = { pageSize: TABLE_PAGE_SIZE, contentDisplay: [] };
+  const defaults = { contentDisplay: [] };
   const schema = z
     .object({
       pageSize: z
         .number()
         .refine((size) => TABLE_PAGE_SIZE_OPTIONS.includes(size))
-        .catch(TABLE_PAGE_SIZE),
+        .optional()
+        .catch(undefined),
       contentDisplay: z.array(z.object({ id: z.string(), visible: z.boolean() })).catch([]),
     })
     .catch(defaults);
@@ -45,6 +48,9 @@ export function parseTablePreferences(raw: string | null): TablePreferences {
   }
 }
 
+export const ownPageSize = (chosen: number, defaultSize: number) =>
+  chosen === defaultSize ? undefined : chosen;
+
 const columnDisplayOf = (saved: readonly ColumnDisplay[], ids: readonly string[]) => {
   const known = saved.filter((column) => ids.includes(column.id));
   const added = ids.filter((id) => !known.some((column) => column.id === id));
@@ -55,6 +61,8 @@ const columnDisplayOf = (saved: readonly ColumnDisplay[], ids: readonly string[]
 export function useTablePreferences(key: string) {
   const storageKey = `${STORAGE_PREFIX}${key}`;
   const [saved, setSaved] = useState(() => parseTablePreferences(readStorage(storageKey)));
+  const defaultSize = usePageSize();
+  const pageSize = saved.pageSize ?? defaultSize;
 
   const columnDisplay = (ids: readonly string[]) => columnDisplayOf(saved.contentDisplay, ids);
 
@@ -70,17 +78,17 @@ export function useTablePreferences(key: string) {
     confirmLabel: PREFERENCES_TEXT.confirm,
     cancelLabel: PREFERENCES_TEXT.cancel,
     preferences: {
-      pageSize: saved.pageSize,
+      pageSize,
       contentDisplay: columns && columnDisplay(columns.map((column) => column.id)),
     },
     pageSizePreference: { title: PREFERENCES_TEXT.pageSize, options: pageSizeOptions },
     contentDisplayPreference: columns && { title: PREFERENCES_TEXT.columns, options: columns },
     onConfirm: ({ detail }) =>
       save({
-        pageSize: detail.pageSize ?? saved.pageSize,
+        pageSize: ownPageSize(detail.pageSize ?? pageSize, defaultSize),
         contentDisplay: detail.contentDisplay ?? saved.contentDisplay,
       }),
   });
 
-  return { pageSize: saved.pageSize, columnDisplay, preferencesProps };
+  return { pageSize, columnDisplay, preferencesProps };
 }

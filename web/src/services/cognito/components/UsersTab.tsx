@@ -28,7 +28,8 @@ import {
 } from "@shared/components/table";
 import { useFollow, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { FILTER_GRID, TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { FILTER_GRID } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import {
   ANY_STATUS,
   EMAIL_ATTRIBUTE,
@@ -81,7 +82,7 @@ export function UsersTab({ pool, poolId }: { pool: UserPoolType; poolId: string 
         filteringFunction: (user, text) => matchesUser(user, text, status),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: USERNAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
+      pagination: { pageSize: usePageSize() },
       selection: { trackBy: USERNAME_FIELD },
     });
 

@@ -5,7 +5,7 @@ import Pagination from "@cloudscape-design/components/pagination";
 import { useQuery } from "@tanstack/react-query";
 import { Table, type TableProps } from "@shared/components/table";
 import { useFollow } from "@shared/hooks";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import { EVENTBRIDGE_QUERY_ROOT } from "../hooks/useBuses.ts";
 import { useEventBridgeService } from "../hooks/useEventBridgeService.ts";
 import { eventbridgeRoutes } from "@localconsole/core/eventbridge";
@@ -60,8 +60,9 @@ export function EventSources({ targetArn }: { targetArn: string }) {
     })),
   ];
 
+  const pageSize = usePageSize();
   const { items, paginationProps } = useCollection(rows, {
-    pagination: { pageSize: TABLE_PAGE_SIZE },
+    pagination: { pageSize },
   });
   if (!rows.length) return null;
 
@@ -70,7 +71,7 @@ export function EventSources({ targetArn }: { targetArn: string }) {
       variant='container'
       trackBy='id'
       items={items}
-      pagination={rows.length > TABLE_PAGE_SIZE ? <Pagination {...paginationProps} /> : undefined}
+      pagination={rows.length > pageSize ? <Pagination {...paginationProps} /> : undefined}
       columnDefinitions={COLUMNS}
       wrapLines
       header={

@@ -1,5 +1,5 @@
 ---
-description: "Find a service or a resource with /, pin the services you use, switch region, open the help panel, pick light or dark mode, share a filtered table, and see what your browser remembers."
+description: "Find a service or a resource with /, pin the services you use, switch region, open the help panel, pick light or dark mode, choose your settings, share a filtered table, and see what your browser remembers."
 ---
 
 # Using the console
@@ -55,10 +55,16 @@ Pick **System**, **Light** or **Dark** from the last menu in the top bar. It sho
 
 The console works on phones and tablets too. The sidebar opens from the menu button (☰), and the region and appearance menus move under **More**.
 
+## Settings
+
+Click the gear at the end of the top bar, or **More** > **Settings** on a phone. A choice applies at once, and is saved in this browser only.
+
+- **Rows per page:** how many rows tables show, 25 at first. Kinesis records and S3 Vectors load in pages of their own size.
+
 ## Tables
 
 - **Search, sort and page** of most lists are part of the page's URL. Copy the link and someone else opens the same table. Extra filters, like the EC2 state, and the region aren't in the link.
-- **Page size and columns:** DynamoDB items, SQS messages and the SES mailbox have a **Preferences** button (gear). Pick how many rows to show, and for DynamoDB items, which columns. Your choice is kept for that table.
+- **Rows and columns:** tables show the **Rows per page** you chose in [Settings](#settings). DynamoDB items, SQS messages and the SES mailbox also have a **Preferences** button (gear), to pick another number for that table only, and for DynamoDB items, which columns.
 
 ## Links between resources
 
@@ -78,6 +84,7 @@ The console keeps no data of its own, so a few settings live in your browser ins
 - your pinned services, the sidebar groups you opened, and whether the sidebar is open;
 - the sections you closed on Console Home, and whether **Get started** is done;
 - the region you're viewing and the appearance;
+- your choices in **Settings**;
 - table columns and page size;
 - your Lambda test events and AppSync queries.
 

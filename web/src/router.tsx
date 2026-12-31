@@ -1,6 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import { NotFound, PageSpinner } from "@shared/components";
-import { HOME_PATH } from "@shared/constants.ts";
+import { HOME_PATH, SETTINGS_PATH } from "@shared/constants.ts";
 import { Layout } from "@shared/Layout.tsx";
 import { lazyPage } from "@shared/lazyPage.ts";
 import { servicePath, services } from "./registry.ts";
@@ -23,6 +23,10 @@ export const router = createBrowserRouter([
       {
         path: HOME_PATH,
         ...lazyPage(() => import("./pages/home/Home.tsx"), "Home"),
+      },
+      {
+        path: SETTINGS_PATH,
+        ...lazyPage(() => import("./pages/settings/Settings.tsx"), "Settings"),
       },
       ...services.map((service) => ({
         path: servicePath(service),
