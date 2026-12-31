@@ -79,6 +79,9 @@ export async function runAction(page: Page, action: string) {
   await page.getByRole("menuitem", { name: action, exact: true }).click();
 }
 
+// An open panel narrows the page, and then the actions fold into a menu
+export const closePanel = (page: Page) => page.getByRole("button", { name: "Close panel" }).click();
+
 // The delete modal requires typing the confirmation text shown in the placeholder
 export async function confirmDelete(dialog: Locator) {
   const confirm = dialog.getByRole("textbox");

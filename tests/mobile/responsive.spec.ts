@@ -1,8 +1,9 @@
 import { test, expect, resourceName, hasTouchTarget } from "./fixtures.ts";
 import { expectNoHorizontalOverflow, FULL_PAGE } from "../scrolling.ts";
 
+const pagesWithoutRows = ["/", "/settings"];
 const pages = [
-  "/",
+  ...pagesWithoutRows,
   "/s3/buckets",
   "/dynamodb/tables",
   "/lambda/functions",
@@ -27,7 +28,7 @@ for (const width of [320, 390, 430, 688, 768, 1440]) {
       await test.step(path, async () => {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        if (!path.endsWith("/create") && path !== "/")
+        if (!path.endsWith("/create") && !pagesWithoutRows.includes(path))
           await expect(page.getByRole("row", { name: new RegExp(resourceName) })).toBeVisible();
         await expectNoHorizontalOverflow(page);
         const unnamed = (await page.locator("body").ariaSnapshot())
