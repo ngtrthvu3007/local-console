@@ -5,7 +5,8 @@ import Button from "@cloudscape-design/components/button";
 import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { Table, type TableProps, TwoLineCell } from "@shared/components/table";
-import { NOT_AVAILABLE } from "@localconsole/core/shared";
+import { useFlociStatus } from "@shared/hooks";
+import { isFlociNoteShown, NOT_AVAILABLE } from "@localconsole/core/shared";
 import { FunctionLink } from "../../lambda/components/FunctionLink.tsx";
 import {
   CUSTOM_SENDER_HINT,
@@ -32,6 +33,7 @@ const COLUMNS: TableProps.ColumnDefinition<TriggerRow>[] = [
 ];
 
 export function TriggersTab({ pool, poolId }: { pool: UserPoolType; poolId: string }) {
+  const { version } = useFlociStatus();
   const [editing, setEditing] = useState(false);
 
   return (
@@ -47,7 +49,9 @@ export function TriggersTab({ pool, poolId }: { pool: UserPoolType; poolId: stri
           </Header>
         }
       />
-      <Alert type='info'>{FEDERATED_PRE_SIGN_UP_NOTE}</Alert>
+      {isFlociNoteShown(FEDERATED_PRE_SIGN_UP_NOTE, version) && (
+        <Alert type='info'>{FEDERATED_PRE_SIGN_UP_NOTE.text}</Alert>
+      )}
       {editing && (
         <EditTriggersModal pool={pool} poolId={poolId} onDismiss={() => setEditing(false)} />
       )}

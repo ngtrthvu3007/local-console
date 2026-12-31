@@ -30,11 +30,14 @@ import {
   KinesisClient,
 } from "@aws-sdk/client-kinesis";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
+import { KINESIS_SCHEDULE_NOTE } from "@localconsole/core/eventbridge";
+import { isFlociNoteShown } from "@localconsole/core/shared";
 import {
   ACCOUNT_ID,
   consoleConfig,
   createTestFunction,
   createTestQueue,
+  flociVersion,
   viaConsole,
 } from "../it/helpers.ts";
 import { LAMBDA_ROLE, expect, test, uniqueName } from "./fixtures.ts";
@@ -54,7 +57,7 @@ const ALIAS = "prod";
 const stream = uniqueName("stream");
 const kinesisRule = uniqueName("kin-rule");
 const kinesisSchedule = uniqueName("kin-sched");
-const KINESIS_WARNING = "(Floci doesn't deliver to Kinesis)";
+const KINESIS_WARNING = `(${KINESIS_SCHEDULE_NOTE.text})`;
 
 test.describe.configure({ mode: "serial" });
 
@@ -254,7 +257,7 @@ test("the EventBridge block of a queue paginates when many rules send to it", as
   await expect(container.getByRole("row")).toHaveCount(2);
 });
 
-test("a rule's Kinesis target has no warning; a schedule's still says Floci doesn't deliver", async ({
+test("a rule's Kinesis target has no warning; a schedule's says when Floci doesn't deliver", async ({
   page,
 }) => {
   await page.goto(`/eventbridge/rules/default/${kinesisRule}`);
@@ -263,5 +266,7 @@ test("a rule's Kinesis target has no warning; a schedule's still says Floci does
 
   await page.goto(`/eventbridge/schedules/default/${kinesisSchedule}`);
   await expect(page.getByRole("link", { name: stream }).first()).toBeVisible();
-  await expect(page.getByText(KINESIS_WARNING).first()).toBeVisible();
+  await expect(page.getByText(KINESIS_WARNING).first()).toBeVisible({
+    visible: isFlociNoteShown(KINESIS_SCHEDULE_NOTE, await flociVersion()),
+  });
 });

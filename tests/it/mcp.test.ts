@@ -87,7 +87,9 @@ import {
   CONNECT_ONLY_AUTHORIZER,
   HAS_CHILDREN_REASON,
 } from "@localconsole/core/apigateway";
+import { CANCEL_DELETION_NOTE, KEY_STATES } from "@localconsole/core/kms";
 import { ALREADY_TRIGGERED } from "@localconsole/core/lambda";
+import { isFlociNoteShown } from "@localconsole/core/shared";
 import { lockKeyOf } from "@localconsole/core/terraform";
 import {
   FIFO_QUEUE_NEEDS_FIFO_TOPIC,
@@ -107,6 +109,7 @@ import {
   uniqueName,
   viaConsole,
   waitFor,
+  flociVersion,
 } from "./helpers.ts";
 
 // 2025 protocol client: the SDK serves it on the stateless path
@@ -190,7 +193,8 @@ const NO_DELIVERY_WAIT_MS = 3_000;
 const SCHEDULE_DELIVERY_TIMEOUT_MS = 120_000;
 const SCHEDULE_POLL_INTERVAL_MS = 5_000;
 const SCHEDULE_TEST_TIMEOUT_MS = 150_000;
-const DEFAULT_GROUP_DELETE_MESSAGE = "Cannot delete the default schedule group.";
+const DEFAULT_GROUP_REFUSED =
+  /Cannot delete the default schedule group|cannot be performed on schedule group default/;
 const BUSYBOX = "public.ecr.aws/docker/library/busybox:latest";
 const DOCDB_TIMEOUT_MS = 180_000;
 const EC2_LIFECYCLE_TIMEOUT_MS = 600_000;
@@ -3184,7 +3188,9 @@ describe("KMS", () => {
     expect(await kms("kms_delete_key", { keys: [second], days: 7 })).toMatchObject({ count: 1 });
     expect((await tryIt(second, "get")).state).toBe("PendingDeletion");
     expect(await kms("kms_cancel_key_deletion", { key: second })).toMatchObject({
-      state: "Enabled",
+      state: isFlociNoteShown(CANCEL_DELETION_NOTE, await flociVersion())
+        ? KEY_STATES.enabled
+        : KEY_STATES.disabled,
     });
   });
 
@@ -3833,7 +3839,7 @@ describe("EventBridge", () => {
 
     const refused = await failing("eventbridge_delete_schedule_group", { group: "default" });
     expect(refused.isError).toBe(true);
-    expect(refused.content[0].text).toContain(DEFAULT_GROUP_DELETE_MESSAGE);
+    expect(refused.content[0].text).toMatch(DEFAULT_GROUP_REFUSED);
   });
 
   it("deletes a schedule by name", async () => {

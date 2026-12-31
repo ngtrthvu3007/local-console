@@ -63,6 +63,10 @@ export async function consoleConfig(): Promise<ConsoleConfig> {
   return (await fetch(`${CONSOLE_URL}/api/config`)).json() as Promise<ConsoleConfig>;
 }
 
+export async function flociVersion(): Promise<string> {
+  return (await (await fetch(`${AWS_PROXY_URL}/_floci/info`)).json()).version;
+}
+
 // SDK clients go through the console's /aws proxy, the same path the browser uses
 export const viaConsole = (region: string) => ({
   region,
