@@ -60,6 +60,6 @@ More on the [CloudFormation page](../services/cloudformation.md#limitations).
 | [SES](../services/ses.md#limitations)                             | All emails stay in the mailbox. Domains stay pending until Route 53 has their DKIM records. Templates have no conditions or loops. |
 | [Cognito](../services/cognito.md#limitations)                     | No real email or SMS. Codes land in the SES mailbox and the SNS SMS view.                                                          |
 | [Secrets Manager](../services/secretsmanager.md#limitations)      | A failing rotation function doesn't report an error to the console: check its logs.                                                |
-| [KMS](../services/kms.md#limitations)                             | Key policies aren't enforced, and **Cancel deletion** leaves the key Enabled.                                                      |
+| [KMS](../services/kms.md#limitations)                             | Key policies aren't enforced, and before 2.8.0 **Cancel deletion** enables the key again.                                          |
 | [CloudWatch Logs](../services/logs.md#limitations)                | No metrics or alarms, and Floci keeps at most 20,000 log events per account.                                                       |
 | [Systems Manager Parameter Store](../services/ssm.md#limitations) | A `SecureString` written before Floci 2.5.0, or with a disabled key, stays in plain text.                                          |

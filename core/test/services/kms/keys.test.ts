@@ -2,16 +2,19 @@ import { describe, expect, it } from "vitest";
 import { NOT_AVAILABLE } from "#shared/constants.ts";
 import {
   ALIAS_PREFIX,
+  CANCEL_DELETION_NOTE,
   KEY_STATES,
   KEY_USAGE_LABELS,
   KEY_USAGES,
   KMS_NOT_FOUND_ERROR,
+  STAYS_DISABLED_NOTE,
   SYMMETRIC_SPEC,
 } from "#services/kms/constants.ts";
 import {
   ACTION_ALLOWED,
   KEY_ACTIONS,
   aliasesOf,
+  cancelDeletionText,
   contextOf,
   defaultKeyLabel,
   derToPem,
@@ -190,5 +193,16 @@ describe("contextOf", () => {
 describe("defaultKeyLabel", () => {
   it("names the AWS managed key of a service", () => {
     expect(defaultKeyLabel("sqs")).toBe("aws/sqs (default)");
+  });
+});
+
+describe("cancelDeletionText", () => {
+  it("follows the running Floci", () => {
+    expect(cancelDeletionText("2.7.0")).toBe(CANCEL_DELETION_NOTE.text);
+    expect(cancelDeletionText("2.8.0")).toBe(STAYS_DISABLED_NOTE);
+  });
+
+  it("names the version while the running one is unknown", () => {
+    expect(cancelDeletionText(undefined)).toContain(`before ${CANCEL_DELETION_NOTE.fixedIn}`);
   });
 });

@@ -160,7 +160,7 @@ export function RuleList() {
   ];
 
   const barActions: BarAction[] = [
-    refreshAction(rules),
+    refreshAction(rules, buses),
     ...enableDisableActions(selected.length, setEnabled.isPending, setState),
     { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setDeleting(true) },
     {

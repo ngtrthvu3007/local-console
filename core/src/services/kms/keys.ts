@@ -1,12 +1,15 @@
 import type { AliasListEntry, KeyListEntry, KeyMetadata } from "@aws-sdk/client-kms";
 import type { KeyValue } from "#shared/types/keyValue.ts";
 import { NOT_AVAILABLE } from "#shared/constants.ts";
+import { isFlociNoteShown, staticFlociNoteText } from "#shared/floci/version.ts";
 import {
   ALIAS_PREFIX,
   AWS_ALIAS_PREFIX,
+  CANCEL_DELETION_NOTE,
   KEY_STATES,
   KEY_USAGE_LABELS,
   KMS_NOT_FOUND_ERROR,
+  STAYS_DISABLED_NOTE,
   SYMMETRIC_SPEC,
 } from "./constants.ts";
 
@@ -43,6 +46,13 @@ export const keyTypeLabel = (meta: Pick<KeyMetadata, "KeySpec">) =>
 
 export const keyUsageLabel = (usage?: string) =>
   (usage && KEY_USAGE_LABELS[usage]) || NOT_AVAILABLE;
+
+export function cancelDeletionText(flociVersion: string | undefined): string {
+  if (!flociVersion) return staticFlociNoteText(CANCEL_DELETION_NOTE);
+  return isFlociNoteShown(CANCEL_DELETION_NOTE, flociVersion)
+    ? CANCEL_DELETION_NOTE.text
+    : STAYS_DISABLED_NOTE;
+}
 
 const isAwsManagedAlias = (name: string) => name.startsWith(AWS_ALIAS_PREFIX);
 

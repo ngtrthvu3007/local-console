@@ -6,13 +6,11 @@ import Input from "@cloudscape-design/components/input";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
 import { notifyOutcome, useFlociStatus } from "@shared/hooks";
-import { isFlociNoteShown } from "@localconsole/core/shared";
 import {
   PENDING_WINDOW_DAYS,
   ACTION_ALLOWED,
-  CANCEL_DELETION_NOTE,
+  cancelDeletionText,
   OTHER_SERVICES_NOTE,
-  STAYS_DISABLED_NOTE,
   KEY_ACTIONS,
   type KeyAction,
   scheduleDeletionSchema,
@@ -22,7 +20,10 @@ import { useKeyAction, type KeyRow } from "../hooks/useKeys.ts";
 interface ActionConfig {
   text: string;
   done: string;
-  confirm?: { header: (label: string) => string; body: string };
+  confirm?: {
+    header: (label: string) => string;
+    body: (flociVersion: string | undefined) => string;
+  };
 }
 
 const ACTIONS: Record<KeyAction, ActionConfig> = {
@@ -30,17 +31,20 @@ const ACTIONS: Record<KeyAction, ActionConfig> = {
   disable: {
     text: "Disable",
     done: "Disabled",
-    confirm: { header: (label) => `Disable ${label}?`, body: OTHER_SERVICES_NOTE },
+    confirm: { header: (label) => `Disable ${label}?`, body: () => OTHER_SERVICES_NOTE },
   },
   scheduleDeletion: {
     text: "Schedule deletion",
     done: "Scheduled deletion of",
-    confirm: { header: (label) => `Schedule deletion of ${label}?`, body: OTHER_SERVICES_NOTE },
+    confirm: {
+      header: (label) => `Schedule deletion of ${label}?`,
+      body: () => OTHER_SERVICES_NOTE,
+    },
   },
   cancelDeletion: {
     text: "Cancel deletion",
     done: "Cancelled deletion of",
-    confirm: { header: (label) => `Cancel deletion of ${label}?`, body: STAYS_DISABLED_NOTE },
+    confirm: { header: (label) => `Cancel deletion of ${label}?`, body: cancelDeletionText },
   },
 };
 
@@ -94,9 +98,6 @@ export function useKeyActions(row: KeyRow | undefined) {
 
   const scheduling = confirming === KEY_ACTIONS.scheduleDeletion;
   const confirm = confirming && ACTIONS[confirming].confirm;
-  const reenabled =
-    confirming === KEY_ACTIONS.cancelDeletion &&
-    isFlociNoteShown(CANCEL_DELETION_NOTE, flociVersion);
   const modal = row && confirming && confirm && (
     <ConfirmModal
       visible
@@ -124,7 +125,7 @@ export function useKeyActions(row: KeyRow | undefined) {
             />
           </FormField>
         )}
-        <Alert type='warning'>{reenabled ? CANCEL_DELETION_NOTE.text : confirm.body}</Alert>
+        <Alert type='warning'>{confirm.body(flociVersion)}</Alert>
       </SpaceBetween>
     </ConfirmModal>
   );

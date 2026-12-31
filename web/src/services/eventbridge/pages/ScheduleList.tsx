@@ -166,7 +166,7 @@ export function ScheduleList() {
   ];
 
   const barActions: BarAction[] = [
-    refreshAction(schedules),
+    refreshAction(schedules, groups),
     ...enableDisableActions(selected.length, setEnabled.isPending, setState),
     { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setModal("delete") },
     {
