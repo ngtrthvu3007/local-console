@@ -264,6 +264,11 @@ describe("creating, editing and deleting", () => {
 
 describe("EventBridge rule target", () => {
   it("starts the state machine when an event matches, with no role on the target", async () => {
+    // A Standard machine: Express executions can't be listed
+    const stateMachineArn = machineArn(catchName);
+    const executionCount = async () =>
+      (await sfn.send(new ListExecutionsCommand({ stateMachineArn }))).executions?.length ?? 0;
+    const before = await executionCount();
     await events.send(
       new PutRuleCommand({
         Name: ruleName,
@@ -273,7 +278,7 @@ describe("EventBridge rule target", () => {
     await events.send(
       new PutTargetsCommand({
         Rule: ruleName,
-        Targets: [{ Id: "sfn", Arn: machineArn(expressName) }],
+        Targets: [{ Id: "sfn", Arn: stateMachineArn }],
       }),
     );
     await events.send(
@@ -283,13 +288,9 @@ describe("EventBridge rule target", () => {
         ],
       }),
     );
-    const started = await waitFor("execution started by the rule", async () => {
-      const list = await sfn.send(
-        new ListExecutionsCommand({ stateMachineArn: machineArn(expressName) }),
-      );
-      // One execution already exists from the Express test above; the rule's is the second
-      return (list.executions?.length ?? 0) >= 2 ? list.executions : undefined;
-    });
-    expect(started.length).toBeGreaterThanOrEqual(2);
+    await waitFor(
+      "execution started by the rule",
+      async () => (await executionCount()) > before || undefined,
+    );
   });
 });

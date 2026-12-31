@@ -19,7 +19,12 @@ import { useFollow, useIsCompact } from "@shared/hooks";
 import { formatDate } from "@localconsole/core/shared";
 import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
 import { usePageSize } from "@shared/settings.ts";
-import { formatElapsed, stepfunctionsRoutes } from "@localconsole/core/stepfunctions";
+import {
+  EXPRESS_NOT_LISTED,
+  formatElapsed,
+  isListingUnsupported,
+  stepfunctionsRoutes,
+} from "@localconsole/core/stepfunctions";
 import {
   EXECUTION_STATUS_FILTERS,
   STATUS_FILTER_ALL,
@@ -114,17 +119,26 @@ export function ExecutionsTab({ machineArn }: { machineArn: string }) {
         loadingText='Loading executions'
         columnDefinitions={compact ? compactColumns : wideColumns}
         wrapLines={compact}
-        empty={emptyOrError(
-          executions,
-          <EmptyState
-            title='No executions'
-            description={
-              status === STATUS_FILTER_ALL
-                ? "Use Start execution to see how it runs."
-                : "No execution has this status."
-            }
-          />,
-        )}
+        empty={
+          isListingUnsupported(executions.error) ? (
+            <EmptyState
+              title='Executions not listed'
+              description={`${EXPRESS_NOT_LISTED} Use Start execution to open a new one.`}
+            />
+          ) : (
+            emptyOrError(
+              executions,
+              <EmptyState
+                title='No executions'
+                description={
+                  status === STATUS_FILTER_ALL
+                    ? "Use Start execution to see how it runs."
+                    : "No execution has this status."
+                }
+              />,
+            )
+          )
+        }
         header={header}
         filter={filter}
         pagination={<Pagination {...paginationProps} />}

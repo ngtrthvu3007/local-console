@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import type { HistoryEvent } from "@aws-sdk/client-sfn";
+import { type HistoryEvent, StateMachineTypeNotSupported } from "@aws-sdk/client-sfn";
 import { EXECUTIONS_REMAIN_NOTE } from "@localconsole/core/stepfunctions";
 import { DEFAULT_GROUPS, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { STEPFUNCTIONS_TOOLS } from "../../src/mcp/tools/stepfunctions.ts";
@@ -349,6 +349,21 @@ describe("stepfunctions_read_execution", () => {
     );
 
     expect(result.isError).toBe(true);
+  });
+
+  it("asks for an execution ARN when Floci doesn't list an Express state machine", async () => {
+    const result = await run(
+      "stepfunctions_read_execution",
+      { method: "list", stateMachine: MACHINE },
+      {
+        getStateMachine: async () => ({ arn: MACHINE_ARN }),
+        listExecutions: async () =>
+          Promise.reject(new StateMachineTypeNotSupported({ message: "No.", $metadata: {} })),
+      },
+    );
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("stepfunctions_start_execution");
   });
 
   it("gets an execution with its input and a truncated output", async () => {
