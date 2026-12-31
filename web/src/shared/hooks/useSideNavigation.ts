@@ -4,7 +4,7 @@ import type { SideNavigationProps } from "@cloudscape-design/components/side-nav
 import { SERVICE_IDS, servicePath, services, type ServiceDefinition } from "../../registry.ts";
 import { EditPinnedButton } from "../components/EditPinnedModal.tsx";
 import { ServiceIcon } from "../components/ServiceIcon.tsx";
-import { HOME_PATH, SERVICE_GROUPS } from "../constants.ts";
+import { HOME_PATH, SERVICE_GROUPS, SETTINGS_PATH } from "../constants.ts";
 import {
   navGroups,
   serviceIdFromPath,
@@ -84,6 +84,7 @@ function rememberToggle({ detail }: { detail: SideNavigationProps.ChangeDetail }
 
 const NAVIGABLE_PATHS = [
   HOME_PATH,
+  SETTINGS_PATH,
   ...services.flatMap((service) => [
     servicePath(service),
     ...service.navigation.map((link) => link.href),

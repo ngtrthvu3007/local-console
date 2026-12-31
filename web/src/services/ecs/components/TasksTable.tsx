@@ -16,7 +16,7 @@ import {
 } from "@shared/components/table";
 import { useFollow, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDate } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import {
   taskIdOf,
   DESIRED_STATUSES,
@@ -63,7 +63,7 @@ export function TasksTable({ cluster, serviceName, enabled }: Props) {
           />,
         ),
       },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
+      pagination: { pageSize: usePageSize() },
       selection: { trackBy: ARN_FIELD },
     },
   );

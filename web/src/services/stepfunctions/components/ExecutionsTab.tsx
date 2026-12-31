@@ -17,7 +17,8 @@ import {
 } from "@shared/components/table";
 import { useFollow, useIsCompact } from "@shared/hooks";
 import { formatDate } from "@localconsole/core/shared";
-import { ITEM_LIST_WIDTH_PX, TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import { formatElapsed, stepfunctionsRoutes } from "@localconsole/core/stepfunctions";
 import {
   EXECUTION_STATUS_FILTERS,
@@ -45,7 +46,7 @@ export function ExecutionsTab({ machineArn }: { machineArn: string }) {
   const { items, collectionProps, paginationProps } = useCollection<ExecutionListItem>(
     executions.data ?? [],
     {
-      pagination: { pageSize: TABLE_PAGE_SIZE },
+      pagination: { pageSize: usePageSize() },
     },
   );
 

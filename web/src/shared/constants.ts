@@ -4,6 +4,7 @@ import { MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
 export const APP_NAME = "Local Console";
 export const LOGO_PATH = "/mark.svg";
 export const HOME_PATH = "/";
+export const SETTINGS_PATH = "/settings";
 export const MAIN_CONTENT_ID = "main-content";
 export const SKIP_LINK_TEXT = "Skip to main content";
 

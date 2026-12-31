@@ -19,7 +19,7 @@ import {
 } from "@shared/components/table";
 import { useFollow, useIsCompact } from "@shared/hooks";
 import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import { useClients, useDeleteClients } from "../hooks/useClients.ts";
 import { cognitoRoutes } from "@localconsole/core/cognito";
 
@@ -53,7 +53,7 @@ export function ClientsTab({ poolId }: { poolId: string }) {
           containsText([client.ClientName, client.ClientId], text),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
+      pagination: { pageSize: usePageSize() },
       selection: { trackBy: ID_FIELD },
     });
 

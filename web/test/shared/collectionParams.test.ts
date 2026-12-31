@@ -1,12 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { TABLE_PAGE_SIZE } from "../../src/shared/constants.ts";
 import {
   parseCollectionParams,
   useCollectionParams,
 } from "../../src/shared/hooks/useCollectionParams.ts";
+import { pageSizeStore } from "../../src/shared/settings.ts";
 
 const parse = (query: string, filterParam?: string) =>
   parseCollectionParams(new URLSearchParams(query), filterParam);
@@ -58,6 +59,13 @@ describe("useCollectionParams", () => {
     renderToStaticMarkup(
       createElement(MemoryRouter, { initialEntries: [url] }, createElement(Rows)),
     );
+
+  afterEach(() => pageSizeStore.set(TABLE_PAGE_SIZE));
+
+  it("uses the page size from Settings", () => {
+    pageSizeStore.set(50);
+    expect(render("/")).toContain(`<p>${rows.length}`);
+  });
 
   it("pages the list and offers to clear a filter nothing matches, without options", () => {
     expect(render("/")).toContain(`<p>${TABLE_PAGE_SIZE}`);

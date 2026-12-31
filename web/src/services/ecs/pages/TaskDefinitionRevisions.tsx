@@ -13,7 +13,7 @@ import {
 } from "@shared/components";
 import { selectionLabels, Table, type TableProps } from "@shared/components/table";
 import { useBreadcrumbs, useFollow, useHelpPanel, useIsCompact } from "@shared/hooks";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import { taskDefinitionLabel, STATUS, type RevisionRow, ecsRoutes } from "@localconsole/core/ecs";
 import { REVISION_STATUS_STYLES } from "../constants.ts";
 import { EcsHelp } from "../help.tsx";
@@ -35,7 +35,7 @@ export function TaskDefinitionRevisions() {
 
   const { items, collectionProps, paginationProps, actions } = useCollection<RevisionRow>(
     revisions.data ?? [],
-    { pagination: { pageSize: TABLE_PAGE_SIZE }, selection: { trackBy: ARN_FIELD } },
+    { pagination: { pageSize: usePageSize() }, selection: { trackBy: ARN_FIELD } },
   );
 
   const state = pageState(revisions, {

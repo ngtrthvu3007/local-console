@@ -29,7 +29,8 @@ import {
 import { notifyOutcome, useIsCompact } from "@shared/hooks";
 import { MESSAGE_COUNT_NOTE, type Queue } from "@server/routes/rabbitmq/contract.ts";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { ITEM_LIST_WIDTH_PX, TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { ITEM_LIST_WIDTH_PX } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import {
   useDeleteQueues,
   useOnUnauthorized,
@@ -81,7 +82,7 @@ export function QueuesTab({ broker, authorization, onUnauthorized }: Props) {
         noMatch: noMatchState(() => actions.setFiltering("")),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
+      pagination: { pageSize: usePageSize() },
       selection: { trackBy: NAME_FIELD },
     });
 

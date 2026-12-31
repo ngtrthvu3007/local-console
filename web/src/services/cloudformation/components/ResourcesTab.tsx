@@ -18,7 +18,7 @@ import {
 } from "@shared/components/table";
 import { useFollow, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import {
   CDK_METADATA_TYPE,
   resourceHref,
@@ -55,7 +55,7 @@ export function ResourcesTab({ stack, running }: { stack: string; running: boole
         empty: emptyOrError(resources, <EmptyState title='No resources' />),
         noMatch: <EmptyState title='No matches' />,
       },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
+      pagination: { pageSize: usePageSize() },
     });
 
   const physicalId = (resource: StackResourceSummary) => {

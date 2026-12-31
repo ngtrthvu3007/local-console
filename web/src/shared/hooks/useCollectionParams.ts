@@ -5,7 +5,7 @@ import {
   type UseCollectionResult,
 } from "@cloudscape-design/collection-hooks";
 import { noMatchState } from "../components/table/TableStates.tsx";
-import { TABLE_PAGE_SIZE } from "../constants.ts";
+import { usePageSize } from "../settings.ts";
 
 const COLLECTION_PARAMS = { filter: "q", sort: "sort", descending: "desc", page: "page" };
 const DESCENDING_VALUE = "1";
@@ -39,6 +39,7 @@ export function useCollectionParams<T>(
 ): UseCollectionResult<T> {
   const [searchParams, setSearchParams] = useSearchParams();
   const params = parseCollectionParams(searchParams, filterParam);
+  const pageSize = usePageSize();
 
   const collection = useCollection(allItems, {
     ...options,
@@ -58,7 +59,7 @@ export function useCollectionParams<T>(
           }
         : options.sorting,
     pagination: {
-      pageSize: TABLE_PAGE_SIZE,
+      pageSize,
       ...options.pagination,
       defaultPage: params.currentPageIndex,
     },

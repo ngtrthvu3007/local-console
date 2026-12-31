@@ -22,7 +22,7 @@ import {
 } from "@shared/components/table";
 import { useFollow, useIsCompact } from "@shared/hooks";
 import { containsText, NOT_AVAILABLE } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import { useDeleteGroups, useGroups } from "../hooks/useGroups.ts";
 import { cognitoRoutes } from "@localconsole/core/cognito";
 import { CreateGroupModal } from "./CreateGroupModal.tsx";
@@ -53,7 +53,7 @@ export function GroupsTab({ poolId }: { poolId: string }) {
           containsText([group.GroupName, group.Description], text),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
+      pagination: { pageSize: usePageSize() },
       selection: { trackBy: NAME_FIELD },
     });
 

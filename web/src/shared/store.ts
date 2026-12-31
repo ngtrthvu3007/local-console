@@ -7,12 +7,13 @@ export function createStore<T>(initialValue: T) {
     listeners.add(listener);
     return () => listeners.delete(listener);
   };
+  const get = () => value;
   return {
-    get: () => value,
+    get,
     set(nextValue: T) {
       value = nextValue;
       listeners.forEach((listener) => listener());
     },
-    use: () => useSyncExternalStore(subscribe, () => value),
+    use: () => useSyncExternalStore(subscribe, get, get),
   };
 }

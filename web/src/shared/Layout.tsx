@@ -21,6 +21,7 @@ import {
   PHONE_MAX_WIDTH_PX,
   REGION_HELP_TEXT,
   REGION_HELP_URL,
+  SETTINGS_PATH,
   SIDEBAR_AUTO_CLOSE_MAX_WIDTH_PX,
   SKIP_LINK_TEXT,
   SPLIT_PANEL_PHONE_HEIGHT_RATIO,
@@ -76,12 +77,15 @@ const FLOCI_STATUS: Record<
 
 const COLOR_MODE_TITLE = "Appearance";
 const REGION_TITLE = "Region";
+const SETTINGS_TITLE = "Settings";
 const REGION_HELP_ID = "region-help";
 const REGION_RESET_ID = "region-reset";
 const REGION_SWITCH_BACK_TEXT = "Switch to";
 const REGION_LIST_ID = "region-list";
 const SIDEBAR_STORAGE_KEY = "localconsole:sidebar-open";
 const SIDEBAR_OPEN_VALUE = String(true);
+
+const PAGES_WITHOUT_FLOCI = [HOME_PATH, SETTINGS_PATH];
 
 const initialNavigationOpen = () => {
   const saved = readStorage(SIDEBAR_STORAGE_KEY);
@@ -216,6 +220,14 @@ export function Layout({ children }: { children?: ReactNode }) {
         if (isColorPreference(detail.id)) setColorPreference(detail.id);
       },
     },
+    {
+      type: "button",
+      title: SETTINGS_TITLE,
+      ariaLabel: SETTINGS_TITLE,
+      iconName: "settings",
+      href: SETTINGS_PATH,
+      onFollow: follow,
+    },
   ];
 
   const sideNavigation = (
@@ -256,7 +268,7 @@ export function Layout({ children }: { children?: ReactNode }) {
         floci.refresh();
       }}
     />
-  ) : down && pathname !== HOME_PATH ? (
+  ) : down && !PAGES_WITHOUT_FLOCI.includes(pathname) ? (
     <FlociDown endpoint={floci.endpoint} checking={floci.checking} onCheck={floci.refresh} />
   ) : null;
 

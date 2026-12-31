@@ -17,7 +17,7 @@ import {
 } from "@shared/components/table";
 import { useFollow, useIsCompact } from "@shared/hooks";
 import { NOT_AVAILABLE, formatDateMs } from "@localconsole/core/shared";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import {
   isFailed,
   needsTls,
@@ -44,7 +44,7 @@ export function EventsTab({ stack, running }: { stack: string; running: boolean 
         empty: emptyOrError(events, <EmptyState title='No events' />),
         noMatch: <EmptyState title='No matches' />,
       },
-      pagination: { pageSize: TABLE_PAGE_SIZE },
+      pagination: { pageSize: usePageSize() },
     });
 
   const logicalId = (event: StackEvent) => {

@@ -6,7 +6,7 @@ import Pagination from "@cloudscape-design/components/pagination";
 import { ActionBar, refreshAction } from "@shared/components";
 import { emptyOrError, EmptyState, Table, type TableProps } from "@shared/components/table";
 import { useFollow } from "@shared/hooks";
-import { TABLE_PAGE_SIZE } from "@shared/constants.ts";
+import { usePageSize } from "@shared/settings.ts";
 import { formatDate } from "@localconsole/core/shared";
 import { useLogStreams } from "../hooks/useLogStreams.ts";
 import { logsRoutes } from "@localconsole/core/logs";
@@ -16,7 +16,7 @@ export function StreamsTab({ group }: { group: string }) {
   const streams = useLogStreams(group);
   // Keep Floci's order (newest event first); only paginate
   const { items, paginationProps } = useCollection(streams.data ?? [], {
-    pagination: { pageSize: TABLE_PAGE_SIZE },
+    pagination: { pageSize: usePageSize() },
   });
 
   const columns: TableProps.ColumnDefinition<LogStream>[] = [
