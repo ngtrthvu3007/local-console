@@ -50,23 +50,27 @@ test.afterAll(async () => {
   await sqs.send(new DeleteQueueCommand({ QueueUrl }));
 });
 
-test("a bus that doesn't exist is reported, not shown as an empty bus", async ({ page }) => {
-  await page.goto(`/eventbridge/rules?bus=${missing}`);
-  await expect(page.getByText(`Event bus ${missing} not found`)).toBeVisible();
-  await expect(page.getByRole("link", { name: "View event buses" })).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(missing) })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Create rule" }).first()).toHaveAttribute(
-    "href",
-    "/eventbridge/rules/create",
-  );
-});
+test.describe("a bus or group that doesn't exist", () => {
+  test.use({ danglingProbes: true });
 
-test("a schedule group that doesn't exist is reported and can't be deleted", async ({ page }) => {
-  await page.goto(`/eventbridge/schedules?group=${missing}`);
-  await expect(page.getByText(`Schedule group ${missing} not found`)).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(missing) })).toBeVisible();
-  await page.getByRole("button", { name: "Actions" }).click();
-  await expect(page.getByRole("menuitem", { name: "Delete group" })).toBeDisabled();
+  test("a bus that doesn't exist is reported, not shown as an empty bus", async ({ page }) => {
+    await page.goto(`/eventbridge/rules?bus=${missing}`);
+    await expect(page.getByText(`Event bus ${missing} not found`)).toBeVisible();
+    await expect(page.getByRole("link", { name: "View event buses" })).toBeVisible();
+    await expect(page.getByRole("button", { name: new RegExp(missing) })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create rule" }).first()).toHaveAttribute(
+      "href",
+      "/eventbridge/rules/create",
+    );
+  });
+
+  test("a schedule group that doesn't exist is reported and can't be deleted", async ({ page }) => {
+    await page.goto(`/eventbridge/schedules?group=${missing}`);
+    await expect(page.getByText(`Schedule group ${missing} not found`)).toBeVisible();
+    await expect(page.getByRole("button", { name: new RegExp(missing) })).toBeVisible();
+    await page.getByRole("button", { name: "Actions" }).click();
+    await expect(page.getByRole("menuitem", { name: "Delete group" })).toBeDisabled();
+  });
 });
 
 test("choosing another bus moves a schedule rule back to an event pattern rule", async ({

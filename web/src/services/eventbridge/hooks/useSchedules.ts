@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useInvalidatingMutation } from "@shared/hooks";
 import type { SaveScheduleInput, ScheduleRow } from "@localconsole/core/eventbridge";
-import { EVENTBRIDGE_QUERY_KEY, EVENTBRIDGE_QUERY_ROOT, invalidateExcept } from "./useBuses.ts";
+import { EVENTBRIDGE_QUERY_KEY, EVENTBRIDGE_QUERY_ROOT, useDeleteMutation } from "./useBuses.ts";
 import { useEventBridgeService } from "./useEventBridgeService.ts";
 
 const SCHEDULER_ROOT = [EVENTBRIDGE_QUERY_ROOT, "scheduler"];
@@ -44,7 +44,7 @@ export function useCreateGroup() {
 export function useDeleteGroup() {
   const eventbridge = useEventBridgeService();
 
-  return useInvalidatingMutation(eventbridge.deleteScheduleGroup, EVENTBRIDGE_QUERY_KEY);
+  return useDeleteMutation(eventbridge.deleteScheduleGroup, (group) => [scheduleListKey(group)]);
 }
 
 export function useSaveSchedule(editing: boolean) {
@@ -68,14 +68,8 @@ export function useSetSchedulesEnabled() {
 
 export function useDeleteSchedules() {
   const eventbridge = useEventBridgeService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: eventbridge.deleteSchedules,
-    onSuccess: (_result, rows) =>
-      invalidateExcept(
-        queryClient,
-        rows.map((row) => scheduleKey(row.group, row.name)),
-      ),
-  });
+  return useDeleteMutation(eventbridge.deleteSchedules, (rows) =>
+    rows.map((row) => scheduleKey(row.group, row.name)),
+  );
 }
