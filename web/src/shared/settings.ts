@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { setDisplayTimeZone } from "@localconsole/core/shared";
+import { setDisplayTimeZone, timeZoneLabel } from "@localconsole/core/shared";
 import { TABLE_PAGE_SIZE, TABLE_PAGE_SIZE_OPTIONS } from "./constants.ts";
 import { createStoredStore } from "./storage.ts";
 
@@ -29,6 +29,11 @@ export const parseTimeZone = (raw: string | null) => {
     return "";
   }
 };
+
+export const timeZoneOption = (name: string) => ({
+  value: name,
+  label: `${name.replaceAll("_", " ")} (${timeZoneLabel(undefined, name)})`,
+});
 
 export const timeZoneStore = createStoredStore(TIME_ZONE_STORAGE_KEY, parseTimeZone, String);
 export const applyTimeZone = () => setDisplayTimeZone(timeZoneStore.get());

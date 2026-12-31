@@ -28,6 +28,7 @@ import {
   applyTimeZone,
   autoRefreshStore,
   pageSizeStore,
+  timeZoneOption,
   timeZoneStore,
   usePageSize,
 } from "@shared/settings.ts";
@@ -41,10 +42,7 @@ const FONT_SIZES = EDITOR_FONT_SIZES_PX.map((value) => ({ value, label: `${value
 const LOCAL_TIME = "";
 const TIME_ZONES = [
   { value: LOCAL_TIME, label: `Local time (${timeZoneLabel()})` },
-  ...[...new Set([UTC, ...Intl.supportedValuesOf("timeZone")])].map((value) => ({
-    value,
-    label: `${value} (${timeZoneLabel(undefined, value)})`,
-  })),
+  ...[...new Set([UTC, ...Intl.supportedValuesOf("timeZone")])].map(timeZoneOption),
 ];
 
 const PREVIEW_CODE = lines(

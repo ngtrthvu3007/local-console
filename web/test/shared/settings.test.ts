@@ -5,6 +5,7 @@ import {
   parsePageSize,
   parseSwitch,
   parseTimeZone,
+  timeZoneOption,
   timeZoneStore,
 } from "../../src/shared/settings.ts";
 
@@ -19,6 +20,14 @@ describe("parseSwitch", () => {
   it("is on only when saved as on", () => {
     expect(parseSwitch("true")).toBe(true);
     for (const raw of [null, "", "false", "1", "junk"]) expect(parseSwitch(raw)).toBe(false);
+  });
+});
+
+describe("timeZoneOption", () => {
+  it('shows the name with spaces, so typing "new york" finds it', () => {
+    const { value, label } = timeZoneOption("America/New_York");
+    expect(value).toBe("America/New_York");
+    expect(label).toMatch(/^America\/New York \(GMT-[45]\)$/);
   });
 });
 
