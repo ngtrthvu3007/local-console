@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createQueueSchema, deadLetterSchema, sendMessageSchema } from "#services/sqs/schemas.ts";
-
-const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
-  result.error?.issues[0]?.message;
+import { firstMessage } from "../../issues.ts";
 
 describe("createQueueSchema", () => {
   const check = (type: "standard" | "fifo", name: string) =>

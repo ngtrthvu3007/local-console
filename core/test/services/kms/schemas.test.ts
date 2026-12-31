@@ -20,12 +20,7 @@ import {
   specsFor,
   tryItInputSchema,
 } from "#services/kms/schemas.ts";
-
-const firstIssue = (result: {
-  success: boolean;
-  error?: { issues: { message: string; path: PropertyKey[] }[] };
-}) => result.error?.issues[0];
-const firstMessage = (result: Parameters<typeof firstIssue>[0]) => firstIssue(result)?.message;
+import { firstMessage, issues } from "../../issues.ts";
 
 const KEY_ARN = "arn:aws:kms:ap-southeast-1:000000000000:key/k1";
 const KEY_ID = "1234abcd-12ab-34cd-56ef-1234567890ab";
@@ -73,15 +68,15 @@ describe("createKeySchema", () => {
     expect(parse({ ...asymmetric, usage: KEY_USAGES.encrypt, spec: "RSA_4096" }).success).toBe(
       true,
     );
-    expect(firstIssue(parse({ ...asymmetric, usage: KEY_USAGES.encrypt }))).toMatchObject({
-      path: ["spec"],
+    expect(issues(parse({ ...asymmetric, usage: KEY_USAGES.encrypt }))[0]).toEqual({
+      path: "spec",
       message: "Choose a key spec.",
     });
   });
 
   it("asks for a key spec that fits a symmetric key", () => {
-    expect(firstIssue(parse({ spec: "HMAC_256" }))).toMatchObject({
-      path: ["spec"],
+    expect(issues(parse({ spec: "HMAC_256" }))[0]).toEqual({
+      path: "spec",
       message: "Choose a key spec.",
     });
   });
@@ -127,7 +122,7 @@ describe("scheduleDeletionSchema", () => {
   });
 
   it("rejects a fraction of a day", () => {
-    expect(firstIssue(parse(7.5))?.path).toEqual(["days"]);
+    expect(issues(parse(7.5))[0]?.path).toBe("days");
   });
 });
 

@@ -5,11 +5,9 @@ import { APP_DATA_WARNING, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts
 import { SES_TOOLS } from "../../src/mcp/tools/ses.ts";
 import { toolKit } from "./toolKit.ts";
 
-const { tool, namesWith, messagesOf, run } = toolKit(SES_TOOLS);
+const { tool, inputSchemaJson, namesWith, messagesOf, run } = toolKit(SES_TOOLS);
 
 const TOPIC_ARN = "arn:aws:sns:us-east-1:000000000000:mail-events";
-const advertised = (name: string) =>
-  JSON.stringify(z.toJSONSchema(tool(name).inputSchema, { io: "input" }));
 
 describe("SES tools", () => {
   it("describes the fields of ses_put_event_destination", () => {
@@ -106,10 +104,10 @@ describe("SES tools", () => {
       }),
     ).toMatchObject({ configurationSet: "s", eventDestination: "d", target: TOPIC_ARN });
 
-    expect(advertised("ses_read_identity")).not.toContain('"name"');
-    expect(advertised("ses_create_identity")).not.toContain('"email"');
-    expect(advertised("ses_delete_identity")).not.toContain('"names"');
-    expect(advertised("ses_put_event_destination")).not.toMatch(/"(name|arn)"/);
+    expect(inputSchemaJson("ses_read_identity")).not.toContain('"name"');
+    expect(inputSchemaJson("ses_create_identity")).not.toContain('"email"');
+    expect(inputSchemaJson("ses_delete_identity")).not.toContain('"names"');
+    expect(inputSchemaJson("ses_put_event_destination")).not.toMatch(/"(name|arn)"/);
   });
 
   it("turns a topic name into its ARN, and keeps an ARN as it is", async () => {

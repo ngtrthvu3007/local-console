@@ -74,6 +74,11 @@ export async function choose(
   await page.getByRole("option", option).click();
 }
 
+export async function runAction(page: Page, action: string) {
+  await page.getByRole("button", { name: "Actions" }).click();
+  await page.getByRole("menuitem", { name: action, exact: true }).click();
+}
+
 // The delete modal requires typing the confirmation text shown in the placeholder
 export async function confirmDelete(dialog: Locator) {
   const confirm = dialog.getByRole("textbox");

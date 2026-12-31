@@ -1,6 +1,5 @@
 import { test, expect, resourceName, hasTouchTarget } from "./fixtures.ts";
-import { FULL_PAGE, horizontalOverflow } from "../scrolling.ts";
-import type { Page } from "@playwright/test";
+import { expectNoHorizontalOverflow, FULL_PAGE } from "../scrolling.ts";
 
 const pages = [
   "/",
@@ -21,9 +20,6 @@ const pages = [
     "apigateway/apis",
   ].map((path) => `/${path}/create`),
 ];
-async function fits(page: Page) {
-  await expect.poll(() => horizontalOverflow(page)).toBeLessThanOrEqual(1);
-}
 for (const width of [320, 390, 430, 688, 768, 1440]) {
   test(`all main pages fit at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width >= 768 ? 1024 : 844 });
@@ -33,7 +29,7 @@ for (const width of [320, 390, 430, 688, 768, 1440]) {
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         if (!path.endsWith("/create") && path !== "/")
           await expect(page.getByRole("row", { name: new RegExp(resourceName) })).toBeVisible();
-        await fits(page);
+        await expectNoHorizontalOverflow(page);
         const unnamed = (await page.locator("body").ariaSnapshot())
           .split("\n")
           .filter((line) =>
@@ -79,7 +75,7 @@ for (const width of [320, 390, 430]) {
     await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await fits(page);
+    await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath("delete-modal.png"),
       fullPage: false,
@@ -117,7 +113,7 @@ for (const width of [320, 390, 430]) {
     await expect
       .poll(() => row.evaluate((element) => element.scrollWidth - element.clientWidth))
       .toBeLessThanOrEqual(1);
-    await fits(page);
+    await expectNoHorizontalOverflow(page);
     await expect(page.getByRole("button", { name: "Upload", exact: true })).toBeEnabled();
     await page.screenshot({
       path: testInfo.outputPath("upload.png"),
@@ -157,7 +153,7 @@ for (const width of [320, 390, 430]) {
     await expect(
       page.locator('[class*="awsui_error__"], [class*="awsui_error_"]').first(),
     ).toBeVisible();
-    await fits(page);
+    await expectNoHorizontalOverflow(page);
     const hint = page.getByText("3–63 characters: lowercase letters, numbers, dots and hyphens.", {
       exact: true,
     });
@@ -172,7 +168,7 @@ for (const width of [320, 390, 430]) {
     await expect
       .poll(async () => (await bucketSelect.boundingBox())?.height ?? 0)
       .toBeGreaterThanOrEqual(44);
-    await fits(page);
+    await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath("trigger-form.png"),
       fullPage: false,
@@ -197,7 +193,7 @@ for (const width of [320, 390, 430]) {
       await test.step(path, async () => {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1, name: resourceName })).toBeVisible();
-        await fits(page);
+        await expectNoHorizontalOverflow(page);
         await page.screenshot({
           path: testInfo.outputPath(
             `${path.split("/")[1]}-${path.split("tab=")[1] ?? "details"}.png`,
@@ -219,7 +215,7 @@ for (const width of [320, 390, 430]) {
       .getByRole("link", { name: resourceName, exact: true })
       .click();
     await expect(page.getByRole("heading", { name: "Fields", exact: false })).toBeVisible();
-    await fits(page);
+    await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath("redis-panel.png"),
       fullPage: false,
@@ -242,7 +238,7 @@ for (const width of [320, 390, 430]) {
     await payloadEditor.locator(".ace_text-input").focus();
     await page.keyboard.type("Mobile test payload");
     await expect(payloadEditor).toContainText("Mobile test payload");
-    await fits(page);
+    await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath("mq-publish.png"),
       fullPage: false,
@@ -260,7 +256,7 @@ for (const width of [320, 390, 430]) {
         return scroller ? scroller.scrollWidth - scroller.clientWidth : Infinity;
       }),
     ).toBeLessThanOrEqual(1);
-    await fits(page);
+    await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath("lambda-result.png"),
       ...FULL_PAGE,

@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import {
   CloudFormationClient,
   CreateStackCommand,
@@ -16,7 +15,7 @@ import {
 import { DEFAULT_INSTANCE_TYPE } from "../../core/src/services/ec2/constants.ts";
 import { defaultImage } from "../../core/src/services/ec2/images.ts";
 import { consoleConfig, viaConsole, waitFor } from "../it/helpers.ts";
-import { expect, flash, test, uniqueName } from "./fixtures.ts";
+import { expect, flash, runAction, test, uniqueName } from "./fixtures.ts";
 
 // Stop takes ~30 s, so IT covers it
 
@@ -57,11 +56,6 @@ test.afterAll(async () => {
   );
   if (ids.length) await ec2.send(new TerminateInstancesCommand({ InstanceIds: ids }));
 });
-
-const runAction = async (page: Page, action: string) => {
-  await page.getByRole("button", { name: "Actions" }).click();
-  await page.getByRole("menuitem", { name: action }).click();
-};
 
 test("launches an instance with user data and reads it back", async ({ page }) => {
   await page.goto("/ec2/instances/launch");

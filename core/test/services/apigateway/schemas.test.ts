@@ -11,9 +11,7 @@ import {
   type MethodForm,
   type RouteForm,
 } from "#services/apigateway/schemas.ts";
-
-const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
-  result.error?.issues[0]?.message;
+import { firstMessage } from "../../issues.ts";
 
 const FUNCTION_ARN = "arn:aws:lambda:us-east-1:000000000000:function:f";
 
