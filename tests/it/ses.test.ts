@@ -22,6 +22,7 @@ import {
 
 const sender = `${uniqueName("sender")}@example.com`;
 const template = uniqueName("template");
+const editedTemplate = uniqueName("template");
 let region: string;
 let ses: SESv2Client;
 
@@ -52,7 +53,8 @@ beforeAll(async () => {
 afterAll(async () => {
   await deleteMails((mail) => mail.Source === sender);
   await ses.send(new DeleteEmailIdentityCommand({ EmailIdentity: sender })).catch(() => undefined);
-  await ses.send(new DeleteEmailTemplateCommand({ TemplateName: template })).catch(() => undefined);
+  for (const name of [template, editedTemplate])
+    await ses.send(new DeleteEmailTemplateCommand({ TemplateName: name })).catch(() => undefined);
 });
 
 describe("SES through /aws", () => {
@@ -123,5 +125,26 @@ describe("SES through /aws", () => {
 
     await ses.send(new DeleteEmailTemplateCommand({ TemplateName: template }));
     expect(await names()).not.toContain(template);
+  });
+
+  it("creates and edits a template, and never overwrites one that exists", async () => {
+    const service = createSesService(ses, { flociUrl: AWS_PROXY_URL, region });
+    const content = { Subject: "Hi {{name}}", Html: "<p>{{name}}</p>", Text: "Dear {{name}}" };
+    const data = '{"name":"An"}';
+
+    await service.createTemplate(editedTemplate, content);
+    expect((await service.renderTemplate(editedTemplate, data)).subject).toBe("Hi An");
+    await expect(
+      service.createTemplate(editedTemplate, { Subject: "Other", Text: "Other" }),
+    ).rejects.toMatchObject({ name: "AlreadyExistsException" });
+    expect(await service.getTemplate(editedTemplate)).toEqual(content);
+
+    await service.updateTemplate(editedTemplate, { ...content, Subject: "Bye {{name}}" });
+    const id = await service.sendEmail({
+      from: sender,
+      to: "to@example.com",
+      content: { template: editedTemplate, data },
+    });
+    expect((await mailbox()).find((item) => item.Id === id)?.Subject).toBe("Bye An");
   });
 });

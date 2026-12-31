@@ -20,10 +20,12 @@ import {
 import { sendEmail } from "./operations/emails.ts";
 import { deleteEmails, listEmails } from "./operations/mailbox.ts";
 import {
+  createTemplate,
   deleteTemplates,
   getTemplate,
   listTemplates,
   renderTemplate,
+  updateTemplate,
 } from "./operations/templates.ts";
 
 interface SesDeps {
@@ -40,6 +42,8 @@ export const createSesService = (ses: SESv2Client, deps: SesDeps) => ({
     setIdentityConfigurationSet,
     listTemplates,
     getTemplate,
+    createTemplate,
+    updateTemplate,
     renderTemplate,
     deleteTemplates,
     sendEmail,

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import Button from "@cloudscape-design/components/button";
 import Link from "@cloudscape-design/components/link";
 import Pagination from "@cloudscape-design/components/pagination";
 import type { EmailTemplateMetadata } from "@aws-sdk/client-sesv2";
@@ -16,6 +17,7 @@ import {
 import {
   useBreadcrumbs,
   useCollectionParams,
+  useFollow,
   useHelpPanel,
   useIsCompact,
   useOpenParam,
@@ -35,6 +37,7 @@ export function Templates() {
   useBreadcrumbs(templatesCrumbs);
   useHelpPanel(SesHelp);
   const navigate = useNavigate();
+  const follow = useFollow();
   const { ref, compact } = useIsCompact();
   const templates = useTemplates();
   // Keep the templates themselves, not a flag, so the modal doesn't get stuck when the panel closes
@@ -45,11 +48,18 @@ export function Templates() {
   )?.TemplateName;
   const openContent = useTemplate(openName);
 
+  const createButton = (
+    <Button href={sesRoutes.createTemplate} onFollow={follow}>
+      Create template
+    </Button>
+  );
+
   const emptyState = emptyOrError(
     templates,
     <EmptyState
       title='No templates yet'
-      description='Templates your app or CDK creates show up here.'
+      description='Create one here, or let your app create it.'
+      action={createButton}
     />,
   );
 
@@ -115,10 +125,22 @@ export function Templates() {
       onClick: () => navigate(sesRoutes.testTemplate(selected[0]?.TemplateName ?? "")),
     },
     {
+      id: "edit",
+      text: "Edit",
+      disabled: selected.length !== 1,
+      onClick: () => navigate(sesRoutes.editTemplate(selected[0]?.TemplateName ?? "")),
+    },
+    {
       id: "delete",
       text: "Delete",
       disabled: !selected.length,
       onClick: () => setDeleting(selected),
+    },
+    {
+      id: "create",
+      text: "Create template",
+      primary: true,
+      href: sesRoutes.createTemplate,
     },
   ];
 

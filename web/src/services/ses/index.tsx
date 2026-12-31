@@ -34,6 +34,14 @@ export const sesService: ServiceDefinition = {
       ...lazyPage(() => import("./pages/Templates.tsx"), "Templates"),
     },
     {
+      path: SES_ROUTE_PATTERNS.createTemplate,
+      ...lazyPage(() => import("./pages/TemplateEditor.tsx"), "CreateTemplate"),
+    },
+    {
+      path: SES_ROUTE_PATTERNS.editTemplate,
+      ...lazyPage(() => import("./pages/TemplateEditor.tsx"), "EditTemplate"),
+    },
+    {
       path: SES_ROUTE_PATTERNS.testTemplate,
       ...lazyPage(() => import("./pages/TestTemplate.tsx"), "TestTemplate"),
     },

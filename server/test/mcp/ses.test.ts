@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { TEMPLATE_SYNTAX_LIMIT } from "@localconsole/core/ses";
-import { APP_DATA_WARNING } from "../../src/mcp/constants.ts";
+import { APP_DATA_WARNING, MCP_MAX_TEXT_CHARS } from "../../src/mcp/constants.ts";
 import { SES_TOOLS } from "../../src/mcp/tools/ses.ts";
 import { toolKit } from "./toolKit.ts";
 
@@ -19,7 +19,7 @@ describe("SES tools", () => {
       expect(properties[field].description, field).toBeTruthy();
   });
 
-  it("has the 14 tools of the spec", () => {
+  it("has the 15 tools of the spec", () => {
     expect(SES_TOOLS.tools.map((item) => item.name)).toEqual([
       "ses_read_email",
       "ses_read_identity",
@@ -30,6 +30,7 @@ describe("SES tools", () => {
       "ses_create_identity",
       "ses_set_identity_configuration_set",
       "ses_delete_identity",
+      "ses_put_template",
       "ses_delete_template",
       "ses_create_configuration_set",
       "ses_put_event_destination",
@@ -279,6 +280,83 @@ describe("SES tools", () => {
       expect(
         messagesOf("ses_read_template", { method: "get", template: "t", templateData: {} }),
       ).toEqual(["Set method to render to use templateData."]);
+    });
+  });
+
+  describe("ses_put_template", () => {
+    const CURRENT = { Subject: "Hi", Html: "<p>Hi</p>", Text: "Hi" };
+    const TOO_LONG = "x".repeat(MCP_MAX_TEXT_CHARS + 1);
+    const put = async (current: object | undefined, input: object) => {
+      const createTemplate = vi.fn();
+      const updateTemplate = vi.fn();
+      const getTemplate = async () => {
+        if (current) return current;
+        throw Object.assign(new Error("Not found"), { $metadata: { httpStatusCode: 404 } });
+      };
+      const result = await run(
+        "ses_put_template",
+        { template: "welcome", ...input },
+        { ses: { getTemplate, createTemplate, updateTemplate } },
+      );
+      return { result, created: createTemplate.mock.calls, updated: updateTemplate.mock.calls };
+    };
+
+    it("keeps the parts that aren't sent, also one too long to read here", async () => {
+      const { result, updated } = await put(CURRENT, { subject: "Hello" });
+      expect(updated).toEqual([["welcome", { ...CURRENT, Subject: "Hello" }]]);
+      expect(result.structuredContent).toEqual({
+        template: "welcome",
+        created: false,
+        consoleUrl: "/ses/templates?template=welcome",
+      });
+
+      const long = { ...CURRENT, Html: TOO_LONG };
+      expect((await put(long, { subject: "Hello" })).updated).toEqual([
+        ["welcome", { ...long, Subject: "Hello" }],
+      ]);
+    });
+
+    it("clears a part sent as empty", async () => {
+      expect((await put(CURRENT, { html: "" })).updated).toEqual([
+        ["welcome", { Subject: "Hi", Text: "Hi" }],
+      ]);
+    });
+
+    it("creates a template that doesn't exist", async () => {
+      const { result, created, updated } = await put(undefined, { subject: "Hi", text: "Hi" });
+      expect(created).toEqual([["welcome", { Subject: "Hi", Text: "Hi" }]]);
+      expect(updated).toEqual([]);
+      expect(result.structuredContent).toMatchObject({ created: true });
+    });
+
+    it.each([
+      ["a new template without HTML or text", undefined, { subject: "Hi" }, "Enter HTML or text."],
+      [
+        "clearing the last part",
+        { Subject: "Hi", Text: "Hi" },
+        { text: "" },
+        "Enter HTML or text.",
+      ],
+      [
+        "replacing a part too long to read here",
+        { ...CURRENT, Html: TOO_LONG },
+        { html: "<p>new</p>" },
+        "too large for MCP",
+      ],
+    ])("refuses %s", async (_case, current, input, message) => {
+      const { result, created, updated } = await put(current, input);
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain(message);
+      expect([...created, ...updated]).toEqual([]);
+    });
+
+    it("refuses a part over the MCP limit", () => {
+      expect(messagesOf("ses_put_template", { template: "t", html: TOO_LONG })).toHaveLength(1);
+    });
+
+    it("says when the template uses syntax Floci doesn't fill in", async () => {
+      const { result } = await put(CURRENT, { text: "{{user.name}}" });
+      expect(result.structuredContent).toMatchObject({ limits: [TEMPLATE_SYNTAX_LIMIT] });
     });
   });
 

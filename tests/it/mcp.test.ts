@@ -282,7 +282,7 @@ beforeAll(async () => {
 describe("tools/list", () => {
   it("has every tool of the first batch, without reset", async () => {
     const names = await toolNames();
-    expect(names).toHaveLength(1 + 11 + 14 + 19 + 9 + 2 + 3 + 5 + 2);
+    expect(names).toHaveLength(1 + 11 + 15 + 19 + 9 + 2 + 3 + 5 + 2);
     expect(names).toContain("floci_read_status");
     expect(names).not.toContain("floci_reset_data");
   });

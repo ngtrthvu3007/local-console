@@ -1,9 +1,12 @@
 import {
+  CreateEmailTemplateCommand,
   DeleteEmailTemplateCommand,
+  type EmailTemplateContent,
   GetEmailTemplateCommand,
   paginateListEmailTemplates,
   type SESv2Client,
   TestRenderEmailTemplateCommand,
+  UpdateEmailTemplateCommand,
 } from "@aws-sdk/client-sesv2";
 import { collectPages } from "#shared/aws/pagination.ts";
 import { runEach } from "#shared/utils/bulk.ts";
@@ -14,6 +17,12 @@ export const listTemplates = (ses: SESv2Client) =>
 
 export const getTemplate = async (ses: SESv2Client, name: string) =>
   (await ses.send(new GetEmailTemplateCommand({ TemplateName: name }))).TemplateContent ?? {};
+
+export const createTemplate = (ses: SESv2Client, name: string, content: EmailTemplateContent) =>
+  ses.send(new CreateEmailTemplateCommand({ TemplateName: name, TemplateContent: content }));
+
+export const updateTemplate = (ses: SESv2Client, name: string, content: EmailTemplateContent) =>
+  ses.send(new UpdateEmailTemplateCommand({ TemplateName: name, TemplateContent: content }));
 
 export async function renderTemplate(ses: SESv2Client, name: string, data: string) {
   const { RenderedTemplate } = await ses.send(

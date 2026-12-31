@@ -4,6 +4,7 @@ export * from "./useConfig.ts";
 export * from "./useFlociService.ts";
 export * from "./useFlociStatus.ts";
 export * from "./useFollow.ts";
+export * from "./useFreshRead.ts";
 export * from "./useFullWidth.ts";
 export * from "./useHelpPanel.ts";
 export * from "./useInvalidatingMutation.ts";

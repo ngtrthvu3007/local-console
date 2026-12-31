@@ -33,8 +33,8 @@ export function SesHelp() {
           and attachments.
         </li>
         <li>
-          Under <b>Templates</b>, select one and choose <b>Test template</b> to see it with your own
-          data.
+          Under <b>Templates</b>, create or edit an email template, then select it and choose{" "}
+          <b>Test template</b> to see it with your own data.
         </li>
         <li>
           To react to mail events, create a configuration set with an event destination and make it

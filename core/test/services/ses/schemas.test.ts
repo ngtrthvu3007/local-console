@@ -3,6 +3,7 @@ import {
   addEmailSchema,
   recipientOf,
   templateDataSchema,
+  templateSchema,
   testEmailSchema,
 } from "#services/ses/schemas.ts";
 
@@ -50,6 +51,22 @@ describe("recipientOf", () => {
       "bounce@simulator.amazonses.com",
     );
     expect(recipientOf({ scenario: "custom", to: "me@example.com" })).toBe("me@example.com");
+  });
+});
+
+describe("templateSchema", () => {
+  const FORM = { name: "welcome", subject: "Hi", html: "<p>Hi</p>", text: "" };
+  const messagesOf = (input: object) =>
+    templateSchema.safeParse(input).error?.issues.map(({ message }) => message);
+
+  it("needs a name, a subject, and HTML or text", () => {
+    expect(messagesOf(FORM)).toBeUndefined();
+    expect(messagesOf({ ...FORM, html: "", text: "Hi" })).toBeUndefined();
+    expect(messagesOf({ ...FORM, html: "" })).toEqual(["Enter HTML or text."]);
+    expect(messagesOf({ ...FORM, subject: " " })).toEqual(["Enter a subject."]);
+    expect(messagesOf({ ...FORM, name: "a b" })).toEqual([
+      "Use only letters, numbers, hyphens (-) and underscores (_).",
+    ]);
   });
 });
 

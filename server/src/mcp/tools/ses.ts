@@ -16,7 +16,6 @@ import {
   EVENTS_NEED_DESTINATION_NOTE,
   matchesSearch,
   needsMimeFields,
-  SEARCH_PARAMS,
   SES_SERVICE_ID,
   SIMULATOR_HINTS,
   sesRoutes,
@@ -24,17 +23,21 @@ import {
   setConfigurationSetSchema,
   TEMPLATE_SYNTAX_LIMIT,
   templateDataSchema,
+  templateFormValues,
+  templateSchema,
   toDefinition,
   toInput,
+  toTemplateContent,
   usesUnsupportedSyntax,
   withMimeFields,
 } from "@localconsole/core/ses";
-import { enumOfKeys, withQuery } from "@localconsole/core/shared";
-import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD } from "../constants.ts";
+import { enumOfKeys, undefinedWhenMissing } from "@localconsole/core/shared";
+import { APP_DATA_WARNING, GET_METHOD, LIST_METHOD, MCP_MAX_TEXT_CHARS } from "../constants.ts";
 import {
   jsonInput,
   onlyWith,
   pageShape,
+  parseForm,
   renamedFormInput,
   required,
   requiredUnlessList,
@@ -45,7 +48,7 @@ import {
 } from "../input.ts";
 import { toArn } from "../references.ts";
 import type { Services } from "../services.ts";
-import { bulkResult, ok, page, truncateText, withHint } from "../result.ts";
+import { bulkResult, ok, page, tooLargeForMcp, truncateText, withHint } from "../result.ts";
 import {
   CREATES,
   defineTool,
@@ -64,7 +67,7 @@ const configurationSetName = nameOf("configuration set name");
 const emailUrl = ({ consoleUrl }: ToolContext, id?: string) =>
   consoleUrl(id ? sesRoutes.email(id) : sesRoutes.mailbox);
 const templateUrl = ({ consoleUrl }: ToolContext, name?: string) =>
-  consoleUrl(withQuery(sesRoutes.templates, { [SEARCH_PARAMS.template]: name }));
+  consoleUrl(name ? sesRoutes.template(name) : sesRoutes.templates);
 const setUrl = ({ consoleUrl }: ToolContext, name?: string) =>
   consoleUrl(name ? sesRoutes.configurationSetPage(name) : sesRoutes.configurationSets);
 
@@ -427,6 +430,47 @@ const deleteIdentity = defineTool({
     ),
 });
 
+const TEMPLATE_PARTS = ["html", "text"] as const;
+const templatePart = z
+  .string()
+  .max(MCP_MAX_TEXT_CHARS, `Use at most ${MCP_MAX_TEXT_CHARS} characters, or the console.`)
+  .optional();
+
+const putTemplate = defineTool({
+  name: "ses_put_template",
+  description: `Creates an SES email template, or updates it when it exists: fields not sent stay as they are, and "" clears html or text. A template needs a subject, and html or text. ${TEMPLATE_SYNTAX_LIMIT}`,
+  inputSchema: withAliases(
+    z.strictObject({
+      template: templateSchema.shape.name.describe("Template name."),
+      subject: templateSchema.shape.subject.optional(),
+      html: templatePart,
+      text: templatePart,
+    }),
+    { name: "template" },
+  ),
+  annotations: UPDATES,
+  handler: async ({ template: name, ...changes }, context) => {
+    const { ses } = context.services;
+    const existing = await undefinedWhenMissing(() => ses.getTemplate(name));
+    const current = templateFormValues(name, existing ?? {});
+    const url = templateUrl(context, name);
+
+    // The agent only saw the start of a long part, so replacing it could lose the rest
+    const unread = TEMPLATE_PARTS.find(
+      (part) => changes[part] !== undefined && current[part].length > MCP_MAX_TEXT_CHARS,
+    );
+    if (unread) throw tooLargeForMcp(`The current ${unread}`, url);
+
+    // SES replaces the whole template on an update, so the parts not sent have to go along
+    const form = parseForm(templateSchema, { ...current, ...changes }, { name: "template" });
+    const content = toTemplateContent(form);
+    await (existing ? ses.updateTemplate(name, content) : ses.createTemplate(name, content));
+
+    const limits = usesUnsupportedSyntax(content) ? [TEMPLATE_SYNTAX_LIMIT] : [];
+    return ok(withoutEmpty({ template: name, created: !existing, limits }), url);
+  },
+});
+
 const deleteTemplate = defineTool({
   name: "ses_delete_template",
   description: "Deletes SES email templates.",
@@ -617,6 +661,7 @@ export const SES_TOOLS: ToolGroup = {
     createIdentity,
     setIdentityConfigurationSet,
     deleteIdentity,
+    putTemplate,
     deleteTemplate,
     createConfigurationSet,
     putEventDestination,
