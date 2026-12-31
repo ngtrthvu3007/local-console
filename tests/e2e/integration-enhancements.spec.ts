@@ -24,6 +24,7 @@ import {
 } from "@aws-sdk/client-sqs";
 import { consoleConfig, createTestFunction, createTestQueue, viaConsole } from "../it/helpers.ts";
 import { LAMBDA_ROLE, choose, expect, flash, setEditor, test, uniqueName } from "./fixtures.ts";
+import { horizontalOverflow } from "../scrolling.ts";
 
 const fn = uniqueName("fn");
 const queue = uniqueName("queue");
@@ -229,9 +230,7 @@ for (const width of [1440, 1024, 390]) {
     ]) {
       await page.goto(path);
       await expect(page.getByRole("heading").first()).toBeVisible();
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
+      const overflow = await horizontalOverflow(page);
       expect(overflow, `${path} overflows`).toBeLessThanOrEqual(0);
     }
   });

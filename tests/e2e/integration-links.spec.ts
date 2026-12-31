@@ -255,7 +255,7 @@ test("function page lists the function whose async destination is this function"
   await expect(page.getByRole("row", { name: new RegExp(caller) })).toContainText("On failure");
 });
 
-// Cloudscape adds padding-right to body when a modal opens; the gutter is fixed, so content must not shrink
+// Cloudscape adds padding-right to body when a modal opens on a page that scrolls
 test("opening a modal keeps the page width", async ({ page }) => {
   await page.goto("/eventbridge/buses");
   await expect(page.getByRole("heading", { name: /^Event buses/ })).toBeVisible();

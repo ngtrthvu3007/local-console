@@ -12,8 +12,18 @@ import "ace-builds/src-noconflict/mode-python";
 // Also defines ace/mode/html
 import "ace-builds/src-noconflict/mode-velocity";
 import "ace-builds/src-noconflict/mode-yaml";
-import "ace-builds/src-noconflict/theme-dawn";
+import "ace-builds/src-noconflict/theme-cloud_editor";
 import "ace-builds/src-noconflict/theme-cloud_editor_dark";
+import "ace-builds/src-noconflict/theme-dawn";
+import "ace-builds/src-noconflict/theme-dracula";
+import "ace-builds/src-noconflict/theme-eclipse";
+import "ace-builds/src-noconflict/theme-gruvbox";
+import "ace-builds/src-noconflict/theme-iplastic";
+import "ace-builds/src-noconflict/theme-monokai";
+import "ace-builds/src-noconflict/theme-solarized_dark";
+import "ace-builds/src-noconflict/theme-textmate";
+import "ace-builds/src-noconflict/theme-tomorrow_night";
+import "ace-builds/src-noconflict/theme-xcode";
 // Autocomplete loads snippets by relative path (404 under Vite), so preload them
 import "ace-builds/src-noconflict/snippets/graphqlschema";
 import "ace-builds/src-noconflict/snippets/html";
@@ -27,11 +37,11 @@ import jsonWorkerUrl from "ace-builds/src-noconflict/worker-json?url";
 import CloudscapeCodeEditor, {
   type CodeEditorProps,
 } from "@cloudscape-design/components/code-editor";
+import { useIsDark } from "../../colorMode.ts";
 import { COPY_TEXTS } from "../../constants.ts";
+import { editorSettingsStore } from "../../editorSettings.ts";
 import { CopyButton } from "../CopyButton.tsx";
 
-// Cloudscape picks by color mode; cloud_editor_dark matches the page background
-const EDITOR_THEMES = { light: ["dawn"], dark: ["cloud_editor_dark"] };
 const DEFAULT_HEIGHT_PX = 320;
 const AUTO_FOCUS_DELAY_MS = 100;
 
@@ -55,6 +65,14 @@ ace.config.setDefaultValue("renderer", "showPrintMargin", false);
 
 // Ace's touch menu covers the code, and the copy button is already there
 ace.config.setDefaultValue("editor", "enableMobileMenu", false);
+
+// Ace reads these when an editor is created. The font size is text: ace skips the number 12, its default
+function openWithSettings() {
+  const { tabSize, fontSizePx, wrapLines } = editorSettingsStore.get();
+  ace.config.setDefaultValue("session", "tabSize", tabSize);
+  ace.config.setDefaultValue("renderer", "fontSize", `${fontSizePx}px`);
+  return wrapLines;
+}
 
 // "text" mode is built into ace, so it needs no import
 export type { EditorLanguage };
@@ -82,9 +100,10 @@ export default function CodeEditor({
 }: Props) {
   const [contentHeight, setContentHeight] = useState(height);
 
-  const [preferences, setPreferences] = useState<Partial<CodeEditorProps.Preferences>>({
-    wrapLines: true,
-  });
+  const [wrapLines, setWrapLines] = useState(openWithSettings);
+  const { lightTheme, darkTheme } = editorSettingsStore.use();
+  const dark = useIsDark();
+  const theme = dark ? darkTheme : lightTheme;
 
   return (
     <div className='console-editor'>
@@ -95,14 +114,15 @@ export default function CodeEditor({
           language={language}
           value={value}
           onChange={({ detail }) => onChange(detail.value)}
-          preferences={preferences}
-          onPreferencesChange={({ detail }) => setPreferences(detail)}
+          preferences={{ wrapLines, theme }}
+          onPreferencesChange={({ detail }) => setWrapLines(detail.wrapLines)}
           editorContentHeight={contentHeight}
           onEditorContentResize={({ detail }) => setContentHeight(detail.height)}
-          themes={EDITOR_THEMES}
+          // The gear offers only the theme in use: Settings is where to choose one
+          themes={dark ? { light: [], dark: [theme] } : { light: [theme], dark: [] }}
         />
       </div>
-      <div className='console-editor__copy'>
+      <div className={`console-editor__copy ${ace.require(`ace/theme/${theme}`).cssClass}`}>
         <CopyButton variant='icon' text={value} label={COPY_TEXTS.code} />
       </div>
     </div>

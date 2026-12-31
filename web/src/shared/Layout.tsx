@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigation } from "react-router";
 import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import AppLayout, { type AppLayoutProps } from "@cloudscape-design/components/app-layout";
@@ -85,6 +85,16 @@ const REGION_LIST_ID = "region-list";
 const SIDEBAR_STORAGE_KEY = "localconsole:sidebar-open";
 const SIDEBAR_OPEN_VALUE = String(true);
 
+const PHONE_QUERY = `(max-width: ${PHONE_MAX_WIDTH_PX}px)`;
+const isPhone = () => window.matchMedia(PHONE_QUERY).matches;
+const onPhoneChange = (notify: () => void) => {
+  const phone = window.matchMedia(PHONE_QUERY);
+  phone.addEventListener("change", notify);
+  return () => phone.removeEventListener("change", notify);
+};
+
+const SCROLL_KEYS = ["PageDown", "PageUp", "End", "Home", "ArrowDown", "ArrowUp", " "];
+
 const PAGES_WITHOUT_FLOCI = [HOME_PATH, SETTINGS_PATH];
 
 const initialNavigationOpen = () => {
@@ -113,6 +123,7 @@ export function Layout({ children }: { children?: ReactNode }) {
   const navigation = useSideNavigation();
   const { pathname, search } = useLocation();
   const mainContent = useRef<HTMLDivElement>(null);
+  const phone = useSyncExternalStore(onPhoneChange, isPhone);
 
   const [navigationOpen, setNavigationOpen] = useState(initialNavigationOpen);
 
@@ -128,6 +139,16 @@ export function Layout({ children }: { children?: ReactNode }) {
 
     narrow.addEventListener("change", closeWhenNarrow);
     return () => narrow.removeEventListener("change", closeWhenNarrow);
+  }, []);
+
+  // With nothing focused, the browser scrolls the page and not the content under the top bar
+  useEffect(() => {
+    const focusContent = ({ key }: KeyboardEvent) => {
+      if (SCROLL_KEYS.includes(key) && document.activeElement === document.body)
+        mainContent.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", focusContent);
+    return () => document.removeEventListener("keydown", focusContent);
   }, []);
 
   const floci = useFlociStatus();
@@ -320,6 +341,9 @@ export function Layout({ children }: { children?: ReactNode }) {
       </div>
       <AppLayout
         headerSelector={`#${TOP_NAVIGATION_ID}`}
+        // The content scrolls under the top bar, so the bar keeps the full width. Phones scroll the page,
+        // which hides the browser's own bar
+        disableBodyScroll={!phone}
         tools={Help && <Help />}
         toolsHide={!Help}
         toolsOpen={helpOpenOn === pathname}

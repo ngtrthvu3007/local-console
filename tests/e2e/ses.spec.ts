@@ -143,7 +143,9 @@ test("test a template, then send it with the same data", async ({ page, pageErro
     const openInMailbox = page.getByRole("link", { name: "Open in Mailbox" });
     for (const viewport of [PHONE_VIEWPORT, SHORT_VIEWPORT]) {
       await page.setViewportSize(viewport);
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page
+        .locator("#main-content")
+        .evaluate((content) => content.scrollIntoView({ block: "end" }));
       await expect(openInMailbox).toBeInViewport({ ratio: 1 });
       await openInMailbox.click({ trial: true });
     }

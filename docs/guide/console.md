@@ -62,6 +62,25 @@ Click the gear at the end of the top bar, or **More** > **Settings** on a phone.
 - **Rows per page:** how many rows tables show, 25 at first. Kinesis records and S3 Vectors load in pages of their own size.
 - **Auto refresh:** open mailboxes, queues and logs with **Auto refresh** already on. Off at first. The switch on a page changes that page only, until you leave it.
 - **Time zone:** your computer's time at first, or UTC, or any other time zone. A time in another zone says so, like `2026-12-31 08:30:05 GMT+9`. Raw JSON, the text of a log line and EventBridge schedules keep their own time.
+- **Code editor:** the theme, tab size, font size and line wrapping of every editor. See below.
+
+### Code editor
+
+These settings are for the boxes where you edit code, JSON or text, such as a Lambda function's code or the body of an SQS message. Try them in the **Preview**: you can type in it.
+
+| Setting             | Choices                                                                      | At first          |
+| ------------------- | ---------------------------------------------------------------------------- | ----------------- |
+| **Light theme**     | Dawn, Cloud Editor, Eclipse, IPlastic, TextMate, Xcode                       | Dawn              |
+| **Dark theme**      | Cloud Editor Dark, Dracula, Gruvbox, Monokai, Solarized Dark, Tomorrow Night | Cloud Editor Dark |
+| **Tab size**        | 2, 4 or 8 spaces                                                             | 4 spaces          |
+| **Font size**       | 12, 14 or 16 px                                                              | 14 px             |
+| **Wrap long lines** | On or off                                                                    | On                |
+
+- **Themes follow [Appearance](#appearance).** Editors use your light theme in light mode and your dark theme in dark mode, and change as soon as the mode does.
+- **Tab size** is how many spaces the Tab key adds. Text that's already there keeps its spaces.
+- **One editor at a time:** the gear in the corner of an editor turns wrapping on or off for that editor only. The next one you open follows Settings again.
+- **Read-only code**, such as the samples in a **Connect** card, keeps its own colors and size.
+- Console open in another tab? Reload it to see the new settings there.
 
 ## Tables
 
