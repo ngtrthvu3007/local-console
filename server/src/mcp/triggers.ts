@@ -76,11 +76,16 @@ export const mappingId = (uuid?: string) => `${MAPPING_PREFIX}${uuid}`;
 export const addedTriggerId = (added: AddedTrigger) =>
   typeof added === "object" && added.UUID ? { id: mappingId(added.UUID) } : {};
 
+// Same shape as the input of lambda_update_trigger, which replaces them all
+export const filterPatternsOf = (mapping: EventSourceMappingConfiguration) =>
+  mapping.FilterCriteria?.Filters?.map(({ Pattern }) => ({ pattern: Pattern }));
+
 export const triggerView = (mapping: EventSourceMappingConfiguration) => ({
   id: mappingId(mapping.UUID),
   function: functionNameOfMapping(mapping),
   state: mapping.State,
   batchSize: mapping.BatchSize,
+  filterPatterns: filterPatternsOf(mapping),
 });
 
 export const streamTriggerInput = <E extends z.ZodRawShape>(target: E) =>
