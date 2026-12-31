@@ -1,7 +1,7 @@
 const VERSION_PATTERN = /^\d+\.\d+\.\d+/;
 
 export const BASE_FLOCI_VERSION = "2.6.0";
-export const TESTED_FLOCI_VERSION = "2.7.0";
+export const TESTED_FLOCI_VERSION = "2.8.0";
 
 // A build like `nightly-12072026` has no release number, so nothing says which fixes it has
 const isUnnumberedBuild = (version: string | undefined) =>

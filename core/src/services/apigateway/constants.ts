@@ -140,7 +140,7 @@ export const AUTHORIZER_TYPE_LOCKED =
 export const TWO_WAY_LOCKED =
   "Floci keeps replying once this is on. To stop, delete the route and create it again.";
 export const SELECTION_EXPRESSION_REPLIES =
-  "Floci 2.6.0 also replies when the route has a route response selection expression but no route response.";
+  "Floci also replies when the route has a route response selection expression but no route response.";
 export const AUTHORIZER_TYPES_BY_API = {
   REST: [AUTHORIZER_TYPES.token, AUTHORIZER_TYPES.request, AUTHORIZER_TYPES.cognito],
   HTTP: [AUTHORIZER_TYPES.request, AUTHORIZER_TYPES.jwt],

@@ -53,7 +53,7 @@ features:
   - icon:
       src: /icons/features/versions.svg
     title: Your Floci version
-    details: Works with Floci 2.6.0 and newer, tested with 2.7.0. Notes on each page follow the version you run, so you upgrade Floci when you're ready.
+    details: Works with Floci 2.6.0 and newer, tested with 2.8.0. Notes on each page follow the version you run, so you upgrade Floci when you're ready.
     link: /guide/upgrading-floci
     linkText: Upgrading Floci
   - icon:

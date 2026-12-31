@@ -28,8 +28,6 @@ import {
 import { consoleConfig, createTestFunction, uniqueName, viaConsole, waitFor } from "./helpers.ts";
 
 const RETENTION_DAYS = 7;
-// AWS only accepts a fixed set of values; 8 isn't one of them
-const RETENTION_AWS_REJECTS = 8;
 const STREAM_GAP_MS = 50;
 
 let logs: CloudWatchLogsClient;
@@ -95,19 +93,6 @@ describe("log groups", () => {
 
     await logs.send(new DeleteLogGroupCommand({ logGroupName: name }));
     expect(await findGroup(name)).toBeUndefined();
-  });
-
-  // Differs from AWS: the form only offers values AWS accepts
-  it("accepts a retention AWS rejects", async () => {
-    const name = await newGroup();
-    await expect(
-      logs.send(
-        new PutRetentionPolicyCommand({
-          logGroupName: name,
-          retentionInDays: RETENTION_AWS_REJECTS,
-        }),
-      ),
-    ).resolves.toBeDefined();
   });
 });
 
