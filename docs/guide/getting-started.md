@@ -19,7 +19,7 @@ The console keeps no data of its own. What you see is what your app sees.
 - [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
 - Floci **2.6.0** or newer (tested with 2.7.0). To pick a version, see [Upgrading Floci](./upgrading-floci.md).
 
-The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. Just trying it out? Use `latest`. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.2`) so everyone runs the same console.
+The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. Just trying it out? Use `latest`. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.4`) so everyone runs the same console.
 
 ## Run with Docker Compose
 
