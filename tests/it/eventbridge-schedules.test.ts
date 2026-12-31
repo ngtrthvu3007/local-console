@@ -197,8 +197,7 @@ describe("delete", () => {
   it("deleting a group deletes the schedules in it", async () => {
     await scheduler.send(new DeleteScheduleGroupCommand({ Name: group }));
     expect(await groupNames()).not.toContain(group);
-    expect(
-      (await scheduler.send(new ListSchedulesCommand({ GroupName: group }))).Schedules ?? [],
-    ).toEqual([]);
+    const { Schedules = [] } = await scheduler.send(new ListSchedulesCommand({}));
+    expect(Schedules.filter((schedule) => schedule.GroupName === group)).toEqual([]);
   });
 });

@@ -4,7 +4,7 @@ description: "Change the Floci version Local Console runs against: back up your 
 
 # Upgrading Floci
 
-This release supports Floci **2.6.0** and newer and is tested with **2.7.0**. The compose file in [Getting started](./getting-started.md) uses 2.7.0 unless you set `FLOCI_VERSION`.
+This release supports Floci **2.6.0** and newer and is tested with **2.8.0**. The compose file in [Getting started](./getting-started.md) uses 2.8.0 unless you set `FLOCI_VERSION`.
 
 ## Do I need to upgrade?
 
@@ -12,6 +12,7 @@ No. If things work, stay where you are. Each Local Console release supports a ra
 
 | Local Console | Floci supported | Tested with |
 | ------------- | --------------- | ----------- |
+| 1.4           | 2.6.0 and newer | 2.8.0       |
 | 1.3           | 2.6.0 and newer | 2.7.0       |
 | 1.1 to 1.2    | 2.6.0 and newer | 2.6.0       |
 | 1.0           | 2.4.0           | 2.4.0       |
@@ -68,7 +69,7 @@ With Docker Compose:
 1. Put the version in a `.env` file next to your `docker-compose.yml`:
 
    ```sh
-   FLOCI_VERSION=2.7.0
+   FLOCI_VERSION=2.8.0
    ```
 
 2. Apply it:
@@ -91,22 +92,30 @@ Check the running version on Home, or at `http://localhost:4566/_floci/info`. Th
 
 ## Go back to an older version
 
-Going back can lose data. Moving from 2.7.0 to 2.6.0 loses the DocumentDB cluster list, because 2.6.0 can't read the new fields. Everything else we checked stays. Restore your backup first, then set the older `FLOCI_VERSION` and apply it.
+Going back can lose data, because an older Floci can't read the new fields. Everything else we checked stays:
+
+- **2.8.0 to 2.7.0** loses your EventBridge schedules and S3 vector buckets.
+- **2.7.0 to 2.6.0** loses the DocumentDB cluster list.
+
+Restore your backup first, then set the older `FLOCI_VERSION` and apply it.
 
 ## What changed per version
 
 - **2.6.0:** the oldest version this release supports.
 - **2.7.0:** EventBridge `anything-but` with `wildcard` matches, Cognito emails a code on Reset password, and API Gateway no longer accepts access tokens on a Cognito authorizer. AppSync returns the schema in a different shape; the console reads both. The SSH port of EC2 instances and the ports of Amazon MQ brokers and AppSync helper containers bind `127.0.0.1` like Floci's own port, instead of every interface.
+- **2.8.0:** closer to AWS in small ways that can show in your app. Cancelling a KMS key's deletion leaves the key Disabled. Path values reach a Lambda function behind API Gateway as the caller encoded them. The executions of an Express state machine can't be listed. A missing schedule group or event bus is an error, not an empty list. SQS, DynamoDB, EC2 and CloudWatch Logs refuse more values AWS refuses. It also fixes two gaps: schedules deliver to Kinesis, and Cognito calls the pre sign-up trigger on the first federated sign-in.
+
+If you turn on IAM enforcement in Floci, 2.8.0 also checks permissions between services: SNS, S3, EventBridge and Scheduler deliver only when a policy or role allows it. The console doesn't add those policies, so links you make in it may not deliver. Enforcement is off by default.
 
 ## What "not tested" means
 
-When Floci is newer than 2.7.0, or a build without a version number such as `nightly`, Home shows "Not tested with Floci X yet." Most things work, but we haven't checked them against that version. Some notes in these docs may no longer apply.
+When Floci is newer than 2.8.0, or a build without a version number such as `nightly`, Home shows "Not tested with Floci X yet." Most things work, but we haven't checked them against that version. Some notes in these docs may no longer apply.
 
 When Floci is older than 2.6.0, Home shows a warning. Some pages may fail. Move to 2.6.0 or newer, or keep the previous Local Console `X.Y` tag (see [Versioning](../versioning.md#supported-floci-versions)).
 
 ## Staying on an older version
 
-Floci 2.6.0 works with this release. Set `FLOCI_VERSION=2.6.0` and apply it. The notes in the service pages that say "Floci before 2.7.0" or "Floci 2.6.0" apply to you. On 2.6.0, EC2 instances, Amazon MQ brokers and AppSync helper containers publish their ports on all interfaces (`0.0.0.0`), so other machines on your network can reach them. Going back from a newer version can leave data the older one can't read, so restore your backup first.
+Floci 2.6.0 works with this release. Set `FLOCI_VERSION=2.6.0` and apply it. The notes in the service pages that say "Floci before 2.7.0", "Floci before 2.8.0" or "Floci 2.6.0" apply to you. On 2.6.0, EC2 instances, Amazon MQ brokers and AppSync helper containers publish their ports on all interfaces (`0.0.0.0`), so other machines on your network can reach them. Going back from a newer version can leave data the older one can't read, so restore your backup first.
 
 ## Ask your AI assistant
 

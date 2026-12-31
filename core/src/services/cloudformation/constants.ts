@@ -38,7 +38,7 @@ export const RUNNING_EDIT_LOCK_REASON = "Wait until the stack finishes.";
 export const LOADING_EDIT_LOCK_REASON = "Loading the stack's resources…";
 
 export const DELETE_FAILED_HINT =
-  "Floci couldn't delete these resources. Fix them, then delete the stack again. A resource deleted by hand must be created again with the same name first.";
+  "Floci couldn't delete these resources. Fix them, then delete the stack again. On Floci before 2.8.0, a queue deleted by hand must be created again with the same name first.";
 export const TLS_HINT =
   "Node.js custom resources (CDK autoDeleteObjects, BucketDeployment…) need Floci started with FLOCI_TLS_ENABLED=true.";
 export const EDIT_TEMPLATE_NOTE =

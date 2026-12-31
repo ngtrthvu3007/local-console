@@ -148,9 +148,9 @@ CloudFront local URLs (`<id>.cloudfront.localhost.floci.io`) are wildcards and s
 
 ### Home says "Not tested with Floci X yet"
 
-**Why it happens:** you run a Floci newer than 2.7.0, or a build without a version number such as `nightly`. This release is tested with 2.7.0.
+**Why it happens:** you run a Floci newer than 2.8.0, or a build without a version number such as `nightly`. This release is tested with 2.8.0.
 
-**How to fix it:** nothing, most things work. If something breaks, go back to 2.7.0 with `FLOCI_VERSION=2.7.0` (see [Upgrading Floci](./upgrading-floci.md)).
+**How to fix it:** nothing, most things work. If something breaks, go back to 2.8.0 with `FLOCI_VERSION=2.8.0`. An older Floci may not read data a newer one saved, so [back up first](./upgrading-floci.md#back-up-your-data-first).
 
 ## Deploying and running code
 

@@ -67,9 +67,10 @@ export function ScheduleList() {
   const setEnabled = useSetSchedulesEnabled();
   const [modal, setModal] = useState<Modal>(null);
 
-  // Floci returns an empty list for a missing group (AWS errors), so compare with the group list
+  // For a missing group, Floci before 2.8.0 returns an empty list and later ones an error like AWS
   const unknownGroup = Boolean(group) && Boolean(groups.data) && !groups.data?.includes(group);
   const createGroup = unknownGroup ? undefined : group;
+  const rows = unknownGroup ? undefined : schedules.data;
 
   const createButton = (
     <Button href={eventbridgeRoutes.createSchedule(createGroup)} onFollow={follow}>
@@ -78,23 +79,23 @@ export function ScheduleList() {
   );
 
   const { items, collectionProps, filterProps, paginationProps, filteredItemsCount, actions } =
-    useCollectionParams<ScheduleRow>(schedules.data ?? [], {
+    useCollectionParams<ScheduleRow>(rows ?? [], {
       filtering: {
-        empty: emptyOrError(
-          schedules,
-          unknownGroup ? (
-            <EmptyState
-              title={`Schedule group ${group} not found`}
-              description="It may have been deleted, the name is wrong, or it's in another region."
-              action={<Button onClick={() => changeGroup(ALL_GROUPS)}>View all groups</Button>}
-            />
-          ) : (
+        empty: unknownGroup ? (
+          <EmptyState
+            title={`Schedule group ${group} not found`}
+            description="It may have been deleted, the name is wrong, or it's in another region."
+            action={<Button onClick={() => changeGroup(ALL_GROUPS)}>View all groups</Button>}
+          />
+        ) : (
+          emptyOrError(
+            schedules,
             <EmptyState
               title='No schedules'
               description={group ? `The ${group} group has no schedules.` : undefined}
               action={createButton}
-            />
-          ),
+            />,
+          )
         ),
       },
       sorting: { defaultState: { sortingColumn: { sortingField: NAME_FIELD } } },
@@ -165,7 +166,7 @@ export function ScheduleList() {
   ];
 
   const barActions: BarAction[] = [
-    refreshAction(schedules),
+    refreshAction(schedules, groups),
     ...enableDisableActions(selected.length, setEnabled.isPending, setState),
     { id: "delete", text: "Delete", disabled: !selected.length, onClick: () => setModal("delete") },
     {
@@ -194,7 +195,7 @@ export function ScheduleList() {
   const header = (
     <ListHeader
       title='Schedules'
-      count={schedules.data?.length}
+      count={rows?.length}
       description='Schedules run a target once or on a recurring schedule.'
       actions={
         <ActionBar

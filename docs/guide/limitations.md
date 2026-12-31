@@ -1,10 +1,10 @@
 ---
-description: "Local Console shows what Floci does, so most limits here come from Floci. We checked this page against Floci 2.6.0. Notes that changed in 2.7.0 say before 2.7.0; anything else is not checked on 2.7.0 yet. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix."
+description: "Local Console shows what Floci does, so most limits here come from Floci. We checked this page against Floci 2.6.0. Notes that changed later name the version, like before 2.8.0; anything else is not checked on newer versions yet. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix."
 ---
 
 # Known limitations
 
-Local Console shows what Floci does, so most limits here come from Floci. We checked this page against **Floci 2.6.0**. Notes that changed in 2.7.0 say "before 2.7.0"; anything else is not checked on 2.7.0 yet. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix.
+Local Console shows what Floci does, so most limits here come from Floci. We checked this page against **Floci 2.6.0**. Notes that changed later name the version, like "before 2.8.0"; anything else is not checked on newer versions yet. When Floci doesn't act like AWS, the console usually tells you on the page, blocks settings AWS would reject, or offers a fix.
 
 This page is about the whole console. Each service has its own list on its page, and the [table below](#by-service) shows the one to know first. Got an error? Go to [Troubleshooting](./troubleshooting.md).
 
@@ -53,13 +53,13 @@ More on the [CloudFormation page](../services/cloudformation.md#limitations).
 | [SQS](../services/sqs.md#limitations)                             | Deleting a dead-letter queue drops the source queue's failed messages for good.                                                    |
 | [SNS](../services/sns.md#limitations)                             | Email and SMS subscriptions never deliver. Publish straight to a phone number, or send email with SES.                             |
 | [Kinesis](../services/kinesis.md#limitations)                     | Floci keeps a deleted stream's Lambda triggers.                                                                                    |
-| [EventBridge](../services/eventbridge.md#limitations)             | `anything-but` with `wildcard` never matches before Floci 2.7.0, and schedules don't deliver to Kinesis.                           |
+| [EventBridge](../services/eventbridge.md#limitations)             | `anything-but` with `wildcard` never matches before Floci 2.7.0, and schedules don't deliver to Kinesis before 2.8.0.              |
 | [AppSync](../services/appsync.md#limitations)                     | No subscriptions, resolver testing or caching. Its helper containers keep running after you delete every API.                      |
 | [Step Functions](../services/stepfunctions.md#limitations)        | `Wait` and `Retry` are cut at 30 seconds, and only some `aws-sdk:*` integrations run.                                              |
 | [Amazon MQ](../services/mq.md#limitations)                        | **Reboot** reports success without restarting the broker.                                                                          |
 | [SES](../services/ses.md#limitations)                             | All emails stay in the mailbox. Domains stay pending until Route 53 has their DKIM records. Templates have no conditions or loops. |
 | [Cognito](../services/cognito.md#limitations)                     | No real email or SMS. Codes land in the SES mailbox and the SNS SMS view.                                                          |
 | [Secrets Manager](../services/secretsmanager.md#limitations)      | A failing rotation function doesn't report an error to the console: check its logs.                                                |
-| [KMS](../services/kms.md#limitations)                             | Key policies aren't enforced, and **Cancel deletion** leaves the key Enabled.                                                      |
+| [KMS](../services/kms.md#limitations)                             | Key policies aren't enforced, and before 2.8.0 **Cancel deletion** enables the key again.                                          |
 | [CloudWatch Logs](../services/logs.md#limitations)                | No metrics or alarms, and Floci keeps at most 20,000 log events per account.                                                       |
 | [Systems Manager Parameter Store](../services/ssm.md#limitations) | A `SecureString` written before Floci 2.5.0, or with a disabled key, stays in plain text.                                          |

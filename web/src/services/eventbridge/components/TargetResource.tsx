@@ -1,5 +1,6 @@
 import Box from "@cloudscape-design/components/box";
-import { lastArnPart } from "@localconsole/core/shared";
+import { useFlociStatus } from "@shared/hooks";
+import { isFlociNoteShown, lastArnPart } from "@localconsole/core/shared";
 import { clusterNameOf } from "@localconsole/core/ecs";
 import { ClusterLink } from "../../ecs/components/ClusterLink.tsx";
 import { TaskDefinitionLink } from "../../ecs/components/TaskDefinitionLink.tsx";
@@ -9,7 +10,12 @@ import { FunctionLink } from "../../lambda/components/FunctionLink.tsx";
 import { QueueLink } from "../../sqs/components/QueueLink.tsx";
 import { TopicLink } from "../../sns/components/TopicLink.tsx";
 import { StateMachineLink } from "../../stepfunctions/components/StateMachineLink.tsx";
-import { busNameOfArn, qualifierOfArn, targetKindOfArn } from "@localconsole/core/eventbridge";
+import {
+  busNameOfArn,
+  KINESIS_SCHEDULE_NOTE,
+  qualifierOfArn,
+  targetKindOfArn,
+} from "@localconsole/core/eventbridge";
 import { BusLink } from "./BusLink.tsx";
 
 interface Props {
@@ -19,6 +25,7 @@ interface Props {
 }
 
 export function TargetResource({ arn, ecsTaskDefinition, rule }: Props) {
+  const { version } = useFlociStatus();
   const kind = targetKindOfArn(arn);
   if (kind === "lambda") {
     const qualifier = qualifierOfArn(arn);
@@ -50,9 +57,9 @@ export function TargetResource({ arn, ecsTaskDefinition, rule }: Props) {
     return (
       <>
         <StreamLink name={streamNameOfArn(arn)} />{" "}
-        {!rule && (
+        {!rule && isFlociNoteShown(KINESIS_SCHEDULE_NOTE, version) && (
           <Box variant='small' display='inline' color='text-status-warning'>
-            (Floci doesn&apos;t deliver to Kinesis)
+            ({KINESIS_SCHEDULE_NOTE.text})
           </Box>
         )}
       </>

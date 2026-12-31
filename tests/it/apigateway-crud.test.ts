@@ -63,6 +63,9 @@ async function createFunction(source: string) {
 const replying = (text: string) =>
   createFunction(`export const handler = async () => ({ statusCode: 200, body: "${text}" });`);
 
+// The second is Floci 2.8.0's wording
+const NO_STAGE = /Stage not found|Invalid stage identifier/;
+
 const apiValues = (type: ApiType, values: { functionArn?: string; grant?: boolean } = {}) => ({
   type,
   name: uniqueName("apigw-crud"),
@@ -170,13 +173,13 @@ describe("APIs and stages", () => {
     expect((await apigateway.listStages(api)).map((stage) => stage.name)).toEqual(["$default"]);
   });
 
-  it("a REST API answers Stage not found until a stage is created", async () => {
+  it("a REST API refuses calls until a stage is created", async () => {
     const api = await createApi(API_TYPES.rest);
-    expect(await (await invoke(api.apiId, "dev", "/")).text()).toContain("Stage not found");
+    expect(await (await invoke(api.apiId, "dev", "/")).text()).toMatch(NO_STAGE);
 
     await apigateway.createStage(api, "dev", false);
     expect((await apigateway.listStages(api)).map((stage) => stage.name)).toEqual(["dev"]);
-    expect(await (await invoke(api.apiId, "dev", "/")).text()).not.toContain("Stage not found");
+    expect(await (await invoke(api.apiId, "dev", "/")).text()).not.toMatch(NO_STAGE);
 
     await apigateway.deleteStage(api, "dev");
     expect(await apigateway.listStages(api)).toEqual([]);

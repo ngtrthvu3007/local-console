@@ -298,14 +298,14 @@ Reading a whole group reads its whole time range on every call, so narrow it wit
 
 <!-- #region stepfunctions -->
 
-| Tool                                 | Read only | What it does                                                                                                                                    |
-| ------------------------------------ | :-------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stepfunctions_read_state_machine`   |    ✅     | List state machines, or get one with its definition.                                                                                            |
-| `stepfunctions_read_execution`       |    ✅     | List executions, get one, read its steps in the order the console shows them, or open one step's input and output. Executions are named by ARN. |
-| `stepfunctions_put_state_machine`    |           | Create a state machine, or replace the definition of an existing one.                                                                           |
-| `stepfunctions_start_execution`      |           | Start an execution of an existing state machine, or start again with the same input as an earlier one.                                          |
-| `stepfunctions_stop_execution`       |           | Stop a running execution.                                                                                                                       |
-| `stepfunctions_delete_state_machine` |           | Delete a state machine. Its executions stay in Floci.                                                                                           |
+| Tool                                 | Read only | What it does                                                                                                                                                                                                                                                                                 |
+| ------------------------------------ | :-------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stepfunctions_read_state_machine`   |    ✅     | List state machines, or get one with its definition.                                                                                                                                                                                                                                         |
+| `stepfunctions_read_execution`       |    ✅     | List executions, get one, read its steps in the order the console shows them, or open one step's input and output. Executions are named by ARN. From Floci 2.8.0, those of an Express state machine can't be listed, like on AWS: get one with the ARN from `stepfunctions_start_execution`. |
+| `stepfunctions_put_state_machine`    |           | Create a state machine, or replace the definition of an existing one.                                                                                                                                                                                                                        |
+| `stepfunctions_start_execution`      |           | Start an execution of an existing state machine, or start again with the same input as an earlier one.                                                                                                                                                                                       |
+| `stepfunctions_stop_execution`       |           | Stop a running execution.                                                                                                                                                                                                                                                                    |
+| `stepfunctions_delete_state_machine` |           | Delete a state machine. Its executions stay in Floci.                                                                                                                                                                                                                                        |
 
 <!-- #endregion stepfunctions -->
 
@@ -458,7 +458,7 @@ The tools return at once: read the instance again to see its new state. The firs
 
 <!-- #endregion eventbridge -->
 
-Floci doesn't deliver schedules to Kinesis streams or log groups, and it ignores the flexible time window. Floci before 2.7.0 never matches `anything-but` with `wildcard` in an event pattern, in `eventbridge_test_pattern` or in real routing.
+Floci doesn't deliver schedules to log groups, and it ignores the flexible time window. Floci before 2.8.0 doesn't deliver them to Kinesis streams either. Floci before 2.7.0 never matches `anything-but` with `wildcard` in an event pattern, in `eventbridge_test_pattern` or in real routing.
 
 ### API Gateway (`apigateway`)
 

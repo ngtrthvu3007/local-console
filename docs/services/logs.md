@@ -73,6 +73,6 @@ Not on by default: add `logs` to `services`, or use `services=all`. See the [MCP
 - Floci ignores name patterns, so the list filters by prefix only.
 - Floci keeps at most 20,000 log events per account.
 - Floci delivers subscription filter events to Lambda (`event.awslogs.data`, base64 and gzipped) and Kinesis (gzipped JSON) without any permission or role.
-- Floci accepts a third subscription filter on a group (AWS allows two) and retention values AWS rejects. The form only offers AWS values.
+- Floci accepts a third subscription filter on a group (AWS allows two). Before 2.8.0 it also accepts retention values AWS rejects; the form only offers AWS values.
 - Floci accepts an EventBridge target that points at a log group, but never delivers to it.
 - Step Functions and API Gateway write no logs in Floci.

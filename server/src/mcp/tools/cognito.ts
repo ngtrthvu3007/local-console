@@ -207,7 +207,7 @@ const wellKnownUrls = ({ flociUrl, flociPublicUrl }: Services, poolId: string, p
 
 const readUserPool = defineTool({
   name: "cognito_read_user_pool",
-  description: `Reads user pools. method list: pools; get: one pool with its ARN, sign-in setting, issuer, JWKS and OpenID configuration URLs (fromMachine for your computer, fromCompose for a container in compose), password policy, MFA, email, domain, customAttributes, and its Lambda triggers as trigger name to function ARN (the shape cognito_update_user_pool takes). notFound lists the triggers whose function was deleted; signing in then fails. customSenders are read-only. ${ISSUER_DESCRIPTION} ${CUSTOM_SENDER_HINT} ${FEDERATED_PRE_SIGN_UP_NOTE}`,
+  description: `Reads user pools. method list: pools; get: one pool with its ARN, sign-in setting, issuer, JWKS and OpenID configuration URLs (fromMachine for your computer, fromCompose for a container in compose), password policy, MFA, email, domain, customAttributes, and its Lambda triggers as trigger name to function ARN (the shape cognito_update_user_pool takes). notFound lists the triggers whose function was deleted; signing in then fails. customSenders are read-only. ${ISSUER_DESCRIPTION} ${CUSTOM_SENDER_HINT} ${staticFlociNoteText(FEDERATED_PRE_SIGN_UP_NOTE)}`,
   inputSchema: z
     .strictObject({
       method,

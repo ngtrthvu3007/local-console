@@ -1,3 +1,5 @@
+import type { FlociNote } from "#shared/floci/version.ts";
+
 export const KEY_STATES = {
   enabled: "Enabled",
   disabled: "Disabled",
@@ -54,4 +56,8 @@ export const KMS_NOT_FOUND_ERROR = "NotFoundException";
 
 export const OTHER_SERVICES_NOTE =
   "Secrets, parameters, buckets, queues and other resources keep working with this key on Floci.";
-export const CANCEL_DELETION_NOTE = "Floci enables the key again; AWS leaves it disabled.";
+export const STAYS_DISABLED_NOTE = "The key stays disabled until you enable it.";
+export const CANCEL_DELETION_NOTE: FlociNote = {
+  text: "Floci enables the key again; AWS leaves it disabled.",
+  fixedIn: "2.8.0",
+};

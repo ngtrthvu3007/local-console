@@ -84,7 +84,7 @@ Not on by default: add `eventbridge` to `services`, or use `services=all`. See t
 ## Limitations
 
 - Floci before 2.7.0 never matches `anything-but` with `wildcard` in event patterns, neither in **Test pattern** nor in real routing. The rule form tells you when your pattern uses it.
-- Rules deliver to Kinesis streams, but the console doesn't offer Kinesis targets. Add them with the CLI or IaC instead. Schedules with a Kinesis target never deliver, and the console marks them "(Floci doesn't deliver to Kinesis)". Floci accepts CloudWatch Logs targets but never delivers to them.
+- Rules deliver to Kinesis streams, but the console doesn't offer Kinesis targets. Add them with the CLI or IaC instead. On Floci before 2.8.0, schedules with a Kinesis target never deliver, and the console marks them "(Floci doesn't deliver to Kinesis)". Floci accepts CloudWatch Logs targets but never delivers to them.
 - Send an event to a bus that doesn't exist and Floci drops it, though it still returns an event ID. That's why **Send events** only lists existing buses.
 - A one-time schedule set in the past runs right away. AWS rejects it.
 - Floci ignores the flexible time window and fires at the scheduled time.

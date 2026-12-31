@@ -1,3 +1,5 @@
+import type { FlociNote } from "#shared/floci/version.ts";
+
 export const NAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
 export const BUS_NAME_MAX_LENGTH = 256;
 export const NAME_MAX_LENGTH = 64;
@@ -55,5 +57,9 @@ export const INPUT_DESCRIPTION =
   "Placeholders like <aws.scheduler.scheduled-time> are replaced on each run.";
 export const FLEXIBLE_DESCRIPTION =
   "Floci ignores the flexible window and fires at the scheduled time.";
+export const KINESIS_SCHEDULE_NOTE: FlociNote = {
+  text: "Floci doesn't deliver to Kinesis",
+  fixedIn: "2.8.0",
+};
 export const LOCKED_TARGET_NOTE = "This target type can't be edited here.";
 export const FALLBACK_TIMEZONE = "UTC";

@@ -6,7 +6,9 @@ import {
   ListAliasesCommand,
   ScheduleKeyDeletionCommand,
 } from "@aws-sdk/client-kms";
-import { consoleConfig, viaConsole } from "../it/helpers.ts";
+import { CANCEL_DELETION_NOTE } from "@localconsole/core/kms";
+import { isFlociNoteShown } from "@localconsole/core/shared";
+import { consoleConfig, flociVersion, viaConsole } from "../it/helpers.ts";
 import { expect, flash, runAction, test, uniqueName } from "./fixtures.ts";
 
 // No deliberate KMS errors: the browser would log console.error (disabled key, bad signature… are covered in IT)
@@ -112,7 +114,9 @@ test("disables, enables, schedules and cancels deletion", async ({ page }) => {
 
   await runAction(page, "Cancel deletion");
   await page.getByRole("dialog").getByRole("button", { name: "Cancel deletion" }).click();
-  await expect(status(page)).toHaveText("Enabled");
+  await expect(status(page)).toHaveText(
+    isFlociNoteShown(CANCEL_DELETION_NOTE, await flociVersion()) ? "Enabled" : "Disabled",
+  );
 });
 
 test("signs and verifies with an ECC key", async ({ page }) => {

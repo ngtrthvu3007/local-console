@@ -61,4 +61,4 @@ Not on by default: add `kinesis` to `services`, or use `services=all`. See the [
 ## Limitations
 
 - Deleting a stream keeps its Lambda triggers in Floci. Delete them in Lambda › Triggers, where they show as "(not found)".
-- EventBridge rules deliver to a Kinesis stream. Schedules take a Kinesis target and report success, but nothing reaches the stream. The console doesn't offer Kinesis as a target.
+- EventBridge rules and schedules deliver to a Kinesis stream. On Floci before 2.8.0, schedules report success but nothing reaches the stream. The console doesn't offer Kinesis as a target.

@@ -1,10 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useInvalidatingMutation } from "@shared/hooks";
 import type { PutRuleInput, Rule } from "@localconsole/core/eventbridge";
-import { EVENTBRIDGE_QUERY_KEY, EVENTBRIDGE_QUERY_ROOT, invalidateExcept } from "./useBuses.ts";
+import {
+  busQueryKey,
+  EVENTBRIDGE_QUERY_KEY,
+  EVENTBRIDGE_QUERY_ROOT,
+  useDeleteMutation,
+} from "./useBuses.ts";
 import { useEventBridgeService } from "./useEventBridgeService.ts";
 
-const rulesQueryKey = (bus: string) => [EVENTBRIDGE_QUERY_ROOT, "bus", bus, "rule-list"];
+const rulesQueryKey = (bus: string) => [...busQueryKey(bus), "rule-list"];
 const ruleQueryKey = (bus: string, rule: string) => [EVENTBRIDGE_QUERY_ROOT, "rule", bus, rule];
 
 export function useRules(bus: string) {
@@ -55,16 +60,10 @@ export function useSetRulesEnabled() {
 
 export function useDeleteRules() {
   const eventbridge = useEventBridgeService();
-  const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: eventbridge.deleteRules,
-    onSuccess: (_result, rules) =>
-      invalidateExcept(
-        queryClient,
-        rules.map((rule) => ruleQueryKey(rule.bus, rule.name)),
-      ),
-  });
+  return useDeleteMutation(eventbridge.deleteRules, (rules) =>
+    rules.map((rule) => ruleQueryKey(rule.bus, rule.name)),
+  );
 }
 
 export function useTestPattern() {

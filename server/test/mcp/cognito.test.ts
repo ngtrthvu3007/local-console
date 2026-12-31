@@ -42,6 +42,7 @@ import {
   providerFormOf,
   userNotWaitingError,
 } from "@localconsole/core/cognito";
+import { staticFlociNoteText } from "@localconsole/core/shared";
 import { SMS_NUMBER_NOTE } from "@localconsole/core/sns";
 import { APP_DATA_WARNING, DEFAULT_GROUPS } from "../../src/mcp/constants.ts";
 import { COGNITO_TOOLS } from "../../src/mcp/tools/cognito.ts";
@@ -556,7 +557,7 @@ describe("cognito_read_user_pool", () => {
       "Tokens carry this issuer even when your app reaches Floci at another address. Verify iss against it",
     );
     expect(description).toContain(CUSTOM_SENDER_HINT);
-    expect(description).toContain(FEDERATED_PRE_SIGN_UP_NOTE);
+    expect(description).toContain(staticFlociNoteText(FEDERATED_PRE_SIGN_UP_NOTE));
   });
 });
 

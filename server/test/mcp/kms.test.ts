@@ -1,6 +1,7 @@
 import type { KeyMetadata } from "@aws-sdk/client-kms";
 import { describe, expect, it } from "vitest";
 import { CANCEL_DELETION_NOTE, OTHER_SERVICES_NOTE, type KeyRow } from "@localconsole/core/kms";
+import { staticFlociNoteText } from "@localconsole/core/shared";
 import { DEFAULT_GROUPS } from "../../src/mcp/constants.ts";
 import { KMS_TOOLS } from "../../src/mcp/tools/kms.ts";
 import { toolKit } from "./toolKit.ts";
@@ -365,11 +366,13 @@ describe("KMS tools", () => {
     expect(sentTo(sent, "saveAlias")).toEqual([]);
   });
 
-  it("cancels a deletion and says Floci enables the key", async () => {
+  it("cancels a deletion and says which Floci enables the key", async () => {
     const sent: [string, unknown][] = [];
     await run("kms_cancel_key_deletion", { key: "alias/app" }, fakeKms(sent));
     expect(sentTo(sent, "keyAction")).toEqual([{ keyId: "k-sym", action: "cancelDeletion" }]);
-    expect(tool("kms_cancel_key_deletion").description).toContain(CANCEL_DELETION_NOTE);
+    expect(tool("kms_cancel_key_deletion").description).toContain(
+      staticFlociNoteText(CANCEL_DELETION_NOTE),
+    );
   });
 
   it("schedules deletion within 7–30 days and reports keys that fail", async () => {

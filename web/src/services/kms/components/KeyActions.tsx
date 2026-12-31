@@ -5,11 +5,11 @@ import FormField from "@cloudscape-design/components/form-field";
 import Input from "@cloudscape-design/components/input";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { CONFIRM_DELETE, ConfirmModal } from "@shared/components/modal";
-import { notifyOutcome } from "@shared/hooks";
+import { notifyOutcome, useFlociStatus } from "@shared/hooks";
 import {
   PENDING_WINDOW_DAYS,
   ACTION_ALLOWED,
-  CANCEL_DELETION_NOTE,
+  cancelDeletionText,
   OTHER_SERVICES_NOTE,
   KEY_ACTIONS,
   type KeyAction,
@@ -20,7 +20,10 @@ import { useKeyAction, type KeyRow } from "../hooks/useKeys.ts";
 interface ActionConfig {
   text: string;
   done: string;
-  confirm?: { header: (label: string) => string; body: string };
+  confirm?: {
+    header: (label: string) => string;
+    body: (flociVersion: string | undefined) => string;
+  };
 }
 
 const ACTIONS: Record<KeyAction, ActionConfig> = {
@@ -28,20 +31,20 @@ const ACTIONS: Record<KeyAction, ActionConfig> = {
   disable: {
     text: "Disable",
     done: "Disabled",
-    confirm: { header: (label) => `Disable ${label}?`, body: OTHER_SERVICES_NOTE },
+    confirm: { header: (label) => `Disable ${label}?`, body: () => OTHER_SERVICES_NOTE },
   },
   scheduleDeletion: {
     text: "Schedule deletion",
     done: "Scheduled deletion of",
-    confirm: { header: (label) => `Schedule deletion of ${label}?`, body: OTHER_SERVICES_NOTE },
+    confirm: {
+      header: (label) => `Schedule deletion of ${label}?`,
+      body: () => OTHER_SERVICES_NOTE,
+    },
   },
   cancelDeletion: {
     text: "Cancel deletion",
     done: "Cancelled deletion of",
-    confirm: {
-      header: (label) => `Cancel deletion of ${label}?`,
-      body: CANCEL_DELETION_NOTE,
-    },
+    confirm: { header: (label) => `Cancel deletion of ${label}?`, body: cancelDeletionText },
   },
 };
 
@@ -50,6 +53,7 @@ const isKeyAction = (id: string): id is KeyAction =>
 
 export function useKeyActions(row: KeyRow | undefined) {
   const mutation = useKeyAction();
+  const { version: flociVersion } = useFlociStatus();
   const [confirming, setConfirming] = useState<KeyAction | null>(null);
   const [days, setDays] = useState(String(PENDING_WINDOW_DAYS.default));
   const [daysError, setDaysError] = useState<string>();
@@ -121,7 +125,7 @@ export function useKeyActions(row: KeyRow | undefined) {
             />
           </FormField>
         )}
-        <Alert type='warning'>{confirm.body}</Alert>
+        <Alert type='warning'>{confirm.body(flociVersion)}</Alert>
       </SpaceBetween>
     </ConfirmModal>
   );
