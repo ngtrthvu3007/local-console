@@ -94,3 +94,36 @@ describe("findSimilar", () => {
     expect(inputsOf("QueryVectorsCommand")).toEqual([]);
   });
 });
+
+describe("deleteVectors", () => {
+  it("deletes each vector once and names the ones that are already gone", async () => {
+    const { service, inputsOf } = fakeIndex([]);
+
+    expect(await service.deleteVectors(REF, ["a", "gone", "a"])).toEqual({
+      count: 1,
+      failures: ["gone: Vector not found."],
+    });
+    expect(inputsOf("DeleteVectorsCommand")).toEqual([{ ...AWS_REF, keys: ["a"] }]);
+  });
+
+  it("sends no delete when none of the vectors is there", async () => {
+    const { service, inputsOf } = fakeIndex([]);
+
+    expect(await service.deleteVectors(REF, ["gone"])).toEqual({
+      count: 0,
+      failures: ["gone: Vector not found."],
+    });
+    expect(inputsOf("DeleteVectorsCommand")).toEqual([]);
+  });
+
+  it("looks up 100 keys at a time, and deletes them in one call", async () => {
+    const { service, inputsOf } = fakeIndex([]);
+    const keys = Array.from({ length: 101 }, (_, i) => `v${i}`);
+
+    expect(await service.deleteVectors(REF, keys)).toEqual({ count: 101, failures: [] });
+    expect(inputsOf("GetVectorsCommand").map((input) => (input.keys as string[]).length)).toEqual([
+      100, 1,
+    ]);
+    expect(inputsOf("DeleteVectorsCommand")).toEqual([{ ...AWS_REF, keys }]);
+  });
+});

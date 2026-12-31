@@ -30,6 +30,7 @@ A **vector bucket** is separate from a regular S3 bucket. It holds **indexes**, 
 - Browse vectors page by page with a summary of their metadata.
 - Open a vector to read its full metadata and its values, and copy them.
 - **Find similar**: select a vector to see the ones closest to it, with their distance. A smaller distance means more similar.
+- **Delete** a vector.
 
 ### Connect your app
 
@@ -56,5 +57,5 @@ Not on by default: add `s3vectors` to `services`, or use `services=all`. See the
 
 - AWS returns at most 100 results per search. Floci has no limit, so check larger numbers on AWS.
 - Floci keeps vectors in memory: about 220 MB in total with 5,000 vectors of 1,024 dimensions, and 730 MB with 20,000.
-- The console can't add, edit or delete a single vector: your app writes them.
+- The console can't add or edit a vector: your app writes them.
 - There is no total number of vectors, because AWS has no API for it.
