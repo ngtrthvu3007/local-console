@@ -1,15 +1,15 @@
 import { Controller } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { FormCheckbox, FormInput, FormModal, FormTiles } from "@shared/components/form";
-import { notifyOutcome, useZodForm } from "@shared/hooks";
+import { notifyOutcome, useLoadedConfig, useZodForm } from "@shared/hooks";
 import {
   CLIENT_NAMES_AS_IDS_NOTE,
-  POOL_ID_EXAMPLE,
   POOL_ID_NOTE,
   SIGN_IN_WITH,
-  createPoolSchema,
+  createPoolSchemaIn,
   CREATE_POOL_DEFAULTS,
   cognitoRoutes,
+  poolIdExample,
 } from "@localconsole/core/cognito";
 import { useCreateUserPool } from "../hooks/usePools.ts";
 import { CustomAttributesField } from "./CustomAttributesField.tsx";
@@ -24,7 +24,8 @@ const SIGN_IN_ITEMS = [
 export function CreatePoolModal({ onDismiss }: { onDismiss: () => void }) {
   const navigate = useNavigate();
   const createPool = useCreateUserPool();
-  const form = useZodForm(createPoolSchema, CREATE_POOL_DEFAULTS);
+  const { region } = useLoadedConfig();
+  const form = useZodForm(createPoolSchemaIn(region), CREATE_POOL_DEFAULTS);
 
   const submit = form.handleSubmit((values) =>
     createPool.mutate(
@@ -77,7 +78,7 @@ export function CreatePoolModal({ onDismiss }: { onDismiss: () => void }) {
         name='poolId'
         label='Pool ID - optional'
         description={POOL_ID_NOTE}
-        placeholder={POOL_ID_EXAMPLE}
+        placeholder={poolIdExample(region)}
       />
       <FormCheckbox
         control={form.control}
