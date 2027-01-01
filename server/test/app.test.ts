@@ -95,20 +95,29 @@ describe("/aws proxy", () => {
   });
 });
 
+const listenOnLoopback = async (server: http.Server) => {
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("The test server has no port");
+  return `http://127.0.0.1:${address.port}`;
+};
+
 describe("/api/ai proxy", () => {
+  let unfinished: http.ServerResponse;
   const received: http.IncomingMessage[] = [];
   const fakeAi = http.createServer((incomingRequest, outgoingResponse) => {
     received.push(incomingRequest);
+    if (incomingRequest.url === "/unfinished") {
+      unfinished = outgoingResponse;
+      return void outgoingResponse.write("half");
+    }
     outgoingResponse.setHeader("content-type", "application/json");
     outgoingResponse.end('{"version":"dev","mode":"stub"}');
   });
   let aiUrl: string;
 
   beforeAll(async () => {
-    await new Promise<void>((resolve) => fakeAi.listen(0, "127.0.0.1", resolve));
-    const address = fakeAi.address();
-    if (!address || typeof address === "string") throw new Error("The fake AI service has no port");
-    aiUrl = `http://127.0.0.1:${address.port}`;
+    aiUrl = await listenOnLoopback(fakeAi);
   });
   beforeEach(() => {
     received.length = 0;
@@ -141,6 +150,15 @@ describe("/api/ai proxy", () => {
 
     await statusFrom(aiUrl);
     expect(received).toHaveLength(1);
+  });
+
+  it("cuts the answer off when the AI service dies halfway through it", async () => {
+    const appServer = http.createServer(appWithAi(aiUrl));
+    // Resolves once the headers are here, so a 502 can no longer be sent
+    const response = await fetch(`${await listenOnLoopback(appServer)}/api/ai/unfinished`);
+    unfinished.destroy();
+    await expect(response.text()).rejects.toThrow();
+    appServer.close();
   });
 
   // .invalid never resolves, like the name "ai" when the compose profile is off
