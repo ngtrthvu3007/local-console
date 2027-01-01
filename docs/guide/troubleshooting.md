@@ -235,7 +235,7 @@ docker compose up -d --force-recreate floci
 AI_LAMBDA_DOCKER_FLAGS=--env AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702
 ```
 
-Then start the AI service with the new setting:
+With your own compose file, [check your data first](./ai.md#turn-it-on). Then start the AI service with the new setting:
 
 ```bash
 docker compose --profile ai up -d
