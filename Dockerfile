@@ -7,7 +7,8 @@ COPY web/package.json web/
 COPY ai/package.json ai/
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
-RUN npm run build
+ARG VERSION
+RUN VITE_CONSOLE_VERSION=$VERSION npm run build
 
 FROM node:26-alpine AS runtime
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx

@@ -1,5 +1,6 @@
 import type { GridProps } from "@cloudscape-design/components/grid";
 import { MILLISECONDS_PER_SECOND } from "@localconsole/core/shared";
+import { docsUrl } from "./docsUrl.ts";
 
 export const APP_NAME = "Local Console";
 export const LOGO_PATH = "/mark.svg";
@@ -8,7 +9,7 @@ export const SETTINGS_PATH = "/settings";
 export const MAIN_CONTENT_ID = "main-content";
 export const SKIP_LINK_TEXT = "Skip to main content";
 
-export const DOCS_URL = "https://ngtrthvu3007.github.io/local-console";
+export const DOCS_URL = docsUrl(import.meta.env.VITE_CONSOLE_VERSION);
 export const TERRAFORM_GUIDE_URL = `${DOCS_URL}/guide/terraform`;
 export const TERRAFORM_DOCS_URL = `${TERRAFORM_GUIDE_URL}#keep-the-state-in-s3`;
 export const SERVICE_DOCS_URL = `${DOCS_URL}/services`;
