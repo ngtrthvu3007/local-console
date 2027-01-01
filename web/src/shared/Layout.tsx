@@ -18,6 +18,7 @@ import {
   LOADING_PLACEHOLDER,
   LOGO_PATH,
   MAIN_CONTENT_ID,
+  PAGES_WITHOUT_FLOCI,
   PHONE_MAX_WIDTH_PX,
   REGION_HELP_TEXT,
   REGION_HELP_URL,
@@ -94,8 +95,6 @@ const onPhoneChange = (notify: () => void) => {
 };
 
 const SCROLL_KEYS = ["PageDown", "PageUp", "End", "Home", "ArrowDown", "ArrowUp", " "];
-
-const PAGES_WITHOUT_FLOCI = [HOME_PATH, SETTINGS_PATH];
 
 const initialNavigationOpen = () => {
   const saved = readStorage(SIDEBAR_STORAGE_KEY);

@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import type { Icon } from "@tabler/icons-react";
 import type { ServiceCategory, ServiceGroup } from "@shared/constants.ts";
+import { aiService } from "./services/ai/index.tsx";
 import { appsyncService } from "./services/appsync/index.tsx";
 import { cloudformationService } from "./services/cloudformation/index.tsx";
 import { cloudfrontService } from "./services/cloudfront/index.tsx";
@@ -16,6 +17,7 @@ import { kmsService } from "./services/kms/index.tsx";
 import { logsService } from "./services/logs/index.tsx";
 import { lambdaService } from "./services/lambda/index.tsx";
 import { apigatewayService } from "./services/apigateway/index.tsx";
+import { bedrockService } from "./services/bedrock/index.tsx";
 import { mqService } from "./services/mq/index.tsx";
 import { rdsService } from "./services/rds/index.tsx";
 import { s3Service } from "./services/s3/index.tsx";
@@ -74,6 +76,8 @@ export const services: ServiceDefinition[] = [
   kmsService,
   ssmService,
   terraformService,
+  aiService,
+  bedrockService,
 ];
 
 export const SERVICE_IDS = services.map((service) => service.id);

@@ -8,6 +8,7 @@ const DOCS_GROUPS = {
   messaging: ["sqs", "sns", "kinesis", "eventbridge", "appsync", "stepfunctions", "mq", "ses"],
   security: ["cognito", "secretsmanager", "kms"],
   management: ["cloudformation", "logs", "ssm", "terraform"],
+  ai: ["ai", "bedrock"],
 };
 
 describe("service groups", () => {
