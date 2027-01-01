@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=.env.development src/index.ts",
+    "dev": "node --watch src/index.ts",
     "start": "node src/index.ts",
     "build": "vite build",
     "typecheck": "tsc",

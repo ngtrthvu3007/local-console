@@ -132,6 +132,17 @@ describe("createListener", { timeout: SOCKET_TEST_TIMEOUT_MS }, () => {
     expect((await post(port, "next")).status).toBe(200);
   });
 
+  it.each(["", "P"])("survives a client that sends %j and resets", async (sent) => {
+    const { port, connections } = await startListener();
+    const client = net.connect(port, LOOPBACK);
+    await once(client, "connect");
+    client.write(sent);
+    await expect.poll(connections).toBe(1);
+    client.resetAndDestroy();
+    await expect.poll(connections).toBe(0);
+    expect((await post(port, "next")).status).toBe(200);
+  });
+
   it("closes at once with an idle h2c client and a silent one connected", async () => {
     const { port, connections, close } = await startListener();
     const session = http2.connect(`http://${LOOPBACK}:${port}`);
