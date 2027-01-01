@@ -5,7 +5,13 @@ import { ElastiCacheClient } from "@aws-sdk/client-elasticache";
 import { MqClient } from "@aws-sdk/client-mq";
 import { awsClient, SECURITY_HEADERS } from "@localconsole/core/shared";
 import type { Config } from "./config.ts";
-import { HTTP_NOT_FOUND, NOT_FOUND_ERROR_CODE, ROUTES, SPA_INDEX_FILE } from "./constants.ts";
+import {
+  HTTP_BAD_GATEWAY,
+  HTTP_NOT_FOUND,
+  NOT_FOUND_ERROR_CODE,
+  ROUTES,
+  SPA_INDEX_FILE,
+} from "./constants.ts";
 import { mcpRouter } from "./mcp/index.ts";
 import { createServices } from "./mcp/services.ts";
 import { errorHandler } from "./middleware/error.ts";
@@ -42,6 +48,22 @@ export function createApp(config: Config) {
   app.use(
     ROUTES.awsProxy,
     createProxyMiddleware({ target: config.AWS_ENDPOINT_URL, changeOrigin: true }),
+  );
+  app.use(
+    ROUTES.ai,
+    createProxyMiddleware({
+      target: config.AI_SERVICE_URL,
+      changeOrigin: true,
+      on: {
+        // localOnly has checked it, and the AI service refuses every request that has one
+        proxyReq: (request) => request.removeHeader("origin"),
+        // The default handler answers 500 when Docker can't find the name "ai"
+        error: (_error, _request, response) => {
+          if (!("writeHead" in response) || response.headersSent) return response.destroy();
+          response.writeHead(HTTP_BAD_GATEWAY).end();
+        },
+      },
+    }),
   );
 
   // The server only uses the AWS API to look up Redis cluster and RabbitMQ broker addresses

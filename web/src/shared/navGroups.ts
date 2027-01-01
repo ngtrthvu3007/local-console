@@ -1,5 +1,6 @@
+import { matchPath } from "react-router";
 import type { ServiceDefinition } from "../registry.ts";
-import { SERVICE_GROUPS, type ServiceGroup } from "./constants.ts";
+import { PAGES_WITHOUT_FLOCI, SERVICE_GROUPS, type ServiceGroup } from "./constants.ts";
 import { parseStoredList } from "./storage.ts";
 
 export type NavGroup = { group: ServiceGroup; members: ServiceDefinition[]; expanded: boolean };
@@ -43,3 +44,7 @@ export const serviceIdFromPath = (pathname: string, ids: readonly string[]) => {
   const segment = pathname.split("/")[1];
   return ids.find((id) => id === segment);
 };
+
+// matchPath, so a trailing slash or upper case counts as the same page, like in the router
+export const worksWithoutFloci = (pathname: string) =>
+  PAGES_WITHOUT_FLOCI.some((path) => matchPath(path, pathname));

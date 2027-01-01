@@ -5,6 +5,7 @@
   "workspaces": [
     "core",
     "server",
+    "ai",
     "web",
     "tests"
   ],
@@ -21,9 +22,10 @@
   "scripts": {
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
-    "build": "npm run build -w web -w server",
+    "dev:ai": "npm run dev -w ai",
+    "build": "npm run build -w web -w server -w ai",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "lint": "oxlint --deny-warnings core server web tests",
+    "lint": "oxlint --deny-warnings core server web tests ai",
     "test": "npm test --workspaces --if-present",
     "format": "node scripts/format.mjs",
     "format:check": "node scripts/format.mjs --check",

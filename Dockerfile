@@ -4,13 +4,24 @@ COPY package.json package-lock.json ./
 COPY core/package.json core/
 COPY server/package.json server/
 COPY web/package.json web/
+COPY ai/package.json ai/
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
 RUN npm run build
 
-FROM node:26-alpine
+FROM node:26-alpine AS runtime
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
+
+FROM runtime AS ai
+ARG VERSION
+ENV NODE_ENV=production HOST=0.0.0.0 AI_VERSION=${VERSION:-dev}
+COPY --from=build /app/ai/dist ai/dist
+USER node
+EXPOSE 3702
+CMD ["node", "ai/dist/index.js"]
+
+FROM runtime
 ARG VERSION
 ENV NODE_ENV=production STATIC_DIR=/app/web/dist CONSOLE_VERSION=${VERSION:-dev}
 COPY --from=build /app/server/dist server/dist

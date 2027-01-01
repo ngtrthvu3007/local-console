@@ -43,6 +43,7 @@ describe("navGroups", () => {
       "messaging",
       "security",
       "management",
+      "ai",
     ]);
   });
 });

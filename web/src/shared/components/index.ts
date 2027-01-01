@@ -1,4 +1,6 @@
 export * from "./ActionBar.tsx";
+export * from "./AiHelpPanel.tsx";
+export * from "./AiStatusIndicator.tsx";
 export * from "./AutoRefreshToggle.tsx";
 export * from "./BreakableText.tsx";
 export * from "./CopyButton.tsx";

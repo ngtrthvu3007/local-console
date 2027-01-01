@@ -12,7 +12,7 @@ interface ErrorDetails {
   $response?: { statusCode?: number };
 }
 
-function infrastructureMessage(details: ErrorDetails): string | undefined {
+function infrastructureMessage(details: ErrorDetails, service: string): string | undefined {
   if (details.name === "TypeError" && NETWORK_FAILURE.test(details.message ?? "")) {
     return "Can't reach the console server.";
   }
@@ -20,20 +20,20 @@ function infrastructureMessage(details: ErrorDetails): string | undefined {
   const status = details.$metadata?.httpStatusCode ?? details.$response?.statusCode;
 
   if (status && GATEWAY_STATUSES.has(status)) {
-    return `Floci didn't answer (HTTP ${status}). Check that it's running.`;
+    return `${service} didn't answer (HTTP ${status}). Check that it's running.`;
   }
 
   if (details.message?.includes(DESERIALIZATION_ERROR)) {
-    return `Floci sent an unexpected response${status ? ` (HTTP ${status})` : ""}.`;
+    return `${service} sent an unexpected response${status ? ` (HTTP ${status})` : ""}.`;
   }
 
   return undefined;
 }
 
-export function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown, service = "Floci"): string {
   const details = error as ErrorDetails;
   if (!details?.message) return String(error);
-  const infrastructure = infrastructureMessage(details);
+  const infrastructure = infrastructureMessage(details, service);
   if (infrastructure) return infrastructure;
 
   return details.name && details.name !== GENERIC_ERROR_NAME

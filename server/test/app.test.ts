@@ -1,9 +1,10 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { parseEnv } from "node:util";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
@@ -28,6 +29,15 @@ beforeAll(async () => {
 afterAll(() => fakeFloci.close());
 
 const appFor = (endpoint: string) => createApp(loadConfig({ AWS_ENDPOINT_URL: endpoint }));
+
+// A port just opened then closed: nobody listens on it (fetch blocks port 1 as a "bad port")
+const closedPort = async () => {
+  const server = http.createServer();
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  const { port } = server.address() as AddressInfo;
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+};
 
 describe("GET /api/health", () => {
   it("is ok when Floci answers", async () => {
@@ -54,15 +64,6 @@ describe("GET /api/health", () => {
       .set("host", "localhost:3701");
     expect(response.body).toMatchObject({ endpoint: flociUrl, console: { name: "Local Console" } });
   });
-
-  // A port just opened then closed: nobody listens on it (fetch blocks port 1 as a "bad port")
-  const closedPort = async () => {
-    const server = http.createServer();
-    await new Promise<void>((resolve) => server.listen(0, resolve));
-    const { port } = server.address() as AddressInfo;
-    await new Promise((resolve) => server.close(resolve));
-    return port;
-  };
 
   it("is unavailable with a reason when Floci does not answer", async () => {
     const response = await request(appFor(`http://127.0.0.1:${await closedPort()}`)).get(
@@ -91,6 +92,91 @@ describe("/aws proxy", () => {
   it("strips /aws and forwards the request to Floci unchanged", async () => {
     const response = await request(appFor(flociUrl)).put("/aws/my-bucket/a.txt?x=1").send("hello");
     expect(response.body).toEqual({ method: "PUT", url: "/my-bucket/a.txt?x=1" });
+  });
+});
+
+const listenOnLoopback = async (server: http.Server) => {
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("The test server has no port");
+  return `http://127.0.0.1:${address.port}`;
+};
+
+describe("/api/ai proxy", () => {
+  let unfinished: http.ServerResponse;
+  const received: http.IncomingMessage[] = [];
+  const fakeAi = http.createServer((incomingRequest, outgoingResponse) => {
+    received.push(incomingRequest);
+    if (incomingRequest.url === "/unfinished") {
+      unfinished = outgoingResponse;
+      return void outgoingResponse.write("half");
+    }
+    outgoingResponse.setHeader("content-type", "application/json");
+    outgoingResponse.end('{"version":"dev","mode":"stub"}');
+  });
+  let aiUrl: string;
+
+  beforeAll(async () => {
+    aiUrl = await listenOnLoopback(fakeAi);
+  });
+  beforeEach(() => {
+    received.length = 0;
+  });
+  afterAll(() => fakeAi.close());
+
+  const appWithAi = (url: string) =>
+    createApp(loadConfig({ AWS_ENDPOINT_URL: flociUrl, AI_SERVICE_URL: url }));
+  const statusFrom = (url: string, headers: Record<string, string> = {}) =>
+    request(appWithAi(url)).get("/api/ai/_ai/status").set("host", "localhost:3701").set(headers);
+
+  it("forwards without /api/ai and without the console's Origin", async () => {
+    const response = await statusFrom(aiUrl, { origin: "http://localhost:3701" });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ version: "dev", mode: "stub" });
+    expect(received.map(({ url, headers }) => [url, headers.origin])).toEqual([
+      ["/_ai/status", undefined],
+    ]);
+  });
+
+  it("refuses a foreign Origin or Host before the AI service hears of it", async () => {
+    const responses = await Promise.all([
+      statusFrom(aiUrl, { origin: "http://evil.test" }),
+      statusFrom(aiUrl, { origin: "http://localhost:8080" }),
+      statusFrom(aiUrl, { host: "evil.test" }),
+      statusFrom(aiUrl, { "sec-fetch-site": "cross-site" }),
+    ]);
+    expect(responses.map((response) => response.status)).toEqual([403, 403, 403, 403]);
+    expect(received).toEqual([]);
+
+    await statusFrom(aiUrl);
+    expect(received).toHaveLength(1);
+  });
+
+  it("cuts the answer off when the AI service dies halfway through it", async () => {
+    const appServer = http.createServer(appWithAi(aiUrl));
+    // Resolves once the headers are here, so a 502 can no longer be sent
+    const response = await fetch(`${await listenOnLoopback(appServer)}/api/ai/unfinished`);
+    unfinished.destroy();
+    await expect(response.text()).rejects.toThrow();
+    appServer.close();
+  });
+
+  // .invalid never resolves, like the name "ai" when the compose profile is off
+  it.each([
+    ["nothing listens", async () => `http://127.0.0.1:${await closedPort()}`],
+    ["the name is unknown", async () => "http://ai.invalid:3702"],
+  ])("answers 502 when %s, and the rest of the console works", async (_case, urlOfAi) => {
+    const url = await urlOfAi();
+    const response = await statusFrom(url);
+    expect(response.status).toBe(502);
+    expect(response.text).toBe("");
+
+    const app = appWithAi(url);
+    const others = await Promise.all([
+      request(app).get("/api/config"),
+      request(app).put("/aws/b/a.txt"),
+    ]);
+    expect(others.map((other) => other.status)).toEqual([200, 200]);
   });
 });
 
@@ -246,8 +332,18 @@ describe("loadConfig", () => {
     expect(loadConfig({}).PORT).toBe(3701);
   });
 
+  it("looks for the AI service at http://ai:3702 without AI_SERVICE_URL", () => {
+    expect(loadConfig({}).AI_SERVICE_URL).toBe("http://ai:3702");
+  });
+
+  it("points npm run dev:server at the AI service of npm run dev:ai", () => {
+    const file = readFileSync(new URL("../.env.development", import.meta.url), "utf8");
+    expect(loadConfig(parseEnv(file)).AI_SERVICE_URL).toBe("http://localhost:3702");
+  });
+
   it("reports invalid variables clearly", () => {
     expect(() => loadConfig({ PORT: "abc" })).toThrow(/PORT/);
     expect(() => loadConfig({ AWS_ENDPOINT_URL: "not-a-url" })).toThrow(/AWS_ENDPOINT_URL/);
+    expect(() => loadConfig({ AI_SERVICE_URL: "not-a-url" })).toThrow(/AI_SERVICE_URL/);
   });
 });

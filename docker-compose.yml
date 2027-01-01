@@ -17,6 +17,7 @@ services:
       # Keep EC2 from attaching Floci to per-VPC networks: if Floci restarts while attached, Lambdas run on
       # the VPC network, can't reach Floci's DNS, and every SDK call inside them fails
       FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"
+      FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS: ${AI_LAMBDA_DOCKER_FLAGS:-}
     extra_hosts:
       - "host.docker.internal:host-gateway" # lets SNS HTTP subscriptions reach apps on the host (Linux)
     volumes:
@@ -36,6 +37,15 @@ services:
       AWS_REGION: ${AWS_REGION:-ap-southeast-1} # must match your app's region
     depends_on:
       - floci
+
+  ai:
+    build:
+      context: .
+      target: ai
+    profiles:
+      - ai
+    ports:
+      - "127.0.0.1:3702:3702"
 
 volumes:
   floci-data: # wipe data: docker compose down -v

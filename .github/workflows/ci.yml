@@ -60,6 +60,8 @@ jobs:
 
   image:
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROFILES: ai
     steps:
       - uses: actions/checkout@v7
       - run: docker compose up -d --build
@@ -81,5 +83,15 @@ jobs:
           echo "$response"
           echo "$response" | grep -q '"result"'
           if echo "$response" | grep -q '"isError":true'; then exit 1; fi
+      - name: Call the AI service
+        run: |
+          for protocol in --http1.1 --http2-prior-knowledge; do
+            answer=$(curl -sS "$protocol" --max-time 5 --retry 15 --retry-delay 2 --retry-all-errors \
+              -H 'content-type: application/json' \
+              -d '{"messages":[{"role":"user","content":[{"text":"Hello"}]}]}' \
+              localhost:3702/model/ci/converse)
+            echo "$answer"
+            grep -q '"text":"Local Console stub response for model=ci"' <<< "$answer"
+          done
       - if: failure()
         run: docker compose logs

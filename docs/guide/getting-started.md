@@ -6,7 +6,7 @@ description: "Local Console sits next to Floci in Docker. Your app talks to Floc
 
 Local Console sits next to [Floci](https://github.com/floci-io/floci) in Docker. Your app talks to Floci as usual. Open the console in your browser to see what's in there, and change it if you need to.
 
-![Your app calls Floci on port 4566 with the AWS SDK. Your browser and MCP clients open Local Console on port 3701, which calls the same Floci.](/images/architecture.svg){.diagram}
+![Your app calls Floci on port 4566 with the AWS SDK. Your browser and MCP clients open Local Console on port 3701, which calls the same Floci. The AI service on port 3702 is optional: your app and Lambda functions in Floci call it for Amazon Bedrock, and Local Console reads its status.](/images/architecture.svg){.diagram}
 
 The console keeps no data of its own. What you see is what your app sees.
 
@@ -20,6 +20,8 @@ The console keeps no data of its own. What you see is what your app sees.
 - Floci **2.6.0** or newer (tested with 2.8.0). To pick a version, see [Upgrading Floci](./upgrading-floci.md).
 
 The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. Just trying it out? Use `latest`. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.4`) so everyone runs the same console.
+
+The optional [AI service](./ai.md) is a second image, `ghcr.io/ngtrthvu3007/local-console-ai`, for the same platforms. It starts at version `1.4`.
 
 ## Run with Docker Compose
 
@@ -39,6 +41,7 @@ services:
       FLOCI_HOSTNAME: localhost.floci.io
       FLOCI_TLS_ENABLED: ${FLOCI_TLS_ENABLED:-false}
       FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"
+      FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS: ${AI_LAMBDA_DOCKER_FLAGS:-}
     extra_hosts:
       - "host.docker.internal:host-gateway" # SNS HTTP subscriptions to apps on your machine (Linux)
     volumes:
@@ -59,6 +62,13 @@ services:
     depends_on:
       - floci
 
+  ai:
+    image: ghcr.io/ngtrthvu3007/local-console-ai:latest
+    profiles:
+      - ai
+    ports:
+      - "127.0.0.1:3702:3702"
+
 volumes:
   floci-data: # remove data with: docker compose down -v
 ```
@@ -71,6 +81,8 @@ docker compose up -d
 
 - 🖥️ Console: **<http://localhost:3701>**
 - 🔌 Floci (point your app here): `http://localhost:4566`
+
+The `ai` service is for apps that call Amazon Bedrock, and it's off by default. To start it, see [AI on your machine](./ai.md#turn-it-on).
 
 Curious why each Floci setting is there? See [Configuration › Floci settings](./configuration.md#floci-settings).
 
@@ -96,6 +108,22 @@ docker run -d --name local-console --network local-aws \
   ghcr.io/ngtrthvu3007/local-console:latest
 ```
 
+Want the [AI service](./ai.md) too? Start it on the same network with the name `ai`, which is where the console looks for it:
+
+```bash
+docker run -d --name local-console-ai --network local-aws --network-alias ai \
+  -p 127.0.0.1:3702:3702 \
+  ghcr.io/ngtrthvu3007/local-console-ai:latest
+```
+
+Apps on your machine then use `http://localhost:3702`, and containers on `local-aws` use `http://ai:3702`. For Lambda functions, add this option to the `docker run` command for `floci`, before the image name:
+
+```bash
+-e "FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS=--env AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702"
+```
+
+Is `floci` already running? Remove it with `docker stop floci` and `docker rm floci`, then run its command again. Your data stays in the `floci-data` volume, but standalone ECS tasks are lost.
+
 ## Run as Floci's web console
 
 Already running Floci your own way? Local Console follows the [Floci console contract](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md) and is listed as a [known console](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md#known-consoles) in Floci's docs, so Floci can start it for you instead of its built-in UI. Set one variable on Floci and leave the rest as it is:
@@ -106,6 +134,12 @@ environment:
 ```
 
 Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on port `4500` and sends you there. Ports, region and data volume come from your Floci settings, so ElastiCache and RDS only work from your machine if your Floci publishes their ports.
+
+Floci doesn't start the [AI service](./ai.md). To use it, [add the `ai` service](./ai.md#add-it-to-your-compose-file) to your compose file and [turn it on](./ai.md#turn-it-on). The console runs on the same Docker network as Floci, so it finds `ai` with no other setting.
+
+Floci not in Compose? Use the `ai` command from [Run with `docker run`](#run-with-docker-run) with your Floci's network, and for Lambda functions give Floci the same `FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS` setting. The network has to be one you made with `docker network create`, or Docker rejects `--network-alias`.
+
+Replacing your Floci container can lose data. By default, Floci keeps data only in memory, so stopping it erases all of it. Data comes back only if the old container saved it to disk (for example with `FLOCI_STORAGE_MODE=hybrid`) and the new one has the same volume or folder, or a copy of it, at `/app/data`. On Docker's default network the console can't find `ai` by name, so Floci has to run on your own network, as in the `docker run` example above. That means a new container, and so does adding the Lambda setting to an existing one.
 
 ## Open the console
 
@@ -119,7 +153,7 @@ Open **<http://localhost:3701>**. On Console Home you'll find:
 
 Press `/` anywhere to find a service or one of your resources by name. More on search, pinned services and the rest in [Using the console](./console.md).
 
-Floci not running yet? Every page but Home shows the command to start it, then loads by itself once Floci is up. Home says Floci isn't responding.
+Floci not running yet? Every page but Home and the AI pages shows the command to start it, then loads by itself once Floci is up. Home says Floci isn't responding.
 
 ::: warning Open it through localhost
 The API (`/api`), the AWS proxy (`/aws`) and the MCP server (`/mcp`) only answer on `localhost`, `127.0.0.1` or `[::1]`. Open the console any other way and you get a `403`.
@@ -182,5 +216,6 @@ Some services need an extra image, and Floci pulls it the first time you use the
 
 - Your data survives restarts, thanks to `FLOCI_STORAGE_MODE: hybrid`.
 - **Reset data** on Console Home wipes every service in every region. DocumentDB and Amazon MQ containers keep running, so run `docker compose restart floci` afterwards (the reset dialog shows the command). On Floci before 2.7.0, Redis and RDS containers keep running too. Used ECR, for example through `cdk bootstrap`? Its `floci-aws-ecr-registry` container is still there after the restart. Remove it with `docker rm -f floci-aws-ecr-registry`.
-- To start from scratch, run `docker compose down -v`.
+- To start from scratch, run `docker compose down -v`. With the AI service running, use `docker compose --profile ai down -v`.
 - To update the console, run `docker compose pull console`, then `docker compose up -d console`. You can see which version you're on in Console Home or `/api/health`.
+- Using the AI service? Those two commands leave it as it is. Update both: `docker compose --profile ai pull console ai`, then `docker compose --profile ai up -d console ai`.

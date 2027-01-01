@@ -58,10 +58,11 @@ const serviceGroups = [
       ["SSM Parameter Store", "ssm"],
     ],
   },
+  { text: "AI", items: [["Amazon Bedrock", "bedrock", "/guide/ai"]] },
 ].map(({ text, items }) => ({
   text,
   collapsed: false,
-  items: items.map(([name, id]) => ({ text: name, link: `/services/${id}` })),
+  items: items.map(([name, id, link = `/services/${id}`]) => ({ text: name, link })),
 }));
 
 const siteUrl = "https://ngtrthvu3007.github.io/local-console/";
@@ -148,6 +149,7 @@ export default defineConfig({
           { text: "Configuration", link: "/guide/configuration" },
           { text: "Upgrading Floci", link: "/guide/upgrading-floci" },
           { text: "MCP server", link: "/guide/mcp" },
+          { text: "AI on your machine", link: "/guide/ai" },
           { text: "Terraform & OpenTofu", link: "/guide/terraform" },
           { text: "Known limitations", link: "/guide/limitations" },
           { text: "Troubleshooting", link: "/guide/troubleshooting" },

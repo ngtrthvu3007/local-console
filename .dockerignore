@@ -4,6 +4,7 @@
 !core/
 !server/
 !web/
+!ai/
 **/node_modules
 **/dist
 **/*.tsbuildinfo

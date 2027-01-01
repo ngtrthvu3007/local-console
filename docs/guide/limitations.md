@@ -25,6 +25,16 @@ This page is about the whole console. Each service has its own list on its page,
 - **Recent pages, pinned services** and the appearance are kept in your browser, so a private window starts empty. See [what your browser remembers](./console.md#what-your-browser-remembers).
 - **Reset data** forgets your DocumentDB and Amazon MQ containers but leaves them running. Run `docker compose restart floci` afterwards. On Floci before 2.7.0 it also leaves ElastiCache and RDS containers running: until you restart, a new RDS database ends up Failed because port `7001` is taken, and a cache you create again can get a new port (6380…). Give your Redis client a timeout so it doesn't hang on the old one.
 
+## AI service
+
+The [AI service](./ai.md) answers Amazon Bedrock calls with stub text. It doesn't run a model yet.
+
+- `ConverseStream`, `InvokeModel`, `InvokeModelWithResponseStream` and tool use (`toolConfig`) aren't supported: you get a `400 ValidationException`. So do documents, and any other block than `text` and `image`.
+- Floci's own Bedrock stub answers `ConverseStream` and `InvokeModel`. So an app that streams from Floci's stub gets a `400` here.
+- Web pages can't use the Bedrock API on port `3702`: a request with an `Origin` header gets a `403`. Call it from your app's server or a Lambda function.
+- It has no sign-in, so keep port `3702` on `127.0.0.1`.
+- There are no MCP tools for Bedrock.
+
 ## CloudFormation and CDK
 
 - **A `CREATE_COMPLETE` stack may not deploy on AWS.** When Floci doesn't support a resource type (for example `AWS::AmazonMQ::Broker`, `AWS::Glue::*`), it skips it and says the stack succeeded. Look for **Stubbed by Floci** on the stack page.
@@ -63,3 +73,4 @@ More on the [CloudFormation page](../services/cloudformation.md#limitations).
 | [KMS](../services/kms.md#limitations)                             | Key policies aren't enforced, and before 2.8.0 **Cancel deletion** enables the key again.                                          |
 | [CloudWatch Logs](../services/logs.md#limitations)                | No metrics or alarms, and Floci keeps at most 20,000 log events per account.                                                       |
 | [Systems Manager Parameter Store](../services/ssm.md#limitations) | A `SecureString` written before Floci 2.5.0, or with a disabled key, stays in plain text.                                          |
+| [Bedrock](./ai.md#what-it-does-today)                             | Answers are stub text, and only `Converse` works.                                                                                  |

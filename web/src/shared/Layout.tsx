@@ -50,6 +50,7 @@ import { useNotifications } from "./hooks/useNotify.ts";
 import { useChosenRegion, useSwitchRegion } from "./hooks/useRegion.ts";
 import { useSideNavigation } from "./hooks/useSideNavigation.ts";
 import { useSplitPanelContent } from "./hooks/useSplitPanel.ts";
+import { worksWithoutFloci } from "./navGroups.ts";
 import { useRecordRecentPage } from "./recentPages.ts";
 import { readStorage, writeStorage } from "./storage.ts";
 import "./Layout.css";
@@ -94,8 +95,6 @@ const onPhoneChange = (notify: () => void) => {
 };
 
 const SCROLL_KEYS = ["PageDown", "PageUp", "End", "Home", "ArrowDown", "ArrowUp", " "];
-
-const PAGES_WITHOUT_FLOCI = [HOME_PATH, SETTINGS_PATH];
 
 const initialNavigationOpen = () => {
   const saved = readStorage(SIDEBAR_STORAGE_KEY);
@@ -289,7 +288,7 @@ export function Layout({ children }: { children?: ReactNode }) {
         floci.refresh();
       }}
     />
-  ) : down && !PAGES_WITHOUT_FLOCI.includes(pathname) ? (
+  ) : down && !worksWithoutFloci(pathname) ? (
     <FlociDown endpoint={floci.endpoint} checking={floci.checking} onCheck={floci.refresh} />
   ) : null;
 

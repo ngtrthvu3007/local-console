@@ -5,6 +5,7 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(MIN_PORT).max(MAX_PORT).default(DEFAULTS.port),
   AWS_ENDPOINT_URL: z.url().default(DEFAULTS.flociInternalUrl),
   FLOCI_PUBLIC_URL: z.url().default(DEFAULTS.flociPublicUrl),
+  AI_SERVICE_URL: z.url().default(DEFAULTS.aiServiceUrl),
   AWS_REGION: z.string().min(1).default(DEFAULTS.region),
   CONSOLE_VERSION: z.string().default(DEV_VERSION),
   // Empty in dev: Vite serves the UI

@@ -2,7 +2,7 @@ import type { ServiceDefinition } from "../registry.ts";
 
 type Rankable = { id: string; name: string; fullName: string; description: string };
 
-const PREFIX_PATTERN = /^(AWS|Amazon) /;
+const PREFIX_PATTERN = /^(aws|amazon)\s+/i;
 const MIN_DESCRIPTION_QUERY = 2;
 const MIN_PAGES_LINKS = 2;
 const NO_MATCH = Infinity;
@@ -10,6 +10,9 @@ const RANK = { name: 0, fullName: 1, word: 2, contains: 3 };
 
 const startsWord = (text: string, query: string) =>
   text.split(/\s+/).some((word) => word.startsWith(query));
+
+// Full names are matched without their prefix, so a typed prefix has to go too
+const toQuery = (text: string) => text.trim().replace(PREFIX_PATTERN, "").toLowerCase();
 
 function rankOf(item: Rankable, query: string, description: boolean) {
   const name = item.name.toLowerCase();
@@ -46,7 +49,7 @@ export function rankServices<T extends Rankable>(
   text: string,
   pinnedIds: string[],
 ): T[] {
-  const query = text.trim().toLowerCase();
+  const query = toQuery(text);
 
   return sortByRank(
     items,
@@ -59,7 +62,7 @@ export function matchPages<T extends Pick<ServiceDefinition, "id" | "navigation"
   items: T[],
   text: string,
 ) {
-  const query = text.trim().toLowerCase();
+  const query = toQuery(text);
   const pages = items
     .filter((service) => service.navigation.length >= MIN_PAGES_LINKS)
     .flatMap((service) => service.navigation.map((link) => ({ service, link })));

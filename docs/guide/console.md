@@ -29,7 +29,7 @@ Services you use every day go on top of the sidebar, under **Pinned**. S3, Lambd
 - **Pin a service:** click the star next to the page title. Click it again to unpin.
 - **Pin or unpin several at once:** click **Edit** next to **Pinned**.
 
-The other services sit in six groups, much like the AWS Console. Open the ones you use and close the rest: the console keeps them that way. You can also hide the whole sidebar to get more room.
+The other services sit in seven groups, much like the AWS Console. The last one, **AI**, has Overview and Bedrock, the pages for the [AI service](./ai.md). Open the ones you use and close the rest: the console keeps them that way. You can also hide the whole sidebar to get more room.
 
 ## Region
 
@@ -46,6 +46,8 @@ Click the (i) button on the right of Console Home, or of any list or detail page
 - **Common tasks**: what developers usually do on that page.
 - **Use with your agent**: which [MCP](./mcp.md) tools of that service your agent has, or how to turn them on.
 - **Differs from AWS**: what Floci does differently, for the Floci version you run.
+
+The two AI pages have a shorter panel, with no MCP tools: there are none for Bedrock.
 
 The panel closes when you go to another page.
 

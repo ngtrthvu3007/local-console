@@ -120,6 +120,14 @@ npm run dev:web
 
 Open <http://localhost:5173>. Save a file and the page updates by itself.
 
+Working on the AI service too? Start it in a third terminal:
+
+```bash
+npm run dev:ai
+```
+
+It listens on port 3702, only on your machine, and `dev:server` sends `/api/ai` to it.
+
 **npm says your version is too old?** Versions before 11.6.1 drop lines from `package-lock.json` that other computers need, so we stop those. The npm that comes with Node.js 26 is fine.
 
 Where things are:
@@ -129,6 +137,7 @@ Where things are:
 | `core/`   | All the calls to AWS. The UI and the MCP server both use it  |
 | `server/` | A small Node server, with the MCP server in it               |
 | `web/`    | The UI, in React and [Cloudscape](https://cloudscape.design) |
+| `ai/`     | The AI service: answers Amazon Bedrock calls on port 3702    |
 | `tests/`  | Tests that run on a real console and a real Floci            |
 | `docs/`   | The docs site. See it with `npm run docs:dev`                |
 
@@ -158,6 +167,21 @@ npm run test:it -w tests -- sqs
 ```
 
 Swap `sqs` for your service. The tests clean up after themselves. To go back to `dev:server`, free the port with `docker compose stop console`.
+
+Changed the AI service? Its integration tests need the compose profile `ai`. Stop `dev:server` and `dev:ai` first, and add this line to `.env`, so that Lambda functions in Floci call the AI service:
+
+```sh
+AI_LAMBDA_DOCKER_FLAGS=--env AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702
+```
+
+Then run:
+
+```bash
+docker compose --profile ai up --build -d
+npm run test:it -w tests
+```
+
+To go back, `docker compose stop console ai` frees both ports. Then remove that line from `.env` and run `docker compose up -d floci`, or Lambda functions in Floci keep calling the stopped AI service.
 
 For a UI change, a screenshot in the PR helps us a lot.
 

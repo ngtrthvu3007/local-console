@@ -44,7 +44,7 @@ reviews:
       - name: Test covers the change
         mode: warning
         instructions: >-
-          If the PR changes how code in core/, server/ or web/ behaves, it needs a test that would fail
+          If the PR changes how code in core/, server/, web/ or ai/ behaves, it needs a test that would fail
           without that change. A test that passes either way doesn't count. One unit or integration test
           is enough for a bug fix. Pass if the PR only touches docs, text, CI or configuration.
       - name: Docs match the change

@@ -17,6 +17,21 @@ export const UPGRADING_FLOCI_URL = `${DOCS_URL}/guide/upgrading-floci`;
 export const REGION_HELP_URL = `${DOCS_URL}/guide/troubleshooting#lists-are-empty-but-my-app-created-resources`;
 export const REGION_HELP_TEXT =
   "Only this browser switches. Your app and the MCP server use AWS_REGION";
+export const AI_GUIDE_URL = `${DOCS_URL}/guide/ai`;
+export const COMPOSE_SETUP_GUIDE_URL = `${AI_GUIDE_URL}#add-it-to-your-compose-file`;
+export const CHECK_DATA_GUIDE_URL = `${AI_GUIDE_URL}#turn-it-on`;
+export const AI_SERVICE_ID = "ai";
+export const BEDROCK_SERVICE_ID = "bedrock";
+export const AI_OVERVIEW_PATH = `/${AI_SERVICE_ID}`;
+export const BEDROCK_PATH = `/${BEDROCK_SERVICE_ID}`;
+export const PAGES_WITHOUT_FLOCI = [HOME_PATH, SETTINGS_PATH, AI_OVERVIEW_PATH, BEDROCK_PATH];
+export const AI_START_COMMAND = "docker compose --profile ai up -d";
+export const AI_PROFILE_ENV_LINE = "COMPOSE_PROFILES=ai";
+export const HOST_ENV_LINE = "AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://localhost:3702";
+export const COMPOSE_ENV_LINE = "AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702";
+export const LAMBDA_ENV_LINE = `AI_LAMBDA_DOCKER_FLAGS=--env ${COMPOSE_ENV_LINE}`;
+export const LOCAL_ANSWER_START = "Local Console stub response";
+export const FLOCI_ANSWER_START = "Floci stub response";
 export const NOT_FOUND_SUFFIX = " (not found)";
 export const CONFIG_QUERY_KEY = ["config"];
 
@@ -48,6 +63,7 @@ export const TABLE_PAGE_SIZE_OPTIONS = [TABLE_PAGE_SIZE, 50, 100, 200, 500];
 export const NAME_TAKEN_ERROR = "taken";
 
 export const HEALTH_REFRESH_INTERVAL_MS = 10 * MILLISECONDS_PER_SECOND;
+export const AI_STATUS_TIMEOUT_MS = 3 * MILLISECONDS_PER_SECOND;
 export const SUCCESS_MESSAGE_LIFETIME_MS = 5 * MILLISECONDS_PER_SECOND;
 export const QUERY_RETRY_COUNT = 1;
 
@@ -77,6 +93,7 @@ export const SERVICE_CATEGORY_COLORS = {
   security: "#DD344C",
   business: "#DD344C",
   management: "#C925D1",
+  ai: "#01A88D",
 } as const;
 
 export type ServiceCategory = keyof typeof SERVICE_CATEGORY_COLORS;
@@ -89,6 +106,7 @@ export const SERVICE_GROUPS = {
   messaging: { label: "Messaging & integration" },
   security: { label: "Security & identity" },
   management: { label: "Management" },
+  ai: { label: "AI" },
 } as const;
 
 export type ServiceGroup = keyof typeof SERVICE_GROUPS;

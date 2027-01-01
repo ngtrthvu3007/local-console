@@ -17,6 +17,9 @@ cache-mode: read
 jobs:
   it:
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROFILES: ai
+      AI_LAMBDA_DOCKER_FLAGS: --env AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702
     steps:
       - uses: actions/checkout@v7
         with:
