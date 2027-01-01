@@ -25,6 +25,11 @@ export const BEDROCK_PATH = `/${BEDROCK_SERVICE_ID}`;
 export const PAGES_WITHOUT_FLOCI = [HOME_PATH, SETTINGS_PATH, AI_OVERVIEW_PATH, BEDROCK_PATH];
 export const AI_START_COMMAND = "docker compose --profile ai up -d";
 export const AI_PROFILE_ENV_LINE = "COMPOSE_PROFILES=ai";
+export const HOST_ENV_LINE = "AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://localhost:3702";
+export const COMPOSE_ENV_LINE = "AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702";
+export const LAMBDA_ENV_LINE = `AI_LAMBDA_DOCKER_FLAGS=--env ${COMPOSE_ENV_LINE}`;
+export const LOCAL_ANSWER_START = "Local Console stub response";
+export const FLOCI_ANSWER_START = "Floci stub response";
 export const NOT_FOUND_SUFFIX = " (not found)";
 export const CONFIG_QUERY_KEY = ["config"];
 
