@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import { services } from "../../src/registry.ts";
 import { BedrockPage } from "../../src/services/bedrock/pages/BedrockPage.tsx";
 import type { CodeSnippet } from "../../src/shared/components/code/CodeSnippet.tsx";
-import { BEDROCK_SERVICE_ID } from "../../src/shared/constants.ts";
+import {
+  AI_START_COMMAND,
+  BEDROCK_SERVICE_ID,
+  CHECK_DATA_GUIDE_URL,
+} from "../../src/shared/constants.ts";
 import type { AiStatus } from "../../src/shared/hooks/useAiStatus.ts";
 import { rankServices } from "../../src/shared/serviceRanking.ts";
 
@@ -67,6 +71,16 @@ describe("Bedrock page", () => {
       "read_timeout",
     ]) {
       expect(text).toContain(fact);
+    }
+  });
+
+  it("warns about data above the start command, which can recreate Floci", () => {
+    for (const current of [{ state: "off" }, RUNNING] satisfies AiStatus[]) {
+      const html = render(current);
+      const warning = html.indexOf(`href="${CHECK_DATA_GUIDE_URL}"`);
+
+      expect(warning, current.state).toBeGreaterThan(-1);
+      expect(warning, current.state).toBeLessThan(html.indexOf(AI_START_COMMAND));
     }
   });
 

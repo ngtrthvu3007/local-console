@@ -19,6 +19,7 @@ export const REGION_HELP_TEXT =
   "Only this browser switches. Your app and the MCP server use AWS_REGION";
 export const AI_GUIDE_URL = `${DOCS_URL}/guide/ai`;
 export const COMPOSE_SETUP_GUIDE_URL = `${AI_GUIDE_URL}#add-it-to-your-compose-file`;
+export const CHECK_DATA_GUIDE_URL = `${AI_GUIDE_URL}#turn-it-on`;
 export const AI_SERVICE_ID = "ai";
 export const BEDROCK_SERVICE_ID = "bedrock";
 export const AI_OVERVIEW_PATH = `/${AI_SERVICE_ID}`;

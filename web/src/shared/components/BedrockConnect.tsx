@@ -1,9 +1,11 @@
 import type { ComponentType, ReactNode } from "react";
+import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import {
   AI_START_COMMAND,
+  CHECK_DATA_GUIDE_URL,
   COMPOSE_ENV_LINE,
   COMPOSE_SETUP_GUIDE_URL,
   FLOCI_ANSWER_START,
@@ -16,13 +18,22 @@ import { commandHighlight } from "./code/commandHighlight.ts";
 
 export function StartCommand() {
   return (
-    <CodeSnippet
-      code={AI_START_COMMAND}
-      highlight={commandHighlight}
-      ariaLabel='Start command'
-      copyLabel='Copy start command'
-      wrap
-    />
+    <SpaceBetween size='xs'>
+      <Alert type='warning'>
+        With your own compose file, <code>up -d</code> can erase all your local AWS data.{" "}
+        <Link href={CHECK_DATA_GUIDE_URL} external>
+          Check your data first
+        </Link>
+        .
+      </Alert>
+      <CodeSnippet
+        code={AI_START_COMMAND}
+        highlight={commandHighlight}
+        ariaLabel='Start command'
+        copyLabel='Copy start command'
+        wrap
+      />
+    </SpaceBetween>
   );
 }
 
