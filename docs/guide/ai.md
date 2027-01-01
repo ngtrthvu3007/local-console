@@ -60,7 +60,7 @@ curl http://localhost:3702/model/amazon.nova-lite-v1:0/converse \
 
 ## Add it to your compose file
 
-Add the `ai` service, and one line to the `environment` of `floci`. Keep everything else as it is:
+Add the `ai` service, and one line to the `environment` of `floci`. Already have `FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS` there? Don't add a second one: keep one line with all the flags, and put `${AI_LAMBDA_DOCKER_FLAGS:-}` after yours, with a space. Keep everything else as it is:
 
 ```yaml
 services:
@@ -78,14 +78,14 @@ services:
 
 - The AI service has no login, so keep its port on `127.0.0.1`.
 - The line on `floci` is for [Lambda](#lambda-function-in-floci). It stays empty until you set `AI_LAMBDA_DOCKER_FLAGS`.
-- Pin your console to a version? Use the same tag for `local-console-ai`.
+- Pin your console to a version? Use the same tag for `local-console-ai`. That image starts at `1.4`, so move an older pin up to `1.4` or later first.
 - The next `docker compose up -d` recreates Floci. With the [Getting started](./getting-started.md#run-with-docker-compose) file your data stays, but standalone ECS tasks are lost.
 
 ## Connect your app
 
 Set `AWS_ENDPOINT_URL_BEDROCK_RUNTIME`. It moves only the Bedrock Runtime calls to the AI service: S3, SQS and the other services still go to Floci.
 
-The AWS SDKs for JavaScript, Python (boto3) and Go read this variable. SDKs from before about mid-2023 don't. An `endpoint` set in your code wins over it.
+The AWS SDK for JavaScript v3, boto3 and the AWS SDK for Go v2 read this variable. Versions from before about mid-2023 don't. With an older version or another SDK, set `endpoint` in your code. An `endpoint` set in code wins over the variable.
 
 ### App on your machine
 
