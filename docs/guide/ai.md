@@ -30,7 +30,7 @@ That's enough to check that your app builds the request, reaches Bedrock and rea
 - `system`, `maxTokens`, `guardrailConfig` and other settings are accepted and ignored. `temperature` and `topP` must be between 0 and 1.
 - The token counts in `usage` are rough.
 - Any credentials work.
-- Web pages can't call it: a request with an `Origin` header gets a `403`. Call it from your app's server or a Lambda function.
+- Web pages can't use the Bedrock API on port `3702`: a request with an `Origin` header gets a `403`. Call it from your app's server or a Lambda function.
 
 ::: warning Using streaming or `InvokeModel`?
 Floci's own Bedrock stub answers `ConverseStream` and `InvokeModel`. This service doesn't, so those calls start to fail when you point Bedrock at it.
