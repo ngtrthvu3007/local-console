@@ -187,7 +187,7 @@ docker compose --profile ai down
 
 :::
 
-To keep it off, remove `COMPOSE_PROFILES=ai` from `.env`. Set up Lambda too? Remove `AI_LAMBDA_DOCKER_FLAGS` as well and run `docker compose up -d`, which recreates Floci. Otherwise your functions' Bedrock calls fail while the AI service is off.
+To keep it off, remove `COMPOSE_PROFILES=ai` from `.env`. If you set up Lambda, also remove `AI_LAMBDA_DOCKER_FLAGS` and run `docker compose up -d`, which recreates Floci. Otherwise your functions' Bedrock calls fail while the AI service is off.
 
 ## More
 

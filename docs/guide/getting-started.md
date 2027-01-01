@@ -116,7 +116,7 @@ docker run -d --name local-console-ai --network local-aws --network-alias ai \
   ghcr.io/ngtrthvu3007/local-console-ai:latest
 ```
 
-Apps on your machine then use `http://localhost:3702`, and containers on `local-aws` use `http://ai:3702`. For Lambda functions, add this option to the `docker run` command for `floci`:
+Apps on your machine then use `http://localhost:3702`, and containers on `local-aws` use `http://ai:3702`. For Lambda functions, add this option to the `docker run` command for `floci`, before the image name:
 
 ```bash
 -e "FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS=--env AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702"
@@ -135,9 +135,9 @@ environment:
 
 Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on port `4500` and sends you there. Ports, region and data volume come from your Floci settings, so ElastiCache and RDS only work from your machine if your Floci publishes their ports.
 
-Floci doesn't start the [AI service](./ai.md). To use it, [add the `ai` service](./ai.md#add-it-to-your-compose-file) to your compose file and [turn it on](./ai.md#turn-it-on). Floci starts the console on its own Docker network, so the console finds `ai` with no other setting.
+Floci doesn't start the [AI service](./ai.md). To use it, [add the `ai` service](./ai.md#add-it-to-your-compose-file) to your compose file and [turn it on](./ai.md#turn-it-on). The console runs on the same Docker network as Floci, so it finds `ai` with no other setting.
 
-Floci not in Compose? Use the `ai` command from [Run with `docker run`](#run-with-docker-run) with your Floci's network, and for Lambda functions give Floci the same `FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS` setting. The network has to be one you made with `docker network create`, or Docker rejects `--network-alias`.
+Floci not in Compose? Use the `ai` command from [Run with `docker run`](#run-with-docker-run) with your Floci's network, and for Lambda functions give Floci the same `FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS` setting. The network has to be one you made with `docker network create`, or Docker rejects `--network-alias`. Is your Floci on Docker's default network? Make a network, then start Floci again with `--network <your-network>`. Mount the same data volume at `/app/data`, or your data doesn't come back.
 
 ## Open the console
 

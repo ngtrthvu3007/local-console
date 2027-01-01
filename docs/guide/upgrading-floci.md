@@ -32,6 +32,8 @@ docker compose pull console
 docker compose up -d console
 ```
 
+Using the AI service? Those two commands leave it on its old image. To update it too, see [AI on your machine › Update it](./ai.md#update-it).
+
 With `docker run`, pull `ghcr.io/ngtrthvu3007/local-console:latest`, remove the old container with `docker rm -f local-console`, then run the `local-console` command from [Run with docker run](./getting-started.md#run-with-docker-run) again. Floci isn't touched.
 
 ## Back up your data first

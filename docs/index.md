@@ -47,7 +47,7 @@ features:
   - icon:
       src: /icons/features/search.svg
     title: Find it fast
-    details: Press / to jump to a service or one of your resources. Pin the services you use, and open the help panel on a service page for common tasks.
+    details: Press / to jump to a service or one of your resources. Pin the services you use, and open the help panel on any service page but Bedrock for common tasks.
     link: /guide/console
     linkText: Using the console
   - icon:
