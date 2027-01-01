@@ -39,3 +39,21 @@ jobs:
           build-args: VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - id: ai-meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}-ai
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+      # No cache settings: the builder still has the build stage, and a second cache-to would replace the console's
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: ai
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.ai-meta.outputs.tags }}
+          labels: ${{ steps.ai-meta.outputs.labels }}
+          build-args: VERSION=${{ steps.ai-meta.outputs.version }}
