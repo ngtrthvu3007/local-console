@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { services } from "../../src/registry.ts";
+import { BEDROCK_SERVICE_ID } from "../../src/shared/constants.ts";
 import { matchPages, rankServices } from "../../src/shared/serviceRanking.ts";
 
 const link = (text: string) => ({ text, href: `/${text}` });
@@ -27,6 +29,10 @@ describe("rankServices", () => {
 
   it("does not match the AWS prefix", () => {
     expect(rankServices(fixture, "aws", [])).toEqual([]);
+  });
+
+  it("puts a service first for its full name, before one that only describes it", () => {
+    expect(ids(rankServices(services, "Amazon Bedrock", []))[0]).toBe(BEDROCK_SERVICE_ID);
   });
 
   it("puts pinned first within a rank", () => {

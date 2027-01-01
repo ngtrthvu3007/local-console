@@ -21,10 +21,9 @@ import {
   FLOCI_ANSWER_START,
   HOST_ENV_LINE,
   LAMBDA_ENV_LINE,
-  PAGES_WITHOUT_FLOCI,
 } from "../../src/shared/constants.ts";
 import type { AiStatus } from "../../src/shared/hooks/useAiStatus.ts";
-import { navGroups } from "../../src/shared/navGroups.ts";
+import { navGroups, worksWithoutFloci } from "../../src/shared/navGroups.ts";
 import { rankServices } from "../../src/shared/serviceRanking.ts";
 
 const AI_IDS = [AI_SERVICE_ID, BEDROCK_SERVICE_ID];
@@ -67,7 +66,14 @@ describe("AI group", () => {
     const pages = services.filter((service) => service.group === "ai").flatMap((s) => s.navigation);
 
     expect(pages).toHaveLength(AI_IDS.length);
-    for (const { href } of pages) expect(PAGES_WITHOUT_FLOCI).toContain(href);
+    for (const { href } of pages) expect(worksWithoutFloci(href)).toBe(true);
+  });
+
+  it("opens them also with a trailing slash or upper case, and no other page", () => {
+    for (const path of ["/bedrock/", "/Bedrock", "/ai/"])
+      expect(worksWithoutFloci(path), path).toBe(true);
+    for (const path of ["/s3/buckets", "/bedrock/nope"])
+      expect(worksWithoutFloci(path), path).toBe(false);
   });
 });
 

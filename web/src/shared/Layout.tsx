@@ -18,7 +18,6 @@ import {
   LOADING_PLACEHOLDER,
   LOGO_PATH,
   MAIN_CONTENT_ID,
-  PAGES_WITHOUT_FLOCI,
   PHONE_MAX_WIDTH_PX,
   REGION_HELP_TEXT,
   REGION_HELP_URL,
@@ -51,6 +50,7 @@ import { useNotifications } from "./hooks/useNotify.ts";
 import { useChosenRegion, useSwitchRegion } from "./hooks/useRegion.ts";
 import { useSideNavigation } from "./hooks/useSideNavigation.ts";
 import { useSplitPanelContent } from "./hooks/useSplitPanel.ts";
+import { worksWithoutFloci } from "./navGroups.ts";
 import { useRecordRecentPage } from "./recentPages.ts";
 import { readStorage, writeStorage } from "./storage.ts";
 import "./Layout.css";
@@ -288,7 +288,7 @@ export function Layout({ children }: { children?: ReactNode }) {
         floci.refresh();
       }}
     />
-  ) : down && !PAGES_WITHOUT_FLOCI.includes(pathname) ? (
+  ) : down && !worksWithoutFloci(pathname) ? (
     <FlociDown endpoint={floci.endpoint} checking={floci.checking} onCheck={floci.refresh} />
   ) : null;
 
