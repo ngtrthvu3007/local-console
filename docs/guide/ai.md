@@ -40,7 +40,7 @@ Floci's own Bedrock stub answers `ConverseStream` and `InvokeModel`. This servic
 
 Your compose file needs an `ai` service. If it has none, [add it](#add-it-to-your-compose-file) first.
 
-::: warning Just added it? Check your data first
+::: warning Check your data first
 The next `docker compose up -d` recreates Floci. With the [Getting started](./getting-started.md#run-with-docker-compose) file your data stays, but standalone ECS tasks are lost. With your own file, check first: by default Floci keeps data only in memory, and recreating it erases all of it.
 :::
 
@@ -159,7 +159,7 @@ Add this line to `.env`:
 AI_LAMBDA_DOCKER_FLAGS=--env AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702
 ```
 
-Then run this again:
+With your own compose file, [check your data first](#turn-it-on). Then run this again:
 
 ```bash
 docker compose --profile ai up -d
@@ -185,7 +185,7 @@ docker compose stop ai
 ```
 
 ::: warning Use the profile with `down`
-To remove the containers, `ai` included, run:
+With your own compose file, [check your data first](#turn-it-on): `down` removes Floci too. To remove the containers, `ai` included, run:
 
 ```bash
 docker compose --profile ai down
@@ -194,7 +194,7 @@ docker compose --profile ai down
 On some setups, a plain `docker compose down` may leave `ai` running.
 :::
 
-To keep it off, remove `COMPOSE_PROFILES=ai` from `.env`. If you set up Lambda, also remove `AI_LAMBDA_DOCKER_FLAGS` and run `docker compose up -d`, which recreates Floci. Otherwise your functions' Bedrock calls fail while the AI service is off.
+To keep it off, remove `COMPOSE_PROFILES=ai` from `.env`. If you set up Lambda, also remove `AI_LAMBDA_DOCKER_FLAGS` and run `docker compose up -d`. Otherwise your functions' Bedrock calls fail while the AI service is off. That command recreates Floci, so with your own compose file, [check your data first](#turn-it-on).
 
 ## More
 
