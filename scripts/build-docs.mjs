@@ -1,4 +1,4 @@
-// Builds the whole docs site: the current docs at the root, each released X.Y from its newest tag in /<X.Y>/
+// Readers on an older release keep the docs of that release, so each X.Y is built from its newest tag
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
