@@ -47,7 +47,9 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
-      # No cache settings: the builder still has the build stage, and a second cache-to would replace the console's
+          labels: |
+            org.opencontainers.image.title=local-console-ai
+            org.opencontainers.image.description=A local stand-in for Amazon Bedrock Converse that gives a stub answer.
       - uses: docker/build-push-action@v7
         with:
           context: .

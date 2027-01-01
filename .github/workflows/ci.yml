@@ -86,7 +86,6 @@ jobs:
       - name: Call the AI service
         run: |
           for protocol in --http1.1 --http2-prior-knowledge; do
-            # A port Docker has just published can give an empty reply, which only --retry-all-errors retries
             headers=$(curl -sS "$protocol" --max-time 5 --retry 15 --retry-delay 2 --retry-all-errors \
               -D - -o /dev/null localhost:3702/)
             echo "$headers"
