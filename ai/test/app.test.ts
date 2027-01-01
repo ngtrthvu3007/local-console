@@ -3,9 +3,12 @@ import { createApp } from "../src/app.ts";
 import { AwsError } from "../src/aws/errors.ts";
 import { MAX_BODY_BYTES } from "../src/constants.ts";
 import { createListener } from "../src/listener.ts";
+import { stubModel } from "../src/models/stub.ts";
 import { http2Call, listenOnFreePort, SOCKET_TEST_TIMEOUT_MS } from "./helpers.ts";
 
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
+
+const newApp = () => createApp({ model: stubModel });
 
 const errorHeaders = (response: Response) => ({
   status: response.status,
@@ -19,7 +22,7 @@ describe("createApp", () => {
     "refuses every method with Origin %j, without CORS headers",
     async (origin) => {
       for (const method of METHODS) {
-        const response = await createApp().request("/model/m/converse", {
+        const response = await newApp().request("/model/m/converse", {
           method,
           headers: { origin },
         });
@@ -33,7 +36,7 @@ describe("createApp", () => {
   );
 
   it("names the method and path of an unknown route in an AWS error", async () => {
-    const response = await createApp().request("/knowledgebases?max=1", { method: "PUT" });
+    const response = await newApp().request("/knowledgebases?max=1", { method: "PUT" });
     expect(errorHeaders(response)).toEqual({
       status: 404,
       type: "ResourceNotFoundException",
@@ -44,7 +47,7 @@ describe("createApp", () => {
   });
 
   const converseOfLength = (bytes: number, headers: Record<string, string> = {}) =>
-    createApp().request("/model/m/converse", {
+    newApp().request("/model/m/converse", {
       method: "POST",
       headers: { "content-length": String(bytes), ...headers },
       body: "x",
@@ -57,14 +60,16 @@ describe("createApp", () => {
 
     const fromPage = await converseOfLength(MAX_BODY_BYTES + 1, { origin: "http://evil.example" });
     expect(fromPage.status).toBe(403);
-    expect((await converseOfLength(MAX_BODY_BYTES)).status).toBe(404);
+    // At the limit the route reads the body, which here is not JSON
+    const atLimit = await converseOfLength(MAX_BODY_BYTES);
+    expect(await atLimit.json()).toEqual({ message: "The request body is not valid JSON." });
   });
 
   it(
     "answers after a body that has no Content-Length, over a real socket",
     { timeout: SOCKET_TEST_TIMEOUT_MS },
     async () => {
-      const { server, close } = createListener(createApp().fetch);
+      const { server, close } = createListener(newApp().fetch);
       const port = await listenOnFreePort(server);
       const headers = { ":method": "POST", ":path": "/nope" };
       const response = await http2Call(port, headers, Buffer.alloc(1024 * 1024));
@@ -75,7 +80,7 @@ describe("createApp", () => {
 
   it("answers an AwsError with its status, type and message", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const app = createApp();
+    const app = newApp();
     app.get("/throttled", () => {
       throw new AwsError("ThrottlingException", "Slow down.");
     });
@@ -91,7 +96,7 @@ describe("createApp", () => {
   it("hides an unexpected error from the caller and logs it", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const failure = new Error("secret detail");
-    const app = createApp();
+    const app = newApp();
     app.get("/broken", () => {
       throw failure;
     });

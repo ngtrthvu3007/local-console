@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { AwsError } from "./aws/errors.ts";
 import { MAX_BODY_BYTES } from "./constants.ts";
+import type { ChatModel } from "./models/types.ts";
+import { converseRoutes, unsupportedRoutes } from "./services/bedrock-runtime/routes.ts";
 
 const ERROR_TYPE_HEADER = "X-Amzn-Errortype";
 const BROWSER_REFUSED_MESSAGE =
@@ -15,7 +17,7 @@ function toAwsError(error: Error) {
   return new AwsError("InternalServerException", UNEXPECTED_ERROR_MESSAGE);
 }
 
-export function createApp() {
+export function createApp({ model }: { model: ChatModel }) {
   const app = new Hono();
 
   // This port has no login, and any page open in the browser can POST to localhost
@@ -25,6 +27,8 @@ export function createApp() {
     }
     await next();
   });
+  // Ahead of the body limit: these answer without reading the body
+  app.route("/", unsupportedRoutes);
   app.use(
     bodyLimit({
       maxSize: MAX_BODY_BYTES,
@@ -33,6 +37,7 @@ export function createApp() {
       },
     }),
   );
+  app.route("/", converseRoutes(model));
 
   app.notFound((context) => {
     const route = `${context.req.method} ${context.req.path}`;
