@@ -41,7 +41,7 @@ Floci's own Bedrock stub answers `ConverseStream` and `InvokeModel`. This servic
 Your compose file needs an `ai` service. If it has none, [add it](#add-it-to-your-compose-file) first.
 
 ::: warning Check your data first
-A change to `floci`, such as the line from [Add it to your compose file](#add-it-to-your-compose-file), makes the next `docker compose up -d` recreate it. With the [Getting started](./getting-started.md#run-with-docker-compose) file your data stays, but standalone ECS tasks are lost. With your own file, check first: by default Floci keeps data only in memory, and removing or recreating it erases all of it. Data stays only if Floci saves it to disk (for example with `FLOCI_STORAGE_MODE: hybrid`) and keeps the same volume or folder at `/app/data`.
+A change to `floci`, such as the line from [Add it to your compose file](#add-it-to-your-compose-file), makes the next `docker compose up -d` recreate it. With the [Getting started](./getting-started.md#run-with-docker-compose) file your data stays, but standalone ECS tasks are lost. With your own file, check first: by default Floci keeps data only in memory, and removing or recreating it erases all of it. Data stays only if Floci already saves it to disk (for example with `FLOCI_STORAGE_MODE: hybrid`) and the new container has the same volume or folder at `/app/data`.
 :::
 
 Then start it:
@@ -194,7 +194,7 @@ docker compose --profile ai down
 On some setups, a plain `docker compose down` may leave `ai` running.
 :::
 
-To keep it off, remove `COMPOSE_PROFILES=ai` from `.env`. If you never set up Lambda, that's all. If you did, also remove `AI_LAMBDA_DOCKER_FLAGS` and recreate Floci, or your functions' Bedrock calls fail while the AI service is off. With your own compose file, [check your data first](#turn-it-on). Then run `docker compose up -d`, which recreates Floci.
+To keep it off, remove `COMPOSE_PROFILES=ai` from `.env`. If you never added `AI_LAMBDA_DOCKER_FLAGS` there, that's all. If you did, remove that line too and recreate Floci, or your functions' Bedrock calls fail while the AI service is off. With your own compose file, [check your data first](#turn-it-on). Then run `docker compose up -d`, which recreates Floci.
 
 ## More
 
