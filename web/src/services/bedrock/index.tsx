@@ -8,7 +8,7 @@ export const bedrockService: ServiceDefinition = {
   id: BEDROCK_SERVICE_ID,
   name: "Bedrock",
   fullName: BEDROCK_TITLE,
-  description: "Converse with stub answers: connect your app and Lambda functions",
+  description: "Amazon Bedrock Converse with stub answers: connect your app and Lambda functions",
   icon: IconBrain,
   category: "ai",
   group: "ai",
