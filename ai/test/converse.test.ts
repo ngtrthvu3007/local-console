@@ -165,6 +165,24 @@ describe("Converse", () => {
     await expectRefused(response, message, "at messages[0].content[1]");
   });
 
+  // One entry for each problem would make the answer megabytes long
+  it("lists only the first problems of a body", async () => {
+    const response = await postJson(userSays(...Array(50).fill({})));
+    const body = await response.text();
+    expect(body).toContain("at messages[0].content[0]");
+    expect(body).not.toContain("at messages[0].content[10]");
+  });
+
+  it(
+    "refuses a body with more bad blocks than zod can collect",
+    { timeout: SOCKET_TEST_TIMEOUT_MS },
+    async () => {
+      const content = Array(200_000).fill({});
+      const response = await postJson({ messages: [{ role: "user", content }] });
+      await expectRefused(response, "The request body has too many invalid fields to list.");
+    },
+  );
+
   it.each([{ tools: [] }, {}, null])("refuses toolConfig %j", async (toolConfig) => {
     const response = await postJson({ ...HI, toolConfig });
     await expectRefused(response, "Tool use (toolConfig) is not supported yet.");
