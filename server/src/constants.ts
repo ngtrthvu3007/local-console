@@ -6,6 +6,7 @@ export const DEFAULTS = {
   port: 3701,
   // From inside Docker
   flociInternalUrl: "http://floci:4566",
+  aiServiceUrl: "http://ai:3702",
   // From the browser
   flociPublicUrl: "http://localhost:4566",
   region: "ap-southeast-1",
@@ -26,6 +27,7 @@ export const ROUTES = {
   config: "/api/config",
   apiPrefix: "/api",
   awsProxy: "/aws",
+  ai: "/api/ai",
   redis: "/api/redis",
   rabbitmq: "/api/mq",
   mcp: "/mcp",

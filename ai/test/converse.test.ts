@@ -8,7 +8,7 @@ import {
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.ts";
 import { AwsError, type AwsErrorType } from "../src/aws/errors.ts";
-import { MAX_BODY_BYTES } from "../src/constants.ts";
+import { DEV_VERSION, MAX_BODY_BYTES } from "../src/constants.ts";
 import { createListener } from "../src/listener.ts";
 import { stubModel } from "../src/models/stub.ts";
 import type { ChatModel } from "../src/models/types.ts";
@@ -37,7 +37,12 @@ type PostOptions = {
 const post = (
   body: string,
   { modelId = "m", action = "converse", model = stubModel, headers }: PostOptions = {},
-) => createApp({ model }).request(`/model/${modelId}/${action}`, { method: "POST", headers, body });
+) =>
+  createApp({ model, version: DEV_VERSION }).request(`/model/${modelId}/${action}`, {
+    method: "POST",
+    headers,
+    body,
+  });
 
 const postJson = (request: unknown, options?: PostOptions) =>
   post(JSON.stringify(request), options);
@@ -226,11 +231,14 @@ describe("the operations that aren't supported yet", () => {
   it.each(UNSUPPORTED)("names %s as %s without reading the body", async (action, operation) => {
     const message = `${operation} is not supported yet.`;
     // A body that never ends: to read it would hang
-    const unread = await createApp({ model: stubModel }).request(`/model/m/${action}`, {
-      method: "POST",
-      body: new ReadableStream(),
-      duplex: "half",
-    });
+    const unread = await createApp({ model: stubModel, version: DEV_VERSION }).request(
+      `/model/m/${action}`,
+      {
+        method: "POST",
+        body: new ReadableStream(),
+        duplex: "half",
+      },
+    );
     await expectRefused(unread, message);
 
     const headers = { "content-length": String(MAX_BODY_BYTES + 1) };
@@ -239,7 +247,9 @@ describe("the operations that aren't supported yet", () => {
 });
 
 describe("the AWS SDK for JavaScript", { timeout: SOCKET_TEST_TIMEOUT_MS }, () => {
-  const { server, close } = createListener(createApp({ model: stubModel }).fetch);
+  const { server, close } = createListener(
+    createApp({ model: stubModel, version: DEV_VERSION }).fetch,
+  );
   let client: BedrockRuntimeClient;
 
   beforeAll(async () => {

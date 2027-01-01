@@ -13,7 +13,9 @@ try {
   process.exit(EXIT_FAILURE);
 }
 
-const { server, close } = createListener(createApp({ model: stubModel }).fetch);
+const { server, close } = createListener(
+  createApp({ model: stubModel, version: config.AI_VERSION }).fetch,
+);
 server.listen(config.PORT, config.HOST, () => {
   console.log(`Local Console AI service on http://${config.HOST}:${config.PORT}`);
 });

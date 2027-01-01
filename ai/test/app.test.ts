@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.ts";
 import { AwsError } from "../src/aws/errors.ts";
-import { MAX_BODY_BYTES } from "../src/constants.ts";
+import { DEV_VERSION, MAX_BODY_BYTES } from "../src/constants.ts";
 import { createListener } from "../src/listener.ts";
 import { stubModel } from "../src/models/stub.ts";
 import { http2Call, listenOnFreePort, SOCKET_TEST_TIMEOUT_MS } from "./helpers.ts";
 
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 
-const newApp = () => createApp({ model: stubModel });
+const newApp = () => createApp({ model: stubModel, version: DEV_VERSION });
 
 const errorHeaders = (response: Response) => ({
   status: response.status,
@@ -34,6 +34,13 @@ describe("createApp", () => {
       }
     },
   );
+
+  it("gives its version and the mode of its model on the status route", async () => {
+    const app = createApp({ model: stubModel, version: "1.4.0" });
+    const response = await app.request("/_ai/status");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ version: "1.4.0", mode: "stub" });
+  });
 
   it("names the method and path of an unknown route in an AWS error", async () => {
     const response = await newApp().request("/knowledgebases?max=1", { method: "PUT" });

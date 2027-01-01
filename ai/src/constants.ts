@@ -11,6 +11,8 @@ export const DEV_VERSION = "dev";
 
 export const MAX_BODY_BYTES = 100 * 1024 * 1024;
 
+export const STATUS_PATH = "/_ai/status";
+
 export const STUB_TEXT_PREFIX = "Local Console stub response";
 export const CHARACTERS_PER_TOKEN = 4;
 

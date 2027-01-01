@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { AwsError } from "./aws/errors.ts";
-import { MAX_BODY_BYTES } from "./constants.ts";
+import { MAX_BODY_BYTES, STATUS_PATH } from "./constants.ts";
 import type { ChatModel } from "./models/types.ts";
 import { converseRoutes, unsupportedRoutes } from "./services/bedrock-runtime/routes.ts";
 
@@ -17,7 +17,7 @@ function toAwsError(error: Error) {
   return new AwsError("InternalServerException", UNEXPECTED_ERROR_MESSAGE);
 }
 
-export function createApp({ model }: { model: ChatModel }) {
+export function createApp({ model, version }: { model: ChatModel; version: string }) {
   const app = new Hono();
 
   // This port has no login, and any page open in the browser can POST to localhost
@@ -38,6 +38,7 @@ export function createApp({ model }: { model: ChatModel }) {
     }),
   );
   app.route("/", converseRoutes(model));
+  app.get(STATUS_PATH, (context) => context.json({ version, mode: model.mode }));
 
   app.notFound((context) => {
     const route = `${context.req.method} ${context.req.path}`;

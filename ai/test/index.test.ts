@@ -34,9 +34,9 @@ async function freePort() {
   return port;
 }
 
-async function startService() {
+async function startService(settings: NodeJS.ProcessEnv = {}) {
   const port = await freePort();
-  const child = run({ PORT: String(port) });
+  const child = run({ ...settings, PORT: String(port) });
   // The first line is printed once the port is open
   await once(child.stdout, "data");
   return { child, port };
@@ -58,6 +58,12 @@ describe("the AI service process", { timeout: SOCKET_TEST_TIMEOUT_MS }, () => {
     expect(plain.headers[":status"]).toBe(404);
     const fromPage = await http2Call(port, { ":path": "/nope", origin: "" });
     expect(fromPage.headers[":status"]).toBe(403);
+  });
+
+  it("gives AI_VERSION and the stub mode on the status route", async () => {
+    const { port } = await startService({ AI_VERSION: "1.2.3" });
+    const response = await fetch(`http://${LOOPBACK}:${port}/_ai/status`);
+    expect(await response.json()).toEqual({ version: "1.2.3", mode: "stub" });
   });
 
   it.skipIf(!lanAddress)("listens on 127.0.0.1 only without HOST", async () => {
