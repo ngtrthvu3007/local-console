@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { HEALTH_REFRESH_INTERVAL_MS } from "../../src/shared/constants.ts";
 import { useAiStatus, type AiStatus } from "../../src/shared/hooks/useAiStatus.ts";
 
 const SERVICE_INFO = { version: "dev", mode: "stub" };
@@ -29,6 +30,16 @@ describe("useAiStatus", () => {
 
   it("is checking until the first answer", () => {
     expect(readStatus(new QueryClient())).toEqual({ state: "checking" });
+  });
+
+  // An open page hears of a start or a stop only through this
+  it("keeps asking while the page is open", () => {
+    const client = new QueryClient();
+    readStatus(client);
+
+    expect(client.getQueryCache().getAll()[0]?.options).toMatchObject({
+      refetchInterval: HEALTH_REFRESH_INTERVAL_MS,
+    });
   });
 
   it("follows the service as it starts and stops", async () => {

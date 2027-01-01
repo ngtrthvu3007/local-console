@@ -4,8 +4,8 @@ import Header from "@cloudscape-design/components/header";
 import Link from "@cloudscape-design/components/link";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import { CodeSnippet, commandHighlight } from "@shared/components/code";
-import { AI_PROFILE_ENV_LINE, AI_START_COMMAND } from "@shared/constants.ts";
-import { COMPOSE_SETUP_GUIDE_URL } from "../constants.ts";
+import { StartCommand } from "@shared/components/BedrockConnect.tsx";
+import { AI_PROFILE_ENV_LINE, COMPOSE_SETUP_GUIDE_URL } from "@shared/constants.ts";
 
 export function TurnOnAi() {
   return (
@@ -18,13 +18,7 @@ export function TurnOnAi() {
           </Link>{" "}
           first. Then run:
         </Box>
-        <CodeSnippet
-          code={AI_START_COMMAND}
-          highlight={commandHighlight}
-          ariaLabel='Start command'
-          copyLabel='Copy start command'
-          wrap
-        />
+        <StartCommand />
         <Box variant='p'>
           Or put this line in the <code>.env</code> file next to <code>docker-compose.yml</code>{" "}
           (create it if it isn't there), and a plain <code>docker compose up -d</code> starts the AI
