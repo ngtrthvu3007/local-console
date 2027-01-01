@@ -15,14 +15,12 @@ WORKDIR /app
 
 FROM runtime AS ai
 ARG VERSION
-# Published ports only reach a process that listens beyond the container's loopback
 ENV NODE_ENV=production HOST=0.0.0.0 AI_VERSION=${VERSION:-dev}
 COPY --from=build /app/ai/dist ai/dist
 USER node
 EXPOSE 3702
 CMD ["node", "ai/dist/index.js"]
 
-# The console stays last: a build without --target gives it
 FROM runtime
 ARG VERSION
 ENV NODE_ENV=production STATIC_DIR=/app/web/dist CONSOLE_VERSION=${VERSION:-dev}
