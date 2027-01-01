@@ -108,6 +108,22 @@ docker run -d --name local-console --network local-aws \
   ghcr.io/ngtrthvu3007/local-console:latest
 ```
 
+Want the [AI service](./ai.md) too? Start it on the same network with the name `ai`, which is where the console looks for it:
+
+```bash
+docker run -d --name local-console-ai --network local-aws --network-alias ai \
+  -p 127.0.0.1:3702:3702 \
+  ghcr.io/ngtrthvu3007/local-console-ai:latest
+```
+
+Apps on your machine then use `http://localhost:3702`, and containers on `local-aws` use `http://ai:3702`. For Lambda functions, add this option to the `docker run` command for `floci`:
+
+```bash
+-e "FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS=--env AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702"
+```
+
+Is `floci` already running? Remove it with `docker stop floci` and `docker rm floci`, then run its command again. Your data stays in the `floci-data` volume, but standalone ECS tasks are lost.
+
 ## Run as Floci's web console
 
 Already running Floci your own way? Local Console follows the [Floci console contract](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md) and is listed as a [known console](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md#known-consoles) in Floci's docs, so Floci can start it for you instead of its built-in UI. Set one variable on Floci and leave the rest as it is:
@@ -118,6 +134,10 @@ environment:
 ```
 
 Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on port `4500` and sends you there. Ports, region and data volume come from your Floci settings, so ElastiCache and RDS only work from your machine if your Floci publishes their ports.
+
+Floci doesn't start the [AI service](./ai.md). To use it, [add the `ai` service](./ai.md#add-it-to-your-compose-file) to your compose file and [turn it on](./ai.md#turn-it-on). Floci starts the console on its own Docker network, so the console finds `ai` with no other setting.
+
+Floci not in Compose? Use the `ai` command from [Run with `docker run`](#run-with-docker-run) with your Floci's network, and for Lambda functions give Floci the same `FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS` setting. The network has to be one you made with `docker network create`, or Docker rejects `--network-alias`.
 
 ## Open the console
 

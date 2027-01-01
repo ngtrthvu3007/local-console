@@ -58,6 +58,8 @@ curl http://localhost:3702/model/amazon.nova-lite-v1:0/converse \
   -d '{"messages":[{"role":"user","content":[{"text":"Hello"}]}]}'
 ```
 
+Not using Compose? Start it as in [Run with `docker run`](./getting-started.md#run-with-docker-run).
+
 The console's sidebar has an **AI** group, with Overview and Bedrock. Both say whether the service is running.
 
 ## Add it to your compose file
