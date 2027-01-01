@@ -31,7 +31,7 @@ for (const viewport of VIEWPORTS) {
     const heading = page.getByRole("heading", { level: 3, name: SECTION_TITLE });
     const toggle = page.getByRole("button", { name: SECTION_TITLE });
     // The Get started box grows when the status check answers, which moves the section
-    await expect(page.getByText("AI service isn't running")).toBeVisible();
+    await expect(page.getByRole("main").getByText("AI service isn't running")).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect.poll(() => isUncovered(heading)).toBe(true);
 
