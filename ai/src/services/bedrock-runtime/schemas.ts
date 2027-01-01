@@ -27,11 +27,12 @@ const samplingSchema = z.number().min(SAMPLING_LIMITS.min).max(SAMPLING_LIMITS.m
 
 // Fields the stub doesn't use, like system, are accepted and dropped
 export const converseSchema = z.object({
+  // zod reports problems in key order, and only the first ones are listed
+  toolConfig: z.never({ error: TOOL_USE_MESSAGE }).optional(),
   messages: z
     .array(z.object({ role: z.enum(MESSAGE_ROLES), content: z.array(contentBlockSchema).min(1) }))
     .min(1),
   inferenceConfig: z.object({ temperature: samplingSchema, topP: samplingSchema }).optional(),
-  toolConfig: z.never({ error: TOOL_USE_MESSAGE }).optional(),
 });
 
 export type ConverseInput = z.infer<typeof converseSchema>;

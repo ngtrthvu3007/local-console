@@ -193,6 +193,11 @@ describe("Converse", () => {
     await expectRefused(response, "Tool use (toolConfig) is not supported yet.");
   });
 
+  it("says tool use isn't supported in a body with more problems than it lists", async () => {
+    const request = { ...userSays(...Array(50).fill({})), inferenceConfig: 1, toolConfig: {} };
+    await expectRefused(await postJson(request), "Tool use (toolConfig) is not supported yet.");
+  });
+
   // A SyntaxError quotes the body, so it must not reach the log
   it.each(['{"messages": secret-prompt', ""])(
     "refuses the body %j, which isn't JSON, and logs nothing",
