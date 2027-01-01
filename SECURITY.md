@@ -14,4 +14,6 @@ Local Console is a local development tool with no authentication. It is meant to
 
 The console must never be less safe than running Floci on its own. A way for another website, another machine or another user to reach Floci or your data through the console is in scope.
 
+The AI service on port `3702` is in scope too. It has no login, the compose file publishes it on `127.0.0.1` only, and it refuses every request with an `Origin` header, so that web pages can't call it. A way around that is in scope.
+
 Vulnerabilities in Floci itself go to the [Floci project](https://github.com/floci-io/floci).
