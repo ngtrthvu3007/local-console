@@ -87,6 +87,7 @@ services:
 ```
 
 - The AI service has no login, so keep its port on `127.0.0.1`.
+- Do `floci` and the console have a `networks:` setting in your file? Give `ai` the same one, or they can't reach it.
 - The line on `floci` is for [Lambda](#lambda-function-in-floci). It stays empty until you set `AI_LAMBDA_DOCKER_FLAGS`.
 - Pin your console to a version? Use the same tag for `local-console-ai`. That image starts at `1.4`, so move an older pin up to `1.4` or later first.
 - The next `docker compose up -d` recreates Floci. With your own compose file, [check your data first](#turn-it-on).
