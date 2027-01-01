@@ -55,9 +55,34 @@
   vertical-align: -0.12em;
 }
 
-@media (min-width: 768px) and (max-width: 959px) {
+@media (min-width: 768px) and (max-width: 1099px) {
   .VPNavBar .DocSearch-Button .DocSearch-Button-Placeholder,
   .VPNavBar .DocSearch-Button .DocSearch-Button-Keys {
+    display: none;
+  }
+
+  .VPNavBar .VPNavBarMenu .VPNavBarMenuLink {
+    padding: 0 6px;
+  }
+}
+
+.version-menu {
+  appearance: auto;
+  padding: 4px 8px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+
+.VPNavBar .version-menu {
+  margin-left: 12px;
+}
+
+.VPNavScreen .version-menu {
+  margin-top: 16px;
+}
+
+@media (max-width: 767px) {
+  .VPNavBar .version-menu {
     display: none;
   }
 }

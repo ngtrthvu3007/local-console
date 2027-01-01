@@ -20,6 +20,8 @@ The release notes thank everyone who helped. See [Contributing](./contributing.m
 
 ## v1.3.0 — Floci 2.7.0, a faster Home and help on every page
 
+Tested with Floci 2.7.0 · [Docs for 1.3](https://ngtrthvu3007.github.io/local-console/1.3/)
+
 Stay on the Floci version you trust, find anything with `/`, and get help on every page. Edits that would lose data are refused. Your setup stays the same.
 
 ### In the console
@@ -46,6 +48,8 @@ Still 239 tools with `?services=all`, 65 by default. See [MCP server](./guide/mc
 - **Supported Floci version:** 2.6.0 and newer (tested with 2.7.0).
 
 ## v1.2.0 — MCP for every service
+
+Tested with Floci 2.6.0 · [Docs for 1.2](https://ngtrthvu3007.github.io/local-console/1.2/)
 
 Your coding assistant can now work with every service in the console, not only SQS and SES. You also get pages for your Terraform and OpenTofu states, and the version history of SSM parameters. Your setup stays the same.
 
@@ -83,6 +87,8 @@ There are 239 tools with `?services=all`, plus `floci_reset_data` with `?service
 
 ## v1.1.0 — Floci 2.6.0, region switch and Terraform
 
+Tested with Floci 2.6.0 · [Docs for 1.1](https://ngtrthvu3007.github.io/local-console/1.1/)
+
 This minor release moves the console to Floci 2.6.0, finishes the 1.0.0 review and fixes what came up in the 1.0.1 trial. You'll need Floci 2.6.0 or newer; if you're staying on Floci 2.4.0, keep the `1.0` image tag (see [Supported Floci versions](./versioning.md#supported-floci-versions)).
 
 - **Floci 2.6.0:** notes about gaps that 2.6.0 fixed are gone (S3 default encryption, EventBridge numeric and wildcard patterns, SSM SecureString, EC2 user data output, DocumentDB restart and more). Buckets created in another region open normally. See [Limitations](./guide/limitations.md).
@@ -99,6 +105,8 @@ This minor release moves the console to Floci 2.6.0, finishes the 1.0.0 review a
 - **Supported Floci version:** 2.6.0 and newer (tested with 2.6.0).
 
 ## v1.0.1 — Fixes and security hardening
+
+Tested with Floci 2.4.0 · [Docs for 1.0](https://ngtrthvu3007.github.io/local-console/1.0/)
 
 A patch release with fixes from day-to-day use of 1.0.0, two security hardenings and a smaller image. Nothing to change in your setup: pull the new image and you're done.
 
@@ -117,6 +125,8 @@ A patch release with fixes from day-to-day use of 1.0.0, two security hardenings
 Local Console is now listed in the [known consoles](https://github.com/floci-io/floci/blob/main/docs/ui/console-contract.md#known-consoles) table of Floci's own docs. If you already run Floci, setting `FLOCI_SERVICES_UI_IMAGE: ghcr.io/ngtrthvu3007/local-console:latest` is all it takes. See [Run as Floci's web console](./guide/getting-started.md#run-as-floci-s-web-console).
 
 ## v1.0.0 — First public release
+
+Tested with Floci 2.4.0 · [Docs for 1.0](https://ngtrthvu3007.github.io/local-console/1.0/)
 
 Local Console is now available as a Docker image: a web UI in the style of the AWS Console, plus an MCP server, for the [Floci](https://github.com/floci-io/floci) local AWS emulator.
 
