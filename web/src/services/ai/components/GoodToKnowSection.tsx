@@ -35,6 +35,7 @@ export function GoodToKnowSection({
   return (
     <ExpandableSection
       id={id}
+      className='console-anchor-section'
       variant='container'
       headingTagOverride='h3'
       headerText={title}

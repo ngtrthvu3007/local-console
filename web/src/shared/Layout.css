@@ -10,6 +10,8 @@
   --phone-button-size: 32px;
   --phone-space: 12px;
   --phone-notification-height: 50dvh;
+  /* Phone: the breadcrumb bar is a second sticky bar, which scrollIntoView doesn't count */
+  --phone-anchor-margin: 48px;
   /* Cloudscape's default gaps (4px / 16px / 12px) make pages look cramped */
   --page-crumbs-gap: 12px;
   --page-header-gap: 24px;
@@ -350,6 +352,9 @@ body
   block-size: 16px;
 }
 @media (max-width: 688px) {
+  .console-anchor-section {
+    scroll-margin-block-start: var(--phone-anchor-margin);
+  }
   /* Skip the breadcrumb "…" button: at 44px it misaligns the chevron and covers the bar border.
      Skip inline icon buttons (copy ARN…): they sit mid-text, forcing their size breaks the line. */
   :is(.local-console, [role="dialog"])

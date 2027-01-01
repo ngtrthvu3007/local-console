@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { services } from "../../src/registry.ts";
 import { GetStarted } from "../../src/services/ai/components/GetStarted.tsx";
 import { GoodToKnow } from "../../src/services/ai/components/GoodToKnow.tsx";
+import { OverviewPage } from "../../src/services/ai/pages/OverviewPage.tsx";
 import {
   CONNECT_SECTION,
   NOT_SUPPORTED_SECTION,
@@ -31,6 +32,9 @@ const AI_IDS = [AI_SERVICE_ID, BEDROCK_SERVICE_ID];
 let status: AiStatus;
 
 vi.mock("../../src/shared/hooks/useAiStatus.ts", () => ({ useAiStatus: () => status }));
+vi.mock("../../src/shared/components/PinServiceButton.tsx", () => ({
+  PinServiceButton: () => null,
+}));
 
 const render = (component: FunctionComponent, url = AI_OVERVIEW_PATH) =>
   renderToStaticMarkup(
@@ -68,6 +72,42 @@ describe("AI group", () => {
 });
 
 describe("AI Overview", () => {
+  it("shows every part of the page and its links, also while the service is off", () => {
+    status = { state: "off" };
+    const html = render(OverviewPage);
+    const headings = [...html.matchAll(/<(h[1-3])\b[^>]*>(.*?)<\/\1>/g)].map(
+      ([, level, content]) => `${level} ${textOf(content ?? "")}`,
+    );
+
+    expect(headings).toEqual([
+      "h1 AI on your machine",
+      "h2 Get started",
+      "h2 How it works",
+      "h3 1. Turn on AI",
+      "h3 2. Connect your app",
+      "h3 3. Get your first answer",
+      "h2 Features",
+      "h2 Good to know",
+      "h3 How apps and Lambda reach the AI service",
+      "h3 APIs not supported yet",
+    ]);
+    for (const path of [
+      sectionPath(CONNECT_SECTION),
+      sectionPath(NOT_SUPPORTED_SECTION),
+      BEDROCK_PATH,
+    ]) {
+      expect(html).toContain(`href="${path}"`);
+    }
+    expect([...html.matchAll(/<li>(.*?)<\/li>/g)].map(([, item]) => item)).toEqual(
+      expect.arrayContaining([
+        "ConverseStream (streaming)",
+        "InvokeModel and InvokeModelWithResponseStream",
+        "Converse with tool use (toolConfig)",
+        "Converse with a document, or any block other than text and image",
+      ]),
+    );
+  });
+
   it("says how to start the AI service while it is off", () => {
     status = { state: "off" };
     const html = render(GetStarted);
