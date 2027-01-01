@@ -168,7 +168,7 @@ npm run test:it -w tests -- sqs
 
 Swap `sqs` for your service. The tests clean up after themselves. To go back to `dev:server`, free the port with `docker compose stop console`.
 
-Changed the AI service? Its tests need the compose profile `ai`. Stop `dev:server` and `dev:ai` first, and add this line to `.env`, so that Lambda functions in Floci call the AI service:
+Changed the AI service? Its integration tests need the compose profile `ai`. Stop `dev:server` and `dev:ai` first, and add this line to `.env`, so that Lambda functions in Floci call the AI service:
 
 ```sh
 AI_LAMBDA_DOCKER_FLAGS=--env AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702
@@ -181,7 +181,7 @@ docker compose --profile ai up --build -d
 npm run test:it -w tests
 ```
 
-To go back, `docker compose stop console ai` frees both ports.
+To go back, `docker compose stop console ai` frees both ports. Then remove that line from `.env` and run `docker compose up -d floci`, or Lambda functions in Floci keep calling the stopped AI service.
 
 For a UI change, a screenshot in the PR helps us a lot.
 
