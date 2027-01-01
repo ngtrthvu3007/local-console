@@ -86,11 +86,12 @@ jobs:
       - name: Call the AI service
         run: |
           for protocol in --http1.1 --http2-prior-knowledge; do
-            headers=$(curl -sS "$protocol" --max-time 5 --retry 15 --retry-delay 2 --retry-all-errors \
-              -D - -o /dev/null localhost:3702/)
-            echo "$headers"
-            grep -qE '^HTTP/[0-9.]+ 404' <<< "$headers"
-            grep -qi '^x-amzn-errortype: ResourceNotFoundException' <<< "$headers"
+            answer=$(curl -sS "$protocol" --max-time 5 --retry 15 --retry-delay 2 --retry-all-errors \
+              -H 'content-type: application/json' \
+              -d '{"messages":[{"role":"user","content":[{"text":"Hello"}]}]}' \
+              localhost:3702/model/ci/converse)
+            echo "$answer"
+            grep -q '"text":"Local Console stub response for model=ci"' <<< "$answer"
           done
       - if: failure()
         run: docker compose logs
