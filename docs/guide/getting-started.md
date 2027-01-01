@@ -137,7 +137,15 @@ Then open **<http://localhost:4566/_floci/ui>**. Floci starts the console on por
 
 Floci doesn't start the [AI service](./ai.md). To use it, [add the `ai` service](./ai.md#add-it-to-your-compose-file) to your compose file and [turn it on](./ai.md#turn-it-on). The console runs on the same Docker network as Floci, so it finds `ai` with no other setting.
 
-Floci not in Compose? Use the `ai` command from [Run with `docker run`](#run-with-docker-run) with your Floci's network, and for Lambda functions give Floci the same `FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS` setting. The network has to be one you made with `docker network create`, or Docker rejects `--network-alias`. Is your Floci on Docker's default network? Make a network, then start Floci again with `--network <your-network>`. Mount the same data volume at `/app/data`, or your data doesn't come back.
+Floci not in Compose? Use the `ai` command from [Run with `docker run`](#run-with-docker-run) with your Floci's network, and for Lambda functions give Floci the same `FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS` setting. The network has to be one you made with `docker network create`, or Docker rejects `--network-alias`.
+
+Is your Floci on Docker's default network? To move it to your own network, you have to remove its container. Your data comes back only if the new container has the same volume or folder, or a copy of it, at `/app/data`. Standalone ECS tasks are lost. Started Floci with `--rm`? Stopping removes it, so do step 3 before step 2.
+
+1. Make a network: `docker network create <your-network>`.
+2. Stop Floci: `docker stop <floci-container>`.
+3. No `-v` for `/app/data` in your `docker run` command? Copy the data out: `docker cp <floci-container>:/app/data <new-folder>`.
+4. Remove the container: `docker rm <floci-container>`.
+5. Run the same command again with `--network <your-network>` and the same other options. If you did step 3, add `-v <full-path-to-new-folder>:/app/data`.
 
 ## Open the console
 
