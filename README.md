@@ -53,6 +53,7 @@ Floci emulates AWS on your machine, but on its own you only have the AWS CLI to 
 | <img src="docs/public/icons/services/secretsmanager.svg" width="20" height="20" alt=""> | [Secrets Manager](https://ngtrthvu3007.github.io/local-console/services/secretsmanager) | Plaintext or key / value secrets, rotation with a Lambda function                                    |
 | <img src="docs/public/icons/services/kms.svg" width="20" height="20" alt="">            | [KMS](https://ngtrthvu3007.github.io/local-console/services/kms)                        | Keys and aliases, try encrypt / decrypt, sign / verify, HMAC                                         |
 | <img src="docs/public/icons/services/ssm.svg" width="20" height="20" alt="">            | [SSM Parameter Store](https://ngtrthvu3007.github.io/local-console/services/ssm)        | String, StringList and SecureString parameters, version history                                      |
+| <img src="docs/public/icons/services/bedrock.svg" width="20" height="20" alt="">        | [Bedrock](https://ngtrthvu3007.github.io/local-console/guide/ai)                        | `Converse` with stub answers from the optional AI service, no real model yet                         |
 
 Across the console: 🔗 resources link to each other like on AWS · 🔍 search services and resources with `/` · 📌 pin the services you use · ❓ a help panel with common tasks on every service page · 🔌 copy-paste settings and Node.js / Python code to connect your app · 🏗️ see your Terraform / OpenTofu states, unlock a stuck one, and spot resources Terraform manages · 🧹 wipe all data from Console Home · 🌗 light and dark mode.
 
@@ -73,6 +74,7 @@ services:
       FLOCI_HOSTNAME: localhost.floci.io
       FLOCI_TLS_ENABLED: ${FLOCI_TLS_ENABLED:-false}
       FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"
+      FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS: ${AI_LAMBDA_DOCKER_FLAGS:-}
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock # Lambda, Redis, RabbitMQ, database containers
@@ -89,6 +91,11 @@ services:
       AWS_REGION: ${AWS_REGION:-ap-southeast-1} # same region as your app
     depends_on: [floci]
 
+  ai:
+    image: ghcr.io/ngtrthvu3007/local-console-ai:latest
+    profiles: [ai]
+    ports: ["127.0.0.1:3702:3702"]
+
 volumes:
   floci-data:
 ```
@@ -99,6 +106,8 @@ docker compose up -d
 
 - 🖥️ Console: **<http://localhost:3701>**
 - 🔌 Point your app at Floci: `AWS_ENDPOINT_URL=http://localhost:4566` (Console Home shows the full settings)
+
+Calling Amazon Bedrock? The `ai` service is off by default: start it with `docker compose --profile ai up -d`. Its answers are stubs for now. See [AI on your machine](https://ngtrthvu3007.github.io/local-console/guide/ai).
 
 More: [Getting started](https://ngtrthvu3007.github.io/local-console/guide/getting-started) · [Configuration](https://ngtrthvu3007.github.io/local-console/guide/configuration).
 
@@ -132,13 +141,13 @@ Most clients take this config:
 }
 ```
 
-There are tools for every service in the console. The most used ones are on from the start; add `?services=all` to get them all, or `?read_only=true` if your assistant should only look.
+There are tools for every service in the console except Bedrock. The most used ones are on from the start; add `?services=all` to get them all, or `?read_only=true` if your assistant should only look.
 
 Details: **[MCP guide](https://ngtrthvu3007.github.io/local-console/guide/mcp)**.
 
 ## For local development only
 
-There's no sign-in, so keep the port on `127.0.0.1`. The console only answers on `localhost`, and it can only do what Floci does: see [Known limitations](https://ngtrthvu3007.github.io/local-console/guide/limitations).
+There's no sign-in, so keep the ports on `127.0.0.1`. The console only answers on `localhost`, and it can only do what Floci does: see [Known limitations](https://ngtrthvu3007.github.io/local-console/guide/limitations).
 
 ## Roadmap
 

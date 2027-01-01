@@ -26,7 +26,7 @@ features:
     details: Built with Cloudscape, the design system of the AWS Console, so pages, tables and forms work the way you already know.
   - icon:
       src: /icons/features/services.svg
-    title: 25 services
+    title: 26 services
     details: S3, Lambda, API Gateway, DynamoDB, SQS, SNS, EventBridge, Step Functions, RDS, Cognito, CloudFormation, CloudWatch Logs and more.
   - icon:
       src: /icons/features/wired.svg
@@ -39,7 +39,7 @@ features:
   - icon:
       src: /icons/features/mcp.svg
     title: MCP server built in
-    details: Your coding assistant can look around and change things too, in every service, with the same checks as the console forms.
+    details: Your coding assistant can look around and change things too, in every service but Bedrock, with the same checks as the console forms.
   - icon:
       src: /icons/features/container.svg
     title: One container

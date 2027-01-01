@@ -44,7 +44,7 @@ Your compose file needs an `ai` service. If it has none, [add it](#add-it-to-you
 docker compose --profile ai up -d
 ```
 
-Or put this line in the `.env` file next to `docker-compose.yml`, and a plain `docker compose up -d` starts the AI service too:
+Or put this line in the `.env` file next to `docker-compose.yml` (create the file if it isn't there), and a plain `docker compose up -d` starts the AI service too:
 
 ```sh
 COMPOSE_PROFILES=ai
@@ -57,6 +57,8 @@ curl http://localhost:3702/model/amazon.nova-lite-v1:0/converse \
   -H "content-type: application/json" \
   -d '{"messages":[{"role":"user","content":[{"text":"Hello"}]}]}'
 ```
+
+The console's sidebar has an **AI** group, with Overview and Bedrock. Both say whether the service is running.
 
 ## Add it to your compose file
 
@@ -81,11 +83,20 @@ services:
 - Pin your console to a version? Use the same tag for `local-console-ai`. That image starts at `1.4`, so move an older pin up to `1.4` or later first.
 - The next `docker compose up -d` recreates Floci. With the [Getting started](./getting-started.md#run-with-docker-compose) file your data stays, but standalone ECS tasks are lost.
 
+## Update it
+
+`docker compose pull console` leaves `ai` on its old image. Update both together:
+
+```bash
+docker compose --profile ai pull console ai
+docker compose --profile ai up -d console ai
+```
+
 ## Connect your app
 
 Set `AWS_ENDPOINT_URL_BEDROCK_RUNTIME`. It moves only the Bedrock Runtime calls to the AI service: S3, SQS and the other services still go to Floci.
 
-The AWS SDK for JavaScript v3, boto3 and the AWS SDK for Go v2 read this variable. Versions from before about mid-2023 don't. With an older version or another SDK, set `endpoint` in your code. An `endpoint` set in code wins over the variable.
+The AWS SDK for JavaScript v3, boto3 and the AWS SDK for Go v2 read this variable. Versions from before late 2023 don't. With an older version or another SDK, set the endpoint in your code: `endpoint` in JavaScript, `endpoint_url` in boto3. An endpoint set in code wins over the variable.
 
 ### App on your machine
 
@@ -175,3 +186,9 @@ docker compose --profile ai down
 :::
 
 To keep it off, remove `COMPOSE_PROFILES=ai` from `.env`. Set up Lambda too? Remove `AI_LAMBDA_DOCKER_FLAGS` as well and run `docker compose up -d`, which recreates Floci. Otherwise your functions' Bedrock calls fail while the AI service is off.
+
+## More
+
+- Something not working? See [Troubleshooting](./troubleshooting.md#ai-service).
+- What isn't supported: [Known limitations](./limitations.md#ai-service).
+- Need another port? See [Configuration › AI service](./configuration.md#ai-service).

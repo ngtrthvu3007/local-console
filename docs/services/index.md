@@ -1,10 +1,10 @@
 ---
-description: "Local Console has a page for 25 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you."
+description: "Local Console has a page for 26 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you."
 ---
 
 # Services
 
-Local Console has a page for 25 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you.
+Local Console has a page for 26 services, grouped much like the AWS Console. Each page shows what's in Floci and lets you change it with the same forms and rules as AWS. When Floci behaves differently from AWS, the page tells you. Amazon Bedrock is the exception: it comes from the optional [AI service](../guide/ai.md), not from Floci.
 
 ![Console Home](/images/home.png)
 
@@ -69,3 +69,9 @@ More in [Using the console](../guide/console.md).
 | ![](/icons/services/cloudformation.svg) | [AWS CloudFormation](./cloudformation.md)       | Stacks from CDK or SAM: events, resources, outputs, stubs |
 | ![](/icons/services/logs.svg)           | [Amazon CloudWatch Logs](./logs.md)             | Log groups of every service, search, subscription filters |
 | ![](/icons/services/ssm.svg)            | [AWS Systems Manager Parameter Store](./ssm.md) | String, StringList and SecureString parameters            |
+
+## AI
+
+|                                  | Service                          | What you can do                                           |
+| -------------------------------- | -------------------------------- | --------------------------------------------------------- |
+| ![](/icons/services/bedrock.svg) | [Amazon Bedrock](../guide/ai.md) | `Converse` with stub answers from the optional AI service |

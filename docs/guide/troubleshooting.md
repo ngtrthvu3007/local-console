@@ -219,6 +219,57 @@ docker compose up -d --force-recreate floci
 - **Reset data** on Console Home wipes every service in every region, including the SES mailbox and SMS inbox. Then run `docker compose restart floci` to remove leftover DocumentDB and RabbitMQ containers. On Floci before 2.7.0, Redis and RDS containers are left too: until you restart, a new RDS database ends **Failed** because port `7001` is still taken, and a cache you create again can get a new port (6380…), so give your Redis client a timeout.
 - To remove everything, Floci's stored data included, run `docker compose down -v`.
 
+## AI service
+
+### Bedrock calls answer `Floci stub response`
+
+**Why it happens:** the call reached Floci, not the [AI service](./ai.md). Floci has a Bedrock stub of its own, so you see no error.
+
+**How to fix it:** point Bedrock at the AI service.
+
+- **An app on your machine:** set `AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://localhost:3702`.
+- **An app in Compose:** set `AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702`.
+- **A Lambda function in Floci:** add this line to the `.env` file next to `docker-compose.yml`, and create the file if it isn't there:
+
+```sh
+AI_LAMBDA_DOCKER_FLAGS=--env AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://ai:3702
+```
+
+Then start the AI service with the new setting:
+
+```bash
+docker compose --profile ai up -d
+```
+
+After a change in `.env` for Lambda, Floci is recreated. With the Getting started file your data stays, but standalone ECS tasks are lost.
+
+Still `Floci stub response`?
+
+- An endpoint set in your code (`endpoint` in JavaScript, `endpoint_url` in boto3) wins over the variable.
+- SDK versions from before late 2023 don't read the variable. Set the endpoint in your code.
+- For Lambda, `floci` also needs the `FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS` line from [Add it to your compose file](./ai.md#add-it-to-your-compose-file).
+
+### Port `3702` is already in use
+
+**Why it happens:** another program on your machine holds the port. Docker usually stops with `port is already allocated` or `address already in use`. On colima there may be no error: `ai` shows `Up`, and your requests reach the other program. To check who answers:
+
+```bash
+curl http://localhost:3702/_ai/status
+```
+
+The AI service answers with its `version` and `mode`.
+
+**How to fix it:** stop the other program, or publish another host port:
+
+```yaml
+services:
+  ai:
+    ports:
+      - "127.0.0.1:3712:3702"
+```
+
+Change the `ports` line you have, don't add a second one. Then run `docker compose --profile ai up -d`, and use `http://localhost:3712` from your machine. Apps in Compose, Lambda functions and the console still use `http://ai:3702`. More in [Configuration › AI service](./configuration.md#ai-service).
+
 ## MCP
 
 ### `Unknown service group` error

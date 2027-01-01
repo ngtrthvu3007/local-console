@@ -6,7 +6,7 @@ description: "Local Console sits next to Floci in Docker. Your app talks to Floc
 
 Local Console sits next to [Floci](https://github.com/floci-io/floci) in Docker. Your app talks to Floci as usual. Open the console in your browser to see what's in there, and change it if you need to.
 
-![Your app calls Floci on port 4566 with the AWS SDK. Your browser and MCP clients open Local Console on port 3701, which calls the same Floci.](/images/architecture.svg){.diagram}
+![Your app calls Floci on port 4566 with the AWS SDK. Your browser and MCP clients open Local Console on port 3701, which calls the same Floci. The AI service on port 3702 is optional: your app and Lambda functions in Floci call it for Amazon Bedrock, and Local Console reads its status.](/images/architecture.svg){.diagram}
 
 The console keeps no data of its own. What you see is what your app sees.
 
@@ -20,6 +20,8 @@ The console keeps no data of its own. What you see is what your app sees.
 - Floci **2.6.0** or newer (tested with 2.8.0). To pick a version, see [Upgrading Floci](./upgrading-floci.md).
 
 The image is `ghcr.io/ngtrthvu3007/local-console` and runs on `linux/amd64` and `linux/arm64`. Just trying it out? Use `latest`. Working in a team? Pin one of the [published version tags](https://github.com/ngtrthvu3007/local-console/pkgs/container/local-console) (for example `local-console:1.4`) so everyone runs the same console.
+
+The optional [AI service](./ai.md) is a second image, `ghcr.io/ngtrthvu3007/local-console-ai`, for the same platforms. It starts at version `1.4`.
 
 ## Run with Docker Compose
 
@@ -39,6 +41,7 @@ services:
       FLOCI_HOSTNAME: localhost.floci.io
       FLOCI_TLS_ENABLED: ${FLOCI_TLS_ENABLED:-false}
       FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: "false"
+      FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS: ${AI_LAMBDA_DOCKER_FLAGS:-}
     extra_hosts:
       - "host.docker.internal:host-gateway" # SNS HTTP subscriptions to apps on your machine (Linux)
     volumes:
@@ -59,6 +62,13 @@ services:
     depends_on:
       - floci
 
+  ai:
+    image: ghcr.io/ngtrthvu3007/local-console-ai:latest
+    profiles:
+      - ai
+    ports:
+      - "127.0.0.1:3702:3702"
+
 volumes:
   floci-data: # remove data with: docker compose down -v
 ```
@@ -71,6 +81,8 @@ docker compose up -d
 
 - 🖥️ Console: **<http://localhost:3701>**
 - 🔌 Floci (point your app here): `http://localhost:4566`
+
+The `ai` service is for apps that call Amazon Bedrock, and it's off by default. To start it, see [AI on your machine](./ai.md#turn-it-on).
 
 Curious why each Floci setting is there? See [Configuration › Floci settings](./configuration.md#floci-settings).
 
@@ -119,7 +131,7 @@ Open **<http://localhost:3701>**. On Console Home you'll find:
 
 Press `/` anywhere to find a service or one of your resources by name. More on search, pinned services and the rest in [Using the console](./console.md).
 
-Floci not running yet? Every page but Home shows the command to start it, then loads by itself once Floci is up. Home says Floci isn't responding.
+Floci not running yet? Every page but Home and the AI pages shows the command to start it, then loads by itself once Floci is up. Home says Floci isn't responding.
 
 ::: warning Open it through localhost
 The API (`/api`), the AWS proxy (`/aws`) and the MCP server (`/mcp`) only answer on `localhost`, `127.0.0.1` or `[::1]`. Open the console any other way and you get a `403`.
@@ -182,5 +194,6 @@ Some services need an extra image, and Floci pulls it the first time you use the
 
 - Your data survives restarts, thanks to `FLOCI_STORAGE_MODE: hybrid`.
 - **Reset data** on Console Home wipes every service in every region. DocumentDB and Amazon MQ containers keep running, so run `docker compose restart floci` afterwards (the reset dialog shows the command). On Floci before 2.7.0, Redis and RDS containers keep running too. Used ECR, for example through `cdk bootstrap`? Its `floci-aws-ecr-registry` container is still there after the restart. Remove it with `docker rm -f floci-aws-ecr-registry`.
-- To start from scratch, run `docker compose down -v`.
+- To start from scratch, run `docker compose down -v`. With the AI service running, use `docker compose --profile ai down -v`.
 - To update the console, run `docker compose pull console`, then `docker compose up -d console`. You can see which version you're on in Console Home or `/api/health`.
+- Using the AI service? Those two commands leave it as it is. Update both: `docker compose --profile ai pull console ai`, then `docker compose --profile ai up -d console ai`.

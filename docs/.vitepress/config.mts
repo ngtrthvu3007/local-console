@@ -58,10 +58,11 @@ const serviceGroups = [
       ["SSM Parameter Store", "ssm"],
     ],
   },
+  { text: "AI", items: [["Amazon Bedrock", "bedrock", "/guide/ai"]] },
 ].map(({ text, items }) => ({
   text,
   collapsed: false,
-  items: items.map(([name, id]) => ({ text: name, link: `/services/${id}` })),
+  items: items.map(([name, id, link = `/services/${id}`]) => ({ text: name, link })),
 }));
 
 const siteUrl = "https://ngtrthvu3007.github.io/local-console/";
